@@ -90,14 +90,18 @@ function medir() {
       if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) return true;
       if (cs.clipPath !== 'none' || (cs.clip && cs.clip !== 'auto')) return true;
       if (cs.display === 'contents') continue;
+      // Caja de 1 px que además recorta: patrón sr-only. Una columna de ancho
+      // cero sin recorte no oculta nada: su texto se derrama sobre el vecino.
       const r = a.getBoundingClientRect();
-      if (r.width <= 1 || r.height <= 1) return true;
+      if ((r.width <= 1 || r.height <= 1) && /hidden|clip/.test(`${cs.overflowX}${cs.overflowY}`)) return true;
     }
     return false;
   };
   // Rectángulo realmente visible: recortado por cada ancestro con overflow.
-  const recorte = (n) => {
-    const r = n.getBoundingClientRect();
+  // `desde` permite partir de otra caja (la tinta de un texto) y recortarla
+  // solo con los ancestros.
+  const recorte = (n, desde = n.getBoundingClientRect()) => {
+    const r = desde;
     const caja = { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     for (let a = n.parentElement; a && a !== document.documentElement; a = a.parentElement) {
       const cs = getComputedStyle(a);
@@ -149,16 +153,20 @@ function medir() {
     let caja = recorte(n);
     if (!caja) continue;
     // Para el texto cuenta la tinta, no la caja: un bloque ancho con dos
-    // palabras no choca con nada que quede en su espacio vacío.
+    // palabras no choca con nada que quede en su espacio vacío, y un texto que
+    // se sale de su columna sí choca con lo que haya al lado. La tinta la
+    // recortan los ancestros, y el propio elemento solo si recorta (elipsis).
     if (!esControl && !esIcono) {
       const rango = document.createRange();
       rango.selectNodeContents(n);
+      const csTexto = getComputedStyle(n);
+      const propio = /hidden|clip/.test(csTexto.overflowX) ? n.getBoundingClientRect() : null;
       const t = rango.getBoundingClientRect();
-      caja = {
-        left: Math.max(caja.left, t.left), top: Math.max(caja.top, t.top),
-        right: Math.min(caja.right, t.right), bottom: Math.min(caja.bottom, t.bottom),
-      };
-      if (caja.right - caja.left <= TOL || caja.bottom - caja.top <= TOL) continue;
+      const tinta = propio
+        ? { left: Math.max(t.left, propio.left), top: Math.max(t.top, propio.top), right: Math.min(t.right, propio.right), bottom: Math.min(t.bottom, propio.bottom) }
+        : t;
+      caja = recorte(n, tinta);
+      if (!caja) continue;
     }
     piezas.push({ n, caja, alto: caja.bottom - caja.top, control: esControl });
   }
