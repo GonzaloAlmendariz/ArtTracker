@@ -1,0 +1,148 @@
+/* Riel de navegación fijo (capas 1 a 3 del contrato). Un solo ancho, sin
+   colapsar: módulos con icono en el riel; secciones en texto dentro de un
+   panel flotante. El módulo activo se lee por fondo, color e indicador,
+   también en tema claro. */
+.app-rail {
+  --rail-boton: calc(var(--h-nav-item) + var(--space-2));
+  --rail-panel-ancho: calc(var(--column-project) + var(--space-9) * 2 + var(--space-5));
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-3);
+  overflow: visible;
+  z-index: 20;
+}
+.app-rail.has-traffic-lights { padding-top: var(--window-titlebar-height); }
+
+.rail-marca { display: grid; place-items: center; height: var(--rail-boton); }
+.rail-marca img { width: var(--icon-large); height: var(--icon-large); border-radius: 24%; display: block; }
+
+.rail-nav { flex: 1; min-height: 0; width: 100%; }
+.rail-nav > ul { list-style: none; margin: 0; padding: var(--space-1) 0 0; display: grid; justify-items: center; gap: var(--space-1); }
+.rail-nodo { position: relative; }
+
+/* Botón de módulo: icono de 20 px en un área de 42 px. */
+.rail-modulo {
+  position: relative;
+  width: var(--rail-boton); height: var(--rail-boton);
+  display: grid; place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.rail-modulo svg { width: var(--icon-prominent); height: var(--icon-prominent); stroke-width: 1.75; }
+.rail-modulo:hover, .rail-nodo.is-open > .rail-modulo { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.rail-modulo:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+.rail-modulo.is-active,
+.rail-nodo.is-open > .rail-modulo.is-active {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  box-shadow: inset 0 0 0 1px var(--brand-primary-border);
+}
+/* Indicador en el borde del riel: marca el módulo activo sin depender solo
+   del color del icono. */
+.rail-modulo.is-active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * (var(--sidebar-w-collapsed) - var(--rail-boton)) / 2);
+  top: var(--space-2); bottom: var(--space-2);
+  width: var(--active-rail-w);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--brand-primary);
+}
+.rail-objeto-punto {
+  position: absolute; right: var(--space-1); bottom: var(--space-1);
+  width: var(--space-2); height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--p-color);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+
+/* Panel de secciones: se ancla a su módulo, a la derecha del riel. */
+.rail-panel {
+  --p-color: var(--brand-primary);
+  position: absolute;
+  left: calc(100% + (var(--sidebar-w-collapsed) - var(--rail-boton)) / 2 + var(--space-2));
+  top: calc(-1 * var(--space-2));
+  width: var(--rail-panel-ancho);
+  max-height: calc(100vh - var(--space-9));
+  overflow-y: auto;
+  display: grid; align-content: start; gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+  opacity: 0; visibility: hidden;
+  transform: translateX(calc(-1 * var(--space-1)));
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    visibility 0s linear var(--dur-fast);
+  pointer-events: none;
+}
+/* Puente invisible entre el riel y el panel para cruzar sin cerrarlo. */
+.rail-panel::before {
+  content: "";
+  position: absolute;
+  right: 100%; top: 0; bottom: 0;
+  width: calc((var(--sidebar-w-collapsed) - var(--rail-boton)) / 2 + var(--space-3));
+}
+.rail-nodo.is-open > .rail-panel,
+.rail-panel:focus-within {
+  opacity: 1; visibility: visible; transform: none; pointer-events: auto;
+  transition-delay: 0s;
+}
+.rail-panel-titulo {
+  padding: var(--space-1) var(--space-2) 2px;
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 750; letter-spacing: .06em; text-transform: uppercase;
+}
+.rail-panel-objeto { padding-bottom: var(--space-1); }
+
+.rail-secciones { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.rail-grupo {
+  padding: var(--space-2) var(--space-2) 2px;
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 700; letter-spacing: .045em; text-transform: uppercase;
+}
+/* Sección: solo texto. Activa = fondo suave, peso y una guía de color
+   (el del proyecto cuando el panel es de un objeto). */
+.rail-seccion {
+  position: relative;
+  display: flex; align-items: center;
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-small);
+  color: var(--text-soft);
+  font-size: var(--text-note); font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.rail-seccion:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+.rail-seccion:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.rail-seccion.active { background: var(--brand-primary-soft); color: var(--brand-primary); font-weight: 650; }
+.rail-panel--objeto .rail-seccion.active {
+  background: color-mix(in srgb, var(--p-color) 10%, transparent);
+  color: color-mix(in srgb, var(--p-color) 72%, var(--text));
+}
+.rail-seccion.active::before {
+  content: "";
+  position: absolute; left: 0; top: var(--space-2); bottom: var(--space-2);
+  width: 2px; border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+}
+.rail-panel--objeto .rail-seccion.active::before { background: var(--p-color); }
+.rail-seccion.is-disabled { color: var(--text-faint); cursor: not-allowed; }
+.rail-seccion.is-disabled:hover { background: transparent; color: var(--text-faint); }
+
+.rail-utilidades {
+  display: grid; justify-items: center; gap: var(--space-1);
+  width: 100%;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.rail-utilidades .rail-utilidad { min-width: var(--rail-boton); min-height: var(--rail-boton); padding: 0; justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rail-panel { transition: none; transform: none; }
+}

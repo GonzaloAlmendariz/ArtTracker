@@ -186,7 +186,8 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 }
 .app-main > .page-frame { flex: 1; min-height: 0; }
 
-/* ---------- Sidebar de navegación primaria (altura completa, nativo) ---------- */
+/* ---------- Riel de navegación primaria (altura completa, ancho fijo) ----------
+   La composición del riel y su panel vive en components/app-rail.css. */
 .app-sidebar {
   position: relative;
   display: flex; flex-direction: column;
@@ -229,7 +230,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   -webkit-app-region: drag;
 }
 
-/* En modo compacto los controles nativos de macOS son más anchos que el rail.
+/* Los controles nativos de macOS son más anchos que el riel fijo.
    La franja superior pertenece al titlebar completo: el divisor empieza debajo
    de ella y el encabezado reserva el ancho restante del semáforo. */
 .app-shell.has-native-window-controls.is-collapsed .app-sidebar { border-right-color: transparent; }
@@ -248,218 +249,6 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   padding-left: calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed));
 }
 
-.app-sidebar-top {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: var(--space-1); padding: var(--space-1); min-height: var(--space-7);
-}
-.app-sidebar-top .brand-lockup img { width: var(--icon-large); height: var(--icon-large); }
-.app-sidebar-top .brand-lockup strong { font-size: var(--text-note); }
-.sidebar-toggle {
-  display: grid; place-items: center;
-  width: var(--h-control); height: var(--h-control); flex: none;
-  border-radius: var(--radius-control); color: var(--text-faint);
-  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
-}
-.sidebar-toggle:hover { background: var(--brand-primary-soft); color: var(--text); }
-.sidebar-toggle svg { width: var(--space-4); height: var(--space-4); }
-
-.sidebar-activos {
-  text-align: center;
-  font-size: var(--text-micro); font-weight: 600; letter-spacing: .02em;
-  color: var(--text-faint);
-  padding: var(--space-1) var(--space-2) var(--space-2);
-}
-.sidebar-activos strong { color: var(--brand-primary); font-weight: 800; }
-
-.app-sidebar-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-.app-sidebar-nav::-webkit-scrollbar { display: none; }
-.app-sidebar-nav > ul { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: 0; }
-.app-sidebar-bottom { display: grid; gap: var(--space-1); padding-top: var(--space-2); margin-top: var(--space-1); border-top: 1px solid var(--border); }
-
-.sidebar-item {
-  position: relative;
-  display: flex; align-items: center; gap: var(--space-2);
-  width: 100%;
-  height: var(--h-nav-item); padding-inline: var(--space-2);
-  border-radius: var(--radius-control);
-  color: var(--text-soft);
-  font-size: var(--text-note); font-weight: 600;
-  text-align: left;
-  transition:
-    background var(--dur-fast) var(--ease-std),
-    color var(--dur-fast) var(--ease-std);
-}
-.sidebar-item svg { width: var(--space-4); height: var(--space-4); flex: none; }
-.sidebar-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sidebar-item:hover { background: var(--brand-primary-soft); color: var(--text); }
-.sidebar-item.active {
-  background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  font-weight: 700;
-}
-.sidebar-item.active::before {
-  content: "";
-  position: absolute; left: 1px; top: var(--space-2); bottom: var(--space-2);
-  width: var(--active-rail-w); border-radius: var(--radius-pill);
-  background: var(--brand-primary);
-}
-.sidebar-item kbd {
-  margin-left: auto;
-  font-family: var(--font-ui); font-size: var(--text-micro); font-weight: 600;
-  color: var(--text-faint);
-  border: 1px solid var(--border); border-radius: var(--radius-compact);
-  padding-inline: var(--space-1); background: var(--surface);
-}
-.app-sidebar-bottom .sidebar-more { width: 100%; justify-content: flex-start; }
-
-/* Módulos como encabezados en versales (capa 1, solo expandido): sin icono,
-   voz de sección. El icono de módulo se conserva para el rail colapsado y sus
-   flyouts, por eso únicamente se oculta fuera del estado colapsado. */
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] > svg { display: none; }
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] {
-  height: var(--h-subnav-item);
-  color: var(--text-soft);
-  font-size: var(--text-caption); font-weight: 750; letter-spacing: .06em;
-}
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] .sidebar-item-label { text-transform: uppercase; }
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"]:hover { background: transparent; color: var(--text); }
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"].active { background: transparent; color: var(--brand-primary); }
-.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"].active::before { display: none; }
-/* Separación entre grupos de módulos para reforzar la lectura de outline. */
-.app-sidebar:not(.is-collapsed) .sidebar-module-node + .sidebar-module-node { margin-top: var(--space-2); }
-
-/* Sub-navegación anidada (capa 2): secciones del módulo activo. Sangría con
-   guía vertical; ítems más ligeros y bajos que el módulo. */
-.sidebar-subnav {
-  list-style: none; padding: var(--space-1) 0;
-  margin: var(--space-1) 0 var(--space-1) var(--space-4);
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1);
-  border-left: 1px solid var(--border);
-  overflow: hidden;
-}
-/* El módulo activo cede el fondo a su sección activa: barra de acento + texto,
-   sin doble resaltado. */
-.app-sidebar-nav li:has(> .sidebar-subnav) > .sidebar-item.active { background: transparent; }
-.sidebar-subitem {
-  position: relative;
-  display: flex; align-items: center; gap: var(--space-2);
-  height: var(--h-subnav-item); padding-inline: var(--space-2); margin-left: var(--space-2);
-  border-radius: var(--radius-control);
-  color: var(--text-soft);
-  font-size: var(--text-caption); font-weight: 500;
-  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
-}
-.sidebar-subitem svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; opacity: .8; }
-.sidebar-subitem:hover { background: var(--brand-primary-soft); color: var(--text); }
-.sidebar-subitem.active { color: var(--brand-primary); font-weight: 650; background: var(--brand-primary-soft); }
-/* Tramo activo integrado a la guía: expresa selección, no estado. */
-.sidebar-subitem.active::before {
-  content: "";
-  position: absolute;
-  left: calc(-1 * var(--space-2) - 1px); top: var(--space-1); bottom: var(--space-1);
-  width: var(--active-rail-w); border-radius: var(--radius-pill);
-  background: var(--brand-primary);
-  box-shadow: 0 0 0 2px var(--surface-2);
-}
-.sidebar-subnav-group-label {
-  margin: var(--space-1) var(--space-2) 0 var(--space-2);
-  color: var(--text-faint);
-  font-size: var(--text-micro);
-  font-weight: 750;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-}
-
-/* Nivel 2 (objeto): el selector de proyecto se ubica bajo PROYECTOS y encima
-   de sus secciones; la guía vertical y la sección activa toman el color del
-   proyecto para marcar el alcance «por proyecto». */
-.sidebar-objeto { margin: var(--space-1) var(--space-1) 0 var(--space-2); }
-.sidebar-objeto.is-collapsed { margin: var(--space-1) 0 0; }
-.sidebar-subnav--objeto {
-  --p-color: var(--brand-primary);
-  border-left: 2px solid color-mix(in srgb, var(--p-color) 55%, var(--border));
-  margin-top: var(--space-1);
-}
-.sidebar-subnav--objeto .sidebar-subitem.active {
-  color: color-mix(in srgb, var(--p-color) 70%, var(--text));
-  background: color-mix(in srgb, var(--p-color) 10%, transparent);
-}
-.sidebar-subnav--objeto .sidebar-subitem.active::before { background: var(--p-color); left: calc(-1 * var(--space-2) - 2px); }
-.sidebar-subitem.is-disabled { color: var(--text-faint); cursor: not-allowed; }
-.sidebar-subitem.is-disabled:hover { background: transparent; color: var(--text-faint); }
-
-/* Despliegue: la sub-nav entra con fade+slide y un stagger sutil por ítem
-   (respeta reduced-motion vía la regla global). */
-@keyframes subnav-in { from { opacity: 0; transform: translateY(-var(--space-1)); } to { opacity: 1; transform: translateY(0); } }
-.sidebar-subnav > li { animation: subnav-in var(--dur-base) var(--ease-out) both; }
-.sidebar-subnav > li:nth-child(2) { animation-delay: calc(var(--dur-stagger) / 3); }
-.sidebar-subnav > li:nth-child(3) { animation-delay: calc(var(--dur-stagger) * 2 / 3); }
-.sidebar-subnav > li:nth-child(4) { animation-delay: var(--dur-stagger); }
-.sidebar-subnav > li:nth-child(5) { animation-delay: calc(var(--dur-stagger) * 4 / 3); }
-
-/* Colapsado: solo íconos de módulo, centrados; sin sub-nav ni etiquetas. */
-.app-sidebar.is-collapsed .sidebar-item-label,
-.app-sidebar.is-collapsed .brand-lockup strong,
-.app-sidebar.is-collapsed .sidebar-item kbd { display: none; }
-.app-sidebar.is-collapsed .sidebar-item { justify-content: center; padding-inline: 0; gap: 0; }
-.app-sidebar.is-collapsed .sidebar-item.active::before { left: calc(-1 * var(--space-1)); }
-.app-sidebar.is-collapsed .app-sidebar-top { flex-direction: column; gap: var(--space-2); }
-
-/* Flyout de secciones (solo colapsado): popover al hover/focus del módulo.
-   Los <li> anclan el flyout; colapsado el nav no recorta para dejarlo salir. */
-.app-sidebar-nav > ul > li { position: relative; }
-.app-sidebar.is-collapsed .app-sidebar-nav { overflow: visible; }
-.sidebar-flyout {
-  position: absolute; left: calc(100% + var(--space-2)); top: calc(-1 * var(--space-1));
-  --app-popover-origin: left center;
-  min-width: calc(var(--column-project) + var(--space-5));
-  display: grid;
-  opacity: 0; visibility: hidden; transform: translateX(calc(-1 * var(--space-1)));
-  transition:
-    opacity var(--dur-base) var(--ease-out),
-    transform var(--dur-base) var(--ease-out),
-    visibility 0s linear var(--dur-base);
-  z-index: 40; pointer-events: none;
-}
-/* Corredor invisible que cubre únicamente el espacio físico entre el rail y el
-   panel. La visibilidad pertenece al estado React; el corredor solo facilita
-   el cruce sin invadir los módulos vecinos. */
-.sidebar-flyout::before {
-  content: "";
-  position: absolute;
-  left: calc(-1 * var(--space-3)); top: 0; bottom: 0;
-  width: var(--space-3);
-}
-.app-sidebar:not(.is-collapsed) .sidebar-flyout { display: none; }
-.app-sidebar.is-collapsed .sidebar-module-node.is-flyout-open > .sidebar-flyout,
-.app-sidebar.is-collapsed li:has(> .sidebar-item:focus-visible) > .sidebar-flyout,
-.app-sidebar.is-collapsed .sidebar-flyout:focus-within {
-  opacity: 1; visibility: visible; transform: translateX(0); pointer-events: auto;
-  transition-duration: var(--dur-fast), var(--dur-fast), 0s;
-  transition-delay: 0s;
-}
-.sidebar-flyout-title {
-  font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
-  color: var(--text-faint); padding: var(--space-1) var(--space-2) var(--space-1);
-}
-.sidebar-flyout-group-label {
-  padding: var(--space-2) var(--space-2) 0;
-  color: var(--text-faint);
-  font-size: var(--text-micro);
-  font-weight: 750;
-  letter-spacing: .045em;
-  text-transform: uppercase;
-}
-.sidebar-flyout-item {
-  display: flex; align-items: center; gap: var(--space-2);
-  height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-small);
-  color: var(--text-soft); font-size: var(--text-note); font-weight: 500;
-  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
-}
-.sidebar-flyout-item svg { width: var(--icon-standard); height: var(--icon-standard); flex: none; opacity: .85; }
-.sidebar-flyout-item:hover { background: var(--brand-primary-soft); color: var(--text); }
-.sidebar-flyout-item.active { color: var(--brand-primary); background: var(--brand-primary-soft); font-weight: 600; }
-
 .app-error-banner {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   margin-bottom: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
@@ -470,11 +259,6 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   font-size: var(--text-note);
 }
 .app-error-banner code { font-family: var(--font-data); font-size: var(--text-caption); }
-.brand-lockup { display: flex; align-items: center; gap: var(--space-2); }
-.brand-lockup img { width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 24%; display: block; }
-.brand-lockup strong {
-  font-size: var(--text-body); font-weight: 800; letter-spacing: -0.01em; color: var(--primary);
-}
 /* ---------- Encabezado de módulo ---------- */
 .module-heading {
   min-width: 0;

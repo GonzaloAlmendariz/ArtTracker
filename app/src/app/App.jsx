@@ -334,12 +334,6 @@ function Shell({ tema, onCambiarTema }) {
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const paletaReturnFocusRef = useRef(null);
-  const [colapsado, setColapsado] = useState(() => {
-    try { return localStorage.getItem('rumbo:sidebar-colapsado') === '1'; } catch { return false; }
-  });
-  useEffect(() => {
-    try { localStorage.setItem('rumbo:sidebar-colapsado', colapsado ? '1' : '0'); } catch { /* almacenamiento no disponible */ }
-  }, [colapsado]);
 
   const traffic = window.rumbo?.platform === 'darwin';
   const locationCanonica = canonicalizeNavigationLocation(location);
@@ -465,11 +459,6 @@ function Shell({ tema, onCambiarTema }) {
       : '/proyectos'}?nuevo=1`),
   }), [data?.proyectos, navigate, proyectoContextoId, recientes, seccionProyectos]);
 
-  const activos = useMemo(
-    () => data?.proyectos.filter((p) => !['cerrado', 'finalizado'].includes(p.estado)).length ?? 0,
-    [data]
-  );
-
   const hacerExport = async () => {
     const ok = await exportar();
     if (ok) toast({ body: 'Datos exportados', uniqueID: 'export' });
@@ -505,7 +494,7 @@ function Shell({ tema, onCambiarTema }) {
 
   return (
     <div
-      className={`app-shell scope-${moduloActivo} ${colapsado ? 'is-collapsed' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} is-collapsed ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       <AppSidebar
@@ -513,9 +502,6 @@ function Shell({ tema, onCambiarTema }) {
         moduloActivo={moduloActivo}
         proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
-        activos={activos}
-        colapsado={colapsado}
-        onToggle={() => setColapsado((v) => !v)}
         traffic={traffic}
         onBuscar={abrirPaleta}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}

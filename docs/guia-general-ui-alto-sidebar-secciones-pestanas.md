@@ -313,11 +313,18 @@ Cada nivel tiene un solo lugar y un solo componente. En Rumbo, «sección» de
 esta guía (§3.1) se llama **módulo** y «pestaña» (§3.2) se llama **sección**;
 la tabla usa los nombres de Rumbo.
 
+Rumbo usa la variante de **riel fijo**: el sidebar no se colapsa ni se
+expande. El riel muestra solo los módulos, con icono; al pasar el puntero, con
+la flecha derecha o con el foco, cada módulo abre un panel con sus secciones
+en texto (sin iconos). En Proyectos el panel empieza con el selector de
+proyecto y sus secciones llevan el color del proyecto. Escape cierra el panel
+y devuelve el foco al módulo.
+
 | Nivel | Dónde vive | Un solo componente | Regla |
 | --- | --- | --- | --- |
-| 1 · Módulo | Sidebar, en versales | `AppSidebar` | No cambia de lugar ni de orden. Es categoría, no destino. |
-| 2 · Objeto | Sidebar, encima de las secciones que lo necesitan (§8.1) | `SelectorDeObjeto` | Cambia la URL y se recuerda. Solo existe donde hay un objeto. |
-| 3 · Sección | Sidebar, icono y texto | `AppSidebar` | Ruta estable. Sin objeto elegido se ve desactivada, no desaparece. |
+| 1 · Módulo | Riel fijo, solo icono | `AppSidebar` | No cambia de lugar ni de orden. El activo se marca con fondo, color e indicador. |
+| 2 · Objeto | Panel del módulo, encima de sus secciones (§8.1) | `SelectorDeObjeto` | Cambia la URL y se recuerda. Solo existe donde hay un objeto. |
+| 3 · Sección | Panel del módulo, solo texto | `AppSidebar` | Ruta estable. Sin objeto elegido se ve desactivada, no desaparece. |
 | 4 · Encabezado | Arriba de la superficie | `PageHeader` | Antetítulo = módulo u objeto; título = sección; estado y una acción a la derecha. |
 | 5 · Barra de vista | Debajo del encabezado, una fila | `ViewToolbar` + `ViewSwitch` | Izquierda: modo de vista. Centro: filtros. Derecha: periodo y «Opciones». |
 | 6 · Superficie | El resto del alto | `ViewGrid` + `ViewRegion` + `ReadInspector` | Una región, un título. Un solo inspector a la derecha; editar abre un diálogo. |

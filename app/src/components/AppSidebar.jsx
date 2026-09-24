@@ -1,220 +1,198 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial,
-  IconInforme, IconImportar, IconExportar, IconVolver, IconAbrir, IconKit,
-  IconTema,
+  IconInforme, IconImportar, IconExportar, IconKit, IconTema,
 } from '../lib/icons.js';
 import { navigationPath } from '../app/navigation.js';
 import SelectorDeObjeto from './SelectorDeObjeto.jsx';
+import './app-rail.css';
 
-const FLYOUT_CLOSE_GRACE_MS = 520;
+// Tiempos del panel: abrir con una intención breve evita parpadeos al cruzar
+// el riel; cerrar con gracia deja llegar el puntero al panel.
+const PANEL_ABRIR_MS = 90;
+const PANEL_CERRAR_MS = 380;
 
-// Ruta de una sección anidada. Proyectos cuelga del proyecto activo; el resto
-// son secciones de módulo.
 function seccionPath(modulo, seccion, proyectoActivoId) {
   return navigationPath(modulo.id, seccion.id, { projectId: proyectoActivoId });
 }
 
-// Navegación primaria + secundaria en un solo árbol (capas 1-2): sidebar
-// vertical de altura completa, estilo nativo macOS. Bajo el módulo activo se
-// despliegan sus secciones jerarquizadas; colapsado, un flyout al hover.
-// Semántica de árbol (role=tree) con navegación por teclado.
+// Navegación primaria como riel fijo (capas 1 a 3 del contrato). El riel
+// muestra solo los módulos, con icono; sus secciones viven en un panel que se
+// abre al pasar el puntero, con el teclado (flecha derecha) o con un clic, y
+// se leen en texto. En Proyectos el panel empieza con el selector de proyecto.
 export function AppSidebar({
-  modulos, moduloActivo, proyectoActivoId, objeto = null, activos, colapsado, onToggle, traffic,
+  modulos, moduloActivo, proyectoActivoId, objeto = null, traffic,
   onBuscar, onCatalogos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema,
 }) {
-  const navRef = useRef(null);
-  const flyoutCloseTimerRef = useRef(null);
-  const [flyoutAbierto, setFlyoutAbierto] = useState(null);
+  const railRef = useRef(null);
+  const abrirTimer = useRef(null);
+  const cerrarTimer = useRef(null);
+  const baseId = useId();
+  // panel = { id, fijado }: «fijado» cuando lo abrió el teclado; entonces solo
+  // se cierra con Escape, un clic fuera o al elegir un destino.
+  const [panel, setPanel] = useState(null);
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
 
-  const cancelarCierreFlyout = () => {
-    if (flyoutCloseTimerRef.current === null) return;
-    window.clearTimeout(flyoutCloseTimerRef.current);
-    flyoutCloseTimerRef.current = null;
+  const limpiarTimers = () => {
+    window.clearTimeout(abrirTimer.current);
+    window.clearTimeout(cerrarTimer.current);
   };
+  useEffect(() => limpiarTimers, []);
 
-  const abrirFlyout = (moduloId) => {
-    cancelarCierreFlyout();
-    setFlyoutAbierto(moduloId);
-  };
-
-  const programarCierreFlyout = (moduloId) => {
-    cancelarCierreFlyout();
-    flyoutCloseTimerRef.current = window.setTimeout(() => {
-      setFlyoutAbierto((actual) => (actual === moduloId ? null : actual));
-      flyoutCloseTimerRef.current = null;
-    }, FLYOUT_CLOSE_GRACE_MS);
-  };
-
-  const anclarFlyout = (event, moduloId) => {
-    event.preventDefault();
-    abrirFlyout(moduloId);
-  };
-
-  useEffect(() => () => {
-    if (flyoutCloseTimerRef.current !== null) window.clearTimeout(flyoutCloseTimerRef.current);
+  const cerrarPanel = useCallback((devolverFoco = false) => {
+    limpiarTimers();
+    setPanel((actual) => {
+      if (actual && devolverFoco) {
+        requestAnimationFrame(() => railRef.current?.querySelector(`[data-module-id="${actual.id}"]`)?.focus());
+      }
+      return null;
+    });
+    setSelectorAbierto(false);
   }, []);
 
-  useEffect(() => {
-    if (colapsado) return;
-    cancelarCierreFlyout();
-    setFlyoutAbierto(null);
-  }, [colapsado]);
+  const asomar = (id) => {
+    limpiarTimers();
+    abrirTimer.current = window.setTimeout(() => {
+      setPanel((actual) => (actual?.fijado && actual.id !== id
+        ? actual
+        : { id, fijado: Boolean(actual?.id === id && actual.fijado) }));
+    }, panel ? 0 : PANEL_ABRIR_MS);
+  };
+  const retirar = (id) => {
+    limpiarTimers();
+    cerrarTimer.current = window.setTimeout(() => {
+      setPanel((actual) => (actual?.id === id && !actual.fijado && !selectorAbierto ? null : actual));
+    }, PANEL_CERRAR_MS);
+  };
+  const fijar = (id) => {
+    limpiarTimers();
+    setPanel({ id, fijado: true });
+    requestAnimationFrame(() => {
+      document.getElementById(`${baseId}-panel-${id}`)
+        ?.querySelector('.selector-objeto, a.rail-seccion')?.focus();
+    });
+  };
 
-  // Roving tabindex: un solo tabstop en el árbol (el ítem activo, o el primero).
+  // Un panel fijado se cierra al hacer clic fuera del riel.
   useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const items = nav.querySelectorAll('[role="treeitem"]');
-    const stop = nav.querySelector('[role="treeitem"][aria-current="page"]') || items[0];
-    items.forEach((el) => { el.tabIndex = el === stop ? 0 : -1; });
-  });
-
-  const onKeyDown = (e) => {
-    const nav = navRef.current;
-    if (!nav) return;
-    if (e.key === 'Escape' && flyoutAbierto) {
-      e.preventDefault();
-      cancelarCierreFlyout();
-      setFlyoutAbierto(null);
-      nav.querySelector(`[data-module-id="${flyoutAbierto}"]`)?.focus();
-      return;
-    }
-    const items = Array.from(nav.querySelectorAll('[role="treeitem"]'));
-    const i = items.indexOf(document.activeElement);
-    if (i < 0) return;
-    const focusItem = (el) => {
-      if (!el) return;
-      items.forEach((x) => { x.tabIndex = x === el ? 0 : -1; });
-      el.focus();
+    if (!panel?.fijado || selectorAbierto) return undefined;
+    const alPulsar = (event) => {
+      if (!railRef.current?.contains(event.target)) cerrarPanel();
     };
-    switch (e.key) {
-      case 'ArrowDown': e.preventDefault(); focusItem(items[Math.min(i + 1, items.length - 1)]); break;
-      case 'ArrowUp': e.preventDefault(); focusItem(items[Math.max(i - 1, 0)]); break;
-      case 'Home': e.preventDefault(); focusItem(items[0]); break;
-      case 'End': e.preventDefault(); focusItem(items[items.length - 1]); break;
-      case 'ArrowRight': {
-        const el = items[i];
-        if (el.getAttribute('aria-expanded') === 'false') { e.preventDefault(); el.click(); }
-        else if (el.getAttribute('aria-expanded') === 'true') {
-          e.preventDefault();
-          focusItem(nav.querySelector('[role="group"] [role="treeitem"]'));
-        }
-        break;
-      }
-      case 'ArrowLeft': {
-        if (items[i].dataset.level === 'section') {
-          e.preventDefault();
-          focusItem(nav.querySelector('[data-level="module"][aria-current="page"]')
-            || nav.querySelector('[data-level="module"]'));
-        }
-        break;
-      }
-      case 'Enter': case ' ':
-        e.preventDefault();
-        if (items[i].getAttribute('aria-disabled') !== 'true') items[i].click();
-        break;
-      default: break;
+    document.addEventListener('pointerdown', alPulsar);
+    return () => document.removeEventListener('pointerdown', alPulsar);
+  }, [cerrarPanel, panel?.fijado, selectorAbierto]);
+
+  // Escape cierra el panel y devuelve el foco a su módulo.
+  const alTeclearPanel = (event) => {
+    if (event.key === 'Escape' && !selectorAbierto) {
+      event.preventDefault();
+      event.stopPropagation();
+      cerrarPanel(true);
+    }
+  };
+
+  // Flechas en el riel: arriba/abajo recorren módulos; derecha abre el panel
+  // y lleva el foco a su primer destino.
+  const alTeclearModulo = (event, id) => {
+    const modulosDom = Array.from(railRef.current?.querySelectorAll('.rail-nav .rail-modulo') ?? []);
+    const indice = modulosDom.indexOf(event.currentTarget);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const paso = event.key === 'ArrowDown' ? 1 : -1;
+      modulosDom[(indice + paso + modulosDom.length) % modulosDom.length]?.focus();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      fijar(id);
+    } else if (event.key === 'Escape' && panel) {
+      event.preventDefault();
+      cerrarPanel();
     }
   };
 
   return (
-    <aside className={`app-sidebar ${colapsado ? 'is-collapsed' : ''} ${traffic ? 'has-traffic-lights' : ''}`}>
+    <aside ref={railRef} className={`app-sidebar app-rail is-collapsed ${traffic ? 'has-traffic-lights' : ''}`}>
       {traffic && <div className="app-titlebar-drag" aria-hidden="true" />}
-      <div className="app-sidebar-top">
-        <span className="brand-lockup">
-          <img src="./brand/isotipo.svg" alt="" />
-          {!colapsado && <strong>Rumbo</strong>}
-        </span>
-        <button
-          className="sidebar-toggle"
-          onClick={onToggle}
-          title={colapsado ? 'Expandir barra' : 'Colapsar barra'}
-          aria-label={colapsado ? 'Expandir barra lateral' : 'Colapsar barra lateral'}
-        >
-          {colapsado ? <IconAbrir aria-hidden="true" /> : <IconVolver aria-hidden="true" />}
-        </button>
+      <div className="rail-marca">
+        <img src="./brand/isotipo.svg" alt="Rumbo" />
       </div>
 
-      {!colapsado && (
-        <p className="sidebar-activos">
-          <strong className="tnum">{activos}</strong> proyectos activos
-        </p>
-      )}
-
-      <nav className="app-sidebar-nav" aria-label="Navegación">
-        <ul role="tree" ref={navRef} onKeyDown={onKeyDown}>
+      <nav className="rail-nav" aria-label="Navegación">
+        <ul>
           {modulos.map((m) => {
             const activo = m.id === moduloActivo;
-            const conSecciones = Boolean(m.secciones);
-            const flyoutVisible = conSecciones && colapsado && flyoutAbierto === m.id;
+            const abierto = panel?.id === m.id;
+            const panelId = `${baseId}-panel-${m.id}`;
+            const esProyectos = m.id === 'proyectos' && Boolean(objeto);
+            const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
             return (
-              <Fragment key={m.id}>
               <li
-                role="none"
-                className={`sidebar-module-node ${flyoutVisible ? 'is-flyout-open' : ''}`}
-                onPointerEnter={conSecciones && colapsado ? () => abrirFlyout(m.id) : undefined}
-                onPointerLeave={conSecciones && colapsado ? () => programarCierreFlyout(m.id) : undefined}
+                key={m.id}
+                className={`rail-nodo ${abierto ? 'is-open' : ''}`}
+                onPointerEnter={() => asomar(m.id)}
+                onPointerLeave={() => retirar(m.id)}
               >
                 <NavLink
                   to={m.path}
-                  role="treeitem"
-                  data-level="module"
+                  className={`rail-modulo ${activo ? 'is-active' : ''}`}
                   data-module-id={m.id}
-                  aria-expanded={conSecciones ? (colapsado ? flyoutVisible : activo) : undefined}
-                  aria-label={colapsado ? m.titulo : undefined}
-                  className="sidebar-item"
+                  aria-label={m.titulo}
+                  aria-current={activo ? 'page' : undefined}
+                  aria-expanded={abierto}
+                  aria-controls={panelId}
                   onMouseEnter={m.cargar}
                   onFocus={m.cargar}
-                  onClick={conSecciones && colapsado ? (event) => anclarFlyout(event, m.id) : undefined}
+                  onKeyDown={(event) => alTeclearModulo(event, m.id)}
                 >
                   <m.Icon aria-hidden="true" />
-                  <span className="sidebar-item-label">{m.titulo}</span>
+                  {/* En Proyectos, un punto con el color del proyecto abierto
+                      recuerda el objeto sin abrir el panel. */}
+                  {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
                 </NavLink>
 
-                {/* Nivel 2 (objeto): en Proyectos, el proyecto se elige aquí,
-                    encima de sus secciones, y las secciones llevan su color. */}
-                {m.id === 'proyectos' && objeto && activo && !colapsado && (
-                  <div className="sidebar-objeto">
-                    <SelectorDeObjeto
-                      proyectos={objeto.proyectos}
-                      proyecto={objeto.proyecto}
-                      recientes={objeto.recientes}
-                      onSeleccionar={objeto.onSeleccionar}
-                      onNuevo={objeto.onNuevo}
-                                          />
-                  </div>
-                )}
-
-                {conSecciones && activo && !colapsado && (
-                  <ul
-                    className={`sidebar-subnav ${m.id === 'proyectos' ? 'sidebar-subnav--objeto' : ''}`.trim()}
-                    role="group"
-                    style={m.id === 'proyectos' && objeto?.proyecto?.color ? { '--p-color': objeto.proyecto.color } : undefined}
-                  >
+                <div
+                  id={panelId}
+                  className={`rail-panel ${esProyectos ? 'rail-panel--objeto' : ''}`}
+                  role="group"
+                  aria-label={m.titulo}
+                  style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
+                  onKeyDown={alTeclearPanel}
+                >
+                  <p className="rail-panel-titulo" aria-hidden="true">{m.titulo}</p>
+                  {esProyectos && (
+                    <div className="rail-panel-objeto">
+                      <SelectorDeObjeto
+                        proyectos={objeto.proyectos}
+                        proyecto={objeto.proyecto}
+                        recientes={objeto.recientes}
+                        onSeleccionar={(id) => { cerrarPanel(); objeto.onSeleccionar(id); }}
+                        onNuevo={() => { cerrarPanel(); objeto.onNuevo(); }}
+                        onAbiertoCambia={setSelectorAbierto}
+                        placement="end"
+                      />
+                    </div>
+                  )}
+                  <ul className="rail-secciones">
                     {m.secciones.map((s, index) => {
                       const to = seccionPath(m, s, proyectoActivoId);
                       return (
                         <Fragment key={s.id}>
                           {s.grupo && m.secciones[index - 1]?.grupo !== s.grupo && (
-                            <li role="none" className="sidebar-subnav-group-label">{s.grupo}</li>
+                            <li className="rail-grupo" aria-hidden="true">{s.grupo}</li>
                           )}
-                          <li role="none">
+                          <li>
                             {to ? (
-                              <NavLink to={to} end role="treeitem" data-level="section" className="sidebar-subitem">
-                                <s.Icon aria-hidden="true" />
-                                <span className="sidebar-item-label">{s.titulo}</span>
+                              <NavLink to={to} end className="rail-seccion" onClick={() => cerrarPanel()}>
+                                {s.titulo}
                               </NavLink>
                             ) : (
                               // Sin objeto elegido la sección se ve desactivada; no
                               // desaparece en silencio (contrato §5.5).
-                              <span role="treeitem" data-level="section" aria-disabled="true"
-                                className="sidebar-subitem is-disabled" title="Elige un proyecto">
-                                <s.Icon aria-hidden="true" />
-                                <span className="sidebar-item-label">{s.titulo}</span>
+                              <span className="rail-seccion is-disabled" aria-disabled="true" title="Elige un proyecto">
+                                {s.titulo}
                               </span>
                             )}
                           </li>
@@ -222,66 +200,16 @@ export function AppSidebar({
                       );
                     })}
                   </ul>
-                )}
-
-                {conSecciones && colapsado && (
-                  <div
-                    className="sidebar-flyout app-popover-surface"
-                    role="menu"
-                    aria-label={m.titulo}
-                    onPointerEnter={() => abrirFlyout(m.id)}
-                    onPointerLeave={() => programarCierreFlyout(m.id)}
-                  >
-                    <p className="sidebar-flyout-title">{m.titulo}</p>
-                    {m.secciones.map((s, index) => (
-                      <Fragment key={s.id}>
-                        {s.grupo && m.secciones[index - 1]?.grupo !== s.grupo && (
-                          <span role="presentation" className="sidebar-flyout-group-label">{s.grupo}</span>
-                        )}
-                        <NavLink
-                          to={seccionPath(m, s, proyectoActivoId) ?? m.path}
-                          end
-                          role="menuitem"
-                          className="sidebar-flyout-item"
-                          onClick={(event) => {
-                            cancelarCierreFlyout();
-                            setFlyoutAbierto(null);
-                            event.currentTarget.blur();
-                          }}
-                        >
-                          <s.Icon aria-hidden="true" />
-                          <span>{s.titulo}</span>
-                        </NavLink>
-                      </Fragment>
-                    ))}
-                  </div>
-                )}
+                </div>
               </li>
-              {/* Rail colapsado: el selector queda como hermano del módulo, fuera
-                  del nodo que abre el flyout al pasar el puntero. */}
-              {m.id === 'proyectos' && objeto && activo && colapsado && (
-                <li role="none" className="sidebar-objeto is-collapsed">
-                  <SelectorDeObjeto
-                    proyectos={objeto.proyectos}
-                    proyecto={objeto.proyecto}
-                    recientes={objeto.recientes}
-                    onSeleccionar={objeto.onSeleccionar}
-                    onNuevo={objeto.onNuevo}
-                    compacto
-                  />
-                </li>
-              )}
-              </Fragment>
             );
           })}
         </ul>
       </nav>
 
-      <div className="app-sidebar-bottom">
-        <button className="sidebar-item" onClick={onBuscar} title={colapsado ? 'Buscar (⌘K)' : undefined}>
+      <div className="rail-utilidades">
+        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" title="Buscar · ⌘K">
           <IconBuscar aria-hidden="true" />
-          <span className="sidebar-item-label">Buscar</span>
-          {!colapsado && <kbd className="tnum">⌘K</kbd>}
         </button>
         <DropdownMenu
           placement="above"
@@ -291,8 +219,8 @@ export function AppSidebar({
             icon: <IconMas aria-hidden="true" />,
             variant: 'ghost',
             size: 'sm',
-            className: 'sidebar-item sidebar-more',
-            isIconOnly: colapsado,
+            className: 'rail-modulo rail-utilidad',
+            isIconOnly: true,
           }}
           hasChevron={false}
           menuWidth="var(--popover-menu-width)"

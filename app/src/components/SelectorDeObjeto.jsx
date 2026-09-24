@@ -12,6 +12,7 @@ import './selector-objeto.css';
 // Intro elige, Escape cierra y devuelve el foco al disparador.
 export default function SelectorDeObjeto({
   proyectos, proyecto, recientes = [], onSeleccionar, onNuevo, compacto = false,
+  onAbiertoCambia, placement = null,
 }) {
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState('');
@@ -44,6 +45,7 @@ export default function SelectorDeObjeto({
 
   const cambiarAbierto = (valor) => {
     setAbierto(valor);
+    onAbiertoCambia?.(valor);
     if (!valor) {
       setConsulta('');
       setActivoId(null);
@@ -148,7 +150,7 @@ export default function SelectorDeObjeto({
     <Popover
       isOpen={abierto}
       onOpenChange={cambiarAbierto}
-      placement={compacto ? 'end' : 'below'}
+      placement={placement ?? (compacto ? 'end' : 'below')}
       alignment="start"
       label="Elegir proyecto"
       closeButtonLabel="Cerrar selector de proyecto"
