@@ -1,8 +1,8 @@
-import { IconButton } from '../../components/ui.jsx';
+import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
 import {
-  IconBandera, IconCerrar, IconDependencia, IconEditar, IconHistorial,
+  IconBandera, IconDependencia, IconEditar, IconHistorial,
   IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
 } from '../../lib/icons.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
@@ -35,15 +35,22 @@ export default function GanttInspector({
   const versionFuente = fuente?.version ?? importacion?.version;
 
   return (
-    <aside className="gantt-inspector" aria-label={`Detalle de ${detalle.nombre}`}>
-      <header className="gantt-inspector-head">
-        <div>
-          <span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{tipo}</span>
-          <h3>{detalle.nombre}</h3>
-          <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
-        </div>
-        <IconButton className="gantt-inspector-close" label="Cerrar detalle" Icon={IconCerrar} onClick={onCerrar} />
-      </header>
+    // El inspector de lectura común (cabecera, cerrar, Escape y pie); flota
+    // sobre el cronograma para no comprimir la escala. El foco vuelve a la
+    // fila o barra que lo abrió desde onCerrar.
+    <ReadInspector
+      className="gantt-inspector"
+      ariaLabel={`Detalle de ${detalle.nombre}`}
+      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{tipo}</span>}
+      title={detalle.nombre}
+      closeLabel="Cerrar detalle"
+      onClose={onCerrar}
+      footer={!readOnly && <>
+        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir plan de trabajo</button>
+        <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
+      </>}
+    >
+      <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
 
       <div className="gantt-inspector-summary">
         {!esEtapa && <span className={`gantt-inspector-state estado-${detalle.estado}`}>
@@ -118,10 +125,6 @@ export default function GanttInspector({
         </dl>
       </section>}
 
-      {!readOnly && <footer className="gantt-inspector-actions">
-        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir plan de trabajo</button>
-        <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
-      </footer>}
-    </aside>
+    </ReadInspector>
   );
 }

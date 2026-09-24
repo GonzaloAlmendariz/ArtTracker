@@ -1,7 +1,7 @@
 // Proyectos — datos y alcance, equipo, plan de trabajo, cronograma,
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
@@ -1157,6 +1157,8 @@ function EquipoRoles({ data, proyecto, mutate }) {
 /* ---------- Plan de trabajo ---------- */
 function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma }) {
   const [inspeccion, setInspeccion] = useState(null);
+  // Quien abrió el detalle recibe el foco al cerrarlo.
+  const disparadorInspeccionRef = useRef(null);
   // Reordenamiento por arrastre: solo entre pares del mismo tipo y mismo padre
   // (fases entre sí, macros dentro de su fase, micros dentro de su macro).
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
@@ -1357,7 +1359,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
           <div className="acts-etapa-head">
             {proyecto.etapas.length > 1 && <span {...propsArrastre('etapa', e.id, proyecto.id, `Reordenar la fase ${e.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
             <button {...propsColapso(e.id, `la fase ${e.nombre}`)}><IconAbrir aria-hidden="true" /></button>
-            <button className="acts-etapa-title" onClick={() => setInspeccion({ kind: 'etapa', id: e.id })} title="Ver detalle de la fase">
+            <button className="acts-etapa-title" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'etapa', id: e.id }); }} title="Ver detalle de la fase">
               <h2 className="section-title">{e.nombre}</h2>
             </button>
             {estaColapsada(e.id) && <span className="acts-colapso-count tnum">{macros.filter((m) => m.etapaId === e.id).length} {macros.filter((m) => m.etapaId === e.id).length === 1 ? 'macro' : 'macros'}</span>}
@@ -1387,7 +1389,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                   completionBlockedReason={razonBloqueo}
                 />
-                <button className="acts-fila-info es-clic" onClick={() => setInspeccion({ kind: 'macro', id: m.id })}
+                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
                   title="Ver detalle de la macro">
                   <span className="acts-fila-copy"><small>Macro · actividad principal</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
@@ -1413,7 +1415,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                       onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
                       onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                     />
-                    <button className="acts-fila-info es-clic" onClick={() => setInspeccion({ kind: 'micro', id: mi.id })}
+                    <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
                       title="Ver detalle de la micro">
                       <span className="acts-fila-copy"><small>Micro · subactividad</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
@@ -1501,6 +1503,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
           eyebrow={`${inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · actividad principal' : 'Micro · subactividad'} · ${proyecto.codigo}`}
           title={itemInspeccion.nombre}
           onClose={() => setInspeccion(null)}
+          returnFocusRef={disparadorInspeccionRef}
           closeLabel="Cerrar detalle"
           className="acts-detail"
           footer={(

@@ -391,7 +391,7 @@ for (const inspectorBoundaryContract of [
   }
 }
 for (const inspectorContract of [
-  'aria-label={`Detalle de ${detalle.nombre}`}',
+  'ariaLabel={`Detalle de ${detalle.nombre}`}',
   '<dt><IconParticipantes aria-hidden="true" />Responsable</dt>',
   'Lectura del Plan de trabajo; allí se cambia la asignación.',
   'gantt-inspector-margin',
@@ -1166,7 +1166,9 @@ for (const tooltipContract of [
   'aria-disabled={hasDisabledReason || undefined}',
   '<IconButton label={closeLabel} Icon={IconCerrar}',
   'export function useInspectorEscape',
-  "document.querySelector('[role=\"dialog\"], dialog[open]')",
+  // Un diálogo solo tiene prioridad sobre Escape si se ve.
+  "document.querySelectorAll('[role=\"dialog\"], dialog[open]')",
+  'checkVisibility({ visibilityProperty: true, opacityProperty: true })',
   'returnFocusRef?.current?.focus()',
 ]) {
   if (!uiSource.includes(tooltipContract)) {
@@ -1190,11 +1192,11 @@ const iconActionConsumers = [
   ['components/CentroAtencion.jsx', ['tooltip={[\'agenda\', \'alistamiento\'].includes(item.tipo)']],
   ['components/ControlProyecto.jsx', ['tooltip="Eliminar riesgo"']],
   ['components/GobernanzaCartera.jsx', ['className="gobernanza-abrir"']],
-  ['components/OportunidadesCartera.jsx', ['label="Cerrar inspector"']],
+  ['components/OportunidadesCartera.jsx', ['closeLabel="Cerrar expediente"']],
   ['components/SaludCartera.jsx', ['className="salud-proyecto-abrir"']],
-  ['modules/calendario/Calendario.jsx', ['label="Cancelar edición"', 'label="Periodo anterior"', 'label="Periodo siguiente"', 'label="Limpiar búsqueda"']],
+  ['modules/calendario/Calendario.jsx', ['label="Periodo anterior"', 'label="Periodo siguiente"', 'label="Limpiar búsqueda"']],
   ['modules/proyectos/Gantt.jsx', ['disabledReason="Ya estás en la escala más global"', 'className={`gantt-toggle']],
-  ['modules/proyectos/GanttInspector.jsx', ['label="Cerrar detalle"']],
+  ['modules/proyectos/GanttInspector.jsx', ['closeLabel="Cerrar detalle"', '<ReadInspector']],
   ['modules/proyectos/Proyectos.jsx', ['tooltip="Eliminar fase"']],
   ['modules/proyectos/EntregablesLane.jsx', ['tooltip="Eliminar entregable"']],
   ['modules/proyectos/InsumosLane.jsx', ['tooltip="Eliminar insumo"']],
@@ -1286,7 +1288,6 @@ for (const temporalContract of [
   'cancelarEdicionVentana',
   'onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}',
   'className="gantt-date-cancel"',
-  'useInspectorEscape(cerrarInspector, Boolean(detalleSeleccionado))',
 ]) {
   if (!ganttSource.includes(temporalContract)) failures.push(`Gantt no conserva el contrato temporal ${temporalContract}`);
 }
@@ -1329,11 +1330,10 @@ if (!ganttCss.includes('.gantt-date-cancel')) {
 }
 const calendarSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'calendario', 'Calendario.jsx'), 'utf8');
 for (const temporalContract of [
-  'cancelarInspectorConEscape',
-  "event.key !== 'Escape'",
-  'const editorAbierto = Boolean(',
-  "cal-workspace ${editorAbierto ? 'is-editing' : ''}",
-  'cal-inspector cal-inspector-editor',
+  // Editar abre un diálogo; el inspector de la derecha solo lee.
+  'function DialogoEditor',
+  'onOpenChange={(abierto) => !abierto && onCancelar()}',
+  '<AppDialogHeader title={titulo}',
   'onEditarCronograma',
   'evento.esEntregable',
   'Los cambios actualizan el mismo elemento que usa Cronograma.',
@@ -1345,11 +1345,7 @@ if (calendarSource.includes('FormularioCronograma')) {
 }
 const calendarCss = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'calendario', 'calendario.css'), 'utf8');
 for (const temporalContract of [
-  '.cal-workspace.is-editing .cal-canvas',
-  '.cal-workspace.is-editing .cal-inspector',
-  '.cal-inspector-editor > .cal-form',
-  'flex: 1 1 var(--column-label);',
-  'margin-top: auto;',
+  '.cal-dialogo .cal-form-actions',
 ]) {
   if (!calendarCss.includes(temporalContract)) failures.push(`Calendario no conserva la geometría compacta ${temporalContract}`);
 }

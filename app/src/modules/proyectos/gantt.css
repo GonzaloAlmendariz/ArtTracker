@@ -1095,8 +1095,10 @@
 
 /* Inspector de lectura: flota sobre el cronograma para no comprimir la escala.
    Editar es una acción explícita y secundaria al acto de inspeccionar. */
-.gantt-inspector {
+.gantt-inspector.inspector {
   position: absolute;
+  gap: 0;
+  padding: 0;
   z-index: 20;
   top: var(--radius-control);
   right: var(--radius-control);
@@ -1114,22 +1116,17 @@
   animation: ganttInspectorIn var(--dur-fast) var(--ease-out);
 }
 @keyframes ganttInspectorIn { from { opacity: 0; transform: translateX(var(--space-3)) scale(.985); } to { opacity: 1; transform: none; } }
-.gantt-inspector-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-4) var(--space-3);
-  border-bottom: 1px solid var(--border);
+/* Cabecera del inspector común, con el aire propio del panel flotante. */
+.gantt-inspector .inspector-head {
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
-.gantt-inspector-head > div { min-width: 0; }
+.gantt-inspector .inspector-head > div { min-width: 0; }
+.gantt-inspector .inspector-head .micro-label { display: block; }
 .gantt-inspector-kind { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 840; letter-spacing: .075em; text-transform: uppercase; }
 .gantt-inspector-kind i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, currentColor 8%, transparent); }
-.gantt-inspector-head h3 { margin-top: var(--space-2); color: var(--text); font-size: var(--text-kpi); line-height: 1.2; letter-spacing: -.025em; }
-.gantt-inspector-head p { margin-top: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
-.gantt-inspector-close { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-paper); color: var(--text-soft); }
-.gantt-inspector-close:hover { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
-.gantt-inspector-close svg { width: var(--icon-compact); height: var(--icon-compact); }
+.gantt-inspector .inspector-title { margin-top: var(--space-2); font-size: var(--text-kpi); line-height: 1.2; letter-spacing: -.025em; }
+.gantt-inspector .inspector-body { display: block; }
+.gantt-inspector-proyecto.proyecto-identidad { display: flex; padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--border); }
 .gantt-inspector-summary { min-height: var(--row-standard); display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--surface-mist) 55%, transparent); }
 .gantt-inspector-state, .gantt-inspector-alert { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 800; }
 .gantt-inspector-state { background: var(--surface-paper); color: var(--text-soft); border: 1px solid var(--border); }
@@ -1207,9 +1204,9 @@
 .gantt-inspector-margin.is-critico > header > svg { background: var(--danger-bg); color: var(--danger-fg); }
 .gantt-inspector-margin.is-ajustado { border-color: color-mix(in srgb, var(--warn) 26%, var(--border)); background: color-mix(in srgb, var(--warn-bg) 38%, var(--surface-paper)); }
 .gantt-inspector-margin.is-ajustado > header > svg { background: var(--warn-bg); color: var(--warn-fg); }
-.gantt-inspector-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: auto; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); background: rgb(255 255 255 / 90%); backdrop-filter: blur(var(--space-3)); }
-.gantt-inspector-actions .btn-cta, .gantt-inspector-actions .btn-ghost { min-height: var(--gantt-row-micro); font-size: var(--text-micro); }
-.gantt-inspector-actions svg { width: var(--icon-micro); height: var(--icon-micro); }
+.gantt-inspector .inspector-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: auto; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); background: rgb(255 255 255 / 90%); backdrop-filter: blur(var(--space-3)); }
+.gantt-inspector .inspector-actions .btn-cta, .gantt-inspector .inspector-actions .btn-ghost { min-height: var(--gantt-row-micro); font-size: var(--text-micro); }
+.gantt-inspector .inspector-actions svg { width: var(--icon-micro); height: var(--icon-micro); }
 
 .gantt-date-window label > span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .gantt-date-window label { min-width: 0; display: grid; gap: 2px; }
@@ -1252,7 +1249,6 @@
   .gantt-inspector-details dt,
   .gantt-inspector-source > header small,
   .gantt-inspector-margin > header small { font-size: var(--text-micro); }
-  .gantt-inspector-head p,
   .gantt-inspector-details dd,
   .gantt-inspector-details dd > span,
   .gantt-inspector-person small,
@@ -1261,8 +1257,8 @@
   .gantt-inspector-source > header strong,
   .gantt-inspector-margin > header strong { font-size: var(--text-caption); }
   .gantt-inspector-margin > p { font-size: var(--text-micro); }
-  .gantt-inspector-actions .btn-cta,
-  .gantt-inspector-actions .btn-ghost { font-size: var(--text-micro); }
+  .gantt-inspector .inspector-actions .btn-cta,
+  .gantt-inspector .inspector-actions .btn-ghost { font-size: var(--text-micro); }
 
   .gantt-date-window label > span { font-size: var(--text-micro); }
   .gantt-date-window-error { font-size: var(--text-micro); }

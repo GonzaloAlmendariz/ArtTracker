@@ -171,9 +171,6 @@
 @container page-frame (max-width: 860px) {
   .cal-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--cal-workspace-min), 1fr) auto; }
   .cal-inspector { max-height: var(--column-inspector-roomy); }
-  .cal-workspace.is-editing { grid-template-rows: minmax(0, 1fr); }
-  .cal-workspace.is-editing .cal-canvas-region { display: none; }
-  .cal-workspace.is-editing .cal-inspector { max-height: none; }
   .cal-conflict-row-head { grid-template-columns: minmax(0, 1fr) auto; }
   .cal-conflict-person { grid-column: 1 / -1; }
   .cal-conflict-events { grid-template-columns: 1fr; }
@@ -532,13 +529,14 @@
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* Estados de lectura: columna de altura completa; el bloque central crece y
-   el pie (feriado + CTA) queda anclado abajo. */
+/* Estados de lectura (día y resumen): el mismo inspector de lectura que el
+   evento, en columna de altura completa; el cuerpo crece y el pie (feriado +
+   CTA) queda anclado abajo. */
 .cal-inspector.is-empty, .cal-inspector.is-day { display: flex; flex-direction: column; gap: var(--space-3); overflow: hidden; }
-.cal-inspector.is-empty h2, .cal-inspector.is-day h2 { font-size: var(--text-section); line-height: 1.2; letter-spacing: -.025em; }
-.cal-pulse-heading, .cal-day-head { display: grid; gap: 2px; text-align: left; }
-.cal-day-head .cal-day-sub { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-inspector-foot { margin-top: auto; display: grid; gap: var(--space-2); }
+.cal-inspector.is-empty .inspector-body, .cal-inspector.is-day .inspector-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.cal-inspector.is-empty .inspector-title, .cal-inspector.is-day .inspector-title { margin-top: 2px; font-size: var(--text-section); line-height: 1.2; letter-spacing: -.025em; }
+.cal-inspector.is-day .cal-day-sub { margin-top: calc(-1 * var(--space-2)); color: var(--text-faint); font-size: var(--text-micro); }
+.cal-inspector .inspector-actions { margin-top: auto; display: grid; justify-content: stretch; gap: var(--space-2); }
 /* Detalle de día: lista de compromisos que crece y hace scroll interno. */
 .cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; border: 1px solid var(--border); border-radius: var(--radius-medium); background: rgb(255 255 255 / 74%); }
 .cal-day-item { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-relaxed); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
@@ -599,11 +597,9 @@
 .cal-feriado-quitar { flex: none; min-height: var(--h-chip); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-control); background: none; color: var(--text-soft); font-size: var(--text-micro); font-weight: 720; cursor: pointer; }
 .cal-feriado-quitar:hover, .cal-feriado-quitar:focus-visible { color: var(--danger-fg); background: color-mix(in srgb, var(--danger-bg) 40%, transparent); }
 .cal-pulse-cta { justify-self: stretch; justify-content: center; }
-.cal-inspector-heading { display: flex; justify-content: space-between; gap: var(--space-3); }
-.cal-inspector-heading h2 { margin-top: var(--space-2); font-size: var(--text-kpi); line-height: 1.24; letter-spacing: -.025em; }
 .cal-inspector.read-inspector { align-content: start; }
 .cal-inspector.read-inspector .inspector-title { margin-top: var(--space-2); font-size: var(--text-kpi); line-height: 1.24; letter-spacing: -.025em; }
-.cal-inspector.read-inspector .inspector-head > div > .micro-label { text-transform: none; letter-spacing: normal; }
+.cal-inspector.read-inspector:not(.is-day, .is-empty) .inspector-head > div > .micro-label { text-transform: none; letter-spacing: normal; }
 .cal-conflict-box {
   display: grid; grid-template-columns: var(--icon-prominent) minmax(0, 1fr); gap: var(--space-2);
   margin-top: var(--space-3); padding: var(--space-2);
@@ -617,8 +613,6 @@
 .cal-conflict-box strong { color: var(--text); font-size: var(--text-micro); }
 .cal-kind { --event-color: var(--text-soft); display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .055em; }
 .cal-kind i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: var(--radius-pill); background: var(--event-color); }
-.cal-icon-btn { width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text-soft); background: var(--surface-paper); }
-.cal-icon-btn svg { width: var(--icon-compact); height: var(--icon-compact); }
 .cal-committee {
   margin-top: var(--space-3); overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
@@ -720,30 +714,11 @@
 .cal-danger-btn { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 700; }
 .cal-danger-btn svg { width: var(--icon-compact); height: var(--icon-compact); }
 
-/* Editor dentro del inspector */
+/* Editores: viven en un diálogo; el pie de acciones queda separado del
+   formulario por una línea, como en el resto de diálogos. */
 .cal-form { display: grid; gap: var(--space-3); }
-.cal-inspector-editor > .cal-form {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.cal-inspector-editor > .cal-form > .cal-form-description {
-  min-height: var(--column-label);
-  display: flex;
-  flex: 1 1 var(--column-label);
-  flex-direction: column;
-}
-.cal-inspector-editor > .cal-form > .cal-form-description .textarea {
-  min-height: var(--column-label);
-  flex: 1;
-}
-.cal-inspector-editor > .cal-form > .cal-form-actions {
-  margin-top: auto;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.cal-form .cal-inspector-heading { margin-bottom: 2px; }
-.cal-form .cal-inspector-heading h2 { margin-top: var(--space-1); }
+.cal-dialogo .cal-form-description .textarea { min-height: var(--row-tall); }
+.cal-dialogo .cal-form-actions { margin-top: var(--space-1); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .cal-reschedule-context { display: grid; grid-template-columns: var(--h-nav-item) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--primary-border); border-radius: var(--radius-control); background: var(--primary-soft); }
 .cal-reschedule-context.is-cancel { border-color: color-mix(in srgb, var(--danger) 22%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 42%, var(--surface-paper)); }
 .cal-reschedule-context.is-cancel .cal-committee-mark { background: var(--danger); }
@@ -785,6 +760,8 @@
 .cal-participants { min-width: 0; border: 0; padding: 0; }
 .cal-participants legend { margin-bottom: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .cal-participants > div { max-height: var(--cal-participants-max); display: grid; gap: var(--space-1); overflow-y: auto; }
+/* En el diálogo hay ancho: participantes en columnas, sin scroll propio. */
+.cal-dialogo .cal-participants > div { max-height: none; grid-template-columns: repeat(auto-fill, minmax(var(--column-label), 1fr)); overflow: visible; }
 .cal-participants label { min-width: 0; height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); border: 1px solid transparent; border-radius: var(--radius-small); color: var(--text-soft); font-size: var(--text-caption); cursor: pointer; }
 .cal-participants label:hover { background: var(--surface-paper); }
 .cal-participants label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
@@ -812,8 +789,6 @@
   .cal-export-btn { display: none; }
   .cal-workspace { grid-template-columns: 1fr; }
   .cal-inspector { display: none; }
-  .cal-workspace.is-editing .cal-canvas-region { display: none; }
-  .cal-workspace.is-editing .cal-inspector { display: block; max-height: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

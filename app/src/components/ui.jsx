@@ -221,6 +221,19 @@ export function IconButton({
   );
 }
 
+// Solo un diálogo que se ve tiene prioridad sobre Escape. Un popover montado
+// pero oculto (el selector de proyecto del riel) también lleva
+// role="dialog" y, contado, dejaba a todos los inspectores sin Escape.
+function hayDialogoVisible() {
+  return [...document.querySelectorAll('[role="dialog"], dialog[open]')].some((nodo) => {
+    if (typeof nodo.checkVisibility === 'function') {
+      return nodo.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+    }
+    const estilo = getComputedStyle(nodo);
+    return estilo.display !== 'none' && estilo.visibility !== 'hidden' && Number(estilo.opacity) > 0;
+  });
+}
+
 export function useInspectorEscape(onClose, active = true) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -229,7 +242,7 @@ export function useInspectorEscape(onClose, active = true) {
     if (!active || typeof closeRef.current !== 'function') return undefined;
     const closeOnEscape = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-      if (document.querySelector('[role="dialog"], dialog[open]')) return;
+      if (hayDialogoVisible()) return;
       event.preventDefault();
       event.stopPropagation();
       closeRef.current?.();
@@ -309,6 +322,7 @@ export function EmptyState({
 
 export function ReadInspector({
   eyebrow, title, onClose, returnFocusRef, closeLabel = 'Cerrar detalle', children, footer, className = '',
+  ariaLabel,
 }) {
   const closeInspector = () => {
     onClose?.();
@@ -317,7 +331,7 @@ export function ReadInspector({
   useInspectorEscape(closeInspector, Boolean(onClose));
 
   return (
-    <aside className={`inspector read-inspector ${className}`.trim()} aria-label={title}>
+    <aside className={`inspector read-inspector ${className}`.trim()} aria-label={ariaLabel ?? (typeof title === 'string' ? title : undefined)}>
       <header className="inspector-head">
         <div>
           {eyebrow && <span className="micro-label">{eyebrow}</span>}

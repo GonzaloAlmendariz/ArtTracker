@@ -9,7 +9,7 @@ import {
   responsablesDeActividad, ROL_LABEL,
 } from '../../lib/domain.js';
 import { IconAbrir, IconAlerta, IconCronograma } from '../../lib/icons.js';
-import { Avatar } from '../../components/ui.jsx';
+import { Avatar, ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { BarrasApiladas, LeyendaDistribucion } from '../../components/graficos.jsx';
@@ -228,15 +228,18 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
   const micros = celda?.micros ?? 0;
   const nivel = nivelCargaDiaria(esfuerzo, capacidad, ajustes);
   return (
-    <aside className="capacity-inspector panel" aria-labelledby="capacity-inspector-title">
-      <header className="capacity-inspector-head">
-        <span className="micro-label">Lectura seleccionada</span>
-        <span className={`capacity-load-signal nivel-${nivel}`}>
-          {NIVEL_SIGNAL[nivel]}
-        </span>
-        <h2 id="capacity-inspector-title" className="inspector-title">{persona?.nombre ?? 'Miembro'}</h2>
-        <p>{fmtLargo(dia)}</p>
-      </header>
+    // Inspector de lectura común, siempre visible: la selección parte en el
+    // día pico, así que no tiene «cerrar».
+    <ReadInspector
+      className="capacity-inspector"
+      ariaLabel={`Lectura de ${persona?.nombre ?? 'la persona'} el ${fmtLargo(dia)}`}
+      eyebrow="Lectura seleccionada"
+      title={persona?.nombre ?? 'Miembro'}
+    >
+      <p className="capacity-inspector-dia">
+        <span className={`capacity-load-signal nivel-${nivel}`}>{NIVEL_SIGNAL[nivel]}</span>
+        <span>{fmtLargo(dia)}</span>
+      </p>
       <dl className="capacity-day-summary">
         <span><dt>Esfuerzo</dt><dd>{esfuerzo} u.</dd></span>
         <span><dt>Macros</dt><dd>{macros}</dd></span>
@@ -281,11 +284,11 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
           </section>
         )}
       </section>
-      <footer className="capacity-method-note">
+      <aside className="capacity-method-note">
         <IconAlerta aria-hidden="true" />
         <p><strong>Criterio de medición.</strong> Las macros se distribuyen por todo su rango laboral. Las micros se contabilizan como esfuerzo adicional en sus propios días hábiles.</p>
-      </footer>
-    </aside>
+      </aside>
+    </ReadInspector>
   );
 }
 

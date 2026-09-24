@@ -28,6 +28,8 @@ import {
   Avatar, AppViewSwitcher, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
   ViewGrid, ViewRegion, ViewToolbar, abrirEnlace,
 } from '../../components/ui.jsx';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import './calendario.css';
@@ -266,6 +268,18 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
   );
 }
 
+// Editar abre un diálogo (contrato de seis niveles): el inspector de la
+// derecha queda para leer. Escape, el botón de cerrar y «Cancelar» salen
+// igual y el foco vuelve a quien abrió el editor.
+function DialogoEditor({ titulo, subtitulo, onCancelar, children }) {
+  return (
+    <Dialog isOpen onOpenChange={(abierto) => !abierto && onCancelar()} purpose="form" width="var(--dialog-width-form)">
+      <AppDialogHeader title={titulo} subtitle={subtitulo} onClose={onCancelar} />
+      <div className="astryx-dialog-cuerpo cal-dialogo">{children}</div>
+    </Dialog>
+  );
+}
+
 function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   const [form, setForm] = useState(inicial);
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
@@ -284,13 +298,6 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       e.preventDefault();
       if (valido) onGuardar({ ...form, titulo: form.titulo.trim(), descripcion: form.descripcion.trim() });
     }}>
-      <div className="cal-inspector-heading">
-        <div>
-          <span className="micro-label">{form.id ? 'Editar evento' : 'Nuevo evento'}</span>
-          <h2>{form.id ? 'Ajustar compromiso' : 'Programar compromiso'}</h2>
-        </div>
-        <IconButton className="cal-icon-btn" label="Cancelar edición" Icon={IconCerrar} onClick={onCancelar} />
-      </div>
 
       <div className="field">
         <label htmlFor="cal-titulo">Título</label>
@@ -426,13 +433,6 @@ function FormularioBloqueComite({ data, evento, modo = 'reprogramar', onCancelar
 
   return (
     <form className={`cal-form cal-reschedule-form ${reconvocar ? 'is-reconvene' : ''}`} onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(form); }}>
-      <div className="cal-inspector-heading">
-        <div>
-          <span className="micro-label">{reconvocar ? 'Continuidad de agenda' : 'Agenda congelada'}</span>
-          <h2>{reconvocar ? 'Reconvocar comité' : 'Reprogramar comité'}</h2>
-        </div>
-        <IconButton className="cal-icon-btn" label={reconvocar ? 'Cancelar reconvocatoria' : 'Cancelar reprogramación'} Icon={IconCerrar} onClick={onCancelar} />
-      </div>
       <div className="cal-reschedule-context">
         <span className="cal-committee-mark"><IconCompuerta aria-hidden="true" /></span>
         <div><strong>{evento.titulo}</strong><span>{agenda.length} decisiones · {evento.responsableIds?.length ?? 0} participantes · aviso de {recordatorioLabel(evento.recordatorioMinutos).toLocaleLowerCase('es')}</span></div>
@@ -488,13 +488,6 @@ function FormularioCancelacionComite({ evento, onCancelar, onGuardar }) {
   const valido = motivo.trim().length >= 8;
   return (
     <form className="cal-form cal-cancel-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(motivo.trim()); }}>
-      <div className="cal-inspector-heading">
-        <div>
-          <span className="micro-label">Decisión gobernada</span>
-          <h2>Cancelar sesión</h2>
-        </div>
-        <IconButton className="cal-icon-btn" label="Volver sin cancelar" Icon={IconCerrar} onClick={onCancelar} />
-      </div>
       <div className="cal-reschedule-context is-cancel">
         <span className="cal-committee-mark"><IconCompuerta aria-hidden="true" /></span>
         <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })} · {agenda.length} decisiones archivadas</span></div>
@@ -527,13 +520,6 @@ function FormularioLogisticaComite({ evento, onCancelar, onGuardar }) {
   const valido = Boolean(ubicacion || enlace) && enlaceValido && cambio;
   return (
     <form className="cal-form cal-logistics-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar({ ubicacion, enlace }); }}>
-      <div className="cal-inspector-heading">
-        <div>
-          <span className="micro-label">Alistamiento gobernado</span>
-          <h2>Logística del comité</h2>
-        </div>
-        <IconButton className="cal-icon-btn" label="Volver sin cambiar la logística" Icon={IconCerrar} onClick={onCancelar} />
-      </div>
       <div className="cal-reschedule-context is-logistics">
         <span className="cal-committee-mark"><IconUbicacion aria-hidden="true" /></span>
         <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })} · agenda y convocatoria protegidas</span></div>
@@ -693,12 +679,13 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         ? `${eventosDelDia.length} ${eventosDelDia.length === 1 ? 'compromiso este día' : 'compromisos este día'}`
         : (feriadoDia?.nombre || 'Día no laborable');
       return (
-        <aside className="cal-inspector is-day">
-          <header className="cal-day-head">
-            <span className="micro-label">{cap(diaSemana)}{feriadoDia ? ' · feriado' : ''}</span>
-            <h2>{fmtLargo(fechaElegida)}</h2>
-            <p className="cal-day-sub">{subtitulo}</p>
-          </header>
+        <DetailPanel
+          className="cal-inspector is-day"
+          eyebrow={`${cap(diaSemana)}${feriadoDia ? ' · feriado' : ''}`}
+          title={fmtLargo(fechaElegida)}
+          footer={<>{feriadoFooter}{cta}</>}
+        >
+          <p className="cal-day-sub">{subtitulo}</p>
           <div className="cal-day-list" role="list" aria-label={`Compromisos del ${fmtLargo(fechaElegida)}`}>
             {eventosDelDia.length ? eventosDelDia.map((item) => {
               const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
@@ -715,8 +702,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
               );
             }) : <p className="cal-day-empty">No hay compromisos programados este día.</p>}
           </div>
-          <footer className="cal-inspector-foot">{feriadoFooter}{cta}</footer>
-        </aside>
+        </DetailPanel>
       );
     }
 
@@ -726,10 +712,12 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       .sort((a, b) => `${a.fechaInicio}${a.horaInicio ?? ''}`.localeCompare(`${b.fechaInicio}${b.horaInicio ?? ''}`))
       .slice(0, 6);
     return (
-      <aside className="cal-inspector is-empty">
-        <header className="cal-pulse-heading">
-          <span className="micro-label">Resumen del área</span><h2>{cap(periodoLabel)}</h2>
-        </header>
+      <DetailPanel
+        className="cal-inspector is-empty"
+        eyebrow="Resumen del área"
+        title={cap(periodoLabel)}
+        footer={<>{feriadoFooter}{cta}</>}
+      >
         <p className="cal-pulse-intro">Selecciona un día o un compromiso para ver su detalle. Este resumen cubre {periodoLabel} con los filtros actuales.</p>
         <dl className="cal-pulse-metrics">
           <div><dt>Compromisos del periodo</dt><dd className="tnum">{resumenPeriodo.compromisos}</dd></div>
@@ -749,8 +737,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             </button>;
           })}</div> : <p>El periodo visible no tiene compromisos futuros con los filtros actuales.</p>}
         </section>
-        <footer className="cal-inspector-foot">{feriadoFooter}{cta}</footer>
-      </aside>
+      </DetailPanel>
     );
   }
 
@@ -1100,12 +1087,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       trigger?.focus();
     });
   };
-  const cancelarInspectorConEscape = (event, setter) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    event.preventDefault();
-    event.stopPropagation();
-    cancelarInspector(setter);
-  };
   const cerrarInspectorLectura = () => cancelarInspector(setSeleccionId);
   const cerrarFormulariosComite = () => { setReprogramacion(null); setCancelacion(null); setReconvocacion(null); setLogistica(null); };
   const limpiarContexto = () => { setSeleccionId(null); setFormulario(null); cerrarFormulariosComite(); };
@@ -1280,7 +1261,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       setError(`No se pudo exportar el calendario: ${error?.message ?? error}`);
     }
   };
-  const editorAbierto = Boolean(formulario || reprogramacion || reconvocacion || cancelacion || logistica);
 
   return (
     <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
@@ -1369,7 +1349,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       )}
 
       <div className="page-frame-body es-workbench cal-body">
-      <ViewGrid className={`cal-workspace ${editorAbierto ? 'is-editing' : ''}`.trim()}>
+      <ViewGrid className="cal-workspace">
         <ViewRegion
           className="cal-canvas-region"
           bodyClassName="cal-canvas"
@@ -1581,12 +1561,22 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           </>}
         </ViewRegion>
 
-        {formulario ? <aside className="cal-inspector cal-inspector-editor" onKeyDown={(event) => cancelarInspectorConEscape(event, setFormulario)}><FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} /></aside>
-          : reprogramacion ? <aside className="cal-inspector cal-inspector-editor" onKeyDown={(event) => cancelarInspectorConEscape(event, setReprogramacion)}><FormularioBloqueComite key={reprogramacion.id} data={data} evento={reprogramacion} onCancelar={() => cancelarInspector(setReprogramacion)} onGuardar={guardarReprogramacion} /></aside>
-              : reconvocacion ? <aside className="cal-inspector cal-inspector-editor" onKeyDown={(event) => cancelarInspectorConEscape(event, setReconvocacion)}><FormularioBloqueComite key={reconvocacion.id} modo="reconvocar" data={data} evento={reconvocacion} onCancelar={() => cancelarInspector(setReconvocacion)} onGuardar={guardarReconvocacion} /></aside>
-                : cancelacion ? <aside className="cal-inspector cal-inspector-editor" onKeyDown={(event) => cancelarInspectorConEscape(event, setCancelacion)}><FormularioCancelacionComite key={cancelacion.id} evento={cancelacion} onCancelar={() => cancelarInspector(setCancelacion)} onGuardar={guardarCancelacion} /></aside>
-                  : logistica ? <aside className="cal-inspector cal-inspector-editor" onKeyDown={(event) => cancelarInspectorConEscape(event, setLogistica)}><FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} /></aside>
-                    : <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onEliminar={eliminar} onMarcarCompromiso={(item) => {
+        {formulario && <DialogoEditor titulo={formulario.id ? 'Ajustar compromiso' : 'Programar compromiso'} subtitulo={formulario.id ? 'Editar evento' : 'Nuevo evento'} onCancelar={() => cancelarInspector(setFormulario)}>
+          <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} />
+        </DialogoEditor>}
+        {reprogramacion && <DialogoEditor titulo="Reprogramar comité" subtitulo="Agenda congelada" onCancelar={() => cancelarInspector(setReprogramacion)}>
+          <FormularioBloqueComite key={reprogramacion.id} data={data} evento={reprogramacion} onCancelar={() => cancelarInspector(setReprogramacion)} onGuardar={guardarReprogramacion} />
+        </DialogoEditor>}
+        {reconvocacion && <DialogoEditor titulo="Reconvocar comité" subtitulo="Continuidad de agenda" onCancelar={() => cancelarInspector(setReconvocacion)}>
+          <FormularioBloqueComite key={reconvocacion.id} modo="reconvocar" data={data} evento={reconvocacion} onCancelar={() => cancelarInspector(setReconvocacion)} onGuardar={guardarReconvocacion} />
+        </DialogoEditor>}
+        {cancelacion && <DialogoEditor titulo="Cancelar sesión" subtitulo="Decisión gobernada" onCancelar={() => cancelarInspector(setCancelacion)}>
+          <FormularioCancelacionComite key={cancelacion.id} evento={cancelacion} onCancelar={() => cancelarInspector(setCancelacion)} onGuardar={guardarCancelacion} />
+        </DialogoEditor>}
+        {logistica && <DialogoEditor titulo="Logística del comité" subtitulo="Alistamiento gobernado" onCancelar={() => cancelarInspector(setLogistica)}>
+          <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
+        </DialogoEditor>}
+        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onEliminar={eliminar} onMarcarCompromiso={(item) => {
                       // `sourceId` es la entrada y `compromisoIndice` la casilla
                       // dentro de su texto, contada igual que en la bitácora.
                       const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);
@@ -1595,7 +1585,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
                       }));
                       toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
-                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={(fecha) => mutate(mut.quitarFeriado(fecha))} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} />}
+                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={(fecha) => mutate(mut.quitarFeriado(fecha))} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} />
       </ViewGrid>
       </div>
       {eventoEliminar && (

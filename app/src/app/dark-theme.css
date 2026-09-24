@@ -104,7 +104,7 @@
 :root[data-theme="dark"] .mod-kpi,
 :root[data-theme="dark"] .gantt-toolbar,
 :root[data-theme="dark"] .gantt-date-window,
-:root[data-theme="dark"] .gantt-inspector-actions,
+:root[data-theme="dark"] .gantt-inspector .inspector-actions,
 :root[data-theme="dark"] .cal-toolbar,
 :root[data-theme="dark"] .cal-conflicts-summary,
 :root[data-theme="dark"] .cal-pulse-metrics > div,

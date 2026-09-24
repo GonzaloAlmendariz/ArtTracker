@@ -17,7 +17,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
-import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable, useInspectorEscape } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import {
@@ -678,7 +678,7 @@ export default function Gantt({
       trigger?.focus();
     });
   };
-  useInspectorEscape(cerrarInspector, Boolean(detalleSeleccionado));
+  // Escape lo atiende el propio inspector de lectura (ReadInspector).
 
   // Un solo contrato de edición, dos puntos de acceso: si el módulo anfitrión
   // aporta sus diálogos (Proyectos), se usan; si no (cronograma maestro en
