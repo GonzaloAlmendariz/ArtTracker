@@ -17,7 +17,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
-import { EmptyState, IconButton, ViewSwitch, estiloAsignable, useInspectorEscape } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable, useInspectorEscape } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import {
@@ -80,6 +80,10 @@ export default function Gantt({
   onNuevaMacro, onNuevaMicro, onEditarMacro, onEditarMicro, onEditarEtapa, onIrAFicha,
   onSeleccionarProyecto, onCambiarAlcance, onAbrirEntregables, mostrarRail = true,
   readOnly = false,
+  // Vista general (Panorama): el proyecto es un filtro de la barra, no un
+  // destino. Ir al proyecto es la acción explícita «Abrir proyecto» del
+  // encabezado de la página anfitriona.
+  proyectoFiltro = 'todos', onFiltrarProyecto = null,
 }) {
   const { mutate, setError } = useStore();
   const toast = useToast();
@@ -164,12 +168,16 @@ export default function Gantt({
     setSeleccion(null);
   };
 
+  const filtraPorProyecto = alcance === 'todos' && typeof onFiltrarProyecto === 'function';
   const proyectosAlcance = useMemo(() => {
-    return proyectosCronogramaVisibles(data.proyectos, {
+    const lista = proyectosCronogramaVisibles(data.proyectos, {
       alcance,
       proyectoId: proyecto?.id,
     });
-  }, [alcance, proyecto, data.proyectos]);
+    return filtraPorProyecto && proyectoFiltro !== 'todos'
+      ? lista.filter((item) => item.id === proyectoFiltro)
+      : lista;
+  }, [alcance, proyecto, data.proyectos, filtraPorProyecto, proyectoFiltro]);
   const filtrosActivos = responsableFiltro !== 'todos' || soloFueraDeFecha;
   const proyectosVisibles = useMemo(() => {
     if (!filtrosActivos) return proyectosAlcance;
@@ -199,6 +207,10 @@ export default function Gantt({
     setColapsadas(colapsadasParaNivel(proyectosVisibles, siguiente));
   };
   const enfocarProyecto = (proyectoId) => {
+    if (filtraPorProyecto) {
+      onFiltrarProyecto(proyectoId);
+      return;
+    }
     onSeleccionarProyecto?.(proyectoId);
     if (alcanceFijo) return;
     cambiarAlcance('proyecto');
@@ -1047,7 +1059,7 @@ export default function Gantt({
           nivel de detalle; centro, los filtros; derecha, ventana, escala y
           «Opciones», donde viven la leyenda, lo que se muestra, el plan
           inicial y los archivos. */}
-      <section className="gantt-toolbar gantt-barra" aria-label="Herramientas del cronograma">
+      <section className={`gantt-toolbar gantt-barra ${filtraPorProyecto ? 'con-filtro-proyecto' : ''}`.trim()} aria-label="Herramientas del cronograma">
         <ViewSwitch
           className="gantt-niveles"
           label="Nivel de detalle"
@@ -1060,6 +1072,9 @@ export default function Gantt({
         <span className="gantt-barra-sep" aria-hidden="true" />
 
         <div className="gantt-barra-filtros" role="group" aria-label="Filtros del cronograma">
+          {filtraPorProyecto && (
+            <FiltroProyecto proyectos={proyectosActivos} value={proyectoFiltro} onChange={onFiltrarProyecto} />
+          )}
           <label className="gantt-owner-filter">
             <span className="sr-only">Responsable</span>
             <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
@@ -1086,6 +1101,7 @@ export default function Gantt({
           </button>
           {filtrosActivos && <button className="gantt-clear-filter" onClick={limpiarFiltros}>Limpiar</button>}
         </div>
+
 
         <span className="gantt-barra-espacio" aria-hidden="true" />
 

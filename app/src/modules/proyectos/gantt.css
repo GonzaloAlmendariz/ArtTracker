@@ -1449,6 +1449,11 @@
 .gantt-barra .gantt-confirm-changes svg { width: var(--icon-compact); height: var(--icon-compact); }
 .gantt-ventana .gantt-ventana-aviso { color: var(--warn-fg); }
 .gantt-niveles button { white-space: nowrap; }
+.gantt-barra .view-filter select,
+.gantt-barra .gantt-owner-filter select { max-width: calc(var(--column-project) + var(--space-4)); }
+/* Con filtro de proyecto (Panorama) la barra lleva un control más: los
+   filtros de foco se leen como icono + conteo para seguir en una fila. */
+.gantt-barra.con-filtro-proyecto .gantt-filtro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Ajuste de fechas visibles, dentro de su popover. */
 .gantt-date-window.is-editing {

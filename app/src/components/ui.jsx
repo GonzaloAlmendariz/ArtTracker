@@ -78,11 +78,41 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, classN
   );
 }
 
-export function ViewToolbar({ as: Tag = 'div', children, className = '', label }) {
+// Nivel 5 del contrato: barra de vista de una sola fila. Con ranuras se arma
+// siempre igual: izquierda, el modo de vista (pestañas); centro, los filtros;
+// derecha, periodo y «Opciones». Sin ranuras conserva el contenedor libre.
+export function ViewToolbar({
+  as: Tag = 'div', children, className = '', label, modes, filters, end,
+}) {
+  const conRanuras = Boolean(modes || filters || end);
   return (
-    <Tag className={`view-toolbar ${className}`.trim()} aria-label={label}>
-      {children}
+    <Tag className={`view-toolbar ${conRanuras ? 'view-bar' : ''} ${className}`.trim()} aria-label={label}>
+      {conRanuras ? (
+        <>
+          {modes && <div className="view-bar-modes">{modes}</div>}
+          {filters && <div className="view-bar-filters" role="group" aria-label="Filtros">{filters}</div>}
+          <span className="view-bar-spacer" aria-hidden="true" />
+          {end && <div className="view-bar-end">{end}</div>}
+          {children}
+        </>
+      ) : children}
     </Tag>
+  );
+}
+
+// Filtro de proyecto (capa C): el mismo control en todas las vistas generales.
+// Recorta lo visible; ir al proyecto es un enlace aparte («Abrir proyecto»).
+export function FiltroProyecto({ proyectos = [], value = 'todos', onChange, label = 'Filtrar por proyecto', className = '' }) {
+  return (
+    <label className={`view-filter ${value !== 'todos' ? 'is-active' : ''} ${className}`.trim()}>
+      <span className="sr-only">{label}</span>
+      <select value={value} onChange={(event) => onChange?.(event.target.value)} aria-label={label}>
+        <option value="todos">Todos los proyectos</option>
+        {proyectos.map((proyecto) => (
+          <option key={proyecto.id} value={proyecto.id}>{proyecto.codigo} · {proyecto.nombre}</option>
+        ))}
+      </select>
+    </label>
   );
 }
 

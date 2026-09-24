@@ -160,10 +160,25 @@ function useAbrir() {
   }), [navigate]);
 }
 
+// Modos de vista y filtros viven en la URL (se comparten y sobreviven al
+// recargar), pero siempre tienen un control visible en la barra.
+function useParametroDeVista() {
+  const [, setSp] = useSearchParams();
+  return useCallback((clave, valor) => {
+    setSp((actual) => {
+      const siguiente = new URLSearchParams(actual);
+      if (valor == null || valor === '') siguiente.delete(clave);
+      else siguiente.set(clave, valor);
+      return siguiente;
+    }, { replace: true });
+  }, [setSp]);
+}
+
 function PanoramaRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const A = useAbrir();
+  const cambiarParametro = useParametroDeVista();
   return (
     <Puerto
       panoramaSeccion={seccion ?? 'linea-tiempo'}
@@ -172,6 +187,8 @@ function PanoramaRoute() {
       panoramaModo={sp.get('modo')}
       panoramaEnfoque={sp.get('enfoque')}
       panoramaPanel={sp.get('panel')}
+      panoramaProyecto={sp.get('proyecto') ?? 'todos'}
+      cambiarParametro={cambiarParametro}
       abrirProyecto={A.abrirProyecto}
       abrirCalendario={A.abrirCalendario}
       abrirBitacora={A.abrirBitacora}

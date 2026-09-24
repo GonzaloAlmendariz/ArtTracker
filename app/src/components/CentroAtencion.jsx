@@ -6,7 +6,7 @@ import {
   IconCalendario, IconDeadline, IconEntregable, IconHistorial, IconOportunidades, IconRiesgo,
 } from '../lib/icons.js';
 import {
-  Avatar, EmptyState, IconButton, MetadataList, ViewGrid, ViewRegion,
+  Avatar, EmptyState, FiltroProyecto, IconButton, MetadataList, ViewGrid, ViewRegion, ViewToolbar,
 } from './ui.jsx';
 import SaludCartera from './SaludCartera.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
@@ -61,6 +61,9 @@ export default function CentroAtencion({
   navegar,
   vista: vistaControlada,
   ocultarTabs = false,
+  modos = null,
+  proyectoFiltro = 'todos',
+  onFiltrarProyecto = null,
 }) {
   const hoy = hoyISO();
   const [vistaInterna, setVistaInterna] = useState('pendientes');
@@ -85,9 +88,10 @@ export default function CentroAtencion({
     return items.filter((item) =>
       (prioridad === 'todas' || item.prioridad === prioridad)
       && (tipo === 'todos' || item.tipo === tipo)
+      && (proyectoFiltro === 'todos' || item.proyectoId === proyectoFiltro)
       && (!q || `${item.titulo} ${item.detalle} ${item.origen}`.toLocaleLowerCase('es').includes(q))
     );
-  }, [items, prioridad, tipo, consulta]);
+  }, [items, prioridad, tipo, consulta, proyectoFiltro]);
   const seleccionada = filtrados.find((item) => item.id === seleccionId) ?? null;
 
   const abrir = (item) => {
@@ -109,34 +113,49 @@ export default function CentroAtencion({
     const proyectoSeleccion = seleccionada ? data.proyectos.find((p) => p.id === seleccionada.proyectoId) : null;
     return (
       <ViewGrid template="rows-band-main" className="atencion-page">
-        <div className="view-toolbar atencion-toolbar" aria-label="Resumen y filtros de la cola de atención">
-          <div className="atencion-hero-metricas" aria-label="Resumen de atención">
-            <span className={conteo.critica ? 'is-critical' : ''}><small>Críticas</small><strong className="tnum">{conteo.critica}</strong></span>
-            <span><small>Altas</small><strong className="tnum">{conteo.alta}</strong></span>
-            <span><small>Proyectos</small><strong className="tnum">{afectados}</strong></span>
-            <span><small>Responsables</small><strong className="tnum">{responsablesAfectados}</strong></span>
-          </div>
-          <nav className="atencion-filtros-prioridad" aria-label="Filtrar por prioridad">
-            <button className={prioridad === 'todas' ? 'is-active' : ''} aria-pressed={prioridad === 'todas'}
-              onClick={() => setPrioridad('todas')}><span>Todas</span><b className="tnum">{items.length}</b></button>
-            {PRIORIDAD_ATENCION.map((p) => <button key={p} data-prioridad={p} className={prioridad === p ? 'is-active' : ''}
-              aria-pressed={prioridad === p} onClick={() => setPrioridad(p)}><span>{PRIORIDAD_ATENCION_LABEL[p]}</span><b className="tnum">{conteo[p]}</b></button>)}
-          </nav>
-          <div className="atencion-filtros-secundarios">
-            <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por fuente">
-              <option value="todos">Todas las fuentes</option>
-              {tipos.map((id) => <option value={id} key={id}>{META_TIPO[id].label}</option>)}
-            </select>
-            <label className="atencion-busqueda"><span className="sr-only">Buscar señal</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto, señal o asunto…" /></label>
-          </div>
-          <div className="atencion-fecha"><IconAlerta aria-hidden="true" /><span><small>Corte operativo</small><strong className="tnum">{fmtCorto(hoy)}</strong></span></div>
-        </div>
+        {/* Una sola barra (nivel 5): modo de lectura, filtros y corte. La
+            prioridad es un filtro: chips con marca, no pestañas. */}
+        <ViewToolbar
+          className="atencion-toolbar"
+          label="Modo y filtros de la cola de atención"
+          modes={modos}
+          filters={(
+            <>
+              <span className="filter-chips" role="group" aria-label="Filtrar por prioridad">
+                <button type="button" className="filter-chip" aria-pressed={prioridad === 'todas'}
+                  onClick={() => setPrioridad('todas')}>Todas <b className="tnum">{items.length}</b></button>
+                {PRIORIDAD_ATENCION.map((p) => (
+                  <button type="button" key={p} data-prioridad={p} className="filter-chip" aria-pressed={prioridad === p}
+                    onClick={() => setPrioridad(prioridad === p ? 'todas' : p)}>
+                    {PRIORIDAD_ATENCION_LABEL[p]} <b className="tnum">{conteo[p]}</b>
+                  </button>
+                ))}
+              </span>
+              {onFiltrarProyecto && (
+                <FiltroProyecto
+                  proyectos={data.proyectos.filter((proyecto) => items.some((item) => item.proyectoId === proyecto.id))}
+                  value={proyectoFiltro}
+                  onChange={onFiltrarProyecto}
+                />
+              )}
+              <label className="view-filter">
+                <span className="sr-only">Filtrar por fuente</span>
+                <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por fuente">
+                  <option value="todos">Todas las fuentes</option>
+                  {tipos.map((id) => <option value={id} key={id}>{META_TIPO[id].label}</option>)}
+                </select>
+              </label>
+              <label className="atencion-busqueda"><span className="sr-only">Buscar señal</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto, señal o asunto…" /></label>
+            </>
+          )}
+          end={<span className="atencion-fecha" title="Corte operativo: la cola se calcula con los datos de hoy"><IconAlerta aria-hidden="true" />Corte <strong className="tnum">{fmtCorto(hoy)}</strong></span>}
+        />
 
         <ViewGrid template="cols-main-aside-wide" className="atencion-layout">
           <ViewRegion
             eyebrow="Cola priorizada"
             title="Señales de coordinación"
-            meta={`${filtrados.length} de ${items.length}`}
+            meta={`${filtrados.length} de ${items.length} · ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'} · ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
             flush
             center={filtrados.length === 0}
             bodyClassName="atencion-cola"

@@ -20,10 +20,10 @@ import { resumirPresupuestoCartera } from '../../lib/project-budget.js';
 import * as mut from '../../lib/mutators.js';
 import {
   Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
-  EmptyState, Kpi, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
+  EmptyState, Kpi, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
 } from '../../components/ui.jsx';
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
-import { IconAbrir, IconMas, IconPuerto, IconExportar } from '../../lib/icons.js';
+import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { AnilloDistribucion, DeltaCorte, FilaAvance, MiniSparkline } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
@@ -81,6 +81,7 @@ function etapaActual(proyecto, hoy) {
 export default function Puerto({
   abrirProyecto, abrirCalendario, navegar, panoramaSeccion, setPanoramaSeccion,
   panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
+  panoramaProyecto = 'todos', cambiarParametro,
 }) {
   const { data, mutate, setError } = useStore();
   const toast = useToast();
@@ -89,7 +90,19 @@ export default function Puerto({
   const [seccionLocal, setSeccionLocal] = useState('linea-tiempo');
   const seccion = normalizarSeccion(panoramaSeccion ?? seccionLocal);
   const cambiarSeccion = setPanoramaSeccion ?? setSeccionLocal;
-  const [lecturaEstado, setLecturaEstado] = useState(panoramaModo === 'proyecto' ? 'proyecto' : 'urgencia');
+  // Modos de vista: pestañas visibles de la barra, guardadas en la URL.
+  const [modosLocales, setModosLocales] = useState({});
+  const leerModo = (clave, valorUrl, porDefecto, validos) => {
+    const valor = cambiarParametro ? valorUrl : modosLocales[clave];
+    return validos.includes(valor) ? valor : porDefecto;
+  };
+  const cambiarModo = (clave, valor, porDefecto) => {
+    if (cambiarParametro) cambiarParametro(clave, valor === porDefecto ? null : valor);
+    else setModosLocales((actual) => ({ ...actual, [clave]: valor }));
+  };
+  const lecturaEstado = leerModo('modo', panoramaModo, 'urgencia', ['urgencia', 'proyecto']);
+  const enfoqueGeneral = leerModo('enfoque', panoramaEnfoque, 'resumen', ['resumen', 'etapas']);
+  const panelIndicadores = leerModo('panel', panoramaPanel, 'indicadores', ['indicadores', 'oportunidades']);
   const [publicandoWeb, setPublicandoWeb] = useState(false);
   const hoy = hoyISO();
   // Publica la Línea de tiempo en la web: sube el snapshot redactado al sitio
@@ -132,52 +145,77 @@ export default function Puerto({
     return { activos: activos.length, enCurso, entregables30, sobrecargados, proximo, presupuesto };
   }, [data, hoy]);
 
+  const proyectoFiltrado = panoramaProyecto !== 'todos'
+    ? data.proyectos.find((item) => item.id === panoramaProyecto) ?? null
+    : null;
+  const barraDeVista = {
+    'vista-general': {
+      label: 'Modo de Vista general',
+      value: enfoqueGeneral,
+      onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
+      options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
+    },
+    'estado-alertas': {
+      label: 'Organizar estado y alertas',
+      value: lecturaEstado,
+      onChange: (valor) => cambiarModo('modo', valor, 'urgencia'),
+      options: [{ id: 'urgencia', label: 'Por urgencia' }, { id: 'proyecto', label: 'Por proyecto' }],
+    },
+    indicadores: {
+      label: 'Modo de Indicadores',
+      value: panelIndicadores,
+      onChange: (valor) => cambiarModo('panel', valor, 'indicadores'),
+      options: [{ id: 'indicadores', label: 'Indicadores' }, { id: 'oportunidades', label: 'Oportunidades' }],
+    },
+  }[seccion];
+
+  // En Estado y alertas por urgencia, la cola trae sus filtros: el modo entra
+  // en esa misma barra para que haya una sola fila.
+  const barraEnSuperficie = seccion === 'estado-alertas' && lecturaEstado === 'urgencia';
+  const filtrarProyecto = cambiarParametro ? (id) => cambiarParametro('proyecto', id === 'todos' ? null : id) : null;
+
   return (
-    <div className={`page-frame puerto-frame ${seccion === 'estado-alertas' ? 'has-toolbar' : ''}`}>
-      <header className="page-frame-header puerto-page-header">
-        <div className="puerto-page-title">
-          <span className="puerto-page-icon"><IconPuerto aria-hidden="true" /></span>
-          <div><p>Panorama</p><h1>{tituloSeccion}</h1></div>
-        </div>
-        <div className="puerto-page-right">
-          {puedePublicarWeb && (
-            <button
-              type="button"
-              className="btn-ghost puerto-publicar-web"
-              onClick={publicarWeb}
-              disabled={publicandoWeb}
-              title="Sube el cronograma actual al sitio web publicado para que el equipo lo consulte"
-            >
-              <IconExportar aria-hidden="true" />
-              {publicandoWeb ? 'Publicando…' : 'Actualizar publicación'}
-            </button>
-          )}
-          <dl className="puerto-page-status" aria-label="Lectura rápida de la cartera">
-            <div><dt>Activos</dt><dd className="tnum">{stats.activos}</dd></div>
-            <div data-alerta={stats.sobrecargados > 0 ? '' : undefined}><dt>Sobrecarga</dt><dd className="tnum">{stats.sobrecargados}</dd></div>
-            <div><dt>Próximo hito</dt><dd className="tnum">{stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'}</dd></div>
-          </dl>
-        </div>
-      </header>
-      {seccion === 'estado-alertas' && (
-        <ViewToolbar className="page-frame-toolbar panorama-state-toolbar" label="Organización de estado y alertas">
-          <span className="panorama-state-copy"><span className="micro-label">Una sola cola de coordinación</span><strong>{lecturaEstado === 'proyecto' ? 'Salud por proyecto' : 'Señales por urgencia'}</strong></span>
-          <ViewSwitch
-            label="Organizar estado y alertas"
-            value={lecturaEstado}
-            onChange={setLecturaEstado}
-            options={[{ id: 'proyecto', label: 'Por proyecto' }, { id: 'urgencia', label: 'Por urgencia' }]}
-          />
-        </ViewToolbar>
+    <div className={`page-frame puerto-frame ${barraDeVista && !barraEnSuperficie ? 'has-toolbar' : ''}`}>
+      <PageHeader
+        eyebrow="Panorama"
+        title={tituloSeccion}
+        meta={`${stats.activos} activos · ${stats.sobrecargados} con sobrecarga · próximo hito ${stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'}`}
+        action={(esLineaTiempo || seccion === 'estado-alertas') && proyectoFiltrado ? (
+          <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}
+            title={`Ir al cronograma de ${proyectoFiltrado.nombre}`}>
+            Abrir proyecto <IconAbrir aria-hidden="true" />
+          </button>
+        ) : puedePublicarWeb ? (
+          <button
+            type="button"
+            className="btn-ghost puerto-publicar-web"
+            onClick={publicarWeb}
+            disabled={publicandoWeb}
+            title="Sube el cronograma actual al sitio web publicado para que el equipo lo consulte"
+          >
+            <IconExportar aria-hidden="true" />
+            {publicandoWeb ? 'Publicando…' : 'Actualizar publicación'}
+          </button>
+        ) : null}
+      />
+      {barraDeVista && !barraEnSuperficie && (
+        <ViewToolbar
+          className="page-frame-toolbar"
+          label={`Vista de ${tituloSeccion}`}
+          modes={<ViewSwitch {...barraDeVista} />}
+        />
       )}
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && panoramaEnfoque !== 'etapas' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} />}
-        {seccion === 'vista-general' && panoramaEnfoque === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
           <Gantt
             data={data}
             proyecto={null}
             alcance="todos"
+            mostrarRail={false}
+            proyectoFiltro={panoramaProyecto}
+            onFiltrarProyecto={filtrarProyecto}
             onSeleccionarProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'cronograma')}
             onAbrirEntregables={(proyectoId, entregableId) => navegar?.(
               `/proyectos/${proyectoId}/insumos-entregables${entregableId ? `?entregable=${encodeURIComponent(entregableId)}` : ''}`
@@ -195,6 +233,9 @@ export default function Puerto({
         {seccion === 'estado-alertas' && (
           <CentroAtencion
             vista={lecturaEstado === 'proyecto' ? 'salud' : 'alertas'}
+            modos={barraEnSuperficie ? <ViewSwitch {...barraDeVista} /> : null}
+            proyectoFiltro={panoramaProyecto}
+            onFiltrarProyecto={filtrarProyecto}
             data={data}
             abrirProyecto={abrirProyecto}
             abrirCalendario={abrirCalendario}
@@ -202,8 +243,8 @@ export default function Puerto({
             abrirOportunidades={() => navegar?.('/panorama/indicadores?panel=oportunidades')}
           />
         )}
-        {seccion === 'indicadores' && panoramaPanel !== 'oportunidades' && <IndicadoresCartera data={data} navegar={navegar} />}
-        {seccion === 'indicadores' && panoramaPanel === 'oportunidades' && <OportunidadesCartera data={data} mutate={mutate} abrirProyecto={abrirProyecto} seleccionadaInicialId={panoramaOportunidadId} />}
+        {seccion === 'indicadores' && panelIndicadores === 'indicadores' && <IndicadoresCartera data={data} navegar={navegar} />}
+        {seccion === 'indicadores' && panelIndicadores === 'oportunidades' && <OportunidadesCartera data={data} mutate={mutate} abrirProyecto={abrirProyecto} seleccionadaInicialId={panoramaOportunidadId} />}
       </div>
     </div>
   );

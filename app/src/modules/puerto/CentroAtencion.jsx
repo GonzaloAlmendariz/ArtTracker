@@ -20,6 +20,9 @@ export default function CentroAtencion({
   abrirOportunidades,
   abrirCalendario,
   navegar,
+  modos = null,
+  proyectoFiltro = 'todos',
+  onFiltrarProyecto = null,
 }) {
   const vistaCanonica = VISTA_CANONICA[vista] ?? 'alertas';
 
@@ -48,6 +51,9 @@ export default function CentroAtencion({
         navegar={navegar}
         vista="pendientes"
         ocultarTabs
+        modos={modos}
+        proyectoFiltro={proyectoFiltro}
+        onFiltrarProyecto={onFiltrarProyecto}
       />
     </div>
   );
