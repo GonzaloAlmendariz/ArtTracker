@@ -9,11 +9,11 @@ import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import {
-  actaComoTexto, compromisosAbiertos, haySesionEnLaSemana, proyectosSinCubrir, resumenReuniones,
+  actaComoTexto, haySesionEnLaSemana, proyectosSinCubrir, resumenReuniones,
 } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
-import { compromisosVencidos } from '../../lib/compromisos.js';
+import { compromisosDelArea } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
@@ -33,11 +33,11 @@ export default function Reuniones({ abrirProyecto }) {
   const resumen = useMemo(() => resumenReuniones(data), [data]);
   const pendientes = useMemo(() => proyectosSinCubrir(data), [data]);
   const semanaCubierta = useMemo(() => haySesionEnLaSemana(data, hoyISO()), [data]);
-  const compromisos = useMemo(() => compromisosAbiertos(data), [data]);
-  // Vencidos: con fecha pasada y todavía sin marcar. Es la única cifra de esta
-  // banda que justifica interrumpir a alguien, así que va aparte del total.
-  const vencidos = useMemo(() => compromisosVencidos(data, hoyISO()), [data]);
-  const totalCompromisos = compromisos.reduce((suma, item) => suma + item.items.length, 0);
+  // Un solo criterio para el total y los vencidos: lo abierto en toda la
+  // bitácora de los proyectos en curso. Los vencidos son parte del total y van
+  // aparte porque son la cifra que justifica interrumpir a alguien.
+  const { abiertos, vencidos } = useMemo(() => compromisosDelArea(data, hoyISO()), [data]);
+  const totalCompromisos = abiertos.length;
 
   // Cerrar un compromiso desde el acta es el cierre natural del ciclo: se lee la
   // sesión y se marca lo que ya se cumplió, sin pasar por la bitácora.

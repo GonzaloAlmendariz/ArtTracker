@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  actaComoTexto, arrastrarCompromisos, compromisosAbiertos, compromisosDeNota,
+  actaComoTexto, arrastrarCompromisos, compromisosDeNota, pendientesDeNota,
   cronogramaDicho, enviosPorConfirmar, haySesionEnLaSemana, reunionesPorAgendar, lecturaDeProyecto, notasPreviasPorProyecto,
   proyectosSinCubrir, resumenReuniones, rolesPorAsignar, sesionesDeReunion,
 } from './reuniones.js';
 import { addEntradasReunion, addEntrada, agendarReunionAcordada, updEntrada } from './mutators.js';
-import { compromisosDeCartera } from './compromisos.js';
+import { compromisosDeCartera, compromisosDelArea } from './compromisos.js';
 
 const base = () => ({
   proyectos: [
@@ -186,21 +186,32 @@ test('los compromisos de una nota se leen aparte del texto y distinguen hechos d
   assert.deepEqual(compromisosDeNota(''), []);
 });
 
-test('los compromisos abiertos del área son la agenda de la próxima sesión', () => {
-  const estado = addEntradasReunion({
+test('Reuniones cuenta los compromisos con un solo criterio: abiertos de toda la bitácora y, entre ellos, los vencidos', () => {
+  let estado = addEntradasReunion({
+    fecha: '2026-07-20',
+    autorId: 'r-1',
+    notas: [{ proyectoId: 'p-2', texto: '- [ ] Pedir la base @[22 jul](fecha:2026-07-22)' }],
+  })(base());
+  estado = addEntradasReunion({
     fecha: '2026-07-27',
     autorId: 'r-1',
     notas: [
       { proyectoId: 'p-1', texto: '- [ ] Armar la base — Renzo\n- [x] Ya cerrado — Ana' },
-      { proyectoId: 'p-2', texto: '**Estado:** todo cerrado, sin pendientes.' },
+      { proyectoId: 'p-2', texto: '**Estado:** sin pendientes nuevos.' },
     ],
-  })(base());
+  })(estado);
+  estado.proyectos[2] = { ...estado.proyectos[2], estado: 'finalizado' };
+  estado = addEntradasReunion({
+    fecha: '2026-07-27', autorId: 'r-1',
+    notas: [{ proyectoId: 'p-3', texto: '- [ ] Cerrar informe @[1 jul](fecha:2026-07-01)' }],
+  })(estado);
 
-  const abiertos = compromisosAbiertos(estado);
-  assert.equal(abiertos.length, 1, 'p-2 no tiene compromisos abiertos y queda fuera');
-  assert.equal(abiertos[0].proyectoId, 'p-1');
-  assert.deepEqual(abiertos[0].items, ['Armar la base — Renzo']);
-  assert.equal(abiertos[0].fecha, '2026-07-27');
+  const { abiertos, vencidos } = compromisosDelArea(estado, '2026-07-28');
+  // El de p-2 sigue abierto aunque su última nota no lo repita; el de un
+  // proyecto finalizado no cuenta; el cumplido tampoco.
+  assert.deepEqual(abiertos.map((c) => c.etiqueta).sort(), ['Armar la base — Renzo', 'Pedir la base 22 jul']);
+  assert.deepEqual(vencidos.map((c) => c.etiqueta), ['Pedir la base 22 jul']);
+  assert.ok(vencidos.every((v) => abiertos.includes(v)), 'los vencidos son parte del total');
 });
 
 test('arrastrar compromisos los suma a la nota nueva sin repetir los ya escritos', () => {
@@ -341,8 +352,7 @@ test('arrastrar un pendiente a la sesión siguiente deja el original marcado y n
   const original = estado.bitacora[0];
 
   // Lo que se ofrece arrastrar: lo abierto de verdad, no lo cerrado en la línea.
-  const [abiertos] = compromisosAbiertos(estado);
-  assert.deepEqual(abiertos.items, ['Mapeo del comparativo @[Ana](persona:r-1)', 'Revisar la base']);
+  assert.deepEqual(pendientesDeNota(original.texto).map((item) => item.texto), ['Mapeo del comparativo @[Ana](persona:r-1)', 'Revisar la base']);
   assert.equal(notasPreviasPorProyecto(estado).get('p-1').entradaId, original.id);
 
   // Se arrastran los dos, pero en la nota nueva solo queda el primero.

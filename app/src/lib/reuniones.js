@@ -103,22 +103,6 @@ export function pendientesDeNota(texto) {
     .map((compromiso) => ({ indice: compromiso.indice, texto: compromiso.texto }));
 }
 
-// Compromisos que siguen abiertos por proyecto, tomados de la última nota de
-// reunión de cada uno. Es la agenda real de la próxima sesión.
-export function compromisosAbiertos(data, { excluyendo = null } = {}) {
-  const previas = notasPreviasPorProyecto(data, { excluyendo });
-  return proyectosOperativos(data?.proyectos)
-    .map((proyecto) => {
-      const previa = previas.get(proyecto.id);
-      if (!previa) return null;
-      const abiertos = pendientesDeNota(previa.texto).map((item) => item.texto);
-      return abiertos.length
-        ? { proyectoId: proyecto.id, fecha: previa.fecha, sesionId: previa.sesionId, items: abiertos }
-        : null;
-    })
-    .filter(Boolean);
-}
-
 // Arrastra a la nota de esta semana los compromisos que siguen abiertos, sin
 // repetir los que ya se escribieron a mano.
 export function arrastrarCompromisos(texto = '', items = []) {

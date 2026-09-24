@@ -7,6 +7,7 @@
 //
 // Lectura pura: no muta datos y no conoce el calendario ni la carga.
 import { bloquesBitacora, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -126,6 +127,21 @@ export function compromisosPorResponsable(data, { soloAbiertos = true } = {}) {
 
 // Compromisos vencidos: con fecha pasada y todavía sin marcar. Es la señal que
 // justifica interrumpir a alguien.
+// Los compromisos del área con un solo criterio: abiertos (sin cumplir ni
+// arrastrados) de toda la bitácora de los proyectos en curso, y entre ellos los
+// vencidos. Reuniones y Estado y alertas cuentan lo mismo.
+export function compromisosDelArea(data, hoyIso) {
+  const finalizados = new Set(lista(data?.proyectos)
+    .filter(proyectoFinalizado)
+    .map((proyecto) => proyecto.id));
+  const abiertos = compromisosDeCartera(data, { soloAbiertos: true })
+    .filter((compromiso) => !finalizados.has(compromiso.proyectoId));
+  const vencidos = abiertos
+    .filter((compromiso) => compromiso.fecha && compromiso.fecha < hoyIso)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+  return { abiertos, vencidos };
+}
+
 export function compromisosVencidos(data, hoyIso) {
   return compromisosDeCartera(data, { soloAbiertos: true, conFecha: true })
     .filter((compromiso) => compromiso.fecha < hoyIso)
