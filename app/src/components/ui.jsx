@@ -3,6 +3,7 @@ import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
 import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
+import IconoProyecto from './IconoProyecto.jsx';
 
 // Primitivas de producto compartidas (bajo los recipes del manifiesto).
 import {
@@ -41,6 +42,39 @@ export function ModuleHeading({ eyebrow, title, description, Icon, className = '
         {description && <p className="module-heading-description">{description}</p>}
       </div>
     </div>
+  );
+}
+
+// Nivel 4 del contrato de interfaz: dónde estoy. Antetítulo = módulo, o el
+// objeto (código y nombre del proyecto, con su color); título = la sección.
+// A la derecha, como mucho una línea de estado y una acción principal. Los
+// indicadores no van aquí: son la primera región de la superficie.
+export function PageHeader({ eyebrow, objeto = null, title, meta, action, className = '' }) {
+  return (
+    <header
+      className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
+      style={objeto?.color ? { '--p-color': objeto.color } : undefined}
+    >
+      <div className="page-header-copy">
+        <span className="page-header-eyebrow">
+          {objeto ? (
+            <>
+              <IconoProyecto proyecto={objeto} size="micro" />
+              <span className="page-header-objeto">
+                <span className="tnum">{objeto.codigo}</span> · {objeto.nombre}
+              </span>
+            </>
+          ) : eyebrow}
+        </span>
+        <h1>{title}</h1>
+      </div>
+      {(meta || action) && (
+        <div className="page-header-end">
+          {meta && <span className="page-header-meta">{meta}</span>}
+          {action}
+        </div>
+      )}
+    </header>
   );
 }
 

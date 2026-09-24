@@ -482,6 +482,35 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 }
 .module-heading-description { color: var(--text-faint); font-size: var(--text-caption); }
 
+/* ---------- Nivel 4: encabezado de página (PageHeader) ----------
+   Una fila: antetítulo + título a la izquierda; estado y una acción a la
+   derecha. En secciones de proyecto el antetítulo lleva el color del objeto. */
+.page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.page-header-copy { min-width: 0; display: grid; gap: 1px; }
+.page-header-eyebrow {
+  display: flex; align-items: center; gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 700;
+  line-height: 1.2; letter-spacing: .06em; text-transform: uppercase;
+}
+.page-header--objeto .page-header-eyebrow { color: color-mix(in srgb, var(--p-color) 72%, var(--text)); letter-spacing: .03em; text-transform: none; font-size: var(--text-caption); }
+.page-header-objeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-header h1 {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--text-section); font-weight: 650; line-height: 1.25;
+}
+.page-header-end { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.page-header-meta {
+  color: var(--text-soft); font-size: var(--text-caption); font-weight: 600;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Capa 4: segmented / tabs locales (control único) ----------
    Selector "elige uno de N" dentro de un módulo (vistas, horizontes). Radio
    `control` (no pill) para NO colisionar con el pillbar de secciones (capa 2):

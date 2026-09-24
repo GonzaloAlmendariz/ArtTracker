@@ -49,6 +49,7 @@ export {
   ZoomIn as IconAcercar,
   ZoomOut as IconAlejar,
   ChevronDown as IconDesplegar,
+  ChevronsUpDown as IconCambiarObjeto,
   EyeOff as IconOcultar,
   Eye as IconMostrar,
   Layers3 as IconCartera,

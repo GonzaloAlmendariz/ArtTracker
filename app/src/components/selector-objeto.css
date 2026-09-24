@@ -1,0 +1,81 @@
+/* Selector de objeto (nivel 2 del contrato). Disparador en el sidebar con el
+   color del proyecto; buscador en la capa nativa de Astryx. */
+:root { --selector-objeto-ancho: calc(var(--popover-menu-width) + var(--space-9)); }
+
+.selector-objeto {
+  --p-color: var(--brand-primary);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: calc(var(--h-control-standard) + var(--space-3));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--p-color) 34%, var(--border));
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--p-color) 7%, var(--surface));
+  color: var(--text);
+  text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+.selector-objeto:hover { border-color: color-mix(in srgb, var(--p-color) 60%, var(--border)); background: color-mix(in srgb, var(--p-color) 11%, var(--surface)); }
+.selector-objeto:focus-visible { outline: 2px solid var(--p-color); outline-offset: 1px; }
+.selector-objeto.is-vacio { border-style: dashed; background: var(--surface); color: var(--text-soft); }
+.selector-objeto > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
+.selector-objeto-copy { min-width: 0; display: grid; gap: 1px; }
+.selector-objeto-copy strong,
+.selector-objeto-copy small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selector-objeto-copy strong { font-size: var(--text-caption); font-weight: 700; line-height: 1.2; }
+.selector-objeto-copy small { font-size: var(--text-micro); color: var(--text-soft); font-weight: 600; }
+.selector-objeto .selector-objeto-chevron { width: var(--icon-compact); height: var(--icon-compact); }
+
+/* Rail colapsado: solo el icono del proyecto, centrado bajo su módulo. */
+.selector-objeto.is-compacto {
+  grid-template-columns: auto;
+  justify-content: center;
+  min-height: var(--h-nav-item);
+  padding: var(--space-1);
+}
+
+.selector-objeto-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; max-height: min(70vh, calc(var(--space-9) * 9)); }
+.selector-objeto-busqueda {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+}
+.selector-objeto-busqueda svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; }
+.selector-objeto-busqueda input {
+  flex: 1; min-width: 0;
+  border: 0; outline: 0; background: transparent;
+  color: var(--text); font: inherit; font-size: var(--text-note);
+}
+.selector-objeto-lista { list-style: none; margin: 0; padding: var(--space-1); overflow-y: auto; display: grid; gap: var(--space-1); align-content: start; }
+.selector-objeto-grupo > ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.selector-objeto-grupo-label {
+  display: block;
+  padding: var(--space-1) var(--space-2) 2px;
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 750; letter-spacing: .045em; text-transform: uppercase;
+}
+.selector-objeto-opcion {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
+  min-height: var(--h-control-prominent);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.selector-objeto-opcion[data-activo] { background: var(--brand-primary-soft); }
+.selector-objeto-opcion[aria-selected="true"] { box-shadow: inset var(--active-rail-w) 0 0 var(--p-color); }
+.selector-objeto-opcion-copy { min-width: 0; display: grid; }
+.selector-objeto-opcion-copy strong,
+.selector-objeto-opcion-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selector-objeto-opcion-copy strong { font-size: var(--text-note); font-weight: 600; }
+.selector-objeto-opcion-copy small { font-size: var(--text-micro); color: var(--text-soft); }
+.selector-objeto-vacio { padding: var(--space-3); color: var(--text-soft); font-size: var(--text-note); }
+.selector-objeto-pie {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.selector-objeto-ayuda { color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }

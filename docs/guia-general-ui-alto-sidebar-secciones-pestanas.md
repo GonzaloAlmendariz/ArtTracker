@@ -4,8 +4,8 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 1.0.0 |
-| Fecha | 23 de julio de 2026 |
+| Versión | 1.1.0 |
+| Fecha | 23 de julio de 2026 · §3.8–3.10 y §5.5–5.7 añadidos el 24 de septiembre de 2026 |
 | Tipo | Guía general e independiente de producto |
 | Aplicación | Electron, Tauri, React, Vue, Svelte y aplicaciones web de escritorio |
 | Audiencia | Diseño de producto, UX, frontend, QA y arquitectura |
@@ -127,6 +127,26 @@ scroll entre regiones internas.
 ### 3.7 Documento
 
 Vista de lectura o edición larga. Usa un único scroll vertical principal.
+
+### 3.8 Objeto
+
+Instancia concreta sobre la que trabajan varias pestañas de una sección: un
+proyecto, un cliente, un expediente. Se elige una sola vez con un **selector de
+objeto** y todas las pestañas hablan de él. Una vista que mira todo el
+conjunto no tiene objeto; si deja recortar por uno, eso es un filtro.
+
+### 3.9 Encabezado de página
+
+Franja superior de la superficie que responde «dónde estoy». Tiene un
+antetítulo (la sección, o el objeto), un título (la pestaña) y, a la derecha,
+una línea de estado y como máximo una acción principal. No contiene
+indicadores ni controles de vista.
+
+### 3.10 Filtro
+
+Control que recorta lo que se ve sin cambiar de vista ni de destino:
+proyecto, persona, tipo, prioridad. Se presenta como filtro (lista
+desplegable o chips con marca), nunca como pestaña.
 
 ---
 
@@ -286,6 +306,52 @@ Las palabras **MUST**, **SHOULD** y **MAY** indican:
 - Tener una altura de ítem entre 32 y 44 px en escritorio.
 - Truncar solo como último recurso.
 - Reutilizar el mismo icono cuando el concepto sea el mismo.
+
+### 5.5 Contrato de seis niveles
+
+Cada nivel tiene un solo lugar y un solo componente. En Rumbo, «sección» de
+esta guía (§3.1) se llama **módulo** y «pestaña» (§3.2) se llama **sección**;
+la tabla usa los nombres de Rumbo.
+
+| Nivel | Dónde vive | Un solo componente | Regla |
+| --- | --- | --- | --- |
+| 1 · Módulo | Sidebar, en versales | `AppSidebar` | No cambia de lugar ni de orden. Es categoría, no destino. |
+| 2 · Objeto | Sidebar, encima de las secciones que lo necesitan (§8.1) | `SelectorDeObjeto` | Cambia la URL y se recuerda. Solo existe donde hay un objeto. |
+| 3 · Sección | Sidebar, icono y texto | `AppSidebar` | Ruta estable. Sin objeto elegido se ve desactivada, no desaparece. |
+| 4 · Encabezado | Arriba de la superficie | `PageHeader` | Antetítulo = módulo u objeto; título = sección; estado y una acción a la derecha. |
+| 5 · Barra de vista | Debajo del encabezado, una fila | `ViewToolbar` + `ViewSwitch` | Izquierda: modo de vista. Centro: filtros. Derecha: periodo y «Opciones». |
+| 6 · Superficie | El resto del alto | `ViewGrid` + `ViewRegion` + `ReadInspector` | Una región, un título. Un solo inspector a la derecha; editar abre un diálogo. |
+
+**MUST**
+
+- El nombre del objeto aparece una vez: en el antetítulo. El título es la
+  sección.
+- Ninguna vista existe solo en la URL: todo modo alcanzable tiene un control
+  visible en la barra.
+- La barra ocupa una sola fila. Lo que no cabe (leyenda, escala, exportar) va
+  en «Opciones», no en una segunda fila.
+- Los indicadores no van en el encabezado; son la primera región de la
+  superficie.
+- Una sección no repite su título como `h2` dentro del contenido.
+- Hay un solo `<main>` por ventana.
+
+### 5.6 Tres capas de control
+
+| Capa | Dónde | Qué es | Cómo se ve |
+| --- | --- | --- | --- |
+| A · Secciones | Sidebar | Destinos con ruta propia | Ítems con icono y texto |
+| B · Modos de vista | Barra, izquierda | Formas de mirar la misma sección (`Mes · Semana`, `Registro · Seguimiento`) | Pestañas (`role="tablist"`), guardadas en la URL |
+| C · Filtros | Barra, centro | Recortes de lo visible (proyecto, persona, prioridad) | Lista desplegable o chips con marca, nunca pestañas |
+
+### 5.7 Dos alcances
+
+- **Por objeto.** Las secciones que miran un objeto van anidadas bajo el
+  selector, con la marca del objeto (su color en la guía vertical y en el
+  antetítulo). Cambiar de objeto conserva la sección.
+- **Generales.** Las secciones que miran todo el conjunto no tienen objeto.
+  Su antetítulo es el módulo, nunca el nombre de un objeto. Si dejan recortar
+  por un objeto, es un filtro de la barra con el mismo aspecto en todas; ir al
+  objeto es un enlace explícito («Abrir proyecto»), no el selector.
 
 ---
 
@@ -513,6 +579,13 @@ Puede contener:
 - selector de contexto;
 - control para colapsar;
 - zona de arrastre de ventana, si corresponde.
+
+Cuando el contexto pertenece a una sola sección (el objeto de §3.8), el
+selector se ubica dentro de esa sección, encima de sus pestañas, y no en la
+zona superior: así la jerarquía se lee en orden, sección → objeto → pestaña.
+El selector abre un buscador agrupado (recientes arriba, histórico al final)
+operable con teclado; escala a decenas de objetos porque se busca, no se
+desplaza.
 
 No debe contener una lista creciente de acciones.
 
