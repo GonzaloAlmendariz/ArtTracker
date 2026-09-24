@@ -1,13 +1,4 @@
-/* Equipo — arquetipo Workbench (Contrato de Armonía v1.0.0).
-   Cada subtab monta view-grid + view-region: hermanos con igual altura,
-   scroll solo dentro del body de cada región y vacíos que ocupan su celda. */
-.equipo-header {
-  display: grid;
-  grid-template-columns: minmax(var(--column-context), auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-.equipo-header.is-readonly { grid-template-columns: minmax(var(--column-context), auto) minmax(0, 1fr); }
+
 
 /* Toolbar de Disponibilidad: el control de semana es un control de vista. */
 .equipo-availability-toolbar {
@@ -378,9 +369,6 @@
 .equipo-region-cobertura .matriz-scroll[data-overflow] thead th:last-child { position: sticky; top: 0; right: auto; }
 
 @container page-frame (max-width: 1120px) {
-  .equipo-header,
-  .equipo-header.is-readonly { grid-template-columns: minmax(0, 1fr) auto; }
-  .equipo-header .mod-kpi-band { grid-column: 1 / -1; grid-row: 2; }
   .equipo-work-row-head {
     grid-template-columns: minmax(var(--column-context), 1fr) minmax(var(--column-project), 1fr) auto;
   }
@@ -395,6 +383,3 @@
   .equipo-tareas { padding-left: var(--space-4); }
 }
 
-@media (max-width: 760px) {
-  .equipo-header { grid-template-columns: 1fr; align-items: stretch; }
-}

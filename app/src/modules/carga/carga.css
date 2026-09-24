@@ -1,20 +1,4 @@
-/* Carga — matriz semana×responsable con secuencial del primario */
-.carga-header {
-  display: grid;
-  grid-template-columns: minmax(var(--column-context), auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3);
-}
-.carga-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.carga-mode-switch { min-width: calc(var(--column-label) + var(--column-context)); }
-.carga-header .mod-kpi-band { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.carga-header .mod-kpi { min-width: 0; }
+
 /* Horizonte 4/8/12 sem: usa el segmentado compartido `.seg-switch` (theme.css). */
 /* H-1: ambos modos ocupan el lienzo completo; el scroll vive en las regiones. */
 .carga-body.es-workbench { grid-auto-rows: minmax(0, 1fr); gap: var(--space-3); align-content: stretch; }
@@ -160,15 +144,5 @@
   .carga-cell-summary { grid-template-columns: 1fr; }
 }
 
-@container page-frame (max-width: 1120px) {
-  .carga-header { grid-template-columns: minmax(0, 1fr) auto; }
-  .carga-header .mod-kpi-band { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 
-@container page-frame (max-width: 860px) {
-  .carga-header-actions {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-content: space-between;
-  }
-}
+.carga-alcance { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }

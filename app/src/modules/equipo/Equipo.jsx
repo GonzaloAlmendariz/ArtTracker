@@ -9,7 +9,7 @@ import {
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  Avatar, EmptyState, EsfuerzoNivel, IconButton, Kpi, ModuleHeading, ViewGrid, ViewRegion, ViewToolbar,
+  Avatar, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
 } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
@@ -459,43 +459,27 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
 
   return (
     <div className={`page-frame ${vista === 'disponibilidad' ? 'has-toolbar' : ''}`.trim()}>
-      <header className={`page-frame-header equipo-header ${vista !== 'integrantes' ? 'is-readonly' : ''}`}>
-        <ModuleHeading
-          eyebrow="Equipo"
-          title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Cobertura' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
-          Icon={IconEquipo}
-        />
-        <div className="mod-kpi-band">
-          {vista === 'carga-actual' ? <>
-            <Kpi label="Responsables" value={stats.total} />
-            <Kpi label="Tareas abiertas" value={stats.abiertas} />
-            <Kpi label="En curso" value={stats.enCurso} />
-            <Kpi label="Pendientes" value={stats.pendientes} />
-          </> : vista === 'cobertura' ? <>
-            <Kpi label="Responsables activos" value={matriz.filas.length} />
-            <Kpi label="Funciones explícitas" value={matriz.funciones} />
-            <Kpi label="Vínculos por formalizar" value={matriz.historicas} tone={matriz.historicas ? 'mod-kpi--warn' : ''} />
-            <Kpi label="Sin coordinación explícita" value={matriz.proyectosSinCoordinacion} tone={matriz.proyectosSinCoordinacion ? 'mod-kpi--danger' : ''} />
-          </> : vista === 'disponibilidad' ? <>
-            <Kpi label="Capacidad efectiva" value={`${resumenDisponibilidad.dias} d`} />
-            <Kpi label="Excepciones" value={resumenDisponibilidad.excepciones} tone={resumenDisponibilidad.excepciones ? 'mod-kpi--warn' : ''} />
-            <Kpi label="Integrantes" value={stats.total} />
-          </> : <>
-            <Kpi label="Activos" value={stats.total} />
-            <Kpi label="Retirados" value={stats.retirados} />
-            <Kpi label="Grupos" value={gestion.grupos} />
-            <Kpi label="Sin grupo" value={gestion.sinGrupo} tone={gestion.sinGrupo ? 'mod-kpi--warn' : ''} />
-          </>}
-        </div>
-        {vista === 'integrantes' && (
+      {/* Nivel 4: dónde estoy. Los conteos son una línea de estado; el detalle
+          vive en la superficie (Distribución de estados, matriz, resumen). */}
+      <PageHeader
+        eyebrow="Equipo"
+        title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Cobertura' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
+        meta={vista === 'carga-actual'
+          ? `${stats.total} responsables · ${stats.abiertas} tareas abiertas · ${stats.enCurso} en curso`
+          : vista === 'cobertura'
+            ? `${matriz.funciones} funciones explícitas · ${matriz.historicas} vínculos por formalizar · ${matriz.proyectosSinCoordinacion} ${matriz.proyectosSinCoordinacion === 1 ? 'proyecto' : 'proyectos'} sin coordinación`
+            : vista === 'disponibilidad'
+              ? `${resumenDisponibilidad.dias} d de capacidad efectiva · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'excepción' : 'excepciones'}`
+              : `${stats.total} activos · ${stats.retirados} retirados · ${gestion.grupos} ${gestion.grupos === 1 ? 'grupo' : 'grupos'} · ${gestion.sinGrupo} sin grupo`}
+        action={vista === 'integrantes' ? (
           <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
             <IconAgregar aria-hidden="true" /> Agregar integrante
           </button>
-        )}
-      </header>
+        ) : null}
+      />
       {vista === 'disponibilidad' && (
         <div className="page-frame-toolbar">
-          <ViewToolbar label="Semana de disponibilidad" className="equipo-availability-toolbar">
+          <ViewToolbar label="Semana de disponibilidad" className="view-bar equipo-availability-toolbar">
             <div className="equipo-availability-period" role="group" aria-label="Cambiar semana">
               <Button label="Anterior" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, -7))} />
               <label><span className="sr-only">Semana</span><input type="date" className="input tnum" value={semanaDisponibilidad} onChange={(event) => event.target.value && setSemanaDisponibilidad(lunesDe(event.target.value))} /></label>

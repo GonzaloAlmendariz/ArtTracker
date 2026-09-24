@@ -16,7 +16,7 @@ import {
 import { responsablesActivos } from '../../lib/team-management.js';
 import * as mut from '../../lib/mutators.js';
 import { IconAlerta, IconCronograma, IconHistorial } from '../../lib/icons.js';
-import { Kpi, ModuleHeading, ViewSwitch } from '../../components/ui.jsx';
+import { PageHeader, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CapacityDiagnosis from './CapacityDiagnosis.jsx';
@@ -34,16 +34,22 @@ const modoDesdeSeccion = (seccion) => ['ajustes', 'ajustes-propuestos', 'aliviar
 // fraccionarios; se formatean con 1 decimal cuando no son enteros.
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
 
-export default function Carga({ abrirProyecto, capacidadSeccion = 'proyeccion-carga' }) {
+export default function Carga({
+  abrirProyecto, capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null,
+}) {
   const { data, mutate } = useStore();
   const toast = useToast();
   const [horizonte, setHorizonte] = useState(8);
   const [propuestaPendiente, setPropuestaPendiente] = useState(null);
-  const [modo, setModo] = useState(() => modoDesdeSeccion(capacidadSeccion));
+  // El modo es una pestaña visible de la barra y vive en la URL (?modo=aliviar)
+  // cuando el anfitrión lo controla; aislado, se guarda en estado local.
+  const [modoLocal, setModoLocal] = useState(() => modoDesdeSeccion(capacidadSeccion));
+  const modo = modoControlado ?? modoLocal;
+  const setModo = onCambiarModo ?? setModoLocal;
   const hoy = hoyISO();
 
   useEffect(() => {
-    setModo(modoDesdeSeccion(capacidadSeccion));
+    setModoLocal(modoDesdeSeccion(capacidadSeccion));
     setPropuestaPendiente(null);
   }, [capacidadSeccion]);
 
@@ -130,37 +136,27 @@ export default function Carga({ abrirProyecto, capacidadSeccion = 'proyeccion-ca
   const sinCargaHorizonte = diasEnHorizonte === 0;
 
   return (
-    <div className="page-frame">
-      <header className="page-frame-header carga-header">
-        <ModuleHeading
-          eyebrow="Equipo"
-          title="Proyección de carga"
-          description={`${responsablesFiltrados.length} ${responsablesFiltrados.length === 1 ? 'integrante medible' : 'integrantes medibles'} · equipo cuantitativo · ${horizonte} semanas`}
-          Icon={IconCronograma}
-        />
-        <div className="mod-kpi-band">
-          {modo === 'carga' ? <>
-            <Kpi label="Días asignados esta semana" value={fmtDias(stats.diasSemana)} />
-            <Kpi label="Capacidad efectiva" value={`${fmtDias(stats.capacidad)} ${stats.capacidad === 1 ? 'día' : 'días'}`} />
-            <Kpi label="Ocupación del grupo" value={`${stats.ocupacion}%`} />
-            <Kpi label={`Cruces con sobrecarga · ${horizonte} sem`} value={stats.sobrecargas}
-              tone={stats.sobrecargas > 0 ? 'mod-kpi--danger' : ''} />
-          </> : <>
-            <Kpi label="Exceso por absorber" value={`${fmtDias(planCapacidad.excesoTotal)} d`}
-              tone={planCapacidad.excesoTotal > 0 ? 'mod-kpi--danger' : ''} />
-            <Kpi label="Cruces por resolver" value={planCapacidad.celdasSobrecargadas}
-              tone={planCapacidad.celdasSobrecargadas > 0 ? 'mod-kpi--danger' : ''} />
-            <Kpi label="Ajustes seguros" value={planCapacidad.sugerencias.length} />
-          </>}
-        </div>
-        <div className="carga-header-actions">
+    <div className="page-frame has-toolbar">
+      <PageHeader
+        eyebrow="Equipo"
+        title="Proyección de carga"
+        meta={modo === 'carga'
+          ? `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)} días esta semana · ocupación ${stats.ocupacion}% · ${stats.sobrecargas} ${stats.sobrecargas === 1 ? 'cruce' : 'cruces'} con sobrecarga`
+          : `${fmtDias(planCapacidad.excesoTotal)} d por absorber · ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'cruce' : 'cruces'} por resolver · ${planCapacidad.sugerencias.length} ajustes seguros`}
+      />
+      <ViewToolbar
+        className="page-frame-toolbar"
+        label="Vista de la proyección de carga"
+        modes={(
           <ViewSwitch
             value={modo}
             onChange={(siguiente) => { setModo(siguiente); setPropuestaPendiente(null); }}
             options={MODOS}
             label="Lectura de la proyección"
-            className="carga-mode-switch"
           />
+        )}
+        filters={<span className="carga-alcance">{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante medible' : 'integrantes medibles'} · equipo cuantitativo</span>}
+        end={(
           <div className="seg-switch" role="group" aria-label="Horizonte de planificación">
             {HORIZONTES.map((h) => (
               <button
@@ -173,8 +169,8 @@ export default function Carga({ abrirProyecto, capacidadSeccion = 'proyeccion-ca
               </button>
             ))}
           </div>
-        </div>
-      </header>
+        )}
+      />
       <div className="page-frame-body carga-body es-workbench">
         {responsablesFiltrados.length === 0 && datosOperativos.responsables.length > 0 && (
           <div className="empty-state empty-brand">

@@ -233,8 +233,16 @@ function EquipoRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const A = useAbrir();
+  const cambiarParametro = useParametroDeVista();
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {
-    return <Carga capacidadSeccion={sp.get('modo') === 'aliviar' ? 'ajustes' : 'diagnostico'} abrirProyecto={A.abrirProyecto} abrirBitacora={A.abrirBitacora} />;
+    return (
+      <Carga
+        modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
+        onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
+        abrirProyecto={A.abrirProyecto}
+        abrirBitacora={A.abrirBitacora}
+      />
+    );
   }
   return (
     <Equipo
