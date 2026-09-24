@@ -18,7 +18,7 @@ lo pide el usuario.
    no vuelve, el gate tiene un hueco y se corrige primero el gate.
 6. **Gates completos**: `npm run build`, tests de `lib` y de Electron, agentic
    `--check`, kit visual sin fallos nuevos (línea base: 41 heredados) y
-   `qa:choques` (+ `qa:jerga` y `qa:estetica` cuando existan).
+   `qa:choques`, `qa:dialogos` (+ `qa:jerga` y `qa:estetica` cuando existan).
 7. **QA visual** en tema claro con `?demo`, a 1440×900 y 1180×720; nunca datos
    reales ni acciones destructivas confirmadas.
 8. **Commit** atómico en español y **registro** de una línea abajo.
@@ -31,7 +31,7 @@ pasada completa de los tres gates sale limpia.
 
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
-| A1 | Diálogos: el foco cae en el título, no en el primer campo. Llevarlo al primer campo editable en todos (AppDialogHeader / wrapper común). | P1 | pendiente |
+| A1 | Diálogos: el foco cae en el título, no en el primer campo. Llevarlo al primer campo editable en todos (AppDialogHeader / wrapper común). | P1 | hecho |
 | A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | decisión |
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | pendiente |
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | pendiente |
@@ -115,4 +115,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 
 | Fecha | Unidad | Resultado | Commit |
 |-------|--------|-----------|--------|
-| 2026-09-24 | Plan | Tablero y reglas del loop declarados. | — |
+| 2026-09-24 | Plan | Tablero y reglas del loop declarados. | 6bb6dd2 |
+| 2026-09-24 | A1 | Foco en el primer campo: 0/6 → 6/6 diálogos; la confirmación queda en su título. Nuevo gate `qa:dialogos`; mutante en rojo (6 fallos). | bb3f017 |

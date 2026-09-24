@@ -5,6 +5,25 @@ import { resolveConnectedFocusTarget } from '../lib/focus-restoration.js';
 import { IconButton } from './ui.jsx';
 import './app-dialog-header.css';
 
+const CAMPO_EDITABLE = [
+  'input:not([type="hidden"]):not([disabled]):not([readonly])',
+  'select:not([disabled])',
+  'textarea:not([disabled]):not([readonly])',
+  '[contenteditable="true"]',
+].join(', ');
+
+// Un diálogo de formulario empieza en su primer campo: el título se lee igual
+// (es el nombre accesible del diálogo) y se puede escribir sin un Tab previo.
+// Un diálogo sin campos (confirmaciones) deja el foco en el título.
+function enfocarPrimerCampo(dialogo) {
+  if (!dialogo || dialogo.contains(document.activeElement) === false) return;
+  if (document.activeElement?.matches(CAMPO_EDITABLE)) return;
+  const marcado = dialogo.querySelector('[data-autofocus]');
+  const campo = marcado ?? [...dialogo.querySelectorAll(CAMPO_EDITABLE)]
+    .find((nodo) => nodo.getClientRects().length > 0);
+  campo?.focus({ preventScroll: true });
+}
+
 export default function AppDialogHeader({
   onClose,
   closeDisabled = false,
@@ -18,6 +37,13 @@ export default function AppDialogHeader({
       : null,
   );
   const closeControlRef = useRef(null);
+
+  useEffect(() => {
+    // Astryx enfoca el título al montar y abre el <dialog> después; se espera
+    // un cuadro para que el diálogo ya sea visible.
+    const cuadro = requestAnimationFrame(() => enfocarPrimerCampo(closeControlRef.current?.closest('dialog')));
+    return () => cancelAnimationFrame(cuadro);
+  }, []);
 
   useEffect(() => {
     const closeControl = closeControlRef.current;
