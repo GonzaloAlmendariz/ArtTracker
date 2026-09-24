@@ -3,8 +3,10 @@
 // se guarda con su ancla estable (`persona:r-3`, `fecha:2026-08-20`) y por eso
 // puede alimentar después al calendario, a la carga y al seguimiento.
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
-import { PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import Suggestion from '@tiptap/suggestion';
+import { leerCierre } from '../lib/bitacora-format.js';
 
 // Un atributo que viaja en el DOM como `data-*`: así copiar y pegar dentro del
 // editor conserva el ancla en vez de degradar la pieza a texto suelto.
@@ -111,6 +113,81 @@ export const TeclaDeMenu = Extension.create({
       items: ({ query }) => buscar(query),
       command: elegir,
       render,
+    })];
+  },
+});
+
+// Huecos de un Pendiente: si a una casilla abierta le falta quién o cuándo, se
+// ve un hueco punteado al final de la línea («responsable», «plazo»). Es solo
+// una decoración: no se guarda ni cambia el texto. Un clic en el hueco abre el
+// «@» ahí mismo; con teclado basta escribir «@». Desaparece en cuanto la línea
+// tiene su pieza, o si la casilla se marcó o se anotó un cierre que la cumple.
+const CLAVE_HUECOS = new PluginKey('huecosDePendiente');
+
+function huecosDelDocumento(doc) {
+  const decoraciones = [];
+  doc.descendants((nodo, posicion) => {
+    if (nodo.type.name !== 'taskItem') return true;
+    if (nodo.attrs.checked) return false;
+    let conDueno = false;
+    let conCuando = false;
+    let cumplido = false;
+    nodo.descendants((hijo) => {
+      if (hijo.type.name !== 'referencia') return true;
+      const { clase, valor } = hijo.attrs;
+      if (clase === 'persona' || clase === 'responsable') conDueno = true;
+      if (clase === 'fecha' || clase === 'plazo') conCuando = true;
+      if (clase === 'estado' && leerCierre(valor)?.cierra) cumplido = true;
+      return false;
+    });
+    if (cumplido || (conDueno && conCuando)) return false;
+    // Final del contenido del primer párrafo de la casilla.
+    const parrafo = nodo.firstChild;
+    if (!parrafo) return false;
+    const fin = posicion + 1 + parrafo.nodeSize - 1;
+    const faltan = [!conDueno && 'responsable', !conCuando && 'plazo'].filter(Boolean);
+    decoraciones.push(Decoration.widget(fin, (vista) => {
+      const grupo = document.createElement('span');
+      grupo.className = 'editor-huecos';
+      grupo.contentEditable = 'false';
+      grupo.setAttribute('aria-hidden', 'true');
+      for (const rol of faltan) {
+        const hueco = document.createElement('span');
+        hueco.className = `editor-hueco editor-hueco--${rol}`;
+        hueco.textContent = rol;
+        hueco.title = rol === 'responsable' ? 'Falta quién: escribe @ y elige una persona, Equipo o Sin asignar' : 'Falta cuándo: escribe @ y elige una fecha o un plazo';
+        hueco.addEventListener('mousedown', (evento) => {
+          evento.preventDefault();
+          const { state } = vista;
+          const posicionActual = Math.min(fin, state.doc.content.size);
+          const antes = state.doc.textBetween(Math.max(posicionActual - 1, 0), posicionActual, '\n', ' ');
+          const texto = antes && antes !== ' ' ? ' @' : '@';
+          vista.dispatch(state.tr.insertText(texto, posicionActual));
+          vista.focus();
+        });
+        grupo.append(hueco);
+      }
+      return grupo;
+    }, { side: 1, key: `huecos-${posicion}-${faltan.join('-')}`, ignoreSelection: true }));
+    return false;
+  });
+  return DecorationSet.create(doc, decoraciones);
+}
+
+export const HuecosDePendiente = Extension.create({
+  name: 'huecosDePendiente',
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: CLAVE_HUECOS,
+      state: {
+        init: (_, estado) => huecosDelDocumento(estado.doc),
+        apply: (transaccion, previo) => (transaccion.docChanged ? huecosDelDocumento(transaccion.doc) : previo),
+      },
+      props: {
+        decorations(estado) {
+          return CLAVE_HUECOS.getState(estado);
+        },
+      },
     })];
   },
 });

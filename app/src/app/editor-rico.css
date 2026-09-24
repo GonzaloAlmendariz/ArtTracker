@@ -152,6 +152,23 @@
   text-decoration: line-through;
 }
 
+/* --- Huecos de un Pendiente --------------------------------------------- */
+/* Decoración, no texto: lo que a una casilla abierta le falta (quién, cuándo)
+   se ve punteado al final de la línea hasta que se llena con «@». */
+.editor-huecos { display: inline-flex; gap: var(--space-1); margin-left: var(--space-1); vertical-align: baseline; user-select: none; }
+.editor-hueco {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-compact);
+  color: var(--text-faint);
+  font-size: .86em;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.editor-hueco:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+
 /* --- Referencias: personas y fechas --------------------------------------- */
 /* Mismo aspecto al escribir y al leer, porque `BitacoraFormattedContent` emite
    estas mismas clases. Una referencia se lee como pieza, no como palabra. */
