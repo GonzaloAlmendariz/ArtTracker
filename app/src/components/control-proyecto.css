@@ -18,12 +18,11 @@
 .control-hero {
   position: relative; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
-  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
+  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-5);
   background: linear-gradient(120deg, color-mix(in srgb, var(--p-color) 7%, var(--surface-paper)), rgba(255,255,255,.96) 55%);
 }
 .control-hero::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--space-1); background: var(--p-color); }
 .control-hero-copy { display: grid; gap: 2px; }
-.control-hero h2 { font-size: var(--text-title); line-height: 1.2; letter-spacing: -.02em; }
 .control-hero p { color: var(--text-faint); font-size: var(--text-caption); }
 .control-kpis { display: grid; grid-template-columns: var(--column-project) repeat(2, calc(var(--grid-module) + var(--space-5))); gap: var(--space-2); }
 .control-kpis > div {

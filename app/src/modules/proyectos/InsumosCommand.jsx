@@ -18,12 +18,10 @@ export default function InsumosCommand({
   return (
     <header className="insumos-command">
       <div className="insumos-command-copy">
-        <span className="micro-label">Cadena operativa</span>
-        <h2 id="cadena-operativa">De la dependencia a la entrega</h2>
         <p>Conecta lo que debe llegar, el trabajo en curso y cada compromiso.</p>
       </div>
 
-      <div className="insumos-flow" role="group" aria-labelledby="cadena-operativa">
+      <div className="insumos-flow" role="group" aria-label="Cadena operativa: de la dependencia a la entrega">
         <div className="insumos-flow-stage">
           <span>Insumos</span>
           <strong className="tnum">{insumosRecibidos}/{proyecto.insumos.length}</strong>

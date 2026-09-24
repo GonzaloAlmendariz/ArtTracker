@@ -93,8 +93,6 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': proyecto.color }}>
       <header className="asignaciones-head">
         <div>
-          <span className="micro-label">Gobernanza del estudio</span>
-          <h2 className="section-title">Roles del proyecto</h2>
           <p>Estas siete funciones son el único lugar donde se cambia quién —o qué recurso— cubre cada responsabilidad.</p>
         </div>
         <div className="asignaciones-resumen" title={`${rolesCubiertos} funciones con responsables`}>

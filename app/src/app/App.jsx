@@ -22,6 +22,7 @@ import {
   findNavigationSection,
   navigationPath,
 } from './navigation.js';
+import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
@@ -181,9 +182,16 @@ function PanoramaRoute() {
 
 function ProyectosRoute() {
   const { proyectoId, seccion } = useParams();
-  const [sp] = useSearchParams();
+  const [sp, setSp] = useSearchParams();
   const A = useAbrir();
   const sec = seccion ?? 'ficha';
+  const atenderNuevo = useCallback(() => {
+    setSp((actual) => {
+      const siguiente = new URLSearchParams(actual);
+      siguiente.delete('nuevo');
+      return siguiente;
+    }, { replace: true });
+  }, [setSp]);
   return (
     <Proyectos
       proyectoId={proyectoId ?? null}
@@ -192,6 +200,8 @@ function ProyectosRoute() {
       setProyectoId={(id) => A.navigate(`/proyectos/${encodeURIComponent(id)}/${sec}`)}
       navegar={A.navigate}
       abrirBitacora={A.abrirBitacora}
+      nuevoSolicitado={sp.get('nuevo') === '1'}
+      onNuevoAtendido={atenderNuevo}
     />
   );
 }
@@ -250,6 +260,16 @@ function RedirectLegacy() {
 }
 
 const NAVIGATION_CONTEXT_KEY = 'rumbo:navigation-context';
+const PROYECTOS_RECIENTES_KEY = 'rumbo:proyectos-recientes';
+
+function leerRecientes() {
+  try {
+    const value = JSON.parse(localStorage.getItem(PROYECTOS_RECIENTES_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 function leerContextoNavegacion() {
   try {
@@ -282,6 +302,7 @@ function Shell({ tema, onCambiarTema }) {
   const location = useLocation();
   const toast = useToast();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
+  const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
@@ -327,6 +348,17 @@ function Shell({ tema, onCambiarTema }) {
       return siguiente;
     });
   }, [pathnameCanonico]);
+
+  // Recientes del selector de proyecto: se registran al abrir un proyecto.
+  useEffect(() => {
+    if (!proyectoActivoId) return;
+    setRecientes((actual) => {
+      if (actual[0] === proyectoActivoId) return actual;
+      const siguiente = registrarReciente(actual, proyectoActivoId);
+      try { localStorage.setItem(PROYECTOS_RECIENTES_KEY, JSON.stringify(siguiente)); } catch { /* almacenamiento no disponible */ }
+      return siguiente;
+    });
+  }, [proyectoActivoId]);
 
   const modulosContextuales = useMemo(() => MODULOS.map((modulo) => {
     const contrato = findNavigationModule(modulo.id);
@@ -391,6 +423,21 @@ function Shell({ tema, onCambiarTema }) {
     }
   }, [moduloActivo]);
 
+  // Nivel 2 del contrato: el objeto de Proyectos. Cambiar de proyecto conserva
+  // la sección; «Nuevo proyecto» abre el diálogo del módulo con ?nuevo=1.
+  const seccionProyectos = findNavigationSection('proyectos', contextoNavegacion.secciones.proyectos)
+    ? contextoNavegacion.secciones.proyectos
+    : 'ficha';
+  const objetoProyectos = useMemo(() => ({
+    proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
+    proyectos: data?.proyectos ?? [],
+    recientes,
+    onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
+    onNuevo: () => navigate(`${proyectoContextoId
+      ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
+      : '/proyectos'}?nuevo=1`),
+  }), [data?.proyectos, navigate, proyectoContextoId, recientes, seccionProyectos]);
+
   const activos = useMemo(
     () => data?.proyectos.filter((p) => !['cerrado', 'finalizado'].includes(p.estado)).length ?? 0,
     [data]
@@ -438,6 +485,7 @@ function Shell({ tema, onCambiarTema }) {
         modulos={modulosContextuales}
         moduloActivo={moduloActivo}
         proyectoActivoId={proyectoContextoId}
+        objeto={objetoProyectos}
         activos={activos}
         colapsado={colapsado}
         onToggle={() => setColapsado((v) => !v)}

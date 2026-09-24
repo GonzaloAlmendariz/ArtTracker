@@ -35,9 +35,9 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   const actualizarHoras = (id, patch) => guardar({ ...presupuesto, horas: presupuesto.horas.map((item) => item.id === id ? { ...item, ...patch } : item) });
 
   return (
-    <section className="project-budget" aria-labelledby="project-budget-title">
+    <section className="project-budget" aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><span className="micro-label">Control financiero</span><h2 id="project-budget-title" className="section-title">Presupuesto</h2><p>{lectura ? 'Proyecto finalizado · presupuesto protegido' : 'El proyecto es dueño del detalle; Panorama consume solo el agregado.'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado · presupuesto protegido' : 'El proyecto es dueño del detalle; Panorama consume solo el agregado.'}</p></span>
         <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
       </header>
 

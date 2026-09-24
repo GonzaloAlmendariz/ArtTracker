@@ -127,9 +127,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
     <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
       <header className="panel control-hero">
         <div className="control-hero-copy">
-          <span className="micro-label">Gobierno del proyecto · Macroproceso Pulso VI</span>
-          <h2 className="section-title">Sala de control</h2>
-          <p>Compuertas, riesgos y evidencia para sostener decisiones de ejecución y cierre.</p>
+          <p>Compuertas, riesgos y evidencia para sostener decisiones de ejecución y cierre · Macroproceso Pulso VI.</p>
         </div>
         <div className="control-kpis" aria-label="Resumen del control del proyecto">
           <div><span>Avance de control</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>

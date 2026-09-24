@@ -150,7 +150,6 @@ export default function SelectorDeObjeto({
       onOpenChange={cambiarAbierto}
       placement={compacto ? 'end' : 'below'}
       alignment="start"
-      width="var(--selector-objeto-ancho)"
       label="Elegir proyecto"
       closeButtonLabel="Cerrar selector de proyecto"
       content={contenido}

@@ -209,9 +209,7 @@ export default function ProjectClosurePanel({
         <section className="project-closure-detail" aria-label="Acta del proyecto seleccionado">
           <header className="project-closure-detail-header">
             <span>
-              <span className="micro-label">Proyecto seleccionado</span>
-              <h2>{proyecto?.nombre ?? 'Proyecto'}</h2>
-              <p>{proyecto?.codigo ?? 'Sin código'} · {proyecto?.cliente || 'Sin cliente'} · Fecha objetivo {formatearFecha(proyecto?.deadline)}</p>
+              <p>{proyecto?.cliente || 'Sin cliente'} · Fecha objetivo {formatearFecha(proyecto?.deadline)}</p>
             </span>
             <span className="project-closure-status" data-status={estadoCierreProyecto(proyecto)}>
               <i aria-hidden="true" />{ETIQUETA_ESTADO_CIERRE[estadoCierreProyecto(proyecto)]}

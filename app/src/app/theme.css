@@ -273,7 +273,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 
 .app-sidebar-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .app-sidebar-nav::-webkit-scrollbar { display: none; }
-.app-sidebar-nav > ul { list-style: none; display: grid; gap: var(--space-1); padding: 0; }
+.app-sidebar-nav > ul { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: 0; }
 .app-sidebar-bottom { display: grid; gap: var(--space-1); padding-top: var(--space-2); margin-top: var(--space-1); border-top: 1px solid var(--border); }
 
 .sidebar-item {
@@ -333,7 +333,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .sidebar-subnav {
   list-style: none; padding: var(--space-1) 0;
   margin: var(--space-1) 0 var(--space-1) var(--space-4);
-  display: grid; gap: var(--space-1);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1);
   border-left: 1px solid var(--border);
   overflow: hidden;
 }
@@ -369,6 +369,24 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   letter-spacing: .045em;
   text-transform: uppercase;
 }
+
+/* Nivel 2 (objeto): el selector de proyecto se ubica bajo PROYECTOS y encima
+   de sus secciones; la guía vertical y la sección activa toman el color del
+   proyecto para marcar el alcance «por proyecto». */
+.sidebar-objeto { margin: var(--space-1) var(--space-1) 0 var(--space-2); }
+.sidebar-objeto.is-collapsed { margin: var(--space-1) 0 0; }
+.sidebar-subnav--objeto {
+  --p-color: var(--brand-primary);
+  border-left: 2px solid color-mix(in srgb, var(--p-color) 55%, var(--border));
+  margin-top: var(--space-1);
+}
+.sidebar-subnav--objeto .sidebar-subitem.active {
+  color: color-mix(in srgb, var(--p-color) 70%, var(--text));
+  background: color-mix(in srgb, var(--p-color) 10%, transparent);
+}
+.sidebar-subnav--objeto .sidebar-subitem.active::before { background: var(--p-color); left: calc(-1 * var(--space-2) - 2px); }
+.sidebar-subitem.is-disabled { color: var(--text-faint); cursor: not-allowed; }
+.sidebar-subitem.is-disabled:hover { background: transparent; color: var(--text-faint); }
 
 /* Despliegue: la sub-nav entra con fade+slide y un stagger sutil por ítem
    (respeta reduced-motion vía la regla global). */

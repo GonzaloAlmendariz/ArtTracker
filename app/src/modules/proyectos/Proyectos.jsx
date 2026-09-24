@@ -1,7 +1,7 @@
 // Proyectos — datos y alcance, equipo, plan de trabajo, cronograma,
 // insumos y entregables, y control de riesgos.
-// y bitácora del proyecto. El selector de proyectos vive en un rail superior.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
+import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, reunionesPorAgendar } from '../../lib/reuniones.js';
 import {
@@ -17,7 +17,7 @@ import {
 import * as mut from '../../lib/mutators.js';
 import {
   ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel,
-  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, ModuleHeading,
+  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
   IconFicha, IconCronograma, IconActividades, IconInsumos, IconControl,
@@ -47,7 +47,6 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import Gantt from './Gantt.jsx';
-import ProjectRail from './ProjectRail.jsx';
 import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
@@ -187,7 +186,10 @@ const ALIASES_SECCION = {
 };
 const normalizarSeccion = (valor) => ALIASES_SECCION[valor] ?? valor;
 
-export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar }) {
+export default function Proyectos({
+  proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar,
+  nuevoSolicitado = false, onNuevoAtendido,
+}) {
   const { data, mutate } = useStore();
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
@@ -196,8 +198,13 @@ export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, en
   const [formMicro, setFormMicro] = useState(null);
   const [formEtapaCronograma, setFormEtapaCronograma] = useState(null);
   const [actividadEliminar, setActividadEliminar] = useState(null);
-  const nuevoProyectoRef = useRef(null);
   const seccionActiva = normalizarSeccion(seccion);
+  // «Nuevo proyecto» vive en el selector del sidebar; llega como ?nuevo=1.
+  useEffect(() => {
+    if (!nuevoSolicitado) return;
+    setDialogoNuevo(true);
+    onNuevoAtendido?.();
+  }, [nuevoSolicitado, onNuevoAtendido]);
 
   const proyectoEnRuta = data.proyectos.find((p) => p.id === proyectoId) ?? null;
   const proyecto = proyectoEnRuta ?? data.proyectos[0] ?? null;
@@ -312,27 +319,21 @@ export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, en
     setFormMicro(null);
   };
 
+  const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
+  const estadoProyecto = proyecto
+    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''} · ${progresoProyecto(data, proyecto.id)}% · fin ${fmtCorto(proyecto.deadline)}`
+    : null;
+
   return (
-    <div className="page-frame has-toolbar">
-      <header className="page-frame-header proy-header">
-        <ModuleHeading
-          eyebrow={`Proyecto · ${SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto'}`}
-          title={proyecto ? proyecto.nombre : 'Proyectos'}
-          className="proy-titulo"
-        />
-        <div className="proy-header-acciones">
-          <button ref={nuevoProyectoRef} className="btn-cta" onClick={() => setDialogoNuevo(true)}>
-            <IconAgregar aria-hidden="true" /> Nuevo proyecto
-          </button>
-        </div>
-      </header>
-      <ProjectRail
-        className="page-frame-toolbar"
-        data={data}
-        selectedProjectId={proyecto?.id}
-        onSelectProject={setProyectoId}
-        label="Cambiar de proyecto"
-        incluirFinalizados={['ficha', 'presupuesto', 'cierre'].includes(seccionVisible)}
+    <div className="page-frame">
+      {/* Nivel 4 del contrato: el antetítulo es el objeto (código y nombre, con
+          su color) y el título es la sección. El proyecto se elige en el
+          sidebar; aquí no se repite el selector. */}
+      <PageHeader
+        objeto={proyecto}
+        eyebrow="Proyectos"
+        title={proyecto ? tituloSeccion : 'Proyectos'}
+        meta={estadoProyecto}
       />
       {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
           el arquetipo Documento (única región de scroll = body de página). */}
@@ -414,8 +415,6 @@ export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, en
               {seccionVisible === 'cierre' && (
                 <ProjectClosurePanel
                   proyecto={proyecto}
-                  proyectos={data.proyectos}
-                  onSeleccionarProyecto={(id) => navegar?.(`/proyectos/${id}/cierre`)}
                   onFormalizar={(borrador) => {
                     const cerrado = formalizarCierreProyecto(proyecto, borrador, new Date().toISOString());
                     mutate(mut.aplicarCierreProyecto({ proyectoId: proyecto.id, proyectoCerrado: cerrado }));
@@ -688,7 +687,6 @@ export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, en
           subtitle={`${proyecto?.codigo ?? 'Proyecto'} · plan de trabajo`}
           tone="destructive"
           confirmLabel={`Eliminar ${actividadEliminar.kind}`}
-          restoreFocusRef={nuevoProyectoRef}
           details={[
             { label: 'Elemento', value: actividadEliminar.nombre },
             ...(entregablesActividadEliminar.length ? [{ label: 'Resultados vinculados', value: `${entregablesActividadEliminar.length} pasarán a compromisos externos` }] : []),
@@ -803,19 +801,15 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
         </aside>
       )}
-      <header className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }}>
+      {/* Identidad: primera región de la ficha, no un segundo encabezado. El
+          nombre y el código ya están en el antetítulo; aquí se editan en Datos. */}
+      <section className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }} aria-label="Identidad del proyecto">
         <div className="ficha-cabecera-titulo">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
-            <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
-              aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
-              <IconoProyecto proyecto={proyecto} size="hero" />
-            </button>
-            <input className="input-titulo" value={identidad.nombre} aria-label="Nombre del proyecto"
-              aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura}
-              style={{ flex: 1, minWidth: 0 }} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />
-            {validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}
-          </div>
-          <span className="ficha-cabecera-sub tnum">{identidad.codigo || 'Sin código'} · {proyecto.cliente || 'Sin cliente'}</span>
+          <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
+            aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
+            <IconoProyecto proyecto={proyecto} size="grande" />
+          </button>
+          <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
         </div>
         <div className="ficha-cabecera-chips">
           <ChipCategoria proyecto={proyecto} data={data} />
@@ -844,7 +838,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             <span><strong>Cronograma</strong><small>{proyecto.cronogramaUrl ? 'Enlace externo' : 'Sin enlace'}</small></span>
           </button>
         </div>
-      </header>
+      </section>
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
@@ -902,6 +896,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
           <ViewRegion eyebrow="Identidad y contrato" title="Datos del proyecto" className="ficha-region-datos">
             <div className="ficha-grid">
+              <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={identidad.nombre} aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />{validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}</div>
               <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
               <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" disabled={esLectura} value={proyecto.cliente ?? ''} onChange={(event) => upd({ cliente: event.target.value })} /></div>
               <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" disabled={esLectura} value={proyecto.tipoProyecto ?? 'externo'} onChange={(event) => upd({ tipoProyecto: event.target.value })}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
@@ -1300,8 +1295,6 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
       <header className="panel acts-overview">
         <div>
-          <span className="micro-label">Plan de trabajo</span>
-          <h2 className="section-title">Actividades y resultados</h2>
           <p>Macro · actividad principal. Micro · subactividad. Un entregable se sujeta a una macro-hoja completa o a cada micro; se gestionan en su espacio canónico.</p>
           <div className="form-inline">
             <button className="btn-ghost" onClick={() => setFormEtapa({

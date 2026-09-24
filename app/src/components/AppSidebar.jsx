@@ -7,6 +7,7 @@ import {
   IconTema,
 } from '../lib/icons.js';
 import { navigationPath } from '../app/navigation.js';
+import SelectorDeObjeto from './SelectorDeObjeto.jsx';
 
 const FLYOUT_CLOSE_GRACE_MS = 520;
 
@@ -21,7 +22,7 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // despliegan sus secciones jerarquizadas; colapsado, un flyout al hover.
 // Semántica de árbol (role=tree) con navegación por teclado.
 export function AppSidebar({
-  modulos, moduloActivo, proyectoActivoId, activos, colapsado, onToggle, traffic,
+  modulos, moduloActivo, proyectoActivoId, objeto = null, activos, colapsado, onToggle, traffic,
   onBuscar, onCatalogos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema,
 }) {
@@ -112,7 +113,10 @@ export function AppSidebar({
         }
         break;
       }
-      case 'Enter': case ' ': e.preventDefault(); items[i].click(); break;
+      case 'Enter': case ' ':
+        e.preventDefault();
+        if (items[i].getAttribute('aria-disabled') !== 'true') items[i].click();
+        break;
       default: break;
     }
   };
@@ -148,8 +152,8 @@ export function AppSidebar({
             const conSecciones = Boolean(m.secciones);
             const flyoutVisible = conSecciones && colapsado && flyoutAbierto === m.id;
             return (
+              <Fragment key={m.id}>
               <li
-                key={m.id}
                 role="none"
                 className={`sidebar-module-node ${flyoutVisible ? 'is-flyout-open' : ''}`}
                 onPointerEnter={conSecciones && colapsado ? () => abrirFlyout(m.id) : undefined}
@@ -171,21 +175,48 @@ export function AppSidebar({
                   <span className="sidebar-item-label">{m.titulo}</span>
                 </NavLink>
 
+                {/* Nivel 2 (objeto): en Proyectos, el proyecto se elige aquí,
+                    encima de sus secciones, y las secciones llevan su color. */}
+                {m.id === 'proyectos' && objeto && activo && !colapsado && (
+                  <div className="sidebar-objeto">
+                    <SelectorDeObjeto
+                      proyectos={objeto.proyectos}
+                      proyecto={objeto.proyecto}
+                      recientes={objeto.recientes}
+                      onSeleccionar={objeto.onSeleccionar}
+                      onNuevo={objeto.onNuevo}
+                                          />
+                  </div>
+                )}
+
                 {conSecciones && activo && !colapsado && (
-                  <ul className="sidebar-subnav" role="group">
+                  <ul
+                    className={`sidebar-subnav ${m.id === 'proyectos' ? 'sidebar-subnav--objeto' : ''}`.trim()}
+                    role="group"
+                    style={m.id === 'proyectos' && objeto?.proyecto?.color ? { '--p-color': objeto.proyecto.color } : undefined}
+                  >
                     {m.secciones.map((s, index) => {
                       const to = seccionPath(m, s, proyectoActivoId);
-                      if (!to) return null;
                       return (
                         <Fragment key={s.id}>
                           {s.grupo && m.secciones[index - 1]?.grupo !== s.grupo && (
                             <li role="none" className="sidebar-subnav-group-label">{s.grupo}</li>
                           )}
                           <li role="none">
-                            <NavLink to={to} end role="treeitem" data-level="section" className="sidebar-subitem">
-                              <s.Icon aria-hidden="true" />
-                              <span className="sidebar-item-label">{s.titulo}</span>
-                            </NavLink>
+                            {to ? (
+                              <NavLink to={to} end role="treeitem" data-level="section" className="sidebar-subitem">
+                                <s.Icon aria-hidden="true" />
+                                <span className="sidebar-item-label">{s.titulo}</span>
+                              </NavLink>
+                            ) : (
+                              // Sin objeto elegido la sección se ve desactivada; no
+                              // desaparece en silencio (contrato §5.5).
+                              <span role="treeitem" data-level="section" aria-disabled="true"
+                                className="sidebar-subitem is-disabled" title="Elige un proyecto">
+                                <s.Icon aria-hidden="true" />
+                                <span className="sidebar-item-label">{s.titulo}</span>
+                              </span>
+                            )}
                           </li>
                         </Fragment>
                       );
@@ -226,6 +257,21 @@ export function AppSidebar({
                   </div>
                 )}
               </li>
+              {/* Rail colapsado: el selector queda como hermano del módulo, fuera
+                  del nodo que abre el flyout al pasar el puntero. */}
+              {m.id === 'proyectos' && objeto && activo && colapsado && (
+                <li role="none" className="sidebar-objeto is-collapsed">
+                  <SelectorDeObjeto
+                    proyectos={objeto.proyectos}
+                    proyecto={objeto.proyecto}
+                    recientes={objeto.recientes}
+                    onSeleccionar={objeto.onSeleccionar}
+                    onNuevo={objeto.onNuevo}
+                    compacto
+                  />
+                </li>
+              )}
+              </Fragment>
             );
           })}
         </ul>
