@@ -117,6 +117,7 @@ export function ViewSwitch({ value, onChange, options, label, className = '' }) 
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             data-option-id={option.id}
+            title={option.title}
             className={active ? 'is-active' : ''}
             disabled={option.disabled}
             onClick={() => onChange(option.id, index)}

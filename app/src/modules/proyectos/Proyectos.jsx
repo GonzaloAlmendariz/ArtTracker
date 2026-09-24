@@ -334,6 +334,12 @@ export default function Proyectos({
         eyebrow="Proyectos"
         title={proyecto ? tituloSeccion : 'Proyectos'}
         meta={estadoProyecto}
+        action={proyecto && seccionVisible === 'cronograma' && !estaFinalizado ? (
+          <button className="btn-ghost" onClick={() => navegar?.(`/proyectos/${proyecto.id}/plan-trabajo`)}
+            title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
+            <IconEditar aria-hidden="true" /> Editar plan
+          </button>
+        ) : null}
       />
       {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
           el arquetipo Documento (única región de scroll = body de página). */}
