@@ -15,7 +15,7 @@ import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosVencidos } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
-import { ModuleHeading, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import { IconAgregar, IconDesplegar, IconExportar, IconParticipantes } from '../../lib/icons.js';
@@ -64,18 +64,16 @@ export default function Reuniones({ abrirProyecto }) {
   ];
 
   return (
-    <main className="page-frame gestion-frame reuniones-frame">
-      <header className="page-frame-header gestion-header reuniones-header">
-        <ModuleHeading
-          eyebrow="Gestión del área · ritual semanal"
-          title="Reuniones"
-          description="Registra la sesión del área proyecto por proyecto y conserva cada acuerdo donde corresponde."
-          Icon={IconParticipantes}
-        />
-        <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
-          <IconAgregar aria-hidden="true" /> Registrar reunión
-        </button>
-      </header>
+    <div className="page-frame gestion-frame reuniones-frame">
+      <PageHeader
+        eyebrow="Gestión del área"
+        title="Reuniones"
+        action={(
+          <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
+            <IconAgregar aria-hidden="true" /> Registrar reunión
+          </button>
+        )}
+      />
 
       <section className="page-frame-body es-workbench gestion-body">
         <ViewGrid template="rows-band-main" className="gestion-grid" as="section">
@@ -316,6 +314,6 @@ export default function Reuniones({ abrirProyecto }) {
           onCerrar={() => { setRegistrando(false); setCompletando(null); }}
         />
       )}
-    </main>
+    </div>
   );
 }

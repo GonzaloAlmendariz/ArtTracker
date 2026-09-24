@@ -7,9 +7,9 @@ import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerCierreFormalizadoProyecto } from '../../lib/project-closure.js';
 import {
-  AppDataTable, EmptyState, IconButton, ModuleHeading, Progress, ViewGrid, ViewRegion,
+  AppDataTable, EmptyState, IconButton, PageHeader, Progress, ViewGrid, ViewRegion,
 } from '../../components/ui.jsx';
-import { IconAbrir, IconCalendario, IconHistorial, IconIndicadores } from '../../lib/icons.js';
+import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { prepararComiteCartera } from '../../lib/committee-planning.js';
 import Bitacora from '../bitacora/Bitacora.jsx';
@@ -19,22 +19,13 @@ import './gestion-area.css';
 
 const TITULOS = {
   decisiones: {
-    eyebrow: 'Gestión del área · decisiones',
     title: 'Decisiones',
-    description: 'Prepara, programa y conserva los puntos que requieren una decisión transversal.',
-    Icon: IconCalendario,
   },
   'cierres-anio': {
-    eyebrow: 'Gestión del área · memoria anual',
     title: 'Cierres del año',
-    description: 'Lee el libro anual de actas sin mezclarlo con el cierre de un proyecto individual.',
-    Icon: IconHistorial,
   },
   'cobertura-datos': {
-    eyebrow: 'Gestión del área · calidad del dato',
     title: 'Cobertura de datos',
-    description: 'Muestra qué métricas tienen evidencia, qué fuentes son parciales y qué falta instrumentar.',
-    Icon: IconIndicadores,
   },
 };
 
@@ -331,7 +322,7 @@ function pasosFlujoComite(plan) {
 
 export default function GestionArea({
   seccion = 'bitacora', modo, proyectoId, entradaId,
-  abrirProyecto, abrirCalendario, navegar,
+  abrirProyecto, abrirCalendario, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
   const destinoDecisiones = seccion !== 'bitacora' && seccion !== 'reuniones'
@@ -345,6 +336,9 @@ export default function GestionArea({
     return (
       <Bitacora
         bitacoraSeccion={modo === 'pendientes' ? 'seguimiento' : 'registro'}
+        onCambiarSeccion={cambiarParametro
+          ? (valor) => cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : 'diario')
+          : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}
         abrirProyecto={abrirProyecto}
@@ -357,10 +351,8 @@ export default function GestionArea({
   const destino = TITULOS[seccion] ? seccion : 'decisiones';
   const titulo = TITULOS[destino];
   return (
-    <main className="page-frame gestion-frame">
-      <header className="page-frame-header gestion-header">
-        <ModuleHeading {...titulo} />
-      </header>
+    <div className="page-frame gestion-frame">
+      <PageHeader eyebrow="Gestión del área" title={titulo.title} />
       <section className="page-frame-body es-workbench gestion-body">
         {destino === 'decisiones' && (
           <div className="gestion-decisiones-flow">
@@ -392,6 +384,6 @@ export default function GestionArea({
         {destino === 'cierres-anio' && <CierresAnio data={data} abrirProyecto={abrirProyecto} />}
         {destino === 'cobertura-datos' && <CoberturaDatos data={data} />}
       </section>
-    </main>
+    </div>
   );
 }

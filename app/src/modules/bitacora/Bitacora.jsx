@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto, ROL_LABEL } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
-import { EmptyState, IconButton, ModuleHeading, ViewGrid, ViewRegion, ViewToolbar } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -138,7 +138,9 @@ const etiquetaDia = (fecha) => {
   return fmtLargo(fecha);
 };
 
-export default function Bitacora({ abrirProyecto, bitacoraProyectoId, bitacoraEntradaId = null, bitacoraSeccion = 'registro' }) {
+export default function Bitacora({
+  abrirProyecto, bitacoraProyectoId, bitacoraEntradaId = null, bitacoraSeccion = 'registro', onCambiarSeccion,
+}) {
   const { data, mutate } = useStore();
   const seccion = bitacoraSeccion === 'seguimiento' ? 'seguimiento' : 'registro';
   // Llega pre-filtrada cuando se salta desde Proyectos.
@@ -216,50 +218,50 @@ export default function Bitacora({ abrirProyecto, bitacoraProyectoId, bitacoraEn
   }, [pulso]);
 
   return (
-    <div className={`page-frame ${seccion === 'registro' ? 'has-toolbar' : ''} bitacora-frame`.trim()}>
-      <header className="page-frame-header bitacora-header">
-        <ModuleHeading
-          eyebrow="Bitácora"
-          title={seccion === 'seguimiento' ? 'Seguimiento' : 'Registro'}
-          Icon={IconBitacora}
-        />
-        {seccion === 'registro' && (
+    <div className="page-frame has-toolbar bitacora-frame">
+      {/* El título es la sección; Registro y Seguimiento son modos de la barra. */}
+      <PageHeader
+        eyebrow="Gestión del área"
+        title="Bitácora"
+        meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}` : null}
+        action={seccion === 'registro' ? (
           <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
             <IconAgregar aria-hidden="true" /> Registrar entrada
           </button>
+        ) : null}
+      />
+      <ViewToolbar
+        as="section"
+        className="page-frame-toolbar bitacora-filtros"
+        label="Vista y filtros de la bitácora"
+        modes={(
+          <ViewSwitch
+            label="Modo de la bitácora"
+            value={seccion}
+            onChange={(valor) => onCambiarSeccion?.(valor)}
+            options={[{ id: 'registro', label: 'Registro' }, { id: 'seguimiento', label: 'Seguimiento' }]}
+          />
         )}
-      </header>
-      {seccion === 'registro' && (
-        <ViewToolbar as="section" className="page-frame-toolbar bitacora-filtros" label="Filtros de la bitácora">
-          <div className="bitacora-chips" role="group" aria-label="Filtrar por tipo">
-            {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion'].map((t) => (
-              <button
-                key={t}
-                className={`chip bitacora-chip ${filtroTipo === t ? 'is-activo' : ''}`}
-                data-tipo={t}
-                aria-pressed={filtroTipo === t}
-                onClick={() => setFiltroTipo(t)}
-              >
-                {t === 'todos' ? 'Todas' : TIPO_LABEL[t]}
-                <span className="tnum bitacora-chip-n">{conteos[t] ?? 0}</span>
-              </button>
-            ))}
-          </div>
-          <div className="field bitacora-filtro-proy">
-            <label htmlFor="bf-proy" className="sr-only">Proyecto</label>
-            <select id="bf-proy" className="select" value={filtroProyecto}
-              onChange={(e) => setFiltroProyecto(e.target.value)}>
-              <option value="todos">Todos los proyectos</option>
-              {data.proyectos.map((p) => (
-                <option key={p.id} value={p.id}>{p.nombre} — {p.codigo}</option>
+        filters={seccion === 'registro' ? (
+          <>
+            <span className="filter-chips" role="group" aria-label="Filtrar por tipo">
+              {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion'].map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  className="filter-chip"
+                  data-tipo={t}
+                  aria-pressed={filtroTipo === t}
+                  onClick={() => setFiltroTipo(filtroTipo === t && t !== 'todos' ? 'todos' : t)}
+                >
+                  {t === 'todos' ? 'Todas' : TIPO_LABEL[t]} <b className="tnum">{conteos[t] ?? 0}</b>
+                </button>
               ))}
-            </select>
-          </div>
-          <span className="bitacora-conteo tnum">
-            {nEntradas} {nEntradas === 1 ? 'entrada' : 'entradas'}
-          </span>
-        </ViewToolbar>
-      )}
+            </span>
+            <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
+          </>
+        ) : null}
+      />
       {seccion === 'registro' ? (
         <div className="page-frame-body es-workbench bitacora-body">
           <ViewGrid template="rows-band-main" className="bitacora-grid">

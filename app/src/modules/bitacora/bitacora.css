@@ -1,11 +1,5 @@
 /* Bitácora — Contrato de Armonía v1.0.0 (arquetipo Workbench): banda de pulso
    en fila auto y diario cronológico como región dominante con scroll propio. */
-.bitacora-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
 .bitacora-grid { min-width: 0; }
 .bitacora-region { min-width: 0; }
 .bitacora-pulso {
@@ -180,24 +174,7 @@
   display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
   padding: var(--space-2) var(--space-3);
 }
-.bitacora-chips { display: flex; gap: var(--space-1); flex-wrap: wrap; }
-.bitacora-chip { cursor: pointer; gap: var(--space-2); transition: box-shadow var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-std); }
-.bitacora-chip:hover:not(.is-activo) { background: var(--brand-primary-soft); }
-.bitacora-chip.is-activo { box-shadow: 0 0 0 1.5px var(--brand-primary-border); }
-.bitacora-chip[data-tipo="avance"].is-activo { background: var(--success-bg); border-color: var(--success); color: var(--success-fg); box-shadow: none; }
-.bitacora-chip[data-tipo="dificultad"].is-activo { background: var(--warn-bg); border-color: var(--warn); color: var(--warn-fg); box-shadow: none; }
-.bitacora-chip[data-tipo="observacion"].is-activo { background: var(--info-bg); border-color: var(--primary-border); color: var(--info-fg); box-shadow: none; }
-.bitacora-chip[data-tipo="decision"].is-activo { background: color-mix(in srgb, var(--signal) 10%, var(--surface-paper)); border-color: var(--signal); color: var(--signal); box-shadow: none; }
-.bitacora-chip[data-tipo="reunion"].is-activo,
 .chip--meeting { background: var(--module-soft); border-color: var(--module-border); color: var(--module-accent); box-shadow: none; }
-.bitacora-chip-n {
-  font-size: var(--text-micro); font-weight: 800;
-  background: rgba(0,0,0,.06);
-  border-radius: var(--radius-pill);
-  padding: 0 var(--space-1);
-}
-.bitacora-filtro-proy { margin-left: auto; min-width: calc(var(--sidebar-w) + var(--space-3)); }
-.bitacora-conteo { font-size: var(--text-caption); color: var(--text-faint); }
 
 .bitacora-body { justify-items: stretch; }
 .bitacora-seguimiento-body {

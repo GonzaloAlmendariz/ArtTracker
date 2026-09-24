@@ -258,7 +258,9 @@ function GestionAreaRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const A = useAbrir();
+  const cambiarParametro = useParametroDeVista();
   return <GestionArea
+    cambiarParametro={cambiarParametro}
     seccion={seccion ?? 'bitacora'}
     modo={sp.get('modo')}
     proyectoId={sp.get('proyecto')}

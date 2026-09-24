@@ -5,10 +5,6 @@
   background: var(--surface-3);
 }
 
-.gestion-header {
-  border-bottom: 1px solid var(--border);
-}
-
 .gestion-body {
   min-height: 0;
   padding: 0 var(--space-4) var(--space-4);
@@ -243,14 +239,6 @@
 }
 
 /* ---------- Reuniones: ritual semanal con superficie propia ---------- */
-
-/* Única subtab de Gestión del área con acción primaria propia. */
-.reuniones-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
 
 /* Pendientes accionables en el tercio derecho de la banda: la cartera que la
    última sesión no tocó, no un adorno del resumen. */
@@ -747,7 +735,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reunion-sueltos small { color: var(--warn-fg); font-size: var(--text-micro); }
 
 @media (max-width: 900px) {
-  .reuniones-header { flex-wrap: wrap; }
   .reunion-meta { grid-template-columns: 1fr; align-items: stretch; }
   .reunion-proyecto-nota { padding-left: var(--space-4); }
   .reunion-actions { flex-wrap: wrap; }
