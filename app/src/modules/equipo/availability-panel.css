@@ -1,0 +1,74 @@
+/* Disponibilidad — tabla editable dominante + resumen lateral de igual altura.
+   La disponibilidad es capacidad ofrecida; no se mezcla con trabajo asignado. */
+.availability-person { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.availability-person .avatar { width: var(--size-control-compact); height: var(--size-control-compact); flex: none; font-size: var(--text-micro); }
+.availability-person > span { min-width: 0; display: grid; line-height: 1.2; }
+.availability-person strong,
+.availability-person small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.availability-person strong { font-size: var(--text-note); }
+.availability-person small { color: var(--text-faint); font-size: var(--text-micro); }
+.availability-hours { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.availability-hours input {
+  width: var(--grid-module);
+  height: var(--h-control-compact);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  text-align: right;
+}
+.availability-hours input:focus-visible { outline: 2px solid var(--primary-border); outline-offset: 1px; border-color: var(--primary); }
+.availability-hours input:disabled { opacity: .55; cursor: not-allowed; }
+.availability-hours > span:last-child { color: var(--text-faint); font-size: var(--text-micro); }
+.availability-days { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--space-1); }
+.availability-days strong { font-size: var(--text-note); }
+.availability-days span { color: var(--text-faint); font-size: var(--text-micro); }
+.availability-text-field { display: block; min-width: var(--column-label); }
+.availability-region .astryx-table-scroll-wrapper { border: 0; border-radius: 0; }
+.availability-region .astryx-table-header-cell { color: var(--text-faint); font-size: var(--text-kpi-label); letter-spacing: .08em; text-transform: uppercase; }
+
+/* Resumen y excepciones (lateral): dato agregado + excepciones reales. */
+.availability-summary-region .view-region-body { display: grid; align-content: start; gap: var(--space-3); }
+.availability-total {
+  display: grid;
+  justify-items: start;
+  gap: 1px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--surface-mist) 42%, var(--surface));
+  line-height: 1.15;
+}
+.availability-total strong { font-size: var(--text-kpi); font-weight: 740; }
+.availability-total span { color: var(--text-faint); font-size: var(--text-micro); }
+/* Átomo compartido meta-row (icono → etiqueta → valor) para el contexto
+   de la semana; ver theme.css capa 5. */
+.availability-meta { display: grid; gap: var(--space-1); }
+.availability-exceptions { display: grid; gap: var(--space-2); }
+.availability-exception-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
+.availability-exception-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-standard);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--warn) 26%, var(--border));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--warn-bg) 38%, var(--surface));
+}
+.availability-exception-copy { min-width: 0; display: grid; line-height: 1.25; }
+.availability-exception-copy strong,
+.availability-exception-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.availability-exception-copy strong { font-size: var(--text-note); }
+.availability-exception-copy small { color: var(--text-soft); font-size: var(--text-micro); }
+.availability-exception-dias { color: var(--warn-fg); font-size: var(--text-caption); font-weight: 700; white-space: nowrap; }
+.availability-exception-empty { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
+.availability-default-note { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
+
+@container page-frame (max-width: 980px) {
+  .availability-region .astryx-table-scroll-wrapper { overflow-x: auto; }
+  .availability-region .astryx-base-table { min-width: calc(var(--column-inspector-max) * 2); }
+}

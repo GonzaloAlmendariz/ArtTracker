@@ -1,0 +1,7 @@
+/* Paleta de comandos */
+.paleta-pie {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-caption);
+  color: var(--text-faint);
+}

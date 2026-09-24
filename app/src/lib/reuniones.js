@@ -1,0 +1,342 @@
+// Reuniones internas — lectura del ritual semanal del área.
+//
+// Una reunión no es una entrada de bitácora: es la sesión donde el equipo
+// recorre los proyectos activos. Lo que se persiste son las notas por proyecto
+// (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
+// vuelve a leer como sesiones para que la subtab tenga su propia unidad de
+// trabajo. Lectura pura: no muta datos.
+import { bloquesBitacora, fragmentosInline, textoPlano } from './bitacora-format.js';
+import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
+import { proyectosOperativos } from './project-lifecycle.js';
+import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
+
+// Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
+// una desde la bitácora no tienen `reunionId` y quedan fuera a propósito: no
+// nacieron de una sesión del área.
+export function sesionesDeReunion(data) {
+  const porSesion = new Map();
+  for (const entrada of data?.bitacora ?? []) {
+    if (entrada?.tipo !== 'reunion' || !entrada.reunionId) continue;
+    const sesion = porSesion.get(entrada.reunionId) ?? {
+      id: entrada.reunionId,
+      fecha: entrada.fecha,
+      autorId: entrada.autorId ?? null,
+      notas: [],
+    };
+    sesion.notas.push(entrada);
+    // La fecha de la sesión es la más temprana de sus notas: editar una nota
+    // suelta a otro día no debe mover la reunión entera.
+    if (entrada.fecha < sesion.fecha) sesion.fecha = entrada.fecha;
+    porSesion.set(entrada.reunionId, sesion);
+  }
+  return [...porSesion.values()]
+    .map((sesion) => ({
+      ...sesion,
+      proyectoIds: [...new Set(sesion.notas.map((nota) => nota.proyectoId))],
+    }))
+    .sort((a, b) => (a.fecha === b.fecha ? b.id.localeCompare(a.id) : b.fecha.localeCompare(a.fecha)));
+}
+
+// Lectura ejecutiva de la subtab: ritmo del ritual y qué tan completa fue la
+// última pasada por la cartera activa.
+export function resumenReuniones(data) {
+  const sesiones = sesionesDeReunion(data);
+  const activos = proyectosOperativos(data?.proyectos);
+  const ultima = sesiones[0] ?? null;
+  const cubiertosUltima = ultima
+    ? ultima.proyectoIds.filter((id) => activos.some((proyecto) => proyecto.id === id)).length
+    : 0;
+  return {
+    sesiones,
+    total: sesiones.length,
+    ultima,
+    proyectosActivos: activos.length,
+    cubiertosUltima,
+    // Sin proyectos activos no hay nada que cubrir; 0 % sería un dato falso.
+    coberturaUltima: activos.length ? Math.round((cubiertosUltima / activos.length) * 100) : null,
+    notasTotales: sesiones.reduce((suma, sesion) => suma + sesion.notas.length, 0),
+  };
+}
+
+// Proyectos activos que la última sesión no tocó: el pendiente accionable de la
+// subtab, no un adorno del resumen.
+export function proyectosSinCubrir(data) {
+  const sesiones = sesionesDeReunion(data);
+  const ultima = sesiones[0] ?? null;
+  if (!ultima) return proyectosOperativos(data?.proyectos);
+  return proyectosOperativos(data?.proyectos)
+    .filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
+}
+
+// Lo último que se acordó de cada proyecto en una reunión anterior. Es el
+// insumo del ritual: al escribir la nota de esta semana hay que poder ver si lo
+// comprometido la semana pasada se cumplió. `excluyendo` deja fuera la sesión
+// que se está completando para no mostrarle al usuario su propio texto.
+export function notasPreviasPorProyecto(data, { excluyendo = null } = {}) {
+  const previas = new Map();
+  // Las sesiones vienen de la más reciente a la más antigua: la primera que
+  // toca un proyecto es la que vale.
+  for (const sesion of sesionesDeReunion(data)) {
+    if (sesion.id === excluyendo) continue;
+    for (const nota of sesion.notas) {
+      if (previas.has(nota.proyectoId)) continue;
+      previas.set(nota.proyectoId, { texto: nota.texto, fecha: sesion.fecha, sesionId: sesion.id, entradaId: nota.id });
+    }
+  }
+  return previas;
+}
+
+// Los `- [ ]` de una nota son compromisos: quién hace qué y para cuándo. Son lo
+// que la reunión siguiente tiene que revisar, así que se leen aparte del texto.
+export function compromisosDeNota(texto) {
+  return bloquesBitacora(texto)
+    .filter((bloque) => bloque.tipo === 'tareas')
+    .flatMap((bloque) => bloque.items);
+}
+
+// Lo que sigue abierto en una nota, con su índice (el mismo que usan
+// `alternarCompromiso` y `anotarEnCompromiso`). Lee igual que el resto de la
+// app: un cierre en la línea («Listo») o un «Arrastrado» ya no está pendiente.
+export function pendientesDeNota(texto) {
+  return compromisosDeEntrada({ id: 'nota', texto })
+    .filter((compromiso) => !compromiso.completada && !compromiso.arrastrado)
+    .map((compromiso) => ({ indice: compromiso.indice, texto: compromiso.texto }));
+}
+
+// Compromisos que siguen abiertos por proyecto, tomados de la última nota de
+// reunión de cada uno. Es la agenda real de la próxima sesión.
+export function compromisosAbiertos(data, { excluyendo = null } = {}) {
+  const previas = notasPreviasPorProyecto(data, { excluyendo });
+  return proyectosOperativos(data?.proyectos)
+    .map((proyecto) => {
+      const previa = previas.get(proyecto.id);
+      if (!previa) return null;
+      const abiertos = pendientesDeNota(previa.texto).map((item) => item.texto);
+      return abiertos.length
+        ? { proyectoId: proyecto.id, fecha: previa.fecha, sesionId: previa.sesionId, items: abiertos }
+        : null;
+    })
+    .filter(Boolean);
+}
+
+// Arrastra a la nota de esta semana los compromisos que siguen abiertos, sin
+// repetir los que ya se escribieron a mano.
+export function arrastrarCompromisos(texto = '', items = []) {
+  const base = String(texto).replace(/\s+$/, '');
+  const yaPresentes = new Set(compromisosDeNota(base).map((item) => item.texto.trim()));
+  const nuevos = items.filter((item) => !yaPresentes.has(String(item).trim()));
+  if (!nuevos.length) return texto;
+  const lineas = nuevos.map((item) => `- [ ] ${item}`).join('\n');
+  return base ? `${base}\n\n${lineas}` : lineas;
+}
+
+// ¿La semana en curso ya tiene sesión? El ritual es semanal; saber si falta
+// vale más que el total histórico.
+export function haySesionEnLaSemana(data, hoyIso) {
+  const lunes = lunesDe(hoyIso);
+  return sesionesDeReunion(data).some((sesion) => lunesDe(sesion.fecha) === lunes);
+}
+
+// El acta en texto plano, para pegarla en un correo sin pasar por un exportador.
+// Se proyecta a texto legible —viñetas con `•`, compromisos con `☐`/`☑`— en vez
+// de volcar el formato ligero: quien recibe el correo no tiene por qué leer
+// `**` ni `- [ ]`, igual que no los ve en pantalla.
+export function actaComoTexto(sesion, data) {
+  if (!sesion) return '';
+  const proyectoDe = (id) => (data?.proyectos ?? []).find((item) => item.id === id);
+  const autor = (data?.responsables ?? []).find((item) => item.id === sesion.autorId);
+  const encabezado = [
+    `Reunión del área — ${fmtLargo(sesion.fecha)}`,
+    autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
+    `${sesion.notas.length} ${sesion.notas.length === 1 ? 'proyecto' : 'proyectos'}`,
+  ].filter(Boolean).join('\n');
+  const cuerpo = sesion.notas.map((nota) => {
+    const proyecto = proyectoDe(nota.proyectoId);
+    const titulo = proyecto ? `${proyecto.nombre} — ${proyecto.codigo}` : 'Proyecto no disponible';
+    return `${titulo}\n${'—'.repeat(titulo.length)}\n${textoPlano(nota.texto)}`;
+  }).join('\n\n');
+  return `${encabezado}\n\n${cuerpo}\n`;
+}
+
+// Lo conversado sobre un proyecto, para leerlo desde su ficha sin ir a la
+// bitácora: la última línea «Estado:» que se escribió (en una reunión o en
+// cualquier nota) y lo que sigue comprometido. Una nota posterior sin estado
+// no borra el último dicho, y un «Estado:» vacío de plantilla no cuenta.
+const LINEA_ESTADO = /^\*\*Estado:\*\*\s*(.*)$/;
+
+export function lecturaDeProyecto(data, proyectoId) {
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  let estado = null;
+  for (const nota of notas) {
+    const linea = String(nota.texto).split('\n')
+      .map((texto) => texto.match(LINEA_ESTADO)?.[1]?.trim())
+      .find(Boolean);
+    if (!linea) continue;
+    estado = {
+      texto: textoPlano(linea, { unaLinea: true }),
+      fecha: nota.fecha,
+      entradaId: nota.id,
+      reunionId: nota.reunionId ?? null,
+    };
+    break;
+  }
+  const compromisosAbiertos = compromisosDeCartera(data, { soloAbiertos: true })
+    .filter((compromiso) => compromiso.proyectoId === proyectoId)
+    .sort((a, b) => {
+      if (a.fecha && b.fecha) return a.fecha.localeCompare(b.fecha);
+      if (a.fecha) return -1;
+      if (b.fecha) return 1;
+      return 0;
+    });
+  const sueltos = compromisosAbiertos
+    .map((compromiso) => ({ ...compromiso, faltas: faltasDeCompromiso(compromiso) }))
+    .filter((compromiso) => compromiso.faltas.length);
+  return { estado, compromisosAbiertos, sueltos };
+}
+
+// Lo que una nota dice que ya se envió y el entregable todavía no refleja. Una
+// línea «**Enviado:**» (o «**Enviado (viernes 14):**») que nombra entregables
+// como pieza deja cada uno por confirmar. Nunca cambia el estado por sí sola:
+// confirmar es una acción explícita desde el proyecto. Vale la mención más
+// reciente, y lo ya entregado no se vuelve a ofrecer.
+const LINEA_ENVIADO = /^\*\*Enviado[^*\n]*:\*\*(.*)$/;
+
+export function enviosPorConfirmar(data, proyectoId) {
+  const proyecto = (data?.proyectos ?? []).find((item) => item.id === proyectoId);
+  if (!proyecto) return [];
+  const pendientes = new Map((proyecto.entregables ?? [])
+    .filter((entregable) => entregable.estado !== 'entregado')
+    .map((entregable) => [entregable.id, entregable]));
+  const vistos = new Map();
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  for (const nota of notas) {
+    for (const linea of String(nota.texto).split('\n')) {
+      const resto = linea.match(LINEA_ENVIADO)?.[1];
+      if (!resto) continue;
+      for (const pieza of fragmentosInline(resto)) {
+        if (pieza.tipo !== 'referencia' || pieza.clase !== 'entregable') continue;
+        const entregable = pendientes.get(pieza.valor);
+        if (!entregable || vistos.has(entregable.id)) continue;
+        vistos.set(entregable.id, {
+          entregableId: entregable.id,
+          nombre: entregable.nombre,
+          estado: entregable.estado,
+          fecha: nota.fecha,
+          entradaId: nota.id,
+        });
+      }
+    }
+  }
+  return [...vistos.values()];
+}
+
+// Reuniones que el acta dejó acordadas («**Reunión acordada:** con campo — el
+// jueves») y todavía no están en el calendario. Como con los envíos, se
+// ofrecen y no se aplican: agendar es una acción explícita. La clave es la nota
+// y la línea, así una misma reunión nunca se agenda dos veces. Sin cuándo no
+// se inventa una fecha: se muestra, pero no se puede agendar.
+export const LINEA_REUNION_ACORDADA = /^\*\*Reuni[oó]n(?: acordada)?:\*\*(.*)$/;
+
+export function reunionesPorAgendar(data, proyectoId) {
+  const agendadas = new Set((data?.eventos ?? []).map((evento) => evento.origenReunion?.clave).filter(Boolean));
+  const salida = [];
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  for (const nota of notas) {
+    String(nota.texto).split('\n').forEach((linea, indice) => {
+      const resto = linea.match(LINEA_REUNION_ACORDADA)?.[1];
+      const clave = `${nota.id}:${indice}`;
+      if (!resto?.trim() || agendadas.has(clave)) return;
+      const piezas = fragmentosInline(resto);
+      const de = (clase) => piezas.filter((f) => f.tipo === 'referencia' && f.clase === clase).map((f) => f.valor);
+      const plazo = de('plazo')[0];
+      const titulo = piezas
+        .filter((f) => f.tipo !== 'referencia')
+        .map((f) => f.texto)
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[\s—–,;:-]+$/, '');
+      salida.push({
+        clave,
+        entradaId: nota.id,
+        titulo: titulo || 'Reunión acordada',
+        fecha: de('fecha')[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(nota.fecha) : null),
+        responsableIds: de('persona'),
+      });
+    });
+  }
+  return salida;
+}
+
+// Lo que el acta dice del cronograma, leído contra el plan y sin moverlo:
+// - un «**Hito:**» que nombra una macro o micro y una fecha: cuánto difiere lo
+//   dicho de lo planificado (vale lo último que se dijo de esa actividad);
+// - una «**Dependencia:**» externa con su fecha que condiciona una actividad:
+//   si llega después de que la actividad empiece, es un riesgo.
+// Ajustar el cronograma sigue siendo una decisión explícita en el cronograma.
+const LINEA_HITO = /^\*\*Hito:\*\*(.*)$/;
+const LINEA_DEPENDENCIA = /^\*\*Dependencia:\*\*(.*)$/;
+
+function actividadDelPlan(data, proyectoId, clase, id) {
+  if (clase === 'macro') {
+    const macro = (data?.macros ?? []).find((item) => item.id === id && item.proyectoId === proyectoId);
+    return macro ? { nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin, estado: macro.estado, responsableIds: macro.responsableIds ?? [] } : null;
+  }
+  const micro = (data?.micros ?? []).find((item) => item.id === id && item.proyectoId === proyectoId);
+  return micro ? { nombre: micro.nombre, inicio: micro.fecha, fin: rangoMicro(micro).fin, estado: micro.estado, responsableIds: micro.responsableIds ?? [] } : null;
+}
+
+export function cronogramaDicho(data, proyectoId) {
+  const hitos = new Map();
+  const dependencias = new Map();
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  for (const nota of notas) {
+    for (const linea of String(nota.texto).split('\n')) {
+      const hito = linea.match(LINEA_HITO)?.[1];
+      const dependencia = linea.match(LINEA_DEPENDENCIA)?.[1];
+      const resto = hito ?? dependencia;
+      if (!resto) continue;
+      const piezas = fragmentosInline(resto);
+      const actividad = piezas.find((f) => f.tipo === 'referencia' && (f.clase === 'macro' || f.clase === 'micro'));
+      const fecha = piezas.find((f) => f.tipo === 'referencia' && f.clase === 'fecha')?.valor;
+      if (!actividad || !fecha) continue;
+      const plan = actividadDelPlan(data, proyectoId, actividad.clase, actividad.valor);
+      if (!plan) continue;
+      const base = { actividadId: actividad.valor, clase: actividad.clase, nombre: plan.nombre };
+      if (hito !== undefined && !hitos.has(actividad.valor)) {
+        hitos.set(actividad.valor, {
+          ...base, fechaDicha: fecha, fechaPlan: plan.fin, diferencia: diffDays(plan.fin, fecha),
+          entradaId: nota.id, fecha: nota.fecha,
+        });
+      }
+      if (dependencia !== undefined && !dependencias.has(actividad.valor)) {
+        const texto = piezas.filter((f) => f.tipo !== 'referencia').map((f) => f.texto).join('').replace(/\s+/g, ' ').trim();
+        dependencias.set(actividad.valor, {
+          ...base, texto, fechaExterna: fecha, inicioPlan: plan.inicio,
+          llegaTarde: plan.estado !== 'hecha' && fecha > plan.inicio,
+          dias: diffDays(plan.inicio, fecha),
+          entradaId: nota.id, fecha: nota.fecha,
+        });
+      }
+    }
+  }
+  return { hitos: [...hitos.values()], dependencias: [...dependencias.values()] };
+}
+
+// Lo que el «@» ofrece del cronograma de un proyecto: sus macros y micros.
+export function actividadesDeProyecto(data, proyectoId) {
+  return [
+    ...(data?.macros ?? []).filter((item) => item.proyectoId === proyectoId)
+      .map((item) => ({ clase: 'macro', id: item.id, nombre: item.nombre })),
+    ...(data?.micros ?? []).filter((item) => item.proyectoId === proyectoId)
+      .map((item) => ({ clase: 'micro', id: item.id, nombre: item.nombre })),
+  ];
+}

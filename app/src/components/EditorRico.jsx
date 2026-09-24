@@ -1,0 +1,436 @@
+// Superficie de redacción de Rumbo. Lo que se ve mientras se escribe es lo que
+// queda guardado: negrita en negrita, viñetas como viñetas, compromisos con su
+// casilla. Nadie tiene que teclear `**` ni `- [ ]` para obtenerlos.
+//
+// Debajo sigue viviendo el mismo texto ligero de siempre — `bitacora-richtext.js`
+// traduce en ambos sentidos —, así que la bitácora, las actas y el visor web
+// leen exactamente lo que leían antes.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Extension } from '@tiptap/core';
+import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import Highlight from '@tiptap/extension-highlight';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
+import { Placeholder } from '@tiptap/extensions';
+import { CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LINEA } from '../lib/bitacora-format.js';
+import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
+import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
+import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
+import { Referencia, TeclaDeMenu } from './editor-referencias.js';
+import MenuReferencias from './MenuReferencias.jsx';
+import {
+  IconCita, IconDeshacer, IconLimpiarFormato, IconLista, IconListaOrdenada, IconListaTareas,
+  IconNegrita, IconRehacer, IconResaltar, IconSeparador, IconSubtitulo, IconTitulo,
+} from '../lib/icons.js';
+
+// El límite es del texto guardado, no del documento en pantalla: los marcadores
+// (`- `, `**`) también ocupan. Se mide sobre la transacción antes de aplicarla.
+const LimiteDeTexto = Extension.create({
+  name: 'limiteDeTexto',
+  addOptions() {
+    return { limite: 3000 };
+  },
+  addProseMirrorPlugins() {
+    const { limite } = this.options;
+    return [new Plugin({
+      key: new PluginKey('limiteDeTexto'),
+      filterTransaction(transaccion, estado) {
+        if (!transaccion.docChanged) return true;
+        // Borrar siempre se permite: una nota heredada que ya exceda el límite
+        // quedaría congelada y sin manera de recortarla.
+        if (transaccion.doc.content.size <= estado.doc.content.size) return true;
+        return documentoATexto(transaccion.doc.toJSON()).length <= limite;
+      },
+    })];
+  },
+});
+
+// Negrita y resaltado se excluyen: el formato guardado no admite una marca
+// dentro de otra, y perder el resaltado al guardar en silencio sería peor que
+// verlo cambiar aquí mismo.
+const negrita = (editor) => editor.chain().focus().unsetHighlight().toggleBold().run();
+const resaltar = (editor) => editor.chain().focus().unsetBold().toggleHighlight().run();
+
+const AtajosDeRumbo = Extension.create({
+  name: 'atajosDeRumbo',
+  // Por encima de Bold y Highlight: sus atajos nativos aplicarían la marca sin
+  // retirar la contraria y romperían la exclusión.
+  priority: 1000,
+  addKeyboardShortcuts() {
+    // El formato guardado no tiene listas anidadas. Dejar que Tab las cree
+    // sería prometer una jerarquía que se pierde al guardar.
+    const enLista = () => this.editor.isActive('listItem') || this.editor.isActive('taskItem');
+    return {
+      Tab: () => enLista(),
+      'Shift-Tab': () => enLista(),
+      // Con Tab neutralizado dentro de las listas, Escape es la salida de
+      // teclado hacia el resto del formulario.
+      Escape: () => {
+        this.editor.commands.blur();
+        return true;
+      },
+      'Mod-b': () => negrita(this.editor),
+      'Mod-Shift-h': () => resaltar(this.editor),
+    };
+  },
+});
+
+function construirAcciones(editor, compacto) {
+  const grupos = [
+    [
+      { id: 'negrita', label: 'Negrita', atajo: '⌘B', Icon: IconNegrita, activo: 'bold', ejecutar: () => negrita(editor) },
+      { id: 'resaltado', label: 'Resaltar', atajo: '⇧⌘H', Icon: IconResaltar, activo: 'highlight', ejecutar: () => resaltar(editor) },
+    ],
+    compacto ? [] : [
+      { id: 'titulo', label: 'Título', Icon: IconTitulo, activo: ['heading', { level: 2 }], ejecutar: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
+      { id: 'subtitulo', label: 'Subtítulo', Icon: IconSubtitulo, activo: ['heading', { level: 3 }], ejecutar: () => editor.chain().focus().toggleHeading({ level: 3 }).run() },
+    ],
+    [
+      { id: 'lista', label: 'Lista con viñetas', Icon: IconLista, activo: 'bulletList', ejecutar: () => editor.chain().focus().toggleBulletList().run() },
+      { id: 'numerada', label: 'Lista numerada', Icon: IconListaOrdenada, activo: 'orderedList', ejecutar: () => editor.chain().focus().toggleOrderedList().run() },
+      { id: 'tareas', label: 'Compromisos con casilla', Icon: IconListaTareas, activo: 'taskList', ejecutar: () => editor.chain().focus().toggleTaskList().run() },
+    ],
+    compacto ? [] : [
+      { id: 'cita', label: 'Cita', Icon: IconCita, activo: 'blockquote', ejecutar: () => editor.chain().focus().toggleBlockquote().run() },
+      { id: 'separador', label: 'Separador', Icon: IconSeparador, ejecutar: () => editor.chain().focus().setHorizontalRule().run() },
+    ],
+    [
+      { id: 'limpiar', label: 'Quitar el formato', Icon: IconLimpiarFormato, ejecutar: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
+    ],
+    compacto ? [] : [
+      { id: 'deshacer', label: 'Deshacer', atajo: '⌘Z', Icon: IconDeshacer, ejecutar: () => editor.chain().focus().undo().run(), inactivo: !editor.can().undo() },
+      { id: 'rehacer', label: 'Rehacer', atajo: '⇧⌘Z', Icon: IconRehacer, ejecutar: () => editor.chain().focus().redo().run(), inactivo: !editor.can().redo() },
+    ],
+  ];
+  return grupos.filter((grupo) => grupo.length);
+}
+
+// Búsqueda del menú «@»: el mismo texto se ofrece a la vez como persona y como
+// fecha, y gana la que el usuario elija. Escribir «ma» puede ser Manuel o
+// mañana, y adivinar cuál sería peor que mostrar ambas. Con las personas van
+// los dueños colectivos («Equipo», «Sin asignar») y con las fechas, los plazos
+// que no son un día («Esta semana», «Tras la reunión», «Sin fecha»): así se
+// escribe media acta y no hay por qué forzarla a un nombre o a un día.
+const NORMALIZAR = (texto) => String(texto).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const LARGO_MAXIMO_CONSULTA = 28;
+
+function buscarReferencias(consulta, personas, entregables = [], actividades = []) {
+  const texto = String(consulta ?? '').trim();
+  // Con el menú abierto y espacios permitidos, una frase larga ya no es una
+  // búsqueda: es alguien escribiendo. Se cierra solo.
+  if (texto.length > LARGO_MAXIMO_CONSULTA) return [];
+  const aguja = NORMALIZAR(texto);
+  const gente = personas
+    .filter((persona) => !aguja || NORMALIZAR(persona.nombre).includes(aguja))
+    .slice(0, 6)
+    .map((persona) => ({
+      clase: 'persona',
+      valor: persona.id,
+      etiqueta: persona.nombre,
+      detalle: ROL_LABEL[persona.rol] ?? '',
+      grupo: 'Personas',
+    }));
+  const coincide = (item) => !aguja || NORMALIZAR(item.etiqueta).includes(aguja);
+  const colectivos = RESPONSABLES_COLECTIVOS.filter(coincide).map((item) => ({
+    clase: 'responsable', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Personas',
+  }));
+  const fechas = sugerenciasDeFecha(texto).slice(0, 5).map((fecha) => ({
+    clase: 'fecha',
+    valor: fecha.valor,
+    etiqueta: fecha.etiqueta,
+    detalle: fecha.detalle,
+    grupo: 'Fechas',
+  }));
+  const plazos = PLAZOS_SIN_DIA.filter(coincide).map((item) => ({
+    clase: 'plazo', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Fechas',
+  }));
+  // Los entregables del proyecto de la nota: nombrarlos como pieza es lo que
+  // permite que «Enviado: …» llegue a su ficha.
+  const piezasEntregables = entregables
+    .filter((entregable) => !aguja || NORMALIZAR(entregable.nombre).includes(aguja))
+    .slice(0, 5)
+    .map((entregable) => ({
+      clase: 'entregable',
+      valor: entregable.id,
+      etiqueta: entregable.nombre,
+      detalle: ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? '',
+      grupo: 'Entregables',
+    }));
+  // Macros y micros del proyecto: nombrarlas deja que un «Hito:» o una
+  // «Dependencia:» se comparen con el cronograma.
+  const piezasCronograma = actividades
+    .filter((actividad) => !aguja || NORMALIZAR(actividad.nombre).includes(aguja))
+    .slice(0, 5)
+    .map((actividad) => ({
+      clase: actividad.clase,
+      valor: actividad.id,
+      etiqueta: actividad.nombre,
+      detalle: actividad.clase === 'macro' ? 'Macro del cronograma' : 'Micro del cronograma',
+      grupo: 'Cronograma',
+    }));
+  // Los grupos van en su orden habitual, salvo que uno tenga algo que empiece
+  // exactamente como lo escrito: ese sube. «trab» debe ofrecer primero la macro
+  // «Trabajo de campo» y no el entregable «Informe de trabajo de campo».
+  const grupos = [
+    [...gente, ...colectivos], [...fechas, ...plazos], piezasEntregables, piezasCronograma,
+  ].filter((grupo) => grupo.length);
+  const empieza = (grupo) => grupo.some((item) => aguja && NORMALIZAR(item.etiqueta).startsWith(aguja));
+  return [...grupos.filter(empieza), ...grupos.filter((grupo) => !empieza(grupo))].flat();
+}
+
+// «/» al inicio de una línea: le da tipo. No inventa formato: escribe la
+// etiqueta en negrita que ya leen la ficha y la reunión, o vuelve la línea una
+// casilla. Lo guardado es lo mismo que se escribiría a mano.
+function buscarTiposDeLinea(consulta) {
+  const aguja = NORMALIZAR(String(consulta ?? '').trim());
+  return TIPOS_DE_LINEA
+    .filter((tipo) => !aguja || NORMALIZAR(tipo.etiqueta).includes(aguja))
+    .map((tipo) => ({
+      clase: 'bloque', valor: tipo.tipo, etiqueta: tipo.etiqueta, detalle: tipo.detalle, grupo: 'Tipo de línea',
+    }));
+}
+
+function darTipoALinea({ editor, range, props }) {
+  const cadena = editor.chain().focus().deleteRange(range);
+  if (props.valor === 'pendiente') {
+    if (!editor.isActive('taskList')) cadena.toggleTaskList();
+    cadena.run();
+    return;
+  }
+  cadena.insertContent([
+    { type: 'text', text: `${props.etiqueta}:`, marks: [{ type: 'bold' }] },
+    { type: 'text', text: ' ' },
+  ]).run();
+}
+
+// «$»: el cierre anotado en la línea, con la fecha de hoy, como se escribe a
+// mano «(Listo hoy 25 agosto)». «Arrastrado» lo pone la reunión, no se teclea.
+function buscarCierres(consulta) {
+  const aguja = NORMALIZAR(String(consulta ?? '').trim());
+  const hoy = hoyISO();
+  return CIERRES_EN_LINEA
+    .filter((cierre) => cierre.valor !== 'arrastrado' && (!aguja || NORMALIZAR(cierre.etiqueta).includes(aguja)))
+    .map((cierre) => ({
+      clase: 'estado',
+      valor: `${cierre.valor}@${hoy}`,
+      etiqueta: `${cierre.etiqueta} · ${fmtCorto(hoy)}`,
+      detalle: cierre.cierra ? 'Da el compromiso por cumplido' : 'Lo matiza; sigue abierto',
+      grupo: 'Cierre',
+    }));
+}
+
+function anotarCierre({ editor, range, props }) {
+  editor.chain().focus().insertContentAt(range, [
+    { type: 'referencia', attrs: { clase: 'estado', valor: props.valor, etiqueta: props.etiqueta } },
+    { type: 'text', text: ' ' },
+  ]).run();
+}
+
+export default function EditorRico({
+  value = '',
+  onChange,
+  limite = 3000,
+  placeholder = 'Escribe aquí…',
+  etiqueta = 'Editor de texto con formato',
+  compacto = false,
+  acciones = null,
+  personas = [],
+  entregables = [],
+  actividades = [],
+}) {
+  // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
+  // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
+  const [menu, setMenu] = useState(null);
+  // Punto de anclaje para saber en qué diálogo vive este editor y colgar ahí el
+  // menú; ver el comentario de `MenuReferencias`.
+  const raizRef = useRef(null);
+  const personasRef = useRef(personas);
+  const entregablesRef = useRef(entregables);
+  const actividadesRef = useRef(actividades);
+  const comandoRef = useRef(null);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    personasRef.current = personas;
+    entregablesRef.current = entregables;
+    actividadesRef.current = actividades;
+  });
+  useEffect(() => { menuRef.current = menu; }, [menu]);
+
+  const elegir = useCallback((posicion) => {
+    const actual = menuRef.current;
+    const opcion = actual?.items?.[posicion];
+    if (opcion && comandoRef.current) comandoRef.current(opcion);
+  }, []);
+  // `onChange` cambia en cada render del padre; el editor se crea una sola vez,
+  // así que la referencia evita que se quede con la versión del primer render.
+  const alCambiar = useRef(onChange);
+  useEffect(() => { alCambiar.current = onChange; });
+
+  // Último texto que emitimos nosotros. Sirve para distinguir un cambio propio
+  // (no hay que reinyectar nada) de uno que llega de fuera —plantilla aplicada,
+  // compromisos arrastrados—, que sí debe reemplazar el contenido.
+  const textoEmitido = useRef(value);
+
+  // El plugin de sugerencias es imperativo y el menú es React: este puente
+  // traduce su ciclo de vida a estado. Lo comparten «@», «/» y «$»: solo uno
+  // puede estar abierto a la vez. `command` se guarda en una referencia porque
+  // cambia en cada actualización de la sugerencia.
+  const puente = () => ({
+    onStart: (props) => {
+      comandoRef.current = props.command;
+      setMenu({ items: props.items, indice: 0, rect: props.clientRect?.() ?? null });
+    },
+    onUpdate: (props) => {
+      comandoRef.current = props.command;
+      setMenu((actual) => ({
+        items: props.items,
+        // Si la lista cambió, volver al principio; si no, respetar por
+        // dónde iba navegando el usuario.
+        indice: actual && actual.items.length === props.items.length ? actual.indice : 0,
+        rect: props.clientRect?.() ?? null,
+      }));
+    },
+    onKeyDown: ({ event }) => {
+      const actual = menuRef.current;
+      if (!actual?.items?.length) return false;
+      const total = actual.items.length;
+      if (event.key === 'ArrowDown') {
+        setMenu((previo) => ({ ...previo, indice: (previo.indice + 1) % total }));
+        return true;
+      }
+      if (event.key === 'ArrowUp') {
+        setMenu((previo) => ({ ...previo, indice: (previo.indice - 1 + total) % total }));
+        return true;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        elegir(actual.indice);
+        return true;
+      }
+      if (event.key === 'Escape') {
+        setMenu(null);
+        return true;
+      }
+      return false;
+    },
+    onExit: () => setMenu(null),
+  });
+
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        // Fuera del vocabulario del formato guardado: ofrecerlas sería prometer
+        // un formato que se pierde al guardar.
+        italic: false,
+        strike: false,
+        code: false,
+        codeBlock: false,
+        link: false,
+        underline: false,
+      }),
+      Highlight,
+      TaskList,
+      TaskItem.configure({ nested: false }),
+      Placeholder.configure({ placeholder }),
+      LimiteDeTexto.configure({ limite }),
+      AtajosDeRumbo,
+      TeclaDeMenu.configure({
+        char: '/', nombre: 'tipo-de-linea', soloInicioDeLinea: true,
+        buscar: buscarTiposDeLinea, elegir: darTipoALinea, render: puente,
+      }),
+      TeclaDeMenu.configure({
+        char: '$', nombre: 'cierre',
+        buscar: buscarCierres, elegir: anotarCierre, render: puente,
+      }),
+      Referencia.configure({
+        buscar: (consulta) => buscarReferencias(consulta, personasRef.current, entregablesRef.current, actividadesRef.current),
+        render: puente,
+      }),
+    ],
+    content: textoADocumento(value),
+    // La barra refleja lo que hay bajo el cursor; sin esto no se repinta al
+    // mover la selección.
+    shouldRerenderOnTransaction: true,
+    editorProps: {
+      attributes: {
+        class: 'editor-rico-superficie bitacora-contenido',
+        'aria-label': etiqueta,
+        role: 'textbox',
+        'aria-multiline': 'true',
+      },
+    },
+    onUpdate({ editor: instancia }) {
+      const texto = documentoATexto(instancia.getJSON());
+      textoEmitido.current = texto;
+      alCambiar.current?.(texto);
+    },
+    // Red de seguridad contra el texto crudo. Casi siempre sobra —al escribir,
+    // `- ` ya se convierte en viñeta sola—, pero si una regla no alcanza a
+    // dispararse o si se pega una nota en formato ligero desde fuera, el
+    // documento quedaría mostrando `- algo` como texto plano mientras que al
+    // guardarse sería una viñeta de verdad: dos cosas distintas. Al salir del
+    // campo se reinterpreta lo escrito y el lienzo pasa a mostrar exactamente
+    // lo que se va a guardar. El texto no cambia, solo su estructura.
+    onBlur({ editor: instancia }) {
+      const documento = instancia.getJSON();
+      const normalizado = textoADocumento(documentoATexto(documento));
+      if (JSON.stringify(documento) === JSON.stringify(normalizado)) return;
+      instancia.commands.setContent(normalizado, { emitUpdate: false });
+    },
+  }, []);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    if (value === textoEmitido.current) return;
+    textoEmitido.current = value;
+    // Sin `emitUpdate` esto volvería a llamar a `onChange` y el padre entraría
+    // en un ciclo de actualizaciones.
+    editor.commands.setContent(textoADocumento(value), { emitUpdate: false });
+  }, [editor, value]);
+
+  if (!editor) return null;
+
+  return (
+    <div className={`editor-rico ${compacto ? 'is-compacto' : ''}`.trim()} ref={raizRef}>
+      <div className="editor-rico-barra" role="toolbar" aria-label="Formato del texto">
+        {construirAcciones(editor, compacto).map((grupo, indice) => (
+          <div className="editor-rico-grupo" key={grupo[0].id}>
+            {indice > 0 && <span className="editor-rico-division" aria-hidden="true" />}
+            {grupo.map(({ id, label, atajo, Icon, activo, ejecutar, inactivo }) => {
+              const encendido = Array.isArray(activo)
+                ? editor.isActive(...activo)
+                : Boolean(activo) && editor.isActive(activo);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`editor-rico-btn ${encendido ? 'is-activo' : ''}`.trim()}
+                  aria-pressed={activo ? encendido : undefined}
+                  aria-label={atajo ? `${label} (${atajo})` : label}
+                  title={atajo ? `${label} · ${atajo}` : label}
+                  disabled={inactivo}
+                  // El clic no debe robarle el foco al editor: sin esto se
+                  // pierde la selección justo antes de aplicar el formato.
+                  onMouseDown={(evento) => evento.preventDefault()}
+                  onClick={ejecutar}
+                >
+                  <Icon aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+        ))}
+        {acciones && <div className="editor-rico-extra">{acciones}</div>}
+      </div>
+      <EditorContent editor={editor} className="editor-rico-lienzo" />
+      <MenuReferencias
+        items={menu?.items}
+        indice={menu?.indice ?? 0}
+        rect={menu?.rect}
+        ancla={raizRef}
+        onElegir={elegir}
+      />
+    </div>
+  );
+}

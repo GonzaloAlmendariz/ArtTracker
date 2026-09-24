@@ -1,0 +1,421 @@
+import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe } from './domain.js';
+import { analizarPlanCapacidad } from './capacity-planning.js';
+import { analizarLineaBaseCronograma } from './schedule-baseline.js';
+import { construirMatrizResponsabilidades, evaluarGobernanzaCartera } from './responsibility-governance.js';
+import { evaluarPreparacionComite } from './committee-readiness.js';
+import { proyectoFinalizado } from './project-lifecycle.js';
+import { compromisosVencidos } from './compromisos.js';
+import { cronogramaDicho } from './reuniones.js';
+
+export const PRIORIDAD_ATENCION = ['critica', 'alta', 'media'];
+export const PRIORIDAD_ATENCION_LABEL = {
+  critica: 'Crítica', alta: 'Alta', media: 'Media',
+};
+
+const TERMINALES_OPORTUNIDAD = new Set(['ganada', 'no_continuar', 'no_ganada']);
+const TERMINALES_CONTROL = new Set(['aprobado', 'no_aplica']);
+const ABIERTOS_SEGUIMIENTO = new Set(['requiere_accion', 'en_seguimiento']);
+const ORDEN_PRIORIDAD = { critica: 0, alta: 1, media: 2 };
+const CONTROL_LABEL = {
+  transferencia: 'Transferencia y asignación',
+  planificacion: 'Planificación inicial',
+  instrumentos: 'Instrumentos y muestra',
+  campo: 'Piloto y trabajo de campo',
+  productos: 'Productos y observaciones',
+  cierre: 'Conformidad y cierre',
+};
+
+function estadoSeguimiento(entrada) {
+  return entrada.seguimientoEstado ?? (entrada.tipo === 'dificultad' ? 'requiere_accion' : 'registrado');
+}
+
+function prioridadFecha(fecha, hoy, { vencida = 'critica', alta = 7, media = 21 } = {}) {
+  if (!fecha) return null;
+  const dias = diffDays(hoy, fecha);
+  if (dias < 0) return { prioridad: vencida, dias };
+  if (dias <= alta) return { prioridad: 'alta', dias };
+  if (dias <= media) return { prioridad: 'media', dias };
+  return null;
+}
+
+function responsabilidadDeProyecto(proyecto) {
+  const asignaciones = Array.isArray(proyecto?.asignaciones) ? proyecto.asignaciones : [];
+  const coordinadores = [...new Set(asignaciones
+    .filter((item) => item?.responsabilidad === 'coordina')
+    .map((item) => item.responsableId).filter(Boolean))];
+  const responsableIds = coordinadores.length ? coordinadores : [...new Set(
+    (asignaciones.length ? asignaciones.map((item) => item.responsableId) : proyecto?.responsableIds ?? [])
+      .filter(Boolean)
+  )];
+  return { responsableIds, responsableId: responsableIds.length === 1 ? responsableIds[0] : null };
+}
+
+function referenciaYDestinoAtencion(item) {
+  const proyecto = item.proyectoId ? encodeURIComponent(item.proyectoId) : null;
+  const seccionProyecto = (seccion, search = '') => ({
+    path: `/proyectos/${proyecto}/${seccion}${search}`,
+  });
+  if (item.tipo === 'control') {
+    const controlId = item.id.split(':').at(-1);
+    return { sourceRef: { kind: 'control', id: controlId }, target: seccionProyecto('control-riesgos', `?control=${encodeURIComponent(controlId)}`) };
+  }
+  if (item.tipo === 'riesgo') {
+    const riesgoId = item.id.split(':').at(-1);
+    return { sourceRef: { kind: 'riesgo', id: riesgoId }, target: seccionProyecto('control-riesgos', `?riesgo=${encodeURIComponent(riesgoId)}`) };
+  }
+  if (item.tipo === 'entregable') {
+    const entregableId = item.id.split(':').at(-1);
+    return { sourceRef: { kind: 'entregable', id: entregableId }, target: seccionProyecto('insumos-entregables', `?entregable=${encodeURIComponent(entregableId)}`) };
+  }
+  if (item.tipo === 'dependencia') return { sourceRef: { kind: 'dependencia', id: item.id }, target: seccionProyecto('cronograma') };
+  if (item.tipo === 'actividad') return { sourceRef: { kind: 'plan-trabajo', id: item.proyectoId }, target: seccionProyecto('plan-trabajo') };
+  if (item.tipo === 'proyecto' || item.tipo === 'linea-base') return { sourceRef: { kind: item.tipo, id: item.proyectoId }, target: seccionProyecto('cronograma') };
+  if (item.tipo === 'gobernanza') return { sourceRef: { kind: 'gobernanza', id: item.proyectoId ?? item.responsableId }, target: item.proyectoId ? seccionProyecto('roles') : { path: '/equipo/cobertura' } };
+  if (item.tipo === 'bitacora') {
+    const entradaId = item.id.split(':').at(-1);
+    return { sourceRef: { kind: 'bitacora', id: entradaId }, target: { path: `/gestion-area/bitacora?modo=pendientes&entrada=${encodeURIComponent(entradaId)}` } };
+  }
+  if (item.tipo === 'compromiso') {
+    return { sourceRef: { kind: 'compromiso', id: item.compromisoId }, target: { path: `/calendario/calendario?evento=${encodeURIComponent(item.compromisoId)}` } };
+  }
+  if (item.tipo === 'oportunidad') {
+    const oportunidadId = item.id.split(':').at(-1);
+    return { sourceRef: { kind: 'oportunidad', id: oportunidadId }, target: { path: `/panorama/indicadores?panel=oportunidades&oportunidad=${encodeURIComponent(oportunidadId)}` } };
+  }
+  if (['carga', 'capacidad-futura'].includes(item.tipo)) return { sourceRef: { kind: 'capacidad', id: item.responsableId }, target: { path: '/equipo/proyeccion-carga?modo=aliviar' } };
+  if (['agenda', 'alistamiento'].includes(item.tipo)) return { sourceRef: { kind: 'evento', id: item.eventoId }, target: { path: `/calendario/calendario?evento=${encodeURIComponent(item.eventoId)}` } };
+  return { sourceRef: { kind: item.tipo, id: item.id }, target: null };
+}
+
+export function resumirAlistamientoComites(data, hoy = hoyISO(), horizonteDias = 14) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy ?? '')) return [];
+  return (Array.isArray(data?.eventos) ? data.eventos : [])
+    .filter((evento) => evento.estado === 'pendiente' && evento.origenComite?.tipo === 'cartera')
+    .map((evento) => {
+      const dias = diffDays(hoy, evento.fecha);
+      const preparacion = evaluarPreparacionComite(data, evento.id);
+      if (!preparacion || dias < 0 || dias > horizonteDias) return null;
+      const responsableIds = [...new Set([
+        ...evento.origenComite.agenda.flatMap((item) => item.responsableIds ?? []),
+        ...evento.origenComite.agenda.map((item) => item.responsableId),
+        ...(evento.responsableIds ?? []),
+      ].filter(Boolean))];
+      return {
+        eventoId: evento.id,
+        titulo: evento.titulo,
+        fecha: evento.fecha,
+        horaInicio: evento.horaInicio ?? '',
+        dias,
+        decisiones: evento.origenComite.agenda.length,
+        responsableIds,
+        responsableId: responsableIds.length === 1 ? responsableIds[0] : null,
+        ...preparacion,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.horaInicio.localeCompare(b.horaInicio));
+}
+
+export function calcularAtenciones(data, hoy = hoyISO()) {
+  const items = [];
+  const proyectos = Array.isArray(data.proyectos) ? data.proyectos : [];
+  const responsables = Array.isArray(data.responsables) ? data.responsables : [];
+  const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
+  const agregar = (item) => {
+    const responsableIds = [...new Set([
+      ...(item.responsableIds ?? []),
+      item.responsableId,
+    ].filter(Boolean))];
+    const responsableId = item.responsableId ?? (responsableIds.length === 1 ? responsableIds[0] : null);
+    items.push({ fecha: null, proyectoId: null, ...item, responsableIds, responsableId });
+  };
+
+  for (const proyecto of proyectos.filter((item) => !proyectoFinalizado(item))) {
+    const responsabilidad = responsabilidadDeProyecto(proyecto);
+    const { responsableId, responsableIds } = responsabilidad;
+    const plazo = prioridadFecha(proyecto.deadline, hoy);
+    if (plazo) agregar({
+      id: `proyecto:${proyecto.id}`, tipo: 'proyecto', origen: 'Cronograma',
+      proyectoId: proyecto.id, responsableId, responsableIds, fecha: proyecto.deadline, ...plazo,
+      titulo: plazo.dias < 0 ? `Proyecto vencido · ${proyecto.nombre}` : `Cierre próximo · ${proyecto.nombre}`,
+      detalle: plazo.dias < 0 ? `${Math.abs(plazo.dias)} días fuera del plazo contractual.` : `Quedan ${plazo.dias} días para el cierre previsto.`,
+    });
+
+    const lineaBase = analizarLineaBaseCronograma(data, proyecto.id);
+    if (lineaBase.existe && lineaBase.desviadas > 0) {
+      const partes = [
+        lineaBase.atrasadas && `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}`,
+        lineaBase.adelantadas && `${lineaBase.adelantadas} adelantados`,
+        lineaBase.nuevas && `${lineaBase.nuevas} nuevos`,
+        lineaBase.eliminadas && `${lineaBase.eliminadas} retirados`,
+      ].filter(Boolean);
+      if (!partes.length) partes.push(`${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'frente reprogramado' : 'frentes reprogramados'}`);
+      agregar({
+        id: `linea-base:${proyecto.id}`, tipo: 'linea-base', origen: 'Línea base',
+        proyectoId: proyecto.id, responsableId, responsableIds, prioridad: lineaBase.maxAtraso >= 7 || lineaBase.atrasadas >= 3 ? 'alta' : 'media',
+        titulo: `${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'desviación' : 'desviaciones'} frente al plan aprobado`,
+        detalle: `${proyecto.nombre} · ${partes.join(' · ')}${lineaBase.maxAtraso ? ` · atraso máximo +${lineaBase.maxAtraso} d` : ''}.`,
+      });
+    }
+
+    for (const entregable of proyecto.entregables ?? []) {
+      if (entregable.estado === 'entregado') continue;
+      const ventana = prioridadFecha(entregable.fecha, hoy);
+      if (!ventana) continue;
+      agregar({
+        id: `entregable:${proyecto.id}:${entregable.id}`, tipo: 'entregable', origen: 'Entregables',
+        proyectoId: proyecto.id,
+        responsableId: entregable.responsableId ?? responsableId,
+        responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
+        fecha: entregable.fecha, ...ventana,
+        titulo: ventana.dias < 0 ? `Entregable vencido · ${entregable.nombre}` : `Entregable próximo · ${entregable.nombre}`,
+        detalle: `${proyecto.nombre} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días de atraso` : `${ventana.dias} días restantes`}.`,
+      });
+    }
+
+    for (const control of proyecto.controles ?? []) {
+      if (TERMINALES_CONTROL.has(control.estado)) continue;
+      if (control.estado === 'bloqueado') {
+        agregar({
+          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Sala de control',
+          proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
+          responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
+          fecha: control.fechaObjetivo || null, prioridad: 'critica', dias: control.fechaObjetivo ? diffDays(hoy, control.fechaObjetivo) : null,
+          titulo: `Compuerta bloqueada · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          detalle: `${proyecto.nombre} requiere una decisión o evidencia para continuar.`,
+        });
+      } else if (control.fechaObjetivo && control.fechaObjetivo < hoy) {
+        agregar({
+          id: `control:${proyecto.id}:${control.id}`, tipo: 'control', origen: 'Sala de control',
+          proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
+          responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
+          fecha: control.fechaObjetivo, prioridad: 'alta', dias: diffDays(hoy, control.fechaObjetivo),
+          titulo: `Compuerta fuera de fecha · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          detalle: `${proyecto.nombre} aún figura como ${control.estado?.replace('_', ' ') ?? 'pendiente'}.`,
+        });
+      }
+    }
+
+    for (const riesgo of proyecto.riesgos ?? []) {
+      if (riesgo.estado === 'cerrado') continue;
+      const probabilidad = Number(riesgo.probabilidad ?? (riesgo.nivel === 'alto' ? 3 : riesgo.nivel === 'bajo' ? 1 : 2));
+      const impacto = Number(riesgo.impacto ?? 2);
+      const exposicion = probabilidad * impacto;
+      const revisionVencida = riesgo.fechaRevision && riesgo.fechaRevision < hoy;
+      if (exposicion < 5 && !revisionVencida) continue;
+      agregar({
+        id: `riesgo:${proyecto.id}:${riesgo.id}`, tipo: 'riesgo', origen: 'Riesgos',
+        proyectoId: proyecto.id, responsableId: riesgo.responsableId ?? responsableId,
+        responsableIds: riesgo.responsableId ? [riesgo.responsableId] : responsableIds,
+        fecha: riesgo.fechaRevision || null,
+        prioridad: exposicion >= 15 || revisionVencida ? 'alta' : 'media',
+        dias: riesgo.fechaRevision ? diffDays(hoy, riesgo.fechaRevision) : null,
+        titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo expuesto'} · ${riesgo.titulo}`,
+        detalle: `${proyecto.nombre} · exposición ${exposicion}/25${riesgo.mitigacion ? ' · con mitigación registrada' : ' · sin mitigación registrada'}.`,
+      });
+    }
+
+    const actividadesVencidas = [
+      ...(data.macros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && a.fin && a.fin < hoy),
+      ...(data.micros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && (a.fin ?? a.fecha) && (a.fin ?? a.fecha) < hoy),
+    ];
+    if (actividadesVencidas.length) {
+      const fechaMasAntigua = actividadesVencidas.reduce((min, a) => {
+        const fecha = a.fin ?? a.fecha;
+        return !min || fecha < min ? fecha : min;
+      }, null);
+      const actividadResponsableIds = [...new Set(actividadesVencidas
+        .map((item) => item.responsableId).filter(Boolean))];
+      agregar({
+        id: `actividades:${proyecto.id}`, tipo: 'actividad', origen: 'Plan de trabajo',
+        proyectoId: proyecto.id,
+        responsableIds: actividadResponsableIds.length ? actividadResponsableIds : responsableIds,
+        responsableId: actividadResponsableIds.length === 1
+          ? actividadResponsableIds[0] : actividadResponsableIds.length ? null : responsableId,
+        fecha: fechaMasAntigua,
+        prioridad: actividadesVencidas.length >= 3 ? 'critica' : 'alta', dias: diffDays(hoy, fechaMasAntigua),
+        titulo: `${actividadesVencidas.length} ${actividadesVencidas.length === 1 ? 'macro o micro fuera de fecha' : 'macros o micros fuera de fecha'}`,
+        detalle: `${proyecto.nombre} acumula trabajo pendiente fuera de su ventana planificada.`,
+      });
+    }
+  }
+
+  for (const entrada of data.bitacora ?? []) {
+    if (!ABIERTOS_SEGUIMIENTO.has(estadoSeguimiento(entrada))) continue;
+    const proyecto = proyectoPorId.get(entrada.proyectoId);
+    const ventana = entrada.seguimientoFecha
+      ? prioridadFecha(entrada.seguimientoFecha, hoy)
+      : { prioridad: 'media', dias: null };
+    if (!ventana) continue;
+    agregar({
+      id: `bitacora:${entrada.id}`, tipo: 'bitacora', origen: 'Bitácora',
+      proyectoId: entrada.proyectoId, responsableId: entrada.seguimientoResponsableId ?? entrada.autorId,
+      fecha: entrada.seguimientoFecha || null, ...ventana,
+      titulo: entrada.seguimientoFecha && entrada.seguimientoFecha < hoy ? 'Seguimiento vencido' : 'Asunto abierto de bitácora',
+      detalle: `${proyecto?.nombre ?? 'Proyecto'} · ${entrada.texto}`,
+    });
+  }
+
+  // Algo externo dicho en una reunión («el comunicado del 19 condiciona la
+  // capacitación») que llega después de que la actividad empiece.
+  for (const proyecto of proyectos.filter((item) => !proyectoFinalizado(item))) {
+    for (const dependencia of cronogramaDicho(data, proyecto.id).dependencias) {
+      if (!dependencia.llegaTarde) continue;
+      const macroOMicro = (dependencia.clase === 'macro' ? data.macros : data.micros)
+        ?.find((item) => item.id === dependencia.actividadId);
+      const faltan = diffDays(hoy, dependencia.inicioPlan);
+      agregar({
+        id: `dependencia:${dependencia.entradaId}:${dependencia.actividadId}`, tipo: 'dependencia', origen: 'Reunión',
+        proyectoId: proyecto.id, responsableIds: macroOMicro?.responsableIds ?? [],
+        fecha: dependencia.inicioPlan, dias: faltan, prioridad: faltan <= 7 ? 'critica' : 'alta',
+        titulo: `Dependencia tardía · ${dependencia.nombre}`,
+        detalle: `${proyecto.nombre} · ${dependencia.texto || 'Dependencia externa'} llega el ${fmtCorto(dependencia.fechaExterna)}, ${dependencia.dias} ${dependencia.dias === 1 ? 'día' : 'días'} después del inicio planificado.`,
+      });
+    }
+  }
+
+  // Lo que se comprometió en una nota o reunión y ya pasó su día. Va uno por
+  // uno: cada compromiso tiene su dueño y su propia conversación pendiente.
+  for (const compromiso of compromisosVencidos(data, hoy)) {
+    const proyecto = proyectoPorId.get(compromiso.proyectoId);
+    if (!proyecto || proyectoFinalizado(proyecto)) continue;
+    const ventana = prioridadFecha(compromiso.fecha, hoy);
+    if (!ventana) continue;
+    agregar({
+      id: `compromiso:${compromiso.id}`, tipo: 'compromiso', origen: compromiso.reunionId ? 'Reunión' : 'Bitácora',
+      compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
+      responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
+      titulo: `Compromiso vencido · ${compromiso.etiqueta}`,
+      detalle: `${proyecto.nombre} · ${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? ' · lo asumió el equipo' : ''}.`,
+    });
+  }
+
+  for (const oportunidad of data.oportunidades ?? []) {
+    if (TERMINALES_OPORTUNIDAD.has(oportunidad.estado)) continue;
+    const ventana = prioridadFecha(oportunidad.fechaLimitePropuesta, hoy, { vencida: 'alta', alta: 7, media: 21 });
+    if (!ventana) continue;
+    agregar({
+      id: `oportunidad:${oportunidad.id}`, tipo: 'oportunidad', origen: 'Oportunidades',
+      responsableId: oportunidad.responsableId, fecha: oportunidad.fechaLimitePropuesta, ...ventana,
+      titulo: ventana.dias < 0 ? `Propuesta fuera de fecha · ${oportunidad.nombre}` : `Propuesta próxima · ${oportunidad.nombre}`,
+      detalle: `${oportunidad.cliente || 'Cliente por definir'} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días vencida` : `${ventana.dias} días restantes`}.`,
+    });
+  }
+
+  const alistamientos = resumirAlistamientoComites(data, hoy);
+  const comitesConBrecha = new Set();
+  for (const comite of alistamientos.filter((item) => item.puntaje < 100)) {
+    comitesConBrecha.add(comite.eventoId);
+    agregar({
+      id: `alistamiento:${comite.eventoId}`, tipo: 'alistamiento', origen: 'Comité de cartera',
+      eventoId: comite.eventoId, responsableId: comite.responsableId,
+      responsableIds: comite.responsableIds, fecha: comite.fecha, dias: comite.dias,
+      prioridad: comite.estado === 'incompleto' || comite.dias <= 1 ? 'critica' : comite.dias <= 7 ? 'alta' : 'media',
+      titulo: `Comité por alistar · ${comite.puntaje}%`,
+      detalle: `${comite.decisiones} decisiones · completar ${comite.faltantes.map((item) => item.label.toLocaleLowerCase('es')).join(', ')}.`,
+    });
+  }
+
+  // La agenda editable entra en la cola solo dentro de una ventana accionable.
+  // Las series se proyectan desde un único registro persistido para no crear
+  // duplicados ni perder la trazabilidad al editar la reunión completa.
+  for (const evento of data.eventos ?? []) {
+    if (['cancelado', 'completado'].includes(evento.estado) || evento.origenSalud?.bitacoraId) continue;
+    if (comitesConBrecha.has(evento.id)) continue;
+    for (const fecha of fechasDeEvento(evento)) {
+      const dias = diffDays(hoy, fecha);
+      if (dias < 0 || dias > 7) continue;
+      const proyecto = proyectoPorId.get(evento.proyectoId);
+      const horario = evento.horaInicio
+        ? `${evento.horaInicio}${evento.horaFin ? `–${evento.horaFin}` : ''}`
+        : 'Todo el día';
+      agregar({
+        id: `agenda:${evento.id}:${fecha}`, tipo: 'agenda', origen: 'Agenda',
+        proyectoId: evento.proyectoId ?? null,
+        responsableIds: evento.responsableIds ?? [],
+        responsableId: (evento.responsableIds ?? []).length === 1 ? evento.responsableIds[0] : null,
+        fecha, dias, prioridad: dias <= 1 ? 'alta' : 'media',
+        titulo: dias === 0 ? `Compromiso hoy · ${evento.titulo}` : `Próximo compromiso · ${evento.titulo}`,
+        detalle: [horario, proyecto?.nombre, evento.descripcion].filter(Boolean).join(' · '),
+      });
+    }
+  }
+
+  const semana = lunesDe(hoy);
+  const semanasCapacidad = Array.from({ length: 4 }, (_, indice) => addDays(semana, indice * 7));
+  const planCapacidad = analizarPlanCapacidad({ ...data, proyectos }, semanasCapacidad);
+  for (const carga of planCapacidad.sobrecargas.filter((item) => item.semana === semana)) {
+    const responsableId = carga.responsableId;
+    const responsable = responsables.find((r) => r.id === responsableId);
+    agregar({
+      id: `carga:${semana}:${responsableId}`, tipo: 'carga', origen: 'Capacidad',
+      responsableId, fecha: semana, prioridad: carga.dias >= 8 ? 'alta' : 'media', dias: 0,
+      titulo: `Sobrecarga semanal · ${responsable?.nombre ?? 'Responsable'}`,
+      detalle: `${carga.dias} días-persona asignados sobre una capacidad efectiva de ${carga.capacidadDias}.`,
+    });
+  }
+
+  // Un pico futuro se resume una sola vez por persona: la cola muestra la
+  // semana de máxima presión, no una cascada de alertas redundantes.
+  const picoFuturoPorResponsable = new Map();
+  for (const sobrecarga of planCapacidad.sobrecargas.filter((item) => item.semana > semana)) {
+    const actual = picoFuturoPorResponsable.get(sobrecarga.responsableId);
+    if (!actual || sobrecarga.exceso > actual.exceso || (sobrecarga.exceso === actual.exceso && sobrecarga.semana < actual.semana)) {
+      picoFuturoPorResponsable.set(sobrecarga.responsableId, sobrecarga);
+    }
+  }
+  for (const pico of [...picoFuturoPorResponsable.values()].sort((a, b) => b.exceso - a.exceso).slice(0, 3)) {
+    const responsable = responsables.find((item) => item.id === pico.responsableId);
+    const ajuste = planCapacidad.sugerencias.find((item) => item.responsableId === pico.responsableId);
+    agregar({
+      id: `capacidad-futura:${pico.semana}:${pico.responsableId}`,
+      tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
+      fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
+      titulo: `Pico de capacidad previsto · ${responsable?.nombre ?? 'Responsable'}`,
+      detalle: `Semana del ${fmtCorto(pico.semana)} · ${pico.dias}/${pico.capacidadDias} días-persona · +${pico.exceso} d sobre capacidad${ajuste ? ` · ajuste seguro: −${ajuste.beneficio} d.` : ' · sin ajuste táctico seguro.'}`,
+    });
+  }
+
+  const gobernanza = evaluarGobernanzaCartera(data);
+  for (const lectura of gobernanza.proyectos) {
+    const proyecto = proyectoPorId.get(lectura.proyectoId);
+    const coordinacion = lectura.esperadas.find((funcion) => funcion.id === 'coordina');
+    if (lectura.modo === 'implicito') {
+      agregar({
+        id: `gobernanza:formalizar:${lectura.proyectoId}`, tipo: 'gobernanza', origen: 'Gobernanza',
+        proyectoId: lectura.proyectoId,
+        responsableId: coordinacion?.sugerido?.responsableId ?? responsabilidadDeProyecto(proyecto).responsableId,
+        responsableIds: coordinacion?.sugerido?.responsableId
+          ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
+        prioridad: 'media', titulo: `Funciones por formalizar · ${proyecto?.nombre ?? 'Proyecto'}`,
+        detalle: 'El equipo histórico está identificado, pero coordinación, ejecución e información aún no constan como funciones explícitas.',
+      });
+    } else if (!coordinacion?.cubierta) {
+      agregar({
+        id: `gobernanza:coordina:${lectura.proyectoId}`, tipo: 'gobernanza', origen: 'Gobernanza',
+        proyectoId: lectura.proyectoId,
+        responsableId: coordinacion?.sugerido?.responsableId ?? responsabilidadDeProyecto(proyecto).responsableId,
+        responsableIds: coordinacion?.sugerido?.responsableId
+          ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
+        prioridad: lectura.estado === 'sin_conduccion' ? 'critica' : 'alta',
+        titulo: `Coordinación sin asignar · ${proyecto?.nombre ?? 'Proyecto'}`,
+        detalle: 'El estudio no tiene una persona explícitamente responsable de conducir decisiones, plazo y comunicación.',
+      });
+    }
+  }
+  const matriz = construirMatrizResponsabilidades(data);
+  for (const fila of matriz.filas.filter((persona) => persona.estado === 'concentrada')) {
+    agregar({
+      id: `gobernanza:concentracion:${fila.responsableId}`, tipo: 'gobernanza', origen: 'Gobernanza',
+      responsableId: fila.responsableId, prioridad: 'alta',
+      titulo: `Concentración de coordinación · ${fila.nombre}`,
+      detalle: `${fila.coordinaciones} coordinaciones explícitas en ${fila.proyectos} proyectos y ${fila.funciones} funciones simultáneas; conviene validar capacidad de decisión y respaldo.`,
+    });
+  }
+
+  return items.sort((a, b) =>
+    (ORDEN_PRIORIDAD[a.prioridad] ?? 9) - (ORDEN_PRIORIDAD[b.prioridad] ?? 9)
+    || (a.fecha ?? '9999-12-31').localeCompare(b.fecha ?? '9999-12-31')
+    || a.titulo.localeCompare(b.titulo)
+  ).map((item) => ({ ...item, ...referenciaYDestinoAtencion(item) }));
+}

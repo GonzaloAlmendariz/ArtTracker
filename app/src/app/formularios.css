@@ -1,0 +1,23 @@
+/* Primitivas de formulario compartidas por diálogos de varios módulos.
+ *
+ * Vivían en `modules/proyectos/proyectos.css`, pero el CSS se divide por chunk:
+ * la hoja de Proyectos solo se carga cuando ese módulo se monta. Equipo,
+ * Catálogos y Personalizar usan estas clases sin importar esa hoja, así que sus
+ * diálogos quedaban sin layout al entrar directo a la ruta sin pasar antes por
+ * Proyectos. Al ser compartidas, se cargan siempre desde `main.jsx`.
+ *
+ * Sin layer, igual que antes: los módulos las siguen sobrescribiendo con sus
+ * propias reglas (p. ej. `.bitacora-form-meta`), que se inyectan después.
+ */
+
+.form-inline { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+/* MultiSelector de responsables con triggerDisplay="badges": el trigger de
+   Astryx tiene altura fija, pero los badges usan flex-wrap. Con 3+ personas los
+   badges pasan a una segunda línea y se desbordan hacia arriba, encimándose con
+   la descripción del campo. Dejamos que el trigger crezca en vertical
+   conservando la altura mínima estándar del control. */
+.form-inline .astryx-multi-selector {
+  height: auto;
+  min-height: var(--size-element-md, var(--h-control));
+}
+.form-stack { display: grid; gap: var(--space-3); }

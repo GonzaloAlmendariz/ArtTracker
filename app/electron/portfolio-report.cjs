@@ -1,0 +1,31 @@
+const REPORT_LIMIT = 2 * 1024 * 1024;
+const FORBIDDEN_MARKUP = /<(?:script|iframe|object|embed|form|base)\b|\son[a-z]+\s*=|javascript\s*:/i;
+
+function validatePortfolioReport(content) {
+  if (typeof content !== 'string' || !content.startsWith('<!doctype html>')) {
+    throw new TypeError('El corte ejecutivo no es un documento HTML válido.');
+  }
+  if (Buffer.byteLength(content, 'utf8') > REPORT_LIMIT) {
+    throw new RangeError('El corte ejecutivo excede el tamaño permitido.');
+  }
+  if (!content.includes('data-rumbo-report="v1"')) {
+    throw new TypeError('El corte ejecutivo no pertenece a Rumbo.');
+  }
+  if (!content.includes("default-src 'none'")) {
+    throw new TypeError('El corte ejecutivo no declara una política de contenido segura.');
+  }
+  if (FORBIDDEN_MARKUP.test(content)) {
+    throw new TypeError('El corte ejecutivo contiene marcado no permitido.');
+  }
+  return content;
+}
+
+function safeReportName(value) {
+  const fallback = 'rumbo-corte-ejecutivo.pdf';
+  if (typeof value !== 'string') return fallback;
+  const clean = value.trim().replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(0, 120);
+  if (!clean) return fallback;
+  return clean.toLowerCase().endsWith('.pdf') ? clean : `${clean}.pdf`;
+}
+
+module.exports = { safeReportName, validatePortfolioReport };

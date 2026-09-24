@@ -1,0 +1,261 @@
+import { useMemo } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Table, proportional } from '@astryxdesign/core/Table';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { IconCalendario, IconEquipo, IconHistorial } from '../../lib/icons.js';
+import { ROL_LABEL } from '../../lib/domain.js';
+import {
+  HORAS_SEMANA_POR_DEFECTO,
+  horasADias,
+  leerDisponibilidadSemanal,
+  normalizarDisponibilidadSemanal,
+  normalizarDisponibilidadesSemanales,
+  normalizarSemana,
+} from '../../lib/availability.js';
+import './availability-panel.css';
+
+const formatoDias = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
+const formatoSemana = new Intl.DateTimeFormat('es-PE', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
+function etiquetaSemana(semana) {
+  return semana
+    ? formatoSemana.format(new Date(`${semana}T00:00:00.000Z`))
+    : 'fecha no válida';
+}
+
+export default function AvailabilityPanel({
+  responsables = [],
+  disponibilidades = [],
+  semana,
+  onDisponibilidadChange,
+  onDisponibilidadReset,
+  isDisabled = false,
+}) {
+  const lunes = normalizarSemana(semana);
+  const registros = useMemo(
+    () => normalizarDisponibilidadesSemanales(disponibilidades),
+    [disponibilidades],
+  );
+  const clavesRegistradas = useMemo(
+    () => new Set(registros.map((registro) => `${registro.responsableId}\u0000${registro.semana}`)),
+    [registros],
+  );
+  const filas = useMemo(() => (lunes ? responsables.map((responsable) => {
+    const disponibilidad = leerDisponibilidadSemanal(registros, responsable.id, lunes);
+    return {
+      ...responsable,
+      disponibilidad,
+      diasDisponibles: horasADias(disponibilidad.horasDisponibles),
+      tieneExcepcion: clavesRegistradas.has(`${responsable.id}\u0000${lunes}`),
+    };
+  }) : []), [clavesRegistradas, lunes, registros, responsables]);
+
+  const totalDias = filas.reduce((total, fila) => total + fila.diasDisponibles, 0);
+  const actualizar = (fila, campos) => {
+    const registro = normalizarDisponibilidadSemanal({ ...fila.disponibilidad, ...campos });
+    if (registro) onDisponibilidadChange?.(registro);
+  };
+  const columns = useMemo(() => [
+    {
+      key: 'persona',
+      header: 'Persona',
+      width: proportional(1.15),
+      renderCell: (fila) => (
+        <span className="availability-person">
+          <Avatar resp={fila} />
+          <span><strong>{fila.nombre}</strong><small>{fila.rolLabel ?? ROL_LABEL[fila.rol] ?? 'Rol por confirmar'}</small></span>
+        </span>
+      ),
+    },
+    {
+      key: 'horas',
+      header: 'Horas semanales',
+      width: proportional(0.7),
+      align: 'right',
+      renderCell: (fila) => (
+        <label className="availability-hours">
+          <span className="sr-only">Horas disponibles de {fila.nombre}</span>
+          <input
+            className="tnum"
+            type="number"
+            min="0"
+            max={HORAS_SEMANA_POR_DEFECTO}
+            step="0.5"
+            value={fila.disponibilidad.horasDisponibles}
+            disabled={isDisabled || !onDisponibilidadChange}
+            onChange={(event) => actualizar(fila, { horasDisponibles: event.target.value })}
+          />
+          <span>h</span>
+        </label>
+      ),
+    },
+    {
+      key: 'capacidad',
+      header: 'Capacidad',
+      width: proportional(0.6),
+      align: 'right',
+      renderCell: (fila) => (
+        <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>
+          <strong>{formatoDias.format(fila.diasDisponibles)}</strong><span>días</span>
+        </output>
+      ),
+    },
+    {
+      key: 'motivo',
+      header: 'Motivo',
+      width: proportional(1.15),
+      renderCell: (fila) => (
+        <span className="availability-text-field">
+          <TextInput
+            label={`Motivo de disponibilidad de ${fila.nombre}`}
+            value={fila.disponibilidad.motivo}
+            placeholder="Jornada regular"
+            size="sm"
+            isLabelHidden
+            isDisabled={isDisabled || !onDisponibilidadChange}
+            onChange={(value) => actualizar(fila, { motivo: value })}
+          />
+        </span>
+      ),
+    },
+    {
+      key: 'nota',
+      header: 'Nota',
+      width: proportional(1.45),
+      renderCell: (fila) => (
+        <span className="availability-text-field">
+          <TextInput
+            label={`Nota de disponibilidad de ${fila.nombre}`}
+            value={fila.disponibilidad.nota}
+            placeholder="Detalle opcional"
+            size="sm"
+            isLabelHidden
+            isDisabled={isDisabled || !onDisponibilidadChange}
+            onChange={(value) => actualizar(fila, { nota: value })}
+          />
+        </span>
+      ),
+    },
+    ...(onDisponibilidadReset ? [{
+      key: 'acciones',
+      header: 'Acciones',
+      width: proportional(0.72),
+      align: 'right',
+      renderCell: (fila) => (
+        <Button
+          label="Usar 40 h"
+          variant="ghost"
+          size="sm"
+          isDisabled={isDisabled || !fila.tieneExcepcion}
+          tooltip={fila.tieneExcepcion ? `Restablecer la semana de ${fila.nombre}` : 'Ya usa la disponibilidad predeterminada'}
+          onClick={() => onDisponibilidadReset({ responsableId: fila.id, semana: lunes })}
+        />
+      ),
+    }] : []),
+  ], [isDisabled, lunes, onDisponibilidadChange, onDisponibilidadReset]);
+
+  if (!lunes) {
+    return (
+      <ViewGrid className="equipo-grid-disponibilidad">
+        <ViewRegion
+          eyebrow="Capacidad declarada"
+          title="Disponibilidad semanal"
+          className="availability-region is-invalid"
+          center
+          label="Disponibilidad semanal"
+        >
+          <EmptyState
+            variant="compact"
+            title="Semana no válida"
+            description="Indica una fecha ISO para calcular el lunes correspondiente."
+          />
+        </ViewRegion>
+      </ViewGrid>
+    );
+  }
+
+  const excepciones = filas.filter((fila) => fila.tieneExcepcion);
+
+  return (
+    <ViewGrid template="cols-main-context" className="equipo-grid-disponibilidad">
+      <ViewRegion
+        eyebrow="Capacidad declarada"
+        title="Disponibilidad semanal"
+        meta={`Semana del ${etiquetaSemana(lunes)} · 8 h = 1 día`}
+        className="availability-region"
+        flush={filas.length > 0}
+        center={filas.length === 0}
+        label="Disponibilidad semanal editable"
+      >
+        {filas.length ? (
+          <Table
+            data={filas}
+            columns={columns}
+            idKey="id"
+            density="compact"
+            dividers="rows"
+            verticalAlign="middle"
+            textOverflow="truncate"
+          />
+        ) : (
+          <EmptyState
+            variant="compact"
+            Icon={IconEquipo}
+            title="Sin personas activas"
+            description="No hay personas para configurar en esta semana."
+          />
+        )}
+      </ViewRegion>
+      <ViewRegion
+        eyebrow="Semana seleccionada"
+        title="Resumen y excepciones"
+        className="availability-summary-region"
+        label="Resumen de capacidad y excepciones"
+      >
+        <output className="availability-total tnum" aria-label={`${formatoDias.format(totalDias)} días disponibles en total`}>
+          <strong>{formatoDias.format(totalDias)}</strong>
+          <span>días disponibles</span>
+        </output>
+        <div className="availability-meta" role="list" aria-label="Contexto de la semana seleccionada">
+          <div className="meta-row" role="listitem">
+            <IconCalendario aria-hidden="true" />
+            <span className="meta-row-label">Semana</span>
+            <span className="meta-row-value is-end">{etiquetaSemana(lunes)}</span>
+          </div>
+          <div className="meta-row" role="listitem">
+            <IconEquipo aria-hidden="true" />
+            <span className="meta-row-label">Integrantes</span>
+            <span className="meta-row-value is-end tnum">{filas.length}</span>
+          </div>
+          <div className="meta-row" role="listitem">
+            <IconHistorial aria-hidden="true" />
+            <span className="meta-row-label">Excepciones</span>
+            <span className="meta-row-value is-end tnum">{excepciones.length}</span>
+          </div>
+        </div>
+        <div className="availability-exceptions">
+          <span className="micro-label">Excepciones registradas</span>
+          {excepciones.length ? (
+            <ul className="availability-exception-list">
+              {excepciones.map((fila) => (
+                <li key={fila.id}>
+                  <Avatar resp={fila} />
+                  <span className="availability-exception-copy">
+                    <strong>{fila.nombre}</strong>
+                    <small>{fila.disponibilidad.motivo || 'Sin motivo declarado'}</small>
+                  </span>
+                  <span className="availability-exception-dias tnum">{formatoDias.format(fila.diasDisponibles)} d</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="availability-exception-empty">Sin excepciones esta semana: cada persona conserva su jornada predeterminada.</p>
+          )}
+        </div>
+        <p className="availability-default-note">Sin una excepción registrada se aplican {HORAS_SEMANA_POR_DEFECTO} h · {horasADias(HORAS_SEMANA_POR_DEFECTO)} días.</p>
+      </ViewRegion>
+    </ViewGrid>
+  );
+}

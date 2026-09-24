@@ -1,0 +1,77 @@
+{
+  "name": "rumbo",
+  "productName": "Rumbo",
+  "version": "1.0.0",
+  "description": "Centro operativo local para decidir y coordinar una cartera de investigación y consultoría",
+  "author": "Gonzalo Almendáriz",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "theme:build": "astryx theme build ./src/app/astryx-theme.js --out ./src/app/rumbo.css",
+    "check:visual-kit": "node scripts/check-visual-kit.mjs",
+    "respaldar": "node scripts/respaldar-datos.mjs",
+    "build": "vite build && node scripts/check-production-bundle.mjs",
+    "build:web": "vite build --config vite.config.web.js",
+    "publicar:web": "node scripts/publicar-web.mjs",
+    "app": "electron .",
+    "app:dev": "RUMBO_DEV=1 electron .",
+    "empaquetar": "npm run build && electron-builder --mac zip",
+    "empaquetar:win": "npm run build && electron-builder --win zip",
+    "dev:app": "bash ../Rumbo-dev.command"
+  },
+  "build": {
+    "appId": "pe.pulso.rumbo",
+    "productName": "Rumbo",
+    "afterPack": "./build/after-pack.cjs",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json",
+      "!node_modules/**",
+      "!electron/**/*.test.cjs"
+    ],
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    }
+  },
+  "dependencies": {
+    "@astryxdesign/cli": "^0.1.6",
+    "@astryxdesign/core": "^0.1.6",
+    "@astryxdesign/theme-neutral": "^0.1.6",
+    "@tiptap/extension-highlight": "^3.29.2",
+    "@tiptap/extension-list": "^3.29.2",
+    "@tiptap/extensions": "^3.29.2",
+    "@tiptap/pm": "^3.29.2",
+    "@tiptap/react": "^3.29.2",
+    "@tiptap/starter-kit": "^3.29.2",
+    "@tiptap/suggestion": "^3.29.2",
+    "lucide-react": "^0.469.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router-dom": "^6.30.4",
+    "read-excel-file": "^9.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.1",
+    "electron-builder": "^26.15.3",
+    "vite": "^6.0.7"
+  }
+}

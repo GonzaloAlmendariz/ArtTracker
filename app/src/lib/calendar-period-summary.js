@@ -1,0 +1,127 @@
+const esCierre = (evento) =>
+  ['entregable', 'deadline'].includes(evento?.sourceKind) || Boolean(evento?.esEntregable);
+
+const solapaPeriodo = (evento, inicio, fin) =>
+  Boolean(evento?.fechaInicio && evento?.fechaFin && evento.fechaFin >= inicio && evento.fechaInicio <= fin);
+
+const idsEnConflicto = (conflictos = []) => new Set(
+  conflictos.flatMap((conflicto) => conflicto?.occurrenceIds ?? []).filter(Boolean)
+);
+
+export function prioridadEventoCalendario(evento, conflictoIds = new Set()) {
+  if (conflictoIds.has(evento?.id) || (evento?.sourceKind === 'evento' && evento?.horaInicio)) return 0;
+  if (esCierre(evento)) return 1;
+  if (evento?.sourceKind === 'evento') return 2;
+  // Un compromiso es acción con dueño y fecha: pesa como agenda, no como
+  // contexto. Al fondo se lo comerían los carriles del mes justo cuando más
+  // importa verlo.
+  if (evento?.sourceKind === 'compromiso') return 2;
+  if (evento?.sourceKind === 'micro') return 3;
+  if (evento?.sourceKind === 'macro') return 4;
+  if (evento?.sourceKind === 'etapa') return 5;
+  return 6;
+}
+
+export function ordenarEventosCalendario(eventos = [], conflictos = []) {
+  const conflictoIds = idsEnConflicto(conflictos);
+  return [...eventos].sort((a, b) =>
+    String(a?.fechaInicio ?? '').localeCompare(String(b?.fechaInicio ?? ''))
+    || prioridadEventoCalendario(a, conflictoIds) - prioridadEventoCalendario(b, conflictoIds)
+    || String(a?.horaInicio ?? '').localeCompare(String(b?.horaInicio ?? ''))
+    || String(a?.titulo ?? '').localeCompare(String(b?.titulo ?? ''), 'es')
+    || String(a?.id ?? '').localeCompare(String(b?.id ?? ''))
+  );
+}
+
+/**
+ * Reasigna los carriles geométricos ya calculados para que el contenido más
+ * accionable ocupe primero la superficie visible, sin alterar sus fechas ni
+ * convertir rangos en ocurrencias diarias.
+ */
+export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { maxCarriles = 3 } = {}) {
+  if (!layout?.segmentos?.length || !Array.isArray(dias) || dias.length === 0) {
+    return { segmentos: [], ocultos: [], carriles: 0 };
+  }
+  const conflictoIds = idsEnConflicto(conflictos);
+  const porSemana = new Map();
+  for (const segmento of layout.segmentos) {
+    if (!porSemana.has(segmento.semana)) porSemana.set(segmento.semana, []);
+    porSemana.get(segmento.semana).push(segmento);
+  }
+
+  const carrilAnterior = new Map();
+  const ocultosPorDia = new Map();
+  const segmentos = [];
+  let totalCarriles = 0;
+
+  for (const semana of [...porSemana.keys()].sort((a, b) => a - b)) {
+    const fines = [];
+    const candidatos = porSemana.get(semana).sort((a, b) =>
+      prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
+      || Number(b.continuaAntes) - Number(a.continuaAntes)
+      || a.columnaInicio - b.columnaInicio
+      || b.dias - a.dias
+      || String(a.evento?.titulo ?? '').localeCompare(String(b.evento?.titulo ?? ''), 'es')
+    );
+
+    for (const segmento of candidatos) {
+      const preferido = carrilAnterior.get(segmento.evento.id);
+      let carril = Number.isInteger(preferido) && (fines[preferido] ?? 0) < segmento.columnaInicio
+        ? preferido
+        : fines.findIndex((fin) => fin < segmento.columnaInicio);
+      if (carril < 0) carril = fines.length;
+      fines[carril] = segmento.columnaFin;
+
+      if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril);
+      else carrilAnterior.delete(segmento.evento.id);
+
+      if (carril < maxCarriles) segmentos.push({ ...segmento, carril });
+      else {
+        for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) {
+          const fecha = dias[semana * 7 + columna - 1];
+          if (fecha) ocultosPorDia.set(fecha, (ocultosPorDia.get(fecha) ?? 0) + 1);
+        }
+      }
+    }
+    totalCarriles = Math.max(totalCarriles, Math.min(fines.length, maxCarriles));
+  }
+
+  return {
+    segmentos,
+    carriles: totalCarriles,
+    ocultos: dias.map((fecha, indice) => ({
+      fecha,
+      semana: Math.floor(indice / 7),
+      columna: (indice % 7) + 1,
+      cantidad: ocultosPorDia.get(fecha) ?? 0,
+    })).filter((item) => item.cantidad > 0),
+  };
+}
+
+/**
+ * Resume exactamente el periodo que una vista declara y exporta.
+ * `eventos` representa la agenda ya filtrada; el total conserva ese alcance
+ * global para poder distinguirlo de los compromisos que solapan el periodo.
+ */
+export function resumirPeriodoCalendario(eventos = [], inicio, fin, conflictos = []) {
+  const agendaFiltrada = Array.isArray(eventos) ? eventos : [];
+  const visibles = ordenarEventosCalendario(
+    agendaFiltrada.filter((evento) => solapaPeriodo(evento, inicio, fin)),
+    conflictos
+  );
+  const visiblesIds = new Set(visibles.map((evento) => evento.id));
+  const cruces = conflictos.filter((conflicto) =>
+    conflicto?.fecha >= inicio
+    && conflicto?.fecha <= fin
+    && (conflicto.occurrenceIds ?? []).some((id) => visiblesIds.has(id))
+  ).length;
+
+  return {
+    eventos: visibles,
+    compromisos: visibles.length,
+    totalFiltrado: agendaFiltrada.length,
+    cierres: visibles.filter(esCierre).length,
+    personas: new Set(visibles.flatMap((evento) => evento.responsableIds ?? []).filter(Boolean)).size,
+    cruces,
+  };
+}

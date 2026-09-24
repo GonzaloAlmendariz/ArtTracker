@@ -1,0 +1,160 @@
+/* Salud de cartera.
+   Vista "salud" (Panorama · Estado y alertas): arquetipo Workbench — banda
+   ejecutiva en fila auto, cola por proyecto y detalle de la señal como
+   regiones hermanas de igual altura con scroll propio.
+   Vistas "gobernanza"/"comite" (Gestión del área): panel de lectura larga. */
+
+/* ---------- Banda ejecutiva (fila auto del workbench) ---------- */
+.salud-banda {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+}
+.salud-banda-copy { min-width: 0; display: grid; gap: 1px; }
+.salud-banda-copy strong { font-size: var(--text-note); }
+.salud-banda-stats { display: flex; align-items: stretch; }
+.salud-banda-stats > span { display: grid; align-content: center; justify-items: start; gap: 1px; padding-inline: var(--space-3); border-left: 1px solid var(--border); }
+.salud-banda-stats strong { font-size: var(--text-note); }
+.salud-banda-stats small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-cartera-score {
+  position: relative;
+  width: var(--size-mark-brand); height: var(--size-mark-brand);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--salud-color, var(--primary)) var(--salud-puntaje), var(--surface-deep) 0);
+}
+.salud-cartera-score::after { content: ''; position: absolute; inset: calc(var(--space-1) + 1px); border-radius: inherit; background: var(--surface); }
+.salud-cartera-score > span { z-index: 1; display: flex; align-items: baseline; }
+.salud-cartera-score strong { font-size: var(--text-section); line-height: 1; }
+.salud-cartera-score small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-cartera-score[data-estado="vigilado"] { --salud-color: var(--warn); }
+.salud-cartera-score[data-estado="comprometido"],
+.salud-cartera-score[data-estado="critico"] { --salud-color: var(--danger); }
+.salud-cartera-distribucion { display: grid; grid-template-columns: repeat(2, minmax(calc(var(--grid-module) + var(--space-1) + 2px), 1fr)); gap: var(--space-1) var(--space-3); }
+.salud-cartera-distribucion > span { display: grid; grid-template-columns: calc(var(--space-2) - 1px) 1fr auto; align-items: center; gap: var(--space-1); }
+.salud-cartera-distribucion i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--primary); }
+.salud-cartera-distribucion span[data-estado="vigilado"] i { background: var(--warn); }
+.salud-cartera-distribucion span[data-estado="comprometido"] i,
+.salud-cartera-distribucion span[data-estado="critico"] i { background: var(--danger); }
+.salud-cartera-distribucion small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-cartera-distribucion strong { font-size: var(--text-micro); }
+.salud-tendencia { --trend-color: var(--text-faint); margin-left: auto; display: grid; grid-template-columns: calc(var(--row-tall) + 2px) auto auto; align-items: center; gap: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+.salud-tendencia[data-direccion="mejora"] { --trend-color: var(--success); }
+.salud-tendencia[data-direccion="deterioro"] { --trend-color: var(--danger); }
+.salud-tendencia svg { width: calc(var(--row-tall) + 2px); height: var(--h-chip); overflow: visible; }
+.salud-tendencia polyline { fill: none; stroke: var(--trend-color); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.salud-tendencia > span { display: grid; min-width: calc(var(--row-comfortable) + 2px); }
+.salud-tendencia small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-tendencia > span strong { color: var(--trend-color); font-size: var(--text-micro); }
+.salud-tendencia button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.salud-tendencia button:hover { border-color: var(--primary-border); background: var(--primary-soft); }
+.salud-tendencia button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.salud-tendencia button svg { width: var(--icon-micro); height: var(--icon-micro); }
+
+/* ---------- Región principal: cola por proyecto ---------- */
+/* Fila implícita clampada: hermanas de igual altura, desborde interno (H-3). */
+.salud-layout { grid-auto-rows: minmax(0, 1fr); }
+.salud-proyectos-scroll { display: grid; align-content: start; }
+.salud-proyectos { display: grid; }
+.salud-proyecto { --salud-color: var(--primary); position: relative; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--space-8) - 2px); border-bottom: 1px solid var(--border); }
+.salud-proyecto:last-child { border-bottom: 0; }
+.salud-proyecto[data-estado="vigilado"] { --salud-color: var(--warn); }
+.salud-proyecto[data-estado="comprometido"], .salud-proyecto[data-estado="critico"] { --salud-color: var(--danger); }
+.salud-proyecto.is-selected { background: color-mix(in srgb, var(--salud-color) 5%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--salud-color) 26%, var(--border)); }
+.salud-proyecto-resumen {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(var(--column-context), .85fr) minmax(var(--column-inspector-roomy), 1.4fr) calc(var(--grid-module) + var(--space-1) - 1px);
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--row-comfortable);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.salud-proyecto-resumen:hover { background: color-mix(in srgb, var(--salud-color) 3%, transparent); }
+.salud-proyecto-resumen:focus-visible { outline: 2px solid var(--primary); outline-offset: calc(-1 * var(--active-rail-w)); }
+.salud-proyecto-identidad { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.salud-proyecto-identidad > span, .salud-proyecto-senal > span { min-width: 0; display: grid; align-content: center; gap: 2px; }
+.salud-proyecto-identidad strong, .salud-proyecto-senal b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.salud-proyecto-identidad strong { font-size: var(--text-micro); }
+.salud-proyecto-identidad small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-proyecto-senal { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--grid-module); align-items: center; gap: var(--space-2); }
+.salud-proyecto-senal b { font-size: var(--text-micro); font-weight: 700; }
+.salud-proyecto-senal small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+.salud-proyecto-senal > i { height: var(--space-1); overflow: hidden; border-radius: var(--radius-compact); background: var(--surface-deep); }
+.salud-proyecto-senal > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
+.salud-proyecto-estado { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1); color: var(--salud-color); }
+.salud-proyecto-estado small { color: inherit; font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-proyecto-estado strong { font-size: var(--text-body); }
+.salud-proyecto-abrir { align-self: center; justify-self: center; border: 1px solid var(--border); background: var(--surface); }
+
+/* ---------- Región lateral: detalle de la señal seleccionada ---------- */
+.salud-detalle-cuerpo { --salud-color: var(--primary); display: grid; align-content: start; gap: var(--space-3); }
+.salud-detalle-cuerpo[data-estado="vigilado"] { --salud-color: var(--warn); }
+.salud-detalle-cuerpo[data-estado="comprometido"],
+.salud-detalle-cuerpo[data-estado="critico"] { --salud-color: var(--danger); }
+.salud-detalle-puntaje { display: grid; gap: var(--space-1); }
+.salud-detalle-puntaje > span { display: flex; align-items: baseline; gap: var(--space-1); }
+.salud-detalle-puntaje small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-detalle-puntaje strong { color: var(--salud-color); font-size: var(--text-kpi); line-height: 1; }
+.salud-detalle-puntaje > i { display: block; height: var(--space-1); overflow: hidden; border-radius: var(--radius-compact); background: var(--surface-deep); }
+.salud-detalle-puntaje > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
+.salud-detalle-resumen { color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }
+.salud-detalle-factores { display: grid; gap: var(--space-1); }
+.salud-factores { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.salud-factores > span { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-chip); padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--salud-color) 24%, var(--border)); border-radius: var(--radius-pill); background: var(--surface); }
+.salud-factores b { font-size: var(--text-micro); }
+.salud-factores small { color: var(--salud-color); font-size: var(--text-micro); font-weight: 800; }
+.salud-factores .is-clean { border-color: var(--primary-border); }
+.salud-accion { display: grid; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.salud-accion > p { display: flex; align-items: flex-start; gap: var(--space-2); }
+.salud-accion > p svg { flex: 0 0 auto; width: var(--space-5); height: var(--space-5); color: var(--salud-color); }
+.salud-accion > p span { display: grid; gap: 1px; }
+.salud-accion > p small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-accion > p strong { font-size: var(--text-micro); line-height: 1.4; }
+.salud-accion > button { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--salud-color) 32%, var(--border)); border-radius: var(--radius-small); background: var(--surface); color: var(--salud-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.salud-accion > button:hover:not(:disabled) { background: color-mix(in srgb, var(--salud-color) 7%, var(--surface)); }
+.salud-accion > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.salud-accion > button:disabled { border-color: var(--border); color: var(--text-faint); cursor: default; }
+.salud-accion > button svg { width: var(--space-3); height: var(--space-3); }
+.salud-confianza { color: var(--text-faint); font-size: var(--text-caption); }
+.salud-detalle-abrir { justify-self: start; }
+
+/* ---------- Rama documento (gobernanza / comité en Gestión del área) ---------- */
+.salud-cartera {
+  overflow: hidden;
+  display: grid;
+  background: linear-gradient(125deg, color-mix(in srgb, var(--primary-soft) 44%, var(--surface)) 0, var(--surface) 48%);
+}
+.salud-cartera-header {
+  display: grid;
+  grid-template-columns: minmax(calc(var(--column-inspector-max) + var(--grid-module) - 2px), 1fr) auto;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+.salud-cartera-copy { display: grid; gap: 2px; }
+.salud-cartera-copy h2 { font-size: var(--text-body); }
+.salud-cartera-copy p { max-width: calc(var(--column-inspector-max) + var(--column-inspector-max) + var(--space-2) + 2px); color: var(--text-faint); font-size: var(--text-micro); }
+.salud-cartera-tabs { width: max-content; margin-bottom: var(--space-1); }
+.salud-cartera-header.is-embedded { min-height: var(--row-tall); padding: var(--space-2) var(--space-3); background: var(--surface); }
+.salud-cartera-header.is-embedded .salud-cartera-copy h2 { font-size: var(--text-note); }
+.salud-gobernanza-metricas { display: flex; align-items: stretch; }
+.salud-gobernanza-metricas > span { min-width: calc(var(--grid-module) + 2px); display: grid; align-content: center; justify-items: center; gap: 2px; min-height: calc(var(--space-8) + var(--space-1) - 1px); padding: var(--space-1) var(--space-3); border-left: 1px solid var(--border); }
+.salud-gobernanza-metricas small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-gobernanza-metricas strong { font-size: var(--text-body); }
+.salud-gobernanza-metricas .is-alerta strong { color: var(--warn); }
+
+@container page-frame (max-width: 1050px) {
+  .salud-banda-stats { display: none; }
+}
+
+@media (max-width: 1050px) {
+  .salud-cartera-header { grid-template-columns: 1fr auto; }
+  .salud-proyecto-resumen { grid-template-columns: minmax(calc(var(--column-project) + var(--space-4) + 2px), .8fr) minmax(calc(var(--column-inspector) - var(--space-2)), 1.2fr) calc(var(--grid-module) - 2px); }
+}

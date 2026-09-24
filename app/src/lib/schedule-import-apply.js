@@ -1,0 +1,357 @@
+import { rangoMicro, uid } from './domain.js';
+import { compararCronogramaImportado, normalizarTexto } from './schedule-import.js';
+import { proyectoFinalizado } from './project-lifecycle.js';
+
+const MODES = new Set(['create', 'integrate', 'replace']);
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
+function hashText(value) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+export function fingerprintImportacionCronograma({ projectId, plan, mode, updateDeadline, preserveBaseline, createDeliverables }) {
+  const payload = {
+    projectId,
+    mode,
+    updateDeadline,
+    preserveBaseline,
+    createDeliverables,
+    fuente: {
+      fileName: plan?.fileName ?? '', sheet: plan?.sheet ?? '', version: plan?.version ?? null,
+      format: plan?.format ?? '',
+    },
+    activities: (plan?.activities ?? []).filter((item) => item.include !== false).map((item) => ({
+      key: item.key, signature: item.signature, name: item.name, phase: item.phase,
+      start: item.start, end: item.end, responsibleId: item.responsibleId ?? null,
+      product: item.product ?? '', deliverableCandidate: Boolean(item.deliverableCandidate),
+    })),
+  };
+  return `imp-v1-${hashText(stableStringify(payload))}`;
+}
+
+function capturarPreimagenImportacion(data, project) {
+  return {
+    project: structuredClone(project),
+    macros: structuredClone((data.macros ?? []).filter((item) => item.proyectoId === project.id)),
+    micros: structuredClone((data.micros ?? []).filter((item) => item.proyectoId === project.id)),
+  };
+}
+
+function captureCurrentSchedule(data, project, capturedAt) {
+  const stages = (project.etapas ?? [])
+    .filter((item) => item.id && ISO_RE.test(item.inicio ?? '') && ISO_RE.test(item.fin ?? ''))
+    .map((item) => ({ kind: 'etapa', id: item.id, nombre: item.nombre, inicio: item.inicio, fin: item.fin }));
+  const macros = (data.macros ?? [])
+    .filter((item) => item.proyectoId === project.id && ISO_RE.test(item.inicio ?? '') && ISO_RE.test(item.fin ?? ''))
+    .map((item) => ({ kind: 'macro', id: item.id, nombre: item.nombre, inicio: item.inicio, fin: item.fin }));
+  const micros = (data.micros ?? [])
+    .filter((item) => item.proyectoId === project.id && ISO_RE.test(item.fecha ?? ''))
+    .map((item) => {
+      const range = rangoMicro(item);
+      return { kind: 'micro', id: item.id, nombre: item.nombre, inicio: range.inicio, fin: range.fin };
+    });
+  const items = [...stages, ...macros, ...micros];
+  if (items.length === 0) return null;
+  const dates = items.flatMap((item) => [item.inicio, item.fin]).sort();
+  return {
+    version: 1,
+    capturadaEn: capturedAt,
+    inicio: dates[0],
+    fin: [dates.at(-1), project.deadline].filter((date) => ISO_RE.test(date ?? '')).sort().at(-1),
+    items,
+  };
+}
+
+function importedPhases(activities) {
+  const names = [...new Set(activities.map((activity) => activity.phase).filter(Boolean))];
+  return names.map((name) => {
+    const items = activities.filter((activity) => activity.phase === name);
+    return {
+      name,
+      inicio: items.map((item) => item.start).sort()[0],
+      fin: items.map((item) => item.end).sort().at(-1),
+      inferred: items.every((item) => item.phaseInferred),
+    };
+  });
+}
+
+function applyPhases(project, phasePlans, mode, importId) {
+  const stages = mode === 'integrate' ? [...(project.etapas ?? [])] : [];
+  const ids = new Map();
+  for (const phase of phasePlans) {
+    const existing = stages.find((item) => normalizarTexto(item.nombre) === normalizarTexto(phase.name));
+    if (existing) {
+      existing.inicio = phase.inicio;
+      existing.fin = phase.fin;
+      existing.importSource = { importId, inferred: phase.inferred };
+      ids.set(phase.name, existing.id);
+      continue;
+    }
+    const id = uid('e');
+    stages.push({
+      id,
+      nombre: phase.name,
+      inicio: phase.inicio,
+      fin: phase.fin,
+      importSource: { importId, inferred: phase.inferred },
+    });
+    ids.set(phase.name, id);
+  }
+  return { stages, ids };
+}
+
+function authorFor(project) {
+  const coordinadores = [...new Set((project.asignaciones ?? [])
+    .filter((item) => item.responsabilidad === 'coordina')
+    .map((item) => item.responsableId).filter(Boolean))];
+  if (coordinadores.length) return coordinadores.length === 1 ? coordinadores[0] : null;
+  const responsables = [...new Set((project.responsableIds ?? []).filter(Boolean))];
+  return responsables.length === 1 ? responsables[0] : null;
+}
+
+function deliverableName(activity) {
+  const product = String(activity.product ?? '').trim();
+  return product && !/^revisi[oó]n|resultado esperado$/i.test(product) ? product : activity.name;
+}
+
+export function aplicarImportacionCronograma(data, {
+  projectId,
+  plan,
+  mode = 'integrate',
+  updateDeadline = true,
+  preserveBaseline = true,
+  createDeliverables = true,
+  appliedAt = new Date().toISOString(),
+}) {
+  if (!MODES.has(mode)) throw new TypeError('El modo de importación no es válido.');
+  const project = data.proyectos.find((item) => item.id === projectId);
+  if (!project) throw new TypeError('El proyecto de destino no existe.');
+  if (proyectoFinalizado(project)) throw new TypeError('No se puede importar un cronograma en un proyecto finalizado.');
+  const existingIds = new Set((data.responsables ?? []).map((item) => item.id));
+  const activities = (plan?.activities ?? []).filter((activity) =>
+    activity.include !== false
+    && activity.name
+    && activity.phase
+    && ISO_RE.test(activity.start ?? '')
+    && ISO_RE.test(activity.end ?? '')
+    && activity.end >= activity.start)
+    .map((activity) => ({
+      ...activity,
+      responsibleId: existingIds.has(activity.responsibleId) ? activity.responsibleId : null,
+    }));
+  if (activities.length === 0) throw new TypeError('No hay macros ni micros confirmados para importar.');
+
+  const fingerprint = fingerprintImportacionCronograma({
+    projectId, plan: { ...plan, activities }, mode, updateDeadline, preserveBaseline, createDeliverables,
+  });
+  const comparison = compararCronogramaImportado(data, projectId, { activities });
+  if (
+    project.cronogramaImportaciones?.[0]?.fingerprint === fingerprint
+    && comparison.newCount === 0
+    && comparison.changedCount === 0
+  ) return data;
+
+  const importId = uid('imp');
+  const preimage = capturarPreimagenImportacion(data, project);
+  const baseline = preserveBaseline && !project.cronogramaBaseline
+    ? captureCurrentSchedule(data, project, appliedAt)
+    : null;
+  const phases = importedPhases(activities);
+  const { stages, ids: phaseIds } = applyPhases(project, phases, mode, importId);
+  const comparisonByKey = new Map(comparison.items.map((item) => [item.key, item]));
+  const existingMacros = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
+  const otherProjectMacros = (data.macros ?? []).filter((item) => item.proyectoId !== projectId);
+  const untouchedProjectMacros = mode === 'integrate'
+    ? existingMacros.filter((item) => !comparison.items.some((candidate) => candidate.existingId === item.id))
+    : [];
+  const sourceBase = {
+    importId,
+    fileName: plan.fileName,
+    sheet: plan.sheet,
+    version: plan.version ?? null,
+    format: plan.format,
+  };
+  const importedMacros = activities.map((activity) => {
+    const match = comparisonByKey.get(activity.key);
+    const existing = mode === 'integrate' && match?.existingId
+      ? existingMacros.find((item) => item.id === match.existingId)
+      : null;
+    return {
+      ...(existing ?? {}),
+      id: existing?.id ?? uid('m'),
+      proyectoId: projectId,
+      etapaId: phaseIds.get(activity.phase),
+      nombre: activity.name,
+      inicio: activity.start,
+      fin: activity.end,
+      responsableId: activity.responsibleId,
+      estado: existing?.estado ?? 'pendiente',
+      predecesoraClave: existing?.predecesoraClave ?? null,
+      importSource: {
+        ...sourceBase,
+        key: activity.key,
+        signature: activity.signature,
+        row: activity.row,
+        wbs: activity.wbs,
+        group: activity.group,
+        responsibleRaw: activity.responsibleRaw,
+        responsibilityType: activity.responsibilityType,
+        product: activity.product,
+        dateEvidence: activity.dateEvidence,
+        dateConfidence: activity.dateConfidence,
+        externalGate: activity.externalGate,
+      },
+    };
+  });
+  const macros = mode === 'integrate'
+    ? [
+      ...otherProjectMacros,
+      ...untouchedProjectMacros,
+      ...importedMacros,
+    ]
+    : [...otherProjectMacros, ...importedMacros];
+  const micros = mode !== 'integrate'
+    ? (data.micros ?? []).filter((item) => item.proyectoId !== projectId)
+    : (data.micros ?? []);
+
+  const importedMacroByActivityKey = new Map(importedMacros.map((macro) => [macro.importSource?.key, macro]));
+  const macroById = new Map(macros.filter((macro) => macro.proyectoId === projectId).map((macro) => [macro.id, macro]));
+  const deliverables = (project.entregables ?? []).map((deliverable) => {
+    const macro = deliverable.macroId ? macroById.get(deliverable.macroId) : null;
+    return macro ? { ...deliverable, fecha: macro.fin } : deliverable;
+  });
+  let deliverablesAdded = 0;
+  if (createDeliverables) {
+    for (const activity of activities.filter((item) => item.deliverableCandidate)) {
+      const name = deliverableName(activity);
+      const macro = importedMacroByActivityKey.get(activity.key);
+      const existingIndex = deliverables.findIndex((item) =>
+        item.importSource?.activityKey === activity.key
+        || (normalizarTexto(item.nombre) === normalizarTexto(name) && item.fecha === activity.end));
+      if (existingIndex >= 0) {
+        deliverables[existingIndex] = {
+          ...deliverables[existingIndex],
+          fecha: macro?.fin ?? activity.end,
+          ...(macro ? { macroId: macro.id } : {}),
+        };
+        continue;
+      }
+      deliverables.push({
+        id: uid('d'),
+        nombre: name,
+        fecha: macro?.fin ?? activity.end,
+        estado: 'pendiente',
+        ...(macro ? { macroId: macro.id } : {}),
+        importSource: { importId, activityKey: activity.key },
+      });
+      deliverablesAdded += 1;
+    }
+  }
+
+  const horizon = {
+    start: activities.map((item) => item.start).sort()[0],
+    end: activities.map((item) => item.end).sort().at(-1),
+  };
+  const history = [{
+    id: importId,
+    appliedAt,
+    fileName: plan.fileName,
+    sheet: plan.sheet,
+    version: plan.version ?? null,
+    format: plan.format,
+    confidence: plan.confidence,
+    mode,
+    horizon,
+    counts: {
+      imported: activities.length,
+      added: comparison.newCount,
+      updated: comparison.changedCount,
+      unchanged: comparison.unchangedCount,
+      retained: mode === 'integrate' ? comparison.retainedCount : 0,
+      deliverables: deliverablesAdded,
+    },
+    fingerprint,
+    preimage,
+  }, ...(project.cronogramaImportaciones ?? [])].slice(0, 10);
+  const nextProject = {
+    ...project,
+    etapas: stages,
+    entregables: deliverables,
+    deadline: updateDeadline ? horizon.end : project.deadline,
+    confianzaFin: updateDeadline ? 'estimada' : project.confianzaFin,
+    cronogramaBaseline: project.cronogramaBaseline ?? baseline ?? undefined,
+    cronogramaImportaciones: history,
+    cronogramaFuenteActual: importId,
+  };
+  const action = mode === 'replace' ? 'reemplazó' : mode === 'create' ? 'creó' : 'actualizó';
+  const logEntry = {
+    id: uid('b'),
+    proyectoId: projectId,
+    tipo: 'decision',
+    fecha: appliedAt.slice(0, 10),
+    autorId: authorFor(project),
+    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases y horizonte ${horizon.start}–${horizon.end}.`,
+    importSource: { importId },
+  };
+
+  return {
+    ...data,
+    proyectos: data.proyectos.map((item) => item.id === projectId ? nextProject : item),
+    macros,
+    micros,
+    bitacora: [...(data.bitacora ?? []), logEntry],
+  };
+}
+
+export function revertirImportacionCronograma(data, {
+  projectId,
+  importId,
+  revertedAt = new Date().toISOString(),
+}) {
+  const project = data.proyectos.find((item) => item.id === projectId);
+  if (!project) throw new TypeError('El proyecto de destino no existe.');
+  if (proyectoFinalizado(project)) throw new TypeError('No se puede revertir el cronograma de un proyecto finalizado.');
+  const latest = project.cronogramaImportaciones?.[0];
+  if (!latest || project.cronogramaFuenteActual !== latest.id || (importId && latest.id !== importId)) {
+    throw new TypeError('Solo se puede revertir la importación vigente del proyecto.');
+  }
+  if (!latest.preimage?.project || !Array.isArray(latest.preimage.macros) || !Array.isArray(latest.preimage.micros)) {
+    throw new TypeError('La importación vigente no conserva una preimagen reversible.');
+  }
+  const restoredProject = structuredClone(latest.preimage.project);
+  const macros = [
+    ...(data.macros ?? []).filter((item) => item.proyectoId !== projectId),
+    ...structuredClone(latest.preimage.macros),
+  ];
+  const micros = [
+    ...(data.micros ?? []).filter((item) => item.proyectoId !== projectId),
+    ...structuredClone(latest.preimage.micros),
+  ];
+  const bitacora = [
+    ...(data.bitacora ?? []).filter((item) => item.importSource?.importId !== latest.id),
+    {
+      id: uid('b'), proyectoId: projectId, tipo: 'decision', fecha: revertedAt.slice(0, 10),
+      autorId: authorFor(project),
+      texto: `Se revirtió la importación de cronograma «${latest.fileName}» (${latest.sheet}).`,
+      importSource: { importId: latest.id, reverted: true },
+    },
+  ];
+  return {
+    ...data,
+    proyectos: data.proyectos.map((item) => item.id === projectId ? restoredProject : item),
+    macros,
+    micros,
+    bitacora,
+  };
+}

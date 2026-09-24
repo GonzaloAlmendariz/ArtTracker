@@ -1,0 +1,217 @@
+import { useMemo, useState } from 'react';
+import { calcularIndicadores } from '../lib/indicators.js';
+import { IconBuscar, IconIndicadores } from '../lib/icons.js';
+import { AnilloDistribucion, PillApilada } from './graficos.jsx';
+import { EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
+import './indicadores-cartera.css';
+
+const GRUPOS = {
+  todos: 'Todos', comercial: 'Comercial', ejecucion: 'Ejecución',
+  calidad: 'Calidad', financiero: 'Financiero', eficiencia: 'Eficiencia',
+};
+
+const ESTADO_LABEL = { medido: 'Medido', parcial: 'Parcial', instrumentar: 'Por instrumentar' };
+
+// Pantalla de captura por familia: comercial se registra en Oportunidades (un
+// solo destino); las de cierre se llenan por proyecto en Control y riesgos ›
+// Desempeño, así que el CTA apunta al espacio de proyectos.
+const CAPTURA_POR_GRUPO = {
+  comercial: { path: '/panorama/indicadores?panel=oportunidades', label: 'Registrar oportunidades' },
+  ejecucion: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
+  calidad: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
+  financiero: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
+  eficiencia: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
+};
+
+export default function IndicadoresCartera({ data, navegar }) {
+  const [mostrarTodos, setMostrarTodos] = useState(true);
+  const [grupo, setGrupo] = useState('todos');
+  const [busqueda, setBusqueda] = useState('');
+  const indicadores = useMemo(() => calcularIndicadores(data), [data]);
+  const medidos = indicadores.filter((i) => i.estado === 'medido').length;
+  const parciales = indicadores.filter((i) => i.estado === 'parcial').length;
+  const instrumentar = indicadores.length - medidos - parciales;
+  const preparacion = Math.round(indicadores.reduce((acc, i) => acc + i.completitud, 0) / indicadores.length);
+  const brechasPorGrupo = useMemo(() => Object.entries(GRUPOS)
+    .filter(([id]) => id !== 'todos')
+    .map(([id, label]) => ({
+      id,
+      label,
+      valor: indicadores.filter((indicador) => indicador.grupo === id && indicador.estado === 'instrumentar').length,
+    })), [indicadores]);
+  const mayorBrecha = Math.max(1, ...brechasPorGrupo.map((brecha) => brecha.valor));
+  const familias = useMemo(() => Object.entries(GRUPOS)
+    .filter(([id]) => id !== 'todos')
+    .map(([id, label]) => {
+      const items = indicadores.filter((indicador) => indicador.grupo === id);
+      const total = Math.max(1, items.length);
+      return {
+        id,
+        label,
+        items,
+        cobertura: Math.round(items.reduce((suma, indicador) => suma + indicador.completitud, 0) / total),
+        medidos: items.filter((indicador) => indicador.estado === 'medido').length,
+        parciales: items.filter((indicador) => indicador.estado === 'parcial').length,
+        instrumentar: items.filter((indicador) => indicador.estado === 'instrumentar').length,
+        fuentes: new Set(items.map((indicador) => indicador.fuente).filter(Boolean)).size,
+      };
+    }), [indicadores]);
+  const visibles = indicadores.filter((i) =>
+    (mostrarTodos || i.estado !== 'instrumentar') &&
+    (grupo === 'todos' || i.grupo === grupo) &&
+    (!busqueda.trim() || `${i.id} ${i.nombre}`.toLowerCase().includes(busqueda.trim().toLowerCase()))
+  );
+
+  const controlesMatriz = (
+    <>
+      <div className="seg-switch indicadores-filtros" role="group" aria-label="Filtrar indicadores por grupo">
+        {Object.entries(GRUPOS).map(([id, label]) => <button key={id} className={grupo === id ? 'is-active' : ''}
+          aria-pressed={grupo === id} onClick={() => setGrupo(id)}>{label}</button>)}
+      </div>
+      <label className="indicadores-buscar"><IconBuscar aria-hidden="true" /><span className="sr-only">Buscar indicador</span><input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar indicador…" /></label>
+      <button
+        type="button"
+        className={`indicadores-vista ${mostrarTodos ? '' : 'is-active'}`}
+        aria-pressed={!mostrarTodos}
+        onClick={() => {
+          setMostrarTodos((actual) => !actual);
+          setGrupo('todos');
+          setBusqueda('');
+        }}
+      >
+        Solo con datos
+      </button>
+    </>
+  );
+
+  return (
+    <ViewGrid template="rows-band-main" className="indicadores-page">
+      <div className="indicadores-banda">
+        <header className="view-toolbar indicadores-summary">
+          <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">Contrato de medición</span><strong>26 indicadores trazables</strong></span></div>
+          <div className="indicadores-preparacion" aria-label={`Preparación de datos ${preparacion}%`}>
+            <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}%</strong></span>
+            <div><small>Preparación</small><span><i data-estado="medido" />{medidos} medidos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} por instrumentar</span></div>
+          </div>
+        </header>
+        <section className="indicadores-familias" aria-label="Cobertura por familia de indicadores">
+          {familias.map((familia) => (
+            <article className="panel indicador-familia" key={familia.id} data-grupo={familia.id}>
+              <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'} · cobertura media</span><strong>{familia.label}</strong></span><b className="tnum">{familia.cobertura}%</b></header>
+              {/* Barra segmentada por estado de medición: no existe historia
+                  temporal por familia, así que nada debe parecer una serie. */}
+              <PillApilada
+                size="compact"
+                titulo={`Estado de medición de ${familia.label}: ${familia.medidos} medidos, ${familia.parciales} parciales, ${familia.instrumentar} por instrumentar`}
+                partes={[
+                  { nombre: 'Medidos', valor: familia.medidos, color: 'var(--success)' },
+                  { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
+                  { nombre: 'Por instrumentar', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                ]}
+              />
+              <div className="indicador-familia-reparto">
+                <AnilloDistribucion
+                  titulo={`Estado de medición de ${familia.label}`}
+                  centroEtiqueta={familia.items.length === 1 ? 'indicador' : 'indicadores'}
+                  partes={[
+                    { nombre: 'Medidos', valor: familia.medidos, color: 'var(--success)' },
+                    { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
+                    { nombre: 'Por instrumentar', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                  ]}
+                />
+                <div className="indicador-familia-leyenda" aria-hidden="true">
+                  <span><i data-estado="medido" />{familia.medidos} medidos</span>
+                  <span><i data-estado="parcial" />{familia.parciales} parciales</span>
+                  <span><i data-estado="instrumentar" />{familia.instrumentar} por instrumentar</span>
+                </div>
+              </div>
+              <footer>
+                <span>{familia.fuentes} {familia.fuentes === 1 ? 'fuente' : 'fuentes'} de datos</span>
+                {familia.instrumentar > 0 && CAPTURA_POR_GRUPO[familia.id] && navegar && (
+                  <button
+                    type="button"
+                    className="indicador-familia-captura"
+                    onClick={() => navegar(CAPTURA_POR_GRUPO[familia.id].path)}
+                    title={`${familia.instrumentar} sin dato · ${CAPTURA_POR_GRUPO[familia.id].label}`}
+                  >
+                    {CAPTURA_POR_GRUPO[familia.id].label} →
+                  </button>
+                )}
+              </footer>
+            </article>
+          ))}
+        </section>
+      </div>
+
+      <ViewGrid template={mostrarTodos ? undefined : 'cols-main-context'} className="indicadores-main">
+        <ViewRegion
+          eyebrow={mostrarTodos ? 'Matriz completa' : 'Lectura esencial'}
+          title={`${visibles.length} ${visibles.length === 1 ? 'indicador' : 'indicadores'}`}
+          actions={controlesMatriz}
+          flush
+          className="indicadores-matriz"
+          bodyClassName="indicadores-columnas"
+          label="Indicadores del macroproceso"
+        >
+          {/* La región conserva su composición aun con filtro vacío: la grilla
+              mantiene el alto, el vacío se centra en la celda de datos y la
+              nota de segmentación queda como pie fijo de la región. */}
+          <div className="indicadores-tabla-scroll">
+            <div className="indicadores-tabla" role="table" aria-label="Indicadores del macroproceso">
+              <div className="indicadores-cabecera" role="row"><span role="columnheader">N.º</span><span role="columnheader">Indicador</span><span role="columnheader">Medición</span><span role="columnheader">Cobertura</span><span role="columnheader">Fuente</span></div>
+              {visibles.map((indicador) => (
+                <article className="indicador-fila" data-estado={indicador.estado} role="row" key={indicador.id}>
+                  <span className="indicador-id tnum" role="cell">{String(indicador.id).padStart(2, '0')}</span>
+                  <span className="indicador-nombre" role="cell"><strong>{indicador.nombre}</strong><small>{GRUPOS[indicador.grupo]}</small></span>
+                  <span className="indicador-valor tnum" role="cell"><strong>{indicador.display}</strong><small><i />{ESTADO_LABEL[indicador.estado]}</small></span>
+                  <span className="indicador-cobertura" role="cell"><span><b style={{ width: `${indicador.completitud}%` }} /></span><small className="tnum">{indicador.completitud}%</small></span>
+                  <span className="indicador-fuente" role="cell">{indicador.fuente}</span>
+                </article>
+              ))}
+            </div>
+            {visibles.length === 0 && (
+              <div className="indicadores-vacio">
+                <EmptyState
+                  variant="compact"
+                  Icon={IconBuscar}
+                  title="Sin indicadores con este filtro"
+                  description="Ajusta el grupo o la búsqueda; los indicadores sin fuente siguen visibles como «Por instrumentar»."
+                />
+              </div>
+            )}
+          </div>
+          {mostrarTodos && <footer className="indicadores-nota">
+            <strong>Segmentación prevista por la referencia</strong>
+            <span>Interno / externo · sector público / privado / otros · cualitativo / cuantitativo / mixto.</span>
+            <p>Las métricas sin datos permanecen visibles para orientar la captura futura; nunca se sustituyen con estimaciones silenciosas.</p>
+          </footer>}
+        </ViewRegion>
+
+        {!mostrarTodos && (
+          <ViewRegion
+            eyebrow="Cobertura pendiente"
+            title="Brechas por grupo"
+            meta={`${instrumentar} por instrumentar`}
+            className="indicadores-brechas"
+            label={`${instrumentar} ${instrumentar === 1 ? 'indicador' : 'indicadores'} por instrumentar, desglosados por grupo`}
+          >
+            <div className="indicadores-brechas-lista" role="list">
+              {brechasPorGrupo.map((brecha) => <span className="indicadores-brecha" role="listitem" key={brecha.id}>
+                <span><strong>{brecha.label}</strong><small className="tnum">{brecha.valor}</small></span>
+                <span
+                  className="indicadores-brecha-barra"
+                  role="meter"
+                  aria-label={`${brecha.label}: ${brecha.valor} por instrumentar`}
+                  aria-valuenow={brecha.valor}
+                  aria-valuemin="0"
+                  aria-valuemax={instrumentar}
+                ><i style={{ '--brecha-share': brecha.valor / mayorBrecha }} /></span>
+              </span>)}
+            </div>
+            <footer className="indicadores-brechas-nota"><strong>Lectura, no prioridad.</strong><span>El equipo decide qué instrumentar primero; Rumbo muestra dónde falta evidencia.</span></footer>
+          </ViewRegion>
+        )}
+      </ViewGrid>
+    </ViewGrid>
+  );
+}

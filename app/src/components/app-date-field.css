@@ -1,0 +1,14 @@
+.app-date-field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 0 1 calc(var(--column-project) + 2px);
+  min-width: calc(var(--column-label) + var(--space-4) + 2px);
+}
+.app-date-field > span {
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.app-date-field .input { width: 100%; height: var(--h-control); min-height: var(--h-control); }

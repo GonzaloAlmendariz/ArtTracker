@@ -1,0 +1,1126 @@
+/* Rumbo — tema global. Consume los tokens generados (tokens.css).
+ * Identidad: branding/identity.json v1.2.0 (frozen)
+ * manifest_hash: sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366
+ * Patrones maestros del baseline macOS-like; los hues vienen de tokens.css.
+ */
+
+/* ---------- Alias del contrato de patrones ---------- */
+:root {
+  --brand-primary: var(--primary);
+  --brand-primary-soft: var(--primary-soft);
+  --brand-primary-border: var(--primary-border);
+  --surface: var(--surface-paper);
+  --surface-2: var(--surface-ice);
+  --surface-3: var(--surface-mist);
+  --text: var(--ink);
+  --text-soft: var(--ink-secondary);
+  --text-faint: var(--ink-tertiary);
+
+  /* Kit visual v1.2 — aliases de adopción. La identidad cromática y la
+     geometría canónica siguen viviendo en tokens.css; estos nombres expresan
+     intención de componente y reemplazan dialectos locales incompletos. */
+  --surface-subtle: var(--surface-2);
+  --shadow-card: var(--shadow-low);
+  --on-primary: var(--surface-paper);
+  --warning: var(--warn);
+  --warning-soft: var(--warn-bg);
+  --warning-text: var(--warn-fg);
+  --warn-soft: var(--warn-bg);
+  --danger-soft: var(--danger-bg);
+  --radius-chip: var(--radius-control);
+  --radius-compact: calc(var(--space-1) + 2px);
+  --radius-small: var(--space-2);
+  --radius-medium: var(--space-3);
+  --h-control-compact: var(--h-control);
+  --h-control-standard: var(--space-7);
+  --h-control-prominent: var(--h-cta);
+  --h-badge: var(--space-5);
+  --h-chip: var(--space-6);
+  --row-compact: var(--space-7);
+  --row-standard: var(--space-8);
+  --row-relaxed: var(--space-9);
+  --row-comfortable: calc(var(--space-9) + var(--space-2));
+  --row-tall: calc(var(--space-7) + var(--space-7));
+  --grid-module: calc(var(--space-9) + var(--space-6));
+  --column-label: calc(var(--space-9) + var(--space-9) + var(--space-6));
+  --column-project: calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-2));
+  --column-context: calc(var(--sidebar-w) - var(--space-4));
+  --column-context-wide: calc(var(--sidebar-w) + var(--space-9) + var(--space-1));
+  --column-inspector: calc(var(--sidebar-w) + var(--space-8));
+  --column-inspector-roomy: calc(var(--sidebar-w) + var(--grid-module));
+  --column-inspector-wide: calc(var(--sidebar-w) + var(--space-9) + var(--space-8) + var(--space-1));
+  --column-inspector-max: calc(var(--column-inspector-wide) + var(--space-5));
+  --field-min-compact: calc(var(--column-label) + var(--space-8));
+  --field-min-standard: calc(var(--column-label) + var(--space-9) + var(--space-3));
+  --field-min-wide: calc(var(--column-label) + var(--space-9) + var(--space-8) - var(--space-2));
+  --dialog-width-compact: calc(var(--column-inspector-wide) + var(--column-label) + var(--space-8));
+  --dialog-width-person: calc(var(--column-inspector-wide) + var(--column-label) + var(--space-9) + var(--space-3));
+  --dialog-width-medium: calc(var(--column-inspector-wide) + var(--sidebar-w) + var(--space-3));
+  --dialog-width-form: calc(var(--column-inspector-wide) + var(--column-context-wide));
+  --dialog-width-opportunity: calc(var(--dialog-width-form) + var(--space-9));
+  --dialog-width-catalog: calc(var(--dialog-width-form) + var(--space-9) + var(--space-3));
+  --dialog-width-planning: calc(var(--column-inspector-wide) + var(--column-inspector-max) + var(--space-5));
+  --dialog-width-wide: calc(var(--dialog-width-form) + var(--sidebar-w) + var(--space-3));
+  --dialog-width-import: calc(var(--dialog-width-form) + var(--dialog-width-medium));
+  --popover-menu-width: calc(var(--column-project) + var(--space-9) + var(--space-6));
+  --icon-micro: var(--space-3);
+  --icon-compact: calc(var(--space-4) - 2px);
+  --icon-standard: var(--space-4);
+  --icon-prominent: var(--space-5);
+  --icon-large: var(--space-6);
+  --indicator-dot: calc(var(--space-2) - 2px);
+  --indicator-node: var(--radius-control);
+  --size-control-compact: var(--h-control);
+  --size-control-standard: var(--h-control-standard);
+  --size-control-prominent: var(--h-cta);
+  --size-mark-standard: var(--row-standard);
+  --size-mark-medium: calc(var(--row-relaxed) - var(--space-1));
+  --size-mark-large: var(--row-relaxed);
+  --size-mark-brand: var(--row-comfortable);
+  --scrollbar-size: var(--radius-control);
+  --window-controls-safe-width: calc(var(--space-9) + var(--space-6));
+  --window-titlebar-height: var(--space-8);
+
+  /* Contrato de Armonía v1.0.0 §6.3 — derivaciones propuestas a ratificación.
+     Viven aquí como alias de procedencia hasta el próximo corte de identidad. */
+  --view-gap: var(--content-gutter);
+  --region-head-h: calc(var(--space-9) + var(--space-3));
+  --content-max-doc: calc(var(--column-inspector-wide) + var(--column-inspector-max) + var(--column-label));
+}
+
+/* Chrome monocromo (D14): TODOS los módulos usan el primario Petróleo.
+   El color vive en los datos — proyectos, estados, categorías — no en el
+   chrome. El espectro modular queda en reserva en el manifiesto. */
+[class*="scope-"] {
+  --module-accent: var(--primary);
+  --module-soft: var(--primary-soft);
+  --module-border: var(--primary-border);
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body {
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--surface-3);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; padding: 0; }
+/* Anillo de foco (A11Y-01/02 de la auditoría v1.0.0): outline sólido del
+   acento del scope. outline no compite con los box-shadow de estados
+   activos/seleccionados (a prueba de cascada) y el color pleno cumple
+   contraste no-textual ≥3:1 (primario 9.5:1; acentos modulares ≥4.9:1). */
+:focus-visible {
+  outline: 2px solid var(--brand-primary) !important;
+  outline-offset: 2px !important;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute !important;
+  width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important;
+  overflow: hidden !important; clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important; border: 0 !important;
+}
+.micro-label {
+  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-soft);
+}
+
+/* ---------- Primitivas transversales de datos y detalle ---------- */
+.metadata-list { display: grid; align-content: start; }
+.metadata-list-row {
+  display: grid;
+  grid-template-columns: minmax(var(--field-min-compact), .8fr) minmax(0, 1.2fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.metadata-list-row:last-child { border-bottom: 0; }
+.metadata-list-row dt { color: var(--text-soft); font-size: var(--text-note); }
+.metadata-list-row dd { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.people-group { display: inline-flex; align-items: center; min-width: 0; }
+.people-group .avatar + .avatar,
+.people-group-overflow { margin-left: calc(var(--space-1) * -1); }
+.people-group-overflow {
+  display: inline-grid; place-items: center;
+  width: var(--size-mark-standard); height: var(--size-mark-standard);
+  border: 2px solid var(--surface-paper); border-radius: var(--radius-pill);
+  background: var(--surface-3); color: var(--text-soft); font-size: var(--text-micro);
+}
+.people-group-empty { color: var(--text-faint); }
+.detail-panel { min-width: 0; }
+.detail-panel.is-overlay { position: absolute; inset: 0 0 0 auto; width: min(var(--column-inspector-wide), 92%); z-index: 5; }
+.app-data-table { width: 100%; }
+.heatmap-table-scroll { min-width: 0; overflow: auto; overscroll-behavior: contain; }
+.heatmap-table { width: max(100%, max-content); border-collapse: separate; border-spacing: 0; }
+.heatmap-table th { position: sticky; top: 0; z-index: 2; background: var(--surface-paper); }
+.heatmap-table th:first-child,
+.heatmap-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-paper); }
+::-webkit-scrollbar { width: var(--scrollbar-size); height: var(--scrollbar-size); }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong); border-radius: var(--radius-pill);
+  border: var(--space-1) solid transparent; background-clip: content-box;
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ---------- Shell de la app: sidebar (capa 1) + main ---------- */
+.app-shell {
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 0;
+  transition: grid-template-columns var(--dur-panel) var(--ease-drawer);
+}
+.app-shell.is-collapsed { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
+.app-main {
+  min-width: 0; min-height: 0;
+  display: flex; flex-direction: column;
+  padding: var(--content-margin);
+  overflow: hidden;
+}
+.app-main > .page-frame { flex: 1; min-height: 0; }
+
+/* ---------- Sidebar de navegación primaria (altura completa, nativo) ---------- */
+.app-sidebar {
+  position: relative;
+  display: flex; flex-direction: column;
+  height: 100%;
+  padding: var(--space-2);
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, var(--surface-2), var(--surface-3));
+}
+.app-sidebar.has-traffic-lights { padding-top: var(--window-titlebar-height); }
+
+/* Solo la franja superior (la del titlebar nativo) mueve la ventana; el resto
+   del panel deja de comportarse como zona de arrastre. Vive junto a los
+   semáforos de macOS, que el sistema marca como no-drag automáticamente. */
+.app-titlebar-drag {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: var(--window-titlebar-height);
+  z-index: 2;
+  -webkit-app-region: drag;
+}
+.app-titlebar-drag button, .app-titlebar-drag a { -webkit-app-region: no-drag; }
+
+/* La franja superior del contenido también mueve la ventana: el encabezado de
+   cada módulo actúa como barra de título nativa. Sus controles quedan no-drag
+   para seguir siendo clicables; los espacios vacíos del encabezado arrastran. */
+.has-native-window-controls .app-main { position: relative; }
+.has-native-window-controls .page-frame-header { -webkit-app-region: drag; }
+.has-native-window-controls .page-frame-header
+  :where(button, a, input, select, textarea, label, [role="button"],
+    [role="tab"], [role="switch"], [role="menuitem"], [contenteditable], [tabindex]) {
+  -webkit-app-region: no-drag;
+}
+/* El borde mismo de la ventana (el margen sobre el encabezado) queda cubierto
+   por una franja propia; no hay controles ahí, así que arrastra sin conflicto. */
+.has-native-window-controls .app-main-drag {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: var(--content-margin);
+  z-index: 1;
+  -webkit-app-region: drag;
+}
+
+/* En modo compacto los controles nativos de macOS son más anchos que el rail.
+   La franja superior pertenece al titlebar completo: el divisor empieza debajo
+   de ella y el encabezado reserva el ancho restante del semáforo. */
+.app-shell.has-native-window-controls.is-collapsed .app-sidebar { border-right-color: transparent; }
+.app-shell.has-native-window-controls.is-collapsed .app-sidebar::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: var(--window-titlebar-height);
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+.app-shell.has-native-window-controls.is-collapsed .page-frame-header {
+  padding-left: calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed));
+}
+
+.app-sidebar-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--space-1); padding: var(--space-1); min-height: var(--space-7);
+}
+.app-sidebar-top .brand-lockup img { width: var(--icon-large); height: var(--icon-large); }
+.app-sidebar-top .brand-lockup strong { font-size: var(--text-note); }
+.sidebar-toggle {
+  display: grid; place-items: center;
+  width: var(--h-control); height: var(--h-control); flex: none;
+  border-radius: var(--radius-control); color: var(--text-faint);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.sidebar-toggle:hover { background: var(--brand-primary-soft); color: var(--text); }
+.sidebar-toggle svg { width: var(--space-4); height: var(--space-4); }
+
+.sidebar-activos {
+  text-align: center;
+  font-size: var(--text-micro); font-weight: 600; letter-spacing: .02em;
+  color: var(--text-faint);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+.sidebar-activos strong { color: var(--brand-primary); font-weight: 800; }
+
+.app-sidebar-nav { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.app-sidebar-nav::-webkit-scrollbar { display: none; }
+.app-sidebar-nav > ul { list-style: none; display: grid; gap: var(--space-1); padding: 0; }
+.app-sidebar-bottom { display: grid; gap: var(--space-1); padding-top: var(--space-2); margin-top: var(--space-1); border-top: 1px solid var(--border); }
+
+.sidebar-item {
+  position: relative;
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%;
+  height: var(--h-nav-item); padding-inline: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-size: var(--text-note); font-weight: 600;
+  text-align: left;
+  transition:
+    background var(--dur-fast) var(--ease-std),
+    color var(--dur-fast) var(--ease-std);
+}
+.sidebar-item svg { width: var(--space-4); height: var(--space-4); flex: none; }
+.sidebar-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-item:hover { background: var(--brand-primary-soft); color: var(--text); }
+.sidebar-item.active {
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-weight: 700;
+}
+.sidebar-item.active::before {
+  content: "";
+  position: absolute; left: 1px; top: var(--space-2); bottom: var(--space-2);
+  width: var(--active-rail-w); border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+}
+.sidebar-item kbd {
+  margin-left: auto;
+  font-family: var(--font-ui); font-size: var(--text-micro); font-weight: 600;
+  color: var(--text-faint);
+  border: 1px solid var(--border); border-radius: var(--radius-compact);
+  padding-inline: var(--space-1); background: var(--surface);
+}
+.app-sidebar-bottom .sidebar-more { width: 100%; justify-content: flex-start; }
+
+/* Módulos como encabezados en versales (capa 1, solo expandido): sin icono,
+   voz de sección. El icono de módulo se conserva para el rail colapsado y sus
+   flyouts, por eso únicamente se oculta fuera del estado colapsado. */
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] > svg { display: none; }
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] {
+  height: var(--h-subnav-item);
+  color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 750; letter-spacing: .06em;
+}
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"] .sidebar-item-label { text-transform: uppercase; }
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"]:hover { background: transparent; color: var(--text); }
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"].active { background: transparent; color: var(--brand-primary); }
+.app-sidebar:not(.is-collapsed) .sidebar-item[data-level="module"].active::before { display: none; }
+/* Separación entre grupos de módulos para reforzar la lectura de outline. */
+.app-sidebar:not(.is-collapsed) .sidebar-module-node + .sidebar-module-node { margin-top: var(--space-2); }
+
+/* Sub-navegación anidada (capa 2): secciones del módulo activo. Sangría con
+   guía vertical; ítems más ligeros y bajos que el módulo. */
+.sidebar-subnav {
+  list-style: none; padding: var(--space-1) 0;
+  margin: var(--space-1) 0 var(--space-1) var(--space-4);
+  display: grid; gap: var(--space-1);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+/* El módulo activo cede el fondo a su sección activa: barra de acento + texto,
+   sin doble resaltado. */
+.app-sidebar-nav li:has(> .sidebar-subnav) > .sidebar-item.active { background: transparent; }
+.sidebar-subitem {
+  position: relative;
+  display: flex; align-items: center; gap: var(--space-2);
+  height: var(--h-subnav-item); padding-inline: var(--space-2); margin-left: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 500;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.sidebar-subitem svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; opacity: .8; }
+.sidebar-subitem:hover { background: var(--brand-primary-soft); color: var(--text); }
+.sidebar-subitem.active { color: var(--brand-primary); font-weight: 650; background: var(--brand-primary-soft); }
+/* Tramo activo integrado a la guía: expresa selección, no estado. */
+.sidebar-subitem.active::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-2) - 1px); top: var(--space-1); bottom: var(--space-1);
+  width: var(--active-rail-w); border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+.sidebar-subnav-group-label {
+  margin: var(--space-1) var(--space-2) 0 var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+/* Despliegue: la sub-nav entra con fade+slide y un stagger sutil por ítem
+   (respeta reduced-motion vía la regla global). */
+@keyframes subnav-in { from { opacity: 0; transform: translateY(-var(--space-1)); } to { opacity: 1; transform: translateY(0); } }
+.sidebar-subnav > li { animation: subnav-in var(--dur-base) var(--ease-out) both; }
+.sidebar-subnav > li:nth-child(2) { animation-delay: calc(var(--dur-stagger) / 3); }
+.sidebar-subnav > li:nth-child(3) { animation-delay: calc(var(--dur-stagger) * 2 / 3); }
+.sidebar-subnav > li:nth-child(4) { animation-delay: var(--dur-stagger); }
+.sidebar-subnav > li:nth-child(5) { animation-delay: calc(var(--dur-stagger) * 4 / 3); }
+
+/* Colapsado: solo íconos de módulo, centrados; sin sub-nav ni etiquetas. */
+.app-sidebar.is-collapsed .sidebar-item-label,
+.app-sidebar.is-collapsed .brand-lockup strong,
+.app-sidebar.is-collapsed .sidebar-item kbd { display: none; }
+.app-sidebar.is-collapsed .sidebar-item { justify-content: center; padding-inline: 0; gap: 0; }
+.app-sidebar.is-collapsed .sidebar-item.active::before { left: calc(-1 * var(--space-1)); }
+.app-sidebar.is-collapsed .app-sidebar-top { flex-direction: column; gap: var(--space-2); }
+
+/* Flyout de secciones (solo colapsado): popover al hover/focus del módulo.
+   Los <li> anclan el flyout; colapsado el nav no recorta para dejarlo salir. */
+.app-sidebar-nav > ul > li { position: relative; }
+.app-sidebar.is-collapsed .app-sidebar-nav { overflow: visible; }
+.sidebar-flyout {
+  position: absolute; left: calc(100% + var(--space-2)); top: calc(-1 * var(--space-1));
+  --app-popover-origin: left center;
+  min-width: calc(var(--column-project) + var(--space-5));
+  display: grid;
+  opacity: 0; visibility: hidden; transform: translateX(calc(-1 * var(--space-1)));
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    visibility 0s linear var(--dur-base);
+  z-index: 40; pointer-events: none;
+}
+/* Corredor invisible que cubre únicamente el espacio físico entre el rail y el
+   panel. La visibilidad pertenece al estado React; el corredor solo facilita
+   el cruce sin invadir los módulos vecinos. */
+.sidebar-flyout::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--space-3)); top: 0; bottom: 0;
+  width: var(--space-3);
+}
+.app-sidebar:not(.is-collapsed) .sidebar-flyout { display: none; }
+.app-sidebar.is-collapsed .sidebar-module-node.is-flyout-open > .sidebar-flyout,
+.app-sidebar.is-collapsed li:has(> .sidebar-item:focus-visible) > .sidebar-flyout,
+.app-sidebar.is-collapsed .sidebar-flyout:focus-within {
+  opacity: 1; visibility: visible; transform: translateX(0); pointer-events: auto;
+  transition-duration: var(--dur-fast), var(--dur-fast), 0s;
+  transition-delay: 0s;
+}
+.sidebar-flyout-title {
+  font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-faint); padding: var(--space-1) var(--space-2) var(--space-1);
+}
+.sidebar-flyout-group-label {
+  padding: var(--space-2) var(--space-2) 0;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 750;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.sidebar-flyout-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  height: var(--h-control-standard); padding: 0 var(--space-2); border-radius: var(--radius-small);
+  color: var(--text-soft); font-size: var(--text-note); font-weight: 500;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.sidebar-flyout-item svg { width: var(--icon-standard); height: var(--icon-standard); flex: none; opacity: .85; }
+.sidebar-flyout-item:hover { background: var(--brand-primary-soft); color: var(--text); }
+.sidebar-flyout-item.active { color: var(--brand-primary); background: var(--brand-primary-soft); font-weight: 600; }
+
+.app-error-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  margin-bottom: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--danger) 32%, var(--border));
+  border-radius: var(--radius-card);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: var(--text-note);
+}
+.app-error-banner code { font-family: var(--font-data); font-size: var(--text-caption); }
+.brand-lockup { display: flex; align-items: center; gap: var(--space-2); }
+.brand-lockup img { width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 24%; display: block; }
+.brand-lockup strong {
+  font-size: var(--text-body); font-weight: 800; letter-spacing: -0.01em; color: var(--primary);
+}
+/* ---------- Encabezado de módulo ---------- */
+.module-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.module-heading-icon {
+  width: var(--h-control-standard); height: var(--h-control-standard);
+  flex: none; display: grid; place-items: center;
+  border-radius: var(--radius-control);
+  color: var(--brand-primary); background: var(--brand-primary-soft);
+}
+.module-heading-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
+.module-heading-copy { min-width: 0; display: grid; gap: 1px; }
+.module-heading-eyebrow {
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 700;
+  line-height: 1.1; letter-spacing: .06em; text-transform: uppercase;
+}
+.module-heading h1 {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--text-section); font-weight: 650; line-height: 1.25;
+}
+.module-heading-description { color: var(--text-faint); font-size: var(--text-caption); }
+
+/* ---------- Capa 4: segmented / tabs locales (control único) ----------
+   Selector "elige uno de N" dentro de un módulo (vistas, horizontes). Radio
+   `control` (no pill) para NO colisionar con el pillbar de secciones (capa 2):
+   cada capa de navegación se lee distinta. Activo = píldora blanca elevada. */
+.seg-switch {
+  display: inline-flex; gap: 2px;
+  padding: var(--space-1);
+  border: 1px solid var(--material-border);
+  border-radius: var(--radius-control);
+  background: var(--material-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
+.seg-switch button {
+  height: var(--h-control-compact);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0 var(--space-3);
+  border-radius: calc(var(--radius-control) - var(--radius-compact));
+  color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 640;
+  white-space: nowrap;
+  transition:
+    color var(--dur-fast) var(--ease-std),
+    background var(--dur-fast) var(--ease-std),
+    box-shadow var(--dur-fast) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+.seg-switch button svg { width: var(--icon-compact); height: var(--icon-compact); }
+.seg-switch button:hover:not(.is-active) { color: var(--text); background: var(--brand-primary-soft); }
+.seg-switch button.is-active {
+  color: var(--brand-primary);
+  background: var(--surface);
+  box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+}
+
+/* ---------- Capa 5: Inspector + fila de metadatos (átomo compartido) ----------
+   Panel que EDITA/muestra el objeto seleccionado (no navega). `meta-row` es el
+   átomo del sistema — icono → etiqueta → valor/acción — reutilizable en
+   inspectores laterales, drawers y diálogos de detalle. */
+.inspector {
+  display: grid; align-content: start; gap: var(--space-3);
+  min-height: 0; overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.inspector-title { font-size: var(--text-section); font-weight: 640; line-height: 1.25; color: var(--text); }
+.inspector-body { min-width: 0; display: grid; gap: var(--space-2); }
+.inspector-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.meta-row {
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(calc(6 * var(--space-3)), auto) 1fr;
+  align-items: center; gap: var(--space-3);
+  min-height: var(--h-nav-item);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.meta-row > svg { width: var(--space-4); height: var(--space-4); color: var(--text-faint); }
+.meta-row-label {
+  font-size: var(--text-micro); font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--text-soft);
+}
+.meta-row-value { font-size: var(--text-note); color: var(--text); min-width: 0; font-variant-numeric: tabular-nums; }
+.meta-row-value.is-end { justify-self: end; display: flex; align-items: center; gap: var(--space-1); }
+
+/* ---------- Botones ---------- */
+.btn-cta {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--bar-control-h, var(--h-cta));
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--brand-primary) 96%, var(--surface-paper)),
+    color-mix(in srgb, var(--brand-primary) 86%, var(--ink) 14%));
+  color: var(--on-primary);
+  font-size: var(--text-note); font-weight: var(--control-weight);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-low);
+  transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-std);
+}
+.btn-cta:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-soft); }
+.btn-cta:active { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), var(--shadow-low); }
+.btn-cta:disabled { opacity: .56; cursor: not-allowed; filter: saturate(.65); }
+.btn-cta svg { width: var(--space-4); height: var(--space-4); }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--bar-control-h, var(--h-control-standard));
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: rgba(255,255,255,.7);
+  color: var(--text-soft);
+  font-size: var(--text-note); font-weight: var(--control-weight);
+  transition: border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std),
+    transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--brand-primary) 56%, var(--border));
+  color: var(--text);
+  box-shadow: var(--shadow-low);
+}
+.btn-ghost:active { box-shadow: inset 0 0 0 1px var(--brand-primary-border); }
+.btn-ghost:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.btn-ghost svg { width: var(--space-4); height: var(--space-4); }
+.boton-buscar kbd {
+  font-family: var(--font-ui);
+  font-size: var(--text-micro); font-weight: 600;
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-compact);
+  padding: 0 var(--space-1);
+  background: var(--surface);
+}
+
+/* ---------- Inputs ---------- */
+.field { display: grid; gap: var(--space-1); min-width: 0; }
+.field > label {
+  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-soft);
+}
+.input, .select, .textarea {
+  height: var(--h-control);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--text-note);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out);
+}
+.textarea { height: auto; min-height: var(--row-tall); padding: var(--space-2) var(--space-2); resize: vertical; }
+/* El indicador de foco conforme es el outline global; el borde acompaña
+   (V2-05: el halo α0.15 queda reservado a afordancias no-foco). */
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible {
+  border-color: color-mix(in srgb, var(--brand-primary) 62%, var(--border-strong));
+}
+.input:disabled, .select:disabled, .textarea:disabled {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-faint);
+  cursor: not-allowed;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.56);
+}
+
+/* ---------- Superficies ---------- */
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-low);
+}
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.view-toolbar,
+.puerto-section-dock {
+  min-height: calc(var(--space-9) + var(--space-3));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.section-title {
+  font-size: var(--text-section); font-weight: 600; line-height: 1.3; color: var(--text);
+}
+
+/* ---------- Patrón 5: KPI band ---------- */
+.mod-kpi-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--column-project) - var(--space-1)), 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--module-accent, var(--primary)) 18%, var(--border));
+  border-radius: var(--radius-panel);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--module-accent, var(--primary)) 6%, transparent), transparent 60%),
+    linear-gradient(180deg, rgba(255,255,255,.96), color-mix(in srgb, var(--surface-2) 90%, transparent));
+  box-shadow: var(--shadow-low);
+}
+.mod-kpi {
+  position: relative;
+  display: grid; gap: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: rgba(255,255,255,.92);
+}
+.mod-kpi::after {
+  content: "";
+  position: absolute; inset: auto var(--space-3) 0;
+  height: 2px; border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--module-accent, var(--primary)) 32%, transparent);
+  opacity: .55;
+}
+.mod-kpi span {
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 900;
+  letter-spacing: .05em; text-transform: uppercase;
+}
+.mod-kpi strong {
+  color: var(--text);
+  font-size: var(--text-kpi); font-weight: 900; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mod-kpi--warn { border-color: var(--warn); background: color-mix(in srgb, var(--warn-bg) 42%, var(--surface-paper)); }
+.mod-kpi--warn::after { background: color-mix(in srgb, var(--warn-fg) 46%, transparent); opacity: .7; }
+.mod-kpi--warn strong { color: color-mix(in srgb, var(--warn-fg) 82%, var(--text)); }
+.mod-kpi--danger { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 42%, var(--surface-paper)); }
+.mod-kpi--danger::after { background: color-mix(in srgb, var(--danger-fg) 46%, transparent); opacity: .7; }
+.mod-kpi--danger strong { color: color-mix(in srgb, var(--danger-fg) 82%, var(--text)); }
+.mod-kpi--hero strong { font-size: var(--text-display); }
+
+/* ---------- Chips ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--h-chip); padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption); font-weight: 600;
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  background: var(--surface);
+  white-space: nowrap;
+}
+.chip--accent {
+  background: var(--brand-primary-soft);
+  border-color: var(--brand-primary-border);
+  color: color-mix(in srgb, var(--brand-primary) 76%, var(--text-soft));
+}
+.chip--rol-analista {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+  color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary-border);
+}
+.chip--rol-consultor { border-color: var(--border-strong); }
+.chip--success { background: var(--success-bg); border-color: color-mix(in srgb, var(--success) 32%, var(--border)); color: var(--success-fg); }
+.chip--warn { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 32%, var(--border)); color: var(--warn-fg); }
+.chip--danger { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 32%, var(--border)); color: var(--danger-fg); }
+.chip--info { background: var(--info-bg); border-color: var(--primary-border); color: var(--info-fg); }
+/* Fecha estimada (E1): el borde punteado señala confianza no confirmada */
+.chip--estimada { border-style: dashed; }
+
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 50%;
+  border: 1px solid transparent;
+  background: var(--surface-deep);
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 800;
+  flex-shrink: 0;
+}
+.avatar--rol-analista {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.avatar--rol-practicante {
+  border-color: color-mix(in srgb, var(--signal) 28%, var(--border));
+  background: color-mix(in srgb, var(--signal) 10%, var(--surface-paper));
+  color: color-mix(in srgb, var(--signal) 88%, var(--ink));
+}
+.avatar--rol-consultor {
+  border-color: color-mix(in srgb, var(--warn) 30%, var(--border));
+  background: color-mix(in srgb, var(--warn-bg) 74%, var(--surface-paper));
+  color: var(--warn-fg);
+}
+.avatar--rol-sin_definir {
+  border-color: var(--border);
+  background: var(--surface-deep);
+  color: var(--text-faint);
+}
+/* Esfuerzo declarado — indicador sobrio ● / ●● / ●●● (EsfuerzoNivel del kit).
+   Monocromo: la intensidad la da el conteo, no el color. Lectura compartida por
+   el Plan de trabajo (Proyectos) y Equipo › Carga actual. */
+.esfuerzo-nivel { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.esfuerzo-nivel i {
+  width: var(--space-1); height: var(--space-1);
+  border-radius: var(--radius-pill); background: var(--surface-deep);
+}
+.esfuerzo-nivel i[data-activo] { background: var(--text-soft); }
+
+/* ---------- Barras de progreso discretas ---------- */
+.progress {
+  height: calc(var(--space-2) - 2px); border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  overflow: hidden;
+}
+.progress > i {
+  display: block; height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary);
+  transition: width var(--dur-panel) var(--ease-out);
+}
+
+/* ---------- Bitácora: entrada con hairline de tipo ---------- */
+.log-entry {
+  position: relative;
+  isolation: isolate;
+  display: grid; gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.log-entry::before {
+  content: "";
+  position: absolute; inset: calc(var(--space-3) - 2px) auto calc(var(--space-3) - 2px) calc(var(--space-2) - 2px);
+  width: var(--space-1); border-radius: var(--radius-pill);
+  background: var(--border-strong);
+}
+.log-entry[data-tipo="avance"]::before { background: var(--success); }
+.log-entry[data-tipo="dificultad"]::before { background: var(--warn); }
+.log-entry[data-tipo="observacion"]::before { background: var(--primary); }
+.log-entry[data-tipo="decision"]::before { background: var(--signal); }
+.log-entry-meta {
+  display: flex; align-items: center; gap: var(--space-2);
+  font-size: var(--text-caption); font-weight: 500; color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.log-entry-meta time { font-family: var(--font-data); font-size: var(--text-caption); }
+.log-entry-source {
+  margin-left: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--text-micro);
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.log-entry p { font-size: var(--text-body); line-height: 1.5; color: var(--text); }
+
+/* ---------- Estados vacíos ---------- */
+/* systems.imagery: "los únicos momentos visuales de marca son el isotipo y los
+   estados vacíos… isotipo o glifo a trazo, texto display". El vacío es marca,
+   no un placeholder: título en display calc(var(--space-6) + var(--space-1))/680 y marca a var(--row-comfortable). */
+.empty-state {
+  display: grid; justify-items: center; gap: var(--space-3);
+  padding: var(--space-9) var(--space-6);
+  text-align: center;
+  color: var(--text-soft);
+  animation: route-enter var(--dur-panel) var(--ease-out) both;
+}
+.empty-state svg, .empty-state img { width: var(--size-mark-medium); height: var(--size-mark-medium); opacity: .5; }
+.empty-state h3 { font-size: var(--text-kpi); font-weight: 640; letter-spacing: -0.01em; color: var(--text); }
+.empty-state p { font-size: var(--text-note); max-width: calc(var(--column-context-wide) + var(--column-label)); line-height: 1.55; }
+.empty-state--compact { gap: var(--space-2); padding: var(--space-6) var(--space-4); }
+.empty-state--compact svg, .empty-state--compact img { width: var(--space-7); height: var(--space-7); }
+.empty-state--compact h3 { font-size: var(--text-section); }
+/* Momento de marca pleno: el isotipo canónico como figura, título display. */
+.empty-brand { padding: var(--space-9) var(--space-6); gap: var(--space-3); }
+.empty-brand .empty-mark {
+  width: var(--size-mark-brand); height: var(--size-mark-brand); border-radius: 24%;
+  opacity: 1; display: block;
+  filter: drop-shadow(0 var(--space-2) var(--space-5) rgba(19,78,74,0.16));
+}
+.empty-brand h3 { font-size: var(--text-display); font-weight: 680; line-height: 1.2; letter-spacing: -0.015em; }
+.empty-brand .empty-actions { display: flex; gap: var(--space-2); margin-top: var(--space-1); }
+
+/* ---------- Iconografía capa 1: trazo 1.5 (systems.iconography) ---------- */
+/* lucide renderiza stroke-width="2" como atributo; el CSS lo unifica a 1.5 en
+   todos los iconos de UI. Un strokeWidth explícito en JSX sigue ganando solo si
+   se aplica vía style; los props-atributo quedan normalizados al trazo de marca. */
+svg.lucide { stroke-width: 1.5; }
+
+/* ---------- Patrón 8a: firma PageFrame ---------- */
+/* Firma de ruta (systems.motion): enter y+8 · forward x+12 · back x−12, easing
+   de salida. La dirección la fija el shell vía [data-nav-dir] (ver App.jsx);
+   sin dirección, `enter` (y+8) es el default. header 150 · toolbar 160 · body 190. */
+@keyframes route-enter {
+  from { opacity: 0; transform: translate3d(0, var(--space-2), 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes route-forward {
+  from { opacity: 0; transform: translate3d(var(--space-3), 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes route-back {
+  from { opacity: 0; transform: translate3d(-var(--space-3), 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+.page-frame { container: page-frame / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--content-gutter); min-height: 0; height: 100%; }
+/* Variante con toolbar: header (contexto) · toolbar (controles de vista) · body. */
+.page-frame.has-toolbar { grid-template-rows: auto auto minmax(0, 1fr); }
+/* fill-mode backwards (no forwards): tras la entrada el header revierte a su
+   estilo base sin transform residual. Ese translate3d(0,0,0) que dejaba `both`
+   promovía a capa compuesta y anulaba -webkit-app-region: drag en Electron. */
+.page-frame-header { animation: route-enter var(--dur-route-header) var(--ease-out) backwards; }
+.page-frame-toolbar { animation: route-enter var(--dur-route-toolbar) var(--ease-out) both; }
+.page-frame-body { animation: route-enter var(--dur-route-body) var(--ease-out) both; min-height: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: var(--space-2); }
+/* Dirección de navegación entre módulos: el cuerpo entra lateralmente. header y
+   toolbar conservan el enter vertical para que el chrome no "resbale". */
+[data-nav-dir="forward"] .page-frame-body { animation-name: route-forward; }
+[data-nav-dir="back"] .page-frame-body { animation-name: route-back; }
+/* Workbenches que administran su propio alto: el cuerpo no scrollea; las
+   regiones internas sí (un dueño de scroll visible por pantalla). */
+.page-frame-body.es-workbench { overflow: hidden; padding-bottom: 0; display: grid; }
+
+/* ---------- Patrón 9: Armonía compositiva (Contrato v1.0.0) ---------- */
+/* view-grid reparte TODO el alto restante del workbench. Las filas flexibles
+   usan minmax(0,1fr): el sobrante se distribuye, nunca se acumula como vacío
+   pasivo, y los hermanos de una fila siempre igualan altura (H-2/H-3). */
+.view-grid { display: grid; gap: var(--view-gap); min-height: 0; height: 100%; min-width: 0; }
+.view-grid--rows-hero { grid-template-rows: auto minmax(0, 1fr); }
+.view-grid--rows-band-main { grid-template-rows: auto minmax(0, 1fr); }
+.view-grid--rows-band-split { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+.view-grid--rows-split { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+.view-grid--rows-main-foot { grid-template-rows: minmax(0, 1fr) auto; }
+.view-grid--cols-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.view-grid--cols-thirds { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.view-grid--cols-main-context { grid-template-columns: minmax(0, 1fr) var(--column-context-wide); }
+.view-grid--cols-main-aside { grid-template-columns: minmax(0, 1fr) var(--column-inspector); }
+.view-grid--cols-main-aside-wide { grid-template-columns: minmax(0, 1fr) var(--column-inspector-wide); }
+.view-grid--cols-main-aside-max { grid-template-columns: minmax(0, 1fr) var(--column-inspector-max); }
+.view-grid--cols-aside-main { grid-template-columns: var(--column-context-wide) minmax(0, 1fr); }
+/* En plantillas de columnas la fila implícita también reparte el alto (H-2):
+   sin este clamp una región alta desbordaría el workbench en vez de scrollear. */
+.view-grid--cols-split, .view-grid--cols-thirds,
+.view-grid--cols-main-context, .view-grid--cols-main-aside,
+.view-grid--cols-main-aside-wide, .view-grid--cols-main-aside-max,
+.view-grid--cols-aside-main { grid-auto-rows: minmax(0, 1fr); }
+/* Sub-grillas anidadas heredan el reparto del alto de su celda. */
+.view-grid .view-grid { height: auto; }
+/* Ancho compacto (contenedor page-frame): los raíles laterales colapsan a
+   filas flexibles para no romper H-4 con scroll horizontal. */
+@container page-frame (max-width: 860px) {
+  .view-grid--cols-main-context,
+  .view-grid--cols-main-aside,
+  .view-grid--cols-main-aside-wide,
+  .view-grid--cols-aside-main { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+  .view-grid--cols-thirds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* view-region: panel con head fijo y body dueño de su propio scroll (H-4).
+   El body conserva la celda completa aunque el contenido no la llene (H-5). */
+.view-region {
+  display: grid; grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0; min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+.view-region--flat { box-shadow: var(--shadow-low); }
+.view-region-head {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: var(--space-1) var(--space-3);
+  min-height: var(--region-head-h);
+  padding: var(--space-2) var(--space-4) 0;
+}
+.view-region-head-copy { min-width: 0; flex: 1 1 60%; display: grid; gap: 1px; }
+/* Anti-truncamiento: los títulos respiran a dos líneas antes de recortarse;
+   el recorte de una línea escondía información ("2 personas asig…"). */
+.view-region-head-copy .section-title {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.view-region-head-copy .micro-label { display: block; }
+.view-region-head-meta {
+  margin-left: auto; flex: none;
+  text-align: right; white-space: nowrap;
+  color: var(--text-faint); font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+}
+.view-region-head-description { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.4; }
+.view-region-actions { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.view-region-body {
+  min-height: 0; min-width: 0;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+.view-region-body--center { display: grid; place-content: center; justify-items: center; }
+.view-region-body--center .empty-state { padding-block: var(--space-4); }
+/* Sin head: el body toma la región completa (ocupa ambas filas de la
+   plantilla; sin esto caería en la fila auto y dejaría la 1fr vacía). */
+.view-region > .view-region-body:first-child { padding-top: var(--space-3); grid-row: 1 / -1; }
+/* flush gana siempre, incluso sin head (feedback builder Calendario). */
+.view-region .view-region-body--flush { padding: 0; }
+/* El centrado del vacío prevalece sobre align-content de clases de contenido. */
+.view-region .view-region-body--center { align-content: center; }
+/* Cabecera de tabla sticky dentro de una región con scroll (kit §5). */
+.view-region-body .data-table thead th {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+  border-bottom: none;
+}
+/* Cabecera sticky genérica para role-tables de div o tablas no-kit dentro de
+   una región con scroll (feedback builder Equipo). */
+.view-region-body .region-sticky-head {
+  position: sticky; top: 0; z-index: 2;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+.view-region-body--flush .data-table th:first-child,
+.view-region-body--flush .data-table td:first-child { padding-left: var(--space-4); }
+.view-region-body--flush .data-table th:last-child,
+.view-region-body--flush .data-table td:last-child { padding-right: var(--space-4); }
+
+/* Arquetipo Documento (§4.2): única región de scroll = el body de página;
+   contenido centrado a content-max y carril lateral sticky acompañante. */
+.page-frame-body.es-documento { overflow-y: auto; }
+.documento-frame {
+  width: 100%; max-width: var(--content-max-doc);
+  margin-inline: auto;
+  display: grid; gap: var(--view-gap);
+  align-items: start;
+}
+.documento-frame--with-aside { grid-template-columns: minmax(0, 1fr) var(--column-context-wide); }
+.documento-aside { position: sticky; top: 0; display: grid; gap: var(--view-gap); }
+@container page-frame (max-width: 860px) {
+  .documento-frame--with-aside { grid-template-columns: minmax(0, 1fr); }
+  .documento-aside { position: static; }
+}
+
+/* ---------- Tablas de datos ---------- */
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--text-note); }
+.data-table th {
+  text-align: left; padding: var(--space-2) var(--space-2);
+  font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--text-soft);
+  border-bottom: 1px solid var(--border-strong);
+}
+.data-table td {
+  padding: var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table--compact th, .data-table--compact td { height: var(--row-compact); padding-block: var(--space-1); }
+.data-table--standard th, .data-table--standard td { height: var(--row-standard); padding-block: var(--space-2); }
+.data-table--comfortable th, .data-table--comfortable td { height: var(--row-comfortable); padding-block: var(--space-3); }
+
+/* ---------- Acción silenciosa de navegación ---------- */
+/* "Abrir X →": acción terciaria minimalista para saltar al hogar de un dato.
+   Menos peso visual que btn-ghost; el chevron responde al hover. */
+.btn-quiet {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--brand-primary);
+  font-size: var(--text-note); font-weight: 600;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.btn-quiet svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; opacity: .72; transition: transform var(--dur-fast) var(--ease-out); }
+.btn-quiet:hover:not(:disabled) { background: var(--brand-primary-soft); }
+.btn-quiet:hover:not(:disabled) svg { transform: translateX(2px); }
+.btn-quiet:disabled { opacity: .5; cursor: not-allowed; }
+/* Como cierre de una región se vuelve pie de tarjeta: sangra hasta los bordes
+   con hairline superior — contenedor más sofisticado sin más cromo. */
+.view-region-body > .btn-quiet:last-child {
+  justify-self: stretch; align-self: end;
+  margin: var(--space-1) calc(var(--space-4) * -1) calc(var(--space-3) * -1);
+  padding: var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+}
+
+/* ---------- Botón de icono ---------- */
+.icon-btn {
+  display: inline-grid; place-items: center;
+  width: var(--h-control-compact); height: var(--h-control-compact);
+  flex: none;
+  border-radius: var(--radius-control);
+  color: var(--text-faint);
+  transition: color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--brand-primary); background: var(--brand-primary-soft); }
+.icon-btn:active:not(:disabled):not([aria-disabled="true"]) { box-shadow: inset 0 0 0 1px var(--brand-primary-border); }
+.icon-btn svg { width: var(--icon-standard); height: var(--icon-standard); }
+.icon-btn[aria-disabled="true"] { cursor: not-allowed; opacity: .42; }
+.icon-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
+.icon-btn[aria-label^="Eliminar"]:hover:not(:disabled):not([aria-disabled="true"]),
+.icon-btn[title^="Eliminar"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
+
+/* Feedback de presión sólo para puntero. `:focus-visible` excluye la
+   activación por teclado: las acciones frecuentes permanecen instantáneas. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-cta:active:not(:focus-visible),
+  .btn-ghost:active:not(:focus-visible),
+  .seg-switch button:active:not(:focus-visible) { transform: scale(.98); }
+  .icon-btn:active:not(:focus-visible):not(:disabled):not([aria-disabled="true"]) { transform: scale(.96); }
+}
+
+/* ---------- Marco accesible de gráficas ---------- */
+.chart-frame { min-width: 0; display: grid; gap: var(--space-2); }
+.chart-frame > .grafico { min-width: 0; }
+.chart-frame-caption { display: grid; gap: var(--space-1); }
+.chart-frame-caption strong { color: var(--text); font-size: var(--text-note); }
+.chart-frame-caption span { color: var(--text-faint); font-size: var(--text-caption); }
+
+/* ---------- Diálogo ---------- */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: color-mix(in srgb, var(--primary) 14%, rgba(15,23,42,.32));
+  display: grid; place-items: center;
+  animation: route-enter var(--dur-fast) var(--ease-out) both;
+}
+.dialog {
+  width: min(calc(var(--column-inspector-wide) + var(--column-context-wide)), calc(100vw - var(--space-9)));
+  max-height: min(80vh, calc(var(--column-inspector-max) + var(--column-inspector-roomy) + var(--column-label)));
+  overflow-y: auto;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-overlay);
+  background: var(--surface);
+  box-shadow: var(--shadow-high);
+  animation: route-enter var(--dur-panel) var(--ease-out) both;
+}
+.dialog h2 { font-size: var(--text-title); font-weight: 640; line-height: 1.25; margin-bottom: var(--space-3); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* ---------- Patrón 8c: firma de arranque del isotipo ---------- */
+.boot-mark svg { width: var(--grid-module); height: var(--grid-module); border-radius: 24%; overflow: visible; display: block; }
+@keyframes boot-el-in {
+  from { opacity: 0; transform: translateY(var(--space-1)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.boot-el {
+  animation: boot-el-in var(--dur-slow) var(--ease-productive) both;
+  animation-delay: calc(var(--i) * var(--dur-stagger));
+}
+
+/* ---------- Reduced motion (obligatorio) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

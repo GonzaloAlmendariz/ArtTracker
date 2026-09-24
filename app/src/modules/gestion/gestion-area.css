@@ -1,0 +1,775 @@
+/* Gestión del área — Contrato de Armonía v1.0.0 (arquetipo Workbench).
+   El body reparte todo el alto: banda ejecutiva en fila auto y región
+   dominante con scroll interno propio (H-1…H-5). */
+.gestion-frame {
+  background: var(--surface-3);
+}
+
+.gestion-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.gestion-body {
+  min-height: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.gestion-grid { min-width: 0; }
+
+.gestion-band {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gestion-readout {
+  display: grid;
+  grid-template-columns: auto minmax(var(--column-context), .72fr) minmax(0, 1.08fr);
+  overflow: hidden;
+}
+.gestion-readout > div { min-width: 0; display: grid; gap: var(--space-3); padding: var(--space-4); }
+.gestion-readout > div + div { border-left: 1px solid var(--border); }
+.gestion-readout-ring {
+  grid-template-columns: auto minmax(var(--column-label), auto);
+  align-items: center;
+}
+/* Leyenda del kit (LeyendaDistribucion) junto al anillo: una fila por parte. */
+.gestion-readout-ring .leyenda { display: grid; align-content: center; gap: var(--space-1); }
+.gestion-readout-ring .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
+.gestion-readout-primary { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.gestion-readout-primary > span:first-child,
+.gestion-readout-distribution > span:first-child { display: grid; }
+.gestion-readout-primary > span:first-child strong,
+.gestion-readout-distribution > span:first-child strong { font-size: var(--text-note); }
+.gestion-readout-primary > b { color: var(--primary); font-size: var(--text-title); line-height: 1; }
+.gestion-readout-primary > small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); }
+.gestion-readout-bar { grid-column: 1 / -1; height: var(--space-1); overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-deep); }
+.gestion-readout-bar i { display: block; width: calc(var(--gestion-progress) * 100%); height: 100%; border-radius: inherit; background: var(--primary); }
+.gestion-readout-distribution .leyenda-item { font-size: var(--text-micro); }
+
+.gestion-kpi-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--column-project), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.gestion-kpi-band > span {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--surface-paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.gestion-kpi-band dt,
+.gestion-kpi-band dd {
+  margin: 0;
+}
+
+.gestion-kpi-band dt {
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+
+.gestion-kpi-band dd {
+  color: var(--text);
+  font-size: var(--text-title);
+  font-weight: 700;
+}
+
+.gestion-kpi-band [data-attention] dd {
+  color: var(--warn-fg);
+}
+
+/* Región dominante: tabla densa con thead sticky heredado del kit (§5). */
+.gestion-region { min-width: 0; }
+.gestion-tabla th,
+.gestion-tabla td { vertical-align: middle; }
+.gestion-cell-main { display: grid; gap: 2px; min-width: 0; }
+.gestion-cell-main strong,
+.gestion-cell-main small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gestion-cell-main small { color: var(--text-soft); }
+.gestion-cell-action { width: var(--h-control-standard); text-align: right; }
+.gestion-col-id,
+.gestion-cell-id { width: var(--space-8); }
+.gestion-cell-id { color: var(--text-faint); font-size: var(--text-caption); }
+.gestion-cell-progress {
+  display: grid;
+  grid-template-columns: minmax(var(--column-label), 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: var(--column-label);
+}
+.gestion-cell-progress small { color: var(--text-soft); }
+
+.gestion-table-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+.gestion-table-status i {
+  width: var(--indicator-dot);
+  height: var(--indicator-dot);
+  border-radius: 50%;
+  background: var(--ink-tertiary);
+}
+
+.gestion-table-status[data-status='complete'] i,
+.gestion-table-status[data-status='medido'] i {
+  background: var(--success-fg);
+}
+
+.gestion-table-status[data-status='pending'] i,
+.gestion-table-status[data-status='parcial'] i {
+  background: var(--warn-fg);
+}
+
+.gestion-table-status[data-status='instrumentar'] i {
+  background: var(--danger-fg);
+}
+
+/* Decisiones — adaptación gobernada: el comité vive en componentes de otro
+   carril (SaludCartera/ComiteCartera) que no se editan. Esta cadena de alturas,
+   acotada a la ruta de Gestión, convierte la agenda en región dominante con
+   scroll propio y la columna de programación en carril lateral de igual
+   altura (H-3/H-4). */
+/* Flujo de preparación (candidatos → agenda congelada → sesión → acta):
+   banda auto sobre la región dominante; estados leídos de datos existentes. */
+.gestion-decisiones-flow {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.gestion-flujo {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.gestion-flujo-paso {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-left: 1px solid var(--border);
+}
+.gestion-flujo-paso:first-child { border-left: 0; padding-left: 0; }
+.gestion-flujo-indice {
+  display: grid;
+  place-items: center;
+  width: var(--size-control-compact);
+  height: var(--size-control-compact);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 800;
+}
+.gestion-flujo-paso[data-estado="activo"] .gestion-flujo-indice {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.gestion-flujo-paso[data-estado="listo"] .gestion-flujo-indice {
+  border-color: color-mix(in srgb, var(--success) 45%, var(--border));
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.gestion-flujo-paso[data-estado="atencion"] .gestion-flujo-indice {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+.gestion-flujo-copy { min-width: 0; display: grid; line-height: 1.3; }
+.gestion-flujo-copy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-note);
+  font-weight: 680;
+}
+.gestion-flujo-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+}
+.gestion-flujo-paso[data-estado="atencion"] .gestion-flujo-copy small { color: var(--warn-fg); }
+
+.gestion-decisiones { min-width: 0; min-height: 0; display: grid; }
+.gestion-decisiones .puerto-atencion-controlada { min-width: 0; min-height: 0; display: grid; padding-top: 0; }
+.gestion-decisiones .salud-cartera {
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.gestion-decisiones .comite-cartera { min-height: 0; }
+.gestion-decisiones .comite-agenda {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.gestion-decisiones .comite-agenda > div {
+  min-height: 0;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.gestion-decisiones .comite-programacion {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* ---------- Reuniones: ritual semanal con superficie propia ---------- */
+
+/* Única subtab de Gestión del área con acción primaria propia. */
+.reuniones-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Pendientes accionables en el tercio derecho de la banda: la cartera que la
+   última sesión no tocó, no un adorno del resumen. */
+.reuniones-pendientes { align-content: start; }
+.reuniones-pendientes-vacio {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-caption);
+}
+.reuniones-pendientes-lista {
+  display: grid;
+  gap: var(--space-1);
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+.reuniones-pendientes-lista li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.reuniones-pendientes-lista li > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.reuniones-chip-proyecto {
+  flex: none;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+button.reuniones-chip-proyecto { cursor: pointer; }
+button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color: var(--module-accent); }
+
+/* Historial: cada sesión es una unidad legible; el detalle se abre al
+   seleccionar, sin convertir la lista en un muro de texto. */
+.reuniones-historial { display: grid; gap: var(--space-2); align-content: start; }
+.reuniones-sesion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-std);
+}
+.reuniones-sesion.is-abierta { border-color: var(--module-border); }
+/* El despliegue y la copia son dos acciones hermanas: nunca una dentro de otra. */
+.reuniones-sesion-barra { display: flex; align-items: center; }
+.reuniones-sesion-barra:hover { background: var(--surface-subtle); }
+.reuniones-sesion-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: var(--row-tall);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  cursor: pointer;
+}
+.reuniones-copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  margin-right: var(--space-4);
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.reuniones-copiar svg { width: var(--icon-standard); height: var(--icon-standard); }
+.reuniones-sesion:hover .reuniones-copiar,
+.reuniones-sesion.is-abierta .reuniones-copiar,
+.reuniones-copiar:focus-visible { opacity: 1; }
+.reuniones-copiar:hover { border-color: var(--module-border); color: var(--module-accent); }
+
+/* Primera vez en la sección: se explica el ritual, no se constata el vacío. */
+.reuniones-onboarding {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: var(--measure-prose, 46rem);
+  margin: auto;
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+}
+.reuniones-onboarding > svg {
+  width: var(--space-7);
+  height: var(--space-7);
+  color: var(--module-accent);
+  opacity: .8;
+}
+.reuniones-onboarding h3 { margin: 0; font-size: var(--text-title); font-weight: 700; }
+.reuniones-pasos {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.reuniones-pasos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.reuniones-paso-n {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  background: var(--module-soft);
+  color: var(--module-accent);
+  font-size: var(--text-caption);
+  font-weight: 800;
+}
+.reuniones-pasos li > span:last-child {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+.reuniones-pasos strong { color: var(--text); font-size: var(--text-note); }
+.reuniones-pasos code,
+.reuniones-ayuda code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-chip);
+  background: var(--surface-deep);
+  color: var(--module-accent);
+  font-family: var(--font-mono, monospace);
+  font-size: var(--text-micro);
+}
+.reuniones-onboarding-pie {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-caption);
+}
+
+/* Convierte el pendiente del resumen en la acción que lo resuelve. */
+.reuniones-completar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  margin-top: var(--space-2);
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--module-border);
+  border-radius: var(--radius-control);
+  background: var(--module-soft);
+  color: var(--module-accent);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.reuniones-completar:hover { background: color-mix(in srgb, var(--module-soft) 60%, var(--surface)); }
+.reuniones-completar svg { width: var(--icon-standard); height: var(--icon-standard); }
+.reuniones-sesion-caret {
+  flex: none;
+  width: var(--icon-standard);
+  height: var(--icon-standard);
+  color: var(--text-faint);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.reuniones-sesion.is-abierta .reuniones-sesion-caret {
+  transform: rotate(180deg);
+  color: var(--module-accent);
+}
+.reuniones-sesion-fecha { display: grid; gap: var(--space-1); min-width: 0; flex: none; }
+.reuniones-sesion-fecha strong { font-size: var(--text-note); font-weight: 700; }
+.reuniones-sesion-fecha small { color: var(--text-faint); font-size: var(--text-micro); }
+.reuniones-sesion-proyectos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+.reuniones-sesion-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 700; }
+.reuniones-sesion-cuerpo {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.reuniones-nota {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-left: var(--space-1) solid var(--module-accent);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+/* Compromiso marcable dentro del acta: toda la línea es el objetivo, porque el
+   texto del compromiso es más fácil de acertar que una casilla suelta. */
+/* El `li` de una tarea ya es un grid de dos columnas (marca + texto). El botón
+   ocupa ambas y replica esa misma grilla, para que el control envuelva la línea
+   completa sin alterar el layout heredado. */
+.reuniones-nota .bitacora-tarea-toggle {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--icon-standard) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
+  border-radius: var(--radius-control);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.reuniones-nota .bitacora-tarea-texto { min-width: 0; }
+.reuniones-nota .bitacora-tarea-toggle:hover { background: var(--surface-subtle); }
+.reuniones-nota .bitacora-tarea-toggle:hover .bitacora-tarea-check { border-color: var(--module-accent); }
+
+.reuniones-nota-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.reuniones-nota-head strong { margin-right: auto; font-size: var(--text-note); }
+.reuniones-nota-fecha { color: var(--text-faint); font-size: var(--text-micro); }
+.reuniones-abrir { flex: none; font-size: var(--text-micro); cursor: pointer; }
+.reuniones-abrir:hover { border-color: var(--module-accent); color: var(--module-accent); }
+
+/* ---------- Diálogo de registro de la sesión ---------- */
+.reunion-form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  min-height: 0;
+}
+.reunion-meta {
+  display: grid;
+  grid-template-columns: minmax(var(--field-min-compact), .8fr) minmax(var(--field-min-standard), 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+.reunion-proyectos {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: calc(var(--row-tall) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+.reunion-proyectos-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.reunion-proyectos-head > div { display: grid; gap: var(--space-1); min-width: 0; }
+.reunion-proyectos-head p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+.reunion-proyectos-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 700; }
+.reunion-lista { min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+
+/* El acta se lee de corrido y cada proyecto es una banda. El riel de color a la
+   izquierda —el color propio del proyecto, no el del módulo— es lo que marca
+   dónde termina uno y empieza el siguiente sin tener que navegar a ningún lado. */
+.reunion-proyecto {
+  position: relative;
+  padding-left: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.reunion-proyecto::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--space-1);
+  background: var(--proyecto-color, var(--border-strong));
+  opacity: .3;
+  transition: opacity var(--dur-fast) var(--ease-std);
+}
+.reunion-proyecto:last-child { border-bottom: 0; }
+.reunion-proyecto.is-activo::before { opacity: 1; }
+.reunion-proyecto.is-activo {
+  background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 6%, var(--surface));
+}
+.reunion-proyecto-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  min-height: var(--row-standard);
+}
+/* Escribiendo hacia el final de una nota larga hay que seguir sabiendo de qué
+   proyecto se está hablando: el encabezado de la banda activa se queda arriba. */
+.reunion-proyecto.is-activo .reunion-proyecto-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: var(--row-tall);
+  background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 10%, var(--surface));
+  backdrop-filter: blur(var(--space-1));
+}
+.reunion-proyecto.is-activo .reunion-proyecto-nombre { font-size: var(--text-body); font-weight: 750; }
+.reunion-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.reunion-toggle-marca {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--icon-standard);
+  height: var(--icon-standard);
+  border: 1px solid var(--border-strong, var(--border));
+  /* Cuadrada a propósito: la reunión admite varios proyectos a la vez y una
+     marca redonda se leería como selección excluyente. */
+  border-radius: calc(var(--radius-small) / 2);
+  background: var(--surface);
+  color: var(--on-primary);
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.reunion-toggle[aria-checked='true'] .reunion-toggle-marca {
+  border-color: var(--module-accent);
+  background: var(--module-accent);
+}
+.reunion-toggle-marca svg { width: var(--space-3); height: var(--space-3); }
+.reunion-proyecto-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.reunion-proyecto-codigo { flex: none; }
+.reunion-proyecto-vacio,
+.reunion-proyecto-count { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
+
+/* Contexto de la sesión anterior: disponible sin abrir el proyecto, plegado por
+   defecto para que la lista siga siendo escaneable durante la reunión. */
+.reunion-previa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.reunion-previa-btn svg {
+  width: var(--space-3);
+  height: var(--space-3);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.reunion-previa-btn[aria-expanded='true'] {
+  border-color: var(--module-border);
+  color: var(--module-accent);
+}
+.reunion-previa-btn[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* Cuenta de compromisos que arrastra el proyecto: se ve sin abrir nada, porque
+   es lo primero que la reunión tiene que atender. */
+.reunion-pendientes-marca {
+  flex: none;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-chip);
+  color: var(--warn);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  line-height: var(--h-control-standard);
+}
+.reunion-arrastrar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  justify-self: start;
+  margin-top: var(--space-1);
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--module-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--module-accent);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.reunion-arrastrar:hover { background: var(--module-soft); }
+.reunion-arrastrar svg { width: var(--icon-standard); height: var(--icon-standard); }
+
+/* Recordatorio de formato: discreto, siempre presente mientras se escribe. */
+.reunion-previa {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 var(--space-4) var(--space-2) calc(var(--space-4) + var(--icon-standard) + var(--space-2));
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--space-1) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+
+/* Al completar, fecha y autor son contexto inmutable, no campos. */
+.reunion-contexto {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--module-border);
+  border-radius: var(--radius-control);
+  background: var(--module-soft);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.reunion-contexto svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--module-accent); }
+.reunion-proyecto-nota {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0 var(--space-4) var(--space-3) calc(var(--space-4) + var(--icon-standard) + var(--space-2));
+}
+/* La nota se escribe con `EditorRico` en su variante compacta: el marco, la
+   barra y el lienzo salen de `app/editor-rico.css`. */
+.reunion-proyecto-aviso { margin: 0; color: var(--warn); font-size: var(--text-micro); }
+.reunion-actions { align-items: center; }
+.reunion-resumen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: auto;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.reunion-resumen svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--module-accent); }
+
+/* Cosas sueltas del acta: aviso, no bloqueo. Ámbar como «Sin asignar». */
+.reunion-sueltos {
+  display: grid;
+  gap: var(--space-1);
+  max-height: calc(var(--row-tall) * 3);
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--warn);
+  border-radius: 0 var(--radius-compact) var(--radius-compact) 0;
+  background: var(--warn-bg);
+}
+.reunion-sueltos-titulo { margin: 0; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 700; }
+.reunion-sueltos ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.reunion-sueltos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.reunion-suelto-texto { color: var(--text); font-size: var(--text-caption); }
+.reunion-sueltos small { color: var(--warn-fg); font-size: var(--text-micro); }
+
+@media (max-width: 900px) {
+  .reuniones-header { flex-wrap: wrap; }
+  .reunion-meta { grid-template-columns: 1fr; align-items: stretch; }
+  .reunion-proyecto-nota { padding-left: var(--space-4); }
+  .reunion-actions { flex-wrap: wrap; }
+  .reunion-resumen { flex-basis: 100%; margin-right: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reuniones-sesion,
+  .reuniones-sesion-caret,
+  .reuniones-copiar,
+  .reuniones-completar,
+  .reunion-arrastrar,
+  .reunion-previa-btn,
+  .reunion-previa-btn svg,
+  .reunion-toggle-marca { transition-duration: 0ms; }
+}
+
+@container page-frame (max-width: 52rem) {
+  .gestion-readout { grid-template-columns: 1fr; }
+  .gestion-readout > div + div { border-top: 1px solid var(--border); border-left: 0; }
+  .gestion-col-id,
+  .gestion-cell-id { display: none; }
+  .gestion-flujo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gestion-flujo-paso:nth-child(odd) { border-left: 0; padding-left: 0; }
+}

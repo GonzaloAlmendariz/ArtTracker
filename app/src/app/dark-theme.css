@@ -1,0 +1,136 @@
+/* Variante oscura de aplicación. Mantiene marca, semántica y geometría de la
+   identidad congelada; sólo reasigna superficies, tintas y niveles de estado. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-paper: #111A18;
+  --surface-ice: #15201E;
+  --surface-mist: #0D1514;
+  --surface-canvas: #09110F;
+  --surface-deep: #1C2A27;
+  --border: #283A36;
+  --border-strong: #3D5650;
+
+  --ink: #ECF5F3;
+  --ink-secondary: #AABCB8;
+  --ink-tertiary: #758A85;
+
+  --primary: #5EEAD4;
+  --primary-rgb: 94,234,212;
+  --primary-deep: #2DD4BF;
+  --signal: #67E8F9;
+  --primary-soft: rgb(94 234 212 / 12%);
+  --primary-border: rgb(94 234 212 / 28%);
+  --focus-ring: rgb(94 234 212 / 26%);
+  --selection-ring: rgb(94 234 212 / 18%);
+  --info-bg: rgb(94 234 212 / 8%);
+
+  --success: #4ADE80;
+  --success-bg: #102B1A;
+  --success-fg: #86EFAC;
+  --warn: #FBBF24;
+  --warn-bg: #2C210D;
+  --warn-fg: #FCD34D;
+  --danger: #FB7185;
+  --danger-bg: #32131A;
+  --danger-fg: #FDA4AF;
+  --info: #5EEAD4;
+  --info-fg: #99F6E4;
+
+  --data-primary: #5EEAD4;
+  --data-bright: #67E8F9;
+  --data-success: #4ADE80;
+  --data-warn: #FBBF24;
+  --data-danger: #FB7185;
+  --data-neutral: #758A85;
+  --seq-1: #19312D;
+  --seq-2: #24594F;
+  --seq-3: #2F8D80;
+  --seq-4: #5EEAD4;
+
+  --module-puerto: #5EEAD4;
+  --module-puerto-soft: rgb(94 234 212 / 14%);
+  --module-puerto-border: rgb(94 234 212 / 32%);
+  --module-proyectos: #93C5FD;
+  --module-proyectos-soft: rgb(147 197 253 / 14%);
+  --module-proyectos-border: rgb(147 197 253 / 32%);
+  --module-equipo: #C4B5FD;
+  --module-equipo-soft: rgb(196 181 253 / 14%);
+  --module-equipo-border: rgb(196 181 253 / 32%);
+  --module-bitacora: #FCD34D;
+  --module-bitacora-soft: rgb(252 211 77 / 14%);
+  --module-bitacora-border: rgb(252 211 77 / 32%);
+  --module-carga: #FDBA74;
+  --module-carga-soft: rgb(253 186 116 / 14%);
+  --module-carga-border: rgb(253 186 116 / 32%);
+
+  --shadow-low: 0 1px 2px rgb(0 0 0 / 20%);
+  --shadow-soft: 0 6px 18px rgb(0 0 0 / 24%);
+  --shadow-med: 0 14px 30px rgb(0 0 0 / 30%);
+  --shadow-high: 0 24px 60px rgb(0 0 0 / 42%);
+  --shadow-raised: 0 1px 1px rgb(0 0 0 / 20%), 0 10px 28px rgb(0 0 0 / 28%);
+  --shadow-popover: 0 22px 60px rgb(0 0 0 / 52%), 0 4px 16px rgb(0 0 0 / 30%);
+  --material-base: color-mix(in srgb, var(--surface-paper) 84%, transparent);
+  --material-strong: color-mix(in srgb, var(--surface-paper) 94%, transparent);
+  --material-chrome: color-mix(in srgb, var(--surface-ice) 78%, transparent);
+  --material-border: color-mix(in srgb, var(--primary-border) 72%, var(--border));
+  --material-shadow: inset 0 1px 0 rgb(255 255 255 / 5%), 0 10px 30px rgb(0 0 0 / 30%);
+  --on-primary: #06201C;
+
+  --color-on-accent: #06201C;
+  --color-neutral: rgb(236 245 243 / 10%);
+  --color-overlay: rgb(0 0 0 / 68%);
+  --color-overlay-hover: rgb(255 255 255 / 6%);
+  --color-overlay-pressed: rgb(255 255 255 / 10%);
+  --color-background-inverted: #ECF5F3;
+  --color-icon-disabled: #60736F;
+  --color-skeleton: #304440;
+  --color-track: #304440;
+  --color-shadow: rgb(0 0 0 / 48%);
+}
+
+:root[data-theme="dark"] .app-sidebar {
+  background: linear-gradient(180deg, var(--surface-ice), var(--surface-mist));
+}
+:root[data-theme="dark"] .btn-ghost,
+:root[data-theme="dark"] .cal-arrow-group,
+:root[data-theme="dark"] .cal-search,
+:root[data-theme="dark"] .gantt-zoom {
+  background: color-mix(in srgb, var(--surface-ice) 88%, transparent);
+}
+:root[data-theme="dark"] .mod-kpi-band {
+  background: color-mix(in srgb, var(--surface-ice) 92%, var(--primary-soft));
+}
+:root[data-theme="dark"] .mod-kpi,
+:root[data-theme="dark"] .gantt-toolbar,
+:root[data-theme="dark"] .gantt-date-window,
+:root[data-theme="dark"] .gantt-inspector-actions,
+:root[data-theme="dark"] .cal-toolbar,
+:root[data-theme="dark"] .cal-conflicts-summary,
+:root[data-theme="dark"] .cal-pulse-metrics > div,
+:root[data-theme="dark"] .cal-pulse-next,
+:root[data-theme="dark"] .cal-readiness,
+:root[data-theme="dark"] .cal-attendance,
+:root[data-theme="dark"] .cal-committee-resolution,
+:root[data-theme="dark"] .control-kpis > div,
+:root[data-theme="dark"] .compuerta,
+:root[data-theme="dark"] .seguimiento-metricas > span,
+:root[data-theme="dark"] .seguimiento-metricas > button,
+:root[data-theme="dark"] .seguimiento-card,
+:root[data-theme="dark"] .indicador-fila,
+:root[data-theme="dark"] .oportunidad-col > header,
+:root[data-theme="dark"] .asignacion-fila {
+  background: color-mix(in srgb, var(--surface-paper) 88%, transparent);
+}
+:root[data-theme="dark"] .control-hero,
+:root[data-theme="dark"] .indicadores-hero {
+  background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 9%, var(--surface-paper)), var(--surface-paper) 58%);
+}
+:root[data-theme="dark"] .input,
+:root[data-theme="dark"] .textarea,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+:root[data-theme="dark"] img[src*="isotipo-mono"] { filter: invert(1) hue-rotate(145deg) brightness(1.35); }

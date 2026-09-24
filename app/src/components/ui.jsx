@@ -1,0 +1,444 @@
+import { useEffect, useRef } from 'react';
+import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { IconCerrar, IconSiguiente } from '../lib/icons.js';
+import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
+import ProyectoIdentidad from './ProyectoIdentidad.jsx';
+
+// Primitivas de producto compartidas (bajo los recipes del manifiesto).
+import {
+  ESTADO_LABEL, TIPO_LABEL, ROL_LABEL, fmtCorto, diasAlDeadline,
+  ESTADO_PROYECTO_LABEL, ETAPA_ESTUDIO_LABEL,
+  ESFUERZO_ACTIVIDAD, ESFUERZO_ACTIVIDAD_LABEL, ESFUERZO_FACTOR,
+} from '../lib/domain.js';
+import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
+
+// Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
+export function abrirEnlace(url) {
+  if (!url) return;
+  if (window.rumbo?.openExternal) window.rumbo.openExternal(url);
+  else window.open(url, '_blank', 'noopener');
+}
+
+export function Avatar({ resp, title }) {
+  const rol = ROL_LABEL[resp.rol] ? resp.rol : 'sin_definir';
+  return (
+    <span
+      className={`avatar avatar--rol-${rol}`}
+      title={title ?? `${resp.nombre} — ${ROL_LABEL[rol]}`}
+    >
+      {resp.iniciales}
+    </span>
+  );
+}
+
+export function ModuleHeading({ eyebrow, title, description, Icon, className = '' }) {
+  return (
+    <div className={`module-heading ${className}`.trim()}>
+      {Icon && <span className="module-heading-icon"><Icon aria-hidden="true" /></span>}
+      <div className="module-heading-copy">
+        {eyebrow && <span className="module-heading-eyebrow">{eyebrow}</span>}
+        <h1>{title}</h1>
+        {description && <p className="module-heading-description">{description}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function ViewToolbar({ as: Tag = 'div', children, className = '', label }) {
+  return (
+    <Tag className={`view-toolbar ${className}`.trim()} aria-label={label}>
+      {children}
+    </Tag>
+  );
+}
+
+export function ViewSwitch({ value, onChange, options, label, className = '' }) {
+  const rootRef = useRef(null);
+  const moveFocus = (event, index) => {
+    const enabled = Array.from(rootRef.current?.querySelectorAll('button:not(:disabled)') ?? []);
+    const current = enabled.indexOf(event.currentTarget);
+    if (current < 0 || enabled.length === 0) return;
+    let next = current;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (current + 1) % enabled.length;
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (current - 1 + enabled.length) % enabled.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = enabled.length - 1;
+    else return;
+    event.preventDefault();
+    enabled[next]?.focus();
+    const selected = options.find((option) => String(option.id) === enabled[next]?.dataset.optionId);
+    if (selected) onChange(selected.id, index);
+  };
+
+  return (
+    <div ref={rootRef} className={`seg-switch ${className}`.trim()} role="tablist" aria-label={label}>
+      {options.map((option, index) => {
+        const active = option.id === value;
+        const OptionIcon = option.Icon;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            data-option-id={option.id}
+            className={active ? 'is-active' : ''}
+            disabled={option.disabled}
+            onClick={() => onChange(option.id, index)}
+            onKeyDown={(event) => moveFocus(event, index)}
+          >
+            {OptionIcon && <OptionIcon aria-hidden="true" />}
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function IconButton({
+  label,
+  tooltip = label,
+  tooltipPlacement = 'above',
+  tooltipAlignment = 'center',
+  disabledReason,
+  Icon,
+  buttonRef,
+  danger = false,
+  className = '',
+  type = 'button',
+  disabled = false,
+  onClick,
+  onKeyDown,
+  ...props
+}) {
+  const hasDisabledReason = disabled && Boolean(disabledReason);
+  const tooltipContent = hasDisabledReason ? disabledReason : tooltip;
+  const button = (
+    <button
+      ref={buttonRef}
+      type={type}
+      className={`icon-btn ${danger ? 'icon-btn--danger' : ''} ${className}`.trim()}
+      aria-label={label}
+      aria-disabled={hasDisabledReason || undefined}
+      disabled={disabled && !hasDisabledReason}
+      onClick={(event) => {
+        if (hasDisabledReason) {
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
+      onKeyDown={(event) => {
+        if (hasDisabledReason && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          return;
+        }
+        onKeyDown?.(event);
+      }}
+      {...props}
+    >
+      <Icon aria-hidden="true" />
+    </button>
+  );
+
+  if (!tooltipContent) return button;
+  return (
+    <Tooltip
+      content={tooltipContent}
+      placement={tooltipPlacement}
+      alignment={tooltipAlignment}
+      hasHoverIndication={false}
+    >
+      {button}
+    </Tooltip>
+  );
+}
+
+export function useInspectorEscape(onClose, active = true) {
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    if (!active || typeof closeRef.current !== 'function') return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      if (document.querySelector('[role="dialog"], dialog[open]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeRef.current?.();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [active]);
+}
+
+// Contrato de Armonía v1.0.0 §5 — grilla de vista y región con scroll propio.
+// ViewGrid reparte todo el alto del workbench; ViewRegion es el panel canónico
+// head (auto) · body (1fr, dueño de scroll). Los módulos no re-inventan esta
+// estructura: declaran plantilla y regiones.
+export function ViewGrid({ template, className = '', style, children, as: Tag = 'div' }) {
+  const templates = Array.isArray(template) ? template : [template];
+  const classes = templates.filter(Boolean).map((name) => `view-grid--${name}`).join(' ');
+  return <Tag className={`view-grid ${classes} ${className}`.trim()} style={style}>{children}</Tag>;
+}
+
+export function ViewRegion({
+  eyebrow, title, description, meta, actions, label,
+  flush = false, center = false, flat = false,
+  className = '', bodyClassName = '', as: Tag = 'section', children,
+}) {
+  const hasHead = Boolean(eyebrow || title || description || meta || actions);
+  const bodyClasses = [
+    'view-region-body',
+    flush ? 'view-region-body--flush' : '',
+    center ? 'view-region-body--center' : '',
+    bodyClassName,
+  ].filter(Boolean).join(' ');
+  return (
+    <Tag className={`view-region ${flat ? 'view-region--flat' : ''} ${className}`.trim()} aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+      {hasHead && (
+        <header className="view-region-head">
+          <div className="view-region-head-copy">
+            {eyebrow && <span className="micro-label">{eyebrow}</span>}
+            {title && <h3 className="section-title">{title}</h3>}
+            {description && <p className="view-region-head-description">{description}</p>}
+          </div>
+          {meta && <span className="view-region-head-meta">{meta}</span>}
+          {actions && <div className="view-region-actions">{actions}</div>}
+        </header>
+      )}
+      <div className={bodyClasses}>{children}</div>
+    </Tag>
+  );
+}
+
+// Acción silenciosa de navegación: "Abrir X →". Terciaria, sin borde; como
+// último hijo de un view-region-body se convierte en pie de tarjeta con
+// hairline (ver theme.css). Para saltar al hogar editable de un dato.
+export function QuietAction({ children, onClick, disabled = false, title, className = '' }) {
+  return (
+    <button type="button" className={`btn-quiet ${className}`.trim()} onClick={onClick} disabled={disabled} title={title}>
+      <span>{children}</span>
+      <IconSiguiente aria-hidden="true" />
+    </button>
+  );
+}
+
+export function EmptyState({
+  Icon, title, description, actions, variant = 'default', className = '',
+}) {
+  const variantClass = variant === 'brand' ? 'empty-brand' : variant === 'compact' ? 'empty-state--compact' : '';
+  return (
+    <div className={`empty-state ${variantClass} ${className}`.trim()}>
+      {variant === 'brand'
+        ? <img className="empty-mark" src="./brand/isotipo.svg" alt="" />
+        : Icon && <Icon aria-hidden="true" />}
+      <h3>{title}</h3>
+      {description && <p>{description}</p>}
+      {actions && <div className="empty-actions">{actions}</div>}
+    </div>
+  );
+}
+
+export function ReadInspector({
+  eyebrow, title, onClose, returnFocusRef, closeLabel = 'Cerrar detalle', children, footer, className = '',
+}) {
+  const closeInspector = () => {
+    onClose?.();
+    requestAnimationFrame(() => returnFocusRef?.current?.focus());
+  };
+  useInspectorEscape(closeInspector, Boolean(onClose));
+
+  return (
+    <aside className={`inspector read-inspector ${className}`.trim()} aria-label={title}>
+      <header className="inspector-head">
+        <div>
+          {eyebrow && <span className="micro-label">{eyebrow}</span>}
+          <h2 className="inspector-title">{title}</h2>
+        </div>
+        {onClose && <IconButton label={closeLabel} Icon={IconCerrar} onClick={closeInspector} />}
+      </header>
+      <div className="inspector-body">{children}</div>
+      {footer && <footer className="inspector-actions">{footer}</footer>}
+    </aside>
+  );
+}
+
+export function DataTable({ density = 'standard', caption, children, className = '' }) {
+  return (
+    <table className={`data-table data-table--${density} ${className}`.trim()}>
+      {caption && <caption className="sr-only">{caption}</caption>}
+      {children}
+    </table>
+  );
+}
+
+// Contratos visuales de aplicación. Estos adapters conservan la identidad de
+// Rumbo y evitan que cada módulo vuelva a inventar switches, inspectores,
+// metadata, grupos de personas o tablas densas.
+export function AppViewSwitcher(props) {
+  return <ViewSwitch {...props} />;
+}
+
+export function DetailPanel({ mode = 'docked', ...props }) {
+  return <ReadInspector {...props} className={`detail-panel is-${mode} ${props.className ?? ''}`.trim()} />;
+}
+
+export function MetadataList({ items = [], className = '', label }) {
+  return (
+    <dl className={`metadata-list ${className}`.trim()} aria-label={label}>
+      {items.map((item) => (
+        <div className="metadata-list-row" key={item.id ?? item.label}>
+          <dt>{item.label}</dt>
+          <dd className={item.numeric ? 'tnum' : undefined}>{item.value ?? '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export function PeopleGroup({ people = [], limit = 4, className = '', empty = '—' }) {
+  const visibles = people.filter(Boolean).slice(0, limit);
+  const restantes = Math.max(0, people.filter(Boolean).length - visibles.length);
+  const nombre = people.filter(Boolean).map((persona) => persona.nombre).join(', ') || 'Sin personas asignadas';
+  return (
+    <span className={`people-group ${className}`.trim()} role="img" aria-label={nombre}>
+      {visibles.map((persona) => <Avatar key={persona.id} resp={persona} />)}
+      {restantes > 0 && <b className="people-group-overflow">+{restantes}</b>}
+      {visibles.length === 0 && <span className="people-group-empty">{empty}</span>}
+    </span>
+  );
+}
+
+export function AppDataTable(props) {
+  return <DataTable {...props} className={`app-data-table ${props.className ?? ''}`.trim()} />;
+}
+
+export function HeatmapTable({ caption, children, className = '' }) {
+  return (
+    <section className={`heatmap-table-scroll ${className}`.trim()}>
+      <table className="heatmap-table">
+        {caption && <caption className="sr-only">{caption}</caption>}
+        {children}
+      </table>
+    </section>
+  );
+}
+
+export function ChipRol({ resp }) {
+  return (
+    <span className={`chip chip--rol-${resp.rol}`}>
+      {resp.iniciales} · {ROL_LABEL[resp.rol]}
+    </span>
+  );
+}
+
+const TONO_TIPO = {
+  avance: 'chip--success',
+  dificultad: 'chip--warn',
+  observacion: 'chip--info',
+  decision: 'chip--accent',
+  reunion: 'chip--meeting',
+};
+export function ChipTipo({ tipo }) {
+  return <span className={`chip ${TONO_TIPO[tipo]}`}>{TIPO_LABEL[tipo]}</span>;
+}
+
+export function ChipDeadline({ proyecto }) {
+  const dias = diasAlDeadline(proyecto);
+  const tono = dias < 0 ? 'chip--danger' : dias <= 7 ? 'chip--danger' : dias <= 14 ? 'chip--warn' : '';
+  const estimada = proyecto.confianzaFin === 'estimada';
+  const texto =
+    dias < 0 ? `Vencido hace ${-dias} d` : dias === 0 ? 'Vence hoy' : `${fmtCorto(proyecto.deadline)} · ${dias} d`;
+  return (
+    <span
+      className={`chip tnum ${tono} ${estimada ? 'chip--estimada' : ''}`}
+      title={estimada ? 'Fecha estimada, aún sin confirmar con el cliente' : undefined}
+    >
+      {texto}{estimada ? ' · est.' : ''}
+    </span>
+  );
+}
+
+// Estilo de chip para colores asignables del catálogo (alphas de la identidad)
+export const estiloAsignable = (hex) => ({
+  background: `color-mix(in srgb, ${hex} 12%, var(--surface-paper))`,
+  borderColor: `color-mix(in srgb, ${hex} 30%, transparent)`,
+  color: hex,
+});
+
+export function ChipEstadoProyecto({ proyecto, data, siempre = false }) {
+  const estado = normalizarEstadoProyecto(proyecto.estado);
+  if (!siempre && estado === 'ejecucion') return null;
+  const cat = data?.catalogos?.estadosProyecto.find((e) => e.id === estado);
+  if (cat) return <span className="chip" style={estiloAsignable(cat.color)}>{cat.nombre}</span>;
+  return <span className="chip">{ESTADO_PROYECTO_LABEL[estado] ?? estado}</span>;
+}
+
+export function ChipPipeline({ proyecto }) {
+  if (!proyecto.etapaEstudio) return null;
+  return (
+    <span className="chip chip--accent" title="Etapa del estudio">
+      {ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? proyecto.etapaEstudio}
+    </span>
+  );
+}
+
+export function ChipCategoria({ proyecto, data }) {
+  const cat = data?.catalogos?.categorias.find((c) => c.id === proyecto.categoriaId);
+  if (!cat) return null;
+  return <span className="chip" style={estiloAsignable(cat.color)} title="Categoría del estudio">{cat.nombre}</span>;
+}
+
+export function Kpi({ label, value, tone = '', hero = false }) {
+  return (
+    <div className={`mod-kpi ${tone} ${hero ? 'mod-kpi--hero' : ''}`}>
+      <span>{label}</span>
+      <strong className="tnum">{value}</strong>
+    </div>
+  );
+}
+
+export function Progress({ pct }) {
+  return (
+    <div className="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100">
+      <i style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+// Indicador sobrio del esfuerzo declarado (● / ●● / ●●●). Monocromo: la
+// intensidad la da el conteo de puntos activos, no el color. Lectura compartida
+// por el Plan de trabajo (Proyectos) y Equipo › Carga actual.
+export function EsfuerzoNivel({ esfuerzo }) {
+  const etiqueta = `Esfuerzo ${ESFUERZO_ACTIVIDAD_LABEL[esfuerzo].toLowerCase()}`;
+  const activos = ESFUERZO_ACTIVIDAD.indexOf(esfuerzo) + 1;
+  return (
+    <span
+      className="esfuerzo-nivel"
+      data-esfuerzo={esfuerzo}
+      role="img"
+      aria-label={etiqueta}
+      title={`${etiqueta} · pondera los días de carga ×${ESFUERZO_FACTOR[esfuerzo]}`}
+    >
+      {ESFUERZO_ACTIVIDAD.map((nivel, indice) => <i key={nivel} data-activo={indice < activos || undefined} />)}
+    </span>
+  );
+}
+
+export function LogEntry({ entrada, resp, proyecto }) {
+  return (
+    <article className="log-entry" data-tipo={entrada.tipo}>
+      <div className="log-entry-meta">
+        <ChipTipo tipo={entrada.tipo} />
+        <time dateTime={entrada.fecha}>{fmtCorto(entrada.fecha)}</time>
+        {resp && <span>{resp.iniciales}</span>}
+        {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
+        {entrada.importSource?.importId && <span className="log-entry-source" title="Entrada creada al confirmar una importación de cronograma">Importación Excel</span>}
+      </div>
+      <BitacoraFormattedContent texto={entrada.texto} />
+    </article>
+  );
+}

@@ -1,0 +1,58 @@
+/* Puente Astryx ↔ Rumbo — ajustes de convivencia, no una identidad nueva.
+ * Se carga DESPUÉS de tokens.css/theme.css para tener la última palabra en
+ * los pocos puntos donde el wrapper de Astryx toca el layout de Rumbo.
+ */
+
+/* <Theme> inyecta un <div data-astryx-theme> alrededor de su subárbol.
+ * El shell de Rumbo depende de una cadena de height:100% (#root → app-shell),
+ * así que el wrapper debe ser transparente a esa cadena. */
+#root > [data-astryx-theme] {
+  height: 100%;
+}
+
+/* Cuerpo de los Dialog de Astryx usados por Rumbo (D6): el Dialog trae
+ * header propio; el contenido y las acciones llevan el ritmo de Rumbo. */
+.astryx-dialog-cuerpo {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+.astryx-dialog-cuerpo .dialog-actions {
+  display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
+}
+
+/* Popover / action menu (Harmony Contract 1.2.1). La superficie manual del
+ * sidebar y la capa nativa de Astryx comparten material, radio y sombra; el
+ * componente Astryx conserva posicionamiento, light-dismiss y foco. */
+.app-popover-surface {
+  padding: var(--space-1);
+  gap: 1px;
+}
+.app-popover-surface,
+[popover]:has(.app-dropdown-menu) > :has(> .app-dropdown-menu) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  box-shadow: var(--shadow-popover);
+}
+[popover]:has(.app-dropdown-menu) > :has(> .app-dropdown-menu) {
+  overflow: clip;
+}
+.app-popover-surface { transform-origin: var(--app-popover-origin, left top); }
+[popover]:has(.app-dropdown-menu.is-above) { transform-origin: left bottom; }
+[popover]:has(.app-dropdown-menu.is-below) { transform-origin: left top; }
+.app-dropdown-menu {
+  width: 100%;
+  gap: 1px;
+  padding: var(--space-1);
+  border-radius: var(--radius-medium);
+  background: transparent;
+}
+.app-dropdown-menu .astryx-dropdown-menu-item {
+  min-height: var(--h-control-standard);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-small);
+  font-size: var(--text-note);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [popover]:has(.app-dropdown-menu) { animation: none !important; }
+}

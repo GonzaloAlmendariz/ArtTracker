@@ -1,0 +1,128 @@
+import { useMemo } from 'react';
+import { CATEGORIAS_PARTIDA, MONEDAS_PRESUPUESTO, normalizarPresupuestoProyecto, resumirPresupuestoProyecto } from '../../lib/project-budget.js';
+import { macrosDe, microsDe, uid } from '../../lib/domain.js';
+import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import * as mut from '../../lib/mutators.js';
+import { AppDataTable, IconButton, Kpi, ViewRegion } from '../../components/ui.jsx';
+import { BulletChart } from '../../components/graficos.jsx';
+import { IconAgregar, IconEliminar } from '../../lib/icons.js';
+
+const CATEGORIA_LABEL = { campo: 'Campo', procesamiento: 'Procesamiento', personal: 'Personal', otro: 'Otro' };
+const dinero = (valor, moneda) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: moneda, maximumFractionDigits: 0 }).format(valor || 0);
+
+export default function ProjectBudget({ data, proyecto, mutate }) {
+  const presupuesto = normalizarPresupuestoProyecto(proyecto.presupuesto, proyecto.desempeno);
+  const resumen = resumirPresupuestoProyecto({ ...proyecto, presupuesto });
+  const lectura = proyectoFinalizado(proyecto);
+  const actividades = useMemo(() => [
+    ...macrosDe(data, proyecto.id).map((item) => ({ value: `macro:${item.id}`, label: item.nombre })),
+    ...microsDe(data, proyecto.id).map((item) => ({ value: `micro:${item.id}`, label: item.nombre })),
+  ], [data, proyecto.id]);
+  const categorias = useMemo(() => CATEGORIAS_PARTIDA.map((categoria) => {
+    const partidas = presupuesto.partidas.filter((partida) => partida.categoria === categoria);
+    return {
+      id: categoria,
+      label: CATEGORIA_LABEL[categoria],
+      planificado: partidas.reduce((suma, partida) => suma + Number(partida.planificado || 0), 0),
+      ejecutado: partidas.reduce((suma, partida) => suma + Number(partida.ejecutado || 0), 0),
+    };
+  }), [presupuesto.partidas]);
+  const formatoDinero = (valor) => dinero(valor, resumen.moneda);
+  const formatoHoras = (valor) => `${valor} h`;
+
+  const guardar = (siguiente) => mutate(mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: siguiente }));
+  const actualizarPartida = (id, patch) => guardar({ ...presupuesto, partidas: presupuesto.partidas.map((item) => item.id === id ? { ...item, ...patch } : item) });
+  const actualizarHoras = (id, patch) => guardar({ ...presupuesto, horas: presupuesto.horas.map((item) => item.id === id ? { ...item, ...patch } : item) });
+
+  return (
+    <section className="project-budget" aria-labelledby="project-budget-title">
+      <header className="panel project-budget-summary">
+        <span><span className="micro-label">Control financiero</span><h2 id="project-budget-title" className="section-title">Presupuesto</h2><p>{lectura ? 'Proyecto finalizado · presupuesto protegido' : 'El proyecto es dueño del detalle; Panorama consume solo el agregado.'}</p></span>
+        <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
+      </header>
+
+      <div className="mod-kpi-band project-budget-kpis" aria-label="Indicadores del presupuesto">
+        <Kpi label="Asignado" value={dinero(resumen.asignado, resumen.moneda)} />
+        <Kpi label="Ejecutado" value={`${dinero(resumen.ejecutado, resumen.moneda)} · ${Math.min(100, resumen.porcentajeEjecutado)}%`} />
+        <Kpi label="Disponible" value={dinero(resumen.disponible, resumen.moneda)} tone={resumen.disponible < 0 ? 'mod-kpi--danger' : ''} />
+        <Kpi label="Horas plan / real" value={`${resumen.horasPlanificadas} / ${resumen.horasReales}`} tone={resumen.desviacionHoras > 0 ? 'mod-kpi--warn' : ''} />
+      </div>
+
+      <div className="project-budget-cuerpo">
+        <ViewRegion
+          eyebrow="Ejecución"
+          title="Plan frente a ejecución"
+          meta={<span className="project-budget-legend"><b aria-hidden="true" />Ejecutado<i aria-hidden="true" />Plan</span>}
+          className="project-budget-visuales"
+          label="Comparaciones visuales del presupuesto"
+        >
+          <div className="project-budget-bullet is-total">
+            <span><strong>Total del proyecto</strong><small className="tnum">{dinero(resumen.ejecutado, resumen.moneda)} de {dinero(resumen.asignado, resumen.moneda)}</small></span>
+            <BulletChart etiqueta="Ejecutado frente a asignado" valor={resumen.ejecutado} objetivo={resumen.asignado} formato={formatoDinero} />
+          </div>
+          <div className="project-budget-bullet-grupo" role="group" aria-label="Ejecución por categoría">
+            {categorias.map((categoria) => (
+              <div className="project-budget-bullet" key={categoria.id}>
+                <span><strong>{categoria.label}</strong><small className="tnum">{dinero(categoria.ejecutado, resumen.moneda)} · plan {dinero(categoria.planificado, resumen.moneda)}</small></span>
+                <BulletChart etiqueta={`${categoria.label}: ejecutado frente a plan`} valor={categoria.ejecutado} objetivo={categoria.planificado} formato={formatoDinero} />
+              </div>
+            ))}
+          </div>
+          <div className="project-budget-bullet is-horas">
+            <span><strong>Horas del equipo</strong><small className="tnum" data-tone={resumen.desviacionHoras > 0 ? 'danger' : undefined}>{resumen.desviacionHoras > 0 ? '+' : ''}{resumen.desviacionHoras} h frente al plan</small></span>
+            <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
+          </div>
+          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades.` : 'Aún no hay registros de horas; la comparación permanece en cero.'}</p>
+        </ViewRegion>
+
+        <div className="project-budget-tablas">
+          <ViewRegion
+            eyebrow="Partidas"
+            title="Plan y ejecución"
+            actions={!lectura && <button className="btn-ghost" type="button" onClick={() => guardar({ ...presupuesto, partidas: [...presupuesto.partidas, { id: uid('partida'), categoria: 'otro', concepto: 'Nueva partida', planificado: 0, ejecutado: 0 }] })}><IconAgregar aria-hidden="true" />Agregar partida</button>}
+            className="project-budget-tabla"
+            flush
+            label="Partidas del presupuesto"
+          >
+            <AppDataTable caption="Partidas del presupuesto">
+              <thead><tr><th scope="col">Categoría</th><th scope="col">Concepto</th><th scope="col" className="col-num">Planificado</th><th scope="col" className="col-num">Ejecutado</th><th scope="col" className="col-accion"><span className="sr-only">Acciones</span></th></tr></thead>
+              <tbody>
+                {presupuesto.partidas.map((partida) => <tr key={partida.id}>
+                  <td><select aria-label={`Categoría de ${partida.concepto}`} disabled={lectura} value={partida.categoria} onChange={(event) => actualizarPartida(partida.id, { categoria: event.target.value })}>{CATEGORIAS_PARTIDA.map((categoria) => <option value={categoria} key={categoria}>{CATEGORIA_LABEL[categoria]}</option>)}</select></td>
+                  <td><input aria-label="Concepto" disabled={lectura} value={partida.concepto} onChange={(event) => actualizarPartida(partida.id, { concepto: event.target.value })} /></td>
+                  <td className="col-num"><input className="tnum" aria-label={`Monto planificado de ${partida.concepto}`} type="number" min="0" disabled={lectura} value={partida.planificado} onChange={(event) => actualizarPartida(partida.id, { planificado: event.target.value })} /></td>
+                  <td className="col-num"><input className="tnum" aria-label={`Monto ejecutado de ${partida.concepto}`} type="number" min="0" disabled={lectura} value={partida.ejecutado} onChange={(event) => actualizarPartida(partida.id, { ejecutado: event.target.value })} /></td>
+                  <td className="col-accion">{!lectura && <IconButton danger label={`Eliminar ${partida.concepto}`} Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, partidas: presupuesto.partidas.filter((item) => item.id !== partida.id) })} />}</td>
+                </tr>)}
+                {presupuesto.partidas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Sin partidas registradas; el plan permanece en cero explícito.</td></tr>}
+              </tbody>
+            </AppDataTable>
+          </ViewRegion>
+
+          <ViewRegion
+            eyebrow="Esfuerzo"
+            title="Horas planificadas y reales"
+            actions={!lectura && <button className="btn-ghost" type="button" onClick={() => guardar({ ...presupuesto, horas: [...presupuesto.horas, { id: uid('horas'), personaId: data.responsables[0]?.id ?? null, actividadClave: actividades[0]?.value ?? null, planificadas: 0, reales: 0 }] })}><IconAgregar aria-hidden="true" />Agregar horas</button>}
+            className="project-budget-tabla"
+            flush
+            label="Horas por persona y actividad"
+          >
+            <AppDataTable caption="Horas por persona y actividad">
+              <thead><tr><th scope="col">Integrante</th><th scope="col">Actividad</th><th scope="col" className="col-num">Plan</th><th scope="col" className="col-num">Real</th><th scope="col" className="col-accion"><span className="sr-only">Acciones</span></th></tr></thead>
+              <tbody>
+                {presupuesto.horas.map((registro) => <tr key={registro.id}>
+                  <td><select aria-label="Integrante" disabled={lectura} value={registro.personaId ?? ''} onChange={(event) => actualizarHoras(registro.id, { personaId: event.target.value || null })}><option value="">Sin integrante</option>{data.responsables.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}</select></td>
+                  <td><select aria-label="Actividad vinculada" disabled={lectura} value={registro.actividadClave ?? ''} onChange={(event) => actualizarHoras(registro.id, { actividadClave: event.target.value || null })}><option value="">Sin actividad</option>{actividades.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></td>
+                  <td className="col-num"><input className="tnum" aria-label="Horas planificadas" type="number" min="0" disabled={lectura} value={registro.planificadas} onChange={(event) => actualizarHoras(registro.id, { planificadas: event.target.value })} /></td>
+                  <td className="col-num"><input className="tnum" aria-label="Horas reales" type="number" min="0" disabled={lectura} value={registro.reales} onChange={(event) => actualizarHoras(registro.id, { reales: event.target.value })} /></td>
+                  <td className="col-accion">{!lectura && <IconButton danger label="Eliminar registro de horas" Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, horas: presupuesto.horas.filter((item) => item.id !== registro.id) })} />}</td>
+                </tr>)}
+                {presupuesto.horas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Sin registros de horas; plan y real permanecen en cero.</td></tr>}
+              </tbody>
+            </AppDataTable>
+          </ViewRegion>
+        </div>
+      </div>
+    </section>
+  );
+}

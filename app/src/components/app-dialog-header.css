@@ -1,0 +1,23 @@
+@layer rumbo {
+  .app-dialog-header .astryx-heading[tabindex="-1"]:focus-visible {
+    outline: 0 solid transparent !important;
+    outline-offset: 0 !important;
+    box-shadow: inset 0 calc(var(--active-rail-w) * -1) 0 var(--brand-primary);
+  }
+}
+.app-dialog-close {
+  appearance: none;
+  width: var(--space-7); height: var(--space-7);
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: var(--radius-chip);
+  background: transparent;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.app-dialog-close:hover:not(:disabled) { background: var(--surface-deep); border-color: var(--border); color: var(--ink); }
+.app-dialog-close svg { width: var(--icon-standard); height: var(--icon-standard); }
+.app-dialog-close:focus-visible { outline: 2px solid var(--brand-primary-border); outline-offset: 2px; }
+.app-dialog-close:disabled { cursor: wait; opacity: .42; }

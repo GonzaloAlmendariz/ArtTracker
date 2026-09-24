@@ -1,0 +1,127 @@
+import { IconButton } from '../../components/ui.jsx';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import {
+  IconBandera, IconCerrar, IconDependencia, IconEditar, IconHistorial,
+  IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
+} from '../../lib/icons.js';
+import ActivityCompletionControl from './ActivityCompletionControl.jsx';
+
+export default function GanttInspector({
+  detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
+  importacion, responsables, onCerrar, onEditar, onAbrirProyecto,
+  onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
+  readOnly = false,
+}) {
+  if (!detalle || !proyecto) return null;
+  const esEtapa = detalle.kind === 'etapa';
+  const tipo = esEtapa ? 'Fase del proyecto' : detalle.kind === 'macro' ? 'Macro · actividad principal' : 'Micro · subactividad';
+  const entregablesPendientes = entregables.filter((item) => item.estado !== 'entregado');
+  const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
+    ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`
+    : undefined;
+  const duracion = detalle.inicio && detalle.fin ? diffDays(detalle.inicio, detalle.fin) + 1 : null;
+  const margen = criticidad?.holgura;
+  const estadoMargen = margen == null ? null : margen <= 0 ? 'critico' : margen <= 3 ? 'ajustado' : 'estable';
+  const tituloMargen = estadoMargen === 'critico'
+    ? 'Sin margen antes de la fecha final'
+    : estadoMargen === 'ajustado'
+      ? `${margen} ${margen === 1 ? 'día disponible' : 'días disponibles'}`
+      : margen != null ? `${margen} días disponibles` : 'Aún sin cálculo de margen';
+  const variacion = lineaBase?.existeAhora ? lineaBase.variacionFin : 0;
+  const fuente = detalle.importSource;
+  const archivoFuente = fuente?.fileName ?? importacion?.fileName;
+  const hojaFuente = fuente?.sheet ?? importacion?.sheet;
+  const versionFuente = fuente?.version ?? importacion?.version;
+
+  return (
+    <aside className="gantt-inspector" aria-label={`Detalle de ${detalle.nombre}`}>
+      <header className="gantt-inspector-head">
+        <div>
+          <span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{tipo}</span>
+          <h3>{detalle.nombre}</h3>
+          <ProyectoIdentidad proyecto={proyecto} size="micro" className="gantt-inspector-proyecto" />
+        </div>
+        <IconButton className="gantt-inspector-close" label="Cerrar detalle" Icon={IconCerrar} onClick={onCerrar} />
+      </header>
+
+      <div className="gantt-inspector-summary">
+        {!esEtapa && <span className={`gantt-inspector-state estado-${detalle.estado}`}>
+          <i />{ESTADO_LABEL[detalle.estado] ?? detalle.estado}
+        </span>}
+        {!esEtapa && detalle.fin < hoyISO() && detalle.estado !== 'hecha' && <span className="gantt-inspector-alert"><IconBandera aria-hidden="true" />Fuera de fecha</span>}
+      </div>
+
+      {!esEtapa && !readOnly && (
+        <ActivityCompletionControl
+          actividad={detalle}
+          kind={detalle.kind}
+          responsables={responsables}
+          mode="panel"
+          onConfirmar={onConfirmarRealizada}
+          onReabrir={onReabrirRealizada}
+          onCambiarEstado={onCambiarEstado}
+          completionBlockedReason={razonBloqueo}
+        />
+      )}
+
+      {detalle.kind === 'macro' && (
+        <section className={`gantt-inspector-results ${entregables.length ? '' : 'is-empty'}`}>
+          <header><IconEntregable aria-hidden="true" /><span><small>Resultados de la macro</small><strong>{entregables.length ? `${entregables.length} ${entregables.length === 1 ? 'entregable' : 'entregables'}` : 'Sin entregables asociados'}</strong></span></header>
+          {entregables.length ? <div>{entregables.map((entregable) => (
+            <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
+              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso · bloquea el cierre' : 'Pendiente · bloquea el cierre'}</small></span>
+            </button>
+          ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Insumos y entregables.</p>}
+        </section>
+      )}
+
+      <dl className="gantt-inspector-details">
+        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">{fmtLargo(detalle.inicio)} — {fmtLargo(detalle.fin)}</strong>{duracion != null && <span>{duracion} {duracion === 1 ? 'día calendario' : 'días calendario'}</span>}</dd></div>
+        <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /><span>Fecha final · {fmtLargo(proyecto.deadline)}</span></dd></div>
+        {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
+          <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
+          <dd>
+            {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong><small>Conducción de esta {detalle.kind}</small></span></span>}
+            {!responsable && <strong>— · Sin responsable</strong>}
+            <span className="gantt-inspector-connection">
+              {responsable
+                ? 'Lectura del Plan de trabajo; allí se cambia la asignación.'
+                : 'Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.'}
+            </span>
+          </dd>
+        </div>}
+        {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}
+      </dl>
+
+      {fuente?.importId && <section className="gantt-inspector-source">
+        <header><IconHistorial aria-hidden="true" /><span><small>Origen del cronograma</small><strong>Importada desde Excel</strong></span></header>
+        <dl>
+          <div><dt>Archivo</dt><dd title={archivoFuente}>{archivoFuente ?? 'Archivo no identificado'}</dd></div>
+          <div><dt>Ubicación</dt><dd>{hojaFuente ?? 'Hoja no identificada'}{fuente.row ? ` · fila ${fuente.row}` : ''}</dd></div>
+          {versionFuente && <div><dt>Versión fuente</dt><dd className="tnum">{fmtLargo(versionFuente)}</dd></div>}
+          {importacion?.appliedAt && <div><dt>Incorporada</dt><dd className="tnum">{fmtLargo(importacion.appliedAt.slice(0, 10))}</dd></div>}
+          {fuente.responsibleRaw && <div><dt>Responsable original</dt><dd>{fuente.responsibleRaw}</dd></div>}
+        </dl>
+      </section>}
+
+      {!esEtapa && <section className={`gantt-inspector-margin is-${estadoMargen ?? 'neutral'}`}>
+        <header><IconDependencia aria-hidden="true" /><span><small>Riesgo de plazo</small><strong>{tituloMargen}</strong></span></header>
+        <p>{margen == null
+          ? 'Define dependencias entre macros y micros para estimar cuánto puede moverse cada elemento sin comprometer la fecha final.'
+          : margen <= 0
+            ? 'Un retraso adicional compromete la fecha final del proyecto; conviene revisar responsable, secuencia o capacidad.'
+            : `Esta ${detalle.kind} puede desplazarse hasta ${margen} ${margen === 1 ? 'día' : 'días'} sin mover la fecha final actual.`}</p>
+        <dl>
+          <div><dt>Dependencia previa</dt><dd>{predecesora?.nombre ?? 'No definida'}</dd></div>
+          {lineaBase?.existeAhora && <div><dt>Frente al plan inicial</dt><dd>{variacion === 0 ? 'Sin variación' : `${Math.abs(variacion)} ${Math.abs(variacion) === 1 ? 'día' : 'días'} ${variacion > 0 ? 'después' : 'antes'}`}</dd></div>}
+        </dl>
+      </section>}
+
+      {!readOnly && <footer className="gantt-inspector-actions">
+        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir plan de trabajo</button>
+        <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
+      </footer>}
+    </aside>
+  );
+}

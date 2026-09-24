@@ -1,0 +1,524 @@
+// Panorama — mando transversal con destinos controlados por la ruta. El
+// nombre canónico es Panorama; el archivo conserva el nombre de carpeta y las
+// clases CSS `puerto-*` como aliases internos estables (no vale el churn de
+// renombrarlos). Los IDs de sección antiguos siguen resolviéndose vía aliases.
+import { useMemo, useState } from 'react';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { useToast } from '@astryxdesign/core/Toast';
+import { useStore } from '../../lib/store.jsx';
+import { redactarSnapshot } from '../../lib/web-snapshot.js';
+import {
+  hoyISO, lunesDe, matrizCarga,
+  progresoProyecto, macrosDe, fmtCorto, diffDays,
+  ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
+} from '../../lib/domain.js';
+import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
+import { evaluarSaludCartera } from '../../lib/project-health.js';
+import { analizarTendenciaSalud } from '../../lib/health-history.js';
+import { proyectosOperativos } from '../../lib/project-lifecycle.js';
+import { resumirPresupuestoCartera } from '../../lib/project-budget.js';
+import * as mut from '../../lib/mutators.js';
+import {
+  Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
+  EmptyState, Kpi, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
+} from '../../components/ui.jsx';
+import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
+import { IconAbrir, IconMas, IconPuerto, IconExportar } from '../../lib/icons.js';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
+import { AnilloDistribucion, DeltaCorte, FilaAvance, MiniSparkline } from '../../components/graficos.jsx';
+import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
+import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
+import CentroAtencion from './CentroAtencion.jsx';
+import CoordinacionCartera from './CoordinacionCartera.jsx';
+import Gantt from '../proyectos/Gantt.jsx';
+import './puerto.css';
+
+const SECUENCIAL = [
+  'var(--seq-1)',
+  'var(--seq-2)',
+  'var(--seq-3)',
+  'var(--seq-4)',
+  'var(--data-bright)',
+  'var(--data-neutral)',
+];
+
+const SECCIONES_CARTERA = new Set([
+  'linea-tiempo',
+  'vista-general',
+  'coordinacion',
+  'estado-alertas',
+  'indicadores',
+]);
+
+const ALIASES_SECCION = {
+  resumen: 'vista-general',
+  atencion: 'estado-alertas',
+  pendientes: 'estado-alertas',
+  alertas: 'estado-alertas',
+  salud: 'estado-alertas',
+};
+
+const TITULO_SECCION = {
+  'linea-tiempo': 'Línea de tiempo',
+  'vista-general': 'Vista general',
+  coordinacion: 'Coordinación',
+  'estado-alertas': 'Estado y alertas',
+  indicadores: 'Indicadores',
+};
+
+function normalizarSeccion(seccion) {
+  const candidata = ALIASES_SECCION[seccion] ?? seccion;
+  return SECCIONES_CARTERA.has(candidata) ? candidata : 'linea-tiempo';
+}
+
+function etapaActual(proyecto, hoy) {
+  return (
+    proyecto.etapas.find((e) => e.inicio <= hoy && hoy <= e.fin) ??
+    proyecto.etapas.find((e) => e.inicio > hoy)
+  );
+}
+
+export default function Puerto({
+  abrirProyecto, abrirCalendario, navegar, panoramaSeccion, setPanoramaSeccion,
+  panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
+}) {
+  const { data, mutate, setError } = useStore();
+  const toast = useToast();
+  // El router siempre controla la sección vía props; el estado local es un
+  // fallback intencional para montar el módulo aislado (tests, showcases).
+  const [seccionLocal, setSeccionLocal] = useState('linea-tiempo');
+  const seccion = normalizarSeccion(panoramaSeccion ?? seccionLocal);
+  const cambiarSeccion = setPanoramaSeccion ?? setSeccionLocal;
+  const [lecturaEstado, setLecturaEstado] = useState(panoramaModo === 'proyecto' ? 'proyecto' : 'urgencia');
+  const [publicandoWeb, setPublicandoWeb] = useState(false);
+  const hoy = hoyISO();
+  // Publica la Línea de tiempo en la web: sube el snapshot redactado al sitio
+  // ya configurado (Electron IPC → gh). Solo actualiza datos del sitio vivo.
+  const puedePublicarWeb = Boolean(seccion === 'linea-tiempo' && typeof window !== 'undefined' && window.rumbo?.publicarSnapshot);
+  const publicarWeb = async () => {
+    if (publicandoWeb || !window.rumbo?.publicarSnapshot) return;
+    setPublicandoWeb(true);
+    try {
+      const res = await window.rumbo.publicarSnapshot(redactarSnapshot(data));
+      if (res?.ok) toast({ body: 'Cronograma publicado actualizado en la web', uniqueID: 'publicar-web' });
+      else setError?.(res?.error ?? 'No se pudo actualizar la publicación web.');
+    } catch (e) {
+      setError?.(`No se pudo actualizar la publicación web: ${e?.message ?? e}`);
+    } finally {
+      setPublicandoWeb(false);
+    }
+  };
+  // Línea de tiempo y Vista general son subtabs hermanos de Panorama; la Línea
+  // de tiempo es el aterrizaje por defecto de la app (redirect raíz de App.jsx).
+  const esLineaTiempo = seccion === 'linea-tiempo';
+  const tituloSeccion = TITULO_SECCION[seccion];
+
+  const stats = useMemo(() => {
+    const activos = proyectosOperativos(data.proyectos);
+    const idsActivos = new Set(activos.map((proyecto) => proyecto.id));
+    const enCurso = [...data.macros, ...data.micros]
+      .filter((a) => idsActivos.has(a.proyectoId) && a.estado === 'en_curso').length;
+    const entregables30 = activos
+      .flatMap((p) => p.entregables)
+      .filter((e) => e.estado !== 'entregado' && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
+    const semana = lunesDe(hoy);
+    const carga = matrizCarga(data, [semana]).get(semana);
+    const sobrecargados = [...(carga?.entries() ?? [])]
+      .filter(([responsableId, c]) => c.dias > capacidadDisponibleDias(data, responsableId, semana)).length;
+    const proximo = activos
+      .filter((p) => p.deadline >= hoy)
+      .sort((a, b) => (a.deadline < b.deadline ? -1 : 1))[0];
+    const presupuesto = resumirPresupuestoCartera(activos);
+    return { activos: activos.length, enCurso, entregables30, sobrecargados, proximo, presupuesto };
+  }, [data, hoy]);
+
+  return (
+    <div className={`page-frame puerto-frame ${seccion === 'estado-alertas' ? 'has-toolbar' : ''}`}>
+      <header className="page-frame-header puerto-page-header">
+        <div className="puerto-page-title">
+          <span className="puerto-page-icon"><IconPuerto aria-hidden="true" /></span>
+          <div><p>Panorama</p><h1>{tituloSeccion}</h1></div>
+        </div>
+        <div className="puerto-page-right">
+          {puedePublicarWeb && (
+            <button
+              type="button"
+              className="btn-ghost puerto-publicar-web"
+              onClick={publicarWeb}
+              disabled={publicandoWeb}
+              title="Sube el cronograma actual al sitio web publicado para que el equipo lo consulte"
+            >
+              <IconExportar aria-hidden="true" />
+              {publicandoWeb ? 'Publicando…' : 'Actualizar publicación'}
+            </button>
+          )}
+          <dl className="puerto-page-status" aria-label="Lectura rápida de la cartera">
+            <div><dt>Activos</dt><dd className="tnum">{stats.activos}</dd></div>
+            <div data-alerta={stats.sobrecargados > 0 ? '' : undefined}><dt>Sobrecarga</dt><dd className="tnum">{stats.sobrecargados}</dd></div>
+            <div><dt>Próximo hito</dt><dd className="tnum">{stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'}</dd></div>
+          </dl>
+        </div>
+      </header>
+      {seccion === 'estado-alertas' && (
+        <ViewToolbar className="page-frame-toolbar panorama-state-toolbar" label="Organización de estado y alertas">
+          <span className="panorama-state-copy"><span className="micro-label">Una sola cola de coordinación</span><strong>{lecturaEstado === 'proyecto' ? 'Salud por proyecto' : 'Señales por urgencia'}</strong></span>
+          <ViewSwitch
+            label="Organizar estado y alertas"
+            value={lecturaEstado}
+            onChange={setLecturaEstado}
+            options={[{ id: 'proyecto', label: 'Por proyecto' }, { id: 'urgencia', label: 'Por urgencia' }]}
+          />
+        </ViewToolbar>
+      )}
+      <div className="page-frame-body es-workbench">
+        {seccion === 'vista-general' && panoramaEnfoque !== 'etapas' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} />}
+        {seccion === 'vista-general' && panoramaEnfoque === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
+        {esLineaTiempo && (
+          <Gantt
+            data={data}
+            proyecto={null}
+            alcance="todos"
+            onSeleccionarProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'cronograma')}
+            onAbrirEntregables={(proyectoId, entregableId) => navegar?.(
+              `/proyectos/${proyectoId}/insumos-entregables${entregableId ? `?entregable=${encodeURIComponent(entregableId)}` : ''}`
+            )}
+          />
+        )}
+        {seccion === 'coordinacion' && (
+          <CoordinacionCartera
+            data={data}
+            hoy={hoy}
+            abrirProyecto={abrirProyecto}
+            navegar={navegar}
+          />
+        )}
+        {seccion === 'estado-alertas' && (
+          <CentroAtencion
+            vista={lecturaEstado === 'proyecto' ? 'salud' : 'alertas'}
+            data={data}
+            abrirProyecto={abrirProyecto}
+            abrirCalendario={abrirCalendario}
+            navegar={navegar}
+            abrirOportunidades={() => navegar?.('/panorama/indicadores?panel=oportunidades')}
+          />
+        )}
+        {seccion === 'indicadores' && panoramaPanel !== 'oportunidades' && <IndicadoresCartera data={data} navegar={navegar} />}
+        {seccion === 'indicadores' && panoramaPanel === 'oportunidades' && <OportunidadesCartera data={data} mutate={mutate} abrirProyecto={abrirProyecto} seleccionadaInicialId={panoramaOportunidadId} />}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Resumen: tarjetas de proyecto ---------- */
+const FORMATO_MONEDA = new Intl.NumberFormat('es-PE', { notation: 'compact', maximumFractionDigits: 1 });
+
+function Resumen({ data, hoy, stats, abrirProyecto }) {
+  const proyectos = useMemo(
+    () => proyectosOperativos(data.proyectos).sort((a, b) => {
+        const orden = { ejecucion: 0, planificacion: 1, iniciado: 2 };
+        return (orden[a.estado] ?? 9) - (orden[b.estado] ?? 9) || (a.deadline < b.deadline ? -1 : 1);
+      }),
+    [data]
+  );
+  const vivos = proyectos;
+  const porEtapa = ETAPAS_ESTUDIO.map((paso, i) => ({
+    nombre: ETAPA_ESTUDIO_LABEL[paso],
+    valor: vivos.filter((p) => p.etapaEstudio === paso).length,
+    color: SECUENCIAL[i % SECUENCIAL.length],
+  }));
+  const salud = useMemo(() => evaluarSaludCartera(data, hoy), [data, hoy]);
+  const tendenciaSalud = useMemo(() => analizarTendenciaSalud(data, salud, hoy), [data, salud, hoy]);
+  const serieSalud = tendenciaSalud.serie.map((corte) => ({ etiqueta: corte.fecha, valor: corte.puntaje }));
+  const tonoSalud = salud.nivelSalud === 'critico' || salud.nivelSalud === 'comprometido'
+    ? 'danger'
+    : salud.nivelSalud === 'vigilado' ? 'warn' : 'success';
+  const totalEnEtapas = porEtapa.reduce((suma, etapa) => suma + etapa.valor, 0);
+
+  if (proyectos.length === 0) {
+    return (
+      <ViewGrid className="puerto-resumen-vacia">
+        <ViewRegion center flat label="Cartera sin proyectos">
+          <EmptyState
+            variant="brand"
+            title="La cartera está en calma"
+            description="Cuando traces tu primer proyecto, aquí verás el estado de toda la cartera de un vistazo."
+          />
+        </ViewRegion>
+      </ViewGrid>
+    );
+  }
+
+  return (
+    <ViewGrid template="rows-band-main" className="puerto-resumen">
+      <div className="puerto-executive">
+        <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel}`}>
+          <header>
+            <span><span className="micro-label">Lectura ejecutiva</span><h3 className="section-title">Salud de cartera</h3></span>
+            <i>{salud.nivelSaludLabel}</i>
+          </header>
+          <div className="puerto-health-reading">
+            <span className="puerto-health-score"><strong className="tnum">{salud.puntaje}</strong><small>/100</small></span>
+            {serieSalud.length > 1 ? (
+              <MiniSparkline serie={serieSalud} label="Tendencia registrada de salud de cartera" tone={tonoSalud} />
+            ) : (
+              /* Un solo corte no es una tendencia: se marca la primera
+                 observación como punto deliberado, con guía sutil y etiqueta,
+                 sin dibujar una línea que aparente serie. */
+              <div
+                className="puerto-health-first"
+                role="img"
+                aria-label={`Primera observación de salud de cartera: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
+              >
+                <span className="puerto-health-first-track" aria-hidden="true"><i className="puerto-health-first-dot" /></span>
+                <small>Primer corte{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
+              </div>
+            )}
+          </div>
+          <footer>
+            <DeltaCorte
+              delta={tendenciaSalud.delta}
+              fechaAnterior={tendenciaSalud.ultimo ? fmtCorto(tendenciaSalud.ultimo.fecha) : null}
+              formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
+              sinBaseTexto="Primera observación"
+            />
+            <span>{salud.factoresActivos} factores activos · {salud.planCapacidad.celdasSobrecargadas} celdas con sobrecarga</span>
+          </footer>
+        </section>
+        <section className="mod-kpi-band puerto-kpis" aria-label="Estado ejecutivo de la cartera">
+          <Kpi hero label="Proyectos activos" value={stats.activos} />
+          <Kpi label="Macros/micros en curso" value={stats.enCurso} />
+          <Kpi label="Entregables en 30 días" value={stats.entregables30} />
+          <Kpi label="Deadline más próximo" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />
+          <Kpi label="Sobrecarga esta semana" value={stats.sobrecargados} tone={stats.sobrecargados > 0 ? 'mod-kpi--danger' : ''} />
+          <Kpi label={`Presupuesto ejecutado · ${stats.presupuesto.moneda}`} value={FORMATO_MONEDA.format(stats.presupuesto.ejecutado)} />
+        </section>
+      </div>
+      <ViewGrid template="cols-main-aside-wide" className="puerto-overview">
+        <ViewRegion
+          eyebrow="Cartera"
+          title="Proyectos operativos"
+          meta={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
+          flush
+          bodyClassName="puerto-tabla"
+          label="Cartera de proyectos"
+        >
+          <header className="puerto-table-head" aria-hidden="true"><span>Proyecto</span><span>Etapa actual</span><span>Fecha objetivo</span><span>Avance</span><span>Equipo</span></header>
+      {proyectos.map((p) => {
+        const etapa = etapaActual(p, hoy);
+        const pct = progresoProyecto(data, p.id);
+        const responsables = p.responsableIds
+          .map((id) => data.responsables.find((r) => r.id === id))
+          .filter(Boolean);
+        const enCurso = macrosDe(data, p.id).filter((m) => m.estado === 'en_curso');
+        return (
+          <button key={p.id} className="puerto-project-row" data-estado={p.estado}
+            style={{ '--p-color': p.color }} onClick={() => abrirProyecto(p.id)}>
+            <span className="puerto-row-project">
+              <i aria-hidden="true" />
+              <IconoProyecto proyecto={p} size="grande" />
+                <div className="proyecto-card-nombre">
+                  <strong>{p.nombre}</strong>
+                  <span className="tnum">{p.codigo} · {p.cliente}</span>
+                </div>
+                <ChipEstadoProyecto proyecto={p} data={data} />
+            </span>
+            <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong>{etapa ? etapa.nombre : 'Sin etapas definidas'}</strong></span>
+            <span className="puerto-row-deadline"><ChipDeadline proyecto={p} /></span>
+            <span className="puerto-row-progress">
+              <Progress pct={pct} />
+              <b className="tnum">{pct}%</b>
+            </span>
+            <span className="puerto-row-team">
+              <span className="proyecto-avatares">
+                {responsables.map((r) => <Avatar key={r.id} resp={r} />)}
+              </span>
+              <small>{enCurso.length > 0 ? `${enCurso.length} en curso` : 'Sin actividad'}</small>
+              <IconAbrir className="proyecto-abrir" aria-hidden="true" />
+            </span>
+          </button>
+        );
+      })}
+        </ViewRegion>
+        <ViewGrid template="rows-split" className="puerto-insights" as="aside">
+          <ViewRegion
+            eyebrow="Avance comparado"
+            title="Ejecución por proyecto"
+            meta={`${vivos.length} ${vivos.length === 1 ? 'proyecto' : 'proyectos'}`}
+            label="Avance comparado de proyectos"
+          >
+            <div className="puerto-avances">
+              {vivos.map((p) => <FilaAvance key={p.id} pct={progresoProyecto(data, p.id)} color={p.color} etiqueta={<><IconoProyecto proyecto={p} size="compacto" /><span className="puerto-avance-nombre">{p.nombre}</span></>} />)}
+            </div>
+          </ViewRegion>
+          <ViewRegion
+            eyebrow="Distribución"
+            title="Etapas del estudio"
+            meta={`${totalEnEtapas} en etapas`}
+            label="Distribución de proyectos por etapa del estudio"
+          >
+            <div className="puerto-distribucion">
+              <AnilloDistribucion
+                partes={porEtapa}
+                centroEtiqueta={totalEnEtapas === 1 ? 'proyecto' : 'proyectos'}
+                titulo="Proyectos vivos por etapa del estudio"
+              />
+              <div className="puerto-stage-summary">
+                {porEtapa.map((e) => <span key={e.nombre} data-empty={!e.valor ? '' : undefined}><i style={{ background: e.color }} /><small>{e.nombre}</small><strong className="tnum">{e.valor}</strong></span>)}
+              </div>
+            </div>
+          </ViewRegion>
+        </ViewGrid>
+      </ViewGrid>
+    </ViewGrid>
+  );
+}
+
+/* ---------- Proyectos por etapa: kanban del estudio (drag & drop) ---------- */
+function compararUrgencia(a, b, hoy) {
+  const prioridad = (proyecto) => {
+    if (!proyecto.deadline) return [3, '9999-12-31'];
+    const dias = diffDays(hoy, proyecto.deadline);
+    if (dias < 0) return [0, proyecto.deadline];
+    if (dias <= 14) return [1, proyecto.deadline];
+    return [2, proyecto.deadline];
+  };
+  const [grupoA, fechaA] = prioridad(a);
+  const [grupoB, fechaB] = prioridad(b);
+  return grupoA - grupoB
+    || fechaA.localeCompare(fechaB)
+    || a.nombre.localeCompare(b.nombre, 'es');
+}
+
+function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
+  const [colDestino, setColDestino] = useState(null);
+  const hoy = hoyISO();
+  const vivos = proyectosOperativos(data.proyectos);
+  const ordenar = (items) => [...items].sort((a, b) => compararUrgencia(a, b, hoy));
+  const sinClasificar = ordenar(vivos.filter((p) => !p.etapaEstudio));
+  const columnas = [
+    ...(sinClasificar.length ? [{ id: null, titulo: 'Sin clasificar', items: sinClasificar }] : []),
+    ...ETAPAS_ESTUDIO.map((paso) => ({
+      id: paso,
+      titulo: ETAPA_ESTUDIO_LABEL[paso],
+      items: ordenar(vivos.filter((p) => p.etapaEstudio === paso)),
+    })),
+  ];
+  const moverProyecto = (id, etapa) => {
+    const proyecto = data.proyectos.find((item) => item.id === id);
+    if (proyecto && proyecto.etapaEstudio !== etapa) {
+      mutate(mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }));
+    }
+  };
+  const soltarEn = (e, etapa) => {
+    e.preventDefault();
+    setColDestino(null);
+    const id = e.dataTransfer.getData('text/plain');
+    moverProyecto(id, etapa);
+  };
+
+  return (
+    <div className="pipeline-workbench">
+      <header className="puerto-section-dock pipeline-toolbar">
+        <div>
+          <span className="micro-label">Mapa de ejecución</span>
+          <strong>{vivos.length} {vivos.length === 1 ? 'proyecto' : 'proyectos'} distribuidos en el flujo</strong>
+        </div>
+        <p><strong>Etapas de cartera</strong><span>{readOnly ? 'Lectura transversal · abre un proyecto para cambiar su etapa' : 'Ordenadas por urgencia · arrastra o usa el menú para mover'}</span></p>
+      </header>
+      <KanbanBoard className="pipeline" label="Proyectos por etapa de cartera">
+      {columnas.map((col) => (
+        <KanbanLane
+          key={col.id ?? 'sin-clasificar'}
+          id={col.id ?? 'sin-clasificar'}
+          title={col.titulo}
+          count={col.items.length}
+          className="pipeline-col"
+          isDropTarget={colDestino === (col.id ?? 'sin')}
+          onDragOver={readOnly ? undefined : (e) => { e.preventDefault(); setColDestino(col.id ?? 'sin'); }}
+          onDragLeave={readOnly ? undefined : (e) => { if (!e.currentTarget.contains(e.relatedTarget)) setColDestino(null); }}
+          onDrop={readOnly ? undefined : (e) => soltarEn(e, col.id)}
+          empty={(
+            <p className="pipeline-vacia">
+              <span className="pipeline-vacia-icon" aria-hidden="true">↳</span>
+              <span>
+                <strong>Etapa disponible</strong>
+                <small>Arrastra un estudio aquí para cambiar su etapa</small>
+              </span>
+            </p>
+          )}
+        >
+            {col.items.map((p) => {
+              const coordinadores = [...new Set((p.asignaciones ?? [])
+                .filter((item) => item.responsabilidad === 'coordina')
+                .map((item) => item.responsableId))]
+                .map((id) => data.responsables.find((responsable) => responsable.id === id))
+                .filter(Boolean);
+              const coordinacion = coordinadores.length
+                ? `${coordinadores[0].nombre}${coordinadores.length > 1 ? ` +${coordinadores.length - 1}` : ''}`
+                : 'Sin coordinación';
+              const pct = progresoProyecto(data, p.id);
+              return (
+              <KanbanCard
+                key={p.id}
+                className="pipeline-card"
+                data-estado={p.estado}
+                style={{ '--p-color': p.color }}
+                draggable={!readOnly}
+                ariaLabel={readOnly ? `${p.nombre} — abrir fase del estudio` : `${p.nombre} — arrastra a otra etapa`}
+                onDragStart={(e) => {
+                  if (readOnly) return;
+                  e.dataTransfer.setData('text/plain', p.id);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnd={() => setColDestino(null)}
+              >
+                <button className="pipeline-card-main" onClick={() => abrirProyecto(p.id, 'fase-estudio')}
+                  title={readOnly ? `Abrir la fase de ${p.nombre}` : `Abrir ${p.nombre} — arrastra la tarjeta para cambiar de etapa`}>
+                  <span className="pipeline-card-titulo">
+                    <IconoProyecto proyecto={p} size="estandar" />
+                    <strong>{p.nombre}</strong>
+                  </span>
+                  <div className="pipeline-card-context">
+                    <span className="tnum pipeline-card-meta" title={`${p.codigo} · ${p.cliente || '—'}`}>{p.codigo} · {p.cliente || '—'}</span>
+                    <div className="pipeline-card-status">
+                      <ChipEstadoProyecto proyecto={p} data={data} siempre />
+                      <ChipDeadline proyecto={p} />
+                    </div>
+                  </div>
+                  <div className="pipeline-card-operational">
+                    <span className="pipeline-card-coordination" data-empty={coordinadores.length ? undefined : ''} title={coordinadores.map((item) => item.nombre).join(', ') || 'El proyecto no tiene una coordinación explícita'}>
+                      <small>Coordina</small><strong>{coordinacion}</strong>
+                    </span>
+                    <div className="proyecto-card-progress" aria-label={`Avance ${pct}%`}>
+                      <Progress pct={pct} />
+                      <span className="tnum">{pct}%</span>
+                    </div>
+                  </div>
+                </button>
+                {!readOnly && <DropdownMenu
+                  placement="below"
+                  className="app-dropdown-menu is-below"
+                  button={{
+                    label: `Mover ${p.nombre} a otra etapa`,
+                    icon: <IconMas aria-hidden="true" />,
+                    variant: 'ghost',
+                    size: 'sm',
+                    className: 'pipeline-card-menu',
+                    isIconOnly: true,
+                  }}
+                  hasChevron={false}
+                  menuWidth="var(--popover-menu-width)"
+                  items={ETAPAS_ESTUDIO.map((paso) => ({
+                    label: ETAPA_ESTUDIO_LABEL[paso],
+                    isDisabled: p.etapaEstudio === paso,
+                    onClick: () => moverProyecto(p.id, paso),
+                  }))}
+                />}
+              </KanbanCard>
+            );})}
+        </KanbanLane>
+      ))}
+      </KanbanBoard>
+    </div>
+  );
+}

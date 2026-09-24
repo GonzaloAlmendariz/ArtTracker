@@ -1,0 +1,347 @@
+{
+  "contract_version": "1.0.0",
+  "generator": "rumbo-identity-compiler",
+  "generator_version": "1.2.1",
+  "selected_targets": [
+    "tokens-css",
+    "brand-svg-suite",
+    "identity-reference",
+    "logo-suite-produccion",
+    "tokens-espejo-externo"
+  ],
+  "invocation": "node branding/compile-identity.mjs [baseOutputRoot]",
+  "runtime": {
+    "node": "25.9.0"
+  },
+  "manifest": {
+    "path": "branding/identity.json",
+    "schema_version": "1.0.0",
+    "identity_id": "rumbo",
+    "identity_version": "1.2.0",
+    "identity_status": "frozen",
+    "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
+    "input_digest": "sha256:ed6b37379d71e1f2cd30e7d2b5ff23f030f651a91455f8193ae55492fc28e675"
+  },
+  "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
+  "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
+  "result": "success",
+  "exceptions": [],
+  "artifacts": [
+    {
+      "artifact_id": "tokens-css",
+      "path": "identity/tokens.css",
+      "media_type": "text/css",
+      "source_fields": [
+        "foundations.color",
+        "foundations.geometry",
+        "foundations.spacing",
+        "foundations.elevation",
+        "foundations.focus",
+        "systems.motion",
+        "architecture.surfaces",
+        "extensions.rumbo"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 4948,
+      "digest": "sha256:410bda2380fa07234b10932eeae6dfe9f2945d1af04c086f15f2243cb1429661",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "brand-isotipo",
+      "path": "identity/brand/isotipo.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 473,
+      "digest": "sha256:e8429bfcf31f2147b1c9d9dc5aa5a210e66d707f3d69596009bf47d26bc706bb",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "brand-appicon",
+      "path": "identity/brand/appicon.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 675,
+      "digest": "sha256:285b5677e7f0718f966f8e81f571607aa0c755edde8fd542deaad42bf12980ae",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "brand-isotipo-mono",
+      "path": "identity/brand/isotipo-mono.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 443,
+      "digest": "sha256:aa813bcb8d2ed2bc4a4f0dbf98acbc2a42e6e0a63bb06aa7140bc3054d82154c",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "brand-isotipo-oscuro",
+      "path": "identity/brand/isotipo-oscuro.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 496,
+      "digest": "sha256:1b1583b3c4fb21c4fa71568584cfc084b571d01cfb61281bc2e006e9b957dcb4",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "identity-reference",
+      "path": "identity/identity-reference.md",
+      "media_type": "text/markdown",
+      "source_fields": [
+        "*"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 2931,
+      "digest": "sha256:6b63d678429903b4edcdb5eda3c182984ef270370add3c3c4aee94e02f4e4a72",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-isotipo",
+      "path": "logo/isotipo.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 473,
+      "digest": "sha256:e8429bfcf31f2147b1c9d9dc5aa5a210e66d707f3d69596009bf47d26bc706bb",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-isotipo-oscuro",
+      "path": "logo/isotipo-oscuro.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 496,
+      "digest": "sha256:1b1583b3c4fb21c4fa71568584cfc084b571d01cfb61281bc2e006e9b957dcb4",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-isotipo-mono",
+      "path": "logo/isotipo-mono.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 443,
+      "digest": "sha256:aa813bcb8d2ed2bc4a4f0dbf98acbc2a42e6e0a63bb06aa7140bc3054d82154c",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-appicon",
+      "path": "logo/appicon.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 675,
+      "digest": "sha256:285b5677e7f0718f966f8e81f571607aa0c755edde8fd542deaad42bf12980ae",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-wordmark",
+      "path": "logo/wordmark.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 306,
+      "digest": "sha256:f81f48d0b784bc5fb7285c83b2d76dbb45d17b87826d00234d00d274d0f505d7",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-wordmark-blanco",
+      "path": "logo/wordmark-blanco.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 313,
+      "digest": "sha256:4bbffdf7152e4888645daa978fcc7131f4a39acd48366dd476599a08850df14f",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-lockup-horizontal",
+      "path": "logo/lockup-horizontal.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 746,
+      "digest": "sha256:402a7055ecb814c979375f7849a403bfa80560ad148fb58181541cf435b8cf78",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-lockup-horizontal-oscuro",
+      "path": "logo/lockup-horizontal-oscuro.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 765,
+      "digest": "sha256:826fc8d7f97744b4c116739799fe8b77dea4f2dee7d935ea887f5dac609f1513",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-lockup-vertical",
+      "path": "logo/lockup-vertical.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 747,
+      "digest": "sha256:c9aaacf0c7994cb72bae00ce948885ee43047e8b072a8004e8375d49341bcb2b",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-lockup-vertical-oscuro",
+      "path": "logo/lockup-vertical-oscuro.svg",
+      "media_type": "image/svg+xml",
+      "source_fields": [
+        "systems.brand"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 766,
+      "digest": "sha256:70df70aad91f531dd59737fd3f6f0fb8a9d6ac20c858220ec7174bde5f36bf05",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "logo-contact-sheet",
+      "path": "logo/contact-sheet.html",
+      "media_type": "text/html",
+      "source_fields": [
+        "systems.brand",
+        "foundations.color"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 4362,
+      "digest": "sha256:9c7f447a434ec025821c36d2dc08b8bcdb120fef07cae0404a37ff6bfa20eab5",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    },
+    {
+      "artifact_id": "tokens-espejo-externo",
+      "path": "tokens/tokens.css",
+      "media_type": "text/css",
+      "source_fields": [
+        "foundations.color",
+        "systems.motion",
+        "extensions.rumbo"
+      ],
+      "template_version": "1.2.1",
+      "ownership": "generated",
+      "bytes": 5081,
+      "digest": "sha256:78abe4b836fe1fcbc2bc364fa992f794a9b028a8239da381e6f5aabccc5fadad",
+      "validations": [
+        "exists",
+        "content-digest-recorded",
+        "utf8-generated"
+      ]
+    }
+  ]
+}

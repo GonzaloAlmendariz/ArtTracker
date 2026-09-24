@@ -1,0 +1,18 @@
+.confirm-action { --confirm-color: var(--primary); display: grid; gap: var(--space-3); }
+.confirm-action[data-tone="destructive"] { --confirm-color: var(--danger); }
+.confirm-action-intro { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.confirm-action-intro > span {
+  width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--confirm-color) 28%, var(--border));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--confirm-color) 7%, var(--surface));
+  color: var(--confirm-color);
+}
+.confirm-action-intro > span svg { width: var(--icon-standard); height: var(--icon-standard); }
+.confirm-action-intro > div { display: grid; gap: var(--space-1); }
+.confirm-action-intro > div > div { color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }
+.confirm-action-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--column-label) + var(--space-2) + 2px), 1fr)); gap: var(--space-2); margin: 0; }
+.confirm-action-details > div { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
+.confirm-action-details dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.confirm-action-details dd { overflow-wrap: anywhere; color: var(--text); font-size: var(--text-note); font-weight: 680; line-height: 1.35; }
+.confirm-action-note { padding-top: var(--space-3); border-top: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }

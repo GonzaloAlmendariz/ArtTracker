@@ -1,0 +1,330 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  derivarEventosCalendario, detectarProyecto, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos, tareasDe,
+  ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
+  ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
+  macroAceptaEntregables, entregableRequiereReasignacion,
+  diasLaborables, feriadosSet, esFeriado, feriadoDe,
+} from './domain.js';
+
+const idsUnicos = (lista) => new Set(lista.map((item) => item.id)).size === lista.length;
+
+test('la carga pesa por esfuerzo declarado y cada responsable asignado la carga completa', () => {
+  const data = {
+    proyectos: [{ id: 'p-1', estado: 'activo' }],
+    macros: [{
+      id: 'm-1', proyectoId: 'p-1', inicio: '2026-07-20', fin: '2026-07-21',
+      estado: 'pendiente', esfuerzo: 'intenso', responsableIds: ['r-a', 'r-b'],
+    }],
+    micros: [{
+      id: 'mi-1', proyectoId: 'p-1', fecha: '2026-07-20', dias: 1,
+      estado: 'pendiente', esfuerzo: 'ligero', responsableId: 'r-a',
+    }],
+  };
+  const semana = '2026-07-20';
+  const carga = matrizCarga(data, [semana]).get(semana);
+  // Macro intensa de 2 días laborables: 2 × 1.5 = 3 por persona asignada.
+  assert.equal(carga.get('r-b').dias, 2 * ESFUERZO_FACTOR.intenso);
+  // r-a suma además la micro ligera de 1 día (0.5).
+  assert.equal(carga.get('r-a').dias, 2 * ESFUERZO_FACTOR.intenso + 1 * ESFUERZO_FACTOR.ligero);
+  assert.deepEqual(responsablesDeActividad(data.macros[0]), ['r-a', 'r-b']);
+});
+
+test('diasLaborables excluye feriados solo cuando se le pasa el set', () => {
+  // Lun 20 a vie 24 de jul 2026; 22 marcado feriado.
+  const feriados = new Set(['2026-07-22']);
+  assert.deepEqual(
+    diasLaborables('2026-07-20', '2026-07-24'),
+    ['2026-07-20', '2026-07-21', '2026-07-22', '2026-07-23', '2026-07-24'],
+    'sin set, mantiene todos los L–V (geometría intacta)'
+  );
+  assert.deepEqual(
+    diasLaborables('2026-07-20', '2026-07-24', feriados),
+    ['2026-07-20', '2026-07-21', '2026-07-23', '2026-07-24'],
+    'con set, el feriado deja de ser día laborable'
+  );
+});
+
+test('los selectores de feriado leen la lista normalizada', () => {
+  const data = { feriados: [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }] };
+  assert.deepEqual([...feriadosSet(data)], ['2026-07-28']);
+  assert.equal(esFeriado(data, '2026-07-28'), true);
+  assert.equal(esFeriado(data, '2026-07-29'), false);
+  assert.equal(feriadoDe(data, '2026-07-28').nombre, 'Fiestas Patrias');
+  assert.equal(feriadoDe(data, '2026-07-29'), null);
+});
+
+test('matrizCarga no acumula carga en un feriado que la actividad cruza', () => {
+  const data = {
+    proyectos: [{ id: 'p-1', estado: 'activo' }],
+    macros: [{
+      id: 'm-1', proyectoId: 'p-1', inicio: '2026-07-20', fin: '2026-07-22',
+      estado: 'pendiente', esfuerzo: 'moderado', responsableIds: ['r-a'],
+    }],
+    micros: [],
+    feriados: [{ fecha: '2026-07-22', nombre: 'Feriado' }],
+  };
+  const semana = '2026-07-20';
+  const carga = matrizCarga(data, [semana]).get(semana);
+  // Lun 20 y mar 21 cargan; mié 22 (feriado) no. 2 días × factor moderado.
+  assert.equal(carga.get('r-a').dias, 2 * ESFUERZO_FACTOR.moderado);
+});
+
+test('sólo el equipo cuantitativo es medible; el resto participa sin métricas', () => {
+  assert.equal(responsableMedible({ id: 'r-1', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID }), true);
+  assert.equal(responsableMedible({ id: 'r-2', grupoId: 'g-otro' }), false);
+  assert.equal(responsableMedible({ id: 'r-3', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID, estado: 'retirado' }), false);
+});
+
+test('el ciclo del entregable es canónico, etiquetado y sólo "entregado" cierra', () => {
+  assert.deepEqual(ESTADO_ENTREGABLE, ['pendiente', 'en_curso', 'en_revision', 'aprobado', 'entregado']);
+  for (const estado of ESTADO_ENTREGABLE) {
+    assert.equal(typeof ESTADO_ENTREGABLE_LABEL[estado], 'string');
+    assert.equal(entregableCerrado({ estado }), estado === 'entregado');
+  }
+});
+
+test('solo la macro-hoja acepta entregables; con micros exige reasignar a una micro', () => {
+  const data = {
+    macros: [{ id: 'm-hoja', proyectoId: 'p' }, { id: 'm-padre', proyectoId: 'p' }],
+    micros: [{ id: 'mi-1', proyectoId: 'p', macroId: 'm-padre' }],
+  };
+  assert.equal(macroAceptaEntregables(data, 'm-hoja'), true);
+  assert.equal(macroAceptaEntregables(data, 'm-padre'), false);
+  assert.equal(macroAceptaEntregables(data, null), false);
+  // Un entregable colgado de la macro-hoja está en regla; colgado de la macro
+  // con micros quedó fuera y debe reasignarse. Un entregable de micro nunca.
+  assert.equal(entregableRequiereReasignacion(data, { macroId: 'm-hoja' }), false);
+  assert.equal(entregableRequiereReasignacion(data, { macroId: 'm-padre' }), true);
+  assert.equal(entregableRequiereReasignacion(data, { microId: 'mi-1' }), false);
+});
+
+test('la migración vigente elimina datos ficticios y clasifica la fuente cuantitativa', () => {
+  const origen = {
+    version: 2,
+    responsables: [{ id: 'r-inventada', nombre: 'Valeria Núñez', rol: 'practicante', iniciales: 'VN' }],
+    proyectos: [{
+      id: 'p-demo', codigo: 'EPC-2026', nombre: 'Encuesta de Percepción Ciudadana',
+      cliente: 'Municipalidad de Lima', estado: 'activo', deadline: '2026-09-15',
+      etapas: [], insumos: [], entregables: [], riesgos: [], asignaciones: [], responsableIds: [],
+    }],
+    macros: [{ id: 'm-demo', proyectoId: 'p-demo', nombre: 'Actividad inventada' }],
+    micros: [{ id: 'mi-demo', proyectoId: 'p-demo', macroId: 'm-demo', nombre: 'Tarea inventada' }],
+    bitacora: [{ id: 'b-demo', proyectoId: 'p-demo', texto: 'Historia inventada' }],
+    eventos: [{ id: 'ev-demo', titulo: 'Reunión inventada', fecha: '2026-07-20' }],
+    oportunidades: [{ id: 'op-demo', nombre: 'Oportunidad inventada' }],
+  };
+
+  const migrado = migrarDatos(origen);
+  const pdm = migrado.proyectos.find((p) => p.codigo === '11_2026');
+
+  assert.equal(migrado.version, 8);
+  assert.equal(migrado.proyectos.length, 9);
+  assert.equal(migrado.macros.length, 223);
+  assert.deepEqual(migrado.responsables.map((r) => r.nombre), [
+    'Gonzalo', 'Renzo', 'Kamila', 'Ulises', 'Saby', 'Gabriela', 'Ramiro', 'Alexis',
+  ]);
+  assert.ok(migrado.responsables.every((r) => r.rol === 'sin_definir'));
+  assert.deepEqual(migrado.gruposEquipo.map((grupo) => grupo.nombre), ['Equipo Pulso', 'Equipo cuantitativo']);
+  assert.ok(migrado.responsables.every((r) => r.grupoId === GRUPO_EQUIPO_CUANTITATIVO_ID));
+  assert.equal(migrado.proyectos.some((p) => p.id === 'p-demo' || p.codigo === 'EPC-2026'), false);
+  assert.equal(migrado.macros.some((m) => m.id === 'm-demo'), false);
+  assert.equal(migrado.micros.length, 0);
+  assert.equal(migrado.eventos.length, 0);
+  assert.equal(migrado.oportunidades.length, 0);
+  assert.equal(migrado.bitacora.length, 2);
+  assert.equal(pdm.deadline, '2026-07-24');
+  assert.equal(pdm.fuente.formato, 'imagen_cronograma');
+});
+
+test('la migración es idempotente y mantiene identificadores únicos', () => {
+  const unaVez = migrarDatos({
+    version: 2, responsables: [], proyectos: [], macros: [], micros: [],
+    bitacora: [], eventos: [], oportunidades: [],
+  });
+  const dosVeces = migrarDatos(structuredClone(unaVez));
+
+  for (const clave of ['gruposEquipo', 'responsables', 'proyectos', 'macros', 'micros', 'bitacora', 'eventos']) {
+    assert.equal(dosVeces[clave].length, unaVez[clave].length, `${clave} conserva su cardinalidad`);
+    assert.ok(idsUnicos(dosVeces[clave]), `${clave} conserva ids únicos`);
+  }
+  assert.deepEqual(dosVeces, unaVez);
+});
+
+test('desde v3 conserva registros del usuario y agrega los grupos una sola vez', () => {
+  const migrado = migrarDatos({
+    version: 3,
+    responsables: [{
+      id: 'r-usuario', nombre: 'Persona real', rol: 'analista', iniciales: 'PR', grupoId: 'g-propio',
+    }],
+    gruposEquipo: [{ id: 'g-propio', nombre: 'Laboratorio' }],
+    oportunidades: [{ id: 'op-1', nombre: 'Estudio', estado: 'no_continuar', motivoNoPresentada: 'plazo' }],
+  });
+  assert.equal(migrado.version, 8);
+  assert.equal(migrado.responsables[0].grupoId, 'g-propio');
+  assert.deepEqual(migrado.gruposEquipo.map((grupo) => grupo.nombre), [
+    'Laboratorio', 'Equipo Pulso', 'Equipo cuantitativo',
+  ]);
+  assert.equal(migrado.oportunidades[0].estado, 'no_continuar');
+  assert.equal(migrado.oportunidades[0].motivoNoPresentada, 'plazo');
+  assert.equal(migrado.oportunidades[0].tipoCliente, 'externo_publico');
+  assert.ok(migrado.oportunidades[0].fechaIdentificada);
+});
+
+test('desde v4 conserva la configuración exacta de grupos, incluso si se eliminan los iniciales', () => {
+  const migrado = migrarDatos({
+    version: 4,
+    gruposEquipo: [{ id: 'g-propio', nombre: 'Equipo editado' }],
+    responsables: [{ id: 'r-1', nombre: 'Ana', rol: 'consultor', iniciales: 'AN', grupoId: 'g-propio' }],
+  });
+  assert.deepEqual(migrado.gruposEquipo, [{ id: 'g-propio', nombre: 'Equipo editado' }]);
+  assert.equal(migrado.responsables[0].grupoId, 'g-propio');
+});
+
+test('la v5 normaliza disponibilidad semanal, conserva el último registro y descarta huérfanos', () => {
+  const migrado = migrarDatos({
+    version: 4,
+    responsables: [{ id: 'r-1', nombre: 'Ana', rol: 'analista', iniciales: 'AN' }],
+    disponibilidades: [
+      { responsableId: 'r-1', semana: '2026-07-22', horasDisponibles: 24, motivo: 'Campo' },
+      { responsableId: 'r-1', semana: '2026-07-20', horasDisponibles: 16, motivo: 'Jornada parcial' },
+      { responsableId: 'r-huerfano', semana: '2026-07-20', horasDisponibles: 8 },
+    ],
+  });
+
+  assert.equal(migrado.version, 8);
+  assert.deepEqual(migrado.disponibilidades, [{
+    responsableId: 'r-1', semana: '2026-07-20', horasDisponibles: 16,
+    motivo: 'Jornada parcial', nota: '',
+  }]);
+  assert.deepEqual(migrarDatos(structuredClone(migrado)), migrado);
+});
+
+test('la v6 activa personas legacy y conserva retiradas de forma idempotente', () => {
+  const migrado = migrarDatos({
+    version: 5,
+    responsables: [
+      { id: 'r-1', nombre: 'Ana' },
+      { id: 'r-2', nombre: 'Luis', estado: 'retirado', retiradoEn: '2026-07-01T10:00:00.000Z' },
+    ],
+  });
+  assert.deepEqual(migrado.responsables.map(({ id, estado, retiradoEn }) => ({ id, estado, retiradoEn })), [
+    { id: 'r-1', estado: 'activo', retiradoEn: null },
+    { id: 'r-2', estado: 'retirado', retiradoEn: '2026-07-01T10:00:00.000Z' },
+  ]);
+  assert.deepEqual(migrarDatos(structuredClone(migrado)), migrado);
+});
+
+test('la v7 separa ESTADO, ETAPA y pausa sin inventar una etapa ambigua', () => {
+  const migrado = migrarDatos({
+    version: 6,
+    proyectos: [
+      { id: 'p-fuente', estado: 'activo', estadoFuente: 'Ejecución', etapaPipeline: 'diseno', etapaFuente: 'Precampo' },
+      { id: 'p-ambiguo', estado: 'pausado', etapaPipeline: 'diseno' },
+      { id: 'p-final', estado: 'cerrado', etapaPipeline: 'cierre', desempeno: {} },
+    ],
+  });
+  assert.deepEqual(migrado.proyectos.map(({ estado, condicionOperativa, etapaEstudio, etapaEstudioRevisionPendiente }) => ({ estado, condicionOperativa, etapaEstudio, etapaEstudioRevisionPendiente })), [
+    { estado: 'ejecucion', condicionOperativa: 'operativo', etapaEstudio: 'precampo', etapaEstudioRevisionPendiente: false },
+    { estado: 'ejecucion', condicionOperativa: 'pausado', etapaEstudio: 'inicio', etapaEstudioRevisionPendiente: true },
+    { estado: 'finalizado', condicionOperativa: 'operativo', etapaEstudio: 'inicio', etapaEstudioRevisionPendiente: true },
+  ]);
+  assert.deepEqual(migrado.catalogos.estadosProyecto.map(({ id, nombre }) => ({ id, nombre })), [
+    { id: 'iniciado', nombre: 'Iniciado' },
+    { id: 'planificacion', nombre: 'Planificación' },
+    { id: 'ejecucion', nombre: 'Ejecución' },
+    { id: 'finalizado', nombre: 'Finalizado' },
+  ]);
+});
+
+test('proyecta el estado operativo y la continuidad de los comités en calendario', () => {
+  const base = { proyectos: [], responsables: [], macros: [], micros: [], eventos: [{
+    id: 'ev-1', titulo: 'Comité', tipo: 'reunion', fecha: '2026-07-20', estado: 'cancelado',
+    origenComite: { tipo: 'cartera', agenda: [{ itemId: 'a' }], cancelacion: { fecha: '2026-07-18', motivo: 'Cambio de corte.' } },
+  }, {
+    id: 'ev-2', titulo: 'Comité', tipo: 'reunion', fecha: '2026-07-21', estado: 'pendiente',
+    origenComite: { tipo: 'cartera', agenda: [{ itemId: 'a' }], reconvocadaDe: 'ev-1' },
+  }] };
+  const eventos = derivarEventosCalendario(base);
+  assert.deepEqual(eventos.map((evento) => [evento.estadoComite, evento.esReconvocatoria]), [
+    ['cancelado', false], ['programado', true],
+  ]);
+});
+
+test('uno o varios entregables vinculados usan la macro como única fuente de fechas del calendario', () => {
+  const base = {
+    proyectos: [{
+      id: 'p-1', codigo: 'P-1', nombre: 'Proyecto', color: '#123456', estado: 'activo',
+      asignaciones: [], responsableIds: [], etapas: [],
+      entregables: [
+        { id: 'd-1', macroId: 'm-1', nombre: 'Informe final', fecha: '2026-07-24', estado: 'pendiente' },
+        { id: 'd-3', macroId: 'm-1', nombre: 'Base procesada', fecha: '2026-07-24', estado: 'entregado' },
+        { id: 'd-2', nombre: 'Cierre externo', fecha: '2026-07-30', estado: 'pendiente' },
+      ],
+    }],
+    responsables: [], eventos: [], micros: [],
+    macros: [{
+      id: 'm-1', proyectoId: 'p-1', etapaId: null, nombre: 'Informe final',
+      inicio: '2026-07-24', fin: '2026-07-28', responsableId: null, estado: 'pendiente',
+    }],
+  };
+
+  const eventos = derivarEventosCalendario(base);
+  const informe = eventos.filter((evento) => evento.titulo === 'Informe final');
+
+  assert.equal(informe.length, 1);
+  assert.deepEqual(informe[0], {
+    id: 'macro:m-1', sourceId: 'm-1', sourceKind: 'macro', titulo: 'Informe final', tipo: 'actividad',
+    fechaInicio: '2026-07-24', fechaFin: '2026-07-28', todoElDia: true, proyectoId: 'p-1',
+    responsableIds: [], descripcion: 'Macro del cronograma · 2 entregables vinculados', color: '#123456',
+    estado: 'pendiente', esEntregable: true, entregableId: 'd-1',
+    entregableIds: ['d-1', 'd-3'], entregablesCount: 2,
+  });
+  assert.equal(eventos.find((evento) => evento.titulo === 'Cierre externo')?.sourceKind, 'entregable');
+});
+
+test('completar todas las tareas no suplanta el cierre formal del proyecto', () => {
+  const proyecto = { id: 'p-1', estado: 'activo', etapaPipeline: 'cierre', etapas: [] };
+  const data = {
+    proyectos: [proyecto],
+    macros: [{ id: 'm-1', proyectoId: 'p-1', estado: 'hecha' }],
+    micros: [{ id: 'mi-1', proyectoId: 'p-1', estado: 'hecha' }],
+  };
+
+  assert.deepEqual(detectarProyecto(data, proyecto, '2026-07-19'), {});
+});
+
+test('el calendario operativo excluye finalizados y no atribuye hitos a todo el equipo', () => {
+  const data = {
+    proyectos: [{
+      id: 'p-activo', nombre: 'Activo', color: '#123456', estado: 'activo', deadline: '2026-07-30',
+      etapas: [{ id: 'e-1', nombre: 'Campo', inicio: '2026-07-20', fin: '2026-07-24' }],
+      entregables: [{ id: 'd-1', nombre: 'Informe', fecha: '2026-07-29', estado: 'pendiente' }],
+      responsableIds: ['r-historica'],
+      asignaciones: [{ responsableId: 'r-coordina', responsabilidad: 'coordina' }],
+    }, {
+      id: 'p-cerrado', nombre: 'Cerrado', color: '#654321', estado: 'cerrado', deadline: '2026-07-18',
+      etapas: [{ id: 'e-2', nombre: 'Cierre', inicio: '2026-07-17', fin: '2026-07-18' }],
+      entregables: [], responsableIds: [], asignaciones: [],
+    }],
+    responsables: [],
+    eventos: [
+      { id: 'ev-activo', titulo: 'Reunión activa', fecha: '2026-07-22', proyectoId: 'p-activo' },
+      { id: 'ev-cerrado', titulo: 'Reunión cerrada', fecha: '2026-07-18', proyectoId: 'p-cerrado' },
+    ],
+    macros: [
+      { id: 'm-activa', proyectoId: 'p-activo', nombre: 'Macro activa', inicio: '2026-07-20', fin: '2026-07-21', responsableId: 'r-ejecuta', estado: 'pendiente' },
+      { id: 'm-cerrada', proyectoId: 'p-cerrado', nombre: 'Macro cerrada', inicio: '2026-07-17', fin: '2026-07-18', responsableId: 'r-ejecuta', estado: 'hecha' },
+    ],
+    micros: [],
+  };
+
+  const eventos = derivarEventosCalendario(data);
+  assert.equal(eventos.some((evento) => evento.proyectoId === 'p-cerrado'), false);
+  assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'etapa')?.responsableIds, []);
+  assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'entregable')?.responsableIds, []);
+  assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'deadline')?.responsableIds, []);
+  assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'macro')?.responsableIds, ['r-ejecuta']);
+  assert.deepEqual(tareasDe(data, 'r-ejecuta').map((tarea) => tarea.id), ['m-activa']);
+});

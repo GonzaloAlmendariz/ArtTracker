@@ -1,0 +1,553 @@
+import { useState } from 'react';
+import { Badge } from '@astryxdesign/core/Badge';
+import { Button } from '@astryxdesign/core/Button';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { IconButton as AstryxIconButton } from '@astryxdesign/core/IconButton';
+import { HStack } from '@astryxdesign/core/Stack';
+import { StatusDot } from '@astryxdesign/core/StatusDot';
+import { Selector } from '@astryxdesign/core/Selector';
+import { Text } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import AppDateField from '../../components/AppDateField.jsx';
+import { IconButton } from '../../components/ui.jsx';
+import {
+  ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
+  entregableCerrado,
+  fmtLargo,
+  rangoMicro,
+} from '../../lib/domain.js';
+import {
+  IconAgregar,
+  IconCerrar,
+  IconCronograma,
+  IconDesplegar,
+  IconEliminar,
+  IconEntregable,
+  IconHistorial,
+  IconInsumos,
+} from '../../lib/icons.js';
+import * as mut from '../../lib/mutators.js';
+import NombreListaEditable from './NombreListaEditable.jsx';
+import useEditorEntregableVisible from './useEditorEntregableVisible.js';
+import useFormularioVisible from './useFormularioVisible.js';
+
+// Las transiciones del ciclo guardan la fecha-hora ISO real del cambio; se
+// presentan con fecha y hora locales legibles, sin inventar precisión.
+function fmtTransicion(iso) {
+  const momento = new Date(iso);
+  if (Number.isNaN(momento.getTime())) return iso;
+  return momento.toLocaleString('es-PE', {
+    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  });
+}
+
+export default function EntregablesLane({
+  creacion: {
+    abrir: abrirCreacionEntregable,
+    cerrar: cerrarCreacionEntregable,
+    creando: creandoEntregable,
+    hayBorrador: hayBorradorNuevoEntregable,
+    nuevo: nuevoEntregable,
+    nuevoRef: nuevoEntregableRef,
+    primerRef: primerEntregableRef,
+    razonNuevo: razonNuevoEntregable,
+    setNuevo: setNuevoEntregable,
+  },
+  datos: {
+    entregablesOrdenados,
+    entregableId,
+    insumosPendientes,
+    macros,
+    micros,
+    proyecto,
+    siguienteEntregable,
+    ultimoEntregable,
+  },
+  edicion: {
+    abrir: abrirEdicionEntregable,
+    activa: edicionEntregable,
+    actualizar: actualizarEdicionActiva,
+    borradores: borradoresEdicion,
+    cerrar: cerrarEdicionEntregable,
+    guardar: guardarEdicionEntregable,
+    nombresRef: nombresEntregableRef,
+    razonNoGuardable: razonEdicionNoGuardable,
+    tieneCambios: borradorTieneCambios,
+  },
+  estadoCiclo: {
+    solicitar: onSolicitarCambioEstado,
+  },
+  modelo: {
+    estados: ESTADO_ENTREGABLE,
+    fechaReferencia,
+    lecturaTemporal,
+  },
+  mutate,
+  onSolicitarEliminacion,
+  recorrido: {
+    estado: scrollEntregables,
+    listaRef: entregablesListaRef,
+    medir: medirScrollEntregables,
+    recorrer: recorrerEntregables,
+  },
+  setAnuncio,
+}) {
+  const idEdicionActiva = edicionEntregable?.id;
+  // Historial de transiciones: un despliegue por fila, exclusivo, para leer el
+  // ciclo sin abandonar la lista. Reabrirlo en otra fila cierra el anterior.
+  const [historialAbiertoId, setHistorialAbiertoId] = useState(null);
+  const alternarHistorial = (id) => {
+    setHistorialAbiertoId((actual) => (actual === id ? null : id));
+    requestAnimationFrame(medirScrollEntregables);
+  };
+  const formularioCreacionRef = useFormularioVisible(creandoEntregable);
+  useEditorEntregableVisible({
+    entregableId: idEdicionActiva,
+    listaRef: entregablesListaRef,
+    medir: medirScrollEntregables,
+  });
+  const guiaDependencias = siguienteEntregable
+    ? 'Confirma su recepción antes del siguiente compromiso para evitar trasladar el atraso al cronograma.'
+    : 'Confirma su recepción y define el próximo compromiso para mantener activa la cadena operativa.';
+  // Regla estructural: un entregable se sujeta a una macro-hoja completa o a
+  // una micro. El selector ofrece exactamente esos padres válidos; la macro con
+  // micros no aparece porque sus resultados viven en las micros.
+  const listaMicros = micros ?? [];
+  const macrosPorId = new Map(macros.map((macro) => [macro.id, macro]));
+  const microsPorId = new Map(listaMicros.map((micro) => [micro.id, micro]));
+  const finMicro = (micro) => rangoMicro(micro).fin;
+  const macrosConMicros = new Set(listaMicros.map((micro) => micro.macroId));
+  const macrosHoja = macros.filter((macro) => !macrosConMicros.has(macro.id));
+  const opcionesPadre = [
+    ...macrosHoja.map((macro) => ({
+      value: `macro:${macro.id}`,
+      label: `${macro.nombre} · finaliza ${fmtLargo(macro.fin)}`,
+    })),
+    ...listaMicros.map((micro) => ({
+      value: `micro:${micro.id}`,
+      label: `${macrosPorId.get(micro.macroId)?.nombre ?? 'Macro'} › ${micro.nombre} · finaliza ${fmtLargo(finMicro(micro))}`,
+    })),
+  ];
+  // Codifica/decodifica el padre elegido en el selector (macro-hoja o micro),
+  // manteniendo la exclusividad y arrastrando la fecha del fin del padre.
+  const valorPadre = (item) => (item?.microId
+    ? `micro:${item.microId}`
+    : item?.macroId ? `macro:${item.macroId}` : undefined);
+  const patchPadre = (valor) => {
+    if (!valor) return { macroId: null, microId: null };
+    const [tipo, id] = valor.split(':');
+    if (tipo === 'micro') {
+      const micro = microsPorId.get(id);
+      return micro ? { microId: id, macroId: null, fecha: finMicro(micro) } : { macroId: null, microId: null };
+    }
+    const macro = macrosPorId.get(id);
+    return macro ? { macroId: id, microId: null, fecha: macro.fin } : { macroId: null, microId: null };
+  };
+  const nombrePadre = (item) => (item?.microId
+    ? microsPorId.get(item.microId)?.nombre
+    : item?.macroId ? macrosPorId.get(item.macroId)?.nombre : null);
+
+  return (
+    <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
+      <header className="insumos-lane-header">
+        <div>
+          <span className="micro-label">Compromisos de salida</span>
+          <h2 id="entregables-title">Entregables <span className="tnum">{proyecto.entregables.length}</span></h2>
+          <p>Fechas, estado y seguimiento temporal en una sola lectura.</p>
+        </div>
+        {proyecto.entregables.length > 0 && (
+          <HStack
+            gap={1}
+            vAlign="center"
+            hAlign="end"
+            role="group"
+            aria-label="Recorrido y acciones de entregables"
+          >
+            {scrollEntregables.hayDesborde && (
+              <>
+                <Text
+                  type="supporting"
+                  color="secondary"
+                  textWrap="nowrap"
+                  hasTabularNumbers
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                >
+                  {scrollEntregables.inicioVisible}–{scrollEntregables.finVisible} de {scrollEntregables.total}
+                </Text>
+                <AstryxIconButton
+                  label={scrollEntregables.puedeSubir
+                    ? 'Ver entregables anteriores'
+                    : 'Inicio de la lista de entregables'}
+                  tooltip={scrollEntregables.puedeSubir
+                    ? 'Entregables anteriores'
+                    : 'Inicio de la lista'}
+                  icon={<IconDesplegar className="entregables-scroll-icon--up" aria-hidden="true" />}
+                  size="sm"
+                  variant="ghost"
+                  aria-controls="lista-entregables"
+                  isDisabled={!scrollEntregables.puedeSubir}
+                  tabIndex={scrollEntregables.puedeSubir ? 0 : -1}
+                  onClick={() => recorrerEntregables(-1)}
+                />
+                <AstryxIconButton
+                  label={scrollEntregables.puedeBajar
+                    ? 'Ver más entregables'
+                    : 'Fin de la lista de entregables'}
+                  tooltip={scrollEntregables.puedeBajar
+                    ? 'Más entregables'
+                    : 'Fin de la lista'}
+                  icon={<IconDesplegar aria-hidden="true" />}
+                  size="sm"
+                  variant="ghost"
+                  aria-controls="lista-entregables"
+                  isDisabled={!scrollEntregables.puedeBajar}
+                  tabIndex={scrollEntregables.puedeBajar ? 0 : -1}
+                  onClick={() => recorrerEntregables(1)}
+                />
+              </>
+            )}
+            <Button
+              ref={nuevoEntregableRef}
+              label={creandoEntregable ? 'Descartar' : hayBorradorNuevoEntregable ? 'Continuar entregable' : 'Nuevo entregable'}
+              type="button"
+              size="sm"
+              variant="ghost"
+              icon={creandoEntregable ? <IconCerrar /> : <IconAgregar />}
+              endContent={hayBorradorNuevoEntregable ? <Badge variant="neutral" label="Borrador" /> : undefined}
+              aria-label={creandoEntregable
+                ? 'Descartar registro de entregable'
+                : hayBorradorNuevoEntregable
+                  ? 'Continuar creación de entregable; borrador sin guardar'
+                  : undefined}
+              aria-expanded={creandoEntregable}
+              aria-controls={creandoEntregable ? 'form-nuevo-entregable' : undefined}
+              onClick={() => {
+                if (creandoEntregable) cerrarCreacionEntregable();
+                else abrirCreacionEntregable('header');
+              }}
+            />
+          </HStack>
+        )}
+      </header>
+
+      {entregablesOrdenados.length > 0 ? (
+        <ol
+          id="lista-entregables"
+          ref={entregablesListaRef}
+          className="entregables-rows"
+          aria-label="Entregables ordenados por fecha"
+          onScroll={medirScrollEntregables}
+        >
+          {entregablesOrdenados.map((entregable) => {
+            const temporal = lecturaTemporal(entregable, fechaReferencia);
+            const estado = ESTADO_ENTREGABLE[entregable.estado] ?? ESTADO_ENTREGABLE.pendiente;
+            const esSiguiente = entregable.id === siguienteEntregable?.id;
+            const resumenTemporal = esSiguiente ? `Próximo · ${temporal.texto}` : temporal.texto;
+            const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
+            const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
+            const rondasRevision = transiciones.filter((paso) => paso.a === 'en_revision').length;
+            const historialVisible = historialAbiertoId === entregable.id;
+            return (
+              <li
+                key={entregable.id}
+                data-entregable-id={entregable.id}
+                data-estado={entregable.estado}
+                data-vencido={temporal.vencido || undefined}
+                data-prioritario={esSiguiente || undefined}
+                data-destacado={entregable.id === entregableId || undefined}
+              >
+                <IconButton
+                  className="entregable-historial-toggle"
+                  label={`Historial del ciclo de ${entregable.nombre}`}
+                  tooltip={historialVisible ? 'Ocultar historial del ciclo' : 'Ver historial del ciclo'}
+                  Icon={IconHistorial}
+                  aria-expanded={historialVisible}
+                  aria-controls={historialVisible ? `entregable-historial-${entregable.id}` : undefined}
+                  onClick={() => alternarHistorial(entregable.id)}
+                />
+
+                {edicionEntregable?.id === entregable.id ? (
+                  <form
+                    className="lista-edicion-inline lista-edicion-entregable"
+                    aria-label={`Editar entregable ${entregable.nombre}`}
+                    onSubmit={(event) => guardarEdicionEntregable(event, entregable.id)}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Escape') return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      cerrarEdicionEntregable(entregable.id);
+                    }}
+                  >
+                    <TextInput
+                      label={`Nombre del entregable ${entregable.nombre}`}
+                      isLabelHidden
+                      hasAutoFocus
+                      size="sm"
+                      value={edicionEntregable.nombre}
+                      onChange={(nombre) => actualizarEdicionActiva({ nombre })}
+                    />
+                    <Selector
+                      label="Actividad productora"
+                      placeholder="Compromiso externo"
+                      hasClear
+                      options={opcionesPadre}
+                      value={valorPadre(edicionEntregable)}
+                      onChange={(valor) => actualizarEdicionActiva(patchPadre(valor))}
+                    />
+                    <AppDateField
+                      className="lista-edicion-fecha"
+                      label={edicionEntregable.microId ? 'Fecha · fin de la micro' : edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}
+                      value={edicionEntregable.fecha}
+                      onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
+                      isDisabled={Boolean(edicionEntregable.macroId || edicionEntregable.microId)}
+                    />
+                    <span className="lista-edicion-actions">
+                      <Button
+                        label={`Cancelar edición de entregable ${entregable.nombre}`}
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => cerrarEdicionEntregable(entregable.id)}
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        label="Guardar cambios"
+                        type="submit"
+                        size="sm"
+                        variant="secondary"
+                        isDisabled={Boolean(razonEdicionNoGuardable('entregable', entregable, edicionEntregable))}
+                        tooltip={razonEdicionNoGuardable('entregable', entregable, edicionEntregable)}
+                      />
+                    </span>
+                  </form>
+                ) : (
+                  <NombreListaEditable
+                    nombre={entregable.nombre}
+                    tipo="entregable"
+                    Icon={IconEntregable}
+                    tieneBorrador={borradorTieneCambios('entregable', entregable, borradoresEdicion[`entregable:${entregable.id}`])}
+                    buttonRef={(node) => {
+                      if (node) nombresEntregableRef.current.set(entregable.id, node);
+                      else nombresEntregableRef.current.delete(entregable.id);
+                    }}
+                    onEdit={() => abrirEdicionEntregable(entregable)}
+                  />
+                )}
+
+                {edicionEntregable?.id !== entregable.id && (
+                  <span className="entregable-deadline">
+                    <StatusDot
+                      variant={temporal.vencido ? 'error' : estado.variant}
+                      label={`${estado.label}: ${esSiguiente ? 'próximo compromiso, ' : ''}${temporal.texto}`}
+                    />
+                    <span>
+                      <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
+                      <small>{entregable.microId || entregable.macroId
+                        ? `Resultado de ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')} · ${resumenTemporal}`
+                        : `Compromiso externo · ${resumenTemporal}`}</small>
+                      {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
+                        <small className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</small>
+                      )}
+                    </span>
+                  </span>
+                )}
+                <IconButton
+                  danger
+                  className="lista-eliminar"
+                  label={`Eliminar entregable ${entregable.nombre}`}
+                  tooltip="Eliminar entregable"
+                  tooltipPlacement="start"
+                  Icon={IconEliminar}
+                  onClick={() => onSolicitarEliminacion({ kind: 'entregable', item: entregable })}
+                />
+
+                <div
+                  className="entregable-ciclo"
+                  role="group"
+                  aria-label={`Ciclo del entregable ${entregable.nombre}; etapa actual ${estado.label}`}
+                >
+                  <ol className="entregable-stepper">
+                    {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
+                      const esActual = paso === entregable.estado;
+                      return (
+                        <li key={paso}>
+                          <button
+                            type="button"
+                            className="entregable-paso"
+                            data-tono={paso}
+                            data-actual={esActual || undefined}
+                            data-recorrido={indice < indiceActual || undefined}
+                            aria-current={esActual ? 'step' : undefined}
+                            aria-disabled={esActual || undefined}
+                            aria-label={esActual
+                              ? `${ESTADO_ENTREGABLE[paso].label}: etapa actual de ${entregable.nombre}`
+                              : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}; requiere confirmación`}
+                            onClick={() => onSolicitarCambioEstado(entregable, paso)}
+                          >
+                            {ESTADO_ENTREGABLE[paso].label}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {rondasRevision > 0 && (
+                    <span className="entregable-rondas">
+                      <span className="tnum">{rondasRevision}</span> {rondasRevision === 1 ? 'ronda de revisión' : 'rondas de revisión'}
+                    </span>
+                  )}
+                </div>
+
+                {historialVisible && (
+                  <div
+                    className="entregable-historial"
+                    id={`entregable-historial-${entregable.id}`}
+                    role="region"
+                    aria-label={`Historial del ciclo de ${entregable.nombre}`}
+                  >
+                    <span className="micro-label">Historial del ciclo</span>
+                    {transiciones.length > 0 ? (
+                      <ol className="entregable-historial-lista">
+                        {transiciones.map((paso, indice) => (
+                          <li key={`${paso.fecha}-${indice}`}>
+                            <span>{ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de} → {ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a}</span>
+                            <time className="tnum" dateTime={paso.fecha}>{fmtTransicion(paso.fecha)}</time>
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="entregable-historial-vacio">El historial de revisiones se registra desde hoy.</p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      ) : !creandoEntregable ? (
+        <EmptyState
+          icon={<IconEntregable />}
+          title="Define el primer compromiso"
+          description={hayBorradorNuevoEntregable
+            ? 'El borrador sigue disponible.'
+            : 'Añade una entrega y su fecha para activar el próximo compromiso y el seguimiento temporal.'}
+          actions={(
+            <Button
+              ref={primerEntregableRef}
+              label={hayBorradorNuevoEntregable ? 'Continuar entregable' : 'Registrar primer entregable'}
+              size="sm"
+              variant="secondary"
+              icon={<IconAgregar />}
+              endContent={hayBorradorNuevoEntregable ? <Badge variant="neutral" label="Borrador" /> : undefined}
+              aria-label={hayBorradorNuevoEntregable ? 'Continuar creación de entregable; borrador sin guardar' : undefined}
+              onClick={() => abrirCreacionEntregable('empty')}
+            />
+          )}
+          headingLevel={3}
+          isCompact
+        />
+      ) : null}
+
+      {creandoEntregable && (
+        <form
+          ref={formularioCreacionRef}
+          id="form-nuevo-entregable"
+          className="insumos-create-form entregable-create-form"
+          aria-labelledby="form-nuevo-entregable-title"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            cerrarCreacionEntregable();
+          }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (razonNuevoEntregable) {
+              setAnuncio(razonNuevoEntregable);
+              return;
+            }
+            const entregable = { ...nuevoEntregable, nombre: nuevoEntregable.nombre.trim() };
+            mutate(mut.addEntregable(proyecto.id, entregable));
+            setAnuncio(`Entregable agregado: ${entregable.nombre}.`);
+            cerrarCreacionEntregable();
+          }}
+        >
+          <div className="insumos-create-copy">
+            <span className="micro-label">Modo creación</span>
+            <strong id="form-nuevo-entregable-title">Registrar entregable</strong>
+          </div>
+          <TextInput
+            label="Nombre del entregable"
+            placeholder="Informe final con hallazgos"
+            value={nuevoEntregable.nombre}
+            onChange={(nombre) => setNuevoEntregable({ ...nuevoEntregable, nombre })}
+            hasAutoFocus
+            size="sm"
+          />
+          <Selector
+            label="Actividad productora"
+            placeholder="Compromiso externo"
+            hasClear
+            options={opcionesPadre}
+            value={valorPadre(nuevoEntregable)}
+            onChange={(valor) => setNuevoEntregable({ ...nuevoEntregable, macroId: null, microId: null, ...patchPadre(valor) })}
+          />
+          <AppDateField
+            className="entrega-date-field"
+            label={nuevoEntregable.microId ? 'Fecha · fin de la micro' : nuevoEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}
+            value={nuevoEntregable.fecha}
+            onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
+            isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
+          />
+          <p className="entregable-link-hint">{nuevoEntregable.microId
+            ? 'Este resultado se mostrará en su micro y deberá entregarse antes de cerrarla.'
+            : nuevoEntregable.macroId
+              ? 'Este resultado se mostrará al final de la macro y deberá entregarse antes de cerrarla.'
+              : 'Sin actividad productora se tratará como un compromiso externo con fecha propia.'}</p>
+          <div className="insumos-create-actions">
+            <Button
+              label="Cancelar registro de entregable"
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={cerrarCreacionEntregable}
+            >
+              Cancelar
+            </Button>
+            <Button
+              label="Agregar entregable"
+              type="submit"
+              size="sm"
+              variant="secondary"
+              icon={<IconAgregar />}
+              isDisabled={!nuevoEntregable.nombre.trim() || !nuevoEntregable.fecha}
+              tooltip={razonNuevoEntregable}
+            />
+          </div>
+        </form>
+      )}
+
+      {ultimoEntregable && !creandoEntregable && !edicionEntregable && insumosPendientes === 0 && (
+        <footer className="entregables-horizon">
+          <span className="entregables-horizon-copy">
+            <IconCronograma aria-hidden="true" />
+            <span>
+              <small>Horizonte temporal</small>
+              <strong>{entregablesOrdenados.length === 1 ? 'Único compromiso' : `Último de ${entregablesOrdenados.length} compromisos`}</strong>
+            </span>
+          </span>
+          <time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtLargo(ultimoEntregable.fecha)}</time>
+        </footer>
+      )}
+
+      {insumosPendientes > 0 && (
+        <footer className="insumos-dependency-note">
+          <IconInsumos aria-hidden="true" />
+          <span><strong>{insumosPendientes} {insumosPendientes === 1 ? 'dependencia pendiente' : 'dependencias pendientes'}.</strong> {guiaDependencias}</span>
+        </footer>
+      )}
+    </section>
+  );
+}

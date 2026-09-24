@@ -1,0 +1,37 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  base: './',
+  server: { port: 5199, strictPort: true },
+  // Una sola copia de React aunque los subpaths de @astryxdesign/core se
+  // pre-bundleen por separado (evita «Invalid hook call» en dev).
+  resolve: {
+    dedupe: ['react', 'react-dom'],
+  },
+  optimizeDeps: {
+    include: ['react', 'react-dom'],
+  },
+  build: {
+    // El único chunk grande restante es el catálogo completo de Lucide
+    // (≈749 kB / 131 kB gzip), solicitado y descargado solo al personalizar.
+    chunkSizeWarningLimit: 800,
+    rollupOptions: {
+      output: {
+        // Proveedores estables separados del código de producto: mejor caché,
+        // descarga paralela y actualizaciones de Rumbo sin invalidar React.
+        manualChunks(id) {
+          const ruta = id.replaceAll('\\', '/');
+          if (!ruta.includes('/node_modules/')) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler)\//.test(ruta)) return 'vendor-react';
+          if (ruta.includes('/node_modules/@astryxdesign/') || ruta.includes('/node_modules/@stylexjs/')) return 'vendor-astryx';
+          // Lucide se deja al tree-shaking de Rollup; forzarlo a un vendor
+          // conservaría el índice completo de iconos en vez del subconjunto usado.
+          if (ruta.includes('/node_modules/lucide-react/')) return undefined;
+          return 'vendor';
+        },
+      },
+    },
+  },
+});

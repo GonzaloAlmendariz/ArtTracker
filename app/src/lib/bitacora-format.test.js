@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  alternarCompromiso, bloquesBitacora, fragmentosInline, PLANTILLA_REUNION,
+  referenciasDeTexto, textoPlano, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno,
+} from './bitacora-format.js';
+
+test('alternarCompromiso invierte solo el compromiso indicado y respeta el resto del texto', () => {
+  const nota = [
+    '**Estado:** en curso.',
+    '',
+    '- [ ] Armar la base — Renzo',
+    '- [x] Enviar el instrumento — Camila',
+    '',
+    'Una línea suelta con [corchetes] que no es tarea.',
+    '',
+    '* [ ] Con asterisco — Ana',
+  ].join('\n');
+
+  const primera = alternarCompromiso(nota, 0);
+  assert.match(primera, /- \[x\] Armar la base — Renzo/);
+  assert.match(primera, /- \[x\] Enviar el instrumento — Camila/, 'la segunda no se toca');
+  assert.match(primera, /Una línea suelta con \[corchetes\]/);
+
+  // Desmarcar también funciona, y el índice cuenta a lo largo de todo el texto.
+  assert.match(alternarCompromiso(nota, 1), /- \[ \] Enviar el instrumento — Camila/);
+  assert.match(alternarCompromiso(nota, 2), /\* \[x\] Con asterisco — Ana/);
+
+  // Índices inexistentes devuelven el texto intacto, sin normalizarlo.
+  assert.strictEqual(alternarCompromiso(nota, 3), nota);
+  assert.strictEqual(alternarCompromiso(nota, -1), nota);
+  assert.strictEqual(alternarCompromiso('Sin tareas', 0), 'Sin tareas');
+});
+
+test('convierte notas de reunión en bloques legibles sin interpretar HTML', () => {
+  const bloques = bloquesBitacora(`${PLANTILLA_REUNION}\n\n> <script>alert(1)</script>`);
+  assert.deepEqual(bloques.map((bloque) => bloque.tipo), [
+    'titulo', 'parrafo', 'titulo', 'lista', 'titulo', 'lista', 'titulo', 'tareas', 'cita',
+  ]);
+  assert.equal(bloques.at(-1).texto, '<script>alert(1)</script>');
+  assert.deepEqual(fragmentosInline('Un **acuerdo** y un ==dato==').map((item) => item.tipo), [
+    'texto', 'negrita', 'texto', 'resaltado',
+  ]);
+});
+
+test('las referencias se leen como fragmento propio y se proyectan legibles', () => {
+  const nota = 'Coordinar con @[Kamila Ruiz](persona:r-3) para el @[20 ago 2026](fecha:2026-08-20).';
+
+  assert.deepEqual(fragmentosInline(nota).map((item) => item.tipo), [
+    'texto', 'referencia', 'texto', 'referencia', 'texto',
+  ]);
+  assert.deepEqual(referenciasDeTexto(nota).map((item) => [item.clase, item.valor, item.texto]), [
+    ['persona', 'r-3', 'Kamila Ruiz'],
+    ['fecha', '2026-08-20', '20 ago 2026'],
+  ]);
+  // Nadie debería leer el token: ni en pantalla, ni en el acta, ni un lector.
+  assert.equal(textoPlano(nota), 'Coordinar con Kamila Ruiz para el 20 ago 2026.');
+});
+
+test('la línea de ejemplo de la plantilla no se guarda como compromiso', () => {
+  assert.equal(sinCompromisoDeRelleno(PLANTILLA_REUNION_PROYECTO), '**Estado:**\n\n**Acuerdos:**');
+  const escrito = `${PLANTILLA_REUNION_PROYECTO}\n- [ ] Enviar la base @[Kamila](persona:r-2)`;
+  assert.equal(
+    sinCompromisoDeRelleno(escrito),
+    '**Estado:**\n\n**Acuerdos:**\n\n- [ ] Enviar la base @[Kamila](persona:r-2)',
+  );
+});

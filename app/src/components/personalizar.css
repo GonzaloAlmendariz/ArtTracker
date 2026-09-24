@@ -1,0 +1,40 @@
+/* Personalizar proyecto: color + icono (compacto) */
+.pers-titulo { margin-bottom: var(--space-1); }
+.pers-colores { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.pers-swatch {
+  width: var(--icon-large); height: var(--icon-large);
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.55);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.5), 0 0 0 1px var(--border);
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.pers-swatch:hover { transform: scale(1.12); }
+.pers-swatch.is-activo {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 var(--space-1) var(--primary-border);
+  transform: scale(1.06);
+}
+.pers-iconos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-7) + 2px), 1fr));
+  gap: var(--space-1);
+  max-height: calc(var(--sidebar-w) + var(--space-4));
+  overflow-y: auto;
+  margin-top: var(--space-2);
+  padding: 2px;
+}
+.pers-icono {
+  display: grid; place-items: center;
+  height: var(--h-nav-item);
+  border-radius: var(--radius-small);
+  color: var(--ink-secondary);
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.pers-icono svg { width: var(--icon-prominent); height: var(--icon-prominent); }
+.pers-icono:hover { background: var(--primary-soft); color: var(--primary); transform: scale(1.08); }
+.pers-icono.is-activo {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: 0 0 0 1.5px var(--primary-border);
+}
+.pers-punto { width: var(--indicator-node); height: var(--indicator-node); border-radius: var(--radius-compact); }
+.pers-vacio { font-size: var(--text-note); color: var(--ink-tertiary); padding: var(--space-1) 2px; }

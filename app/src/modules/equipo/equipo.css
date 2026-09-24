@@ -1,0 +1,400 @@
+/* Equipo — arquetipo Workbench (Contrato de Armonía v1.0.0).
+   Cada subtab monta view-grid + view-region: hermanos con igual altura,
+   scroll solo dentro del body de cada región y vacíos que ocupan su celda. */
+.equipo-header {
+  display: grid;
+  grid-template-columns: minmax(var(--column-context), auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.equipo-header.is-readonly { grid-template-columns: minmax(var(--column-context), auto) minmax(0, 1fr); }
+
+/* Toolbar de Disponibilidad: el control de semana es un control de vista. */
+.equipo-availability-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+}
+.equipo-availability-period { display: flex; align-items: center; gap: var(--space-1); }
+.equipo-availability-period input { width: var(--column-label); height: var(--h-control-compact); }
+.equipo-availability-note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--text-caption);
+}
+
+/* Vacíos de módulo: centrados en el lienzo completo del workbench (H-5). */
+.equipo-body.es-workbench > .empty-state { align-content: center; }
+
+/* ---------- Integrantes: directorio dominante + grupos laterales ---------- */
+.equipo-region-directorio { container: equipo-directorio / inline-size; }
+.equipo-gestion-table { min-width: 0; }
+.equipo-gestion-table-head,
+.equipo-gestion-row {
+  display: grid;
+  grid-template-columns:
+    minmax(var(--column-label), 1.3fr)
+    minmax(0, .7fr)
+    minmax(0, .8fr)
+    var(--grid-module)
+    calc(var(--grid-module) + var(--space-4))
+    minmax(var(--column-label), 1.1fr)
+    calc(var(--grid-module) + var(--space-2) + 2px);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.equipo-gestion-table-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: var(--h-nav-item);
+  padding: 0 var(--space-4);
+  color: var(--text-faint);
+  background: color-mix(in srgb, var(--surface-mist) 62%, var(--surface));
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-kpi-label);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.equipo-gestion-row {
+  min-height: var(--row-tall);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.equipo-gestion-row:hover { background: color-mix(in srgb, var(--brand-primary-soft) 34%, var(--surface)); }
+.equipo-gestion-row[data-estado="retirado"] { background: color-mix(in srgb, var(--surface-mist) 72%, var(--surface)); }
+.equipo-gestion-row[data-estado="retirado"] .equipo-gestion-persona,
+.equipo-gestion-row[data-estado="retirado"] .equipo-gestion-rol,
+.equipo-gestion-row[data-estado="retirado"] .equipo-gestion-grupo,
+.equipo-gestion-row[data-estado="retirado"] .equipo-gestion-metric { opacity: .7; }
+.equipo-gestion-persona { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.equipo-gestion-persona .avatar { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; font-size: var(--text-caption); }
+.equipo-gestion-persona > div { min-width: 0; display: grid; gap: 2px; }
+.equipo-gestion-persona strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
+.equipo-gestion-persona span { color: var(--text-faint); font-size: var(--text-micro); letter-spacing: .08em; }
+.equipo-gestion-rol {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.equipo-gestion-grupo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--primary);
+  font-size: var(--text-caption);
+  font-weight: 620;
+}
+.equipo-gestion-grupo.is-empty { color: var(--text-faint); font-weight: 500; }
+/* Badge discreto de medición: el grupo Equipo cuantitativo sí se mide. */
+/* Compromisos asumidos en reuniones. Van junto a las tareas abiertas pero con
+   marca propia: son responsabilidad, no días de capacidad. */
+.equipo-badge-compromiso,
+.equipo-badge-vencido {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-compact);
+  font-size: var(--text-micro);
+  font-style: normal;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.equipo-badge-compromiso { background: var(--module-soft); color: var(--module-accent); }
+.equipo-badge-vencido { background: var(--warn-bg); color: var(--warn-fg); }
+
+.equipo-badge-medible {
+  display: block;
+  color: var(--primary); font-size: var(--text-micro); font-style: normal; font-weight: 640;
+}
+.equipo-gestion-metric { display: grid; gap: 1px; line-height: 1.15; }
+.equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 680; }
+.equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-kpi-label); }
+.equipo-retiro { min-width: 0; display: grid; gap: 2px; line-height: 1.25; }
+.equipo-retiro strong { color: var(--warning-text); font-size: var(--text-caption); }
+.equipo-retiro span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.equipo-retiro.is-ready strong { color: var(--brand-primary); }
+/* Affordance profesional: las acciones de fila emergen al pasar el puntero o
+   al enfocar con teclado; en dispositivos sin hover permanecen visibles. */
+.equipo-gestion-actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
+.equipo-gestion-actions .icon-btn { width: var(--space-7); height: var(--space-7); }
+@media (hover: hover) and (pointer: fine) {
+  .equipo-gestion-actions,
+  .equipo-grupo-actions { opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
+  .equipo-gestion-row:hover .equipo-gestion-actions,
+  .equipo-gestion-row:focus-within .equipo-gestion-actions,
+  .equipo-grupo-config:hover .equipo-grupo-actions,
+  .equipo-grupo-config:focus-within .equipo-grupo-actions { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equipo-gestion-actions,
+  .equipo-grupo-actions { transition-duration: 0ms; }
+}
+.equipo-remove-btn:not(:disabled):not([aria-disabled="true"]) { color: var(--danger); }
+.equipo-remove-btn:disabled,
+.equipo-remove-btn[aria-disabled="true"] { opacity: .3; cursor: not-allowed; }
+.equipo-gestion-foot {
+  min-height: var(--h-cta);
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-faint);
+  background: color-mix(in srgb, var(--surface-mist) 40%, var(--surface));
+  font-size: var(--text-micro);
+}
+
+/* El raíl del directorio decide sus columnas por su propio ancho (no por la
+   página): al estrecharse retira las métricas y conserva la lectura densa. */
+@container equipo-directorio (max-width: 880px) {
+  .equipo-gestion-table-head,
+  .equipo-gestion-row {
+    grid-template-columns:
+      minmax(var(--column-context), 1.2fr)
+      minmax(0, .8fr)
+      minmax(0, 1fr)
+      minmax(var(--column-context), 1.2fr)
+      calc(var(--grid-module) + var(--space-2) + 2px);
+  }
+  .equipo-gestion-table-head > :nth-child(4),
+  .equipo-gestion-table-head > :nth-child(5),
+  .equipo-gestion-row > :nth-child(4),
+  .equipo-gestion-row > :nth-child(5) { display: none; }
+}
+
+/* Grupos: región lateral de igual altura con lista editable. */
+.equipo-grupos-lista { display: grid; align-content: start; gap: var(--space-2); }
+.equipo-grupo-config {
+  min-width: 0;
+  min-height: var(--row-relaxed);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.equipo-grupo-copy { min-width: 0; display: grid; gap: 1px; line-height: 1.3; }
+.equipo-grupo-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
+.equipo-grupo-copy span { color: var(--text-faint); font-size: var(--text-micro); }
+.equipo-grupo-avatares { display: flex; align-items: center; min-width: var(--size-control-standard); }
+.equipo-grupo-avatares .avatar,
+.equipo-grupo-overflow { margin-left: calc(var(--space-1) * -1); box-shadow: 0 0 0 2px var(--surface); }
+.equipo-grupo-avatares .avatar:first-child { margin-left: 0; }
+.equipo-grupo-overflow {
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-control-compact);
+  height: var(--size-control-compact);
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 720;
+}
+.equipo-grupo-actions { display: flex; gap: var(--space-1); }
+.equipo-grupo-actions .icon-btn { width: var(--space-7); height: var(--space-7); }
+
+/* ---------- Carga actual: resumen dominante + distribución lateral ---------- */
+.equipo-work-group + .equipo-work-group { border-top: 1px solid var(--border); }
+.equipo-work-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: var(--row-relaxed);
+  padding: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(var(--column-context), 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-mist) 58%, var(--surface));
+}
+.equipo-work-group-head .micro-label { grid-column: 1 / -1; }
+.equipo-work-group-head > .tnum { color: var(--text-faint); font-size: var(--text-caption); }
+.equipo-work-row + .equipo-work-row { border-top: 1px solid var(--border); }
+.equipo-work-row-head {
+  min-height: var(--row-tall);
+  padding: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(var(--column-context), 1.1fr) minmax(var(--column-project), .9fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.equipo-work-person { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.equipo-work-person .avatar { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; font-size: var(--text-note); }
+.equipo-work-name { min-width: 0; display: grid; line-height: 1.3; }
+.equipo-work-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); font-weight: 640; }
+.equipo-work-name span { color: var(--text-faint); font-size: var(--text-caption); }
+/* Badge de conteo: tareas abiertas de la persona, escaneable sin leer la lista. */
+.equipo-work-count {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--size-control-compact);
+  height: var(--size-control-compact);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--text-micro);
+  font-weight: 780;
+}
+.equipo-work-count.is-zero {
+  border-color: var(--border);
+  background: var(--surface-2);
+  color: var(--text-faint);
+}
+.equipo-work-distribution { min-width: 0; }
+.equipo-carga {
+  min-width: calc(var(--column-label) + var(--space-3));
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--border);
+  color: var(--text-soft);
+  line-height: 1.15;
+}
+.equipo-carga-label {
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 720;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.equipo-carga strong { color: var(--text); font-size: var(--text-caption); font-weight: 690; }
+.equipo-carga small { color: var(--text-faint); font-size: var(--text-kpi-label); }
+.equipo-carga.is-full {
+  border-color: color-mix(in srgb, var(--warning) 52%, var(--border));
+}
+.equipo-carga.is-full small { color: var(--warning-text, var(--text-soft)); }
+.equipo-carga.is-over {
+  border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
+}
+.equipo-carga.is-over strong,
+.equipo-carga.is-over small { color: var(--danger); }
+/* Medición acotada: quien está fuera del Equipo cuantitativo declara la
+   ausencia de métrica (no un cero falso) con tono neutro, sin alerta. */
+.equipo-carga.is-unmeasured { border-left-style: dashed; }
+.equipo-carga.is-unmeasured strong { color: var(--text-soft); }
+.equipo-carga.is-unmeasured small { color: var(--text-faint); }
+/* El indicador de esfuerzo (.esfuerzo-nivel) vive en el kit compartido
+   (theme.css), junto a EsfuerzoNivel de components/ui.jsx. */
+/* Pie declarativo de la medición ponderada. */
+.equipo-carga-pie {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint); font-size: var(--text-micro);
+}
+.equipo-tareas {
+  list-style: none;
+  padding: var(--space-1) var(--space-4) var(--space-2) calc(var(--space-4) + var(--size-control-standard) + var(--space-2));
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--border) 62%, transparent);
+  background: color-mix(in srgb, var(--surface-mist) 34%, var(--surface));
+}
+.equipo-tarea {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-1);
+  border-radius: var(--radius-control);
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.equipo-tarea:hover { background: var(--brand-primary-soft); }
+.equipo-tarea-info { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
+.equipo-tarea-nombre { font-size: var(--text-note); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.equipo-tarea.estado-hecha .equipo-tarea-nombre { color: var(--text-faint); text-decoration: line-through; }
+.equipo-tarea-meta { font-size: var(--text-micro); color: var(--text-faint); }
+.equipo-tarea-estado {
+  flex: none;
+  padding: 2px var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-soft);
+  font-size: var(--text-kpi-label);
+  font-weight: 760;
+}
+.equipo-tarea-estado.estado-en_curso { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.equipo-tarea-estado.estado-hecha { color: var(--success-fg); background: var(--success-bg); }
+.equipo-tarea-proy {
+  cursor: pointer;
+  display: inline-flex; align-items: center; min-width: 0; max-width: 13rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-paper);
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.equipo-tarea-proy:hover { background: var(--module-soft); border-color: var(--module-border); }
+.equipo-verhechas {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  font-size: var(--text-caption); color: var(--text-soft);
+  cursor: pointer;
+}
+.equipo-verhechas input { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-primary); }
+
+/* Distribución de estados: anillo con el total real al centro y la leyenda
+   compartida del kit (LeyendaDistribucion) apilada para el raíl lateral. */
+.equipo-distribucion-body { display: grid; align-content: start; gap: var(--space-3); }
+.equipo-distribucion-body .anillo-distribucion { justify-self: center; padding-block: var(--space-2); }
+.equipo-distribucion-body .leyenda { display: grid; gap: var(--space-1); }
+.equipo-distribucion-body .leyenda-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-compact);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-size: var(--text-note);
+  color: var(--text);
+}
+.equipo-distribucion-nota { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
+
+/* ---------- Cobertura: la matriz gestiona su propio desborde (H-4) ---------- */
+.view-region-body.equipo-cobertura-body { display: grid; overflow: hidden; }
+.equipo-region-cobertura .matriz-responsabilidades { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+.equipo-region-cobertura .matriz-scroll { overflow: auto; min-height: 0; }
+.equipo-region-cobertura .matriz-responsabilidades thead th { position: sticky; top: 0; z-index: 3; }
+.equipo-region-cobertura .matriz-responsabilidades thead th:first-child,
+.equipo-region-cobertura .matriz-responsabilidades thead th:last-child { z-index: 4; }
+.equipo-region-cobertura .matriz-scroll[data-overflow] thead th:last-child { position: sticky; top: 0; right: auto; }
+
+@container page-frame (max-width: 1120px) {
+  .equipo-header,
+  .equipo-header.is-readonly { grid-template-columns: minmax(0, 1fr) auto; }
+  .equipo-header .mod-kpi-band { grid-column: 1 / -1; grid-row: 2; }
+  .equipo-work-row-head {
+    grid-template-columns: minmax(var(--column-context), 1fr) minmax(var(--column-project), 1fr) auto;
+  }
+  .equipo-verhechas { grid-column: 1 / -1; justify-self: end; }
+}
+
+@container page-frame (max-width: 820px) {
+  .equipo-work-row-head { grid-template-columns: minmax(0, 1fr) auto; }
+  .equipo-work-distribution { grid-column: 1 / -1; grid-row: 2; }
+  .equipo-carga { grid-column: 2; grid-row: 1; }
+  .equipo-verhechas { grid-row: 3; }
+  .equipo-tareas { padding-left: var(--space-4); }
+}
+
+@media (max-width: 760px) {
+  .equipo-header { grid-template-columns: 1fr; align-items: stretch; }
+}

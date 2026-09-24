@@ -1,0 +1,68 @@
+import { useId } from 'react';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import { Button } from '@astryxdesign/core/Button';
+import { IconAlerta, IconHistorial } from '../lib/icons.js';
+import AppDialogHeader from './AppDialogHeader.jsx';
+import './confirm-action-dialog.css';
+
+export default function ConfirmActionDialog({
+  title,
+  subtitle,
+  eyebrow = 'Revisión antes de confirmar',
+  tone = 'default',
+  details = [],
+  note,
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
+  confirmDisabled = false,
+  busy = false,
+  onConfirm,
+  onClose,
+  restoreFocusRef = null,
+  fallbackFocusRef = null,
+  children,
+}) {
+  const descriptionId = useId();
+
+  return (
+    <Dialog
+      isOpen
+      onOpenChange={(open) => !open && !busy && onClose()}
+      purpose="form"
+      width="var(--dialog-width-form)"
+      role={tone === 'destructive' ? 'alertdialog' : undefined}
+      aria-label={title}
+      aria-describedby={children ? descriptionId : undefined}
+    >
+      <AppDialogHeader
+        title={title}
+        subtitle={subtitle}
+        onClose={onClose}
+        closeDisabled={busy}
+        restoreFocusRef={restoreFocusRef}
+        fallbackFocusRef={fallbackFocusRef}
+      />
+      <div className="astryx-dialog-cuerpo confirm-action" data-tone={tone}>
+        <div className="confirm-action-intro">
+          <span aria-hidden="true">{tone === 'destructive' ? <IconAlerta /> : <IconHistorial />}</span>
+          <div><span className="micro-label">{eyebrow}</span>{children && <div id={descriptionId}>{children}</div>}</div>
+        </div>
+        {details.length > 0 && (
+          <dl className="confirm-action-details">
+            {details.map((item) => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+          </dl>
+        )}
+        {note && <p className="confirm-action-note">{note}</p>}
+        <div className="dialog-actions">
+          <Button label={cancelLabel} variant="ghost" isDisabled={busy} onClick={onClose} />
+          <Button
+            label={busy ? 'Procesando…' : confirmLabel}
+            variant={tone === 'destructive' ? 'destructive' : 'primary'}
+            isDisabled={confirmDisabled || busy}
+            onClick={onConfirm}
+          />
+        </div>
+      </div>
+    </Dialog>
+  );
+}

@@ -1,0 +1,423 @@
+/* Fase del estudio — instrumento metodológico (arquetipo Workbench,
+   Contrato v1.0.0 §4.1): cabecera comparativa en banda auto y, debajo, una
+   fila flexible con el recorrido de diez etapas (stepper vertical que unifica
+   vista y control) junto al historial de permanencias. */
+.study-phase {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--view-gap);
+}
+
+/* Banda superior: etapa actual + permanencia contra su umbral. */
+.study-phase-head {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--column-context-wide), .9fr);
+  gap: var(--view-gap);
+}
+
+.study-phase-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.study-phase-summary h2,
+.study-phase-summary p,
+.study-phase-history h2 { margin: 0; }
+.study-phase-summary p,
+.study-phase-empty { color: var(--text-soft); }
+.study-phase-summary-copy { display: grid; gap: 2px; min-width: 0; }
+.study-phase-confirm {
+  justify-self: start;
+  margin-top: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 620;
+  cursor: pointer;
+}
+.study-phase-confirm:hover { background: var(--primary); color: var(--on-primary); }
+.study-phase-confirm svg { width: var(--space-3); height: var(--space-3); }
+.study-phase-position {
+  display: grid;
+  justify-items: end;
+  gap: 0;
+  text-align: right;
+}
+.study-phase-position strong {
+  color: var(--primary);
+  font-size: var(--text-kpi);
+  font-weight: 760;
+  line-height: 1.05;
+}
+.study-phase-position small { color: var(--text-soft); font-size: var(--text-caption); }
+
+/* Permanencia vs. umbral: pista = mayor valor real, tick = umbral (21/30 d). */
+.study-phase-dwell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+.study-phase-dwell-copy { display: grid; gap: 2px; }
+.study-phase-dwell-copy strong { font-size: var(--text-kpi); font-weight: 760; line-height: 1.1; }
+.study-phase-dwell-copy small { color: var(--text-soft); font-size: var(--text-caption); }
+.study-phase-dwell-compare { min-width: 0; display: grid; gap: var(--space-1); }
+.study-phase-dwell-compare small { color: var(--text-soft); font-size: var(--text-caption); }
+.study-phase-dwell-compare em {
+  color: var(--warn-fg);
+  font-size: var(--text-caption);
+  font-style: normal;
+  font-weight: 650;
+}
+.study-phase-dwell[data-stalled] .study-phase-dwell-copy strong,
+.study-phase-dwell[data-stalled] .study-phase-dwell-compare em { color: var(--danger-fg); }
+.study-phase-dwell-meter {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-deep);
+}
+.study-phase-dwell-meter b {
+  display: block;
+  width: calc(var(--dwell) * 100%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width var(--dur-base) var(--ease-out);
+}
+.study-phase-dwell[data-stalled] .study-phase-dwell-meter b { background: var(--danger); }
+.study-phase-dwell-meter u {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--umbral) * 100% - 1px);
+  width: 2px;
+  background: var(--ink-secondary);
+}
+.study-phase-dwell[data-stalled] .study-phase-dwell-meter u { background: var(--danger-fg); }
+
+/* Fila flexible: recorrido (stepper) + historial de permanencias. */
+.study-phase-main {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr);
+  gap: var(--view-gap);
+}
+@container proyecto (max-width: 980px) {
+  .study-phase-head { grid-template-columns: minmax(0, 1fr); }
+  .study-phase-main {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}
+
+/* ── Recorrido: stepper vertical (unifica el antiguo riel + tablero) ─────────
+   Una sola columna vertebral con estado por etapa y control diferenciado por
+   dirección: avanzar (recomendada), mover adelante y regresar. */
+.study-phase-track {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 0;
+  overflow: hidden;
+}
+.study-phase-track-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.study-phase-track-head p { margin: 2px 0 0; color: var(--text-soft); font-size: var(--text-caption); }
+.study-phase-track-progress {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+.study-phase-steps {
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.study-phase-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  min-height: var(--row-standard);
+}
+/* Vía vertebral: dot + segmento vertical que conecta con la etapa siguiente. */
+.study-phase-step-spine {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  align-self: stretch;
+}
+.study-phase-step-spine::before,
+.study-phase-step-spine::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--border-strong);
+}
+.study-phase-step-spine::before { top: 0; height: calc(50% - var(--space-3)); }
+.study-phase-step-spine::after { bottom: 0; height: calc(50% - var(--space-3)); }
+.study-phase-step:first-child .study-phase-step-spine::before,
+.study-phase-step:last-child .study-phase-step-spine::after { content: none; }
+.study-phase-step-dot {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-5) + 2px);
+  height: calc(var(--space-5) + 2px);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-paper);
+  color: var(--text-faint);
+}
+.study-phase-step-dot svg { width: var(--icon-compact); height: var(--icon-compact); }
+.study-phase-step-dot b { font-size: var(--text-caption); font-weight: 700; }
+
+.study-phase-step-copy { min-width: 0; display: grid; gap: 1px; }
+.study-phase-step-title { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.study-phase-step-title em {
+  flex-shrink: 0;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-style: normal;
+  font-weight: 700;
+}
+.study-phase-step-title strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.study-phase-step-state {
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.study-phase-step-dwell {
+  flex-shrink: 0;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.study-phase-step-dwell[data-en-curso] { color: var(--primary); }
+.study-phase-step-slot { display: grid; justify-items: end; min-width: 0; }
+
+/* Estado: recorrida. */
+.study-phase-step[data-state="complete"] .study-phase-step-spine::before,
+.study-phase-step[data-state="complete"] .study-phase-step-spine::after { background: var(--seq-3); }
+.study-phase-step[data-state="complete"] .study-phase-step-dot {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.study-phase-step[data-state="complete"] .study-phase-step-title strong { color: var(--text-soft); }
+
+/* Estado: etapa actual — banda destacada con la tarjeta arrastrable. */
+.study-phase-step[data-state="current"] {
+  border-radius: var(--radius-card);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary-border);
+}
+.study-phase-step[data-state="current"] .study-phase-step-spine::before { background: var(--seq-3); }
+.study-phase-step[data-state="current"] .study-phase-step-dot {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: 0 0 0 var(--space-1) var(--primary-soft);
+}
+.study-phase-step[data-state="current"] .study-phase-step-title strong,
+.study-phase-step[data-state="current"] .study-phase-step-state { color: var(--primary); }
+
+/* Estado: siguiente recomendada — resalta el paso natural del recorrido. */
+.study-phase-step[data-recomendada] .study-phase-step-dot { border-color: var(--primary); color: var(--primary); }
+.study-phase-step[data-recomendada] .study-phase-step-state { color: var(--primary); }
+
+/* Tarjeta arrastrable del proyecto (vive en la etapa actual). */
+.study-phase-marker {
+  display: inline-grid;
+  grid-auto-flow: column;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  box-shadow: var(--shadow-low);
+}
+.study-phase-marker[draggable="true"] { cursor: grab; }
+.study-phase-marker[draggable="true"]:active { cursor: grabbing; }
+.study-phase-marker-grip {
+  width: 10px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
+  background:
+    radial-gradient(circle, var(--border-strong) 1.1px, transparent 1.2px) 0 0 / 5px 6px;
+}
+.study-phase-marker-copy { min-width: 0; display: grid; gap: 0; }
+.study-phase-marker-copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-note);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.study-phase-marker-copy small { color: var(--text-soft); font-size: var(--text-micro); }
+
+/* Acción de cambio — diferenciada por dirección. Silenciosa en reposo,
+   se afirma en hover/focus. Regresar lleva tratamiento de regresión (warn). */
+.study-phase-step-action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--h-control);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-faint);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.study-phase-step-action svg { width: var(--icon-compact); height: var(--icon-compact); }
+.study-phase-step-action[data-dir="adelante"]:hover,
+.study-phase-step-action[data-dir="adelante"]:focus-visible {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+.study-phase-step-action[data-dir="atras"]:hover,
+.study-phase-step-action[data-dir="atras"]:focus-visible {
+  color: var(--warn-fg);
+  background: var(--warn-bg);
+  border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+}
+/* La acción recomendada se presenta afirmada de entrada (paso natural). */
+.study-phase-step[data-recomendada] .study-phase-step-action {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.study-phase-step[data-recomendada] .study-phase-step-action:hover,
+.study-phase-step[data-recomendada] .study-phase-step-action:focus-visible {
+  background: var(--primary-deep);
+  border-color: var(--primary-deep);
+}
+
+/* Afordancia de soltar mientras se arrastra la tarjeta del proyecto. */
+.study-phase-steps[data-dragging] .study-phase-step[data-dir="adelante"] { background: var(--primary-soft); }
+.study-phase-steps[data-dragging] .study-phase-step[data-dir="atras"] { background: var(--warn-bg); }
+.study-phase-step[data-drop] {
+  box-shadow: inset 0 0 0 2px var(--primary);
+  border-radius: var(--radius-card);
+}
+.study-phase-step[data-drop][data-dir="atras"] { box-shadow: inset 0 0 0 2px var(--warn); }
+
+/* ── Historial: timeline de permanencias + registro de transiciones ─────────*/
+.study-phase-timeline {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin: var(--space-3) var(--space-4);
+  min-height: var(--row-standard);
+}
+.study-phase-segment {
+  min-width: 0;
+  flex-basis: 0;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-compact);
+  background: var(--seq-1);
+  color: var(--text);
+}
+.study-phase-segment[data-en-curso] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.study-phase-segment small {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.study-phase-segment[data-en-curso] small { color: var(--on-primary); }
+.study-phase-segment b {
+  font-size: var(--text-micro);
+  font-weight: 750;
+}
+.study-phase-history ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.study-phase-history li {
+  display: grid;
+  grid-template-columns: var(--column-label) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+@container proyecto (max-width: 1100px) {
+  .study-phase-history li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-3); }
+  .study-phase-history li time { grid-column: 1 / -1; }
+}
+.study-phase-history li span { display: grid; }
+.study-phase-history li small,
+.study-phase-history time { color: var(--text-soft); }
+.study-phase-history-dias {
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.study-phase-history-dias[data-en-curso] { color: var(--primary); }
+.study-phase-empty { padding: var(--space-4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .study-phase-dwell-meter b,
+  .study-phase-step-action { transition: none; }
+}

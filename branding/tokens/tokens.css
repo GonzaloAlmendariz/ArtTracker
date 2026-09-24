@@ -1,0 +1,156 @@
+/* GENERATED — espejo para piezas externas (PDF, HTML embebido, plantillas)
+ * que no ven el bundle de la app. Misma fuente canónica; sincronía por recompilación.
+ * Fuente canónica: branding/identity.json
+ * identity: rumbo v1.2.0 (frozen)
+ * manifest_hash: sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366
+ * generator: rumbo-identity-compiler v1.2.1
+ */
+:root {
+  /* Superficies frías (Papel de Bordo → Marea Baja) */
+  --surface-paper: #FFFFFF;
+  --surface-ice: #F9FCFB;
+  --surface-mist: #F1F6F5;
+  --surface-canvas: #EDF3F2;
+  --surface-deep: #E4EEEC;
+  --border: #DCE7E5;
+  --border-strong: #C3D4D1;
+
+  /* Tintas */
+  --ink: #162320;
+  --ink-secondary: #5A6B67;
+  --ink-tertiary: #879590;
+
+  /* Marca */
+  --primary: #134E4A;
+  --primary-rgb: 19,78,74;
+  --primary-deep: #0F766E;
+  --signal: #0E7490;
+
+  /* Alphas de interacción sobre el primario */
+  --primary-soft: rgba(19,78,74,0.08);
+  --primary-border: rgba(19,78,74,0.18);
+  --focus-ring: rgba(19,78,74,0.15);
+  --selection-ring: rgba(19,78,74,0.12);
+  --info-bg: rgb(19 78 74 / 0.04);
+
+  /* Semánticos (triadas bg/fg) */
+  --success: #16A34A;
+  --success-bg: #DCFCE7;
+  --success-fg: #166534;
+  --warn: #D97706;
+  --warn-bg: #FFF4E0;
+  --warn-fg: #8A5000;
+  --danger: #BE123C;
+  --danger-bg: #FEF2F2;
+  --danger-fg: #991B1B;
+  --info: #134E4A;
+  --info-fg: #134E4A;
+
+  /* Datos */
+  --data-primary: #134E4A;
+  --data-bright: #0E7490;
+  --data-success: #16A34A;
+  --data-warn: #D97706;
+  --data-danger: #DC2626;
+  --data-neutral: #879590;
+  --seq-1: #D9EDEA;
+  --seq-2: #7CC2B8;
+  --seq-3: #2F8D80;
+  --seq-4: #134E4A;
+
+  /* Espectro modular (el acento entra reasignando --module-accent por scope) */
+  --module-puerto: #134E4A;
+  --module-puerto-soft: rgba(19,78,74,0.12);
+  --module-puerto-border: rgba(19,78,74,0.3);
+  --module-proyectos: #2563EB;
+  --module-proyectos-soft: rgba(37,99,235,0.12);
+  --module-proyectos-border: rgba(37,99,235,0.3);
+  --module-equipo: #7C3AED;
+  --module-equipo-soft: rgba(124,58,237,0.12);
+  --module-equipo-border: rgba(124,58,237,0.3);
+  --module-bitacora: #A16207;
+  --module-bitacora-soft: rgba(161,98,7,0.12);
+  --module-bitacora-border: rgba(161,98,7,0.3);
+  --module-carga: #C2410C;
+  --module-carga-soft: rgba(194,65,12,0.12);
+  --module-carga-border: rgba(194,65,12,0.3);
+
+  /* Sombra fría — seis niveles */
+  --shadow-low: 0 1px 2px rgba(19,78,74,0.04);
+  --shadow-soft: 0 6px 18px rgba(19,78,74,0.06);
+  --shadow-med: 0 14px 30px rgba(19,78,74,0.08);
+  --shadow-high: 0 24px 60px rgba(19,78,74,0.14);
+  --shadow-raised: 0 1px 1px rgba(15,23,42,0.04), 0 10px 28px rgba(15,23,42,0.07);
+  --shadow-popover: 0 22px 60px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08);
+
+  /* Materiales (solo navegación y capas de comando) */
+  --material-base: color-mix(in srgb, var(--surface-paper) 82%, transparent);
+  --material-strong: color-mix(in srgb, var(--surface-paper) 92%, transparent);
+  --material-chrome: color-mix(in srgb, #fff 74%, transparent);
+  --material-border: color-mix(in srgb, var(--primary-border) 78%, var(--border));
+  --material-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 30px rgba(19,78,74,0.08);
+  --blur-1: 10px;
+  --blur-2: 14px;
+  --blur-3: 18px;
+
+  /* Geometría */
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 16px;
+  --radius-overlay: 20px;
+  --radius-pill: 999px;
+  --h-control: 28px;
+  --h-cta: 36px;
+  --sidebar-w: 208px;
+  --sidebar-w-collapsed: 56px;
+  --content-margin: 12px;
+  --content-gutter: 12px;
+  --h-nav-item: 34px;
+  --h-subnav-item: 29px;
+  --active-rail-w: 3px;
+  --rail-w: var(--sidebar-w); /* alias de migración; retirar tras v1.2 */
+
+  /* Espaciado canónico (base 4) */
+  --grid-unit: 4px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-7: 32px; --space-8: 40px; --space-9: 48px;
+
+  /* Alias de una migración para consumidores v1.1 */
+  --sp-1: var(--space-1); --sp-2: var(--space-2); --sp-3: var(--space-3);
+  --sp-4: var(--space-4); --sp-5: var(--space-5); --sp-6: var(--space-6);
+  --sp-8: var(--space-7); --sp-10: var(--space-8); --sp-12: var(--space-9);
+
+  /* Tipografía — voz nativa */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-data: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-display: 28px;
+  --text-title: 22px;
+  --text-section: 17px;
+  --text-body: 15px;
+  --text-note: 13px;
+  --text-caption: 12px;
+  --text-micro: 11px;
+  --text-kpi: 21px;
+  --text-kpi-label: 9.5px;
+  --control-weight: 500;
+
+  /* Motion */
+  --dur-press: 120ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-panel: 280ms;
+  --dur-slow: 420ms;
+  --dur-route-header: 150ms;
+  --dur-route-toolbar: 160ms;
+  --dur-route-body: 190ms;
+  --dur-stagger: 60ms;
+  --ease-out: cubic-bezier(.23,1,.32,1);
+  --ease-std: cubic-bezier(.2,0,0,1);
+  --ease-drawer: cubic-bezier(.32,.72,0,1);
+  --ease-productive: cubic-bezier(.16,1,.3,1);
+  --ease-inout: cubic-bezier(.77,0,.175,1);
+}
+
+:root[data-platform="windows"] {
+  --control-weight: 600;
+}

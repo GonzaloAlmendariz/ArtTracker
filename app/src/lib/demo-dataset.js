@@ -1,0 +1,104 @@
+// Dataset de DEMO auditable — solo desarrollo/QA.
+//
+// Rumbo arranca vacío en producción (ver seed.js). Este módulo construye una
+// cartera ficticia rica para poder auditar visualmente la interfaz sin tener
+// que registrar datos a mano: proyectos con identidad propia (ícono + color +
+// nombre), equipo cuantitativo, y carga deliberadamente desigual (una persona
+// sobrecargada, otra ligera) cruzando feriados, para revisar cada escenario.
+//
+// Se carga en el navegador con `?demo` en la URL (ver store.jsx) y NUNCA toca
+// los datos reales del usuario (que viven en Electron). Todo se arma con las
+// mismas fábricas del dominio, así que la forma siempre es válida.
+//
+// Nombres del equipo medido: el módulo de carga solo mide el roster fijo
+// (PRACTICANTES_CUANTITATIVOS: Renzo, Kamila, Ulises), así que el demo usa esos
+// nombres para poblar el mapa de esfuerzo.
+import { seedData } from './seed.js';
+import { GRUPO_EQUIPO_CUANTITATIVO_ID } from './domain.js';
+import {
+  addResponsable, addProyecto, addEtapa, addMacro, addMicro,
+  addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada,
+} from './mutators.js';
+
+// Pipe simple de producers inmutables (data) => data.
+const aplicar = (data, ...fns) => fns.reduce((acc, fn) => fn(acc), data);
+const ultimoResponsable = (d) => d.responsables.at(-1).id;
+const ultimoProyecto = (d) => d.proyectos.at(-1).id;
+const ultimaEtapa = (d, pid) => d.proyectos.find((p) => p.id === pid).etapas.at(-1).id;
+
+export function demoDataset() {
+  // El grupo debe existir antes de crear responsables (addResponsable valida
+  // grupoId contra gruposEquipo).
+  let d = {
+    ...seedData(),
+    gruposEquipo: [{ id: GRUPO_EQUIPO_CUANTITATIVO_ID, nombre: 'Equipo cuantitativo' }],
+  };
+  const cuant = GRUPO_EQUIPO_CUANTITATIVO_ID;
+
+  // --- Equipo (los tres primeros nombres alimentan el mapa de carga) ---
+  d = addResponsable({ nombre: 'Renzo', rol: 'practicante', grupoId: cuant })(d);
+  const renzo = ultimoResponsable(d);
+  d = addResponsable({ nombre: 'Kamila', rol: 'practicante', grupoId: cuant })(d);
+  const kamila = ultimoResponsable(d);
+  d = addResponsable({ nombre: 'Ulises', rol: 'practicante', grupoId: cuant })(d);
+  const ulises = ultimoResponsable(d);
+  d = addResponsable({ nombre: 'Gonzalo', rol: 'coordinador', grupoId: cuant })(d);
+  const gonzalo = ultimoResponsable(d);
+  d = addResponsable({ nombre: 'Diana Rivas', rol: 'analista', grupoId: cuant })(d);
+
+  // --- Proyectos con identidad distinta, en diferentes etapas de estudio ---
+  const proyectos = [
+    { nombre: 'Encuesta de satisfacción ciudadana', codigo: 'SAT-2026', cliente: 'Municipalidad de Lima', icono: 'FlaskConical', etapa: 'campo' },
+    { nombre: 'Estudio de hábitos digitales', codigo: 'DIG-2026', cliente: 'Telecom Andina', icono: 'ChartPie', etapa: 'planificacion' },
+    { nombre: 'Evaluación de programa social', codigo: 'SOC-2026', cliente: 'Ministerio de Desarrollo', icono: 'ClipboardList', etapa: 'procesamiento' },
+    { nombre: 'Diagnóstico de clima laboral', codigo: 'CLI-2026', cliente: 'Corporación Volar', icono: 'Compass', etapa: 'inicio' },
+  ];
+  const pid = {};
+  for (const p of proyectos) {
+    d = addProyecto({ nombre: p.nombre, codigo: p.codigo, cliente: p.cliente, deadline: '2026-09-30', icono: p.icono })(d);
+    pid[p.codigo] = ultimoProyecto(d);
+    d = cambiarEtapaEstudio({ proyectoId: pid[p.codigo], etapaEstudio: p.etapa, fecha: '2026-07-01' })(d);
+    d = addEtapa(pid[p.codigo], { nombre: 'Ejecución', inicio: '2026-07-20', fin: '2026-09-11' })(d);
+  }
+
+  // --- Macros: carga deliberadamente desigual (hoy ≈ 2026-07-22) ---
+  // Renzo SOBRECARGADO: tres macros solapadas cruzando los feriados 28-29 jul.
+  const macros = [
+    { p: 'SAT-2026', nombre: 'Trabajo de campo', inicio: '2026-07-20', fin: '2026-08-14', resp: renzo },
+    { p: 'DIG-2026', nombre: 'Diseño de instrumento', inicio: '2026-07-20', fin: '2026-08-07', resp: renzo },
+    { p: 'SOC-2026', nombre: 'Procesamiento de datos', inicio: '2026-07-27', fin: '2026-08-21', resp: renzo },
+    // Kamila: carga media.
+    { p: 'SAT-2026', nombre: 'Supervisión de campo', inicio: '2026-07-24', fin: '2026-08-20', resp: kamila },
+    { p: 'CLI-2026', nombre: 'Kickoff y plan de trabajo', inicio: '2026-08-03', fin: '2026-08-14', resp: kamila },
+    // Ulises: carga ligera (una sola macro).
+    { p: 'DIG-2026', nombre: 'Revisión de literatura', inicio: '2026-08-10', fin: '2026-08-21', resp: ulises },
+    // Gonzalo: coordinación puntual.
+    { p: 'SOC-2026', nombre: 'Revisión de instrumentos', inicio: '2026-07-20', fin: '2026-07-24', resp: gonzalo },
+  ];
+  for (const m of macros) {
+    d = addMacro({
+      proyectoId: pid[m.p], etapaId: ultimaEtapa(d, pid[m.p]),
+      nombre: m.nombre, inicio: m.inicio, fin: m.fin, responsableId: m.resp,
+    })(d);
+  }
+
+  // --- Micros: esfuerzo adicional que se apila sobre las macros ---
+  d = addMicro({ proyectoId: pid['SAT-2026'], macroId: null, nombre: 'Piloto de campo', fecha: '2026-07-23', dias: 2, responsableId: renzo })(d);
+  d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);
+
+  // --- Entregables ---
+  d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', fecha: '2026-08-18', responsableIds: [renzo] })(d);
+  d = addEntregable(pid['SOC-2026'], { nombre: 'Base de datos final', fecha: '2026-08-25', responsableIds: [kamila] })(d);
+
+  // --- Bitácora: entradas de distintos tipos y proyectos ---
+  d = addEntrada({ proyectoId: pid['SAT-2026'], tipo: 'avance', texto: 'Piloto de campo completado en dos distritos; sin incidencias mayores.', autorId: renzo, fecha: '2026-07-21' })(d);
+  d = addEntrada({ proyectoId: pid['SOC-2026'], tipo: 'dificultad', texto: 'Retraso en la entrega de la base administrativa por parte del cliente.', autorId: kamila, fecha: '2026-07-20' })(d);
+  d = addEntrada({ proyectoId: pid['DIG-2026'], tipo: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.', autorId: gonzalo, fecha: '2026-07-18' })(d);
+  d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
+
+  // --- Feriados: Fiestas Patrias (días hábiles que cruzan las macros) ---
+  d = marcarFeriado({ fecha: '2026-07-28', nombre: 'Fiestas Patrias' })(d);
+  d = marcarFeriado({ fecha: '2026-07-29', nombre: 'Fiestas Patrias' })(d);
+
+  return d;
+}

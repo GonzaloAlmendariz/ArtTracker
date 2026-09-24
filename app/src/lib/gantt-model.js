@@ -1,0 +1,47 @@
+import { estadoCicloProyecto, proyectoFinalizado, proyectoOperativo } from './project-lifecycle.js';
+
+const ORDEN_ESTADO = { ejecucion: 0, planificacion: 1, iniciado: 2 };
+
+const lista = (valor) => Array.isArray(valor) ? valor : [];
+
+export function proyectosCronogramaVisibles(proyectos, {
+  alcance = 'todos',
+  proyectoId = null,
+  incluirPlanificados = true,
+} = {}) {
+  if (alcance === 'proyecto') {
+    const seleccionado = lista(proyectos).find((proyecto) => proyecto?.id === proyectoId);
+    return seleccionado && proyectoOperativo(seleccionado) ? [seleccionado] : [];
+  }
+  return lista(proyectos)
+    .filter((proyecto) => incluirPlanificados
+      ? proyectoOperativo(proyecto)
+      : estadoCicloProyecto(proyecto?.estado).id === 'ejecucion' && !proyectoFinalizado(proyecto))
+    .sort((a, b) =>
+      (ORDEN_ESTADO[estadoCicloProyecto(a.estado).id] ?? 9) - (ORDEN_ESTADO[estadoCicloProyecto(b.estado).id] ?? 9)
+      || String(a.deadline ?? '9999-12-31').localeCompare(String(b.deadline ?? '9999-12-31'))
+      || String(a.nombre ?? '').localeCompare(String(b.nombre ?? ''), 'es'));
+}
+
+export function colapsadasParaNivel(proyectos, nivel = 'etapas') {
+  if (nivel === 'detalle') return new Set();
+  if (nivel === 'resumen') {
+    return new Set(lista(proyectos).map((proyecto) => `p:${proyecto.id}`));
+  }
+  return new Set(lista(proyectos).flatMap((proyecto) =>
+    lista(proyecto?.etapas).map((etapa) => `e:${proyecto.id}:${etapa.id}`)));
+}
+
+export function actividadCoincideCronograma(actividad, {
+  responsableId = 'todos',
+  soloFueraDeFecha = false,
+  hoy = null,
+} = {}) {
+  if (!actividad) return false;
+  if (responsableId !== 'todos' && actividad.responsableId !== responsableId) return false;
+  if (soloFueraDeFecha) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy ?? '')) return false;
+    if (actividad.estado === 'hecha' || !actividad.finReal || actividad.finReal >= hoy) return false;
+  }
+  return true;
+}

@@ -1,0 +1,16 @@
+/* Región canónica (view-region): head auto + body con scroll propio. */
+.desempeno-panel { min-height: 0; }
+.desempeno-panel .view-region-body { display: grid; align-content: start; gap: var(--space-2); }
+.desempeno-hint { color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.4; }
+.desempeno-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.desempeno-grid label { min-width: 0; display: grid; gap: 2px; color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .035em; }
+.desempeno-grid input, .desempeno-grid select { width: 100%; min-width: 0; height: var(--h-subnav-item); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface); color: var(--text); font-size: var(--text-kpi-label); text-transform: none; letter-spacing: 0; }
+.desempeno-grid input:focus, .desempeno-grid select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
+.desempeno-ancho { grid-column: 1 / -1; }
+
+@media (min-width: 1280px) and (min-height: 780px) {
+  .desempeno-hint { font-size: var(--text-micro); }
+  .desempeno-grid label { font-size: var(--text-micro); }
+  .desempeno-grid input,
+  .desempeno-grid select { height: var(--h-control-standard); font-size: var(--text-micro); }
+}

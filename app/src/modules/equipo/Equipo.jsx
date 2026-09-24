@@ -1,0 +1,738 @@
+// Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
+import { useMemo, useRef, useState } from 'react';
+import { useStore } from '../../lib/store.jsx';
+import {
+  hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
+  ROL_LABEL, ESTADO_LABEL, ESFUERZO_FACTOR,
+  esfuerzoDeActividadPersona, responsableMedible, responsablesDeActividad, responsablesMedibles,
+} from '../../lib/domain.js';
+import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
+import * as mut from '../../lib/mutators.js';
+import {
+  Avatar, EmptyState, EsfuerzoNivel, IconButton, Kpi, ModuleHeading, ViewGrid, ViewRegion, ViewToolbar,
+} from '../../components/ui.jsx';
+import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
+import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import { construirMatrizResponsabilidades } from '../../lib/responsibility-governance.js';
+import {
+  referenciasHistoricasResponsable, referenciasOperativasResponsable, responsablesActivos,
+} from '../../lib/team-management.js';
+import { compromisosPorResponsable } from '../../lib/compromisos.js';
+import {
+  IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver,
+} from '../../lib/icons.js';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Selector } from '@astryxdesign/core/Selector';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import AvailabilityPanel from './AvailabilityPanel.jsx';
+import './equipo.css';
+
+const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
+
+// Días de carga con esfuerzo declarado: pueden ser fraccionarios (×0.5).
+const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
+
+// Días ponderados de una tarea PARA UNA PERSONA: días laborables de su ventana
+// × factor del esfuerzo que esa persona declara en la actividad (regla del
+// dominio; cada asignado carga el total con su propia intensidad).
+const diasPonderados = (tarea, responsableId, feriados = null) => {
+  const rango = tarea.kind === 'macro' ? { inicio: tarea.inicio, fin: tarea.fin } : rangoMicro(tarea);
+  return diasLaborables(rango.inicio, rango.fin, feriados).length * ESFUERZO_FACTOR[esfuerzoDeActividadPersona(tarea, responsableId)];
+};
+
+// Tareas por persona con responsables múltiples: la actividad compartida
+// aparece en la fila de CADA asignado (responsablesDeActividad, no el
+// responsableId directo). `data` ya viene acotada a proyectos activos.
+const tareasDePersona = (data, responsableId) => [
+  ...data.macros.map((m) => ({ ...m, kind: 'macro', fechaOrden: m.inicio })),
+  ...data.micros.map((m) => ({ ...m, kind: 'micro', fechaOrden: m.fecha })),
+].filter((tarea) => responsablesDeActividad(tarea).includes(responsableId))
+  .sort((a, b) => (a.fechaOrden < b.fechaOrden ? -1 : 1));
+
+const ROLES = [
+  { value: 'sin_definir', label: 'Rol por confirmar' },
+  { value: 'analista', label: 'Analista' },
+  { value: 'practicante', label: 'Practicante' },
+  { value: 'consultor', label: 'Consultor' },
+];
+const VISTAS_EQUIPO = new Set(['integrantes', 'carga-actual', 'cobertura', 'disponibilidad']);
+const ALIASES_EQUIPO = {
+  personas: 'carga-actual',
+  'cobertura-roles': 'cobertura',
+  responsabilidades: 'cobertura',
+  'directorio-grupos': 'integrantes',
+  gestion: 'integrantes',
+};
+
+function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
+  const hoy = hoyISO();
+  const semana = lunesDe(hoy);
+  const [verHechas, setVerHechas] = useState(false);
+
+  // Medición acotada: la carga solo se calcula para el Equipo cuantitativo.
+  // Quien no es medible conserva sus tareas visibles y declara la ausencia
+  // de métrica en lugar de mostrar un cero falso.
+  const medible = responsableMedible(resp);
+  const todas = tareasDePersona(data, resp.id);
+  const tareas = todas.filter((t) => verHechas || t.estado !== 'hecha');
+  const carga = medible ? (matrizCarga(data, [semana]).get(semana)?.get(resp.id)?.dias ?? 0) : 0;
+  const capacidadDias = horasADias(leerDisponibilidadSemanal(data.disponibilidades, resp.id, semana)?.horasDisponibles);
+  const sobrecargado = carga > capacidadDias;
+  const capacidadCompleta = carga === capacidadDias;
+  const diferenciaCarga = Math.abs(capacidadDias - carga);
+  const balanceCarga = sobrecargado
+    ? `${fmtDias(diferenciaCarga)} ${diferenciaCarga === 1 ? 'día' : 'días'} sobre capacidad`
+    : capacidadCompleta
+      ? 'Capacidad semanal completa'
+      : `${fmtDias(diferenciaCarga)} ${diferenciaCarga === 1 ? 'día disponible' : 'días disponibles'}`;
+  const proyecto = (id) => data.proyectos.find((p) => p.id === id);
+  const feriados = feriadosSet(data);
+  const conteo = (estado) => todas.filter((t) => t.estado === estado).length;
+  const abiertas = todas.length - conteo('hecha');
+  const distribucion = [
+    { nombre: 'Hechas', valor: conteo('hecha'), color: 'var(--success)' },
+    { nombre: 'En curso', valor: conteo('en_curso'), color: 'var(--signal)' },
+    { nombre: 'Pendientes', valor: conteo('pendiente'), color: 'var(--surface-deep)' },
+  ];
+
+  return (
+    <article className="equipo-work-row">
+      <header className="equipo-work-row-head">
+        <div className="equipo-work-person">
+          <Avatar resp={resp} />
+          <div className="equipo-work-name">
+            <strong>{resp.nombre}</strong>
+            <span>{ROL_LABEL[resp.rol]}</span>
+          </div>
+          <span
+            className={`equipo-work-count tnum ${abiertas === 0 ? 'is-zero' : ''}`.trim()}
+            aria-label={`${abiertas} ${abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'} de ${resp.nombre}`}
+            title={`${abiertas} ${abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'}`}
+          >
+            {abiertas}
+          </span>
+        </div>
+        <div className="equipo-work-distribution">
+          <PillApilada partes={distribucion} size="compact"
+            titulo={`Tareas de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
+        </div>
+        {medible ? (
+          <span
+            className={`equipo-carga tnum ${sobrecargado ? 'is-over' : capacidadCompleta ? 'is-full' : ''}`}
+            title={`Suma de días ponderados por esfuerzo (×0.5 / ×1 / ×1.5) entre el ${fmtCorto(semana)} y el ${fmtCorto(addDays(semana, 4))}. La capacidad efectiva es ${capacidadDias} días; puede superarse cuando hay tareas simultáneas.`}
+            aria-label={`Carga semanal de ${resp.nombre}: ${fmtDias(carga)} de ${capacidadDias} días. ${balanceCarga}.`}
+          >
+            <span className="equipo-carga-label">Carga semanal</span>
+            <strong>{fmtDias(carga)} de {capacidadDias} días</strong>
+            <small>{balanceCarga}</small>
+          </span>
+        ) : (
+          <span
+            className="equipo-carga is-unmeasured"
+            title="Las métricas de carga y tiempos se calculan solo para el grupo Equipo cuantitativo. Esta persona participa con sus tareas, sin medición."
+            aria-label={`${resp.nombre}: sin medición, fuera del equipo cuantitativo.`}
+          >
+            <span className="equipo-carga-label">Sin medición</span>
+            <strong>Fuera del equipo cuantitativo</strong>
+            <small>Participa sin métricas de carga</small>
+          </span>
+        )}
+        <label className="equipo-verhechas">
+          <input
+            type="checkbox"
+            checked={verHechas}
+            onChange={(e) => setVerHechas(e.target.checked)}
+          />
+          Mostrar hechas
+        </label>
+      </header>
+      <ul className="equipo-tareas">
+        {tareas.map((t) => {
+          const Icon = ESTADO_ICON[t.estado];
+          const p = proyecto(t.proyectoId);
+          const siguiente = mut.SIGUIENTE_ESTADO[t.estado];
+          return (
+            <li key={`${t.kind}-${t.id}`} className={`equipo-tarea estado-${t.estado}`}>
+              <button
+                className={`estado-btn estado-btn--${t.estado}`}
+                title={`${ESTADO_LABEL[t.estado]} — clic para pasar a ${ESTADO_LABEL[siguiente]}`}
+                aria-label={`${t.nombre}: ${ESTADO_LABEL[t.estado]}. Cambiar a ${ESTADO_LABEL[siguiente]}`}
+                onClick={() =>
+                  mutate(
+                    t.kind === 'macro'
+                      ? mut.updMacro(t.id, { estado: siguiente })
+                      : mut.updMicro(t.id, { estado: siguiente })
+                  )
+                }
+              >
+                <Icon aria-hidden="true" />
+              </button>
+              <div className="equipo-tarea-info">
+                <span className="equipo-tarea-nombre">{t.nombre}</span>
+                <span className="equipo-tarea-meta tnum">
+                  {t.kind === 'macro'
+                    ? `${fmtCorto(t.inicio)} → ${fmtCorto(t.fin)} · macro`
+                    : `${fmtCorto(t.fecha)} · ${t.dias} ${t.dias === 1 ? 'día' : 'días'} · micro`}
+                  {medible && ` · ${fmtDias(diasPonderados(t, resp.id, feriados))} d ponderados`}
+                </span>
+              </div>
+              <EsfuerzoNivel esfuerzo={esfuerzoDeActividadPersona(t, resp.id)} />
+              <span className={`equipo-tarea-estado estado-${t.estado}`}>{ESTADO_LABEL[t.estado]}</span>
+              {p && (
+                <button
+                  className="equipo-tarea-proy"
+                  onClick={() => abrirProyecto(p.id)}
+                  title={`Abrir ${p.nombre}`}
+                >
+                  <ProyectoIdentidad size="micro" proyecto={p} mostrarCodigo={false} />
+                </button>
+              )}
+            </li>
+          );
+        })}
+        {tareas.length === 0 && (
+          <li className="celda-vacia">Sin tareas {verHechas ? 'registradas' : 'abiertas'}.</li>
+        )}
+      </ul>
+    </article>
+  );
+}
+
+function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
+  const grupos = data.gruposEquipo ?? [];
+  return (
+    <ViewRegion
+      eyebrow="Estructura editable"
+      title="Grupos del equipo"
+      meta={`${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
+      actions={<Button ref={nuevoGrupoRef} label="Nuevo grupo" variant="secondary" size="sm" icon={<IconAgregar aria-hidden="true" />} onClick={onNuevo} />}
+      className="equipo-region-grupos"
+      center={grupos.length === 0}
+      bodyClassName={grupos.length ? 'equipo-grupos-lista' : ''}
+      label="Grupos del equipo"
+    >
+      {grupos.map((grupo) => {
+        const integrantes = activos.filter((persona) => persona.grupoId === grupo.id);
+        return (
+          <article className="equipo-grupo-config" key={grupo.id}>
+            <div className="equipo-grupo-copy">
+              <strong>{grupo.nombre}</strong>
+              <span className="tnum">{integrantes.length} {integrantes.length === 1 ? 'integrante' : 'integrantes'}</span>
+            </div>
+            <div className="equipo-grupo-avatares" aria-label={`Integrantes de ${grupo.nombre}`}>
+              {integrantes.slice(0, 5).map((persona) => <Avatar key={persona.id} resp={persona} />)}
+              {integrantes.length > 5 && <span className="equipo-grupo-overflow tnum">+{integrantes.length - 5}</span>}
+            </div>
+            <div className="equipo-grupo-actions">
+              <IconButton label={`Editar ${grupo.nombre}`} tooltip="Renombrar grupo" Icon={IconEditar} onClick={() => onEditar(grupo)} />
+              <IconButton label={`Eliminar ${grupo.nombre}`} tooltip="Eliminar grupo" Icon={IconEliminar} className="equipo-remove-btn" onClick={() => onEliminar({ grupo, integrantes })} />
+            </div>
+          </article>
+        );
+      })}
+      {grupos.length === 0 && (
+        <EmptyState
+          variant="compact"
+          Icon={IconEquipo}
+          title="Sin grupos configurados"
+          description="Crea equipos operativos y asigna cada integrante desde su ficha. Las personas se conservan sin grupo."
+        />
+      )}
+    </ViewRegion>
+  );
+}
+
+function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
+  const grupoPorId = new Map((data.gruposEquipo ?? []).map((grupo) => [grupo.id, grupo]));
+  // Lo que cada persona asumió en reuniones. Es responsabilidad, no capacidad:
+  // no entra en la métrica de carga, que mide días-persona con esfuerzo declarado.
+  const compromisosPorPersona = useMemo(() => compromisosPorResponsable(data), [data]);
+  const hoy = hoyISO();
+  const vencidosDe = (items) => items.filter((item) => item.fecha && item.fecha < hoy);
+  return (
+    <ViewRegion
+      eyebrow="Directorio operativo"
+      title="Directorio del equipo"
+      meta={`${data.responsables.length} ${data.responsables.length === 1 ? 'integrante' : 'integrantes'}`}
+      className="equipo-region-directorio"
+      flush
+      label="Directorio del equipo"
+    >
+      <div className="equipo-gestion-table" role="table" aria-label="Integrantes del equipo">
+        <div className="equipo-gestion-table-head" role="row">
+          <span role="columnheader">Integrante</span>
+          <span role="columnheader">Rol</span>
+          <span role="columnheader">Grupo</span>
+          <span role="columnheader">Proyectos</span>
+          <span role="columnheader">Trabajo</span>
+          <span role="columnheader">Estado de retiro</span>
+          <span role="columnheader" className="sr-only">Acciones</span>
+        </div>
+        {data.responsables.map((persona) => {
+          const operativas = referenciasOperativasResponsable(data, persona.id);
+          const historicas = referenciasHistoricasResponsable(data, persona.id);
+          const retirada = persona.estado === 'retirado';
+          // Responsables múltiples: la actividad compartida cuenta para cada
+          // asignado, no solo para el responsableId directo.
+          const abiertas = [...data.macros, ...data.micros]
+            .filter((item) => responsablesDeActividad(item).includes(persona.id) && item.estado !== 'hecha').length;
+          const detalle = [
+            operativas.proyectos && `${operativas.proyectos} proyectos`,
+            operativas.actividades && `${operativas.actividades} actividades`,
+            // «agenda» son eventos del calendario; «compromisos» son las
+            // casillas de bitácora donde se mencionó a la persona. Llamar a
+            // ambos igual hacía imposible saber qué había que reasignar.
+            operativas.agenda && `${operativas.agenda} eventos de agenda`,
+            operativas.oportunidades && `${operativas.oportunidades} oportunidades`,
+            operativas.bitacora && `${operativas.bitacora} seguimientos`,
+            operativas.compromisos && `${operativas.compromisos} compromisos de bitácora`,
+          ].filter(Boolean).join(' · ');
+          const sePuedeRetirar = operativas.total === 0;
+          const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
+          return (
+            <div className="equipo-gestion-row" role="row" data-estado={retirada ? 'retirado' : 'activo'} key={persona.id}>
+              <div className="equipo-gestion-persona" role="cell">
+                <Avatar resp={persona} />
+                <div><strong>{persona.nombre}</strong><span>{persona.iniciales}</span></div>
+              </div>
+              <span role="cell" className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</span>
+              <span role="cell" className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
+                {grupoPorId.get(persona.grupoId)?.nombre ?? 'Sin grupo'}
+                {responsableMedible(persona) && (
+                  <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: sus métricas de carga y tiempos sí se miden.">
+                    Cuantitativo · medible
+                  </em>
+                )}
+              </span>
+              <span role="cell" className="equipo-gestion-metric tnum">
+                <strong>{operativas.proyectos}</strong><small>operativos</small>
+              </span>
+              <span role="cell" className="equipo-gestion-metric tnum">
+                <strong>{abiertas}</strong><small>tareas abiertas</small>
+                {/* Compromisos asumidos en reuniones: responsabilidad, no
+                    capacidad. Por eso van junto a las tareas y no dentro de la
+                    métrica de carga, que mide días-persona. */}
+                {comprometidos.length > 0 && (
+                  <em
+                    className={vencidosDe(comprometidos).length ? 'equipo-badge-vencido' : 'equipo-badge-compromiso'}
+                    title={comprometidos.map((item) => `${item.fecha ? `${fmtCorto(item.fecha)} · ` : 'sin fecha · '}${item.etiqueta}`).join('\n')}
+                  >
+                    {comprometidos.length} {comprometidos.length === 1 ? 'compromiso' : 'compromisos'}
+                    {vencidosDe(comprometidos).length > 0 && ` · ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
+                  </em>
+                )}
+              </span>
+              <div role="cell" className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
+                <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} vínculos activos`}</strong>
+                <span>{retirada ? `${historicas.total} referencias históricas conservadas` : sePuedeRetirar ? `${historicas.total} referencias históricas no bloquean el retiro` : 'Reasigna los vínculos operativos antes de retirar'}</span>
+              </div>
+              <div role="cell" className="equipo-gestion-actions">
+                {!retirada && <IconButton
+                  label={`Editar a ${persona.nombre}`}
+                  tooltip="Editar integrante"
+                  Icon={IconEditar}
+                  onClick={() => onEditar(persona)}
+                />}
+                {retirada ? <IconButton
+                  label={`Reactivar a ${persona.nombre}`}
+                  tooltip="Reactivar integrante"
+                  Icon={IconVolver}
+                  onClick={() => onReactivar(persona)}
+                /> : <IconButton
+                  label={`Retirar a ${persona.nombre}`}
+                  tooltip="Retirar del equipo"
+                  Icon={IconEliminar}
+                  className="equipo-remove-btn"
+                  disabled={!sePuedeRetirar}
+                  disabledReason={!sePuedeRetirar ? `No se puede retirar: ${detalle}` : undefined}
+                  onClick={() => onRetirar({ persona, operativas, historicas })}
+                />}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <footer className="equipo-gestion-foot">
+        <span>El retiro exige cero vínculos operativos; las referencias históricas permanecen consultables y la identidad puede reactivarse.</span>
+      </footer>
+    </ViewRegion>
+  );
+}
+
+export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion }) {
+  const { data, mutate } = useStore();
+  const [formPersona, setFormPersona] = useState(null);
+  const [personaEliminar, setPersonaEliminar] = useState(null);
+  const [formGrupo, setFormGrupo] = useState(null);
+  const [grupoEliminar, setGrupoEliminar] = useState(null);
+  const [semanaDisponibilidad, setSemanaDisponibilidad] = useState(() => lunesDe(hoyISO()));
+  const agregarIntegranteRef = useRef(null);
+  const nuevoGrupoRef = useRef(null);
+  const seccionNormalizada = ALIASES_EQUIPO[equipoSeccion] ?? equipoSeccion;
+  const vista = VISTAS_EQUIPO.has(seccionNormalizada) ? seccionNormalizada : 'integrantes';
+  const activos = useMemo(() => responsablesActivos(data), [data]);
+  const retirados = useMemo(() => data.responsables.filter((persona) => persona.estado === 'retirado'), [data.responsables]);
+  const datosOperativos = useMemo(() => {
+    const proyectos = data.proyectos.filter((proyecto) => !['cerrado', 'finalizado'].includes(proyecto.estado));
+    const proyectosActivos = new Set(proyectos.map((proyecto) => proyecto.id));
+    return {
+      ...data,
+      proyectos,
+      responsables: activos,
+      macros: data.macros.filter((actividad) => proyectosActivos.has(actividad.proyectoId)),
+      micros: data.micros.filter((actividad) => proyectosActivos.has(actividad.proyectoId)),
+    };
+  }, [data, activos]);
+
+  // La sobrecarga agregada vive en Puerto (mando) y Carga (planificación);
+  // aquí los KPIs son de personas y sus tareas — sin repeticiones.
+  const stats = useMemo(() => {
+    const todas = [...datosOperativos.macros, ...datosOperativos.micros];
+    const abiertas = todas.filter((a) => a.estado !== 'hecha');
+    const enCurso = abiertas.filter((a) => a.estado === 'en_curso').length;
+    const pendientes = abiertas.length - enCurso;
+    const hechas = todas.length - abiertas.length;
+    return {
+      total: activos.length, retirados: retirados.length,
+      abiertas: abiertas.length, enCurso, pendientes, hechas, totalTareas: todas.length,
+    };
+  }, [datosOperativos.macros, datosOperativos.micros, activos.length, retirados.length]);
+  const matriz = useMemo(() => construirMatrizResponsabilidades(datosOperativos), [datosOperativos]);
+  // Medición acotada al Equipo cuantitativo: el anillo de distribución solo
+  // agrega actividades con al menos un asignado medible (responsablesDeActividad
+  // cubre las actividades multi-persona).
+  const statsMedibles = useMemo(() => {
+    const ids = new Set(responsablesMedibles(datosOperativos).map((persona) => persona.id));
+    const todas = [...datosOperativos.macros, ...datosOperativos.micros]
+      .filter((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id)));
+    const enCurso = todas.filter((actividad) => actividad.estado === 'en_curso').length;
+    const hechas = todas.filter((actividad) => actividad.estado === 'hecha').length;
+    return { total: todas.length, enCurso, hechas, pendientes: todas.length - enCurso - hechas };
+  }, [datosOperativos]);
+  const gestion = useMemo(() => ({
+    grupos: (data.gruposEquipo ?? []).length,
+    conGrupo: activos.filter((item) => item.grupoId).length,
+    sinGrupo: activos.filter((item) => !item.grupoId).length,
+  }), [data.gruposEquipo, activos]);
+  const resumenDisponibilidad = useMemo(() => ({
+    dias: activos.reduce((total, persona) => total + horasADias(
+      leerDisponibilidadSemanal(data.disponibilidades, persona.id, semanaDisponibilidad)?.horasDisponibles
+    ), 0),
+    excepciones: (data.disponibilidades ?? []).filter((item) => item.semana === semanaDisponibilidad).length,
+  }), [data.disponibilidades, activos, semanaDisponibilidad]);
+
+  const seccionesPersonas = useMemo(() => [
+    ...(data.gruposEquipo ?? []).map((grupo) => ({
+      id: grupo.id,
+      nombre: grupo.nombre,
+      personas: activos.filter((persona) => persona.grupoId === grupo.id),
+    })),
+    {
+      id: 'sin-grupo',
+      nombre: 'Sin grupo',
+      personas: activos.filter((persona) => !persona.grupoId),
+    },
+  ].filter((seccion) => seccion.personas.length > 0), [data.gruposEquipo, activos]);
+  const abrirNuevo = () => setFormPersona({ id: null, nombre: '', rol: 'sin_definir', grupoId: null });
+  const abrirEdicion = (persona) => setFormPersona({
+    id: persona.id, nombre: persona.nombre, rol: persona.rol, grupoId: persona.grupoId ?? null,
+  });
+  const opcionesGrupo = [
+    { value: '', label: 'Sin grupo' },
+    ...(data.gruposEquipo ?? []).map((grupo) => ({ value: grupo.id, label: grupo.nombre })),
+  ];
+  const nombreGrupoDuplicado = formGrupo && (data.gruposEquipo ?? []).some((grupo) =>
+    grupo.id !== formGrupo.id
+    && grupo.nombre.localeCompare(formGrupo.nombre.trim(), 'es', { sensitivity: 'base' }) === 0);
+
+  // Conteo real de macros y micros del universo medible (QA §4: los ceros
+  // se muestran como dato, no se fabrican tendencias).
+  const distribucionEquipo = [
+    { nombre: 'Hechas', valor: statsMedibles.hechas, color: 'var(--success)' },
+    { nombre: 'En curso', valor: statsMedibles.enCurso, color: 'var(--signal)' },
+    { nombre: 'Pendientes', valor: statsMedibles.pendientes, color: 'var(--surface-deep)' },
+  ];
+
+  return (
+    <div className={`page-frame ${vista === 'disponibilidad' ? 'has-toolbar' : ''}`.trim()}>
+      <header className={`page-frame-header equipo-header ${vista !== 'integrantes' ? 'is-readonly' : ''}`}>
+        <ModuleHeading
+          eyebrow="Equipo"
+          title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Cobertura' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
+          Icon={IconEquipo}
+        />
+        <div className="mod-kpi-band">
+          {vista === 'carga-actual' ? <>
+            <Kpi label="Responsables" value={stats.total} />
+            <Kpi label="Tareas abiertas" value={stats.abiertas} />
+            <Kpi label="En curso" value={stats.enCurso} />
+            <Kpi label="Pendientes" value={stats.pendientes} />
+          </> : vista === 'cobertura' ? <>
+            <Kpi label="Responsables activos" value={matriz.filas.length} />
+            <Kpi label="Funciones explícitas" value={matriz.funciones} />
+            <Kpi label="Vínculos por formalizar" value={matriz.historicas} tone={matriz.historicas ? 'mod-kpi--warn' : ''} />
+            <Kpi label="Sin coordinación explícita" value={matriz.proyectosSinCoordinacion} tone={matriz.proyectosSinCoordinacion ? 'mod-kpi--danger' : ''} />
+          </> : vista === 'disponibilidad' ? <>
+            <Kpi label="Capacidad efectiva" value={`${resumenDisponibilidad.dias} d`} />
+            <Kpi label="Excepciones" value={resumenDisponibilidad.excepciones} tone={resumenDisponibilidad.excepciones ? 'mod-kpi--warn' : ''} />
+            <Kpi label="Integrantes" value={stats.total} />
+          </> : <>
+            <Kpi label="Activos" value={stats.total} />
+            <Kpi label="Retirados" value={stats.retirados} />
+            <Kpi label="Grupos" value={gestion.grupos} />
+            <Kpi label="Sin grupo" value={gestion.sinGrupo} tone={gestion.sinGrupo ? 'mod-kpi--warn' : ''} />
+          </>}
+        </div>
+        {vista === 'integrantes' && (
+          <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
+            <IconAgregar aria-hidden="true" /> Agregar integrante
+          </button>
+        )}
+      </header>
+      {vista === 'disponibilidad' && (
+        <div className="page-frame-toolbar">
+          <ViewToolbar label="Semana de disponibilidad" className="equipo-availability-toolbar">
+            <div className="equipo-availability-period" role="group" aria-label="Cambiar semana">
+              <Button label="Anterior" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, -7))} />
+              <label><span className="sr-only">Semana</span><input type="date" className="input tnum" value={semanaDisponibilidad} onChange={(event) => event.target.value && setSemanaDisponibilidad(lunesDe(event.target.value))} /></label>
+              <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
+            </div>
+            <span className="equipo-availability-note">La capacidad declarada alimenta Carga actual y Proyección de carga.</span>
+          </ViewToolbar>
+        </div>
+      )}
+      <div className="page-frame-body equipo-body es-workbench">
+        {activos.length === 0 && vista !== 'integrantes' ? (
+        <div className="empty-state empty-brand">
+          <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+          <h3>No hay integrantes activos</h3>
+          <p>Reactiva o agrega integrantes para consultar la operación del equipo.</p>
+          <div className="empty-actions">
+            <button className="btn-cta" onClick={() => setEquipoSeccion?.('integrantes')}>
+              <IconAgregar aria-hidden="true" /> Ir a Integrantes
+            </button>
+          </div>
+        </div>
+        ) : activos.length === 0 && retirados.length === 0 ? (
+        <div className="empty-state empty-brand">
+          <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+          <h3>Aún no hay integrantes</h3>
+          <p>Registra integrantes y confirma sus roles para repartir tareas y seguir su carga.</p>
+          <div className="empty-actions">
+            <button className="btn-cta" onClick={vista === 'integrantes' ? abrirNuevo : () => setEquipoSeccion?.('integrantes')}>
+              <IconAgregar aria-hidden="true" /> {vista === 'integrantes' ? 'Agregar integrante' : 'Ir a Integrantes'}
+            </button>
+          </div>
+        </div>
+        ) : vista === 'carga-actual' ? (
+        <ViewGrid template="cols-main-context" className="equipo-grid-carga">
+          <ViewRegion
+            eyebrow="Semana en curso"
+            title="Resumen por persona"
+            meta={`${stats.total} ${stats.total === 1 ? 'integrante activo' : 'integrantes activos'}`}
+            className="equipo-region-personas"
+            flush
+            label="Resumen de carga por persona"
+          >
+            {seccionesPersonas.map((seccion) => (
+              <section className="equipo-work-group" aria-label={seccion.nombre} key={seccion.id}>
+                <header className="equipo-work-group-head">
+                  <span className="micro-label">Grupo operativo</span>
+                  <h3 className="section-title">{seccion.nombre}</h3>
+                  <span className="tnum">{seccion.personas.length} {seccion.personas.length === 1 ? 'integrante' : 'integrantes'}</span>
+                </header>
+                <div className="equipo-work-list">
+                  {seccion.personas.map((persona) => (
+                    <FilaCargaActual key={persona.id} data={datosOperativos} resp={persona} mutate={mutate} abrirProyecto={abrirProyecto} />
+                  ))}
+                </div>
+              </section>
+            ))}
+            <footer className="equipo-carga-pie">
+              Los días ponderan por esfuerzo declarado (×0.5 / ×1 / ×1.5) y las métricas de carga se calculan solo para el grupo Equipo cuantitativo; los demás integrantes participan sin medición.
+            </footer>
+          </ViewRegion>
+          <ViewRegion
+            eyebrow="Equipo cuantitativo · medible"
+            title="Distribución de estados"
+            className="equipo-region-distribucion"
+            bodyClassName="equipo-distribucion-body"
+            label="Distribución de tareas medibles por estado"
+          >
+            <AnilloDistribucion
+              partes={distribucionEquipo}
+              centro={statsMedibles.total}
+              centroEtiqueta={statsMedibles.total === 1 ? 'tarea' : 'tareas'}
+              titulo="Tareas del equipo cuantitativo por estado"
+            />
+            <LeyendaDistribucion
+              label="Tareas del equipo cuantitativo por estado"
+              items={distribucionEquipo.map((parte) => ({ nombre: parte.nombre, valor: parte.valor, color: parte.color }))}
+            />
+            <p className="equipo-distribucion-nota">Macros y micros de proyectos activos con asignados del Equipo cuantitativo (medible); la proyección futura vive en Proyección de carga.</p>
+          </ViewRegion>
+        </ViewGrid>
+        ) : vista === 'cobertura' ? (
+        <ViewGrid className="equipo-grid-cobertura">
+          <ViewRegion
+            eyebrow="Auditoría transversal"
+            title="Cobertura por proyecto"
+            meta="Se edita en Proyecto › Equipo y roles"
+            className="equipo-region-cobertura"
+            flush
+            bodyClassName="equipo-cobertura-body"
+            label="Cobertura por proyecto"
+          >
+            <MatrizResponsabilidades
+              matriz={matriz}
+              abrirProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'equipo-roles')}
+              mostrarResumen={false}
+            />
+          </ViewRegion>
+        </ViewGrid>
+        ) : vista === 'disponibilidad' ? (
+          <AvailabilityPanel
+            responsables={activos}
+            disponibilidades={data.disponibilidades}
+            semana={semanaDisponibilidad}
+            onDisponibilidadChange={(registro) => mutate(mut.setDisponibilidadSemanal(registro))}
+            onDisponibilidadReset={(registro) => mutate(mut.clearDisponibilidadSemanal(registro))}
+          />
+        ) : (
+        <ViewGrid template="cols-main-context" className="equipo-grid-integrantes">
+          <DirectorioEquipo data={data} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
+            onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))} />
+          <GestionGrupos
+            data={data}
+            activos={activos}
+            onNuevo={() => setFormGrupo({ id: null, nombre: '' })}
+            onEditar={(grupo) => setFormGrupo({ id: grupo.id, nombre: grupo.nombre })}
+            onEliminar={setGrupoEliminar}
+            nuevoGrupoRef={nuevoGrupoRef}
+          />
+        </ViewGrid>
+        )}
+      </div>
+      {formPersona && (
+        <Dialog isOpen onOpenChange={(open) => !open && setFormPersona(null)} purpose="form" width="var(--dialog-width-person)">
+          <AppDialogHeader
+            title={formPersona.id ? 'Editar integrante' : 'Agregar integrante'}
+            subtitle="Directorio y grupos"
+            onClose={() => setFormPersona(null)}
+          />
+          <div className="astryx-dialog-cuerpo form-stack">
+            <div className="form-inline">
+              <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
+                <TextInput label="Nombre" value={formPersona.nombre} placeholder="Nombre y apellido"
+                  onChange={(v) => setFormPersona({ ...formPersona, nombre: v })} />
+              </div>
+              <Selector label="Rol"
+                options={ROLES}
+                value={formPersona.rol}
+                onChange={(v) => setFormPersona({ ...formPersona, rol: v })} />
+            </div>
+            <Selector
+              label="Grupo"
+              description="El grupo organiza el directorio y acota la lectura de carga laboral."
+              options={opcionesGrupo}
+              value={formPersona.grupoId ?? ''}
+              onChange={(v) => setFormPersona({ ...formPersona, grupoId: v || null })}
+            />
+            <div className="dialog-actions">
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormPersona(null)} />
+              <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary" isDisabled={!formPersona.nombre.trim()}
+                onClick={() => {
+                  mutate(formPersona.id
+                    ? mut.updResponsable(formPersona.id, formPersona)
+                    : mut.addResponsable(formPersona));
+                  setFormPersona(null);
+                }} />
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {formGrupo && (
+        <Dialog isOpen onOpenChange={(open) => !open && setFormGrupo(null)} purpose="form" width="var(--dialog-width-compact)">
+          <AppDialogHeader
+            title={formGrupo.id ? 'Renombrar grupo' : 'Crear grupo'}
+            subtitle="Estructura del equipo"
+            onClose={() => setFormGrupo(null)}
+          />
+          <div className="astryx-dialog-cuerpo form-stack">
+            <TextInput
+              label="Nombre del grupo"
+              value={formGrupo.nombre}
+              placeholder="Ej. Equipo cualitativo"
+              status={nombreGrupoDuplicado ? { type: 'error', message: 'Ya existe un grupo con este nombre.' } : undefined}
+              onChange={(v) => setFormGrupo({ ...formGrupo, nombre: v })}
+            />
+            <div className="dialog-actions">
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormGrupo(null)} />
+              <Button
+                label={formGrupo.id ? 'Guardar nombre' : 'Crear grupo'}
+                variant="primary"
+                isDisabled={!formGrupo.nombre.trim() || nombreGrupoDuplicado}
+                onClick={() => {
+                  mutate(formGrupo.id
+                    ? mut.updGrupoEquipo(formGrupo.id, formGrupo)
+                    : mut.addGrupoEquipo(formGrupo));
+                  setFormGrupo(null);
+                }}
+              />
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {grupoEliminar && (
+        <ConfirmActionDialog
+          title={`Eliminar ${grupoEliminar.grupo.nombre}`}
+          subtitle="Estructura del equipo"
+          eyebrow="Grupo editable"
+          tone="destructive"
+          confirmLabel="Eliminar grupo"
+          details={[
+            { label: 'Grupo', value: grupoEliminar.grupo.nombre },
+            { label: 'Integrantes', value: grupoEliminar.integrantes.length },
+          ]}
+          note="Las personas y sus vínculos se conservan; quedarán temporalmente sin grupo."
+          fallbackFocusRef={nuevoGrupoRef}
+          onClose={() => setGrupoEliminar(null)}
+          onConfirm={() => {
+            mutate(mut.delGrupoEquipo(grupoEliminar.grupo.id));
+            setGrupoEliminar(null);
+          }}
+        >
+          Elimina esta agrupación solo si ya no representa cómo organizas el trabajo.
+        </ConfirmActionDialog>
+      )}
+      {personaEliminar && (
+        <ConfirmActionDialog
+          title={`Retirar a ${personaEliminar.persona.nombre}`}
+          subtitle="Directorio y grupos"
+          eyebrow="Cambio de estado reversible"
+          tone="destructive"
+          confirmLabel="Retirar del equipo"
+          details={[
+            { label: 'Integrante', value: personaEliminar.persona.nombre },
+            { label: 'Rol', value: ROL_LABEL[personaEliminar.persona.rol] },
+            { label: 'Vínculos operativos', value: personaEliminar.operativas.total },
+            { label: 'Referencias históricas', value: personaEliminar.historicas.total },
+          ]}
+          note="La persona saldrá de selectores, capacidad y trabajo activo; su identidad e historial se conservarán y podrá reactivarse."
+          fallbackFocusRef={agregarIntegranteRef}
+          onClose={() => setPersonaEliminar(null)}
+          onConfirm={() => {
+            mutate(mut.retirarResponsable(personaEliminar.persona.id, new Date().toISOString()));
+            setPersonaEliminar(null);
+          }}
+        >
+          La persona ya no tiene vínculos operativos. Confirma que debe pasar al historial del equipo.
+        </ConfirmActionDialog>
+      )}
+    </div>
+  );
+}

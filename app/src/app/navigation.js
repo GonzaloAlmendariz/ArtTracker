@@ -1,0 +1,310 @@
+// Contrato puro de arquitectura de información. Este archivo no depende de
+// React ni de iconos para que rutas, labels y aliases puedan validarse con Node.
+
+function freezeList(values = []) {
+  return Object.freeze([...values]);
+}
+
+function section(id, label, pathTemplate, options = {}) {
+  return Object.freeze({
+    kind: 'section',
+    id,
+    label,
+    pathTemplate,
+    requiresProjectId: pathTemplate.includes(':projectId'),
+    aliases: freezeList(options.aliases),
+    legacyPaths: freezeList(options.legacyPaths),
+    legacySectionIds: freezeList(options.legacySectionIds),
+  });
+}
+
+function group(id, label, items) {
+  return Object.freeze({
+    kind: 'group',
+    id,
+    label,
+    items: freezeList(items),
+  });
+}
+
+function module(id, label, basePath, defaultSectionId, items, aliases = []) {
+  return Object.freeze({
+    kind: 'module',
+    id,
+    label,
+    basePath,
+    defaultSectionId,
+    aliases: freezeList(aliases),
+    items: freezeList(items),
+  });
+}
+
+const panorama = module('panorama', 'Panorama', '/panorama', 'linea-tiempo', [
+  section('linea-tiempo', 'Línea de tiempo', '/panorama/linea-tiempo', {
+    aliases: ['Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
+    legacyPaths: [
+      '/', '/puerto', '/cartera', '/cartera/cronograma-maestro',
+    ],
+  }),
+  section('vista-general', 'Vista general', '/panorama/vista-general', {
+    aliases: ['Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa'],
+    legacyPaths: [
+      '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
+      '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
+      '/cartera/proyectos-por-etapa',
+    ],
+  }),
+  section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
+    aliases: ['Tablero de coordinación', 'Quién hace qué', 'Dashboard'],
+  }),
+  section('estado-alertas', 'Estado y alertas', '/panorama/estado-alertas', {
+    aliases: ['Alertas', 'Atención', 'Centro de atención', 'Salud de cartera', 'Vencimientos', 'Bloqueos'],
+    legacyPaths: ['/puerto/atencion', '/cartera/atencion', '/cartera/alertas', '/cartera/salud'],
+  }),
+  section('indicadores', 'Indicadores', '/panorama/indicadores', {
+    aliases: ['Observatorio', 'KPI', 'Métricas', 'Oportunidades'],
+    legacyPaths: [
+      '/puerto/indicadores', '/cartera/indicadores',
+      '/puerto/oportunidades', '/cartera/oportunidades',
+    ],
+  }),
+], ['Cartera', 'Puerto']);
+
+const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
+  section('ficha', 'Ficha del proyecto', '/proyectos/:projectId/ficha', {
+    aliases: ['Ficha', 'Datos y alcance'],
+    legacySectionIds: ['datos-alcance'],
+  }),
+  section('fase-estudio', 'Fase del estudio', '/proyectos/:projectId/fase-estudio', {
+    aliases: ['Etapa del estudio', 'Pipeline del proyecto'],
+  }),
+  section('roles', 'Roles del proyecto', '/proyectos/:projectId/roles', {
+    aliases: ['Equipo y roles', 'Equipo del proyecto', 'Responsabilidades del proyecto'],
+    legacySectionIds: ['equipo-roles'],
+  }),
+  section('plan-trabajo', 'Plan de trabajo', '/proyectos/:projectId/plan-trabajo', {
+    aliases: ['Macros y micros', 'Actividades'],
+    legacySectionIds: ['actividades'],
+  }),
+  section('cronograma', 'Cronograma', '/proyectos/:projectId/cronograma'),
+  section('insumos-entregables', 'Insumos y entregables', '/proyectos/:projectId/insumos-entregables', {
+    aliases: ['Insumos', 'Entregables'],
+    legacySectionIds: ['insumos'],
+  }),
+  section('presupuesto', 'Presupuesto', '/proyectos/:projectId/presupuesto', {
+    aliases: ['Costos', 'Ejecución presupuestaria', 'Horas planificadas y reales'],
+  }),
+  section('control-riesgos', 'Control y riesgos', '/proyectos/:projectId/control-riesgos', {
+    aliases: ['Control'],
+    legacySectionIds: ['control'],
+  }),
+  section('cierre', 'Cierre', '/proyectos/:projectId/cierre', {
+    aliases: ['Finalizar proyecto', 'Acta de cierre', 'Aprendizajes'],
+    legacySectionIds: ['cierre-aprendizaje'],
+  }),
+]);
+
+const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
+  section('integrantes', 'Integrantes', '/equipo/integrantes', {
+    aliases: ['Directorio', 'Grupos', 'Gestión del equipo'],
+    legacyPaths: ['/equipo', '/equipo/directorio-grupos', '/equipo/gestion'],
+  }),
+  section('carga-actual', 'Carga actual', '/equipo/carga-actual', {
+    aliases: ['Personas y tareas', 'Carga'],
+    legacyPaths: ['/equipo/personas'],
+  }),
+  section('cobertura', 'Cobertura', '/equipo/cobertura', {
+    aliases: ['Responsabilidades'],
+    legacyPaths: ['/equipo/cobertura-roles', '/equipo/responsabilidades'],
+  }),
+  section('disponibilidad', 'Disponibilidad', '/equipo/disponibilidad', {
+    aliases: ['Horas disponibles', 'Ausencias', 'Capacidad semanal'],
+  }),
+  section('proyeccion-carga', 'Proyección de carga', '/equipo/proyeccion-carga', {
+    aliases: ['Capacidad', 'Diagnóstico', 'Ajustes propuestos', 'Cómo aliviar'],
+    legacyPaths: [
+      '/capacidad', '/capacidad/diagnostico', '/capacidad/ajustes',
+      '/carga', '/carga/diagnostico', '/carga/ajustes',
+    ],
+  }),
+]);
+
+const calendario = module('calendario', 'Calendario', '/calendario', 'calendario', [
+  section('calendario', 'Calendario', '/calendario/calendario', {
+    aliases: ['Mes', 'Semana', 'Día', 'Agenda', 'Compromisos'],
+    legacyPaths: ['/calendario', '/calendario/principal'],
+  }),
+  section('cruces-agenda', 'Cruces de agenda', '/calendario/cruces-agenda', {
+    aliases: ['Conflictos', 'Solapamientos'],
+    legacyPaths: ['/calendario/conflictos'],
+  }),
+]);
+
+const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area', 'bitacora', [
+  section('bitacora', 'Bitácora', '/gestion-area/bitacora', {
+    aliases: ['Diario', 'Pendientes', 'Registro', 'Seguimiento', 'Historial'],
+    legacyPaths: ['/bitacora', '/bitacora/registro', '/bitacora/seguimiento'],
+  }),
+  section('reuniones', 'Reuniones', '/gestion-area/reuniones', {
+    aliases: ['Reunión semanal', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
+  }),
+  section('decisiones', 'Decisiones', '/gestion-area/decisiones', {
+    aliases: ['Comité de cartera', 'Comité', 'Puntos de decisión'],
+    legacyPaths: ['/cartera/comite'],
+  }),
+  section('cierres-anio', 'Cierres del año', '/gestion-area/cierres-anio', {
+    aliases: ['Libro de cierres', 'Actas del año'],
+  }),
+  section('cobertura-datos', 'Cobertura de datos', '/gestion-area/cobertura-datos', {
+    aliases: ['Madurez de datos', 'Calidad de datos', 'Completitud'],
+  }),
+]);
+
+export const NAVIGATION_MODULES = Object.freeze([
+  panorama,
+  proyectos,
+  equipo,
+  calendario,
+  gestionArea,
+]);
+
+function sectionsFrom(items) {
+  return items.flatMap((item) => (item.kind === 'group' ? item.items : [item]));
+}
+
+export const NAVIGATION_SECTIONS = Object.freeze(NAVIGATION_MODULES.flatMap((entry) => (
+  sectionsFrom(entry.items).map((item) => Object.freeze({ moduleId: entry.id, ...item }))
+)));
+
+export const NAVIGATION_GROUPS = Object.freeze(NAVIGATION_MODULES.flatMap((entry) => (
+  entry.items
+    .filter((item) => item.kind === 'group')
+    .map((item) => Object.freeze({ moduleId: entry.id, ...item }))
+)));
+
+export function findNavigationModule(moduleId) {
+  return NAVIGATION_MODULES.find((entry) => entry.id === moduleId) ?? null;
+}
+
+export function findNavigationSection(moduleId, sectionId) {
+  const entry = findNavigationModule(moduleId);
+  if (!entry) return null;
+  return sectionsFrom(entry.items).find((item) => item.id === sectionId) ?? null;
+}
+
+export function navigationPath(moduleId, sectionId, { projectId } = {}) {
+  const entry = findNavigationModule(moduleId);
+  if (!entry) return null;
+  const target = findNavigationSection(moduleId, sectionId ?? entry.defaultSectionId);
+  if (!target) return null;
+  if (target.requiresProjectId && !projectId) return null;
+  return target.requiresProjectId
+    ? target.pathTemplate.replace(':projectId', encodeURIComponent(projectId))
+    : target.pathTemplate;
+}
+
+export function navigationSearchTerms(item) {
+  if (!item) return [];
+  return [item.label, ...(item.aliases ?? [])];
+}
+
+function normalizePathname(pathname) {
+  if (!pathname || pathname === '/') return '/';
+  const withLeadingSlash = pathname.startsWith('/') ? pathname : `/${pathname}`;
+  return withLeadingSlash.length > 1 ? withLeadingSlash.replace(/\/+$/, '') : withLeadingSlash;
+}
+
+const STATIC_LEGACY_PATHS = new Map(
+  NAVIGATION_SECTIONS.flatMap((entry) => entry.legacyPaths.map((legacyPath) => (
+    [normalizePathname(legacyPath), entry.pathTemplate]
+  )))
+);
+
+const LEGACY_QUERY_DEFAULTS = new Map([
+  ['/puerto/atencion', { modo: 'urgencia' }],
+  ['/cartera/atencion', { modo: 'urgencia' }],
+  ['/cartera/alertas', { modo: 'urgencia' }],
+  ['/cartera/salud', { modo: 'proyecto' }],
+  ['/puerto/pipeline', { enfoque: 'etapas' }],
+  ['/cartera/pipeline', { enfoque: 'etapas' }],
+  ['/cartera/etapas', { enfoque: 'etapas' }],
+  ['/cartera/proyectos-por-etapa', { enfoque: 'etapas' }],
+  ['/puerto/oportunidades', { panel: 'oportunidades' }],
+  ['/cartera/oportunidades', { panel: 'oportunidades' }],
+  ['/capacidad', { modo: 'carga' }],
+  ['/capacidad/diagnostico', { modo: 'carga' }],
+  ['/carga', { modo: 'carga' }],
+  ['/carga/diagnostico', { modo: 'carga' }],
+  ['/capacidad/ajustes', { modo: 'aliviar' }],
+  ['/carga/ajustes', { modo: 'aliviar' }],
+  ['/bitacora', { modo: 'diario' }],
+  ['/bitacora/registro', { modo: 'diario' }],
+  ['/bitacora/seguimiento', { modo: 'pendientes' }],
+]);
+
+function withLegacyQueryDefaults(pathname, search = '') {
+  const defaults = LEGACY_QUERY_DEFAULTS.get(normalizePathname(pathname));
+  if (!defaults) return search;
+  const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!params.has(key)) params.set(key, value);
+  }
+  const serialized = params.toString();
+  return serialized ? `?${serialized}` : '';
+}
+
+const PROJECT_SECTION_ALIASES = new Map(
+  sectionsFrom(proyectos.items).flatMap((entry) => [
+    [entry.id, entry.id],
+    ...entry.legacySectionIds.map((legacyId) => [legacyId, entry.id]),
+  ])
+);
+
+const STATIC_CANONICAL_MODULES = new Map(
+  NAVIGATION_MODULES
+    .filter((entry) => entry.id !== 'proyectos')
+    .map((entry) => [entry.basePath.slice(1), entry])
+);
+
+export function canonicalizeNavigationPathname(pathname) {
+  const normalized = normalizePathname(pathname);
+  const staticTarget = STATIC_LEGACY_PATHS.get(normalized);
+  if (staticTarget) return staticTarget;
+
+  const projectMatch = normalized.match(/^\/proyectos\/([^/]+)(?:\/([^/]+))?$/);
+  if (projectMatch) {
+    const [, projectId, requestedSectionId] = projectMatch;
+    const sectionId = requestedSectionId
+      ? PROJECT_SECTION_ALIASES.get(requestedSectionId) ?? proyectos.defaultSectionId
+      : proyectos.defaultSectionId;
+    return navigationPath('proyectos', sectionId, { projectId: decodeURIComponent(projectId) });
+  }
+
+  const staticMatch = normalized.match(/^\/([^/]+)(?:\/([^/]+))?$/);
+  if (!staticMatch) return normalized;
+
+  const [, moduleId, requestedSectionId] = staticMatch;
+  const entry = STATIC_CANONICAL_MODULES.get(moduleId);
+  if (!entry) return normalized;
+  return navigationPath(
+    entry.id,
+    findNavigationSection(entry.id, requestedSectionId)?.id ?? entry.defaultSectionId
+  );
+}
+
+function canonicalizeStringLocation(location) {
+  const match = location.match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
+  if (!match) return location;
+  const [, pathname, search = '', hash = ''] = match;
+  return `${canonicalizeNavigationPathname(pathname)}${withLegacyQueryDefaults(pathname, search)}${hash}`;
+}
+
+export function canonicalizeNavigationLocation(location) {
+  if (typeof location === 'string') return canonicalizeStringLocation(location);
+  if (!location || typeof location !== 'object') return location;
+  return {
+    ...location,
+    pathname: canonicalizeNavigationPathname(location.pathname),
+    search: withLegacyQueryDefaults(location.pathname, location.search ?? ''),
+  };
+}

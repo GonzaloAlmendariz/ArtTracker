@@ -1,0 +1,145 @@
+/* Región del workbench: head fijo y lista dueña del scroll (H-4);
+   el vacío ocupa la celda completa (H-5). */
+.carga-plan {
+  --plan-color: var(--primary);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(122deg, color-mix(in srgb, var(--plan-color) 5%, var(--surface)), var(--surface) 58%);
+}
+.carga-plan.is-tension { --plan-color: var(--warn); }
+.carga-plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.carga-plan-icon {
+  width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center;
+  border: 1px solid color-mix(in srgb, var(--plan-color) 28%, var(--border));
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--plan-color) 8%, var(--surface));
+  color: color-mix(in srgb, var(--plan-color) 82%, var(--text));
+}
+.carga-plan-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
+.carga-plan-head > div { display: grid; gap: 1px; }
+.carga-plan-head p { color: var(--text-faint); font-size: var(--text-caption); }
+.carga-plan-status {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--plan-color) 25%, var(--border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--plan-color) 7%, var(--surface));
+  color: color-mix(in srgb, var(--plan-color) 78%, var(--text));
+  font-size: var(--text-micro); font-weight: 760;
+}
+.carga-plan-lista {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.carga-plan-card {
+  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: var(--shadow-low);
+}
+.carga-plan-card-copy { min-width: 0; display: grid; gap: var(--space-1); }
+.carga-plan-card-copy > header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
+.carga-plan-code { color: var(--primary); }
+.carga-plan-baseline { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: var(--space-1); border-left: 1px solid var(--border); color: var(--warn-fg); }
+.carga-plan-baseline svg { width: var(--indicator-node); height: var(--indicator-node); }
+.carga-plan-card h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-caption); }
+.carga-plan-card p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.carga-plan-card p strong { color: var(--text-soft); }
+.carga-plan-card dl { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.carga-plan-card dl > div { display: grid; gap: 1px; }
+.carga-plan-card dt { color: var(--text-faint); font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .03em; }
+.carga-plan-card dd { color: var(--text); font-size: var(--text-micro); font-weight: 760; }
+.carga-plan-card > button { align-self: end; white-space: nowrap; }
+.carga-plan-empty { min-height: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius-small); color: var(--text-faint); }
+.carga-plan-empty svg { width: var(--icon-standard); height: var(--icon-standard); flex: 0 0 auto; color: var(--plan-color); }
+.carga-plan-empty p { max-width: calc(var(--column-inspector-max) + var(--column-inspector-roomy) + var(--column-project) - 2px); font-size: var(--text-micro); text-align: center; }
+
+.carga-review { display: grid; gap: var(--space-4); }
+.carga-review-activity { display: grid; gap: var(--space-1); }
+.carga-review-tags { display: flex; align-items: center; gap: var(--space-2); }
+.carga-review-activity h3 { font-size: var(--text-section); line-height: 1.25; letter-spacing: -.015em; }
+.carga-review-activity p { color: var(--text-faint); font-size: var(--text-caption); }
+.carga-review-change {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.carga-review-change section {
+  display: grid;
+  align-content: center;
+  gap: var(--space-1);
+  min-height: calc(var(--grid-module) + var(--space-5));
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface-subtle);
+}
+.carga-review-change section.is-proposed {
+  border-color: var(--brand-primary-border);
+  background: var(--brand-primary-soft);
+}
+.carga-review-change strong { font-size: var(--text-body); }
+.carga-review-change p { color: var(--text-soft); font-size: var(--text-caption); }
+.carga-review-arrow { align-self: center; color: var(--primary); font-size: var(--text-kpi); font-weight: 700; }
+.carga-review-impact {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.carga-review-impact > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.carga-review-impact dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .045em; }
+.carga-review-impact dd { color: var(--text); font-size: var(--text-note); font-weight: 720; }
+.carga-review-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, var(--border));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--warn) 7%, var(--surface));
+  color: var(--warn-fg);
+}
+.carga-review-warning svg { width: var(--icon-standard); height: var(--icon-standard); flex: 0 0 auto; margin-top: 1px; }
+.carga-review-warning p { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45; }
+.carga-review-warning strong { color: var(--warn-fg); }
+.carga-review-audit { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
+
+@container page-frame (max-width: 1100px) {
+  .carga-plan-lista { grid-template-columns: 1fr; }
+  .carga-plan-card { grid-template-columns: minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 680px) {
+  .carga-review-change { grid-template-columns: 1fr; }
+  .carga-review-arrow { justify-self: center; transform: rotate(90deg); }
+  .carga-review-impact { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 1280px) and (min-height: 780px) {
+  .carga-plan-card-copy > header { font-size: var(--text-micro); }
+  .carga-plan-card h3 { font-size: var(--text-note); }
+  .carga-plan-card p { font-size: var(--text-micro); }
+  .carga-plan-card dt { font-size: var(--text-micro); }
+  .carga-plan-card dd { font-size: var(--text-micro); }
+  .carga-plan-empty p { font-size: var(--text-micro); }
+  .carga-review-impact dt { font-size: var(--text-micro); }
+}

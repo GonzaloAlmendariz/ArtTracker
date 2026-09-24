@@ -1,0 +1,96 @@
+/* Presupuesto — arquetipo Workbench (Contrato v1.0.0): bandas auto arriba y
+   una fila flexible que reparte el alto restante. Los estilos de Fase del
+   estudio viven en project-study-phase.css. */
+.project-budget {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--view-gap);
+}
+
+.project-budget-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.project-budget-summary h2,
+.project-budget-summary p,
+.project-budget-table h2 {
+  margin: 0;
+}
+
+.project-budget-summary p {
+  color: var(--text-soft);
+}
+
+.project-budget-summary label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+
+.project-budget-summary select,
+.project-budget-tabla input,
+.project-budget-tabla select {
+  min-height: var(--h-control-standard);
+  width: 100%;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-compact);
+  background: var(--surface-paper);
+}
+
+/* Presupuesto — grilla de vista: banda KPI (auto) + fila flexible con la
+   región de bullets y las dos tablas editables de igual altura (H-3). */
+.project-budget { grid-template-rows: auto auto minmax(0, 1fr); }
+.project-budget-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.project-budget-cuerpo {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: var(--view-gap);
+}
+.project-budget-tablas {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--view-gap);
+}
+
+/* Bullets: ejecutado (barra) contra plan (tick); sin plan, BulletChart lo
+   declara. Los ceros reales se dibujan en cero (QA §4). */
+.project-budget-visuales .view-region-body { display: grid; align-content: start; gap: var(--space-3); }
+.project-budget-legend { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); }
+.project-budget-legend i,
+.project-budget-legend b { width: var(--space-3); height: var(--active-rail-w); border-radius: var(--radius-pill); background: var(--ink-secondary); }
+.project-budget-legend b { background: var(--primary); }
+.project-budget-bullet { min-width: 0; display: grid; gap: var(--space-1); }
+.project-budget-bullet > span { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.project-budget-bullet strong { font-size: var(--text-note); font-weight: 620; }
+.project-budget-bullet small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+.project-budget-bullet small[data-tone='danger'] { color: var(--danger-fg); font-weight: 650; }
+.project-budget-bullet.is-total { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
+.project-budget-bullet.is-horas { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.project-budget-bullet-grupo { display: grid; gap: var(--space-2); }
+.project-budget-nota { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
+
+/* Tablas editables: región flush con thead sticky (kit §5); las columnas
+   numéricas y de acción usan raíles nombrados. */
+.project-budget-tabla .col-num { width: var(--column-label); }
+.project-budget-tabla .col-accion { width: var(--h-control-standard); }
+.project-budget-tabla td.col-accion { text-align: right; }
+
+@container proyecto (max-width: 1000px) {
+  .project-budget-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-budget-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr);
+  }
+}

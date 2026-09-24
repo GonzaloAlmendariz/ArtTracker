@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  ordenarEventosCalendario,
+  priorizarLayoutCalendario,
+  prioridadEventoCalendario,
+  resumirPeriodoCalendario,
+} from './calendar-period-summary.js';
+
+const evento = (id, sourceKind, fechaInicio, fechaFin = fechaInicio, extra = {}) => ({
+  id,
+  sourceKind,
+  titulo: id,
+  fechaInicio,
+  fechaFin,
+  responsableIds: [],
+  ...extra,
+});
+
+test('resume solo compromisos que solapan el periodo y conserva el total filtrado', () => {
+  const eventos = [
+    evento('antes', 'evento', '2026-06-20'),
+    evento('rango', 'macro', '2026-06-28', '2026-07-04', { responsableIds: ['r-1'] }),
+    evento('reunion', 'evento', '2026-07-03', '2026-07-03', { responsableIds: ['r-1', 'r-2'] }),
+    evento('despues', 'micro', '2026-07-12'),
+  ];
+
+  const resumen = resumirPeriodoCalendario(eventos, '2026-07-01', '2026-07-07');
+
+  assert.deepEqual(resumen.eventos.map((item) => item.id), ['rango', 'reunion']);
+  assert.equal(resumen.compromisos, 2);
+  assert.equal(resumen.totalFiltrado, 4);
+  assert.equal(resumen.personas, 2);
+});
+
+test('cuenta cierres, entregables vinculados y cruces pertenecientes al periodo', () => {
+  const eventos = [
+    evento('deadline', 'deadline', '2026-07-02'),
+    evento('macro-entregable', 'macro', '2026-07-03', '2026-07-05', { esEntregable: true }),
+    evento('reunion', 'evento', '2026-07-04', '2026-07-04', { horaInicio: '09:00' }),
+    evento('fuera', 'evento', '2026-08-04', '2026-08-04', { horaInicio: '09:00' }),
+  ];
+  const conflictos = [
+    { id: 'visible', fecha: '2026-07-04', occurrenceIds: ['reunion', 'otro'] },
+    { id: 'fuera', fecha: '2026-08-04', occurrenceIds: ['fuera', 'otro-2'] },
+  ];
+
+  const resumen = resumirPeriodoCalendario(eventos, '2026-07-01', '2026-07-31', conflictos);
+
+  assert.equal(resumen.cierres, 2);
+  assert.equal(resumen.cruces, 1);
+});
+
+test('ordena por fecha y luego por prioridad operativa estable', () => {
+  const eventos = [
+    evento('fase', 'etapa', '2026-07-02'),
+    evento('macro', 'macro', '2026-07-02'),
+    evento('micro', 'micro', '2026-07-02'),
+    evento('evento-dia', 'evento', '2026-07-02'),
+    evento('cierre', 'deadline', '2026-07-02'),
+    evento('evento-hora', 'evento', '2026-07-02', '2026-07-02', { horaInicio: '10:00' }),
+    evento('conflicto', 'evento', '2026-07-02'),
+  ];
+  const conflictos = [{ id: 'cruce', fecha: '2026-07-02', occurrenceIds: ['conflicto', 'otro'] }];
+
+  assert.deepEqual(
+    ordenarEventosCalendario(eventos, conflictos).map((item) => item.id),
+    ['conflicto', 'evento-hora', 'cierre', 'evento-dia', 'micro', 'macro', 'fase']
+  );
+  assert.equal(prioridadEventoCalendario(eventos[0]), 5);
+});
+
+test('reserva los carriles visibles para compromisos de mayor prioridad', () => {
+  const dias = Array.from({ length: 7 }, (_, indice) => `2026-07-0${indice + 1}`);
+  const base = {
+    segmentos: [
+      { semana: 0, columnaInicio: 1, columnaFin: 7, dias: 7, evento: evento('fase', 'etapa', dias[0], dias[6]) },
+      { semana: 0, columnaInicio: 2, columnaFin: 5, dias: 4, evento: evento('macro', 'macro', dias[1], dias[4]) },
+      { semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento('cierre', 'deadline', dias[2]) },
+      { semana: 0, columnaInicio: 3, columnaFin: 3, dias: 1, evento: evento('reunion', 'evento', dias[2], dias[2], { horaInicio: '09:00' }) },
+    ],
+  };
+
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 3 });
+
+  assert.deepEqual(layout.segmentos.map((segmento) => segmento.evento.id), ['reunion', 'cierre', 'macro']);
+  assert.deepEqual(layout.segmentos.map((segmento) => segmento.carril), [0, 1, 2]);
+  assert.equal(layout.ocultos.find((item) => item.fecha === dias[2])?.cantidad, 1);
+});

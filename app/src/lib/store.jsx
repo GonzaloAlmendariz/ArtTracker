@@ -1,0 +1,236 @@
+// Store de Rumbo: estado global + persistencia.
+// En Electron persiste vía IPC (archivo JSON en userData); en navegador
+// (QA/desarrollo) cae a localStorage con la misma forma de datos.
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { seedData } from './seed.js';
+import { migrarDatos } from './domain.js';
+import { construirRecordatorios } from './reminders.js';
+
+const LS_KEY = 'rumbo-data';
+const StoreCtx = createContext(null);
+
+const backend = {
+  async load() {
+    // Dataset de demo auditable (solo dev, solo navegador): con `?demo` en la
+    // URL carga una cartera ficticia rica para QA visual. La guarda `!window.rumbo`
+    // garantiza que nunca se active en Electron ni toque los datos reales.
+    if (import.meta.env.DEV && !window.rumbo
+      && new URLSearchParams(window.location.search).has('demo')) {
+      const { demoDataset } = await import('./demo-dataset.js');
+      return demoDataset();
+    }
+    if (window.rumbo) return window.rumbo.load();
+    const raw = localStorage.getItem(LS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  },
+  async save(data) {
+    if (window.rumbo) return window.rumbo.save(data);
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+    return true;
+  },
+};
+
+export function StoreProvider({ children }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const saveTimer = useRef(null);
+  const loaded = useRef(false);
+  const latestData = useRef(null);
+  const skipNextSave = useRef(false);
+
+  useEffect(() => {
+    backend
+      .load()
+      .then((d) => {
+        setData(migrarDatos(d ?? seedData()));
+        loaded.current = true;
+      })
+      .catch((e) => {
+        setError(String(e?.message ?? e));
+        setData(migrarDatos(seedData()));
+        loaded.current = true;
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!loaded.current || !data) return;
+    latestData.current = data;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      return;
+    }
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      saveTimer.current = null;
+      backend.save(data).catch((e) => setError(String(e?.message ?? e)));
+    }, 400);
+  }, [data]);
+
+  useEffect(() => {
+    if (!data || !window.rumbo?.syncReminders) return undefined;
+    let active = true;
+    const sync = () => window.rumbo.syncReminders(construirRecordatorios(data))
+      .catch((e) => { if (active) setError(`No se pudieron sincronizar los recordatorios: ${e?.message ?? e}`); });
+    sync();
+    const timer = setInterval(sync, 12 * 60 * 60 * 1000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [data]);
+
+  // Una recarga o cierre puede ocurrir dentro de los 400 ms del debounce.
+  // Vaciamos el último estado al ocultar/descargar el documento para que el
+  // último cambio visible nunca se pierda. En navegador el guardado es
+  // síncrono (localStorage); en Electron el IPC se envía antes de descargar.
+  useEffect(() => {
+    const flush = () => {
+      if (!loaded.current || !latestData.current || !saveTimer.current) return;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      backend.save(latestData.current).catch((e) => setError(String(e?.message ?? e)));
+    };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      flush();
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  // mutate recibe un producer inmutable: (data) => nuevaData
+  const mutate = useCallback((fn) => setData((d) => fn(d)), []);
+
+  const exportar = useCallback(async () => {
+    try {
+      if (window.rumbo) return await window.rumbo.export(data);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rumbo-export.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      return true;
+    } catch (e) {
+      setError(`No se pudieron exportar los datos: ${e?.message ?? e}`);
+      return false;
+    }
+  }, [data]);
+
+  const importar = useCallback(async () => {
+    if (window.rumbo) {
+      try {
+        const d = await window.rumbo.import();
+        if (d) setData(migrarDatos(d));
+        return !!d;
+      } catch (e) {
+        setError(`No se pudieron importar los datos: ${e?.message ?? e}`);
+        return false;
+      }
+    }
+    return new Promise((resolve) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'application/json';
+      input.onchange = async () => {
+        const file = input.files?.[0];
+        if (!file) return resolve(false);
+        try {
+          setData(migrarDatos(JSON.parse(await file.text())));
+          resolve(true);
+        } catch {
+          setError('El archivo no es un JSON válido de Rumbo.');
+          resolve(false);
+        }
+      };
+      input.click();
+    });
+  }, []);
+
+  const flushPending = useCallback(async () => {
+    if (!loaded.current || !latestData.current || !saveTimer.current) return true;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    await backend.save(latestData.current);
+    return true;
+  }, []);
+
+  const listarRespaldos = useCallback(async () => {
+    if (!window.rumbo?.listBackups) return [];
+    try {
+      await flushPending();
+      return await window.rumbo.listBackups();
+    } catch (e) {
+      setError(`No se pudo leer el historial de recuperación: ${e?.message ?? e}`);
+      throw e;
+    }
+  }, [flushPending]);
+
+  const restaurarRespaldo = useCallback(async (id) => {
+    if (!window.rumbo?.restoreBackup) return false;
+    try {
+      await flushPending();
+      const restored = await window.rumbo.restoreBackup(id);
+      if (!restored) return false;
+      const migrated = migrarDatos(restored);
+      // El proceso principal ya escribió el corte de forma atómica y creó un
+      // punto previo. Evita que el efecto de React lo guarde por segunda vez.
+      skipNextSave.current = true;
+      latestData.current = migrated;
+      setData(migrated);
+      return true;
+    } catch (e) {
+      setError(`No se pudo restaurar el respaldo: ${e?.message ?? e}`);
+      return false;
+    }
+  }, [flushPending]);
+
+  const value = useMemo(
+    () => ({
+      data,
+      mutate,
+      exportar,
+      importar,
+      listarRespaldos,
+      restaurarRespaldo,
+      recuperacionDisponible: !!window.rumbo?.listBackups,
+      error,
+      setError,
+    }),
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, error]
+  );
+  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+}
+
+export function useStore() {
+  const ctx = useContext(StoreCtx);
+  if (!ctx) throw new Error('useStore fuera de StoreProvider');
+  return ctx;
+}
+
+// Proveedor de solo-lectura para el visor web publicado: sirve un snapshot
+// inmutable con `mutate`/persistencia neutralizados. Reutiliza el mismo
+// StoreCtx para que useStore() (y todo el árbol del Gantt) funcione sin cambios,
+// sin tocar backend/window.rumbo. La UI de edición se apaga vía readOnly.
+const noop = () => {};
+const noopAsyncFalse = async () => false;
+export function ViewerStoreProvider({ data, children }) {
+  const value = useMemo(() => ({
+    data,
+    mutate: noop,
+    exportar: noopAsyncFalse,
+    importar: noopAsyncFalse,
+    listarRespaldos: async () => [],
+    restaurarRespaldo: noopAsyncFalse,
+    recuperacionDisponible: false,
+    error: null,
+    setError: noop,
+  }), [data]);
+  return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
+}

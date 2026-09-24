@@ -1,0 +1,1587 @@
+// Proyectos — datos y alcance, equipo, plan de trabajo, cronograma,
+// insumos y entregables, y control de riesgos.
+// y bitácora del proyecto. El selector de proyectos vive en un rail superior.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useStore } from '../../lib/store.jsx';
+import { cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, reunionesPorAgendar } from '../../lib/reuniones.js';
+import {
+  hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
+  ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL,
+  ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
+  PROPUESTA_TIPOS, PROPUESTA_TIPO_LABEL, entregablesDeMacro,
+  RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
+  ESFUERZO_ACTIVIDAD, ESFUERZO_ACTIVIDAD_LABEL, ESFUERZO_FACTOR,
+  esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
+  macroTieneMicros, responsablesDeActividad, entregablesDeMicro,
+} from '../../lib/domain.js';
+import * as mut from '../../lib/mutators.js';
+import {
+  ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel,
+  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, ModuleHeading,
+} from '../../components/ui.jsx';
+import {
+  IconFicha, IconCronograma, IconActividades, IconInsumos, IconControl,
+  IconAgregar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+} from '../../lib/icons.js';
+import { PillApilada } from '../../components/graficos.jsx';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Selector } from '@astryxdesign/core/Selector';
+import { MultiSelector } from '@astryxdesign/core/MultiSelector';
+import { detectarProyecto } from '../../lib/domain.js';
+import { claveActividadCronograma } from '../../lib/schedule-critical.js';
+import {
+  ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoEnPausa, proyectoFinalizado,
+} from '../../lib/project-lifecycle.js';
+import { formalizarCierreProyecto } from '../../lib/project-closure.js';
+import { validarIdentidadProyecto } from '../../lib/project-identity.js';
+import { responsablesActivos } from '../../lib/team-management.js';
+import { findNavigationModule } from '../../app/navigation.js';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
+import Personalizar from '../../components/Personalizar.jsx';
+import SelectorIconoColor from '../../components/SelectorIconoColor.jsx';
+import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
+import ControlProyecto from '../../components/ControlProyecto.jsx';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import AppDateField from '../../components/AppDateField.jsx';
+import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import Gantt from './Gantt.jsx';
+import ProjectRail from './ProjectRail.jsx';
+import ProjectClosurePanel from './ProjectClosurePanel.jsx';
+import InsumosEntregables from './InsumosEntregables.jsx';
+import ActivityCompletionControl from './ActivityCompletionControl.jsx';
+import ProjectStudyPhase from './ProjectStudyPhase.jsx';
+import ProjectBudget from './ProjectBudget.jsx';
+import './proyectos.css';
+import './project-contracts.css';
+
+// Proyección del ciclo del entregable en el Plan: el estado pertenece a
+// Insumos y entregables, pero aquí se avanza con el MISMO mutador (updSub).
+const CHIP_ESTADO_ENTREGABLE = {
+  pendiente: '',
+  en_curso: 'chip--info',
+  en_revision: 'chip--warn',
+  aprobado: 'chip--accent',
+  entregado: 'chip--success',
+};
+const siguienteEstadoEntregable = (estado) => {
+  const indice = ESTADO_ENTREGABLE.indexOf(estado);
+  return ESTADO_ENTREGABLE[(indice + 1) % ESTADO_ENTREGABLE.length];
+};
+
+// Opciones de responsable para los selectores de Astryx (D6). El MultiSelector
+// guarda `responsableIds`: varias personas pueden hacer juntas una actividad y
+// cada asignada carga el esfuerzo completo (regla del dominio).
+const opcionesResponsables = (data) =>
+  responsablesActivos(data).map((r) => ({ value: r.id, label: `${r.nombre} — ${ROL_LABEL[r.rol]}` }));
+
+// Esfuerzo declarado de la actividad: la duración dice cuántos días ocupa la
+// ventana; el esfuerzo dice cuán pesada es cada jornada (×0.5 / ×1 / ×1.5).
+const OPCIONES_ESFUERZO = ESFUERZO_ACTIVIDAD.map((nivel) => ({
+  value: nivel,
+  label: `${ESFUERZO_ACTIVIDAD_LABEL[nivel]} · ×${ESFUERZO_FACTOR[nivel]}`,
+}));
+
+// Mantiene el mapa de esfuerzo por persona en sincronía con los responsables
+// elegidos: siembra 'moderado' a los nuevos y descarta a los que salieron.
+const reconciliarEsfuerzoPersona = (ids, previo = {}) =>
+  Object.fromEntries((ids ?? []).map((id) => [
+    id,
+    ESFUERZO_ACTIVIDAD.includes(previo?.[id]) ? previo[id] : 'moderado',
+  ]));
+
+// Semilla del esfuerzo por persona al abrir una actividad en edición: toma el
+// valor efectivo de cada responsable (mapa por persona, o fallback al escalar
+// legacy), preservando lo declarado.
+const esfuerzoPersonaInicial = (actividad, ids) =>
+  Object.fromEntries((ids ?? []).map((id) => [id, esfuerzoDeActividadPersona(actividad, id)]));
+
+// Editor de esfuerzo por persona: una fila por responsable elegido. Cada quien
+// declara cuánto pesa la actividad en su semana; sin responsables no hay qué
+// ponderar.
+function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
+  return (
+    <div className="form-esfuerzo-persona">
+      <span className="form-esfuerzo-persona-titulo">Esfuerzo por responsable</span>
+      {responsableIds.length === 0 ? (
+        <p className="panel-hint">Asigna responsables para declarar cuánto pesa la actividad a cada uno.</p>
+      ) : (
+        <>
+          <p className="panel-hint">Cada persona pondera sus días de carga en la semana (×0.5 / ×1 / ×1.5).</p>
+          <ul className="form-esfuerzo-persona-lista">
+            {responsableIds.map((rid) => (
+              <li key={rid} className="form-esfuerzo-persona-fila">
+                <span className="form-esfuerzo-persona-nombre">{nombres.get(rid) ?? 'Responsable'}</span>
+                <Selector
+                  label={`Esfuerzo de ${nombres.get(rid) ?? 'responsable'}`}
+                  isLabelHidden
+                  size="sm"
+                  options={OPCIONES_ESFUERZO}
+                  value={valor?.[rid] ?? 'moderado'}
+                  onChange={(v) => onChange({ ...valor, [rid]: v })}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
+  const actividades = [
+    ...macrosDe(data, proyectoId).map((item) => ({
+      key: claveActividadCronograma('macro', item.id), predecesoraClave: item.predecesoraClave,
+      fecha: item.inicio, label: `Actividad · ${item.nombre}`,
+    })),
+    ...microsDe(data, proyectoId).map((item) => ({
+      key: claveActividadCronograma('micro', item.id), predecesoraClave: item.predecesoraClave,
+      fecha: item.fecha, label: `Micro · ${item.nombre}`,
+    })),
+  ];
+  const porClave = new Map(actividades.map((item) => [item.key, item]));
+  const generariaCiclo = (candidata) => {
+    const visitadas = new Set();
+    let cursor = candidata;
+    while (cursor) {
+      if (cursor === propiaClave || visitadas.has(cursor)) return true;
+      visitadas.add(cursor);
+      cursor = porClave.get(cursor)?.predecesoraClave ?? null;
+    }
+    return false;
+  };
+  return actividades
+    .filter((item) => item.key !== propiaClave && !generariaCiclo(item.key))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.label.localeCompare(b.label, 'es'))
+    .map((item) => ({ value: item.key, label: item.label }));
+};
+
+// La bitácora NO es sección de este módulo: su dueño único es el módulo
+// Bitácora (aquí solo hay un salto pre-filtrado al proyecto abierto).
+const ICONO_SECCION = {
+  ficha: IconFicha,
+  'fase-estudio': IconCronograma,
+  roles: IconFicha,
+  'plan-trabajo': IconActividades,
+  cronograma: IconCronograma,
+  'insumos-entregables': IconInsumos,
+  presupuesto: IconControl,
+  'control-riesgos': IconControl,
+  cierre: IconControl,
+};
+const SECCIONES = (findNavigationModule('proyectos')?.items ?? [])
+  .filter((item) => item.kind === 'section')
+  .map((item) => ({ id: item.id, titulo: item.label, Icon: ICONO_SECCION[item.id] ?? IconFicha }));
+
+// Las rutas antiguas siguen abriendo el mismo contenido mientras la navegación
+// global adopta los nombres canónicos. No se crean dos hogares funcionales.
+const ALIASES_SECCION = {
+  'datos-alcance': 'ficha',
+  'equipo-roles': 'roles',
+  actividades: 'plan-trabajo',
+  insumos: 'insumos-entregables',
+  control: 'control-riesgos',
+  'cierre-aprendizaje': 'cierre',
+};
+const normalizarSeccion = (valor) => ALIASES_SECCION[valor] ?? valor;
+
+export default function Proyectos({ proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar }) {
+  const { data, mutate } = useStore();
+  const [dialogoNuevo, setDialogoNuevo] = useState(false);
+  // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
+  // en modo crear (sin id) o editar (con id).
+  const [formMacro, setFormMacro] = useState(null);
+  const [formMicro, setFormMicro] = useState(null);
+  const [formEtapaCronograma, setFormEtapaCronograma] = useState(null);
+  const [actividadEliminar, setActividadEliminar] = useState(null);
+  const nuevoProyectoRef = useRef(null);
+  const seccionActiva = normalizarSeccion(seccion);
+
+  const proyectoEnRuta = data.proyectos.find((p) => p.id === proyectoId) ?? null;
+  const proyecto = proyectoEnRuta ?? data.proyectos[0] ?? null;
+  // Sin proyecto válido en la ruta pero con proyectos disponibles: fija un id
+  // canónico para que URL, sidebar y contenido nunca describan objetos distintos.
+  useEffect(() => {
+    if ((!proyectoId || !proyectoEnRuta) && proyecto && navegar) {
+      navegar(`/proyectos/${proyecto.id}/${seccion}`, { replace: true });
+    }
+  }, [proyectoId, proyectoEnRuta, proyecto, seccion, navegar]);
+  const proyectoFormMacro = data.proyectos.find((p) => p.id === formMacro?.proyectoId) ?? proyecto;
+  const proyectoFormMicro = data.proyectos.find((p) => p.id === formMicro?.proyectoId) ?? proyecto;
+  const nombresResponsables = useMemo(
+    () => new Map(responsablesActivos(data).map((r) => [r.id, r.nombre])),
+    [data],
+  );
+  // Regla estructural del esfuerzo: solo la macro-hoja lo declara; con micros,
+  // el esfuerzo vive en cada micro y la macro muestra la lectura derivada.
+  const macroFormConMicros = formMacro?.id ? macroTieneMicros(data, formMacro.id) : false;
+  const microsDeMacroForm = formMacro?.id
+    ? data.micros.filter((mi) => mi.macroId === formMacro.id).length
+    : 0;
+  // Contexto de contención fase ⊃ macro ⊃ micro: cada editor lista las
+  // actividades relacionadas con su rango real y valida que las fechas queden
+  // dentro de la ventana del contenedor, sin salir del editor.
+  const ventanaFaseDeMacro = formMacro?.etapaId
+    ? (proyectoFormMacro?.etapas ?? []).find((e) => e.id === formMacro.etapaId) ?? null
+    : null;
+  const macroFueraDeFase = Boolean(ventanaFaseDeMacro && formMacro?.inicio && formMacro?.fin
+    && (formMacro.inicio < ventanaFaseDeMacro.inicio || formMacro.fin > ventanaFaseDeMacro.fin));
+  // Micros de la macro que se edita, con su rango real (día inicial → último día
+  // hábil), para listarlas de forma precisa en el editor de la macro.
+  const microsDeMacroFormLista = formMacro?.id
+    ? data.micros.filter((mi) => mi.macroId === formMacro.id)
+      .map((mi) => ({ ...mi, rango: rangoMicro(mi) }))
+      .sort((a, b) => String(a.rango.inicio).localeCompare(String(b.rango.inicio)))
+    : [];
+  const ventanaMacroDeMicro = formMicro?.macroId
+    ? data.macros.find((m) => m.id === formMicro.macroId) ?? null
+    : null;
+  const rangoMicroForm = formMicro?.fecha
+    ? rangoMicro({ fecha: formMicro.fecha, dias: formMicro.dias })
+    : null;
+  const microFueraDeMacro = Boolean(ventanaMacroDeMicro && rangoMicroForm
+    && (rangoMicroForm.inicio < ventanaMacroDeMicro.inicio || rangoMicroForm.fin > ventanaMacroDeMicro.fin));
+  const macrosDeFaseForm = (formEtapaCronograma?.id
+    ? data.macros.filter((m) => m.etapaId === formEtapaCronograma.id)
+    : [])
+    .slice()
+    .sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
+  const rangoMacrosDeFase = macrosDeFaseForm.length
+    ? {
+      inicio: macrosDeFaseForm.reduce((min, m) => (m.inicio < min ? m.inicio : min), macrosDeFaseForm[0].inicio),
+      fin: macrosDeFaseForm.reduce((max, m) => (m.fin > max ? m.fin : max), macrosDeFaseForm[0].fin),
+    }
+    : null;
+  const faseCubreMacros = Boolean(rangoMacrosDeFase && formEtapaCronograma?.inicio && formEtapaCronograma?.fin
+    && formEtapaCronograma.inicio <= rangoMacrosDeFase.inicio && formEtapaCronograma.fin >= rangoMacrosDeFase.fin);
+  const estaFinalizado = proyectoFinalizado(proyecto);
+  const seccionVisible = estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva)
+    ? 'ficha'
+    : seccionActiva;
+  const entregablesActividadEliminar = actividadEliminar?.kind === 'macro' && proyecto
+    ? entregablesDeMacro(proyecto, actividadEliminar.id)
+    : [];
+
+  useEffect(() => {
+    if (estaFinalizado && seccionVisible !== seccionActiva && navegar) {
+      navegar(`/proyectos/${proyecto.id}/${seccionVisible}`, { replace: true });
+    }
+  }, [estaFinalizado, proyecto?.id, seccionActiva, seccionVisible, navegar]);
+
+  const abrirNuevaMacro = () => {
+    const idsIniciales = responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
+    setFormMacro({
+      proyectoId: proyecto.id,
+      etapaId: proyecto.etapas[0]?.id ?? null,
+      nombre: '',
+      inicio: proyecto.etapas[0]?.inicio ?? hoyISO(),
+      fin: proyecto.etapas[0]?.fin ?? hoyISO(),
+      responsableIds: idsIniciales,
+      esfuerzoPorResponsable: reconciliarEsfuerzoPersona(idsIniciales),
+      predecesoraClave: null,
+    });
+  };
+  const abrirNuevaMicro = () => {
+    const macroInicial = macrosDe(data, proyecto.id)[0];
+    const heredados = macroInicial ? responsablesDeActividad(macroInicial) : [];
+    const idsIniciales = heredados.length
+      ? heredados
+      : responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
+    setFormMicro({
+      proyectoId: proyecto.id,
+      macroId: macroInicial?.id ?? null,
+      nombre: '',
+      fecha: macroInicial?.inicio ?? hoyISO(),
+      dias: 1,
+      responsableIds: idsIniciales,
+      esfuerzoPorResponsable: reconciliarEsfuerzoPersona(idsIniciales, macroInicial?.esfuerzoPorResponsable),
+      predecesoraClave: null,
+    });
+  };
+
+  const guardarMacro = () => {
+    const { id, proyectoId: actividadProyectoId, editor, ...campos } = formMacro;
+    mutate(id ? mut.updMacro(id, campos) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    setFormMacro(null);
+  };
+  const guardarMicro = () => {
+    const { id, proyectoId: actividadProyectoId, editor, ...campos } = formMicro;
+    mutate(id ? mut.updMicro(id, campos) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    setFormMicro(null);
+  };
+
+  return (
+    <div className="page-frame has-toolbar">
+      <header className="page-frame-header proy-header">
+        <ModuleHeading
+          eyebrow={`Proyecto · ${SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto'}`}
+          title={proyecto ? proyecto.nombre : 'Proyectos'}
+          className="proy-titulo"
+        />
+        <div className="proy-header-acciones">
+          <button ref={nuevoProyectoRef} className="btn-cta" onClick={() => setDialogoNuevo(true)}>
+            <IconAgregar aria-hidden="true" /> Nuevo proyecto
+          </button>
+        </div>
+      </header>
+      <ProjectRail
+        className="page-frame-toolbar"
+        data={data}
+        selectedProjectId={proyecto?.id}
+        onSelectProject={setProyectoId}
+        label="Cambiar de proyecto"
+        incluirFinalizados={['ficha', 'presupuesto', 'cierre'].includes(seccionVisible)}
+      />
+      {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
+          el arquetipo Documento (única región de scroll = body de página). */}
+      <div className={`page-frame-body proy-body ${seccionVisible === 'cierre' ? 'es-documento' : 'es-workbench'} ${seccionVisible === 'cronograma' ? 'es-cronograma' : ''}`}>
+        <section
+          className="proy-contenido"
+          aria-live={seccionVisible === 'insumos-entregables' ? undefined : 'polite'}
+        >
+          {!proyecto ? (
+            <EmptyState
+              variant="brand"
+              title="Traza tu primer rumbo"
+              description="Crea un proyecto para definir sus fases, macros, micros y entregables."
+              actions={<button className="btn-cta" onClick={() => setDialogoNuevo(true)}><IconAgregar aria-hidden="true" /> Nuevo proyecto</button>}
+            />
+          ) : (
+            <>
+              {seccionVisible === 'ficha' && (
+                <DatosAlcance data={data} proyecto={proyecto} mutate={mutate}
+                  onNavegar={(destino) => navegar?.(`/proyectos/${proyecto.id}/${destino}`)}
+                  onAbrirBitacora={abrirBitacora ? () => abrirBitacora(proyecto.id) : null} />
+              )}
+              {seccionVisible === 'fase-estudio' && (
+                <ProjectStudyPhase proyecto={proyecto} mutate={mutate} />
+              )}
+              {seccionVisible === 'roles' && (
+                <EquipoRoles data={data} proyecto={proyecto} mutate={mutate} />
+              )}
+              {seccionVisible === 'control-riesgos' && (
+                <ControlProyecto data={data} proyecto={proyecto} mutate={mutate} />
+              )}
+              {seccionVisible === 'cronograma' && (
+                <Gantt
+                  data={data}
+                  proyecto={proyecto}
+                  alcance="proyecto"
+                  mostrarRail={false}
+                  onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/linea-tiempo')}
+                  onEditarMacro={(m) => setFormMacro({
+                    id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre,
+                    inicio: m.inicio, fin: m.fin, responsableIds: responsablesDeActividad(m),
+                    esfuerzo: esfuerzoDeActividad(m),
+                    predecesoraClave: m.predecesoraClave ?? null, editor: 'cronograma',
+                  })}
+                  onEditarMicro={(mi) => setFormMicro({
+                    id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
+                    fecha: mi.fecha, dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
+                    esfuerzo: esfuerzoDeActividad(mi),
+                    predecesoraClave: mi.predecesoraClave ?? null, editor: 'cronograma',
+                  })}
+                  onEditarEtapa={(etapa) => setFormEtapaCronograma({
+                    id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
+                    inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
+                  })}
+                  onIrAFicha={() => proyecto && navegar(`/proyectos/${proyecto.id}/plan-trabajo`)}
+                  onAbrirEntregables={(pid, id) => navegar?.(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
+                  onSeleccionarProyecto={setProyectoId}
+                />
+              )}
+              {seccionVisible === 'plan-trabajo' && (
+                <PlanTrabajo data={data} proyecto={proyecto} mutate={mutate}
+                  setFormMacro={setFormMacro} setFormMicro={setFormMicro}
+                  setFormEtapa={setFormEtapaCronograma}
+                  onAbrirCronograma={() => navegar?.(`/proyectos/${proyecto.id}/cronograma`)}
+                  onAbrirEntregables={(id) => navegar?.(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
+              )}
+              {seccionVisible === 'insumos-entregables' && (
+                <InsumosEntregables
+                  key={proyecto.id}
+                  data={data}
+                  proyecto={proyecto}
+                  mutate={mutate}
+                  entregableId={entregableId}
+                />
+              )}
+              {seccionVisible === 'presupuesto' && (
+                <ProjectBudget data={data} proyecto={proyecto} mutate={mutate} />
+              )}
+              {seccionVisible === 'cierre' && (
+                <ProjectClosurePanel
+                  proyecto={proyecto}
+                  proyectos={data.proyectos}
+                  onSeleccionarProyecto={(id) => navegar?.(`/proyectos/${id}/cierre`)}
+                  onFormalizar={(borrador) => {
+                    const cerrado = formalizarCierreProyecto(proyecto, borrador, new Date().toISOString());
+                    mutate(mut.aplicarCierreProyecto({ proyectoId: proyecto.id, proyectoCerrado: cerrado }));
+                  }}
+                  onReabrir={() => mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: 'ejecucion', fecha: hoyISO() }))}
+                />
+              )}
+            </>
+          )}
+        </section>
+      </div>
+      {dialogoNuevo && (
+        <DialogoNuevoProyecto
+          data={data}
+          onCrear={(campos) => {
+            let nuevoId = null;
+            mutate((d) => {
+              const nd = mut.addProyecto(campos)(d);
+              nuevoId = nd._nuevoProyectoId;
+              const { _nuevoProyectoId, ...limpio } = nd;
+              return limpio;
+            });
+            if (nuevoId) navegar(`/proyectos/${nuevoId}/ficha`);
+            setDialogoNuevo(false);
+          }}
+          onCerrar={() => setDialogoNuevo(false)}
+        />
+      )}
+
+      {formMacro && (
+        <Dialog isOpen onOpenChange={(open) => !open && setFormMacro(null)} purpose="form" width="var(--dialog-width-form)">
+          <AppDialogHeader
+            title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
+            subtitle={formMacro.editor === 'plan'
+              ? 'Estructura, fechas y responsable · las precedencias pertenecen a Cronograma'
+              : proyectoFormMacro ? `${proyectoFormMacro.nombre} · ${proyectoFormMacro.codigo}` : undefined}
+            onClose={() => setFormMacro(null)}
+          />
+          <div className="astryx-dialog-cuerpo form-stack">
+            {formMacro.editor !== 'cronograma' && <TextInput
+              label="Nombre"
+              value={formMacro.nombre}
+              placeholder="Despliegue de campo — zona norte"
+              onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
+            />}
+            <div className="form-inline">
+              <AppDateField label="Inicio" value={formMacro.inicio}
+                onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
+              <AppDateField label="Fin" value={formMacro.fin}
+                onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
+              {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
+                <MultiSelector label="Responsables" placeholder="Sin responsables"
+                  triggerDisplay="badges"
+                  description="Cada responsable declara abajo cuánto le pesa la actividad."
+                  options={opcionesResponsables(data)}
+                  value={formMacro.responsableIds ?? []}
+                  onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
+              </div>}
+            </div>
+            {(ventanaFaseDeMacro || microsDeMacroFormLista.length > 0) && (
+              <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
+                {ventanaFaseDeMacro && (
+                  <div className="form-contexto-fila">
+                    <span className="form-contexto-rol">Fase</span>
+                    <strong>{ventanaFaseDeMacro.nombre}</strong>
+                    <span className="form-contexto-rango tnum">{fmtCorto(ventanaFaseDeMacro.inicio)} → {fmtCorto(ventanaFaseDeMacro.fin)}</span>
+                  </div>
+                )}
+                {macroFueraDeFase && (
+                  <p className="form-contexto-aviso">Esta macro ({fmtCorto(formMacro.inicio)} → {fmtCorto(formMacro.fin)}) se sale de la ventana de su fase.</p>
+                )}
+                {microsDeMacroFormLista.length > 0 && (
+                  <div className="form-contexto-grupo">
+                    <span className="form-contexto-rol">{microsDeMacroFormLista.length === 1 ? 'Micro que contiene' : `${microsDeMacroFormLista.length} micros que contiene`}</span>
+                    <ul className="form-contexto-lista">
+                      {microsDeMacroFormLista.map((mi) => (
+                        <li key={mi.id}>
+                          <strong>{mi.nombre}</strong>
+                          <span className="form-contexto-rango tnum">{fmtCorto(mi.rango.inicio)}{mi.rango.inicio !== mi.rango.fin ? ` → ${fmtCorto(mi.rango.fin)}` : ''} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            {formMacro.editor !== 'cronograma' && (macroFormConMicros ? (
+              <p className="panel-hint">El esfuerzo vive en {microsDeMacroForm === 1 ? 'su micro' : `sus ${microsDeMacroForm} micros`}; cada micro lo pondera por responsable.</p>
+            ) : (
+              <EditorEsfuerzoPersona
+                nombres={nombresResponsables}
+                responsableIds={formMacro.responsableIds ?? []}
+                valor={formMacro.esfuerzoPorResponsable}
+                onChange={(epr) => setFormMacro({ ...formMacro, esfuerzoPorResponsable: epr })} />
+            ))}
+            {formMacro.editor !== 'cronograma' && proyectoFormMacro?.etapas.length > 0 && (
+              <Selector label="Fase" placeholder="Sin fase"
+                options={proyectoFormMacro.etapas.map((e) => ({ value: e.id, label: e.nombre }))}
+                value={formMacro.etapaId ?? undefined}
+                onChange={(v) => setFormMacro({ ...formMacro, etapaId: v })} />
+            )}
+            {formMacro.editor !== 'plan' && <div className="form-dependency">
+              <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+                options={opcionesPredecesoras(data, proyectoFormMacro?.id ?? '', formMacro.id ? claveActividadCronograma('macro', formMacro.id) : null)}
+                value={formMacro.predecesoraClave ?? undefined}
+                onChange={(v) => setFormMacro({ ...formMacro, predecesoraClave: v ?? null })} />
+              <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
+            </div>}
+            {formMacro.editor === 'plan' && <p className="panel-hint">Puedes definir inicio y fin aquí o en Cronograma. Las precedencias se editan únicamente en Cronograma.</p>}
+            <div className="dialog-actions">
+              {formMacro.id && (
+                <Button label="Eliminar" variant="destructive"
+                  onClick={() => setActividadEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
+              )}
+              <span style={{ flex: 1 }} />
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
+              <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary"
+                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin}
+                onClick={guardarMacro} />
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {formMicro && (
+        <Dialog isOpen onOpenChange={(open) => !open && setFormMicro(null)} purpose="form" width="var(--dialog-width-form)">
+          <AppDialogHeader
+            title={formMicro.id ? 'Editar micro' : 'Nueva micro'}
+            subtitle={formMicro.editor === 'plan'
+              ? 'Estructura, fecha y responsable · las precedencias pertenecen a Cronograma'
+              : proyectoFormMicro ? `${proyectoFormMicro.nombre} · ${proyectoFormMicro.codigo}` : undefined}
+            onClose={() => setFormMicro(null)}
+          />
+          <div className="astryx-dialog-cuerpo form-stack">
+            {formMicro.editor !== 'cronograma' && <TextInput
+              label="Nombre"
+              value={formMicro.nombre}
+              placeholder="Supervisión de ruta"
+              onChange={(v) => setFormMicro({ ...formMicro, nombre: v })}
+            />}
+            <div className="form-inline">
+              <AppDateField label="Fecha" value={formMicro.fecha}
+                onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
+              <Selector label="Duración"
+                options={[{ value: '1', label: '1 día' }, { value: '2', label: '2 días' }]}
+                value={String(formMicro.dias)}
+                onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />
+              {formMicro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
+                <MultiSelector label="Responsables" placeholder="Sin responsables"
+                  triggerDisplay="badges"
+                  description="Cada responsable declara abajo cuánto le pesa la actividad."
+                  options={opcionesResponsables(data)}
+                  value={formMicro.responsableIds ?? []}
+                  onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
+              </div>}
+            </div>
+            {ventanaMacroDeMicro && (
+              <div className="form-contexto" data-warn={microFueraDeMacro || undefined}>
+                <div className="form-contexto-fila">
+                  <span className="form-contexto-rol">Macro</span>
+                  <strong>{ventanaMacroDeMicro.nombre}</strong>
+                  <span className="form-contexto-rango tnum">{fmtCorto(ventanaMacroDeMicro.inicio)} → {fmtCorto(ventanaMacroDeMicro.fin)}</span>
+                </div>
+                {microFueraDeMacro && rangoMicroForm && (
+                  <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` → ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de la ventana de su macro.</p>
+                )}
+              </div>
+            )}
+            {formMicro.editor !== 'cronograma' && (
+              <EditorEsfuerzoPersona
+                nombres={nombresResponsables}
+                responsableIds={formMicro.responsableIds ?? []}
+                valor={formMicro.esfuerzoPorResponsable}
+                onChange={(epr) => setFormMicro({ ...formMicro, esfuerzoPorResponsable: epr })} />
+            )}
+            {formMicro.editor !== 'cronograma' && <Selector label="Macro asociada" placeholder="Sin macro asociada" hasClear
+              options={macrosDe(data, proyectoFormMicro?.id ?? '').map((m) => ({ value: m.id, label: m.nombre }))}
+              value={formMicro.macroId ?? undefined}
+              onChange={(v) => setFormMicro({ ...formMicro, macroId: v })} />}
+            {formMicro.editor !== 'plan' && <div className="form-dependency">
+              <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+                options={opcionesPredecesoras(data, proyectoFormMicro?.id ?? '', formMicro.id ? claveActividadCronograma('micro', formMicro.id) : null)}
+                value={formMicro.predecesoraClave ?? undefined}
+                onChange={(v) => setFormMicro({ ...formMicro, predecesoraClave: v ?? null })} />
+              <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
+            </div>}
+            {formMicro.editor === 'plan' && <p className="panel-hint">Puedes definir fecha y duración aquí o en Cronograma. Las precedencias se editan únicamente en Cronograma.</p>}
+            <div className="dialog-actions">
+              {formMicro.id && (
+                <Button label="Eliminar" variant="destructive"
+                  onClick={() => setActividadEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
+              )}
+              <span style={{ flex: 1 }} />
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
+              <Button label={formMicro.id ? 'Guardar cambios' : 'Crear micro'} variant="primary"
+                isDisabled={!formMicro.nombre || !formMicro.fecha}
+                onClick={guardarMicro} />
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {formEtapaCronograma && (
+        <Dialog isOpen onOpenChange={(open) => !open && setFormEtapaCronograma(null)} purpose="form" width="var(--dialog-width-medium)">
+          <AppDialogHeader
+            title={formEtapaCronograma.id ? 'Editar fase del proyecto' : 'Nueva fase del proyecto'}
+            subtitle={formEtapaCronograma.editor === 'plan'
+              ? 'Estructura y ventana temporal · las precedencias pertenecen a Cronograma'
+              : 'Los cambios actualizan la lectura temporal sin modificar automáticamente sus macros y micros'}
+            onClose={() => setFormEtapaCronograma(null)}
+          />
+          <div className="astryx-dialog-cuerpo form-stack">
+            {formEtapaCronograma.editor !== 'cronograma' && <TextInput
+              label="Nombre"
+              value={formEtapaCronograma.nombre}
+              placeholder="Trabajo de campo"
+              onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, nombre: value })}
+            />}
+            <div className="form-inline">
+              <AppDateField label="Inicio" value={formEtapaCronograma.inicio}
+                onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, inicio: value ?? '' })} />
+              <AppDateField label="Fin" value={formEtapaCronograma.fin}
+                onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, fin: value ?? '' })} />
+            </div>
+            {macrosDeFaseForm.length > 0
+              ? (
+                <div className="form-contexto" data-warn={!faseCubreMacros || undefined}>
+                  <span className="form-contexto-rol">{macrosDeFaseForm.length === 1 ? 'Macro que contiene' : `${macrosDeFaseForm.length} macros que contiene`}</span>
+                  <ul className="form-contexto-lista">
+                    {macrosDeFaseForm.map((m) => (
+                      <li key={m.id}>
+                        <strong>{m.nombre}</strong>
+                        <span className="form-contexto-rango tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {!faseCubreMacros && (
+                    <p className="form-contexto-aviso">Amplía la ventana para contenerlas: sus macros abarcan {fmtCorto(rangoMacrosDeFase.inicio)} → {fmtCorto(rangoMacrosDeFase.fin)}.</p>
+                  )}
+                </div>
+              )
+              : <p className="panel-hint">Define la ventana temporal de la fase; sus macros y micros vivirán dentro de este rango.</p>}
+            <div className="dialog-actions">
+              {formEtapaCronograma.id && (
+                <IconButton danger label="Eliminar fase" tooltip="Eliminar fase" Icon={IconEliminar}
+                  onClick={() => setActividadEliminar({ kind: 'fase', id: formEtapaCronograma.id, proyectoId: formEtapaCronograma.proyectoId, nombre: formEtapaCronograma.nombre })} />
+              )}
+              <span style={{ flex: 1 }} />
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormEtapaCronograma(null)} />
+              <Button label={formEtapaCronograma.id ? 'Guardar cambios' : 'Crear fase'} variant="primary"
+                isDisabled={!formEtapaCronograma.nombre.trim() || !formEtapaCronograma.inicio || !formEtapaCronograma.fin || formEtapaCronograma.inicio > formEtapaCronograma.fin}
+                onClick={() => {
+                  const campos = {
+                    nombre: formEtapaCronograma.nombre.trim(),
+                    inicio: formEtapaCronograma.inicio,
+                    fin: formEtapaCronograma.fin,
+                  };
+                  mutate(formEtapaCronograma.id
+                    ? mut.updSub(formEtapaCronograma.proyectoId, 'etapas', formEtapaCronograma.id, campos)
+                    : mut.addEtapa(formEtapaCronograma.proyectoId, campos));
+                  setFormEtapaCronograma(null);
+                }} />
+            </div>
+          </div>
+        </Dialog>
+      )}
+      {actividadEliminar && (
+        <ConfirmActionDialog
+          title={`Eliminar ${actividadEliminar.kind}`}
+          subtitle={`${proyecto?.codigo ?? 'Proyecto'} · plan de trabajo`}
+          tone="destructive"
+          confirmLabel={`Eliminar ${actividadEliminar.kind}`}
+          restoreFocusRef={nuevoProyectoRef}
+          details={[
+            { label: 'Elemento', value: actividadEliminar.nombre },
+            ...(entregablesActividadEliminar.length ? [{ label: 'Resultados vinculados', value: `${entregablesActividadEliminar.length} pasarán a compromisos externos` }] : []),
+          ]}
+          note={entregablesActividadEliminar.length
+            ? 'Las dependencias se limpiarán. Los entregables se conservarán con la última fecha de la macro, pero dejarán de bloquear su cierre.'
+            : 'Las dependencias vinculadas se limpiarán y esta acción no se puede deshacer.'}
+          onClose={() => setActividadEliminar(null)}
+          onConfirm={() => {
+            if (actividadEliminar.kind === 'macro') {
+              mutate(mut.delMacro(actividadEliminar.id));
+              setFormMacro(null);
+            } else if (actividadEliminar.kind === 'micro') {
+              mutate(mut.delMicro(actividadEliminar.id));
+              setFormMicro(null);
+            } else {
+              mutate(mut.delSub(actividadEliminar.proyectoId, 'etapas', actividadEliminar.id));
+              setFormEtapaCronograma(null);
+            }
+            setActividadEliminar(null);
+          }}
+        >
+          Revisa el nombre y confirma que este elemento ya no pertenece al plan vigente.
+        </ConfirmActionDialog>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Datos y alcance ---------- */
+function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = null }) {
+  const [personalizando, setPersonalizando] = useState(false);
+  const [identidad, setIdentidad] = useState({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' });
+  const upd = (patch) => mutate(mut.actualizarFichaProyecto(proyecto.id, patch));
+  const esLectura = proyectoFinalizado(proyecto);
+  useEffect(() => {
+    setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' });
+    setPersonalizando(false);
+  }, [proyecto.id, proyecto.nombre, proyecto.codigo]);
+  const validacionIdentidad = validarIdentidadProyecto(data, { ...proyecto, ...identidad });
+  const identidadCambio = identidad.nombre !== (proyecto.nombre ?? '') || identidad.codigo !== (proyecto.codigo ?? '');
+  const guardarIdentidad = () => {
+    if (esLectura || !identidadCambio || !validacionIdentidad.valido) return;
+    setIdentidad(validacionIdentidad.valor);
+    upd(validacionIdentidad.valor);
+  };
+  const deteccion = detectarProyecto(data, proyecto);
+  const hayDeteccion = Boolean(deteccion.estado);
+  // Resúmenes con datos reales del expediente; los ceros se muestran, no se
+  // rellenan (QA §4).
+  const entregablesPor = proyecto.entregables.reduce(
+    (acc, item) => ({ ...acc, [item.estado]: (acc[item.estado] ?? 0) + 1 }),
+    Object.fromEntries(ESTADO_ENTREGABLE.map((estado) => [estado, 0]))
+  );
+  const asignaciones = proyecto.asignaciones ?? [];
+  const personas = new Set(asignaciones.map((item) => item.responsableId)).size;
+  const funcionesCubiertas = new Set(asignaciones.map((item) => item.responsabilidad).filter(Boolean));
+  const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
+  const macros = macrosDe(data, proyecto.id);
+  const micros = microsDe(data, proyecto.id);
+  const hoy = hoyISO();
+  const actividadesAbiertas = [
+    ...macros.map((m) => ({ id: m.id, nombre: m.nombre, fecha: m.fin ?? m.inicio, estado: m.estado, tipo: 'Macro' })),
+    ...micros.map((mi) => ({ id: mi.id, nombre: mi.nombre, fecha: mi.fecha, estado: mi.estado, tipo: 'Micro' })),
+  ].filter((item) => item.estado !== 'hecha' && item.fecha)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const proximoHito = actividadesAbiertas.find((item) => item.fecha >= hoy) ?? actividadesAbiertas[0] ?? null;
+  const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
+  const insumosPendientes = proyecto.insumos.filter((item) => item.estado !== 'recibido').length;
+  // Lo que se dijo del proyecto en reuniones y notas, sin ir a la bitácora.
+  const conversado = useMemo(() => lecturaDeProyecto(data, proyecto.id), [data, proyecto.id]);
+  // Lo que una reunión dijo que se envió y el entregable aún no refleja.
+  const envios = useMemo(() => enviosPorConfirmar(data, proyecto.id), [data, proyecto.id]);
+  // Hitos y dependencias que el acta dice, leídos contra el plan.
+  const cronogramaConversado = useMemo(() => cronogramaDicho(data, proyecto.id), [data, proyecto.id]);
+  const diferenciaTexto = (dias) => (dias === 0 ? 'igual que el plan'
+    : `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'} ${dias > 0 ? 'después' : 'antes'} del plan`);
+  // Reuniones que el acta dejó acordadas y aún no están en el calendario.
+  const porAgendar = useMemo(() => reunionesPorAgendar(data, proyecto.id), [data, proyecto.id]);
+  const agendar = (reunion) => mutate(mut.agendarReunionAcordada({ proyectoId: proyecto.id, ...reunion }));
+  const confirmarEnvio = (envio) => mutate(mut.marcarEntregadoSegunNota({
+    proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
+  }));
+  const estadoCiclo = estadoCicloProyecto(proyecto.estado);
+  const indiceCiclo = ESTADOS_CICLO_PROYECTO.findIndex((estado) => estado.id === estadoCiclo.id);
+  const enPausa = proyectoEnPausa(proyecto);
+  const cambiarEstadoCiclo = (estado) => {
+    if (estado === 'finalizado' || esLectura) {
+      onNavegar('cierre');
+      return;
+    }
+    mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado, fecha: hoyISO() }));
+  };
+  // La pausa es una condición ortogonal: no compite con el ciclo de cuatro
+  // estados y se aplica o retira sin mover el estado vigente.
+  const alternarPausa = () => {
+    if (esLectura) return;
+    mutate(mut.cambiarEstadoProyecto({
+      proyectoId: proyecto.id,
+      estado: estadoCiclo.id,
+      condicionOperativa: enPausa ? 'operativo' : 'pausado',
+      fecha: hoyISO(),
+    }));
+  };
+
+  return (
+    <div className={`ficha ${esLectura ? 'tiene-aviso' : ''}`}>
+      {esLectura && (
+        <aside className="panel proyecto-finalizado-aviso" role="status">
+          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado · datos en modo lectura</strong><p>El expediente permanece consultable. Para volver a editarlo, reabre el proyecto desde su acta de cierre.</p></span>
+          <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
+        </aside>
+      )}
+      <header className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }}>
+        <div className="ficha-cabecera-titulo">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
+            <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
+              aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
+              <IconoProyecto proyecto={proyecto} size="hero" />
+            </button>
+            <input className="input-titulo" value={identidad.nombre} aria-label="Nombre del proyecto"
+              aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura}
+              style={{ flex: 1, minWidth: 0 }} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />
+            {validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}
+          </div>
+          <span className="ficha-cabecera-sub tnum">{identidad.codigo || 'Sin código'} · {proyecto.cliente || 'Sin cliente'}</span>
+        </div>
+        <div className="ficha-cabecera-chips">
+          <ChipCategoria proyecto={proyecto} data={data} />
+          <button type="button" className="chip chip--accent" onClick={() => onNavegar('fase-estudio')} title="Abrir Fase del estudio">{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</button>
+          <ChipDeadline proyecto={proyecto} />
+          {enPausa && <span className="chip chip--warn" title="Condición operativa; no cambia el estado del ciclo">En pausa</span>}
+        </div>
+        <div className="ficha-cabecera-progreso">
+          <Progress pct={progresoProyecto(data, proyecto.id)} />
+          <span className="tnum">{progresoProyecto(data, proyecto.id)}%</span>
+        </div>
+        {/* Enlaces externos como acciones de primera clase del expediente. */}
+        <div className="ficha-cabecera-links">
+          <button type="button" className="ficha-link" disabled={!proyecto.driveUrl}
+            data-vacio={!proyecto.driveUrl || undefined}
+            title={proyecto.driveUrl ? 'Abrir la carpeta de Drive' : 'Pega el enlace en Datos del proyecto'}
+            onClick={() => abrirEnlace(proyecto.driveUrl)}>
+            <IconAbrir aria-hidden="true" />
+            <span><strong>Drive</strong><small>{proyecto.driveUrl ? 'Abrir carpeta' : 'Sin enlace'}</small></span>
+          </button>
+          <button type="button" className="ficha-link" disabled={!proyecto.cronogramaUrl}
+            data-vacio={!proyecto.cronogramaUrl || undefined}
+            title={proyecto.cronogramaUrl ? 'Abrir el cronograma externo' : 'Pega el enlace en Datos del proyecto'}
+            onClick={() => abrirEnlace(proyecto.cronogramaUrl)}>
+            <IconAbrir aria-hidden="true" />
+            <span><strong>Cronograma</strong><small>{proyecto.cronogramaUrl ? 'Enlace externo' : 'Sin enlace'}</small></span>
+          </button>
+        </div>
+      </header>
+
+      <div className="ficha-columnas">
+        <div className="ficha-col-main">
+          <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
+            <header className="ficha-ciclo-head">
+              <div className="ficha-ciclo-copy">
+                <span className="micro-label">Ciclo administrativo</span>
+                <h2 id="ficha-ciclo-titulo" className="section-title">{estadoCiclo.label}</h2>
+                <p>{estadoCiclo.description}</p>
+              </div>
+              <div className="ficha-ciclo-condicion">
+                {esLectura ? (
+                  <span className="chip chip--success">Finalizado · sólo lectura</span>
+                ) : (
+                  <button type="button" className={`chip ${enPausa ? 'chip--warn' : ''}`}
+                    aria-pressed={enPausa}
+                    title="La pausa es una condición ortogonal: no cambia el estado del ciclo"
+                    onClick={alternarPausa}>
+                    {enPausa ? 'En pausa · reanudar' : 'Operativo · pausar'}
+                  </button>
+                )}
+              </div>
+            </header>
+            <ol className="ficha-ciclo-steps" aria-label="Estados del ciclo administrativo">
+              {ESTADOS_CICLO_PROYECTO.map((estado, indice) => {
+                const activo = estado.id === estadoCiclo.id;
+                return (
+                  <li key={estado.id} data-activo={activo || undefined} data-recorrido={indice < indiceCiclo || undefined}>
+                    <button type="button" disabled={esLectura}
+                      aria-current={activo ? 'step' : undefined}
+                      aria-label={activo ? `${estado.label}, estado actual` : `Pasar a ${estado.label}: ${estado.description}`}
+                      onClick={() => { if (!activo) cambiarEstadoCiclo(estado.id); }}>
+                      <span className="tnum">{String(indice + 1).padStart(2, '0')}</span>
+                      <strong>{estado.label}</strong>
+                      <small>{estado.description}</small>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            {!esLectura && hayDeteccion && (
+              <div className="ficha-deteccion" role="status">
+                <span>
+                  <strong>Detectado: {estadoCicloProyecto(deteccion.estado).label}</strong>
+                  <small>Sugerencia calculada con las fechas de las fases y el estado de sus macros y micros; solo se persiste al aplicarla.</small>
+                </span>
+                <button type="button" className="btn-cta"
+                  onClick={() => mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: deteccion.estado, fecha: hoyISO() }))}>
+                  Aplicar
+                </button>
+              </div>
+            )}
+            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto sale de las vistas operativas y solo se reabre desde Cierre.</small>
+          </section>
+
+          <ViewRegion eyebrow="Identidad y contrato" title="Datos del proyecto" className="ficha-region-datos">
+            <div className="ficha-grid">
+              <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
+              <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" disabled={esLectura} value={proyecto.cliente ?? ''} onChange={(event) => upd({ cliente: event.target.value })} /></div>
+              <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" disabled={esLectura} value={proyecto.tipoProyecto ?? 'externo'} onChange={(event) => upd({ tipoProyecto: event.target.value })}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
+              <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" disabled={esLectura} value={proyecto.categoriaId ?? ''} onChange={(event) => upd({ categoriaId: event.target.value || null })}>
+                <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+              </select></div>
+              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Fase del estudio'}</small></button></div>
+              <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
+              <div className="field"><label htmlFor="f-confianza">Confianza del fin</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
+                <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
+              </select></div>
+              <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
+              <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
+              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Gestión del proyecto</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Modalidad, acuerdo o referencia de gestión" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
+              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar identidad</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar identidad</button></div>}
+            </div>
+          </ViewRegion>
+
+          {/* La última fila se reparte: el alcance que se pactó y lo que se
+              viene conversando del proyecto, lado a lado. */}
+          <div className="ficha-fila-final">
+            <ViewRegion
+              eyebrow="Alcance"
+              title="Propuesta técnica y alcance"
+              className="ficha-region-propuesta"
+              bodyClassName="ficha-propuesta-body"
+              actions={(
+                <select className="select ficha-tipo-select" disabled={esLectura} aria-label="Tipo de propuesta técnica" value={proyecto.propuestaTipo ?? ''} onChange={(event) => upd({ propuestaTipo: event.target.value || null })}>
+                  <option value="">Tipo de propuesta…</option>{PROPUESTA_TIPOS.map((item) => <option key={item} value={item}>{PROPUESTA_TIPO_LABEL[item]}</option>)}
+                </select>
+              )}
+            >
+              <textarea id="f-propuesta" className="textarea ficha-propuesta-area" disabled={esLectura} value={proyecto.propuesta ?? ''}
+                aria-label="Propuesta técnica y alcance" placeholder="Resumen del diseño metodológico, muestra y compromisos con el cliente"
+                onChange={(event) => upd({ propuesta: event.target.value })} />
+            </ViewRegion>
+            <ViewRegion
+              eyebrow="Lo conversado"
+              title={conversado.estado ? 'Último estado' : 'Sin estado conversado'}
+              meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
+              className="ficha-resumen-card ficha-conversado"
+            >
+              {(cronogramaConversado.hitos.length > 0 || cronogramaConversado.dependencias.length > 0) && (
+                <ul className="ficha-conversado-envios ficha-conversado-cronograma" aria-label="Hitos y dependencias dichos en reuniones">
+                  {cronogramaConversado.dependencias.map((dependencia) => (
+                    <li key={`dep-${dependencia.actividadId}`} className={dependencia.llegaTarde ? 'is-riesgo' : ''}>
+                      <span><strong>Depende: {dependencia.nombre}</strong><small>{dependencia.texto || 'Dependencia externa'} · {fmtCorto(dependencia.fechaExterna)}{dependencia.llegaTarde ? ` · ${dependencia.dias} d después del inicio` : ' · a tiempo'}</small></span>
+                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+                    </li>
+                  ))}
+                  {cronogramaConversado.hitos.map((hito) => (
+                    <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
+                      <span><strong>Hito: {hito.nombre}</strong><small>Dicho {fmtCorto(hito.fechaDicha)} · {diferenciaTexto(hito.diferencia)}</small></span>
+                      <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {porAgendar.length > 0 && (
+                <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
+                  {porAgendar.map((reunion) => (
+                    <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
+                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}` : 'Acordada sin cuándo'}</small></span>
+                      {!esLectura && reunion.fecha && (
+                        <button type="button" className="btn-quiet" onClick={() => agendar(reunion)}>Agendar</button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {envios.length > 0 && (
+              <ul className="ficha-conversado-envios" aria-label="Enviados según reuniones, por confirmar">
+                {envios.map((envio) => (
+                  <li key={envio.entregableId}>
+                    <span><strong>{envio.nombre}</strong><small>Dicho enviado el {fmtCorto(envio.fecha)} · hoy {ESTADO_ENTREGABLE_LABEL[envio.estado]?.toLocaleLowerCase('es')}</small></span>
+                    {!esLectura && (
+                      <button type="button" className="btn-quiet" onClick={() => confirmarEnvio(envio)}>Marcar entregado</button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {conversado.estado ? (
+                <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
+              ) : (
+                <p>Cuando una reunión o nota diga «Estado:», aparece aquí.</p>
+              )}
+              {conversado.compromisosAbiertos.length > 0 ? (
+                <div className="ficha-conversado-compromisos">
+                  <span className="micro-label">
+                    {conversado.compromisosAbiertos.length} {conversado.compromisosAbiertos.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'}
+                    {conversado.sueltos.length > 0 && ` · ${conversado.sueltos.length} sin dueño o plazo`}
+                  </span>
+                  <ul>
+                    {conversado.compromisosAbiertos.slice(0, 4).map((compromiso) => {
+                      const suelto = conversado.sueltos.some((item) => item.id === compromiso.id);
+                      return (
+                        <li key={compromiso.id} className={suelto ? 'is-suelto' : ''}>
+                          <span>{compromiso.etiqueta}</span>
+                          {compromiso.fecha && <small className="tnum">{fmtCorto(compromiso.fecha)}</small>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {conversado.compromisosAbiertos.length > 4 && (
+                    <small>y {conversado.compromisosAbiertos.length - 4} más</small>
+                  )}
+                </div>
+              ) : (
+                conversado.estado && <p>Sin compromisos abiertos.</p>
+              )}
+              {onAbrirBitacora && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
+            </ViewRegion>
+          </div>
+        </div>
+
+        <aside className="ficha-resumenes" aria-label="Resumen de la estructura del proyecto">
+          <ViewRegion
+            eyebrow="Equipo y roles"
+            title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
+            meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}
+            className="ficha-resumen-card"
+          >
+            <div className="ficha-resumen-medidor">
+              <span className="micro-label">Cobertura de funciones</span>
+              <PillApilada
+                size="compact"
+                titulo="Funciones oficiales con responsable"
+                partes={[
+                  { nombre: 'Cubiertas', valor: funcionesCubiertas.size, color: 'var(--success)' },
+                  { nombre: 'Pendientes', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
+                ]}
+              />
+            </div>
+            {funcionesPendientes.length > 0 ? (
+              <p className="ficha-resumen-alerta">
+                Cobertura pendiente: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}.
+              </p>
+            ) : (
+              <p>Las siete funciones oficiales tienen responsable asignado.</p>
+            )}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir roles del proyecto</QuietAction>}
+          </ViewRegion>
+          <ViewRegion
+            eyebrow="Plan de trabajo"
+            title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} · ${macros.length} macros · ${micros.length} micros`}
+            meta={<span className="tnum">{actividadesAbiertas.length} abiertas</span>}
+            className="ficha-resumen-card"
+          >
+            {(macros.length + micros.length) > 0 && (
+              <div className="ficha-resumen-medidor">
+                <span className="micro-label">Avance del plan</span>
+                <PillApilada
+                  size="compact"
+                  titulo="Actividades hechas frente a abiertas"
+                  partes={[
+                    { nombre: 'Hechas', valor: Math.max(0, macros.length + micros.length - actividadesAbiertas.length), color: 'var(--success)' },
+                    { nombre: 'Abiertas', valor: actividadesAbiertas.length, color: 'var(--border-strong)' },
+                  ]}
+                />
+              </div>
+            )}
+            {proyecto.etapas.length === 0 ? (
+              <p className="ficha-resumen-alerta">Sin plan de trabajo registrado: crea la primera fase para iniciar la ejecución.</p>
+            ) : proximoHito ? (
+              <p className="ficha-resumen-hito">
+                <span className="micro-label">Próximo hito</span>
+                <strong>{proximoHito.nombre}</strong>
+                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}</small>
+              </p>
+            ) : (
+              <p>Todas las actividades del plan están hechas.</p>
+            )}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir plan de trabajo</QuietAction>}
+          </ViewRegion>
+          <ViewRegion
+            eyebrow="Insumos y entregables"
+            title={`${proyecto.entregables.length} compromisos`}
+            meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
+            className="ficha-resumen-card"
+          >
+            {proyecto.entregables.length === 0 ? (
+              <p className="ficha-resumen-alerta">Sin compromisos registrados: define el primer entregable para activar el seguimiento.</p>
+            ) : (
+              <>
+                <div className="ficha-resumen-medidor">
+                  <span className="micro-label">Entregas</span>
+                  <PillApilada
+                    size="compact"
+                    titulo="Compromisos entregados frente a pendientes"
+                    partes={[
+                      { nombre: 'Entregados', valor: entregablesPor.entregado ?? 0, color: 'var(--success)' },
+                      { nombre: 'Por entregar', valor: proyecto.entregables.length - (entregablesPor.entregado ?? 0), color: 'var(--border-strong)' },
+                    ]}
+                  />
+                </div>
+                <div className="ficha-entregables-chips">
+                  {ESTADO_ENTREGABLE.map((estado) => entregablesPor[estado] > 0 && (
+                    <span key={estado} className={`chip tnum ${CHIP_ESTADO_ENTREGABLE[estado]}`}>
+                      {entregablesPor[estado]} · {ESTADO_ENTREGABLE_LABEL[estado]}
+                    </span>
+                  ))}
+                </div>
+                {siguienteEntregable ? (
+                  <p className="ficha-resumen-hito">
+                    <span className="micro-label">Próximo compromiso</span>
+                    <strong>{siguienteEntregable.nombre}</strong>
+                    <small className="tnum">{fmtCorto(siguienteEntregable.fecha)} · {diffDays(hoy, siguienteEntregable.fecha) < 0
+                      ? `${Math.abs(diffDays(hoy, siguienteEntregable.fecha))} d de atraso`
+                      : `faltan ${diffDays(hoy, siguienteEntregable.fecha)} d`}</small>
+                  </p>
+                ) : (
+                  <p>Todos los compromisos están entregados.</p>
+                )}
+              </>
+            )}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir insumos y entregables</QuietAction>}
+          </ViewRegion>
+        </aside>
+      </div>
+
+      {personalizando && !esLectura && <Personalizar proyecto={proyecto} onCambiar={upd} onCerrar={() => setPersonalizando(false)} />}
+    </div>
+  );
+}
+
+/* ---------- Equipo y roles ---------- */
+function EquipoRoles({ data, proyecto, mutate }) {
+  return <div className="equipo-roles"><AsignacionesProyecto data={data} proyecto={proyecto} mutate={mutate} /></div>;
+}
+
+/* ---------- Plan de trabajo ---------- */
+function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma }) {
+  const [inspeccion, setInspeccion] = useState(null);
+  // Reordenamiento por arrastre: solo entre pares del mismo tipo y mismo padre
+  // (fases entre sí, macros dentro de su fase, micros dentro de su macro).
+  const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
+  const [sobre, setSobre] = useState(null); // { tipo, id }
+  // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
+  const [colapsadas, setColapsadas] = useState(() => new Set());
+  const macros = macrosDe(data, proyecto.id);
+  const micros = microsDe(data, proyecto.id);
+
+  const estaColapsada = (id) => colapsadas.has(id);
+  const alternarColapso = (id) => setColapsadas((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+  const todoColapsado = proyecto.etapas.length > 0 && proyecto.etapas.every((e) => colapsadas.has(e.id));
+  const alternarTodo = () => setColapsadas(() => (todoColapsado ? new Set() : new Set(proyecto.etapas.map((e) => e.id))));
+  const propsColapso = (id, etiqueta) => ({
+    type: 'button',
+    className: `acts-colapso ${estaColapsada(id) ? '' : 'is-abierta'}`,
+    'aria-expanded': !estaColapsada(id),
+    'aria-label': `${estaColapsada(id) ? 'Expandir' : 'Colapsar'} ${etiqueta}`,
+    title: estaColapsada(id) ? 'Expandir' : 'Colapsar',
+    onClick: () => alternarColapso(id),
+  });
+
+  const ordenActual = (tipo, parentId) => {
+    if (tipo === 'etapa') return proyecto.etapas.map((e) => e.id);
+    if (tipo === 'macro') return macros.filter((m) => m.etapaId === parentId).map((m) => m.id);
+    return micros.filter((mi) => mi.macroId === parentId).map((mi) => mi.id);
+  };
+  const limpiarArrastre = () => { setArrastre(null); setSobre(null); };
+  const iniciarArrastre = (event, tipo, id, parentId) => {
+    event.dataTransfer.effectAllowed = 'move';
+    // Firefox exige un payload para iniciar el arrastre.
+    try { event.dataTransfer.setData('text/plain', id); } catch { /* noop */ }
+    setArrastre({ tipo, id, parentId });
+  };
+  const permiteSoltar = (tipo, parentId) =>
+    Boolean(arrastre) && arrastre.tipo === tipo && arrastre.parentId === parentId;
+  const arrastrarSobre = (event, tipo, id, parentId) => {
+    if (!permiteSoltar(tipo, parentId)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    if (sobre?.id !== id || sobre?.tipo !== tipo) setSobre({ tipo, id });
+  };
+  const soltar = (event, tipo, targetId, parentId) => {
+    if (!permiteSoltar(tipo, parentId)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const dragId = arrastre.id;
+    if (dragId === targetId) { limpiarArrastre(); return; }
+    const orden = ordenActual(tipo, parentId);
+    const desde = orden.indexOf(dragId);
+    const hasta = orden.indexOf(targetId);
+    if (desde < 0 || hasta < 0) { limpiarArrastre(); return; }
+    orden.splice(hasta, 0, orden.splice(desde, 1)[0]);
+    if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
+    else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
+    else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
+    limpiarArrastre();
+  };
+  const propsArrastre = (tipo, id, parentId, etiqueta) => ({
+    className: 'acts-drag',
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': etiqueta,
+    title: 'Arrastra para reordenar',
+    draggable: true,
+    onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
+    onDragEnd: limpiarArrastre,
+    onClick: (event) => event.stopPropagation(),
+  });
+  const propsZona = (tipo, id, parentId) => ({
+    onDragOver: (event) => arrastrarSobre(event, tipo, id, parentId),
+    onDrop: (event) => soltar(event, tipo, id, parentId),
+    'data-drop-activa': sobre?.tipo === tipo && sobre?.id === id ? '' : undefined,
+    'data-arrastrando': arrastre?.tipo === tipo && arrastre?.id === id ? '' : undefined,
+  });
+  const resp = (id) => data.responsables.find((r) => r.id === id);
+  const asignadosDe = (actividad) => responsablesDeActividad(actividad).map(resp).filter(Boolean);
+  const editarMacro = (m) => setFormMacro({
+    id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre, inicio: m.inicio, fin: m.fin,
+    responsableIds: responsablesDeActividad(m),
+    esfuerzoPorResponsable: esfuerzoPersonaInicial(m, responsablesDeActividad(m)),
+    predecesoraClave: m.predecesoraClave ?? null, editor: 'plan',
+  });
+  const editarMicro = (mi) => setFormMicro({
+    id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
+    dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
+    esfuerzoPorResponsable: esfuerzoPersonaInicial(mi, responsablesDeActividad(mi)),
+    predecesoraClave: mi.predecesoraClave ?? null, editor: 'plan',
+  });
+  const editarEtapa = (etapa) => setFormEtapa({
+    id: etapa.id, proyectoId: proyecto.id, nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin, editor: 'plan',
+  });
+  const itemInspeccion = inspeccion?.kind === 'etapa'
+    ? proyecto.etapas.find((item) => item.id === inspeccion.id)
+    : inspeccion?.kind === 'macro'
+      ? macros.find((item) => item.id === inspeccion.id)
+      : micros.find((item) => item.id === inspeccion?.id);
+  const faseInspeccion = inspeccion?.kind === 'etapa'
+    ? itemInspeccion
+    : proyecto.etapas.find((item) => item.id === (itemInspeccion?.etapaId
+      ?? macros.find((macro) => macro.id === itemInspeccion?.macroId)?.etapaId));
+  const macroInspeccion = inspeccion?.kind === 'micro'
+    ? macros.find((item) => item.id === itemInspeccion?.macroId)
+    : null;
+  const responsablesInspeccion = inspeccion && inspeccion.kind !== 'etapa' && itemInspeccion
+    ? asignadosDe(itemInspeccion)
+    : [];
+  const macroInspeccionConMicros = inspeccion?.kind === 'macro' && itemInspeccion
+    ? micros.filter((micro) => micro.macroId === itemInspeccion.id).length
+    : 0;
+  const entregablesInspeccion = inspeccion?.kind === 'macro'
+    ? entregablesDeMacro(proyecto, itemInspeccion?.id)
+    : [];
+  const pendientesInspeccion = entregablesInspeccion.filter((item) => !entregableCerrado(item));
+  const macrosFaseInspeccion = inspeccion?.kind === 'etapa'
+    ? macros.filter((item) => item.etapaId === itemInspeccion?.id)
+    : [];
+  const microsFaseInspeccion = inspeccion?.kind === 'etapa'
+    ? micros.filter((micro) => macrosFaseInspeccion.some((macro) => macro.id === micro.macroId))
+    : [];
+
+  const abrirEdicion = () => {
+    if (!itemInspeccion) return;
+    if (inspeccion.kind === 'etapa') editarEtapa(itemInspeccion);
+    else if (inspeccion.kind === 'macro') editarMacro(itemInspeccion);
+    else editarMicro(itemInspeccion);
+    setInspeccion(null);
+  };
+
+  const mostrarInspector = Boolean(inspeccion && itemInspeccion);
+
+  // Un resultado (entregable) se pinta igual cuelgue de una macro-hoja o de una
+  // micro; su leyenda declara de qué actividad depende su cierre.
+  const pintarResultado = (entregable) => {
+    const siguiente = siguienteEstadoEntregable(entregable.estado);
+    return (
+      <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
+        <button type="button" className="acts-result-open"
+          title="Abrir en Insumos y entregables"
+          onClick={() => onAbrirEntregables?.(entregable.id)}>
+          <i aria-hidden="true" />
+          <span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
+            ? 'Compromiso cerrado'
+            : entregable.microId ? 'Al finalizar la micro' : 'Al finalizar la macro'}</small></span>
+        </button>
+        <button type="button" className={`chip acts-result-estado ${CHIP_ESTADO_ENTREGABLE[entregable.estado] ?? ''}`}
+          title={`Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
+          aria-label={`${entregable.nombre}: ${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}; avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
+          onClick={() => mutate(mut.updSub(proyecto.id, 'entregables', entregable.id, { estado: siguiente }))}>
+          {ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
+        </button>
+      </span>
+    );
+  };
+
+  return (
+    <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
+      <header className="panel acts-overview">
+        <div>
+          <span className="micro-label">Plan de trabajo</span>
+          <h2 className="section-title">Actividades y resultados</h2>
+          <p>Macro · actividad principal. Micro · subactividad. Un entregable se sujeta a una macro-hoja completa o a cada micro; se gestionan en su espacio canónico.</p>
+          <div className="form-inline">
+            <button className="btn-ghost" onClick={() => setFormEtapa({
+              id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
+            })}>
+              <IconAgregar aria-hidden="true" /> Nueva fase
+            </button>
+            {proyecto.etapas.length > 0 && <button className="btn-ghost" onClick={alternarTodo} aria-pressed={todoColapsado}>
+              <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Colapsar todo'}
+            </button>}
+            <button className="btn-ghost" onClick={onAbrirCronograma}>Programar fechas y dependencias</button>
+          </div>
+        </div>
+        <dl>
+          <div><dt>Fases</dt><dd className="tnum">{proyecto.etapas.length}</dd></div>
+          <div><dt>Macros</dt><dd className="tnum">{macros.length}</dd></div>
+          <div><dt>Micros</dt><dd className="tnum">{micros.length}</dd></div>
+          <div><dt>Entregables</dt><dd className="tnum">{proyecto.entregables.length}</dd></div>
+        </dl>
+      </header>
+
+      <div className="acts-cuerpo">
+      <ViewRegion
+        eyebrow="Jerarquía"
+        title="Fases, macros y micros"
+        meta={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}`}
+        className="acts-region"
+        flush={proyecto.etapas.length > 0}
+        center={proyecto.etapas.length === 0}
+        label="Estructura del plan de trabajo"
+      >
+      {proyecto.etapas.map((e) => (
+        <section key={e.id} className="acts-etapa" {...propsZona('etapa', e.id, proyecto.id)}>
+          <div className="acts-etapa-head">
+            {proyecto.etapas.length > 1 && <span {...propsArrastre('etapa', e.id, proyecto.id, `Reordenar la fase ${e.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+            <button {...propsColapso(e.id, `la fase ${e.nombre}`)}><IconAbrir aria-hidden="true" /></button>
+            <button className="acts-etapa-title" onClick={() => setInspeccion({ kind: 'etapa', id: e.id })} title="Ver detalle de la fase">
+              <h2 className="section-title">{e.nombre}</h2>
+            </button>
+            {estaColapsada(e.id) && <span className="acts-colapso-count tnum">{macros.filter((m) => m.etapaId === e.id).length} {macros.filter((m) => m.etapaId === e.id).length === 1 ? 'macro' : 'macros'}</span>}
+            <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} → {fmtCorto(e.fin)}</span>
+            <button className="btn-ghost" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', inicio: e.inicio, fin: e.fin, responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
+              <IconAgregar aria-hidden="true" /> Macro
+            </button>
+          </div>
+          {!estaColapsada(e.id) && macros.filter((m) => m.etapaId === e.id).map((m) => {
+            const entregables = entregablesDeMacro(proyecto, m.id);
+            const asignadosMacro = asignadosDe(m);
+            const esHoja = !micros.some((mi) => mi.macroId === m.id);
+            const pendientes = entregables.filter((item) => !entregableCerrado(item));
+            const razonBloqueo = pendientes.length
+              ? `${pendientes.length} ${pendientes.length === 1 ? 'entregable abierto debe' : 'entregables abiertos deben'} llegar a Entregado antes de cerrar la macro.`
+              : undefined;
+            return <div key={m.id} className="acts-macro" {...propsZona('macro', m.id, e.id)}>
+              <div className="acts-fila">
+                {macros.filter((x) => x.etapaId === e.id).length > 1 && <span {...propsArrastre('macro', m.id, e.id, `Reordenar la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                {!esHoja && <button {...propsColapso(m.id, `la macro ${m.nombre}`)}><IconAbrir aria-hidden="true" /></button>}
+                <ActivityCompletionControl
+                  actividad={m}
+                  kind="macro"
+                  responsables={data.responsables}
+                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
+                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
+                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                  completionBlockedReason={razonBloqueo}
+                />
+                <button className="acts-fila-info es-clic" onClick={() => setInspeccion({ kind: 'macro', id: m.id })}
+                  title="Ver detalle de la macro">
+                  <span className="acts-fila-copy"><small>Macro · actividad principal</small><strong>{m.nombre}</strong></span>
+                  <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                </button>
+                {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
+                {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
+                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} micros</span>}
+                <button className="btn-ghost acts-mini" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
+                  <IconAgregar aria-hidden="true" /> Micro
+                </button>
+              </div>
+              {!estaColapsada(m.id) && micros.filter((mi) => mi.macroId === m.id).map((mi) => {
+                const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
+                return (
+                <div key={mi.id} className="acts-micro-grupo" {...propsZona('micro', mi.id, m.id)}>
+                  <div className="acts-fila is-micro">
+                    {micros.filter((x) => x.macroId === m.id).length > 1 && <span {...propsArrastre('micro', mi.id, m.id, `Reordenar la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                    <ActivityCompletionControl
+                      actividad={mi}
+                      kind="micro"
+                      responsables={data.responsables}
+                      onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
+                      onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
+                      onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                    />
+                    <button className="acts-fila-info es-clic" onClick={() => setInspeccion({ kind: 'micro', id: mi.id })}
+                      title="Ver detalle de la micro">
+                      <span className="acts-fila-copy"><small>Micro · subactividad</small><span>{mi.nombre}</span></span>
+                      <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                    </button>
+                    <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
+                    {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+                  </div>
+                  {entregablesMicro.length > 0 ? (
+                    <div className="acts-results is-micro">
+                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                      <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
+                    </div>
+                  ) : (
+                    <div className="acts-results is-empty is-micro">
+                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                      <div className="acts-results-vacio">
+                        <small>Sin entregable en esta micro.</small>
+                        <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
+                          Vincular entregable
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                );
+              })}
+              {!estaColapsada(m.id) && (esHoja ? (
+                entregables.length > 0 ? (
+                  <div className="acts-results">
+                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                    <div className="acts-results-list">{entregables.map(pintarResultado)}</div>
+                  </div>
+                ) : (
+                  <div className="acts-results is-empty">
+                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                    <div className="acts-results-vacio">
+                      <small>Finaliza sin entregable vinculado.</small>
+                      <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
+                        Vincular entregable
+                      </button>
+                    </div>
+                  </div>
+                )
+              ) : entregables.length > 0 ? (
+                // Macro con micros: sus resultados viven en las micros. Los
+                // entregables que aún cuelgan de la macro quedaron fuera de la
+                // regla y se marcan para reasignar a una micro.
+                <div className="acts-results acts-results--reasignar">
+                  <span className="acts-results-label"><IconAlerta aria-hidden="true" />Reasignar a una micro</span>
+                  <div className="acts-results-list">
+                    {entregables.map((entregable) => (
+                      <span key={entregable.id} className="acts-result" data-reasignar data-estado={entregable.estado}>
+                        <button type="button" className="acts-result-open"
+                          title="Abrir en Insumos y entregables para reasignar a una micro"
+                          onClick={() => onAbrirEntregables?.(entregable.id)}>
+                          <i aria-hidden="true" />
+                          <span><strong>{entregable.nombre}</strong><small>Cuelga de la macro · muévelo a una micro</small></span>
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null)}
+            </div>
+          })}
+          {!estaColapsada(e.id) && macros.filter((m) => m.etapaId === e.id).length === 0 && (
+            <p className="celda-vacia">Sin macros en esta fase.</p>
+          )}
+        </section>
+      ))}
+      {proyecto.etapas.length === 0 && (
+        <EmptyState
+          Icon={IconActividades}
+          title="Define la primera fase"
+          description="Las macros viven dentro de una fase. Créala aquí para iniciar el plan de trabajo."
+          actions={<button className="btn-cta" onClick={() => setFormEtapa({
+            id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
+          })}><IconAgregar aria-hidden="true" /> Nueva fase</button>}
+        />
+      )}
+      </ViewRegion>
+
+      {mostrarInspector && (
+        <DetailPanel
+          eyebrow={`${inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · actividad principal' : 'Micro · subactividad'} · ${proyecto.codigo}`}
+          title={itemInspeccion.nombre}
+          onClose={() => setInspeccion(null)}
+          closeLabel="Cerrar detalle"
+          className="acts-detail"
+          footer={(
+            <button className="btn-cta" onClick={abrirEdicion}>
+              <IconEditar aria-hidden="true" /> Editar {inspeccion.kind === 'etapa' ? 'fase' : inspeccion.kind}
+            </button>
+          )}
+        >
+          <div className="acts-inspector">
+            {inspeccion.kind !== 'etapa' && (
+              <span className={`acts-inspector-state estado-${itemInspeccion.estado}`}>
+                <i aria-hidden="true" />{ESTADO_LABEL[itemInspeccion.estado]}
+              </span>
+            )}
+            <dl>
+              <div>
+                <dt>Fechas</dt>
+                <dd className="tnum">{inspeccion.kind === 'micro'
+                  ? `${fmtLargo(itemInspeccion.fecha)} · ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
+                  : `${fmtLargo(itemInspeccion.inicio)} — ${fmtLargo(itemInspeccion.fin)}`}</dd>
+              </div>
+              {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}</dd></div>}
+              {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}</dd></div>}
+              {inspeccion.kind === 'macro' && <div><dt>Resultados</dt><dd>
+                {entregablesInspeccion.length
+                  ? `${entregablesInspeccion.length} ${entregablesInspeccion.length === 1 ? 'entregable' : 'entregables'} · ${pendientesInspeccion.length ? `${pendientesInspeccion.length} por entregar` : 'todos entregados'}`
+                  : 'Finaliza sin entregable asociado'}
+              </dd></div>}
+              {inspeccion.kind !== 'etapa' && <div><dt>{responsablesInspeccion.length === 1 ? 'Responsable' : 'Responsables'}</dt><dd>
+                {responsablesInspeccion.length
+                  ? responsablesInspeccion.map((persona) => `${persona.nombre} · ${ROL_LABEL[persona.rol]}`).join(', ')
+                  : 'Sin responsable asignado'}
+              </dd></div>}
+              {inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
+                {macroInspeccionConMicros > 0
+                  ? `Vive en sus ${macroInspeccionConMicros} ${macroInspeccionConMicros === 1 ? 'micro' : 'micros'}`
+                  : `${ESFUERZO_ACTIVIDAD_LABEL[esfuerzoDeActividad(itemInspeccion)]} · pondera ×${ESFUERZO_FACTOR[esfuerzoDeActividad(itemInspeccion)]}`}
+              </dd></div>}
+              {inspeccion.kind === 'etapa' && (
+                <div><dt>Contenido</dt><dd>
+                  {macrosFaseInspeccion.length} {macrosFaseInspeccion.length === 1 ? 'macro' : 'macros'} · {' '}
+                  {microsFaseInspeccion.length} {microsFaseInspeccion.length === 1 ? 'micro' : 'micros'}
+                </dd></div>
+              )}
+            </dl>
+            {inspeccion.kind === 'macro' && entregablesInspeccion.length > 0 && (
+              <div className="acts-inspector-results">
+                {entregablesInspeccion.map((entregable) => <button key={entregable.id} type="button" onClick={() => onAbrirEntregables?.(entregable.id)}>
+                  <IconEntregable aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
+                    ? 'Entregado'
+                    : `${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado} · debe entregarse antes de cerrar la macro`}</small></span>
+                </button>)}
+              </div>
+            )}
+            <p className="acts-inspector-hint">Esta vista es informativa. Editar abre un formulario separado para evitar cambios accidentales.</p>
+          </div>
+        </DetailPanel>
+      )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad Rumbo, D6) ---------- */
+function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
+  const [form, setForm] = useState({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: '' });
+  const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });
+  const valido = validacion.valido && form.deadline;
+  return (
+    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
+      <AppDialogHeader title="Nuevo proyecto" onClose={onCerrar} />
+      <div className="astryx-dialog-cuerpo form-stack">
+        <TextInput
+          label="Nombre"
+          value={form.nombre}
+          placeholder="Encuesta de satisfacción de usuarios"
+          status={validacion.errores.nombre ? { type: 'error', message: validacion.errores.nombre } : undefined}
+          onChange={(v) => setForm({ ...form, nombre: v })}
+        />
+        <div className="form-inline">
+          <TextInput label="Código" value={form.codigo} placeholder="ESU-2026"
+            status={validacion.errores.codigo ? { type: 'error', message: validacion.errores.codigo } : undefined}
+            onChange={(v) => setForm({ ...form, codigo: v })} />
+          <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
+            <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
+              onChange={(v) => setForm({ ...form, cliente: v })} />
+          </div>
+          <AppDateField label="Fecha final" value={form.deadline}
+            onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
+        </div>
+        <SelectorIconoColor
+          icono={form.icono}
+          color={form.color}
+          onCambiar={(cambio) => setForm((prev) => ({ ...prev, ...cambio }))}
+        />
+        <div className="dialog-actions">
+          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
+          <Button label="Crear proyecto" variant="primary" isDisabled={!valido} onClick={() => onCrear({ ...form, ...validacion.valor })} />
+        </div>
+      </div>
+    </Dialog>
+  );
+}

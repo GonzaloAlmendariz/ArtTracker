@@ -1,0 +1,225 @@
+import {
+  addDays, diffDays, hoyISO, lunesDe, progresoProyecto, rangoMicro,
+} from './domain.js';
+import { analizarPlanCapacidad } from './capacity-planning.js';
+import { planRecuperacion } from './health-actions.js';
+import { analizarLineaBaseCronograma } from './schedule-baseline.js';
+import { proyectosOperativos } from './project-lifecycle.js';
+
+const ESTADOS = [
+  { min: 85, id: 'estable', label: 'Estable', descripcion: 'Plan bajo control' },
+  { min: 70, id: 'vigilado', label: 'Vigilado', descripcion: 'Requiere seguimiento' },
+  { min: 50, id: 'comprometido', label: 'Comprometido', descripcion: 'Necesita corrección' },
+  { min: 0, id: 'critico', label: 'Crítico', descripcion: 'Exige intervención' },
+];
+
+const CONTROL_TERMINAL = new Set(['aprobado', 'no_aplica']);
+const clamp = (valor, minimo, maximo) => Math.min(maximo, Math.max(minimo, valor));
+const redondear = (valor) => Math.round(valor * 10) / 10;
+const fechaValida = (valor) => /^\d{4}-\d{2}-\d{2}$/.test(valor ?? '');
+
+function estadoPorPuntaje(puntaje) {
+  return ESTADOS.find((estado) => puntaje >= estado.min) ?? ESTADOS.at(-1);
+}
+
+function rangoActividad(actividad) {
+  if (actividad.kind === 'macro') return { inicio: actividad.inicio, fin: actividad.fin };
+  return rangoMicro(actividad);
+}
+
+function avanceEsperado(actividad, hoy) {
+  const rango = rangoActividad(actividad);
+  if (!fechaValida(rango.inicio) || !fechaValida(rango.fin)) return null;
+  if (hoy < rango.inicio) return 0;
+  if (hoy > rango.fin) return 1;
+  const duracion = Math.max(1, diffDays(rango.inicio, rango.fin) + 1);
+  return clamp((diffDays(rango.inicio, hoy) + 1) / duracion, 0, 1);
+}
+
+function resumenAvance(data, proyectoId, hoy) {
+  const actividades = [
+    ...(data.macros ?? []).filter((item) => item.proyectoId === proyectoId).map((item) => ({ ...item, kind: 'macro' })),
+    ...(data.micros ?? []).filter((item) => item.proyectoId === proyectoId && item.fecha).map((item) => ({ ...item, kind: 'micro' })),
+  ];
+  const esperados = actividades.map((actividad) => avanceEsperado(actividad, hoy)).filter((valor) => valor !== null);
+  const esperado = esperados.length ? Math.round(esperados.reduce((total, valor) => total + valor, 0) / esperados.length * 100) : null;
+  const real = progresoProyecto(data, proyectoId);
+  return { real, esperado, brecha: esperado === null ? 0 : Math.max(0, esperado - real), actividades: actividades.length };
+}
+
+function agregarFactor(factores, factor) {
+  if (factor.penalizacion <= 0) return;
+  factores.push({ prioridad: factor.penalizacion, ...factor, penalizacion: Math.round(factor.penalizacion) });
+}
+
+function contextoCapacidad(data, hoy) {
+  const primera = lunesDe(hoy);
+  const semanas = Array.from({ length: 4 }, (_, indice) => addDays(primera, indice * 7));
+  return analizarPlanCapacidad({
+    ...data,
+    proyectos: data.proyectos ?? [], responsables: data.responsables ?? [],
+    macros: data.macros ?? [], micros: data.micros ?? [],
+  }, semanas);
+}
+
+function presionProyecto(planCapacidad, proyectoId) {
+  const celdas = planCapacidad.sobrecargas.filter((sobrecarga) =>
+    sobrecarga.proyectos.some((proyecto) => proyecto.proyectoId === proyectoId && proyecto.dias > 0));
+  if (!celdas.length) return { celdas: 0, personas: 0, maxExceso: 0, primeraSemana: null };
+  return {
+    celdas: celdas.length,
+    personas: new Set(celdas.map((item) => item.responsableId)).size,
+    maxExceso: Math.max(...celdas.map((item) => item.exceso)),
+    primeraSemana: [...celdas].sort((a, b) => a.semana.localeCompare(b.semana))[0].semana,
+  };
+}
+
+export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones = {}) {
+  const proyecto = (data.proyectos ?? []).find((item) => item.id === proyectoId);
+  if (!proyecto) throw new TypeError('El proyecto a evaluar no existe.');
+  const factores = [];
+  const actividades = [
+    ...(data.macros ?? []).filter((item) => item.proyectoId === proyectoId),
+    ...(data.micros ?? []).filter((item) => item.proyectoId === proyectoId),
+  ];
+  const vencidas = actividades.filter((item) => {
+    const fin = item.fin ?? (item.fecha ? rangoMicro(item).fin : null);
+    return item.estado !== 'hecha' && fin && fin < hoy;
+  });
+  const entregablesVencidos = (proyecto.entregables ?? []).filter((item) =>
+    item.estado !== 'entregado' && item.fecha && item.fecha < hoy);
+  const bloqueos = (proyecto.controles ?? []).filter((item) => item.estado === 'bloqueado');
+  const controlesFueraDeFecha = (proyecto.controles ?? []).filter((item) =>
+    !CONTROL_TERMINAL.has(item.estado) && item.estado !== 'bloqueado' && item.fechaObjetivo && item.fechaObjetivo < hoy);
+  const riesgosAltos = (proyecto.riesgos ?? []).filter((riesgo) => {
+    if (riesgo.estado === 'cerrado') return false;
+    const exposicion = Number(riesgo.probabilidad ?? (riesgo.nivel === 'alto' ? 3 : riesgo.nivel === 'bajo' ? 1 : 2))
+      * Number(riesgo.impacto ?? 2);
+    return exposicion >= 15 || riesgo.nivel === 'alto';
+  });
+  const diasPlazo = fechaValida(proyecto.deadline) ? diffDays(hoy, proyecto.deadline) : null;
+  const avance = resumenAvance(data, proyectoId, hoy);
+  const lineaBase = analizarLineaBaseCronograma({
+    ...data, proyectos: data.proyectos ?? [], macros: data.macros ?? [], micros: data.micros ?? [],
+  }, proyectoId);
+  const planCapacidad = opciones.planCapacidad ?? contextoCapacidad(data, hoy);
+  const capacidad = presionProyecto(planCapacidad, proyectoId);
+
+  agregarFactor(factores, {
+    id: 'bloqueos', label: 'Compuertas bloqueadas', valor: bloqueos.length,
+    penalizacion: Math.min(28, bloqueos.length * 16),
+    detalle: `${bloqueos.length} ${bloqueos.length === 1 ? 'compuerta impide' : 'compuertas impiden'} continuar con normalidad.`,
+    accion: planRecuperacion('bloqueos').accion,
+  });
+
+  const vencimientos = vencidas.length + entregablesVencidos.length;
+  const penalizacionVencimientos = Math.min(22, vencimientos * 6);
+  const penalizacionBrecha = avance.brecha > 8 ? Math.min(22, (avance.brecha - 5) * 0.65) : 0;
+  if (Math.max(penalizacionVencimientos, penalizacionBrecha) > 0) {
+    const textoVencimientos = `${vencimientos} ${vencimientos === 1 ? 'compromiso vencido' : 'compromisos vencidos'}`;
+    agregarFactor(factores, {
+      id: 'ejecucion', label: 'Ejecución frente al plan',
+      valor: avance.esperado === null ? `${vencimientos} vencidos` : `−${avance.brecha} pp`,
+      penalizacion: Math.max(penalizacionVencimientos, penalizacionBrecha),
+      detalle: avance.esperado === null
+        ? `${textoVencimientos} permanece${vencimientos === 1 ? '' : 'n'} pendiente${vencimientos === 1 ? '' : 's'} fuera de fecha.`
+        : `Avance ${avance.real}% frente a ${avance.esperado}% esperado; ${textoVencimientos}.`,
+      accion: planRecuperacion('ejecucion').accion,
+    });
+  }
+
+  agregarFactor(factores, {
+    id: 'plazo', label: 'Plazo contractual', valor: diasPlazo == null ? 'Sin fecha' : diasPlazo,
+    penalizacion: diasPlazo != null && diasPlazo < 0 ? Math.min(30, 20 + Math.abs(diasPlazo) / 2) : 0,
+    detalle: `${Math.abs(diasPlazo ?? 0)} ${Math.abs(diasPlazo ?? 0) === 1 ? 'día' : 'días'} fuera del cierre previsto.`,
+    accion: planRecuperacion('plazo').accion,
+  });
+
+  agregarFactor(factores, {
+    id: 'riesgos', label: 'Exposición de riesgos', valor: riesgosAltos.length,
+    penalizacion: Math.min(20, riesgosAltos.length * 10),
+    detalle: `${riesgosAltos.length} ${riesgosAltos.length === 1 ? 'riesgo alto permanece abierto' : 'riesgos altos permanecen abiertos'}.`,
+    accion: planRecuperacion('riesgos').accion,
+  });
+
+  agregarFactor(factores, {
+    id: 'linea-base', label: 'Desviación de línea base', valor: lineaBase.maxAtraso,
+    penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2) : 0,
+    detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}; máximo +${lineaBase.maxAtraso} d.`,
+    accion: planRecuperacion('linea-base').accion,
+  });
+
+  agregarFactor(factores, {
+    id: 'capacidad', label: 'Presión de capacidad', valor: capacidad.maxExceso,
+    penalizacion: Math.min(12, capacidad.maxExceso * 2 + Math.max(0, capacidad.personas - 1)),
+    detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'responsable participa' : 'responsables participan'} en semanas sobre capacidad; pico +${capacidad.maxExceso} d.`,
+    accion: planRecuperacion('capacidad').accion,
+  });
+
+  agregarFactor(factores, {
+    id: 'control', label: 'Control fuera de fecha', valor: controlesFueraDeFecha.length,
+    penalizacion: Math.min(10, controlesFueraDeFecha.length * 4),
+    detalle: `${controlesFueraDeFecha.length} ${controlesFueraDeFecha.length === 1 ? 'compuerta necesita' : 'compuertas necesitan'} actualización.`,
+    accion: planRecuperacion('control').accion,
+  });
+
+  const tieneEquipo = (proyecto.responsableIds ?? []).length > 0 || (proyecto.asignaciones ?? []).length > 0;
+  agregarFactor(factores, {
+    id: 'gobernanza', label: 'Conducción sin asignar', valor: 0, penalizacion: tieneEquipo ? 0 : 10,
+    detalle: 'El proyecto no tiene un equipo responsable registrado.',
+    accion: planRecuperacion('gobernanza').accion,
+  });
+
+  factores.sort((a, b) => b.prioridad - a.prioridad || a.label.localeCompare(b.label));
+  const deduccion = Math.min(100, factores.reduce((total, factor) => total + factor.penalizacion, 0));
+  const puntaje = Math.max(0, Math.round(100 - deduccion));
+  const nivel = estadoPorPuntaje(puntaje);
+  const cobertura = lineaBase.existe && avance.actividades >= 2 ? 'alta' : avance.actividades ? 'media' : 'basica';
+  const principal = factores[0] ?? null;
+  return {
+    proyectoId, puntaje,
+    nivelSalud: nivel.id,
+    nivelSaludLabel: nivel.label,
+    nivelSaludDescripcion: nivel.descripcion,
+    // Alias de compatibilidad para lectores anteriores a nivelSalud.
+    estado: nivel.id,
+    estadoLabel: nivel.label,
+    estadoDescripcion: nivel.descripcion,
+    factores, principal,
+    accionSiguiente: principal?.accion ?? 'Mantener el plan y revisar semanalmente avance, riesgos y capacidad.',
+    avance, lineaBase, capacidad, cobertura,
+    resumen: principal ? principal.detalle : 'Sin señales materiales en la ventana evaluada.',
+  };
+}
+
+export function evaluarSaludCartera(data, hoy = hoyISO()) {
+  const proyectos = proyectosOperativos(data.proyectos ?? []);
+  const planCapacidad = contextoCapacidad(data, hoy);
+  const proyectosEvaluados = proyectos.map((proyecto) => evaluarSaludProyecto(data, proyecto.id, hoy, { planCapacidad }))
+    .sort((a, b) => a.puntaje - b.puntaje || a.proyectoId.localeCompare(b.proyectoId));
+  const promedio = proyectosEvaluados.length
+    ? Math.round(proyectosEvaluados.reduce((total, proyecto) => total + proyecto.puntaje, 0) / proyectosEvaluados.length)
+    : 100;
+  const nivel = estadoPorPuntaje(promedio);
+  return {
+    puntaje: promedio,
+    nivelSalud: nivel.id,
+    nivelSaludLabel: nivel.label,
+    nivelSaludDescripcion: nivel.descripcion,
+    // Alias de compatibilidad para UI e históricos todavía no migrados.
+    estado: nivel.id,
+    estadoLabel: nivel.label,
+    estadoDescripcion: nivel.descripcion,
+    proyectos: proyectosEvaluados,
+    conteo: Object.fromEntries(ESTADOS.map((item) => [
+      item.id,
+      proyectosEvaluados.filter((proyecto) => proyecto.nivelSalud === item.id).length,
+    ])),
+    factoresActivos: proyectosEvaluados.reduce((total, proyecto) => total + proyecto.factores.length, 0),
+    calculadoEn: hoy,
+    planCapacidad: {
+      excesoTotal: redondear(planCapacidad.excesoTotal),
+      celdasSobrecargadas: planCapacidad.celdasSobrecargadas,
+    },
+  };
+}

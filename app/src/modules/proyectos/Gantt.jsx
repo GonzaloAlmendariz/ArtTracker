@@ -1,0 +1,1687 @@
+// Cronograma Gantt profesional y dinámico (revamp E8, decisión D9):
+// - Barras con etiqueta y avatar del responsable DENTRO del recuadro
+//   (si no entra, la etiqueta sale al costado — estilo Notion, mejorado).
+// - Drag & drop: arrastrar la barra mueve las fechas; las asas de los bordes
+//   estiran inicio/fin (micros: duración 1–2 días). Clic sin arrastre = inspeccionar.
+// - Alcance desde la tira de proyectos; activos primero y cartera por fases.
+// - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { useToast } from '@astryxdesign/core/Toast';
+import { useStore } from '../../lib/store.jsx';
+import {
+  addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
+  fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
+  ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, ROL_LABEL, entregablesDeMacro, entregablesDeMicro,
+} from '../../lib/domain.js';
+import * as mut from '../../lib/mutators.js';
+import { estadoCatalogo } from '../../lib/domain.js';
+import { EmptyState, IconButton, estiloAsignable, useInspectorEscape } from '../../components/ui.jsx';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
+import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import {
+  aceptarCambiosLineasBaseCronograma,
+  analizarLineaBaseCronograma,
+  capturarLineaBaseCronograma,
+  claveCronograma,
+} from '../../lib/schedule-baseline.js';
+import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVisibles } from '../../lib/gantt-model.js';
+import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
+import {
+  IconAcercar, IconAgregar, IconAlejar, IconBandera,
+  IconCronograma, IconDependencia, IconDesplegar, IconEditar, IconExportar,
+  IconHistorial, IconImportar, IconInforme, IconJerarquia, IconMostrar, IconOcultar,
+} from '../../lib/icons.js';
+import ScheduleImportDialog from './ScheduleImportDialog.jsx';
+import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
+import GanttDateHeader from './GanttDateHeader.jsx';
+import GanttDeliverableRow from './GanttDeliverableRow.jsx';
+import GanttInspector from './GanttInspector.jsx';
+import useGanttLabelLayouts from './useGanttLabelLayouts.js';
+import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
+import { responsablesActivos } from '../../lib/team-management.js';
+import ProjectRail from './ProjectRail.jsx';
+import './gantt.css';
+
+const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+// Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
+const ZOOM_DIA = [18, 22, 26, 32, 40];
+const DIAS_POR_SEMANA = 7;
+const NIVEL_INFO = {
+  resumen: { etiqueta: 'Proyectos', ayuda: 'Una línea por proyecto para comparar la cartera' },
+  etapas: { etiqueta: 'Fases', ayuda: 'Proyectos y fases de trabajo' },
+  detalle: { etiqueta: 'Macros, micros y entregables', ayuda: 'Trabajo principal, subactividades y resultados verificables' },
+};
+const ESCALA_LABEL = ['Panorámica', 'Compacta', 'Semanal', 'Ampliada', 'Diaria'];
+
+const semanaISO = (iso) => {
+  const d = parseISO(iso);
+  const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dia = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dia);
+  const inicio = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  return Math.ceil((((utc - inicio) / 86400000) + 1) / 7);
+};
+
+// Duración de una micro en días laborables a partir de una fecha
+const finMicro = (fecha, dias) => {
+  let fin = fecha;
+  let restantes = (dias ?? 1) - 1;
+  while (restantes > 0) {
+    fin = addDays(fin, 1);
+    if (!esFinDeSemana(fin)) restantes--;
+  }
+  return fin;
+};
+
+export default function Gantt({
+  data, proyecto, alcance: alcanceControlado = null,
+  onNuevaMacro, onNuevaMicro, onEditarMacro, onEditarMicro, onEditarEtapa, onIrAFicha,
+  onSeleccionarProyecto, onCambiarAlcance, onAbrirEntregables, mostrarRail = true,
+  readOnly = false,
+}) {
+  const { mutate, setError } = useStore();
+  const toast = useToast();
+  const hoy = hoyISO();
+  const scrollRef = useRef(null);
+  const ganttBodyRef = useRef(null);
+  const barrasRef = useRef(new Map());
+  const inspectorTriggerRef = useRef(null);
+  const ventanaTriggerRef = useRef(null);
+  const ventanaInicioRef = useRef(null);
+  const alcanceControladoValido = alcanceControlado === 'todos' || alcanceControlado === 'proyecto';
+  const alcanceFijo = alcanceControladoValido && !onCambiarAlcance;
+  const alcanceInicial = alcanceControladoValido ? alcanceControlado : 'todos';
+  const [alcanceLocal, setAlcanceLocal] = useState(alcanceInicial);
+  const alcance = alcanceControladoValido ? alcanceControlado : alcanceLocal;
+  // Nivel de detalle inicial: lectura completa (macros, micros y entregables)
+  // tanto en el cronograma de proyecto como en el maestro. Las vistas
+  // Proyectos/Fases quedan como lecturas ejecutivas a un clic.
+  const nivelInicial = 'detalle';
+  const [nivel, setNivel] = useState(nivelInicial);
+  const [zoom, setZoom] = useState(() => alcanceInicial === 'todos' ? 0 : 2);
+  const [ocultarHechas, setOcultarHechas] = useState(false);
+  const [responsableFiltro, setResponsableFiltro] = useState('todos');
+  const [soloFueraDeFecha, setSoloFueraDeFecha] = useState(false);
+  const [mostrarRutaCritica, setMostrarRutaCritica] = useState(false);
+  const [mostrarLineaBase, setMostrarLineaBase] = useState(true);
+  const [mensajeLineaBase, setMensajeLineaBase] = useState('');
+  const [confirmarLineaBase, setConfirmarLineaBase] = useState(false);
+  const [importarCronograma, setImportarCronograma] = useState(false);
+  const [confirmarReversionImportacion, setConfirmarReversionImportacion] = useState(false);
+  const [colapsadas, setColapsadas] = useState(() => colapsadasParaNivel(
+    proyectosCronogramaVisibles(data.proyectos), nivelInicial
+  ));
+  const [seleccion, setSeleccion] = useState(null);
+  // Diálogo temporal propio: cuando el anfitrión no provee editores (cronograma
+  // maestro en Panorama), el Gantt edita fechas/duración/precedencia con los
+  // mismos mutadores que el editor del módulo Proyectos.
+  const [formTemporal, setFormTemporal] = useState(null);
+  // drag = { id, tipo: 'macro'|'micro', modo: 'mover'|'izq'|'der', delta }
+  const [drag, setDrag] = useState(null);
+  // Vínculo rombo↔entregable: al pasar el cursor o enfocar un rombo de la
+  // cinta (o la fila del entregable) se resaltan entre sí la fila del WBS,
+  // su rombo en el canvas, la macro productora y una guía vertical en la fecha.
+  const [vinculo, setVinculo] = useState(null);
+  const [conectores, setConectores] = useState([]);
+  const [ventanaManual, setVentanaManual] = useState(null);
+  const [ventanaBorrador, setVentanaBorrador] = useState({ inicio: '', fin: '' });
+  const [editandoVentana, setEditandoVentana] = useState(false);
+  // La cinta de compromisos es sticky al borde inferior; cuando hay scroll
+  // horizontal se reserva espacio para que la barra no la tape.
+  const [reservarScrollbarH, setReservarScrollbarH] = useState(false);
+  const diaW = ZOOM_DIA[zoom];
+
+  const desplazarCronograma = (event) => {
+    if (event.target !== event.currentTarget || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    const direccion = event.key === 'ArrowRight' ? 1 : -1;
+    event.currentTarget.scrollLeft += direccion * diaW * DIAS_POR_SEMANA;
+  };
+
+  const cambiarAlcance = (siguiente) => {
+    if (alcanceControladoValido) onCambiarAlcance?.(siguiente);
+    else setAlcanceLocal(siguiente);
+  };
+
+  const alternarFila = (id) => {
+    setColapsadas((actual) => {
+      const siguiente = new Set(actual);
+      if (siguiente.has(id)) siguiente.delete(id);
+      else siguiente.add(id);
+      return siguiente;
+    });
+  };
+  const verCartera = () => {
+    if (alcanceFijo) return;
+    cambiarAlcance('todos');
+    setNivel('detalle');
+    setZoom(0);
+    setColapsadas(colapsadasParaNivel(
+      proyectosCronogramaVisibles(data.proyectos, { incluirPlanificados: true }), 'detalle'
+    ));
+    setSeleccion(null);
+  };
+
+  const proyectosAlcance = useMemo(() => {
+    return proyectosCronogramaVisibles(data.proyectos, {
+      alcance,
+      proyectoId: proyecto?.id,
+    });
+  }, [alcance, proyecto, data.proyectos]);
+  const filtrosActivos = responsableFiltro !== 'todos' || soloFueraDeFecha;
+  const proyectosVisibles = useMemo(() => {
+    if (!filtrosActivos) return proyectosAlcance;
+    return proyectosAlcance.filter((item) => [
+      ...macrosDe(data, item.id).map((actividad) => ({ ...actividad, finReal: actividad.fin })),
+      ...microsDe(data, item.id).map((actividad) => ({ ...actividad, finReal: rangoMicro(actividad).fin })),
+    ].some((actividad) => actividadCoincideCronograma(actividad, {
+      responsableId: responsableFiltro, soloFueraDeFecha, hoy,
+    })));
+  }, [data, filtrosActivos, hoy, proyectosAlcance, responsableFiltro, soloFueraDeFecha]);
+  const proyectosActivos = useMemo(
+    () => proyectosCronogramaVisibles(data.proyectos),
+    [data.proyectos],
+  );
+  const rutaCriticaPorProyecto = useMemo(() => new Map(proyectosVisibles.map((item) => [
+    item.id,
+    analizarRutaCritica(item, macrosDe(data, item.id), microsDe(data, item.id)),
+  ])), [data, proyectosVisibles]);
+
+  useEffect(() => {
+    if (nivel === 'personalizado') return;
+    setColapsadas(colapsadasParaNivel(proyectosVisibles, nivel));
+  }, [nivel, proyectosVisibles]);
+
+  const cambiarNivel = (siguiente) => {
+    setNivel(siguiente);
+    setColapsadas(colapsadasParaNivel(proyectosVisibles, siguiente));
+  };
+  const enfocarProyecto = (proyectoId) => {
+    onSeleccionarProyecto?.(proyectoId);
+    if (alcanceFijo) return;
+    cambiarAlcance('proyecto');
+    setNivel('detalle');
+    setZoom(2);
+    setColapsadas(new Set());
+    setSeleccion(null);
+  };
+  const limpiarFiltros = () => {
+    setResponsableFiltro('todos');
+    setSoloFueraDeFecha(false);
+  };
+  const alternarRutaCritica = () => {
+    setMostrarRutaCritica((actual) => !actual);
+  };
+
+  const analisisLineasBase = useMemo(() => proyectosVisibles.map((p) => ({
+    proyectoId: p.id,
+    analisis: analizarLineaBaseCronograma(data, p.id),
+  })), [data, proyectosVisibles]);
+  const analisisPorProyecto = useMemo(
+    () => new Map(analisisLineasBase.map((item) => [item.proyectoId, item.analisis])),
+    [analisisLineasBase]
+  );
+  const lineaBasePorActividad = useMemo(() => {
+    const index = new Map();
+    for (const { proyectoId, analisis } of analisisLineasBase) {
+      for (const item of analisis.items) {
+        index.set(claveCronograma(proyectoId, item.kind, item.id), item);
+      }
+    }
+    return index;
+  }, [analisisLineasBase]);
+  const proyectosConLineaBase = analisisLineasBase.filter((item) => item.analisis.existe).length;
+  const proyectosConCambiosPlan = analisisLineasBase.filter((item) => item.analisis.existe && item.analisis.desviadas > 0);
+  const cambiosPendientesCartera = proyectosConCambiosPlan.reduce((total, item) => total + item.analisis.desviadas, 0);
+  const resumenCambiosCartera = proyectosConCambiosPlan.reduce((resumen, item) => ({
+    atrasadas: resumen.atrasadas + item.analisis.atrasadas,
+    adelantadas: resumen.adelantadas + item.analisis.adelantadas,
+    nuevas: resumen.nuevas + item.analisis.nuevas,
+    eliminadas: resumen.eliminadas + item.analisis.eliminadas,
+  }), { atrasadas: 0, adelantadas: 0, nuevas: 0, eliminadas: 0 });
+  const analisisProyectoActual = proyecto ? analisisPorProyecto.get(proyecto.id) : null;
+  const cambiosPendientesPlan = analisisProyectoActual?.existe
+    ? analisisProyectoActual.desviadas
+    : 0;
+  const confirmacionCartera = alcance === 'todos';
+  const cambiosPendientesControl = confirmacionCartera ? cambiosPendientesCartera : cambiosPendientesPlan;
+  const mostrarControlLineaBase = confirmacionCartera
+    ? proyectosConLineaBase > 0
+    : Boolean(proyecto);
+
+  const rangoNatural = useMemo(() => {
+    if (proyectosVisibles.length === 0) return null;
+    let min = null;
+    let max = null;
+    for (const p of proyectosVisibles) {
+      const rango = rangoProyecto(data, p);
+      const fechasEntregables = (p.entregables ?? []).map((item) => item.fecha).filter(Boolean).sort();
+      const inicioEntregables = fechasEntregables[0];
+      const finEntregables = fechasEntregables[fechasEntregables.length - 1];
+      const inicio = inicioEntregables && inicioEntregables < rango.inicio ? inicioEntregables : rango.inicio;
+      const finPlan = finEntregables && finEntregables > rango.fin ? finEntregables : rango.fin;
+      const fin = p.deadline > finPlan ? p.deadline : finPlan;
+      if (min === null || inicio < min) min = inicio;
+      if (max === null || fin > max) max = fin;
+      const lineaBase = mostrarLineaBase ? p.cronogramaBaseline : null;
+      if (lineaBase?.inicio && lineaBase.inicio < min) min = lineaBase.inicio;
+      if (lineaBase?.fin && lineaBase.fin > max) max = lineaBase.fin;
+    }
+    if (!min || !max) return null;
+    return {
+      inicio: lunesDe(min),
+      fin: addDays(max, 6 - ((parseISO(max).getDay() + 6) % 7)),
+    };
+  }, [data, mostrarLineaBase, proyectosVisibles]);
+
+  // Ventana temporal por defecto (sin ventana confirmada por la persona):
+  // lectura nutrida desde hace una semana hasta el 31 de diciembre del año en
+  // curso. "Ajustar fechas" sigue admitiendo cualquier rango — más pasado, o
+  // el año siguiente cuando se acerque el cierre. Si el plan real no toca esa
+  // ventana, se conserva el horizonte completo para no publicar un vacío.
+  const ventanaPredeterminada = useMemo(() => {
+    if (!rangoNatural) return null;
+    const inicio = addDays(hoy, -7);
+    const fin = `${hoy.slice(0, 4)}-12-31`;
+    if (inicio > rangoNatural.fin || fin < rangoNatural.inicio) return null;
+    return { inicio, fin };
+  }, [hoy, rangoNatural]);
+  const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
+
+  const claveAlcanceVentana = proyectosVisibles.map((item) => item.id).join('|');
+  useEffect(() => {
+    if (!rangoNatural) return;
+    setVentanaManual(null);
+    const base = ventanaPredeterminada ?? rangoNatural;
+    setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
+    setEditandoVentana(false);
+    // Escala adaptada al contexto: un rango largo (anual) abre en panorámica
+    // para que todo el año sea legible sin desplazamiento excesivo.
+    setZoom(alcance === 'todos' || diffDays(base.inicio, base.fin) > 120 ? 0 : 2);
+  }, [alcance, proyecto?.id, claveAlcanceVentana]);
+  useEffect(() => {
+    if (!ventanaManual && rangoNatural) {
+      const base = ventanaPredeterminada ?? rangoNatural;
+      setVentanaBorrador({ inicio: base.inicio, fin: base.fin });
+    }
+  }, [rangoNatural?.inicio, rangoNatural?.fin, ventanaManual, ventanaPredeterminada]);
+
+  const modelo = useMemo(() => {
+    if (!rangoNatural) return null;
+    const desde = ventanaVigente?.inicio ?? rangoNatural.inicio;
+    const hasta = ventanaVigente?.fin ?? rangoNatural.fin;
+    const dias = [];
+    for (let d = desde; d <= hasta; d = addDays(d, 1)) dias.push(d);
+    const idx = new Map(dias.map((d, i) => [d, i]));
+    const col = (iso) => idx.has(iso) ? idx.get(iso) : (iso < desde ? 0 : dias.length - 1);
+    const meses = [];
+    for (const d of dias) {
+      const date = parseISO(d);
+      const key = `${date.getFullYear()}-${date.getMonth()}`;
+      const last = meses[meses.length - 1];
+      if (last?.key === key) last.span += 1;
+      else meses.push({ key, label: `${MESES_LARGO[date.getMonth()]} ${date.getFullYear()}`, span: 1 });
+    }
+    const semanas = [];
+    for (const d of dias) {
+      const lunes = lunesDe(d);
+      const last = semanas[semanas.length - 1];
+      if (last?.key === lunes) last.span += 1;
+      else semanas.push({
+        key: lunes,
+        label: `S${semanaISO(d)}`,
+        detalle: `${fmtCorto(lunes)}–${fmtCorto(addDays(lunes, 6))}`,
+        span: 1,
+      });
+    }
+
+    const filas = [];
+    for (const [pIndex, p] of proyectosVisibles.entries()) {
+      const pc = p.color;
+      const macrosTodas = macrosDe(data, p.id);
+      const microsTodas = microsDe(data, p.id);
+      const coincide = (actividad, finReal) => actividadCoincideCronograma(
+        { ...actividad, finReal }, { responsableId: responsableFiltro, soloFueraDeFecha, hoy }
+      );
+      const micros = microsTodas.filter((actividad) => coincide(actividad, rangoMicro(actividad).fin));
+      const macrosCoincidentes = macrosTodas.filter((actividad) => coincide(actividad, actividad.fin));
+      const macros = macrosTodas.filter((actividad) => macrosCoincidentes.some((item) => item.id === actividad.id)
+        || micros.some((micro) => micro.macroId === actividad.id));
+      const r = rangoProyecto(data, p);
+      const actividades = [...macrosCoincidentes, ...micros];
+      const analisisCritico = rutaCriticaPorProyecto.get(p.id);
+      const criticidadDe = (kind, id) => analisisCritico?.items.get(claveActividadCronograma(kind, id));
+      const criticasProyecto = [
+        ...macrosCoincidentes.map((actividad) => criticidadDe('macro', actividad.id)),
+        ...micros.map((actividad) => criticidadDe('micro', actividad.id)),
+      ].filter((item) => item?.critica).length;
+      filas.push({
+        kind: 'proyecto', id: p.id, p, pColor: pc,
+        inicio: r.inicio, fin: p.deadline > r.fin ? p.deadline : r.fin,
+        avance: progresoProyecto(data, p.id),
+        actividades: actividades.length,
+        criticas: criticasProyecto,
+        dependencias: analisisCritico?.dependencias ?? 0,
+        wbs: alcance === 'todos' ? `${pIndex + 1}` : '0',
+      });
+      if (colapsadas.has(`p:${p.id}`)) continue;
+
+      for (const [eIndex, e] of p.etapas.entries()) {
+        const macrosEtapa = macros.filter((m) => m.etapaId === e.id);
+        const microsEtapa = micros.filter((mi) => macrosEtapa.some((m) => m.id === mi.macroId));
+        const macrosVisiblesEtapa = macrosEtapa.filter((macro) => macrosCoincidentes.some((item) => item.id === macro.id));
+        const itemsEtapa = [...macrosVisiblesEtapa, ...microsEtapa];
+        if (filtrosActivos && itemsEtapa.length === 0) continue;
+        // Lectura ejecutiva de la fase: rango real (min inicio → max fin de
+        // sus macros y micros), avance agregado con media de en_curso (mismo
+        // criterio del dominio en progresoProyecto) y compromisos de la fase.
+        const fechasEtapa = [
+          ...macrosVisiblesEtapa.flatMap((m) => [m.inicio, m.fin]),
+          ...microsEtapa.flatMap((mi) => { const rm = rangoMicro(mi); return [rm.inicio, rm.fin]; }),
+        ].filter(Boolean).sort();
+        const rangoReal = fechasEtapa.length
+          ? { inicio: fechasEtapa[0], fin: fechasEtapa[fechasEtapa.length - 1] }
+          : null;
+        const puntosEtapa = itemsEtapa.reduce((s, a) => s + (a.estado === 'hecha' ? 1 : a.estado === 'en_curso' ? 0.5 : 0), 0);
+        const entregablesFase = [
+          ...macrosEtapa.flatMap((m) => entregablesDeMacro(p, m.id)),
+          ...microsEtapa.flatMap((mi) => entregablesDeMicro(p, mi.id)),
+        ].filter((item) => item.fecha && !(ocultarHechas && item.estado === 'entregado'));
+        filas.push({
+          kind: 'etapa', id: e.id, nombre: e.nombre, inicio: e.inicio, fin: e.fin,
+          pColor: pc, proyectoId: p.id, proyectoCodigo: p.codigo, wbs: `${eIndex + 1}`,
+          avance: itemsEtapa.length ? Math.round((puntosEtapa / itemsEtapa.length) * 100) : 0,
+          actividades: itemsEtapa.length,
+          macrosCount: macrosVisiblesEtapa.length,
+          microsCount: microsEtapa.length,
+          rangoReal,
+          entregablesFase,
+          criticas: [
+            ...macrosEtapa.map((actividad) => criticidadDe('macro', actividad.id)),
+            ...microsEtapa.map((actividad) => criticidadDe('micro', actividad.id)),
+          ].filter((item) => item?.critica).length,
+        });
+        if (colapsadas.has(`e:${p.id}:${e.id}`)) continue;
+        for (const [mIndex, m] of macrosEtapa.entries()) {
+          if (ocultarHechas && m.estado === 'hecha') continue;
+          filas.push({
+            kind: 'macro', ...m, pColor: pc, wbs: `${eIndex + 1}.${mIndex + 1}`,
+            entregables: entregablesDeMacro(p, m.id),
+          });
+          for (const [miIndex, mi] of micros.filter((mi) => mi.macroId === m.id).entries()) {
+            if (ocultarHechas && mi.estado === 'hecha') continue;
+            const r = rangoMicro(mi);
+            filas.push({ kind: 'micro', ...mi, inicio: r.inicio, fin: r.fin, pColor: pc, wbs: `${eIndex + 1}.${mIndex + 1}.${miIndex + 1}` });
+            // El entregable de una micro se intercala justo debajo de ella: es
+            // su resultado directo, no un compromiso al cierre de la macro.
+            if (nivel === 'detalle') {
+              for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
+                if (ocultarHechas && entregable.estado === 'entregado') continue;
+                filas.push({
+                  kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+                  wbs: `${eIndex + 1}.${mIndex + 1}.${miIndex + 1}.R${rIndex + 1}`,
+                  esExterno: false,
+                });
+              }
+            }
+          }
+          if (nivel === 'detalle') {
+            for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
+              if (ocultarHechas && entregable.estado === 'entregado') continue;
+              filas.push({
+                kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+                wbs: `${eIndex + 1}.${mIndex + 1}.R${entregableIndex + 1}`,
+                esExterno: false,
+              });
+            }
+          }
+        }
+      }
+      const macrosSueltas = macros.filter((m) => !p.etapas.some((e) => e.id === m.etapaId));
+      const microsSueltas = micros.filter((mi) => !macrosTodas.some((m) => m.id === mi.macroId));
+      if (macrosSueltas.length || microsSueltas.length) {
+        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: 'Sin etapa asignada', inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
+        if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
+          for (const [mIndex, m] of macrosSueltas.entries()) {
+            if (ocultarHechas && m.estado === 'hecha') continue;
+            filas.push({
+              kind: 'macro', ...m, pColor: pc, wbs: `S.${mIndex + 1}`,
+              entregables: entregablesDeMacro(p, m.id),
+            });
+            for (const [miIndex, mi] of micros.filter((x) => x.macroId === m.id).entries()) {
+              if (ocultarHechas && mi.estado === 'hecha') continue;
+              const rm = rangoMicro(mi);
+              filas.push({ kind: 'micro', ...mi, inicio: rm.inicio, fin: rm.fin, pColor: pc, wbs: `S.${mIndex + 1}.${miIndex + 1}` });
+              if (nivel === 'detalle') {
+                for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
+                  if (ocultarHechas && entregable.estado === 'entregado') continue;
+                  filas.push({
+                    kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+                    wbs: `S.${mIndex + 1}.${miIndex + 1}.R${rIndex + 1}`,
+                    esExterno: false,
+                  });
+                }
+              }
+            }
+            if (nivel === 'detalle') {
+              for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
+                if (ocultarHechas && entregable.estado === 'entregado') continue;
+                filas.push({
+                  kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+                  wbs: `S.${mIndex + 1}.R${entregableIndex + 1}`,
+                  esExterno: false,
+                });
+              }
+            }
+          }
+          for (const [miIndex, mi] of microsSueltas.entries()) {
+            if (ocultarHechas && mi.estado === 'hecha') continue;
+            const rm = rangoMicro(mi);
+            filas.push({ kind: 'micro', ...mi, inicio: rm.inicio, fin: rm.fin, pColor: pc, wbs: `S.${miIndex + 1}` });
+          }
+        }
+      }
+      if (nivel === 'detalle' && !filtrosActivos) {
+        for (const [entregableIndex, entregable] of (p.entregables ?? []).filter((item) => !item.macroId && !item.microId).entries()) {
+          if (ocultarHechas && entregable.estado === 'entregado') continue;
+          filas.push({
+            kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+            wbs: `R.${entregableIndex + 1}`,
+            esExterno: true,
+          });
+        }
+      }
+    }
+    return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
+  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente]);
+
+  const layoutsEtiqueta = useGanttLabelLayouts({
+    bodyRef: ganttBodyRef,
+    diaW,
+    filas: modelo?.filas,
+  });
+
+  const detalleSeleccionado = seleccion && modelo?.filas.find((fila) =>
+    fila.kind === seleccion.kind && fila.id === seleccion.id && fila.proyectoId === seleccion.proyectoId
+  );
+  const proyectoSeleccionado = detalleSeleccionado
+    ? data.proyectos.find((item) => item.id === detalleSeleccionado.proyectoId)
+    : null;
+  const redSeleccionada = detalleSeleccionado && detalleSeleccionado.kind !== 'etapa'
+    ? rutaCriticaPorProyecto.get(detalleSeleccionado.proyectoId)
+    : null;
+  const criticidadSeleccionada = detalleSeleccionado && redSeleccionada
+    ? redSeleccionada.items.get(claveActividadCronograma(detalleSeleccionado.kind, detalleSeleccionado.id))
+    : null;
+  const lineaBaseSeleccionada = detalleSeleccionado
+    ? lineaBasePorActividad.get(claveCronograma(detalleSeleccionado.proyectoId, detalleSeleccionado.kind, detalleSeleccionado.id))
+    : null;
+  const predecesoraSeleccionada = criticidadSeleccionada?.predecesoraClave
+    ? redSeleccionada?.items.get(criticidadSeleccionada.predecesoraClave)
+    : null;
+  const actividadPredecesora = predecesoraSeleccionada
+    ? (predecesoraSeleccionada.kind === 'macro' ? data.macros : data.micros)
+      .find((item) => item.id === predecesoraSeleccionada.id)
+    : null;
+
+  useEffect(() => {
+    if (seleccion && modelo && !detalleSeleccionado) setSeleccion(null);
+  }, [detalleSeleccionado, modelo, seleccion]);
+
+  // Si cambia el contexto visible (foco, nivel, ventana, alcance), el rombo
+  // bajo el cursor puede desaparecer sin disparar mouseleave: se libera el
+  // vínculo para no dejar una guía huérfana.
+  useEffect(() => {
+    setVinculo(null);
+  }, [ocultarHechas, nivel, alcance, proyecto?.id, ventanaVigente, responsableFiltro, soloFueraDeFecha]);
+
+  useLayoutEffect(() => {
+    if (!mostrarRutaCritica || !modelo || !ganttBodyRef.current) {
+      setConectores([]);
+      return undefined;
+    }
+    let frame = 0;
+    const medir = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const body = ganttBodyRef.current;
+        if (!body) return;
+        const bodyRect = body.getBoundingClientRect();
+        const siguientes = [];
+        for (const [proyectoId, analisis] of rutaCriticaPorProyecto) {
+          for (const item of analisis.items.values()) {
+            if (!item.predecesoraClave) continue;
+            const origen = barrasRef.current.get(item.predecesoraClave);
+            const destino = barrasRef.current.get(item.key);
+            if (!origen?.isConnected || !destino?.isConnected) continue;
+            const origenRect = origen.getBoundingClientRect();
+            const destinoRect = destino.getBoundingClientRect();
+            const predecesora = analisis.items.get(item.predecesoraClave);
+            const x1 = Math.round(origenRect.right - bodyRect.left);
+            const y1 = Math.round(origenRect.top + origenRect.height / 2 - bodyRect.top);
+            const x2 = Math.round(destinoRect.left - bodyRect.left);
+            const y2 = Math.round(destinoRect.top + destinoRect.height / 2 - bodyRect.top);
+            const giroX = Math.round(x2 >= x1 + 18 ? x1 + (x2 - x1) / 2 : Math.max(x1, x2) + 14);
+            siguientes.push({
+              id: `${proyectoId}:${item.predecesoraClave}>${item.key}`,
+              d: `M ${x1} ${y1} H ${giroX} V ${y2} H ${x2}`,
+              critica: !!item.critica || !!predecesora?.critica,
+              conflicto: !!item.conflicto,
+            });
+          }
+        }
+        setConectores((actuales) => JSON.stringify(actuales) === JSON.stringify(siguientes) ? actuales : siguientes);
+      });
+    };
+    medir();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
+    observer?.observe(ganttBodyRef.current);
+    window.addEventListener('resize', medir);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', medir);
+    };
+  }, [modelo, mostrarRutaCritica, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
+
+  // Detecta si el eje de días desborda el ancho visible: solo entonces aparece
+  // la barra horizontal que taparía la cinta de compromisos.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const medirScroll = () => setReservarScrollbarH(el.scrollWidth > el.clientWidth + 1);
+    medirScroll();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(medirScroll) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', medirScroll);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', medirScroll);
+    };
+  }, [modelo, zoom, nivel, colapsadas]);
+
+  const guardarLineaBase = (actualiza = false) => {
+    if (actualiza) {
+      const proyectosAConfirmar = confirmacionCartera
+        ? proyectosConCambiosPlan.map((item) => item.proyectoId)
+        : proyecto ? [proyecto.id] : [];
+      if (proyectosAConfirmar.length === 0) return;
+      const capturadaEn = new Date().toISOString();
+      mutate((current) => aceptarCambiosLineasBaseCronograma(current, proyectosAConfirmar, capturadaEn));
+      setMostrarLineaBase(true);
+      setConfirmarLineaBase(false);
+      setMensajeLineaBase(confirmacionCartera
+        ? `${cambiosPendientesCartera} cambios confirmados · ${proyectosAConfirmar.length} ${proyectosAConfirmar.length === 1 ? 'proyecto actualizado' : 'proyectos actualizados'}`
+        : 'Cambios confirmados · nueva referencia vigente');
+      return;
+    }
+    if (!proyecto) return;
+    const baseline = capturarLineaBaseCronograma(data, proyecto.id);
+    mutate(mut.guardarLineaBaseProyecto({ proyectoId: proyecto.id, cronogramaBaseline: baseline }));
+    setMostrarLineaBase(true);
+    setConfirmarLineaBase(false);
+    setMensajeLineaBase('Plan inicial fijado');
+  };
+  const fijarLineaBase = () => {
+    if (confirmacionCartera) {
+      if (cambiosPendientesCartera > 0) setConfirmarLineaBase(true);
+      return;
+    }
+    if (proyecto?.cronogramaBaseline) setConfirmarLineaBase(true);
+    else guardarLineaBase(false);
+  };
+
+  const idxHoy = modelo && modelo.dias.includes(hoy) ? modelo.col(hoy) : null;
+  // Feriados dentro del rango visible: banda que marca "no se avanza" ese día.
+  // Se ignora el feriado que cae en finde (ya viene sombreado por la trama L–V).
+  const feriadosVisibles = useMemo(() => {
+    if (!modelo) return [];
+    const set = feriadosSet(data);
+    return modelo.dias
+      .filter((dia) => set.has(dia) && !esFinDeSemana(dia))
+      .map((dia) => ({ fecha: dia, col: modelo.col(dia), nombre: feriadoDe(data, dia)?.nombre ?? '' }));
+  }, [modelo, data]);
+  const feriadosSetVisible = useMemo(() => new Set(feriadosVisibles.map((f) => f.fecha)), [feriadosVisibles]);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || idxHoy === null) return;
+    const destino = Math.max(0, idxHoy * diaW - el.clientWidth / 3);
+    el.scrollTo({
+      left: Math.round(destino / diaW) * diaW,
+      behavior: 'instant',
+    });
+  }, [idxHoy, diaW, proyecto?.id, alcance]);
+
+  // ---------- drag & drop / resize ----------
+  const seleccionarFila = (fila, trigger = document.activeElement) => {
+    if (trigger instanceof HTMLElement && trigger !== document.body) {
+      inspectorTriggerRef.current = {
+        element: trigger,
+        key: trigger.dataset.ganttInspectorTrigger ?? null,
+      };
+    }
+    setSeleccion({ kind: fila.kind, id: fila.id, proyectoId: fila.proyectoId });
+  };
+  const cerrarInspector = () => {
+    const remembered = inspectorTriggerRef.current;
+    setSeleccion(null);
+    requestAnimationFrame(() => {
+      const fallback = remembered?.key
+        ? [...document.querySelectorAll('[data-gantt-inspector-trigger]')]
+          .find((candidate) => candidate.dataset.ganttInspectorTrigger === remembered.key)
+        : null;
+      const trigger = remembered?.element?.isConnected ? remembered.element : fallback;
+      trigger?.focus();
+    });
+  };
+  useInspectorEscape(cerrarInspector, Boolean(detalleSeleccionado));
+
+  // Un solo contrato de edición, dos puntos de acceso: si el módulo anfitrión
+  // aporta sus diálogos (Proyectos), se usan; si no (cronograma maestro en
+  // Panorama), el Gantt abre su diálogo temporal equivalente con los mismos
+  // mutadores. Nunca se edita estructura ni responsables desde aquí.
+  const editarEtapa = onEditarEtapa ?? ((etapa) => setFormTemporal({
+    kind: 'etapa', id: etapa.id, proyectoId: etapa.proyectoId,
+    nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin,
+  }));
+  const editarMacro = onEditarMacro ?? ((m) => setFormTemporal({
+    kind: 'macro', id: m.id, proyectoId: m.proyectoId, nombre: m.nombre,
+    inicio: m.inicio, fin: m.fin, predecesoraClave: m.predecesoraClave ?? null,
+  }));
+  const editarMicro = onEditarMicro ?? ((mi) => setFormTemporal({
+    kind: 'micro', id: mi.id, proyectoId: mi.proyectoId, nombre: mi.nombre,
+    fecha: mi.fecha, dias: mi.dias ?? 1, predecesoraClave: mi.predecesoraClave ?? null,
+  }));
+
+  const iniciarDrag = (ev, fila, modo) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const trigger = ev.currentTarget;
+    if (readOnly) {
+      // Modo lectura: la barra solo inspecciona, nunca edita ni arrastra.
+      seleccionarFila(fila, trigger);
+      return;
+    }
+    const inicioX = ev.clientX;
+    let ultimo = 0;
+    let movido = false;
+    const alMover = (e) => {
+      const delta = Math.round((e.clientX - inicioX) / diaW);
+      if (Math.abs(e.clientX - inicioX) > 4) movido = true;
+      if (delta !== ultimo || movido) {
+        ultimo = delta;
+        setDrag({ id: fila.id, tipo: fila.kind, modo, delta });
+      }
+    };
+    const alSoltar = (e) => {
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('keydown', alEscape);
+      setDrag(null);
+      const delta = Math.round((e.clientX - inicioX) / diaW);
+      if (!movido) {
+        // Clic limpio = inspeccionar. La edición es una acción explícita.
+        seleccionarFila(fila, trigger);
+        return;
+      }
+      if (delta === 0) return;
+      confirmarDrag(fila, modo, delta);
+    };
+    const alEscape = (e) => {
+      if (e.key !== 'Escape') return;
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('keydown', alEscape);
+      setDrag(null);
+      movido = false;
+    };
+    window.addEventListener('pointermove', alMover);
+    window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('keydown', alEscape);
+  };
+
+  const confirmarDrag = (fila, modo, delta) => {
+    if (fila.kind === 'macro') {
+      let inicio = fila.inicio;
+      let fin = fila.fin;
+      if (modo === 'mover') { inicio = addDays(inicio, delta); fin = addDays(fin, delta); }
+      if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
+      if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
+      mutate(mut.updMacro(fila.id, { inicio, fin }));
+    } else {
+      if (modo === 'mover') {
+        mutate(mut.updMicro(fila.id, { fecha: addDays(fila.fecha, delta) }));
+      } else if (modo === 'der') {
+        // La micro dura 1–2 días laborables por contrato de dominio
+        const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
+        mutate(mut.updMicro(fila.id, { dias }));
+      }
+    }
+  };
+
+  const recortarAPeriodo = (inicio, fin = inicio) => {
+    if (!modelo || !inicio || !fin || fin < modelo.desdeReal || inicio > modelo.hastaReal) return null;
+    return {
+      ini: modelo.col(inicio < modelo.desdeReal ? modelo.desdeReal : inicio),
+      fin: modelo.col(fin > modelo.hastaReal ? modelo.hastaReal : fin),
+    };
+  };
+
+  // Posición efectiva de una fila considerando la ventana y el drag en curso
+  const posicion = (fila) => {
+    const base = recortarAPeriodo(fila.inicio, fila.fin);
+    if (!base) return null;
+    if (!drag || drag.id !== fila.id) return base;
+    const { modo, delta } = drag;
+    if (fila.kind === 'micro' && modo === 'der') {
+      const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
+      return { ini: base.ini, fin: modelo.col(finMicro(fila.fecha, dias)) };
+    }
+    if (modo === 'mover') return { ini: base.ini + delta, fin: base.fin + delta };
+    if (modo === 'izq') return { ini: Math.min(base.ini + delta, base.fin), fin: base.fin };
+    return { ini: base.ini, fin: Math.max(base.fin + delta, base.ini) };
+  };
+
+  const ventanaDuracion = ventanaBorrador.inicio && ventanaBorrador.fin
+    ? diffDays(ventanaBorrador.inicio, ventanaBorrador.fin)
+    : null;
+  const ventanaError = !ventanaBorrador.inicio || !ventanaBorrador.fin
+    ? 'Define ambas fechas.'
+    : ventanaBorrador.inicio > ventanaBorrador.fin
+      ? 'La fecha final debe ser posterior al inicio.'
+      : ventanaDuracion > 730
+        ? 'La ventana puede abarcar hasta 730 días.'
+        : '';
+  const devolverFocoAVentana = () => {
+    requestAnimationFrame(() => ventanaTriggerRef.current?.focus());
+  };
+  const abrirEdicionVentana = () => {
+    setVentanaBorrador({
+      inicio: ventanaVigente?.inicio ?? rangoNatural?.inicio ?? '',
+      fin: ventanaVigente?.fin ?? rangoNatural?.fin ?? '',
+    });
+    setEditandoVentana(true);
+    requestAnimationFrame(() => ventanaInicioRef.current?.focus());
+  };
+  const cancelarEdicionVentana = () => {
+    setVentanaBorrador({
+      inicio: ventanaVigente?.inicio ?? rangoNatural?.inicio ?? '',
+      fin: ventanaVigente?.fin ?? rangoNatural?.fin ?? '',
+    });
+    setEditandoVentana(false);
+    devolverFocoAVentana();
+  };
+  const aplicarVentana = (event) => {
+    event.preventDefault();
+    if (ventanaError) return;
+    // La ventana aplicada queda confirmada tal cual: gana sobre la ventana
+    // predeterminada (hoy − 7 → fin de año) hasta cambiar de alcance.
+    setVentanaManual({ ...ventanaBorrador });
+    setEditandoVentana(false);
+    setSeleccion(null);
+    requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollLeft = 0; });
+    devolverFocoAVentana();
+  };
+  const restablecerVentana = () => {
+    if (!rangoNatural) return;
+    // "Todo el plan" confirma explícitamente el horizonte completo, incluido
+    // el pasado anterior a la ventana predeterminada.
+    setVentanaManual({ inicio: rangoNatural.inicio, fin: rangoNatural.fin });
+    setVentanaBorrador({ inicio: rangoNatural.inicio, fin: rangoNatural.fin });
+    setEditandoVentana(false);
+    setSeleccion(null);
+    requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollLeft = 0; });
+    devolverFocoAVentana();
+  };
+
+  const sinEstructura = proyecto && proyecto.etapas.length === 0 &&
+    macrosDe(data, proyecto.id).length === 0 && microsDe(data, proyecto.id).length === 0;
+
+  const aplicarCronogramaImportado = ({ next, projectId, count, mode }) => {
+    mutate(() => next);
+    onSeleccionarProyecto?.(projectId);
+    if (!alcanceFijo) cambiarAlcance('proyecto');
+    setNivel(alcance === 'todos' && alcanceFijo ? 'etapas' : 'detalle');
+    setZoom(2);
+    setColapsadas(new Set());
+    setSeleccion(null);
+    setImportarCronograma(false);
+    setMensajeLineaBase(`${mode === 'integrate' ? 'Cronograma actualizado' : 'Cronograma creado'} · ${count} macros y micros`);
+    setTimeout(() => setMensajeLineaBase(''), 3200);
+  };
+  const importacionVigente = proyecto?.cronogramaImportaciones?.[0];
+  const puedeRevertirImportacion = Boolean(
+    importacionVigente?.preimage && proyecto?.cronogramaFuenteActual === importacionVigente.id
+  );
+  const revertirImportacion = () => {
+    if (!proyecto || !importacionVigente) return;
+    mutate((actual) => revertirImportacionCronograma(actual, {
+      projectId: proyecto.id,
+      importId: importacionVigente.id,
+      revertedAt: new Date().toISOString(),
+    }));
+    setConfirmarReversionImportacion(false);
+    setSeleccion(null);
+    setMensajeLineaBase('Importación revertida · cronograma anterior restaurado');
+    setTimeout(() => setMensajeLineaBase(''), 3200);
+  };
+
+  if (!modelo || (sinEstructura && alcance === 'proyecto')) {
+    const sinCoincidencias = !modelo && filtrosActivos;
+    return (<>
+      <EmptyState className="gantt-vacio" Icon={IconCronograma}
+        title={sinCoincidencias ? 'No hay macros ni micros con este foco' : !modelo ? 'No hay estudios activos en la cartera' : 'El cronograma se dibuja solo'}
+        description={sinCoincidencias
+          ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para recuperar la lectura completa de la cartera.'
+          : !modelo
+          ? 'Cuando un proyecto pase a Activo, su programación aparecerá automáticamente en esta comparación.'
+          : 'Define las fases en Plan de trabajo y agrega macros y micros: cada elemento aparecerá aquí como una barra que puedes mover en el tiempo.'}
+        actions={sinCoincidencias
+          ? <button className="btn-cta" onClick={limpiarFiltros}>Limpiar foco operativo</button>
+          : !modelo ? null : <div className="gantt-vacio-acciones">
+            <button className="btn-ghost" onClick={onIrAFicha}>Abrir Plan de trabajo</button>
+            <button className="btn-cta" onClick={() => setImportarCronograma(true)}>
+              <IconImportar aria-hidden="true" /> Importar cronograma Excel
+            </button>
+          </div>}
+      />
+      {importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+        onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
+    </>);
+  }
+
+  const { dias, meses, semanas, filas, col } = modelo;
+  // Cinta de compromisos (catálogo §3.1.1): los entregables reales de los
+  // proyectos visibles se marcan sobre el eje temporal, agrupados por día,
+  // como una franja fija en el borde inferior del cronograma.
+  const compromisosPorDia = new Map();
+  for (const p of proyectosVisibles) {
+    for (const entregable of p.entregables ?? []) {
+      if (!entregable.fecha) continue;
+      if (ocultarHechas && entregable.estado === 'entregado') continue;
+      if (entregable.fecha < modelo.desdeReal || entregable.fecha > modelo.hastaReal) continue;
+      const grupo = compromisosPorDia.get(entregable.fecha) ?? [];
+      grupo.push({
+        ...entregable,
+        proyectoId: p.id,
+        proyectoCodigo: p.codigo,
+        pColor: p.color,
+      });
+      compromisosPorDia.set(entregable.fecha, grupo);
+    }
+  }
+  const cintaCompromisos = [...compromisosPorDia.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([fecha, items]) => ({ fecha, items }));
+  const totalCompromisos = cintaCompromisos.reduce((total, grupo) => total + grupo.items.length, 0);
+  // Un solo lenguaje: la fila y la cinta comparten glifo (rombo) y tono por
+  // estado. El vínculo se declara con las claves proyecto:entregable y la
+  // macro productora para resaltar ambos extremos a la vez.
+  const claveEntregable = (item) => `${item.proyectoId}:${item.id}`;
+  const resaltarEntregables = (fecha, items) => setVinculo({
+    fecha,
+    claves: items.map(claveEntregable),
+    macros: items.filter((item) => item.macroId).map((item) => `${item.proyectoId}:${item.macroId}`),
+  });
+  const liberarVinculo = () => setVinculo(null);
+  const estadoGrupoCinta = (items) => {
+    if (items.every((item) => item.estado === 'entregado')) return 'entregado';
+    if (items.some((item) => item.estado === 'en_revision')) return 'en_revision';
+    if (items.every((item) => item.estado === 'aprobado' || item.estado === 'entregado')) return 'aprobado';
+    if (items.some((item) => item.estado === 'en_curso')) return 'en_curso';
+    return 'pendiente';
+  };
+  const resp = (id) => data.responsables.find((r) => r.id === id);
+  const opcionesResponsables = responsablesActivos(data).map((persona) => ({
+    value: persona.id,
+    label: `${persona.nombre} — ${ROL_LABEL[persona.rol] ?? 'Rol por confirmar'}`,
+  }));
+  const redesCriticas = [...rutaCriticaPorProyecto.values()];
+  const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
+  const conflictosDependencia = redesCriticas.reduce((total, red) => total + red.conflictos, 0);
+  const fechasCriticas = redesCriticas.reduce((total, red) => total
+    + [...red.items.values()].filter((item) => item.critica).length, 0);
+  const actividadesFueraDeFecha = proyectosAlcance.reduce((total, item) => total + [
+    ...macrosDe(data, item.id).map((actividad) => ({ ...actividad, finReal: actividad.fin })),
+    ...microsDe(data, item.id).map((actividad) => ({ ...actividad, finReal: rangoMicro(actividad).fin })),
+  ].filter((actividad) => actividadCoincideCronograma(actividad, {
+    responsableId: responsableFiltro,
+    soloFueraDeFecha: true,
+    hoy,
+  })).length, 0);
+  const hoyFueraDeVentana = hoy < modelo.desdeReal || hoy > modelo.hastaReal;
+
+  const exportarCronograma = async () => {
+    try {
+      const { generarCronogramaEjecutivo, nombreCronogramaEjecutivo } = await import('../../lib/schedule-report.js');
+      const nivelExportado = NIVEL_INFO[nivel] ? nivel : 'detalle';
+      const etiquetaAlcance = alcance === 'proyecto' && proyecto
+        ? proyecto.codigo
+        : 'cartera';
+      const contenido = generarCronogramaEjecutivo(data, {
+        proyectoIds: proyectosVisibles.map((item) => item.id),
+        responsableId: responsableFiltro,
+        soloFueraDeFecha,
+        incluirHechas: !ocultarHechas,
+        nivel: nivelExportado,
+        hoy,
+        fechaInicio: modelo.desdeReal,
+        fechaFin: modelo.hastaReal,
+      });
+      const nombre = nombreCronogramaEjecutivo(etiquetaAlcance, hoy);
+      let ok;
+      if (window.rumbo?.exportSchedule) {
+        ok = await window.rumbo.exportSchedule(contenido, nombre);
+      } else {
+        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = nombre.replace(/\.pdf$/i, '.html');
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
+        ok = true;
+      }
+      if (ok) {
+        setMensajeLineaBase('Cronograma ejecutivo exportado');
+        setTimeout(() => setMensajeLineaBase(''), 2400);
+      }
+    } catch (error) {
+      setError(`No se pudo exportar el cronograma: ${error?.message ?? error}`);
+    }
+  };
+
+  // Publicar el workbench: HTML autocontenido de solo lectura con la ventana
+  // visible, el nivel de detalle actual y la agenda por persona. Sale por el
+  // mismo canal que el corte ejecutivo (exportPortfolio) con fallback blob.
+  const publicarCronograma = async () => {
+    try {
+      const { generarCronogramaPublicado, nombreCronogramaPublicado } = await import('../../lib/schedule-publish.js');
+      const etiquetaAlcance = alcance === 'proyecto' && proyecto ? proyecto.codigo : 'cartera';
+      const contenido = generarCronogramaPublicado(data, {
+        proyectoIds: proyectosVisibles.map((item) => item.id),
+        hoy,
+        fechaInicio: modelo.desdeReal,
+        fechaFin: modelo.hastaReal,
+        nivel: NIVEL_INFO[nivel] ? nivel : 'detalle',
+        incluirHechas: !ocultarHechas,
+      });
+      const nombre = nombreCronogramaPublicado(etiquetaAlcance, hoy);
+      let ok;
+      if (window.rumbo?.exportPortfolio) {
+        // El canal de escritorio imprime el documento; conserva el nombre base.
+        ok = await window.rumbo.exportPortfolio(contenido, nombre.replace(/\.html$/i, '.pdf'));
+      } else {
+        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = nombre;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
+        ok = true;
+      }
+      if (ok) toast({ body: 'Cronograma publicado para el equipo', uniqueID: 'schedule-publish' });
+    } catch (error) {
+      setError(`No se pudo publicar el cronograma: ${error?.message ?? error}`);
+    }
+  };
+
+  return (
+    <div className="gantt-marco">
+      {mostrarRail && <ProjectRail
+        data={data}
+        projects={proyectosActivos}
+        selectedProjectId={alcance === 'proyecto' ? proyecto?.id : null}
+        onSelectProject={enfocarProyecto}
+        label="Acceso directo a cronogramas"
+        portfolio={alcance === 'proyecto' && alcanceFijo ? null : {
+          active: alcance === 'todos',
+          onSelect: verCartera,
+          label: 'Todos los activos',
+          meta: `${proyectosActivos.length} activos`,
+        }}
+      />}
+      <section className="gantt-toolbar" aria-label="Herramientas del cronograma">
+        <div className="gantt-toolbar-main">
+          <div className="gantt-toolbar-primary">
+            <div className="gantt-density" role="group" aria-label="Nivel de detalle visible">
+              <span><IconJerarquia aria-hidden="true" />Detalle</span>
+              {(alcance === 'todos'
+                ? ['resumen', 'etapas', 'detalle']
+                : ['etapas', 'detalle']
+              ).map((id) => <button key={id} className={nivel === id ? 'is-active' : ''} aria-pressed={nivel === id}
+                title={NIVEL_INFO[id].ayuda} onClick={() => cambiarNivel(id)}>{NIVEL_INFO[id].etiqueta}</button>)}
+            </div>
+
+            <label className="gantt-owner-filter">
+              <span>Responsable</span>
+              <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
+                onChange={(event) => setResponsableFiltro(event.target.value)}>
+                <option value="todos">Todo el equipo</option>
+                {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
+              </select>
+            </label>
+
+            <div className="gantt-toolbar-cluster gantt-focus-tools" role="group" aria-label="Foco operativo">
+              <span className="gantt-cluster-label">Foco</span>
+              <button className={`btn-ghost ${soloFueraDeFecha ? 'is-active' : ''}`}
+                onClick={() => setSoloFueraDeFecha((value) => !value)} aria-pressed={soloFueraDeFecha}
+                title="Mostrar únicamente macros y micros pendientes cuya fecha ya venció">
+                <IconBandera aria-hidden="true" /> Fuera de fecha
+                <span className="gantt-focus-count tnum" aria-label={`${actividadesFueraDeFecha} actividades fuera de fecha`}>{actividadesFueraDeFecha}</span>
+              </button>
+              <button className={`btn-ghost ${mostrarRutaCritica ? 'is-active' : ''}`}
+                onClick={alternarRutaCritica} aria-pressed={mostrarRutaCritica}
+                title="Identificar macros y micros que no pueden retrasarse sin comprometer la fecha final">
+                <IconDependencia aria-hidden="true" /> {mostrarRutaCritica ? 'Ocultar riesgo' : 'Fechas críticas'}
+                <span className="gantt-focus-count tnum" aria-label={`${fechasCriticas} actividades críticas`}>{fechasCriticas}</span>
+              </button>
+              {filtrosActivos && <button className="gantt-clear-filter" onClick={limpiarFiltros}>Limpiar</button>}
+            </div>
+
+            <div className="gantt-toolbar-cluster gantt-scale-tools">
+              <span className="gantt-cluster-label">Escala</span>
+              <div className="gantt-zoom" role="group" aria-label="Escala temporal">
+                <IconButton label="Alejar cronograma" Icon={IconAlejar} onClick={() => setZoom((z) => Math.max(0, z - 1))}
+                  disabled={zoom === 0} disabledReason="Ya estás en la escala más global" />
+                <span>{ESCALA_LABEL[zoom]}</span>
+                <IconButton label="Acercar cronograma" Icon={IconAcercar} onClick={() => setZoom((z) => Math.min(ZOOM_DIA.length - 1, z + 1))}
+                  disabled={zoom === ZOOM_DIA.length - 1} disabledReason="Ya estás en la escala diaria" />
+              </div>
+            </div>
+          </div>
+
+          <div className="gantt-toolbar-secondary">
+            <div className="gantt-toolbar-cluster gantt-visibility-tools" role="group" aria-label="Opciones de visualización">
+              <span className="gantt-cluster-label">Mostrar</span>
+              <button className={`btn-ghost ${ocultarHechas ? 'is-active' : ''}`} onClick={() => setOcultarHechas((v) => !v)} aria-pressed={ocultarHechas}>
+                {ocultarHechas ? <IconMostrar aria-hidden="true" /> : <IconOcultar aria-hidden="true" />}
+                {ocultarHechas ? 'Ver hechas' : 'Ocultar hechas'}
+              </button>
+              {proyectosConLineaBase > 0 && <button className={`btn-ghost ${mostrarLineaBase ? 'is-active' : ''}`} onClick={() => setMostrarLineaBase((value) => !value)} aria-pressed={mostrarLineaBase}>
+                {mostrarLineaBase ? <IconOcultar aria-hidden="true" /> : <IconMostrar aria-hidden="true" />}
+                {mostrarLineaBase ? 'Ocultar plan inicial' : 'Plan inicial'}
+              </button>}
+            </div>
+
+            {!readOnly && mostrarControlLineaBase && <div className={`gantt-toolbar-cluster gantt-baseline-tools ${cambiosPendientesControl > 0 ? 'has-changes' : ''}`} role="group" aria-label={confirmacionCartera ? 'Planes iniciales de la cartera' : 'Plan inicial del proyecto'}>
+              <span className="gantt-cluster-label">Control</span>
+              <button
+                className={cambiosPendientesControl > 0 ? 'btn-cta gantt-confirm-changes' : 'btn-ghost'}
+                onClick={fijarLineaBase}
+                disabled={confirmacionCartera
+                  ? cambiosPendientesCartera === 0
+                  : Boolean(proyecto?.cronogramaBaseline) && cambiosPendientesPlan === 0}
+                title={confirmacionCartera
+                  ? cambiosPendientesCartera > 0
+                    ? `Aceptar ${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} proyectos activos`
+                    : 'Los planes iniciales ya coinciden con los cronogramas actuales'
+                  : !proyecto?.cronogramaBaseline
+                    ? 'Guardar las fechas actuales como referencia de control'
+                    : cambiosPendientesPlan > 0
+                    ? 'Aceptar las fechas actuales y retirar los avisos de variación'
+                    : 'Las fechas actuales ya coinciden con el plan confirmado'}
+              >
+                <IconHistorial aria-hidden="true" />
+                {confirmacionCartera
+                  ? cambiosPendientesCartera > 0 ? 'Confirmar cambios' : 'Planes confirmados'
+                  : !proyecto?.cronogramaBaseline
+                    ? 'Fijar plan inicial'
+                    : cambiosPendientesPlan > 0 ? 'Confirmar cambios' : 'Plan confirmado'}
+                {cambiosPendientesControl > 0 && <span className="gantt-change-count tnum" aria-label={`${cambiosPendientesControl} cambios pendientes`}>{cambiosPendientesControl}</span>}
+              </button>
+            </div>}
+
+            {!readOnly && proyecto && <div className="gantt-toolbar-cluster gantt-create-tools" role="group" aria-label={`Estructura de ${proyecto.nombre}`}>
+              <span className="gantt-create-target" title={`${proyecto.nombre} · ${proyecto.codigo}`}>
+                <span>Estructura en</span>
+                <strong>{proyecto.nombre}</strong>
+              </span>
+              <button className="btn-ghost is-create" onClick={onIrAFicha}
+                aria-label={`Abrir el plan de trabajo de ${proyecto.nombre}`}
+                title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
+                <IconAgregar aria-hidden="true" /> Editar plan
+              </button>
+            </div>}
+
+            {!readOnly && (
+            <div className="gantt-toolbar-cluster gantt-file-tools" role="group" aria-label="Importar y exportar cronograma">
+              <span className="gantt-cluster-label">Archivo</span>
+              <button className="btn-ghost" onClick={() => setImportarCronograma(true)} title="Interpretar un cronograma Excel y revisar los cambios antes de aplicarlos">
+                <IconImportar aria-hidden="true" /> Importar Excel
+              </button>
+              {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
+                <IconHistorial aria-hidden="true" /> Revertir última
+              </button>}
+              <button className="btn-ghost" onClick={exportarCronograma} title="Exportar esta lectura del cronograma como PDF ejecutivo">
+                <IconInforme aria-hidden="true" /> Exportar PDF
+              </button>
+              <button className="btn-ghost" onClick={publicarCronograma} title="Publicar esta lectura como documento de solo lectura para el equipo, con agenda por persona">
+                <IconExportar aria-hidden="true" /> Publicar cronograma
+              </button>
+            </div>
+            )}
+          </div>
+        </div>
+        <div className="gantt-toolbar-meta">
+          <span className="gantt-legend" aria-label="Cómo leer el cronograma">
+            <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
+              <span><i className="estructura-macro" />Macro <em>actividad principal</em></span>
+              <span><i className="estructura-micro" />Micro <em>subactividad</em></span>
+              <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno · tono por estado</em></span>
+              <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
+            </span>
+            <span className="gantt-legend-separator" aria-hidden="true" />
+            <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
+              <span><i className="estado-en_curso" />En curso</span>
+              <span><i className="estado-pendiente" />Pendiente</span>
+              <span><i className="estado-hecha" />Hecha</span>
+              {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan inicial</span>}
+              {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
+            </span>
+          </span>
+          <span className="gantt-status-live" role="status">{mensajeLineaBase}</span>
+          {mostrarRutaCritica && <span className={`gantt-network-health ${conflictosDependencia ? 'is-alerta' : ''}`}>
+            <IconDependencia aria-hidden="true" />
+            {dependencias
+              ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} · ${conflictosDependencia ? `${conflictosDependencia} por revisar` : 'plan consistente'}`
+              : 'Riesgo a fecha final · define dependencias al editar'}
+          </span>}
+          <span className="gantt-toolbar-hint" id="gantt-keyboard-help">Clic abre el detalle · arrastra para mover · Alt + flechas ajusta fechas</span>
+        </div>
+        {modelo && <form className={`gantt-date-window ${editandoVentana ? 'is-editing' : 'is-compact'}`} aria-label="Definir fechas visibles del cronograma" onSubmit={aplicarVentana}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !editandoVentana) return;
+            event.preventDefault();
+            cancelarEdicionVentana();
+          }}>
+          <span className="gantt-date-window-title"><IconCronograma aria-hidden="true" /><small>{editandoVentana ? 'Ventana visible' : ventanaManual ? 'Ventana confirmada' : ventanaPredeterminada ? 'Ventana del año en curso' : 'Todo el plan'}</small><strong className="tnum">{fmtCorto(modelo.desdeReal)} — {fmtCorto(modelo.hastaReal)}</strong></span>
+          {editandoVentana ? <>
+            <label><span>Inicio</span><input ref={ventanaInicioRef} type="date" value={ventanaBorrador.inicio}
+              max={ventanaBorrador.fin || undefined} aria-invalid={!!ventanaError}
+              onInput={(event) => { const value = event.currentTarget.value; setVentanaBorrador((actual) => ({ ...actual, inicio: value })); }} /></label>
+            <span className="gantt-date-window-separator" aria-hidden="true">→</span>
+            <label><span>Fin</span><input type="date" value={ventanaBorrador.fin}
+              min={ventanaBorrador.inicio || undefined} aria-invalid={!!ventanaError}
+              onInput={(event) => { const value = event.currentTarget.value; setVentanaBorrador((actual) => ({ ...actual, fin: value })); }} /></label>
+            <button type="submit" className="gantt-date-apply" disabled={!!ventanaError}>Aplicar</button>
+            <button type="button" className="gantt-date-cancel" onClick={cancelarEdicionVentana}>Cancelar</button>
+            <button type="button" className="gantt-date-reset" onClick={restablecerVentana}
+              disabled={ventanaBorrador.inicio === rangoNatural?.inicio && ventanaBorrador.fin === rangoNatural?.fin
+                && modelo.desdeReal === rangoNatural?.inicio && modelo.hastaReal === rangoNatural?.fin}>Todo el plan</button>
+            {ventanaError && <span className="gantt-date-window-error" role="alert">{ventanaError}</span>}
+          </> : <>
+            <span className="gantt-date-window-days tnum">{modelo.dias.length} {modelo.dias.length === 1 ? 'día visible' : 'días visibles'}</span>
+            {hoyFueraDeVentana && <span className="gantt-date-window-today" role="status">
+              <IconBandera aria-hidden="true" />Hoy fuera de esta ventana
+            </span>}
+            <button ref={ventanaTriggerRef} type="button" className="gantt-date-edit" aria-expanded="false" onClick={abrirEdicionVentana}>
+              <IconEditar aria-hidden="true" />Ajustar fechas
+            </button>
+            {(modelo.desdeReal !== rangoNatural?.inicio || modelo.hastaReal !== rangoNatural?.fin) && <button type="button" className="gantt-date-reset" onClick={restablecerVentana}>Todo el plan</button>}
+          </>}
+        </form>}
+      </section>
+
+      <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
+        <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''}`}
+          style={{ '--day-w': `${diaW}px` }}
+          role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
+          onKeyDown={desplazarCronograma}>
+          <div className="gantt" style={{ '--n-dias': dias.length, '--finde-offset': dias.length ? (parseISO(dias[0]).getDay() + 6) % 7 : 0 }}>
+          <GanttDateHeader
+            meses={meses}
+            semanas={semanas}
+            dias={dias}
+            hoy={hoy}
+            feriados={feriadosSetVisible}
+            alcance={alcance}
+            proyecto={proyecto}
+            col={col}
+          />
+
+          <div ref={ganttBodyRef} className="gantt-body">
+            {mostrarRutaCritica && conectores.length > 0 && <svg className="gantt-dependencies" aria-hidden="true">
+              <defs>
+                <marker id="gantt-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                  <path d="M 0 0 L 7 3.5 L 0 7 z" />
+                </marker>
+                <marker id="gantt-arrow-critical" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+                  <path d="M 0 0 L 7 3.5 L 0 7 z" />
+                </marker>
+              </defs>
+              {conectores.map((conector) => <path key={conector.id} d={conector.d}
+                className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''}`}
+                markerEnd={`url(#${conector.critica ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />)}
+            </svg>}
+            {filas.map((f) => {
+              if (f.kind === 'entregable') {
+                return <GanttDeliverableRow key={`entregable-${f.proyectoId}-${f.id}`}
+                  fila={f} col={col} totalDias={dias.length} hoy={hoy}
+                  vinculada={Boolean(vinculo?.claves.includes(claveEntregable(f)))}
+                  onResaltar={() => resaltarEntregables(f.fecha, [f])}
+                  onLiberar={liberarVinculo}
+                  onAbrir={() => onAbrirEntregables?.(f.proyectoId, f.id)} />;
+              }
+              if (f.kind === 'proyecto') {
+                const cat = estadoCatalogo(data, f.p.estado);
+                const plegado = colapsadas.has(`p:${f.id}`);
+                const posProyecto = recortarAPeriodo(f.inicio, f.fin);
+                const spanProyecto = posProyecto ? posProyecto.fin - posProyecto.ini + 1 : 0;
+                const baseProyecto = analisisPorProyecto.get(f.id);
+                const baseProyectoPos = baseProyecto?.inicio && baseProyecto?.fin
+                  ? recortarAPeriodo(baseProyecto.inicio, baseProyecto.fin)
+                  : null;
+                const baseProyectoSpan = baseProyectoPos ? baseProyectoPos.fin - baseProyectoPos.ini + 1 : 0;
+                return (
+                  <div key={`p-${f.id}`} className="gantt-row is-proyecto" style={{ '--p-color': f.pColor }}>
+                    <div className="gantt-label">
+                      <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
+                        label={`${plegado ? 'Desplegar' : 'Plegar'} ${f.p.nombre}`} Icon={IconDesplegar}
+                        aria-expanded={!plegado} onClick={() => alternarFila(`p:${f.id}`)} />
+                      <span className="gantt-wbs tnum">{f.wbs}</span>
+                      <IconoProyecto proyecto={f.p} size="estandar" />
+                      <button className="gantt-label-proyecto" onClick={() => enfocarProyecto(f.id)}
+                        title={`Abrir el cronograma detallado de ${f.p.nombre}`}>
+                        <strong>{f.p.nombre}</strong><small>{f.p.codigo} · {f.actividades} actividades · {f.p.entregables.length} resultados · abrir detalle</small>
+                      </button>
+                      {cat && alcance === 'todos' && <span className="chip gantt-chip-mini" style={estiloAsignable(cat.color)}>{cat.nombre}</span>}
+                    </div>
+                    <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''}`}>
+                      {mostrarLineaBase && baseProyectoPos && (
+                        <div className="gantt-baseline is-project" style={{ '--col': baseProyectoPos.ini, '--span': baseProyectoSpan }}
+                          title={`Línea base · ${fmtCorto(baseProyecto.inicio)} → ${fmtCorto(baseProyecto.fin)}`} />
+                      )}
+                      {posProyecto && <div className={`gantt-project-range ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} style={{ '--col': posProyecto.ini, '--span': spanProyecto }} title={`${f.p.nombre} · ${fmtCorto(f.inicio)} → ${fmtCorto(f.fin)} · ${f.avance}%${mostrarRutaCritica ? ` · ${f.criticas} críticas` : ''}`}>
+                        <i style={{ '--avance': `${f.avance}%` }} /><span className="tnum">{f.avance}%</span>
+                      </div>}
+                      {recortarAPeriodo(f.p.deadline) && <div
+                        className={`gantt-deadline en-fila ${f.p.deadline < hoy ? 'is-vencido' : ''}`}
+                        style={{ '--col': col(f.p.deadline) }}
+                        title={`Fecha final: ${fmtCorto(f.p.deadline)}`}
+                      />}
+                    </div>
+                  </div>
+                );
+              }
+
+              if (f.kind === 'etapa') {
+                const plegado = colapsadas.has(`e:${f.proyectoId}:${f.id}`);
+                // Vista Fases con identidad propia: banda por fase con su
+                // rango real, avance agregado, conteo de contenido y los
+                // entregables de la fase como rombos (mismo lenguaje visual).
+                const ejecutiva = nivel === 'etapas';
+                const rangoBanda = ejecutiva && f.rangoReal
+                  ? f.rangoReal
+                  : (f.inicio ? { inicio: f.inicio, fin: f.fin } : null);
+                const posEtapa = rangoBanda ? recortarAPeriodo(rangoBanda.inicio, rangoBanda.fin) : null;
+                const spanEtapa = posEtapa ? posEtapa.fin - posEtapa.ini + 1 : 0;
+                const baseEtapa = lineaBasePorActividad.get(claveCronograma(f.proyectoId, 'etapa', f.id));
+                const baseEtapaPos = baseEtapa ? recortarAPeriodo(baseEtapa.inicio, baseEtapa.fin) : null;
+                const conteoFase = f.macrosCount != null
+                  ? `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'} · ${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}${(f.entregablesFase?.length ?? 0) > 0 ? ` · ${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? 'entregable' : 'entregables'}` : ''}`
+                  : `${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`;
+                return (
+                  <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
+                    <div className="gantt-label">
+                      <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
+                        label={`${plegado ? 'Desplegar' : 'Plegar'} etapa ${f.nombre}`} Icon={IconDesplegar}
+                        aria-expanded={!plegado} onClick={() => alternarFila(`e:${f.proyectoId}:${f.id}`)} />
+                      <span className="gantt-wbs tnum">{f.wbs}</span>
+                      {ejecutiva ? (
+                        <button className="gantt-label-text es-clic gantt-fase-resumen" data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`} onClick={(event) => seleccionarFila(f, event.currentTarget)} title={`Ver detalle de ${f.nombre}`}>
+                          <strong>{f.nombre}</strong>
+                          <small className="tnum">{conteoFase}</small>
+                        </button>
+                      ) : (
+                        <button className="gantt-label-text es-clic" data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`} onClick={(event) => seleccionarFila(f, event.currentTarget)} title={`Ver detalle de ${f.nombre}`}>{f.nombre}</button>
+                      )}
+                      <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} macros/micros · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>
+                    </div>
+                    <div className="gantt-track">
+                      {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"
+                        style={{ '--col': baseEtapaPos.ini, '--span': baseEtapaPos.fin - baseEtapaPos.ini + 1 }}
+                        title={`Línea base · ${fmtCorto(baseEtapa.inicio)} → ${fmtCorto(baseEtapa.fin)}`} />}
+                      {posEtapa && <div className="gantt-pieza is-etapa" style={{ '--col': posEtapa.ini, '--span': spanEtapa }}>
+                        <div className={`gantt-barra is-etapa ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} role="button" tabIndex={0} data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
+                          onClick={(event) => seleccionarFila(f, event.currentTarget)} onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); seleccionarFila(f, event.currentTarget); }
+                          }} title={`${f.nombre} · ${fmtCorto(rangoBanda.inicio)} → ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? ' · rango real de la fase' : ''} · ${f.avance ?? 0}% · clic para ver detalle`}>
+                          <i style={{ '--avance': `${f.avance ?? 0}%` }} />
+                          {ejecutiva && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance ?? 0}%</span>}
+                        </div>
+                      </div>}
+                      {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {
+                        if (!recortarAPeriodo(entregable.fecha)) return null;
+                        const vencidoFase = entregable.estado !== 'entregado' && entregable.fecha < hoy;
+                        const estadoFase = vencidoFase ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
+                        const resaltarFase = () => resaltarEntregables(entregable.fecha, [{
+                          ...entregable, proyectoId: f.proyectoId, proyectoCodigo: f.proyectoCodigo, pColor: f.pColor,
+                        }]);
+                        return (
+                          <button key={`fase-ent-${entregable.id}`} type="button"
+                            className={`gantt-fase-rombo ${vinculo?.claves.includes(`${f.proyectoId}:${entregable.id}`) ? 'is-linked' : ''}`}
+                            style={{ '--col': col(entregable.fecha) }}
+                            title={`${entregable.nombre} · ${fmtCorto(entregable.fecha)} · ${estadoFase}`}
+                            aria-label={`Abrir entregable ${entregable.nombre} de la fase ${f.nombre}. ${estadoFase}. Fecha ${fmtCorto(entregable.fecha)}`}
+                            onMouseEnter={resaltarFase}
+                            onMouseLeave={liberarVinculo}
+                            onFocus={resaltarFase}
+                            onBlur={liberarVinculo}
+                            onClick={() => onAbrirEntregables?.(f.proyectoId, entregable.id)}>
+                            <i className={`gantt-rombo ${vencidoFase ? 'is-vencido' : ''}`} data-estado={entregable.estado} aria-hidden="true" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              }
+
+              const pos = f.inicio ? posicion(f) : null;
+              const span = pos ? pos.fin - pos.ini + 1 : 0;
+              const anchoPx = span * diaW;
+              const claveEtiqueta = `${f.proyectoId}:${f.kind}:${f.id}`;
+              const layoutEtiqueta = layoutsEtiqueta.get(claveEtiqueta) ?? 'una-linea';
+              // La barra prueba una línea, luego dos; si el texto aún desborda, sale al costado.
+              const etiquetaDentro = layoutEtiqueta !== 'fuera';
+              const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
+              const r = resp(f.responsableId);
+              const enDrag = drag?.id === f.id;
+              const fueraDeFecha = f.estado !== 'hecha' && f.fin < hoy;
+              const baseItem = lineaBasePorActividad.get(claveCronograma(f.proyectoId, f.kind, f.id));
+              const basePos = baseItem ? recortarAPeriodo(baseItem.inicio, baseItem.fin) : null;
+              const variacionBase = baseItem?.existeAhora && baseItem.variacionFin !== 0
+                ? `${baseItem.variacionFin > 0 ? '+' : '−'}${Math.abs(baseItem.variacionFin)} d`
+                : '';
+              const diasVariacion = Math.abs(baseItem?.variacionFin ?? 0);
+              const textoVariacion = baseItem?.existeAhora && baseItem.variacionFin !== 0
+                ? `${diasVariacion} ${diasVariacion === 1 ? 'día' : 'días'} ${baseItem.variacionFin > 0 ? 'después' : 'antes'} de la línea base`
+                : '';
+              const criticidad = rutaCriticaPorProyecto.get(f.proyectoId)?.items
+                .get(claveActividadCronograma(f.kind, f.id));
+              const holguraTexto = criticidad?.holgura == null
+                ? 'Sin cálculo'
+                : criticidad.holgura <= 0
+                  ? `${criticidad.holgura} d`
+                  : `+${criticidad.holgura} d`;
+              const detalleHolgura = criticidad?.holgura == null
+                ? 'La red contiene una referencia inválida o un ciclo'
+                : `${criticidad.holgura} ${Math.abs(criticidad.holgura) === 1 ? 'día' : 'días'} disponibles antes de comprometer la fecha final`;
+              const fechas = pos
+                ? `${fmtCorto(dias[Math.max(0, Math.min(pos.ini, dias.length - 1))])} → ${fmtCorto(dias[Math.max(0, Math.min(pos.fin, dias.length - 1))])}`
+                : '';
+
+              return (
+                <div key={`${f.kind}-${f.id}`}
+                  className={`gantt-row is-${f.kind} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`}
+                  style={{ '--p-color': f.pColor }}>
+                  <div className="gantt-label">
+                    <span className="gantt-indent" aria-hidden="true" />
+                    <span className="gantt-wbs tnum">{f.wbs}</span>
+                    <i className={`gantt-status estado-${f.estado}`} role="img"
+                      aria-label={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)}
+                      title={fueraDeFecha ? 'Fuera de fecha' : (ESTADO_LABEL[f.estado] ?? f.estado)} />
+                    <button className="gantt-label-text es-clic"
+                      data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`}
+                      onClick={(event) => seleccionarFila(f, event.currentTarget)}
+                      title={`Ver detalle de ${f.nombre}`}>
+                      {f.nombre}
+                    </button>
+                    {fueraDeFecha && <IconBandera className="gantt-alerta" aria-hidden="true" />}
+                    {variacionBase && <span className={`gantt-variance ${baseItem.variacionFin > 0 ? 'is-late' : 'is-early'} tnum`} title={textoVariacion}>{variacionBase}</span>}
+                    {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
+                    {r && <span className="gantt-label-resp tnum" title={r.nombre}>{r.iniciales}</span>}
+                  </div>
+                  <div className="gantt-track">
+                    {mostrarLineaBase && basePos && (
+                      <div className={`gantt-baseline is-${f.kind}`}
+                        style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
+                        title={`Línea base · ${fmtCorto(baseItem.inicio)} → ${fmtCorto(baseItem.fin)}`} />
+                    )}
+                    {pos && (
+                      <div
+                        className={`gantt-pieza is-${f.kind} ${enDrag ? 'is-en-drag' : ''}`}
+                        style={{ '--col': pos.ini, '--span': span }}
+                        ref={(element) => {
+                          const key = claveActividadCronograma(f.kind, f.id);
+                          if (element) barrasRef.current.set(key, element);
+                          else barrasRef.current.delete(key);
+                        }}
+                      >
+                        <div
+                          className={`gantt-barra is-${f.kind} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
+                          role="button"
+                          tabIndex={0}
+                          data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
+                          aria-label={`${f.nombre} · ${ESTADO_LABEL[f.estado] ?? f.estado} · ${fechas}${r ? ` · ${r.nombre}` : ''}${fueraDeFecha ? ' · fuera de fecha' : ''}${textoVariacion ? ` · ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? ` · ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          title={`${f.nombre} · ${fechas}${fueraDeFecha ? ' · fuera de fecha' : ''} · clic para ver detalle`}
+                          onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              seleccionarFila(f, e.currentTarget);
+                            } else if (!readOnly && e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+                              e.preventDefault();
+                              confirmarDrag(f, 'mover', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1));
+                            }
+                          }}
+                        >
+                          {(f.kind === 'macro' || anchoPx >= 60) && r && (
+                            <span className="gantt-avatar" aria-hidden="true">{r.iniciales}</span>
+                          )}
+                          {etiquetaDentro && <span className="gantt-barra-texto" aria-hidden="true"
+                            data-gantt-label-key={claveEtiqueta}
+                            data-gantt-label-kind={f.kind}
+                            data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}</span>}
+                          {!readOnly && f.kind === 'macro' && (
+                            <span className="gantt-asa is-izq" title="Estirar el inicio"
+                              role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}
+                              onKeyDown={(e) => {
+                                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                                e.preventDefault(); e.stopPropagation();
+                                confirmarDrag(f, 'izq', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 7 : 1));
+                              }}
+                              onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
+                          )}
+                          {!readOnly && <span className="gantt-asa is-der"
+                            title={f.kind === 'micro' ? 'Duración: 1 o 2 días' : 'Estirar el fin'}
+                            role="button" tabIndex={0}
+                            aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y dos días' : 'un día'}`}
+                            onKeyDown={(e) => {
+                              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                              e.preventDefault(); e.stopPropagation();
+                              confirmarDrag(f, 'der', (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey && f.kind === 'macro' ? 7 : 1));
+                            }}
+                            onPointerDown={(e) => iniciarDrag(e, f, 'der')} />}
+                        </div>
+                        {!etiquetaDentro && (
+                          <span className="gantt-barra-texto-fuera" aria-hidden="true">{f.nombre}</span>
+                        )}
+                        {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div className="gantt-fill" aria-hidden="true">
+              <div className="gantt-label" />
+              <div className="gantt-track" />
+            </div>
+            {feriadosVisibles.map((feriado) => (
+              <div key={feriado.fecha} className="gantt-feriado-col" style={{ '--col': feriado.col }}
+                title={feriado.nombre ? `Feriado: ${feriado.nombre}` : 'Feriado'} aria-hidden="true" />
+            ))}
+            {idxHoy !== null && (
+              <div className="gantt-hoy-linea" style={{ '--col': idxHoy }} aria-hidden="true" />
+            )}
+            {vinculo && vinculo.fecha >= modelo.desdeReal && vinculo.fecha <= modelo.hastaReal && (
+              <div className="gantt-vinculo-linea" style={{ '--col': col(vinculo.fecha) }} aria-hidden="true" />
+            )}
+          </div>
+          {cintaCompromisos.length > 0 && (
+            <div className="gantt-ribbon" role="group"
+              aria-label={`Cinta de compromisos: ${totalCompromisos} ${totalCompromisos === 1 ? 'entregable' : 'entregables'} en la ventana visible`}>
+              <div className="gantt-label gantt-ribbon-label">
+                <span className="micro-label">Compromisos</span>
+                <span className="gantt-ribbon-count tnum" aria-hidden="true">{totalCompromisos}</span>
+              </div>
+              <div className="gantt-track gantt-ribbon-track">
+                {cintaCompromisos.map(({ fecha, items }) => {
+                  const vencido = items.some((item) => item.estado !== 'entregado' && fecha < hoy);
+                  const estadoCinta = estadoGrupoCinta(items);
+                  const principal = items.find((item) => item.estado !== 'entregado') ?? items[0];
+                  const detalle = items.map((item) => `${item.nombre} · ${item.proyectoCodigo} · ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`).join(' · ');
+                  const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
+                  const etiqueta = `${items.length === 1 ? 'Entregable' : `${items.length} entregables`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
+                  const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;
+                  return (
+                    <span key={fecha}
+                      className={`gantt-ribbon-slot ${vinculo?.fecha === fecha ? 'is-linked' : ''}`}
+                      style={{ '--col': col(fecha), '--p-color': items.length === 1 ? principal.pColor : undefined }}
+                      onMouseEnter={() => resaltarEntregables(fecha, items)}
+                      onMouseLeave={liberarVinculo}
+                      onFocus={() => resaltarEntregables(fecha, items)}
+                      onBlur={liberarVinculo}>
+                      {items.length === 1 ? (
+                        <button type="button"
+                          className="gantt-ribbon-mark"
+                          title={`${fmtCorto(fecha)} · ${lectura} · ${detalle}`}
+                          aria-label={`${etiqueta}. Clic para abrir en Insumos y entregables`}
+                          onClick={() => onAbrirEntregables?.(principal.proyectoId, principal.id)}>
+                          {rombo}
+                        </button>
+                      ) : (
+                        <DropdownMenu
+                          placement="above"
+                          className="app-dropdown-menu is-above"
+                          button={{
+                            label: `${etiqueta}. Abrir el menú para elegir cuál abrir en Insumos y entregables`,
+                            icon: <>{rombo}<span className="gantt-ribbon-badge tnum" aria-hidden="true">{items.length}</span></>,
+                            variant: 'ghost',
+                            size: 'sm',
+                            className: 'gantt-ribbon-mark is-grupo',
+                            isIconOnly: true,
+                          }}
+                          hasChevron={false}
+                          menuWidth="var(--popover-menu-width)"
+                          items={items.map((item) => ({
+                            label: `${item.nombre} · ${item.proyectoCodigo} · ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`,
+                            onClick: () => onAbrirEntregables?.(item.proyectoId, item.id),
+                          }))}
+                        />
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+        </div>
+        <GanttInspector
+          readOnly={readOnly}
+          detalle={detalleSeleccionado}
+          proyecto={proyectoSeleccionado}
+          responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}
+          responsables={data.responsables}
+          opcionesResponsables={opcionesResponsables}
+          criticidad={criticidadSeleccionada}
+          lineaBase={lineaBaseSeleccionada}
+          predecesora={actividadPredecesora}
+          importacion={detalleSeleccionado?.importSource?.importId
+            ? proyectoSeleccionado?.cronogramaImportaciones?.find((item) => item.id === detalleSeleccionado.importSource.importId)
+            : null}
+          entregables={detalleSeleccionado?.kind === 'macro' ? detalleSeleccionado.entregables ?? [] : []}
+          onCerrar={cerrarInspector}
+          onEditar={readOnly ? undefined : () => {
+            if (!detalleSeleccionado) return;
+            if (detalleSeleccionado.kind === 'etapa') editarEtapa(detalleSeleccionado);
+            else if (detalleSeleccionado.kind === 'macro') editarMacro(detalleSeleccionado);
+            else editarMicro(detalleSeleccionado);
+          }}
+          onConfirmarRealizada={readOnly ? undefined : (registro) => mutate(mut.confirmarActividadRealizada(registro))}
+          onReabrirRealizada={readOnly ? undefined : (registro) => mutate(mut.reabrirActividadRealizada(registro))}
+          onCambiarEstado={readOnly ? undefined : (registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+          onAbrirProyecto={() => {
+            if (!proyectoSeleccionado) return;
+            onSeleccionarProyecto?.(proyectoSeleccionado.id);
+            onIrAFicha?.();
+          }}
+          onAbrirEntregable={(entregableId) => proyectoSeleccionado && onAbrirEntregables?.(proyectoSeleccionado.id, entregableId)}
+        />
+      </div>
+      {!readOnly && importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+        onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
+      {!readOnly && (
+        <GanttScheduleDialogs
+          data={data}
+          form={formTemporal}
+          onChange={setFormTemporal}
+          onClose={() => setFormTemporal(null)}
+          mutate={mutate}
+        />
+      )}
+      {!readOnly && confirmarLineaBase && (confirmacionCartera || proyecto) && (
+        <ConfirmActionDialog
+          title={confirmacionCartera ? 'Confirmar cambios de la cartera' : 'Confirmar cambios del cronograma'}
+          subtitle={confirmacionCartera
+            ? `${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} ${proyectosConCambiosPlan.length === 1 ? 'proyecto activo' : 'proyectos activos'}`
+            : `${cambiosPendientesPlan} ${cambiosPendientesPlan === 1 ? 'cambio pasará' : 'cambios pasarán'} a formar parte del plan vigente`}
+          eyebrow="Nueva referencia"
+          confirmLabel="Confirmar cambios"
+          onClose={() => setConfirmarLineaBase(false)}
+          onConfirm={() => guardarLineaBase(true)}
+          details={confirmacionCartera ? [
+            { label: 'Proyectos', value: proyectosConCambiosPlan.length },
+            { label: 'Cambios pendientes', value: cambiosPendientesCartera },
+            { label: 'Atrasos', value: resumenCambiosCartera.atrasadas },
+            { label: 'Adelantos', value: resumenCambiosCartera.adelantadas },
+            { label: 'Actividades nuevas', value: resumenCambiosCartera.nuevas },
+            { label: 'Actividades retiradas', value: resumenCambiosCartera.eliminadas },
+          ] : [
+            { label: 'Proyecto', value: `${proyecto.codigo} · ${proyecto.nombre}` },
+            { label: 'Cambios pendientes', value: cambiosPendientesPlan },
+            { label: 'Atrasos', value: analisisProyectoActual?.atrasadas ?? 0 },
+            { label: 'Adelantos', value: analisisProyectoActual?.adelantadas ?? 0 },
+            { label: 'Actividades nuevas', value: analisisProyectoActual?.nuevas ?? 0 },
+            { label: 'Actividades retiradas', value: analisisProyectoActual?.eliminadas ?? 0 },
+          ]}
+          note="Después de confirmar, las etiquetas +/− días y los contornos del plan anterior desaparecerán porque las fechas actuales serán la referencia normal."
+        >
+          {confirmacionCartera ? (
+            <>
+              <p>No se moverá ninguna actividad. Se reemplazará la comparación anterior únicamente en estos proyectos:</p>
+              <ul className="gantt-baseline-project-list">
+                {proyectosConCambiosPlan.map(({ proyectoId, analisis }) => {
+                  const item = proyectosVisibles.find((candidate) => candidate.id === proyectoId);
+                  return <li key={proyectoId}><span>{item?.codigo} · {item?.nombre}</span><strong className="tnum">{analisis.desviadas}</strong></li>;
+                })}
+              </ul>
+            </>
+          ) : 'No se moverá ninguna actividad. Solo se reemplazará la comparación anterior por una nueva referencia basada en las fechas actuales.'}
+        </ConfirmActionDialog>
+      )}
+      {!readOnly && confirmarReversionImportacion && proyecto && importacionVigente && (
+        <ConfirmActionDialog
+          title="Revertir última importación"
+          subtitle={`${proyecto.codigo} · ${importacionVigente.fileName}`}
+          eyebrow="Restauración controlada"
+          confirmLabel="Revertir importación"
+          onClose={() => setConfirmarReversionImportacion(false)}
+          onConfirm={revertirImportacion}
+          details={[
+            { label: 'Hoja', value: importacionVigente.sheet },
+            { label: 'Aplicada', value: fmtLargo(importacionVigente.appliedAt.slice(0, 10)) },
+            { label: 'Actividades', value: importacionVigente.counts?.imported ?? 0 },
+          ]}
+          note="Se restaurarán fases, macros, micros, entregables y fecha final tal como estaban antes de esta importación."
+        >
+          La reversión solo está disponible para la importación vigente y quedará registrada en la bitácora.
+        </ConfirmActionDialog>
+      )}
+    </div>
+  );
+}

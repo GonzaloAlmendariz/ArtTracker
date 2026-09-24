@@ -1,0 +1,84 @@
+export const VERSION_PRESUPUESTO_PROYECTO = 1;
+export const MONEDAS_PRESUPUESTO = Object.freeze(['PEN', 'USD', 'EUR']);
+export const CATEGORIAS_PARTIDA = Object.freeze(['campo', 'procesamiento', 'personal', 'otro']);
+
+const numeroNoNegativo = (valor) => {
+  const numero = Number(valor);
+  return Number.isFinite(numero) && numero >= 0 ? numero : 0;
+};
+
+const texto = (valor, limite = 160) => String(valor ?? '').trim().slice(0, limite);
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+
+export function normalizarPresupuestoProyecto(presupuesto, desempenoLegacy = {}) {
+  const origen = presupuesto && typeof presupuesto === 'object' && !Array.isArray(presupuesto)
+    ? presupuesto : {};
+  const planLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoPlan);
+  const usadoLegacy = numeroNoNegativo(desempenoLegacy?.presupuestoUsado);
+  const partidasOrigen = lista(origen.partidas);
+  const partidas = partidasOrigen.map((partida, indice) => ({
+    id: texto(partida?.id, 80) || `partida-${indice + 1}`,
+    categoria: CATEGORIAS_PARTIDA.includes(partida?.categoria) ? partida.categoria : 'otro',
+    concepto: texto(partida?.concepto) || 'Partida sin nombre',
+    planificado: numeroNoNegativo(partida?.planificado),
+    ejecutado: numeroNoNegativo(partida?.ejecutado),
+  }));
+  if (!partidas.length && (planLegacy > 0 || usadoLegacy > 0)) {
+    partidas.push({
+      id: 'partida-legacy',
+      categoria: 'otro',
+      concepto: 'Presupuesto histórico',
+      planificado: planLegacy,
+      ejecutado: usadoLegacy,
+    });
+  }
+  const horas = lista(origen.horas).map((registro, indice) => ({
+    id: texto(registro?.id, 80) || `horas-${indice + 1}`,
+    personaId: texto(registro?.personaId, 80) || null,
+    actividadClave: texto(registro?.actividadClave, 160) || null,
+    planificadas: numeroNoNegativo(registro?.planificadas),
+    reales: numeroNoNegativo(registro?.reales),
+  }));
+  const totalPartidas = partidas.reduce((total, partida) => total + partida.planificado, 0);
+  return {
+    version: VERSION_PRESUPUESTO_PROYECTO,
+    moneda: MONEDAS_PRESUPUESTO.includes(origen.moneda) ? origen.moneda : 'PEN',
+    asignado: Math.max(numeroNoNegativo(origen.asignado), totalPartidas, planLegacy),
+    partidas,
+    horas,
+  };
+}
+
+export function resumirPresupuestoProyecto(proyecto) {
+  const presupuesto = normalizarPresupuestoProyecto(proyecto?.presupuesto, proyecto?.desempeno);
+  const ejecutado = presupuesto.partidas.reduce((total, partida) => total + numeroNoNegativo(partida.ejecutado), 0);
+  const planificadoPartidas = presupuesto.partidas.reduce((total, partida) => total + numeroNoNegativo(partida.planificado), 0);
+  const asignado = Math.max(presupuesto.asignado, planificadoPartidas);
+  const disponible = asignado - ejecutado;
+  const horasPlanificadas = presupuesto.horas.reduce((total, registro) => total + numeroNoNegativo(registro.planificadas), 0);
+  const horasReales = presupuesto.horas.reduce((total, registro) => total + numeroNoNegativo(registro.reales), 0);
+  return {
+    moneda: presupuesto.moneda,
+    asignado,
+    ejecutado,
+    disponible,
+    porcentajeEjecutado: asignado > 0 ? Math.round((ejecutado / asignado) * 100) : 0,
+    horasPlanificadas,
+    horasReales,
+    desviacionHoras: horasReales - horasPlanificadas,
+    partidas: presupuesto.partidas,
+    horas: presupuesto.horas,
+  };
+}
+
+export function resumirPresupuestoCartera(proyectos) {
+  const resumenes = lista(proyectos).map(resumirPresupuestoProyecto);
+  return resumenes.reduce((total, actual) => ({
+    moneda: total.moneda === actual.moneda ? total.moneda : 'MULTI',
+    asignado: total.asignado + actual.asignado,
+    ejecutado: total.ejecutado + actual.ejecutado,
+    disponible: total.disponible + actual.disponible,
+    horasPlanificadas: total.horasPlanificadas + actual.horasPlanificadas,
+    horasReales: total.horasReales + actual.horasReales,
+  }), { moneda: resumenes[0]?.moneda ?? 'PEN', asignado: 0, ejecutado: 0, disponible: 0, horasPlanificadas: 0, horasReales: 0 });
+}

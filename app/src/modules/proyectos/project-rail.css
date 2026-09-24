@@ -1,0 +1,96 @@
+.project-rail-frame {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+}
+
+.project-rail-frame[data-overflow] {
+  grid-template-columns: var(--row-compact) minmax(0, 1fr) var(--row-compact);
+  gap: var(--space-1);
+}
+
+.project-rail-control { justify-self: center; }
+
+.project-rail {
+  min-width: 0;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 1px 1px var(--space-1);
+  scroll-padding-inline: var(--space-1);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  overscroll-behavior-inline: contain;
+}
+
+.project-rail-item {
+  width: var(--column-context);
+  min-width: var(--column-context);
+  height: var(--row-relaxed);
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--surface) 92%, var(--surface-mist));
+  color: var(--text-soft);
+  text-align: left;
+  box-shadow: 0 2px var(--space-2) rgb(20 43 48 / 3%);
+  transition:
+    border-color var(--dur-fast) var(--ease-std),
+    background var(--dur-fast) var(--ease-std),
+    transform var(--dur-press) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-rail-item:hover {
+    border-color: color-mix(in srgb, var(--p-color, var(--primary)) 38%, var(--border));
+    background: var(--surface-paper);
+    box-shadow: var(--shadow-low);
+  }
+}
+
+.project-rail-item:active { transform: scale(.985); }
+.project-rail-item:focus-visible { outline-offset: 2px; }
+.project-rail-item.is-portfolio { --p-color: var(--primary); }
+/* Histórico: control discreto al final del rail — los finalizados se
+   consultan bajo demanda sin competir con los proyectos operativos. */
+.project-rail-item.is-archive {
+  border-style: dashed;
+  background: color-mix(in srgb, var(--surface) 96%, var(--surface-mist));
+  box-shadow: none;
+}
+.project-rail-item.is-archive .project-rail-icon {
+  background: color-mix(in srgb, var(--surface-mist) 72%, var(--surface));
+  color: var(--text-faint);
+}
+.project-rail-item.is-archive .project-rail-copy strong { color: var(--text-soft); font-weight: 640; }
+.project-rail-item.is-active {
+  border-color: color-mix(in srgb, var(--p-color, var(--primary)) 52%, var(--border));
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 8%, var(--surface-paper));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--p-color, var(--primary)) 15%, transparent), var(--shadow-low);
+}
+
+.project-rail-icon {
+  width: var(--space-6);
+  height: var(--space-6);
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-small);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.project-rail-icon svg { width: var(--icon-compact); height: var(--icon-compact); }
+.project-rail-copy { min-width: 0; display: grid; gap: 2px; }
+.project-rail-copy strong,
+.project-rail-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.project-rail-copy strong { color: var(--text); font-size: var(--text-note); line-height: 1.15; }
+.project-rail-copy small { color: var(--text-soft); font-size: var(--text-micro); }
+.project-rail-empty { align-self: center; padding-inline: var(--space-2); color: var(--text-soft); font-size: var(--text-note); }

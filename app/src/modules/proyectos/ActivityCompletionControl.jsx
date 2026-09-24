@@ -1,0 +1,243 @@
+import { useState } from 'react';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
+import {
+  EJECUTORES_REALIZACION,
+  leerRealizacionActividad,
+} from '../../lib/activity-completion.js';
+import { IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
+import './activity-completion.css';
+
+const nombrePersona = (responsable) => responsable?.nombre ?? 'Persona no disponible';
+
+export default function ActivityCompletionControl({
+  actividad,
+  kind,
+  responsables = [],
+  mode = 'row',
+  onConfirmar,
+  onReabrir,
+  onCambiarEstado,
+  completionBlockedReason,
+}) {
+  const realizacion = leerRealizacionActividad(actividad);
+  const [abierto, setAbierto] = useState(false);
+  const [ejecutor, setEjecutor] = useState(EJECUTORES_REALIZACION.PULSO);
+  const [responsableIds, setResponsableIds] = useState([]);
+  const esRealizada = actividad?.estado === 'hecha';
+  const cierreBloqueado = !esRealizada && Boolean(completionBlockedReason);
+
+  const responsablesPorId = new Map(responsables.map((responsable) => [responsable.id, responsable]));
+  const responsablesElegibles = responsables.filter((responsable) =>
+    responsable.estado !== 'retirado' || responsableIds.includes(responsable.id));
+  const responsablesRegistrados = (realizacion?.responsableIds ?? [])
+    .map((id) => responsablesPorId.get(id))
+    .filter(Boolean);
+  const resumenPersonas = responsablesRegistrados.map(nombrePersona).join(', ');
+  const tituloEstado = cierreBloqueado
+    ? 'Cierre bloqueado'
+    : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
+    ? 'Realizado · Pulso'
+    : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
+      ? 'Realizado · Cliente'
+      : esRealizada ? 'Realizado' : 'Confirmar realizado';
+  const detalleEstado = cierreBloqueado
+    ? completionBlockedReason
+    : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
+    ? resumenPersonas || 'Equipo Pulso'
+    : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
+      ? 'Confirmado por el cliente'
+      : esRealizada
+        ? 'Falta registrar la autoría'
+        : actividad?.estado === 'en_curso' ? 'Actividad actualmente en curso' : 'Indica si lo hizo Pulso o el cliente';
+
+  const abrirConfirmacion = () => {
+    const ejecutorInicial = realizacion?.ejecutor ?? EJECUTORES_REALIZACION.PULSO;
+    const idsIniciales = realizacion?.responsableIds?.length
+      ? realizacion.responsableIds
+      : actividad?.responsableId ? [actividad.responsableId] : [];
+    setEjecutor(ejecutorInicial);
+    setResponsableIds(idsIniciales);
+    setAbierto(true);
+  };
+
+  const alternarResponsable = (id) => {
+    setResponsableIds((actuales) => actuales.includes(id)
+      ? actuales.filter((actual) => actual !== id)
+      : [...actuales, id]);
+  };
+
+  const confirmar = () => {
+    if (cierreBloqueado) return;
+    if (ejecutor === EJECUTORES_REALIZACION.PULSO && responsableIds.length === 0) return;
+    onConfirmar?.({
+      kind,
+      id: actividad.id,
+      ejecutor,
+      responsableIds: ejecutor === EJECUTORES_REALIZACION.PULSO ? responsableIds : [],
+      confirmadoEn: new Date().toISOString(),
+    });
+    setAbierto(false);
+  };
+
+  const cambiarEstadoAbierto = () => {
+    const estado = actividad?.estado === 'en_curso' ? 'pendiente' : 'en_curso';
+    onCambiarEstado?.({ kind, id: actividad.id, estado });
+    setAbierto(false);
+  };
+
+  const trigger = (
+    <button
+      type="button"
+      className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''}`}
+      aria-haspopup="dialog"
+      aria-label={`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}. ${detalleEstado}`}
+      onClick={abrirConfirmacion}
+    >
+      <span className="activity-completion-mark"><IconHecha aria-hidden="true" /></span>
+      <span className="activity-completion-copy">
+        <strong>{tituloEstado}</strong>
+        <small title={detalleEstado}>{detalleEstado}</small>
+      </span>
+      {responsablesRegistrados.length > 0 && (
+        <span className="activity-completion-people" aria-hidden="true">
+          {responsablesRegistrados.slice(0, 2).map((responsable) => (
+            <i key={responsable.id}>{responsable.iniciales}</i>
+          ))}
+          {responsablesRegistrados.length > 2 && <i>+{responsablesRegistrados.length - 2}</i>}
+        </span>
+      )}
+    </button>
+  );
+
+  return (
+    <>
+      {mode === 'panel' ? (
+        <section className={`activity-completion-panel ${esRealizada ? 'is-done' : ''}`}>
+          <header>
+            <span className="activity-completion-panel-icon"><IconHecha aria-hidden="true" /></span>
+            <span>
+              <small>Cierre de actividad</small>
+              <strong>{esRealizada ? 'Ejecución confirmada' : 'Pendiente de confirmación'}</strong>
+            </span>
+          </header>
+          <p>{esRealizada
+            ? 'La autoría del cierre queda visible tanto aquí como en el Plan de trabajo.'
+            : cierreBloqueado
+              ? completionBlockedReason
+              : 'Confirma la ejecución sin salir del cronograma y registra quién estuvo a cargo.'}</p>
+          {trigger}
+        </section>
+      ) : trigger}
+
+      {abierto && (
+        <Dialog
+          isOpen
+          onOpenChange={(open) => !open && setAbierto(false)}
+          purpose="form"
+          width="var(--dialog-width-form)"
+        >
+          <AppDialogHeader
+            title={esRealizada ? 'Editar confirmación' : 'Confirmar actividad realizada'}
+            subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} · ${actividad.nombre}`}
+            onClose={() => setAbierto(false)}
+          />
+          <div className="astryx-dialog-cuerpo activity-completion-dialog">
+            <p className="activity-completion-intro">
+              Elige quién ejecutó el trabajo. Este registro se mostrará en Plan de trabajo y Cronograma.
+            </p>
+            {cierreBloqueado && (
+              <p className="activity-completion-blocked" role="status">
+                <IconHecha aria-hidden="true" /> <strong>Antes de cerrar:</strong> {completionBlockedReason}
+              </p>
+            )}
+
+            <fieldset className="activity-completion-options">
+              <legend>¿Quién realizó la actividad?</legend>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={ejecutor === EJECUTORES_REALIZACION.PULSO}
+                className={ejecutor === EJECUTORES_REALIZACION.PULSO ? 'is-selected' : ''}
+                onClick={() => setEjecutor(EJECUTORES_REALIZACION.PULSO)}
+              >
+                <span><IconEquipo aria-hidden="true" /></span>
+                <strong>Equipo Pulso</strong>
+                <small>Registra una o más personas responsables.</small>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={ejecutor === EJECUTORES_REALIZACION.CLIENTE}
+                className={ejecutor === EJECUTORES_REALIZACION.CLIENTE ? 'is-selected' : ''}
+                onClick={() => setEjecutor(EJECUTORES_REALIZACION.CLIENTE)}
+              >
+                <span><IconProyecto aria-hidden="true" /></span>
+                <strong>Cliente</strong>
+                <small>El hito dependía y fue completado por el cliente.</small>
+              </button>
+            </fieldset>
+
+            {ejecutor === EJECUTORES_REALIZACION.PULSO && (
+              <fieldset className="activity-completion-team">
+                <legend>Responsables que lo realizaron</legend>
+                <p>{actividad?.responsableId
+                  ? 'El responsable asignado se selecciona automáticamente; puedes añadir a otras personas.'
+                  : 'Esta actividad no tiene responsable asignado; selecciona a una o más personas que la realizaron.'}</p>
+                <div>
+                  {responsablesElegibles.map((responsable) => (
+                    <label key={responsable.id}>
+                      <input
+                        type="checkbox"
+                        checked={responsableIds.includes(responsable.id)}
+                        onChange={() => alternarResponsable(responsable.id)}
+                      />
+                      <span className="activity-completion-avatar">{responsable.iniciales}</span>
+                      <span><strong>{responsable.nombre}</strong><small>{ROL_LABEL[responsable.rol] ?? 'Sin rol definido'}</small></span>
+                    </label>
+                  ))}
+                  {responsablesElegibles.length === 0 && (
+                    <p className="activity-completion-empty">No hay integrantes activos disponibles. Asigna o activa una persona antes de confirmar por Pulso.</p>
+                  )}
+                </div>
+              </fieldset>
+            )}
+
+            {realizacion?.confirmadoEn && (
+              <p className="activity-completion-history">
+                Confirmación registrada el {fmtLargo(realizacion.confirmadoEn.slice(0, 10))}.
+              </p>
+            )}
+
+            <footer className="activity-completion-actions">
+              {esRealizada && (
+                <button type="button" className="btn-ghost activity-completion-reset" onClick={() => {
+                  onReabrir?.({ kind, id: actividad.id });
+                  setAbierto(false);
+                }}>
+                  Volver a pendiente
+                </button>
+              )}
+              {!esRealizada && (
+                <button type="button" className="btn-ghost" onClick={cambiarEstadoAbierto}>
+                  {actividad?.estado === 'en_curso' ? 'Volver a pendiente' : 'Marcar en curso'}
+                </button>
+              )}
+              <span />
+              <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>Cancelar</button>
+              <button
+                type="button"
+                className="btn-cta"
+                disabled={cierreBloqueado || (ejecutor === EJECUTORES_REALIZACION.PULSO && responsableIds.length === 0)}
+                onClick={confirmar}
+              >
+                <IconHecha aria-hidden="true" /> {esRealizada ? 'Guardar confirmación' : 'Confirmar realizado'}
+              </button>
+            </footer>
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}

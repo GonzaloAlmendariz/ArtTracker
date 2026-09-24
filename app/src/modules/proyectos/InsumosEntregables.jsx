@@ -1,0 +1,510 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
+import {
+  ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN, ESTADO_ENTREGABLE_LABEL,
+  diffDays, entregableCerrado, fmtLargo, hoyISO, macrosDe, microsDe, progresoProyecto,
+} from '../../lib/domain.js';
+import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
+import * as mut from '../../lib/mutators.js';
+import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import EntregablesLane from './EntregablesLane.jsx';
+import InsumosCommand from './InsumosCommand.jsx';
+import InsumosLane from './InsumosLane.jsx';
+import useNavegacionVerticalEntregables from './useNavegacionVerticalEntregables.js';
+
+// Ciclo canónico del entregable: orden y etiquetas vienen del dominio (una
+// sola verdad); aquí solo se declara el tono visual de cada paso. El estado
+// se gobierna desde el stepper de cada fila: cualquier paso —hacia adelante o
+// hacia atrás— exige confirmación explícita antes de persistirse.
+const TONO_ESTADO_ENTREGABLE = {
+  pendiente: 'neutral',
+  en_curso: 'accent',
+  en_revision: 'warning',
+  aprobado: 'accent',
+  entregado: 'success',
+};
+const ESTADO_ENTREGABLE = Object.fromEntries(ESTADO_ENTREGABLE_ORDEN.map((estado) => [
+  estado,
+  { label: ESTADO_ENTREGABLE_LABEL[estado], variant: TONO_ESTADO_ENTREGABLE[estado] },
+]));
+
+// Nota del diálogo de confirmación: describe la consecuencia real del cambio
+// (cierre del compromiso, reapertura, retroceso) sin inventar efectos.
+function notaCambioEstado(detalle) {
+  if (!detalle) return undefined;
+  const conPadre = Boolean(detalle.entregable.macroId || detalle.entregable.microId);
+  const padre = detalle.entregable.microId ? 'micro' : 'macro';
+  if (detalle.a === 'entregado') {
+    return conPadre
+      ? `Entregado cierra el compromiso y deja de bloquear el cierre de su ${padre} productora.`
+      : 'Entregado cierra el compromiso y detiene su seguimiento temporal.';
+  }
+  if (detalle.de === 'entregado') {
+    return conPadre
+      ? `El compromiso se reabre y vuelve a bloquear el cierre de su ${padre} productora.`
+      : 'El compromiso se reabre y vuelve al seguimiento temporal.';
+  }
+  if (ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.a) < ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.de)) {
+    return 'El ciclo retrocede a una etapa previa; la transición queda registrada en el historial.';
+  }
+  return 'La transición queda registrada en el historial del ciclo.';
+}
+
+function lecturaTemporal(entregable, hoy = hoyISO()) {
+  const dias = diffDays(hoy, entregable.fecha);
+  const vencido = dias < 0 && !entregableCerrado(entregable);
+  const texto = vencido
+    ? `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día de atraso' : 'días de atraso'}`
+    : entregableCerrado(entregable)
+      ? 'Compromiso cerrado'
+      : dias === 0
+        ? 'Vence hoy'
+        : `Faltan ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  return { dias, vencido, texto };
+}
+
+function razonEntregableIncompleto(entregable) {
+  const faltaNombre = !entregable.nombre.trim();
+  const faltaFecha = !entregable.fecha;
+  if (faltaNombre && faltaFecha) return 'Completa el nombre y la fecha de compromiso.';
+  if (faltaNombre) return 'Escribe el nombre del entregable.';
+  if (faltaFecha) return 'Selecciona la fecha de compromiso.';
+  return undefined;
+}
+
+function borradorTieneCambios(kind, item, borrador) {
+  if (!borrador) return false;
+  const cambioNombre = borrador.nombre !== item.nombre
+    && borrador.nombre.trim() !== item.nombre;
+  if (kind === 'insumo') return cambioNombre;
+  return cambioNombre || borrador.fecha !== item.fecha
+    || (borrador.macroId ?? null) !== (item.macroId ?? null)
+    || (borrador.microId ?? null) !== (item.microId ?? null);
+}
+
+function razonEdicionNoGuardable(kind, item, borrador) {
+  if (kind === 'insumo' && !borrador.nombre.trim()) return 'Escribe el nombre del insumo para guardar.';
+  if (kind === 'entregable') {
+    const razonIncompleta = razonEntregableIncompleto(borrador);
+    if (razonIncompleta) return razonIncompleta;
+  }
+  return borradorTieneCambios(kind, item, borrador) ? undefined : 'No hay cambios por guardar.';
+}
+
+export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null }) {
+  const [nuevoInsumo, setNuevoInsumo] = useState('');
+  const [nuevoEntregable, setNuevoEntregable] = useState({ nombre: '', fecha: '', macroId: null, microId: null });
+  const [modoCreacion, setModoCreacion] = useState(null);
+  const [edicionActiva, setEdicionActiva] = useState(null);
+  const [borradoresEdicion, setBorradoresEdicion] = useState({});
+  const [elementoEliminar, setElementoEliminar] = useState(null);
+  const [cambioEstado, setCambioEstado] = useState(null);
+  const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });
+  const workbenchRef = useRef(null);
+  const cicloFocusRef = useRef(null);
+  const nuevoInsumoRef = useRef(null);
+  const nuevoEntregableRef = useRef(null);
+  const primerInsumoRef = useRef(null);
+  const primerEntregableRef = useRef(null);
+  const origenCreacionInsumoRef = useRef('header');
+  const origenCreacionEntregableRef = useRef('header');
+  const nombresInsumoRef = useRef(new Map());
+  const nombresEntregableRef = useRef(new Map());
+  const macros = macrosDe(data, proyecto.id);
+  const micros = microsDe(data, proyecto.id);
+
+  const setAnuncio = useCallback((texto) => {
+    setAnuncioState((actual) => ({ id: actual.id + 1, texto }));
+  }, []);
+
+  useLayoutEffect(() => {
+    workbenchRef.current?.closest('.proy-contenido')?.scrollTo({
+      top: 0,
+      behavior: 'auto',
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!entregableId || !proyecto.entregables.some((item) => item.id === entregableId)) return;
+    const frame = requestAnimationFrame(() => {
+      const objetivo = nombresEntregableRef.current.get(entregableId);
+      const fila = objetivo?.closest('li');
+      if (!objetivo || !fila) return;
+      objetivo.focus({ preventScroll: true });
+      fila.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      setAnuncio(`Entregable enfocado: ${proyecto.entregables.find((item) => item.id === entregableId)?.nombre}.`);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entregableId, proyecto.id, setAnuncio]);
+
+  const insumosRecibidos = proyecto.insumos.filter((item) => item.estado === 'recibido').length;
+  const insumosPendientes = proyecto.insumos.length - insumosRecibidos;
+  const entregablesOrdenados = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const ultimoEntregable = entregablesOrdenados.at(-1) ?? null;
+  const entregablesCerrados = proyecto.entregables.filter(entregableCerrado).length;
+  const entregablesPorCerrar = proyecto.entregables.length - entregablesCerrados;
+  const siguienteEntregable = entregablesOrdenados.find((item) => !entregableCerrado(item)) ?? null;
+  const fechaReferencia = hoyISO();
+  const siguienteTemporal = siguienteEntregable
+    ? lecturaTemporal(siguienteEntregable, fechaReferencia)
+    : null;
+  const avanceEjecucion = progresoProyecto(data, proyecto.id);
+  const creandoInsumo = modoCreacion === 'insumo';
+  const creandoEntregable = modoCreacion === 'entregable';
+  const hayBorradorNuevoInsumo = !creandoInsumo && Boolean(nuevoInsumo.trim());
+  const hayBorradorNuevoEntregable = !creandoEntregable
+    && Boolean(nuevoEntregable.nombre.trim() || nuevoEntregable.fecha);
+  const claveEdicionActiva = edicionActiva ? `${edicionActiva.kind}:${edicionActiva.id}` : null;
+  const borradorEdicionActiva = claveEdicionActiva ? borradoresEdicion[claveEdicionActiva] ?? null : null;
+  const edicionInsumo = edicionActiva?.kind === 'insumo' ? borradorEdicionActiva : null;
+  const edicionEntregable = edicionActiva?.kind === 'entregable' ? borradorEdicionActiva : null;
+  const modoTrabajoActivo = Boolean(modoCreacion || edicionActiva);
+  const razonNuevoEntregable = razonEntregableIncompleto(nuevoEntregable);
+  const elementoEliminarBorrador = elementoEliminar
+    ? borradoresEdicion[`${elementoEliminar.kind}:${elementoEliminar.item.id}`]
+    : null;
+  const elementoEliminarTieneBorrador = Boolean(elementoEliminar
+    && borradorTieneCambios(elementoEliminar.kind, elementoEliminar.item, elementoEliminarBorrador));
+  const fallbackEliminacionRef = elementoEliminar?.kind === 'insumo'
+    ? (proyecto.insumos.length === 1 ? primerInsumoRef : nuevoInsumoRef)
+    : (proyecto.entregables.length === 1 ? primerEntregableRef : nuevoEntregableRef);
+  // El cambio de estado se resuelve siempre contra el dato vivo del proyecto:
+  // si el entregable desapareció o ya está en el destino, no hay nada que
+  // confirmar y el diálogo no se presenta.
+  const entregableCambio = cambioEstado
+    ? proyecto.entregables.find((item) => item.id === cambioEstado.id) ?? null
+    : null;
+  const cambioEstadoDetalle = entregableCambio && entregableCambio.estado !== cambioEstado.a
+    ? { entregable: entregableCambio, de: entregableCambio.estado, a: cambioEstado.a }
+    : null;
+  const macroCambio = cambioEstadoDetalle?.entregable.macroId
+    ? macros.find((macro) => macro.id === cambioEstadoDetalle.entregable.macroId) ?? null
+    : null;
+  const microCambio = cambioEstadoDetalle?.entregable.microId
+    ? micros.find((micro) => micro.id === cambioEstadoDetalle.entregable.microId) ?? null
+    : null;
+  const {
+    listaRef: entregablesListaRef,
+    estado: scrollEntregables,
+    medir: medirScrollEntregables,
+    recorrer: recorrerEntregables,
+  } = useNavegacionVerticalEntregables(
+    `${proyecto.id}:${entregablesOrdenados.length}:${claveEdicionActiva ?? ''}:${creandoEntregable}`,
+  );
+
+  const pausarEdicion = () => setEdicionActiva(null);
+  const abrirEliminacion = (elemento) => {
+    setModoCreacion(null);
+    pausarEdicion();
+    setElementoEliminar(elemento);
+  };
+  const activarBorradorEdicion = (kind, item, borradorInicial) => {
+    const clave = `${kind}:${item.id}`;
+    setBorradoresEdicion((actuales) => actuales[clave]
+      ? actuales
+      : { ...actuales, [clave]: { id: item.id, ...borradorInicial } });
+    setEdicionActiva({ kind, id: item.id });
+  };
+  const actualizarEdicionActiva = (cambios) => {
+    if (!claveEdicionActiva) return;
+    setBorradoresEdicion((actuales) => ({
+      ...actuales,
+      [claveEdicionActiva]: { ...actuales[claveEdicionActiva], ...cambios },
+    }));
+  };
+  const retirarBorradorEdicion = (kind, id) => {
+    const clave = `${kind}:${id}`;
+    setEdicionActiva((actual) => actual?.kind === kind && actual.id === id ? null : actual);
+    setBorradoresEdicion((actuales) => {
+      if (!actuales[clave]) return actuales;
+      const siguientes = { ...actuales };
+      delete siguientes[clave];
+      return siguientes;
+    });
+  };
+
+  const abrirCreacionInsumo = (origen) => {
+    origenCreacionInsumoRef.current = origen;
+    pausarEdicion();
+    setModoCreacion('insumo');
+  };
+  const abrirCreacionEntregable = (origen) => {
+    origenCreacionEntregableRef.current = origen;
+    pausarEdicion();
+    setModoCreacion('entregable');
+  };
+  const abrirEdicionInsumo = (insumo) => {
+    setModoCreacion(null);
+    activarBorradorEdicion('insumo', insumo, { nombre: insumo.nombre });
+  };
+  const abrirEdicionEntregable = (entregable) => {
+    setModoCreacion(null);
+    activarBorradorEdicion('entregable', entregable, {
+      nombre: entregable.nombre,
+      fecha: entregable.fecha,
+      macroId: entregable.macroId ?? null,
+      microId: entregable.microId ?? null,
+    });
+  };
+
+  const cerrarCreacionInsumo = () => {
+    setModoCreacion(null);
+    setNuevoInsumo('');
+    requestAnimationFrame(() => resolveConnectedFocusTarget(
+      origenCreacionInsumoRef.current === 'empty' ? primerInsumoRef.current : nuevoInsumoRef.current,
+      nuevoInsumoRef.current,
+    )?.focus());
+  };
+  const cerrarCreacionEntregable = () => {
+    setModoCreacion(null);
+    setNuevoEntregable({ nombre: '', fecha: '', macroId: null, microId: null });
+    requestAnimationFrame(() => resolveConnectedFocusTarget(
+      origenCreacionEntregableRef.current === 'empty' ? primerEntregableRef.current : nuevoEntregableRef.current,
+      nuevoEntregableRef.current,
+    )?.focus());
+  };
+  const cerrarEdicionInsumo = (id) => {
+    retirarBorradorEdicion('insumo', id);
+    requestAnimationFrame(() => nombresInsumoRef.current.get(id)?.focus());
+  };
+  const cerrarEdicionEntregable = (id) => {
+    retirarBorradorEdicion('entregable', id);
+    requestAnimationFrame(() => nombresEntregableRef.current.get(id)?.focus());
+  };
+  const enfocarSiguienteEntregable = (event) => {
+    const objetivo = siguienteEntregable
+      ? nombresEntregableRef.current.get(siguienteEntregable.id)
+      : null;
+    if (!objetivo) return;
+
+    const movimientoReducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const comportamiento = movimientoReducido || event.detail === 0 ? 'auto' : 'smooth';
+    const lista = entregablesListaRef.current;
+    const hayDesbordeInterno = lista && lista.scrollHeight > lista.clientHeight + 1;
+    const fila = objetivo.closest('li');
+    objetivo.focus({ preventScroll: true });
+    if (hayDesbordeInterno) {
+      const destino = lista.scrollTop
+        + fila.getBoundingClientRect().top
+        - lista.getBoundingClientRect().top;
+      lista.scrollTo({ top: Math.max(0, destino), behavior: comportamiento });
+    } else {
+      fila.scrollIntoView({ block: 'nearest', behavior: comportamiento });
+    }
+  };
+  const guardarEdicionInsumo = (event, id) => {
+    event.preventDefault();
+    const insumo = proyecto.insumos.find((item) => item.id === id);
+    const razon = insumo && edicionInsumo
+      ? razonEdicionNoGuardable('insumo', insumo, edicionInsumo)
+      : 'El insumo ya no está disponible.';
+    if (razon) {
+      setAnuncio(razon);
+      return;
+    }
+    const nombre = edicionInsumo.nombre.trim();
+    mutate(mut.updSub(proyecto.id, 'insumos', id, { nombre }));
+    setAnuncio(`Insumo actualizado: ${nombre}.`);
+    cerrarEdicionInsumo(id);
+  };
+  const guardarEdicionEntregable = (event, id) => {
+    event.preventDefault();
+    const entregable = proyecto.entregables.find((item) => item.id === id);
+    const razon = entregable && edicionEntregable
+      ? razonEdicionNoGuardable('entregable', entregable, edicionEntregable)
+      : 'El entregable ya no está disponible.';
+    if (razon) {
+      setAnuncio(razon);
+      return;
+    }
+    const nombre = edicionEntregable.nombre.trim();
+    const fecha = edicionEntregable.fecha;
+    mutate(mut.updSub(proyecto.id, 'entregables', id, {
+      nombre, fecha, macroId: edicionEntregable.macroId ?? null, microId: edicionEntregable.microId ?? null,
+    }));
+    setAnuncio(`Entregable actualizado: ${nombre}.`);
+    cerrarEdicionEntregable(id);
+  };
+  // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
+  // confirmación; nada se persiste hasta confirmar y cancelar no muta.
+  const solicitarCambioEstado = (entregable, estadoDestino) => {
+    if (!ESTADO_ENTREGABLE_ORDEN.includes(estadoDestino) || entregable.estado === estadoDestino) return;
+    cicloFocusRef.current = nombresEntregableRef.current.get(entregable.id) ?? null;
+    setCambioEstado({ id: entregable.id, a: estadoDestino });
+  };
+  const confirmarCambioEstado = () => {
+    if (!cambioEstado) return;
+    const entregable = proyecto.entregables.find((item) => item.id === cambioEstado.id);
+    if (!entregable || entregable.estado === cambioEstado.a) {
+      setAnuncio('El entregable ya no está disponible para ese cambio.');
+      setCambioEstado(null);
+      return;
+    }
+    mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));
+    setAnuncio(`${entregable.nombre}: ${ESTADO_ENTREGABLE[cambioEstado.a].label}.`);
+    setCambioEstado(null);
+  };
+  const confirmarEliminacion = () => {
+    if (!elementoEliminar) return;
+
+    const coleccion = elementoEliminar.kind === 'insumo' ? 'insumos' : 'entregables';
+    const existe = proyecto[coleccion].some((item) => item.id === elementoEliminar.item.id);
+    if (!existe) {
+      setAnuncio(`${elementoEliminar.kind === 'insumo' ? 'El insumo' : 'El entregable'} ya no está disponible.`);
+      setElementoEliminar(null);
+      return;
+    }
+
+    retirarBorradorEdicion(elementoEliminar.kind, elementoEliminar.item.id);
+    mutate(mut.delSub(proyecto.id, coleccion, elementoEliminar.item.id));
+    setAnuncio(`${elementoEliminar.kind === 'insumo' ? 'Insumo' : 'Entregable'} eliminado: ${elementoEliminar.item.nombre}.`);
+    setElementoEliminar(null);
+  };
+
+  return (
+    <section
+      ref={workbenchRef}
+      className="insumos-workbench"
+      aria-label="Área operativa de insumos y entregables"
+    >
+      <VisuallyHidden as="div" role="status" aria-live="polite" aria-atomic="true">
+        <span key={anuncio.id}>{anuncio.texto}</span>
+      </VisuallyHidden>
+      <InsumosCommand
+        avanceEjecucion={avanceEjecucion}
+        entregablesCerrados={entregablesCerrados}
+        entregablesPorCerrar={entregablesPorCerrar}
+        insumosPendientes={insumosPendientes}
+        insumosRecibidos={insumosRecibidos}
+        modoTrabajoActivo={modoTrabajoActivo}
+        onEnfocarSiguiente={enfocarSiguienteEntregable}
+        proyecto={proyecto}
+        siguienteEntregable={siguienteEntregable}
+        siguienteTemporal={siguienteTemporal}
+      />
+
+      <div
+        className="insumos-lanes"
+        data-insumos-vacio={proyecto.insumos.length === 0 || undefined}
+      >
+        <InsumosLane
+          creacion={{
+            abrir: abrirCreacionInsumo,
+            cerrar: cerrarCreacionInsumo,
+            creando: creandoInsumo,
+            hayBorrador: hayBorradorNuevoInsumo,
+            nuevo: nuevoInsumo,
+            nuevoRef: nuevoInsumoRef,
+            primerRef: primerInsumoRef,
+            setNuevo: setNuevoInsumo,
+          }}
+          edicion={{
+            abrir: abrirEdicionInsumo,
+            activa: edicionInsumo,
+            actualizar: actualizarEdicionActiva,
+            borradores: borradoresEdicion,
+            cerrar: cerrarEdicionInsumo,
+            guardar: guardarEdicionInsumo,
+            nombresRef: nombresInsumoRef,
+            razonNoGuardable: razonEdicionNoGuardable,
+            tieneCambios: borradorTieneCambios,
+          }}
+          mutate={mutate}
+          onSolicitarEliminacion={abrirEliminacion}
+          proyecto={proyecto}
+          setAnuncio={setAnuncio}
+        />
+
+        <EntregablesLane
+          creacion={{
+            abrir: abrirCreacionEntregable,
+            cerrar: cerrarCreacionEntregable,
+            creando: creandoEntregable,
+            hayBorrador: hayBorradorNuevoEntregable,
+            nuevo: nuevoEntregable,
+            nuevoRef: nuevoEntregableRef,
+            primerRef: primerEntregableRef,
+            razonNuevo: razonNuevoEntregable,
+            setNuevo: setNuevoEntregable,
+          }}
+          datos={{
+            entregablesOrdenados,
+            entregableId,
+            insumosPendientes,
+            macros,
+            micros,
+            proyecto,
+            siguienteEntregable,
+            ultimoEntregable,
+          }}
+          edicion={{
+            abrir: abrirEdicionEntregable,
+            activa: edicionEntregable,
+            actualizar: actualizarEdicionActiva,
+            borradores: borradoresEdicion,
+            cerrar: cerrarEdicionEntregable,
+            guardar: guardarEdicionEntregable,
+            nombresRef: nombresEntregableRef,
+            razonNoGuardable: razonEdicionNoGuardable,
+            tieneCambios: borradorTieneCambios,
+          }}
+          estadoCiclo={{ solicitar: solicitarCambioEstado }}
+          modelo={{ estados: ESTADO_ENTREGABLE, fechaReferencia, lecturaTemporal }}
+          mutate={mutate}
+          onSolicitarEliminacion={abrirEliminacion}
+          recorrido={{
+            estado: scrollEntregables,
+            listaRef: entregablesListaRef,
+            medir: medirScrollEntregables,
+            recorrer: recorrerEntregables,
+          }}
+          setAnuncio={setAnuncio}
+        />
+      </div>
+
+      {cambioEstadoDetalle && (
+        <ConfirmActionDialog
+          title="Actualizar etapa del entregable"
+          subtitle={`${proyecto.codigo} · Insumos y entregables`}
+          eyebrow="Confirmación del ciclo"
+          confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
+          fallbackFocusRef={cicloFocusRef}
+          details={[
+            { label: 'Entregable', value: cambioEstadoDetalle.entregable.nombre },
+            { label: 'Cambio', value: `${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label} → ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label}` },
+            { label: 'Fecha de compromiso', value: fmtLargo(cambioEstadoDetalle.entregable.fecha) },
+            ...(macroCambio ? [{ label: 'Macro productora', value: macroCambio.nombre }] : []),
+            ...(microCambio ? [{ label: 'Micro productora', value: microCambio.nombre }] : []),
+          ]}
+          note={notaCambioEstado(cambioEstadoDetalle)}
+          onClose={() => setCambioEstado(null)}
+          onConfirm={confirmarCambioEstado}
+        >
+          {`${cambioEstadoDetalle.entregable.nombre}: ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label} → ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label}. Nada se guarda hasta confirmar.`}
+        </ConfirmActionDialog>
+      )}
+
+      {elementoEliminar && (
+        <ConfirmActionDialog
+          title={`Eliminar ${elementoEliminar.kind}`}
+          subtitle={`${proyecto.codigo} · Insumos y entregables`}
+          tone="destructive"
+          confirmLabel={`Eliminar ${elementoEliminar.kind}`}
+          fallbackFocusRef={fallbackEliminacionRef}
+          details={[
+            { label: elementoEliminar.kind === 'insumo' ? 'Insumo' : 'Entregable', value: elementoEliminar.item.nombre },
+            ...(elementoEliminar.kind === 'entregable' ? [{ label: 'Fecha', value: fmtLargo(elementoEliminar.item.fecha) }] : []),
+            ...(elementoEliminarTieneBorrador ? [{ label: 'Borrador', value: 'Se descartará junto con el registro' }] : []),
+          ]}
+          note={elementoEliminarTieneBorrador
+            ? 'Esta acción retira el elemento y descarta su borrador local. No se puede deshacer.'
+            : 'Esta acción retira el elemento del proyecto y no se puede deshacer.'}
+          onClose={() => setElementoEliminar(null)}
+          onConfirm={confirmarEliminacion}
+        >
+          Confirma que este registro ya no debe formar parte del alcance operativo.
+        </ConfirmActionDialog>
+      )}
+    </section>
+  );
+}

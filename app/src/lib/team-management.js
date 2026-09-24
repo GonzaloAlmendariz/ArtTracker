@@ -1,0 +1,147 @@
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+import { proyectoFinalizado } from './project-lifecycle.js';
+import { compromisosDeEntrada } from './compromisos.js';
+
+export const FILTRO_EQUIPO_TODOS = 'todos-los-equipos';
+export const FILTRO_EQUIPO_SIN_GRUPO = 'sin-grupo';
+
+const contieneResponsable = (valor, responsableId) => lista(valor).some((item) => {
+  if (typeof item === 'string') return item === responsableId;
+  if (!item || typeof item !== 'object') return false;
+  return item.responsableId === responsableId
+    || item.autorId === responsableId
+    || item.seguimientoResponsableId === responsableId
+    || item.desdeResponsableId === responsableId
+    || item.hastaResponsableId === responsableId;
+});
+
+function proyectoUsaResponsable(proyecto, responsableId) {
+  return contieneResponsable(proyecto?.responsableIds, responsableId)
+    || contieneResponsable(proyecto?.asignaciones, responsableId)
+    || contieneResponsable(proyecto?.controles, responsableId)
+    || contieneResponsable(proyecto?.riesgos, responsableId)
+    || contieneResponsable(proyecto?.entregables, responsableId)
+    || contieneResponsable(proyecto?.controlHistorial, responsableId);
+}
+
+function eventoUsaResponsable(evento, responsableId) {
+  const origen = evento?.origenComite ?? {};
+  return contieneResponsable(evento?.responsableIds, responsableId)
+    || contieneResponsable(origen.agenda, responsableId)
+    || contieneResponsable(origen.confirmaciones, responsableId)
+    || contieneResponsable(origen.resoluciones, responsableId)
+    || contieneResponsable(origen.logisticaHistorial, responsableId);
+}
+
+const TERMINALES_OPORTUNIDAD = new Set(['ganada', 'no_continuar', 'no_ganada']);
+const ABIERTOS_SEGUIMIENTO = new Set(['requiere_accion', 'en_seguimiento']);
+
+// Compromisos mencionados dentro de una nota (`- [ ] … @[Ana](persona:r-1)`).
+// No pasan por `seguimientoResponsableId`, así que la cuenta de bitácora no los
+// ve: sin esto, alguien con compromisos abiertos figuraba como retirable.
+function compromisosDeResponsable(data, responsableId, { cumplidos }) {
+  return lista(data?.bitacora)
+    .flatMap((entrada) => compromisosDeEntrada(entrada))
+    .filter((compromiso) => compromiso.responsableIds.includes(responsableId)
+      && compromiso.completada === cumplidos && (cumplidos || !compromiso.arrastrado)).length;
+}
+
+const resumir = ({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos }) => {
+  const total = proyectos + actividades + agenda + oportunidades + bitacora + compromisos;
+  return { proyectos, actividades, agenda, oportunidades, bitacora, compromisos, total };
+};
+
+export function referenciasOperativasResponsable(data, responsableId) {
+  const proyectosAbiertos = new Set(lista(data?.proyectos)
+    .filter((proyecto) => !proyectoFinalizado(proyecto))
+    .map((proyecto) => proyecto.id));
+  const proyectos = lista(data?.proyectos).filter((proyecto) =>
+    !proyectoFinalizado(proyecto)
+    && contieneResponsable(proyecto?.asignaciones, responsableId)).length;
+  const actividades = [...lista(data?.macros), ...lista(data?.micros)]
+    .filter((item) => item.responsableId === responsableId
+      && item.estado !== 'hecha' && proyectosAbiertos.has(item.proyectoId)).length;
+  const agenda = lista(data?.eventos).filter((evento) =>
+    !['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
+  const oportunidades = lista(data?.oportunidades).filter((item) =>
+    item.responsableId === responsableId && !TERMINALES_OPORTUNIDAD.has(item.estado)).length;
+  const bitacora = lista(data?.bitacora).filter((item) =>
+    item.seguimientoResponsableId === responsableId
+    && ABIERTOS_SEGUIMIENTO.has(item.seguimientoEstado ?? (item.tipo === 'dificultad' ? 'requiere_accion' : 'registrado'))
+  ).length;
+  const compromisos = compromisosDeResponsable(data, responsableId, { cumplidos: false });
+  return resumir({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos });
+}
+
+export function referenciasHistoricasResponsable(data, responsableId) {
+  const proyectosAbiertos = new Set(lista(data?.proyectos)
+    .filter((proyecto) => !proyectoFinalizado(proyecto))
+    .map((proyecto) => proyecto.id));
+  const proyectos = lista(data?.proyectos).filter((proyecto) =>
+    proyectoUsaResponsable(proyecto, responsableId)
+    && (proyectoFinalizado(proyecto) || !contieneResponsable(proyecto.asignaciones, responsableId))).length;
+  const actividades = [...lista(data?.macros), ...lista(data?.micros)]
+    .filter((item) => item.responsableId === responsableId
+      && (item.estado === 'hecha' || !proyectosAbiertos.has(item.proyectoId))).length;
+  const agenda = lista(data?.eventos).filter((evento) =>
+    ['cancelado', 'completado'].includes(evento?.estado) && eventoUsaResponsable(evento, responsableId)).length;
+  const oportunidades = lista(data?.oportunidades).filter((item) =>
+    item.responsableId === responsableId && TERMINALES_OPORTUNIDAD.has(item.estado)).length;
+  const bitacora = lista(data?.bitacora).filter((item) =>
+    item.autorId === responsableId
+    || (item.seguimientoResponsableId === responsableId
+      && !ABIERTOS_SEGUIMIENTO.has(item.seguimientoEstado ?? (item.tipo === 'dificultad' ? 'requiere_accion' : 'registrado')))
+  ).length;
+  // Un compromiso ya cumplido es memoria, no una obligación que bloquee.
+  const compromisos = compromisosDeResponsable(data, responsableId, { cumplidos: true });
+  return resumir({ proyectos, actividades, agenda, oportunidades, bitacora, compromisos });
+}
+
+export function referenciasResponsable(data, responsableId) {
+  const operativas = referenciasOperativasResponsable(data, responsableId);
+  const historicas = referenciasHistoricasResponsable(data, responsableId);
+  return resumir({
+    proyectos: operativas.proyectos + historicas.proyectos,
+    actividades: operativas.actividades + historicas.actividades,
+    agenda: operativas.agenda + historicas.agenda,
+    oportunidades: operativas.oportunidades + historicas.oportunidades,
+    bitacora: operativas.bitacora + historicas.bitacora,
+    compromisos: operativas.compromisos + historicas.compromisos,
+  });
+}
+
+export const responsablesActivos = (data) => lista(data?.responsables)
+  .filter((responsable) => responsable?.estado !== 'retirado');
+
+export function inicialesDe(nombre) {
+  return String(nombre ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((palabra) => palabra[0]?.toUpperCase() ?? '')
+    .join('');
+}
+
+export function responsablesPorGrupo(data, filtroGrupoId) {
+  const responsables = responsablesActivos(data);
+  if (!filtroGrupoId || filtroGrupoId === FILTRO_EQUIPO_TODOS) return responsables;
+  if (filtroGrupoId === FILTRO_EQUIPO_SIN_GRUPO) {
+    return responsables.filter((responsable) => !responsable.grupoId);
+  }
+  return responsables.filter((responsable) => responsable.grupoId === filtroGrupoId);
+}
+
+// Proyección inmutable para que Carga calcule matriz, capacidad y sugerencias
+// con el mismo conjunto de personas que muestra el filtro.
+export function datosCargaPorGrupo(data, filtroGrupoId) {
+  const responsables = responsablesPorGrupo(data, filtroGrupoId);
+  if (!filtroGrupoId || filtroGrupoId === FILTRO_EQUIPO_TODOS) return data;
+  const ids = new Set(responsables.map((responsable) => responsable.id));
+  return {
+    ...data,
+    responsables,
+    macros: lista(data?.macros).filter((actividad) => ids.has(actividad.responsableId)),
+    micros: lista(data?.micros).filter((actividad) => ids.has(actividad.responsableId)),
+  };
+}

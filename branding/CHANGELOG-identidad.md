@@ -1,0 +1,100 @@
+# Changelog de identidad — Rumbo
+
+Registro legible de la evolución de la identidad. La fuente canónica es
+`branding/identity.json` (array `decisions`); este documento es la constancia
+humana que la acompaña. Owner: Gonzalo Almendáriz.
+
+---
+
+## Compilador v1.2.1 — 2026-07-19 · Firmas de motion consumibles
+
+No cambia el significado ni la versión de la identidad frozen 1.2.0. El
+compilador ahora deriva de `systems.motion.rules` los tokens de PageFrame
+150/160/190 ms y el stagger de 60 ms, los documenta y falla si esas firmas
+canónicas desaparecen. Dos corridas limpias producen inventarios y bytes
+idénticos.
+
+## v1.2.0 — 2026-07-18 · Kit visual e identitario verificado
+
+`manifest_hash`: `sha256:b90b0d7d…e0a3366`.
+
+- D17 reconcilia el schema y dirige Harmony Contract 1.2.0.
+- D18 conserva y congela la dirección T2 Rumbo.
+- D19 cierra el ciclo: outputs `verified`, macOS `verified`, Windows
+  `implemented` y QA exclusivamente sobre cronogramas/datos canónicos reales.
+- Gate visual: 100% geometría, tokenización y tipografía; 0 magic y 0 colores
+  sólidos fuera de tokens.
+- Runtime: 17 rutas en 1710/1440/1366/1280/1024, sin overflow global ni
+  errores de consola; las cinco pestañas de Puerto comparten receta.
+
+---
+
+## v1.1.0 — 2026-07-18 · Rebrand de navegación (command bar → sidebar)
+
+Reapertura del freeze v1.0.9 por cambio de **contratos de componente e
+invariantes de plataforma** (regla de gobernanza `review_conditions`). Decisión
+consciente del owner. Los valores de tokens (color, espaciado, motion) **no
+cambian**; cambian arquitectura de navegación, decisiones y procedencia.
+
+`manifest_hash`: `sha256:33cae6ff…aa15bc` (antes `68cded1e…f48b2b8`).
+
+### D14 · Chrome monocromo
+Todo el chrome va monocromo en el primario Petróleo (#134E4A). El color vive en
+los **datos** (color por-proyecto, D10), no en el chrome. Supersede el "ambiente
+por módulo al 4%" de D13 (queda en reserva); los tokens `--module-*` del
+`module_spectrum` permanecen sin consumir. *(Formaliza lo que ya vivía solo en un
+comentario de `theme.css` y en la memoria del proyecto.)*
+
+### D15 · Navegación en sidebar + router
+Migración del command bar superior + pillbar centrado al patrón de apps de
+productividad maduras (Linear/Notion/GitHub):
+
+- **Nav primaria = sidebar vertical de altura completa** (208px; colapsable a
+  56px con estado **persistido en localStorage**). Marca arriba, módulos al
+  centro (activo = tinte suave + barra de acento izquierda), utilidades globales
+  abajo (Buscar ⌘K, Más opciones).
+- **Secciones (capa 2) jerarquizadas anidadas** bajo el módulo activo, con
+  despliegue animado; colapsado, **flyout de secciones al hover**. Se elimina la
+  barra de pestañas superior. Solo Puerto y Proyectos tienen secciones.
+- **Router:** `react-router-dom` 6 (HashRouter) con rutas anidadas
+  (`/puerto/:seccion`, `/proyectos/:proyectoId/:seccion`, …). Los saltos
+  cruzados navegan por rutas (linkable, atrás/adelante); reemplazan el `useState`
+  + prop-drilling.
+- **Accesibilidad:** semántica de árbol (`role=tree/treeitem/group`) + teclado
+  (flechas, Home/End, Enter/Espacio, izq/der; roving tabindex).
+- Componentes: `app/src/components/AppSidebar.jsx`, `app/src/components/Pillbar.jsx`,
+  `app/src/app/App.jsx` (HashRouter + wrappers de ruta).
+
+### D16 · Motion, primitivas de chrome y momentos de marca (no cromático)
+Enriquecimiento dentro del contrato de motion (≤420ms), CSS puro tokenizado:
+
+- **Firma de motion completa:** capa `toolbar 160ms` (`.page-frame-toolbar`),
+  offsets de ruta `forward x+12 / back x−12` con tracking de dirección, shimmer
+  tokenizado del skeleton.
+- **Indicador deslizante** único del pillbar/tabs (el activo se desliza; ya no se
+  pinta sobre el botón). Variante tabs = subrayado 2px.
+- **Primitivas compartidas:** `seg-switch` (segmentado único; unificó
+  cal-view-switch y carga-horizonte), `inspector` + `meta-row` (icono→etiqueta→valor).
+- **Momentos de marca:** empty states como momento de marca (isotipo 56px +
+  display 28px) en Puerto/Carga/Equipo; trazo de iconos lucide **1.5** global.
+
+### Actualizado en el manifiesto
+- `architecture.navigation` reescrita al modelo sidebar (principio + reglas).
+- `architecture.layouts`: regla de chrome monocromo (D14) que reemplaza el
+  ambiente 4% de D13.
+- `architecture.surfaces`: el material va en el sidebar y capas de comando/popover.
+- `architecture.component_recipes`: recetas de sidebar, indicador deslizante,
+  seg-switch e inspector/meta-row.
+
+### Follow-ups abiertos
+1. Header de objeto más rico en Proyectos (nombre/acciones del proyecto).
+2. Migrar Calendario de `cal-page` a `page-frame` (firma de ruta).
+3. Limpiar CSS del command bar viejo y variantes del Pillbar sin consumidores.
+4. Nota de arquitectura: `calendario` y la suite de cartera/comité viven fuera de
+   los 5 módulos originales congelados (evolución posterior al freeze).
+
+### Verificación
+`node branding/validate-identity.mjs branding/identity.json` → VÁLIDO (16
+decisiones, contrastes AA/AAA OK). `node branding/compile-identity.mjs` regeneró
+los outputs. Rebrand verificado en el navegador (sidebar, secciones anidadas,
+router, flyout, colapso persistente, teclado).

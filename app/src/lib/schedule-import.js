@@ -1,0 +1,594 @@
+const MONTHS = [
+  ['enero', 'ene'], ['febrero', 'feb'], ['marzo', 'mar'], ['abril', 'abr'],
+  ['mayo', 'may'], ['junio', 'jun'], ['julio', 'jul'], ['agosto', 'ago'],
+  ['setiembre', 'septiembre', 'set', 'sep'], ['octubre', 'oct'],
+  ['noviembre', 'nov'], ['diciembre', 'dic'],
+];
+
+const MONTH_BY_NAME = new Map(MONTHS.flatMap((names, index) =>
+  names.map((name) => [name, index + 1])));
+
+const PHASES = [
+  {
+    key: 'planificacion', name: 'Planificación e insumos',
+    terms: ['aprobacion de la solicitud', 'aprobacion de la propuesta', 'propuesta tecnico', 'coordinacion',
+      'plan de trabajo', 'terminos de referencia', 'contrato', 'base de datos', 'matriz de preguntas',
+      'recepcion de instrumento', 'campana de difusion', 'sensibilizacion'],
+  },
+  {
+    key: 'diseno', name: 'Diseño y validación',
+    terms: ['instrumento', 'cuestionario', 'survey monkey', 'kobo', 'piloto', 'diseno muestral',
+      'marco muestral', 'muestra', 'protocolo', 'manual de campo', 'hojas de ruta', 'materiales de campo'],
+  },
+  {
+    key: 'campo', name: 'Trabajo de campo',
+    terms: ['trabajo de campo', 'aplicacion de encuesta', 'aplicacion de la encuesta', 'campo de aplicacion',
+      'entrevista', 'grupo focal', 'taller', 'recojo', 'levantamiento', 'supervision', 'monitoreo',
+      'convocatoria', 'encuestador', 'visitas a docentes'],
+  },
+  {
+    key: 'procesamiento', name: 'Procesamiento y sistematización',
+    terms: ['procesamiento', 'transcripcion', 'codificacion', 'limpieza', 'consistencia', 'diccionario de variables',
+      'sistematizacion', 'base anonimizada', 'libro de codigos', 'control de calidad de data'],
+  },
+  {
+    key: 'informe', name: 'Análisis e informes',
+    terms: ['analisis', 'informe', 'reporte', 'ppt', 'presentacion de resultados', 'tablas', 'graficos',
+      'estructura del informe', 'entregable'],
+  },
+  {
+    key: 'cierre', name: 'Cierre y conformidad',
+    terms: ['cierre administrativo', 'conformidad final', 'cierre del proyecto'],
+  },
+];
+
+const HEADER_ALIASES = {
+  activity: ['actividad', 'actividades', 'subactividad', 'subactividades', 'fases y sub actividades', 'fases y subactividades'],
+  responsible: ['responsable', 'responsables'],
+  product: ['producto / resultado esperado', 'producto resultado esperado', 'producto', 'resultado esperado'],
+  period: ['periodo estimado', 'periodo', 'duracion'],
+  start: ['fecha de inicio', 'fecha inicio', 'inicio'],
+  end: ['fecha de entrega', 'fecha fin', 'fecha final', 'fin'],
+  wbs: ['n°', 'nro', 'numero', 'n'],
+};
+
+const MARKERS = new Set(['x', 'a', 'c', '✓', '✔', '●', '■']);
+const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export const MAX_SCHEDULE_FILE_BYTES = 8 * 1024 * 1024;
+
+export function normalizarTexto(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[“”"']/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function text(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return toIso(value);
+  return String(value ?? '').replace(/\s+/g, ' ').trim();
+}
+
+function toIso(date) {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function validIso(year, month, day) {
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return toIso(date);
+}
+
+function excelSerialToIso(value) {
+  if (!Number.isFinite(value) || value < 20000 || value > 80000) return null;
+  return toIso(new Date(Date.UTC(1899, 11, 30) + Math.round(value) * 86400000));
+}
+
+function dateValue(value) {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return toIso(value);
+  if (typeof value === 'number') return excelSerialToIso(value);
+  if (ISO_RE.test(String(value ?? ''))) return String(value);
+  return null;
+}
+
+function rowWidth(rows) {
+  return Math.max(0, ...rows.map((row) => row.length));
+}
+
+function matchesAlias(value, aliases) {
+  const normalized = normalizarTexto(value).replace(/[:*]+$/g, '').trim();
+  return aliases.some((alias) => normalized === alias || normalized.startsWith(`${alias} `));
+}
+
+function findAlias(row, aliases) {
+  return row.findIndex((value) => matchesAlias(value, aliases));
+}
+
+function headerForRows(rows) {
+  let best = null;
+  for (let rowIndex = 0; rowIndex < Math.min(rows.length, 22); rowIndex += 1) {
+    const row = rows[rowIndex] ?? [];
+    const activityCol = findAlias(row, HEADER_ALIASES.activity);
+    const responsibleCol = findAlias(row, HEADER_ALIASES.responsible);
+    const productCol = findAlias(row, HEADER_ALIASES.product);
+    const periodCol = findAlias(row, HEADER_ALIASES.period);
+    const startCol = findAlias(row, HEADER_ALIASES.start);
+    const endCol = findAlias(row, HEADER_ALIASES.end);
+    const wbsCol = findAlias(row, HEADER_ALIASES.wbs);
+    let score = activityCol >= 0 ? 22 : 0;
+    if (responsibleCol >= 0) score += 18;
+    if (productCol >= 0) score += 8;
+    if (periodCol >= 0) score += 5;
+    if (startCol >= 0 && endCol >= 0) score += 28;
+    if (wbsCol >= 0) score += 4;
+    if (!best || score > best.score) {
+      best = { rowIndex, activityCol, responsibleCol, productCol, periodCol, startCol, endCol, wbsCol, score };
+    }
+  }
+  return best?.activityCol >= 0 ? best : null;
+}
+
+function monthFromCell(value) {
+  const normalized = normalizarTexto(value);
+  if (!normalized) return null;
+  for (const [name, month] of MONTH_BY_NAME) {
+    if (new RegExp(`(?:^|[^a-z])${name}(?:[^a-z]|$)`, 'i').test(normalized)) return month;
+  }
+  return null;
+}
+
+function dayFromCell(value) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 31) return value;
+  const raw = String(value ?? '').trim();
+  const combined = raw.match(/(?:^|\n|\s)(\d{1,2})(?:\s|$)/);
+  if (!combined) return null;
+  const day = Number(combined[1]);
+  return day >= 1 && day <= 31 ? day : null;
+}
+
+function sourceYears(rows, fileName, defaultYear) {
+  const years = new Set();
+  const inspect = (value) => {
+    if (value instanceof Date && !Number.isNaN(value.getTime())) years.add(value.getUTCFullYear());
+    for (const match of String(value ?? '').matchAll(/\b(20\d{2})\b/g)) years.add(Number(match[1]));
+  };
+  rows.forEach((row) => row.forEach(inspect));
+  inspect(fileName);
+  if (years.size === 0) years.add(defaultYear);
+  return [...years].filter((year) => year >= 2000 && year <= 2100).sort((a, b) => a - b);
+}
+
+function updatedContext(rows) {
+  for (const row of rows) {
+    for (const value of row) {
+      const match = String(value ?? '').match(/actualizado al\s+(\d{1,2})[/.](\d{1,2})[/.](\d{2,4})/i);
+      if (!match) continue;
+      const year = match[3].length === 2 ? Number(`20${match[3]}`) : Number(match[3]);
+      const iso = validIso(year, Number(match[2]), Number(match[1]));
+      if (iso) return { day: Number(match[1]), month: Number(match[2]), year, iso };
+    }
+  }
+  return null;
+}
+
+function dateAxis(rows, header, fileName, defaultYear) {
+  if (!header) return null;
+  const semanticCols = [header.activityCol, header.responsibleCol, header.productCol, header.periodCol]
+    .filter((value) => value >= 0);
+  const minCol = Math.max(...semanticCols, -1) + 1;
+  const maxCol = rowWidth(rows) - 1;
+  let best = null;
+  for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
+    const row = rows[rowIndex] ?? [];
+    let days = 0;
+    let nonEmpty = 0;
+    let first = null;
+    let last = null;
+    for (let col = minCol; col <= maxCol; col += 1) {
+      if (row[col] !== null && row[col] !== undefined && text(row[col])) nonEmpty += 1;
+      if (dayFromCell(row[col]) !== null) {
+        days += 1;
+        if (first === null) first = col;
+        last = col;
+      }
+    }
+    const coverage = days / Math.max(1, nonEmpty);
+    const score = days * 2 + coverage * 20;
+    if (days >= 3 && (!best || score > best.score)) best = { rowIndex, first, last, days, score };
+  }
+  if (!best) return null;
+
+  const years = sourceYears(rows, fileName, defaultYear);
+  let firstMonthHint = (() => {
+    for (let col = best.first; col <= best.last; col += 1) {
+      const own = monthFromCell(rows[best.rowIndex]?.[col]);
+      if (own) return own;
+      for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
+        const hint = monthFromCell(rows[rowIndex]?.[col]);
+        if (hint) return hint;
+      }
+    }
+    return null;
+  })();
+  const update = updatedContext(rows);
+  let inferredMonth = false;
+  if (!firstMonthHint && update) {
+    const firstDay = dayFromCell(rows[best.rowIndex]?.[best.first]);
+    firstMonthHint = update.month + (firstDay !== null && firstDay < update.day ? 1 : 0);
+    if (firstMonthHint === 13) firstMonthHint = 1;
+    inferredMonth = true;
+  }
+  if (!firstMonthHint) return null;
+
+  let currentMonth = firstMonthHint;
+  let currentYear = inferredMonth
+    ? update.year + (update.month === 12 && firstMonthHint === 1 ? 1 : 0)
+    : years.length > 1 && firstMonthHint >= 7 ? years[0] : years.at(-1);
+  let previousDay = null;
+  const columns = new Map();
+  for (let col = best.first; col <= best.last; col += 1) {
+    const day = dayFromCell(rows[best.rowIndex]?.[col]);
+    if (day === null) continue;
+    let explicitMonth = monthFromCell(rows[best.rowIndex]?.[col]);
+    if (!explicitMonth) {
+      for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
+        explicitMonth = monthFromCell(rows[rowIndex]?.[col]);
+        if (explicitMonth) break;
+      }
+    }
+    if (explicitMonth && explicitMonth !== currentMonth) {
+      if (explicitMonth < currentMonth) currentYear += 1;
+      currentMonth = explicitMonth;
+    } else if (!explicitMonth && previousDay !== null && day < previousDay) {
+      currentMonth += 1;
+      if (currentMonth === 13) {
+        currentMonth = 1;
+        currentYear += 1;
+      }
+    }
+    const iso = validIso(currentYear, currentMonth, day);
+    if (iso) columns.set(col, iso);
+    previousDay = day;
+  }
+  if (columns.size < 3) return null;
+  return {
+    rowIndex: best.rowIndex,
+    firstCol: best.first,
+    lastCol: best.last,
+    columns,
+    inferredYear: years.length === 1 && !String(fileName).includes(String(years[0])),
+    inferredMonth,
+    years,
+  };
+}
+
+function marker(value) {
+  return MARKERS.has(normalizarTexto(value));
+}
+
+function markedRange(row, axis) {
+  if (!axis) return null;
+  const dates = [];
+  const kinds = new Set();
+  for (const [col, date] of axis.columns) {
+    if (marker(row[col])) {
+      dates.push(date);
+      kinds.add(normalizarTexto(row[col]).toUpperCase());
+    }
+  }
+  if (dates.length === 0) return null;
+  return { start: dates[0], end: dates.at(-1), evidence: 'grid', markers: [...kinds], confidence: 0.96 };
+}
+
+function parsePeriod(value, yearHint) {
+  const exact = dateValue(value);
+  if (exact) return { start: exact, end: exact, evidence: 'period', confidence: 0.82 };
+  const normalized = normalizarTexto(value).replace(/[–—]/g, '-');
+  if (!normalized || /a definir|por definir|referencial/.test(normalized)) return null;
+  const pieces = [...normalized.matchAll(/(\d{1,2})\s*(?:de\s*)?([a-z]+)?\s*(20\d{2})?/g)]
+    .map((match) => ({ day: Number(match[1]), month: match[2] ? MONTH_BY_NAME.get(match[2]) : null, year: Number(match[3]) || null }))
+    .filter((item) => item.day >= 1 && item.day <= 31);
+  if (pieces.length === 0) return null;
+  const first = pieces[0];
+  const last = pieces.at(-1);
+  const fallbackMonth = first.month ?? last.month;
+  if (!fallbackMonth) return null;
+  first.month ??= fallbackMonth;
+  last.month ??= fallbackMonth;
+  first.year ??= yearHint;
+  last.year ??= first.year + (last.month < first.month ? 1 : 0);
+  const start = validIso(first.year, first.month, first.day);
+  const end = validIso(last.year, last.month, last.day);
+  if (!start || !end || end < start) return null;
+  return { start, end, evidence: 'period', confidence: 0.76 };
+}
+
+function explicitRange(row, header) {
+  if (header.startCol < 0 || header.endCol < 0) return null;
+  const start = dateValue(row[header.startCol]);
+  const end = dateValue(row[header.endCol]);
+  if (!start || !end || end < start) return null;
+  return { start, end, evidence: 'columns', confidence: 0.99 };
+}
+
+function cleanPhaseName(value) {
+  let result = text(value)
+    .replace(/^[IVXLCDM]+\.\s*/i, '')
+    .replace(/\s*\([^)]*20\d{2}[^)]*\)\s*$/i, '')
+    .trim();
+  if (result && result === result.toUpperCase()) {
+    result = result.toLocaleLowerCase('es');
+    result = result.charAt(0).toLocaleUpperCase('es') + result.slice(1);
+  }
+  return result;
+}
+
+function semanticPhase(name) {
+  const normalized = normalizarTexto(name);
+  // Cierre e informe deben evaluarse antes que términos genéricos como “entrega”.
+  for (const phase of [...PHASES].reverse()) {
+    if (phase.terms.some((term) => normalized.includes(term))) return phase;
+  }
+  return PHASES[0];
+}
+
+function responsibilityType(value) {
+  const normalized = normalizarTexto(value);
+  const pulso = /pulso|equipo tecnico pucp|jefe de equipo|coordinadora de campo|analista estadistico|especialista/.test(normalized);
+  const external = /giz|acnur|unsa|fci|daa|carrera|facultad|biblioteca|equipo investigador|comite/.test(normalized);
+  if (pulso && external) return 'shared';
+  if (external) return 'external';
+  if (pulso) return 'internal';
+  return normalized ? 'unclassified' : 'unassigned';
+}
+
+function isGate(name, responsible) {
+  const normalized = normalizarTexto(`${name} ${responsible}`);
+  return /aprobacion|revision|observacion|validacion|permiso|entrega de base|envio de base|insumo/.test(normalized)
+    && ['external', 'shared'].includes(responsibilityType(responsible));
+}
+
+function isDeliverable(name, product, start, end) {
+  const normalized = normalizarTexto(`${name} ${product}`);
+  const duration = Math.round((new Date(`${end}T00:00:00Z`) - new Date(`${start}T00:00:00Z`)) / 86400000) + 1;
+  return duration <= 5 && /entrega|entregable|informe final|base final|conformidad|presentacion de resultados|ppt/.test(normalized);
+}
+
+function sourceVersion(rows, fileName) {
+  const values = rows.flatMap((row) => row.map(text));
+  const updated = values.find((value) => /actualizado al\s+\d{1,2}[/.]\d{1,2}[/.]\d{2,4}/i.test(value));
+  const from = updated ?? fileName;
+  const match = String(from).match(/(\d{1,2})[./_-](\d{1,2})[./_-](\d{2,4})/);
+  if (!match) return null;
+  const year = match[3].length === 2 ? Number(`20${match[3]}`) : Number(match[3]);
+  return validIso(year, Number(match[2]), Number(match[1]));
+}
+
+function phaseId(name) {
+  return normalizarTexto(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'fase';
+}
+
+function analyzeSheet(sheet, fileName, defaultYear) {
+  const rows = Array.isArray(sheet?.data) ? sheet.data : [];
+  const header = headerForRows(rows);
+  const axis = dateAxis(rows, header, fileName, defaultYear);
+  const explicit = !!header && header.startCol >= 0 && header.endCol >= 0;
+  const markers = rows.reduce((count, row) => count + row.filter(marker).length, 0);
+  let candidateScore = header?.score ?? 0;
+  if (axis) candidateScore += 24;
+  if (markers >= 3) candidateScore += Math.min(20, Math.round(markers / 5));
+  if (explicit) candidateScore += 18;
+  if (rowWidth(rows) >= 8) candidateScore += 4;
+
+  if (!header || candidateScore < 45) {
+    return {
+      sheet: sheet?.sheet ?? 'Hoja', rows: rows.length, columns: rowWidth(rows), candidateScore,
+      format: 'support', activities: [], phases: [], unresolved: [], notes: [], warnings: [],
+    };
+  }
+
+  const years = sourceYears(rows, fileName, defaultYear);
+  const yearHint = axis ? Number(axis.columns.values().next().value.slice(0, 4)) : years.at(-1);
+  const activities = [];
+  const unresolved = [];
+  const notes = [];
+  const explicitPhases = new Map();
+  let currentPhase = null;
+  let currentGroup = null;
+
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const row = rows[rowIndex] ?? [];
+    const name = text(row[header.activityCol]);
+    if (!name) continue;
+    if (matchesAlias(name, HEADER_ALIASES.activity)) continue;
+    const responsible = header.responsibleCol >= 0 ? text(row[header.responsibleCol]) : '';
+    const product = header.productCol >= 0 ? text(row[header.productCol]) : '';
+    const wbs = header.wbsCol >= 0 ? text(row[header.wbsCol]) : '';
+    const range = explicitRange(row, header)
+      ?? markedRange(row, axis)
+      ?? (header.periodCol >= 0 ? parsePeriod(row[header.periodCol], yearHint) : null);
+    const romanPhase = /^[IVXLCDM]+\.\s+/i.test(name) && !responsible && !range;
+    const topWbsPhase = explicit && /^\d+$/.test(wbs) && !responsible;
+    const groupWbs = explicit && /^\d+\.\d+$/.test(wbs) && !responsible;
+
+    if (romanPhase || topWbsPhase) {
+      currentPhase = cleanPhaseName(name);
+      currentGroup = null;
+      explicitPhases.set(currentPhase, range ? { start: range.start, end: range.end } : null);
+      continue;
+    }
+    if (groupWbs) {
+      currentGroup = name;
+      continue;
+    }
+    if (/^\*|^nota\b/i.test(name) || (!responsible && !range && name.length > 60)) {
+      notes.push(name);
+      continue;
+    }
+    if (!range) {
+      if (responsible || product) unresolved.push({ row: rowIndex + 1, name, responsible, product, reason: 'missing_dates' });
+      continue;
+    }
+
+    const semantic = semanticPhase(name);
+    const phase = currentPhase || semantic.name;
+    const signature = `${normalizarTexto(currentGroup || phase)}|${normalizarTexto(name)}`;
+    activities.push({
+      key: `${sheet.sheet}:${rowIndex + 1}`,
+      signature,
+      row: rowIndex + 1,
+      wbs: wbs || null,
+      name,
+      group: currentGroup,
+      phase,
+      phaseInferred: !currentPhase,
+      start: range.start,
+      end: range.end,
+      dateEvidence: range.evidence,
+      dateConfidence: range.confidence,
+      markers: range.markers ?? [],
+      responsibleRaw: responsible,
+      responsibilityType: responsibilityType(responsible),
+      responsibleId: null,
+      product: product || null,
+      externalGate: isGate(name, responsible),
+      deliverableCandidate: isDeliverable(name, product, range.start, range.end),
+      include: true,
+    });
+  }
+
+  const phaseNames = [...new Set([
+    ...explicitPhases.keys(),
+    ...activities.map((activity) => activity.phase),
+  ])];
+  const phases = phaseNames.map((name) => {
+    const items = activities.filter((activity) => activity.phase === name);
+    const explicitRange = explicitPhases.get(name);
+    return {
+      id: phaseId(name), name,
+      start: items.map((item) => item.start).sort()[0] ?? explicitRange?.start ?? null,
+      end: items.map((item) => item.end).sort().at(-1) ?? explicitRange?.end ?? null,
+      inferred: items.length > 0 && items.every((item) => item.phaseInferred),
+      activityCount: items.length,
+    };
+  }).filter((phase) => phase.start && phase.end);
+
+  const warnings = [];
+  if (unresolved.length > 0) warnings.push(`${unresolved.length} ${unresolved.length === 1 ? 'fila no tiene' : 'filas no tienen'} fechas utilizables.`);
+  const emptyPhaseHeadings = [...explicitPhases.entries()].filter(([name, range]) =>
+    !range && !activities.some((activity) => activity.phase === name));
+  if (emptyPhaseHeadings.length > 0) {
+    warnings.push(emptyPhaseHeadings.length === 1
+      ? '1 fase declarada no tiene macros ni micros con fechas y no será importada.'
+      : `${emptyPhaseHeadings.length} fases declaradas no tienen actividades con fechas y no serán importadas.`);
+  }
+  if (axis?.inferredYear) warnings.push(`El año ${yearHint} se infirió por contexto y debe confirmarse.`);
+  if (axis?.inferredMonth) warnings.push('El mes inicial se infirió a partir de la fecha de actualización y debe confirmarse.');
+  const average = activities.length
+    ? activities.reduce((sum, activity) => sum + activity.dateConfidence, 0) / activities.length
+    : 0;
+  const confidenceScore = Math.max(0, Math.min(1, average - Math.min(0.25, unresolved.length / Math.max(1, activities.length) * 0.08)));
+  const confidence = confidenceScore >= 0.92 ? 'high' : confidenceScore >= 0.78 ? 'medium' : 'low';
+  const horizon = activities.length ? {
+    start: activities.map((item) => item.start).sort()[0],
+    end: activities.map((item) => item.end).sort().at(-1),
+  } : null;
+
+  return {
+    sheet: sheet.sheet,
+    rows: rows.length,
+    columns: rowWidth(rows),
+    candidateScore,
+    format: explicit ? 'structured' : 'daily-grid',
+    activities,
+    phases,
+    unresolved,
+    notes,
+    warnings,
+    horizon,
+    confidence,
+    confidenceScore,
+    version: sourceVersion(rows, fileName),
+    stats: {
+      activities: activities.length,
+      phases: phases.length,
+      externalGates: activities.filter((item) => item.externalGate).length,
+      deliverables: activities.filter((item) => item.deliverableCandidate).length,
+      unresolved: unresolved.length,
+    },
+  };
+}
+
+export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Date().getFullYear() }) {
+  if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El libro no contiene hojas legibles.');
+  const analyzed = sheets.map((sheet) => analyzeSheet(sheet, fileName, defaultYear));
+  const candidates = analyzed.filter((sheet) => sheet.activities.length > 0)
+    .sort((a, b) => b.candidateScore - a.candidateScore || b.activities.length - a.activities.length);
+  if (candidates.length === 0) {
+    throw new TypeError('No se encontró una hoja con macros o micros, responsables y fechas de cronograma.');
+  }
+  const selected = candidates[0];
+  const warnings = [...selected.warnings];
+  const supporting = analyzed.filter((sheet) => sheet.sheet !== selected.sheet && sheet.candidateScore < 45);
+  if (supporting.length > 0) warnings.push(`${supporting.length} ${supporting.length === 1 ? 'hoja auxiliar fue excluida' : 'hojas auxiliares fueron excluidas'} del cronograma.`);
+  return {
+    ...selected,
+    fileName,
+    warnings,
+    sheets: analyzed.map((sheet) => ({
+      name: sheet.sheet,
+      score: sheet.candidateScore,
+      activities: sheet.activities.length,
+      format: sheet.format,
+      selected: sheet.sheet === selected.sheet,
+    })),
+  };
+}
+
+function tokenSimilarity(a, b) {
+  const left = new Set(normalizarTexto(a).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
+  const right = new Set(normalizarTexto(b).split(/[^a-z0-9]+/).filter((token) => token.length > 2));
+  if (left.size === 0 || right.size === 0) return 0;
+  const intersection = [...left].filter((token) => right.has(token)).length;
+  return intersection / new Set([...left, ...right]).size;
+}
+
+export function compararCronogramaImportado(data, projectId, plan) {
+  const existing = (data.macros ?? []).filter((item) => item.proyectoId === projectId);
+  const unused = new Set(existing.map((item) => item.id));
+  const items = plan.activities.map((activity) => {
+    let match = existing.find((item) => unused.has(item.id) && item.importSource?.signature === activity.signature);
+    if (!match) {
+      const normalizedName = normalizarTexto(activity.name);
+      match = existing.find((item) => unused.has(item.id) && normalizarTexto(item.nombre) === normalizedName);
+    }
+    if (!match) {
+      match = existing
+        .filter((item) => unused.has(item.id))
+        .map((item) => ({ item, score: tokenSimilarity(item.nombre, activity.name) }))
+        .filter((candidate) => candidate.score >= 0.76)
+        .sort((a, b) => b.score - a.score)[0]?.item;
+    }
+    if (!match) return { ...activity, status: 'new', existingId: null, changes: [] };
+    unused.delete(match.id);
+    const changes = [];
+    if (match.inicio !== activity.start) changes.push('start');
+    if (match.fin !== activity.end) changes.push('end');
+    if (activity.responsibleId && match.responsableId !== activity.responsibleId) changes.push('responsible');
+    return { ...activity, status: changes.length ? 'changed' : 'unchanged', existingId: match.id, changes };
+  });
+  return {
+    items,
+    newCount: items.filter((item) => item.status === 'new').length,
+    changedCount: items.filter((item) => item.status === 'changed').length,
+    unchangedCount: items.filter((item) => item.status === 'unchanged').length,
+    retainedCount: unused.size,
+    unmatchedExistingIds: [...unused],
+  };
+}

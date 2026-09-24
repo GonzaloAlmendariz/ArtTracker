@@ -1,0 +1,133 @@
+// Compromisos: las líneas con casilla (`- [ ]`) de una entrada de bitácora.
+//
+// Desde que las notas admiten referencias, un compromiso puede decir de quién
+// es y para cuándo sin salir del texto. Esta capa lee eso —no lo guarda aparte—
+// para que el calendario, el equipo y el seguimiento muestren lo mismo que está
+// escrito en la nota. La nota sigue siendo la única fuente de verdad.
+//
+// Lectura pura: no muta datos y no conoce el calendario ni la carga.
+import { bloquesBitacora, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+
+// «Esta semana» dicho en una reunión significa hasta el viernes de la semana
+// en que se escribió la nota —no la semana en que alguien la lee después—.
+// Se calcula en UTC para que la zona horaria no mueva el día.
+export function viernesDeLaSemana(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')) return null;
+  const dia = new Date(`${iso}T00:00:00.000Z`);
+  const desdeLunes = (dia.getUTCDay() + 6) % 7;
+  dia.setUTCDate(dia.getUTCDate() - desdeLunes + 4);
+  return dia.toISOString().slice(0, 10);
+}
+
+// Los compromisos se numeran a lo largo de toda la entrada, en el mismo orden
+// que usa `alternarCompromiso`: así el índice sirve para marcarlos como
+// cumplidos desde cualquier vista.
+export function compromisosDeEntrada(entrada) {
+  if (!entrada?.texto) return [];
+  const salida = [];
+  let indice = -1;
+  for (const bloque of bloquesBitacora(entrada.texto)) {
+    if (bloque.tipo !== 'tareas') continue;
+    for (const item of bloque.items) {
+      indice += 1;
+      const referencias = fragmentosInline(item.texto).filter((f) => f.tipo === 'referencia');
+      const de = (clase) => referencias.filter((f) => f.clase === clase).map((f) => f.valor);
+      const fechas = de('fecha');
+      const plazo = de('plazo')[0] ?? null;
+      const cierre = leerCierre(de('estado')[0]);
+      salida.push({
+        id: `compromiso:${entrada.id}:${indice}`,
+        entradaId: entrada.id,
+        indice,
+        proyectoId: entrada.proyectoId ?? null,
+        reunionId: entrada.reunionId ?? null,
+        fechaEntrada: entrada.fecha ?? null,
+        texto: item.texto,
+        // Legible: sin tokens ni marcas, que es lo que se muestra fuera de la nota.
+        etiqueta: textoPlano(item.texto, { unaLinea: true }),
+        // Un cierre anotado en la línea («Listo») cumple el compromiso igual
+        // que la casilla marcada; «Esperando» o «Bloqueado» solo lo matizan.
+        completada: item.completada || Boolean(cierre?.cierra),
+        cierre: cierre ? { valor: cierre.valor, fecha: cierre.fecha } : null,
+        // Se pasó a una reunión posterior: ya no está abierto aquí, pero
+        // tampoco se cumplió. La copia nueva es la que cuenta.
+        arrastrado: cierre?.valor === 'arrastrado',
+        // Si alguien escribió dos fechas en la misma línea, la primera manda:
+        // es la que se leyó al redactarla. Sin día, «esta semana» se ancla al
+        // viernes; los demás plazos sin día no se inventan una fecha.
+        fecha: fechas[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(entrada.fecha) : null),
+        plazo,
+        responsableIds: de('persona'),
+        responsableColectivo: de('responsable')[0] ?? null,
+      });
+    }
+  }
+  return salida;
+}
+
+// Todos los compromisos de la bitácora. `soloAbiertos` deja fuera los cumplidos,
+// y `conFecha` los que no están anclados a un día —útil para el calendario, que
+// solo puede mostrar lo que tiene fecha.
+export function compromisosDeCartera(data, { soloAbiertos = false, conFecha = false } = {}) {
+  return lista(data?.bitacora)
+    .flatMap((entrada) => compromisosDeEntrada(entrada))
+    .filter((compromiso) => (!soloAbiertos || (!compromiso.completada && !compromiso.arrastrado))
+      && (!conFecha || Boolean(compromiso.fecha)));
+}
+
+// Lo que el acta dejó por resolver: un compromiso abierto sin dueño o sin
+// cuándo. Es lo que antes se escribía a mano al cierre del acta («quedan dos
+// cosas sueltas…»). «Equipo» cuenta como dueño y «Tras la reunión» como
+// cuándo; «Sin asignar» y «Sin fecha» se aceptan al escribir, pero son una
+// forma honesta de decir que falta, así que siguen sueltos.
+export function faltasDeCompromiso(compromiso) {
+  if (!compromiso || compromiso.completada || compromiso.arrastrado) return [];
+  const faltas = [];
+  const conDueno = compromiso.responsableIds.length > 0 || compromiso.responsableColectivo === 'equipo';
+  if (!conDueno) faltas.push('sin responsable');
+  const conCuando = Boolean(compromiso.fecha) || (compromiso.plazo && compromiso.plazo !== 'sin-fecha');
+  if (!conCuando) faltas.push('sin plazo');
+  return faltas;
+}
+
+// Compromisos sueltos de un conjunto de notas (por ejemplo, las del acta que
+// se está escribiendo), en el orden en que aparecen.
+export function compromisosSueltos(entradas = []) {
+  return lista(entradas)
+    .flatMap((entrada) => compromisosDeEntrada(entrada))
+    .map((compromiso) => ({ ...compromiso, faltas: faltasDeCompromiso(compromiso) }))
+    .filter((compromiso) => compromiso.faltas.length);
+}
+
+// Lo que cada persona tiene comprometido, ordenado por fecha y con los que no
+// tienen día al final. Es responsabilidad asumida, no capacidad ocupada: no
+// entra en el cálculo de días-persona porque un compromiso no declara esfuerzo
+// ni duración, y sumarlo ahí distorsionaría la planificación.
+export function compromisosPorResponsable(data, { soloAbiertos = true } = {}) {
+  const porPersona = new Map();
+  for (const compromiso of compromisosDeCartera(data, { soloAbiertos })) {
+    for (const responsableId of compromiso.responsableIds) {
+      if (!porPersona.has(responsableId)) porPersona.set(responsableId, []);
+      porPersona.get(responsableId).push(compromiso);
+    }
+  }
+  for (const items of porPersona.values()) {
+    items.sort((a, b) => {
+      if (a.fecha && b.fecha) return a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id);
+      if (a.fecha) return -1;
+      if (b.fecha) return 1;
+      return a.id.localeCompare(b.id);
+    });
+  }
+  return porPersona;
+}
+
+// Compromisos vencidos: con fecha pasada y todavía sin marcar. Es la señal que
+// justifica interrumpir a alguien.
+export function compromisosVencidos(data, hoyIso) {
+  return compromisosDeCartera(data, { soloAbiertos: true, conFecha: true })
+    .filter((compromiso) => compromiso.fecha < hoyIso)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+}

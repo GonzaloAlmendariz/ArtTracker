@@ -1,0 +1,472 @@
+/* Cierre — arquetipo Documento (Contrato v1.0.0 §4.2): el body de página es
+   la única región de scroll; el acta fluye en una columna a content-max y la
+   compuerta lateral acompaña sticky (documento-aside). */
+.project-closure-panel {
+  min-width: 0;
+}
+.project-closure-doc {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  padding: var(--space-4);
+}
+
+.project-closure-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4);
+}
+
+.project-closure-overview-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.project-closure-overview-copy h2,
+.project-closure-detail-header h2 {
+  color: var(--text);
+  font-size: var(--text-section);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+
+.project-closure-overview-copy p,
+.project-closure-detail-header p {
+  color: var(--text-faint);
+  font-size: var(--text-note);
+  line-height: 1.45;
+}
+
+.project-closure-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--grid-module), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.project-closure-metrics > div {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  min-width: var(--grid-module);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.project-closure-metrics > div::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--active-rail-w);
+  background: var(--text-faint);
+}
+
+.project-closure-metrics > div[data-tone="success"]::before { background: var(--success); }
+.project-closure-metrics > div[data-tone="pending"]::before { background: var(--warn); }
+.project-closure-metrics > div[data-tone="reopened"]::before { background: var(--primary); }
+
+.project-closure-metrics dt {
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 760;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.project-closure-metrics dd {
+  color: var(--text);
+  font-size: var(--text-section);
+  font-weight: 780;
+  line-height: 1;
+}
+
+
+.project-closure-portfolio {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.project-closure-portfolio > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.project-closure-portfolio > header > span:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-closure-portfolio > header strong {
+  color: var(--text);
+  font-size: var(--text-note);
+}
+
+.project-closure-count {
+  display: grid;
+  place-items: center;
+  min-width: var(--space-6);
+  height: var(--space-6);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 800;
+}
+
+.project-closure-portfolio ol {
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.project-closure-project {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-relaxed);
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--active-rail-w) solid transparent;
+  color: var(--text-soft);
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+
+.project-closure-project[aria-current="page"] {
+  border-left-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.project-closure-project:active { transform: scale(.99); }
+
+@media (hover: hover) and (pointer: fine) {
+  .project-closure-project:hover { background: var(--surface-hover); }
+  .project-closure-project[aria-current="page"]:hover { background: var(--primary-soft); }
+}
+
+.project-closure-project-state,
+.project-closure-status i {
+  width: var(--indicator-dot);
+  height: var(--indicator-dot);
+  flex: none;
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  box-shadow: 0 0 0 var(--space-1) var(--warn-bg);
+}
+
+.project-closure-project[data-status="formalizado"] .project-closure-project-state,
+.project-closure-status[data-status="formalizado"] i {
+  background: var(--success);
+  box-shadow: 0 0 0 var(--space-1) var(--success-bg);
+}
+
+.project-closure-project[data-status="reabierto"] .project-closure-project-state,
+.project-closure-status[data-status="reabierto"] i {
+  background: var(--primary);
+  box-shadow: 0 0 0 var(--space-1) var(--primary-soft);
+}
+
+.project-closure-project[data-status="incompleto"] .project-closure-project-state,
+.project-closure-status[data-status="incompleto"] i {
+  background: var(--danger);
+  box-shadow: 0 0 0 var(--space-1) var(--danger-bg);
+}
+
+.project-closure-project-copy,
+.project-closure-project-meta {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.project-closure-project-copy strong,
+.project-closure-project-copy small,
+.project-closure-project-meta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-closure-project-copy strong {
+  color: inherit;
+  font-size: var(--text-note);
+  font-weight: 680;
+}
+
+.project-closure-project-copy small,
+.project-closure-project-meta small {
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+}
+
+.project-closure-project-meta {
+  max-width: var(--column-label);
+  text-align: right;
+}
+
+.project-closure-project-meta b {
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 760;
+}
+
+/* En Documento el detalle no scrollea por su cuenta: fluye con la página. */
+.project-closure-detail {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.project-closure-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.project-closure-detail-header > span:first-child {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-closure-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--h-badge);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-soft);
+  background: var(--surface-subtle);
+  font-size: var(--text-micro);
+  font-weight: 760;
+  white-space: nowrap;
+}
+
+.project-closure-history,
+.project-closure-form {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.project-closure-panel[data-state="reabierto"] .project-closure-form {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-strong);
+}
+
+.project-closure-heading {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.project-closure-icon {
+  width: var(--size-control-standard);
+  height: var(--size-control-standard);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-small);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.project-closure-icon.is-historic {
+  border-color: color-mix(in srgb, var(--success) 30%, var(--border));
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.project-closure-icon svg {
+  width: var(--icon-compact);
+  height: var(--icon-compact);
+}
+
+.project-closure-title {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.project-closure-title h2 {
+  color: var(--text);
+  font-size: var(--text-section);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+
+.project-closure-intro,
+.project-closure-timestamp {
+  max-width: calc(var(--column-inspector-wide) + var(--column-context-wide));
+  color: var(--text-faint);
+  font-size: var(--text-note);
+  line-height: 1.5;
+}
+
+.project-closure-timestamp time {
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.project-closure-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--warn) 36%, var(--border));
+  border-radius: var(--radius-small);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--text-note);
+  line-height: 1.45;
+}
+
+.project-closure-warning > svg {
+  width: var(--icon-compact);
+  height: var(--icon-compact);
+  flex: none;
+  margin-top: var(--space-1);
+}
+
+.project-closure-warning-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.project-closure-fields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+  align-items: start;
+}
+.project-closure-readiness {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--primary-border);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--primary-soft) 38%, var(--surface-paper));
+}
+.project-closure-readiness > header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); }
+.project-closure-readiness > header > span { display: grid; }
+.project-closure-readiness > header strong { font-size: var(--text-note); }
+.project-closure-readiness > header > b { color: var(--primary); font-size: var(--text-section); }
+.project-closure-readiness-bar { height: var(--space-1); overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-deep); }
+.project-closure-readiness-bar > i { display: block; width: calc(var(--closure-progress) * 100%); height: 100%; border-radius: inherit; background: var(--primary); }
+.project-closure-readiness ul { display: grid; gap: var(--space-1); list-style: none; padding: 0; }
+.project-closure-readiness li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--h-control); padding: var(--space-1) var(--space-2); border-bottom: 1px solid var(--border); }
+.project-closure-readiness li > i { width: var(--indicator-dot); height: var(--indicator-dot); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--surface-paper); }
+.project-closure-readiness li[data-complete] > i { border-color: var(--success); background: var(--success); box-shadow: 0 0 0 var(--space-1) var(--success-bg); }
+.project-closure-readiness li > span { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.project-closure-readiness li strong,
+.project-closure-readiness li small { font-size: var(--text-micro); }
+.project-closure-readiness li small { color: var(--text-faint); }
+.project-closure-readiness > footer { display: grid; gap: var(--space-1); }
+.project-closure-readiness > footer strong { color: var(--primary); font-size: var(--text-micro); }
+.project-closure-readiness > footer span { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
+
+.project-closure-record {
+  display: grid;
+  grid-template-columns: minmax(var(--column-context), .32fr) minmax(0, 1fr);
+  border-top: 1px solid var(--border);
+}
+
+.project-closure-record dt,
+.project-closure-record dd {
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.project-closure-record dt {
+  padding-right: var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 780;
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+
+.project-closure-record dd {
+  color: var(--text-soft);
+  font-size: var(--text-note);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.project-closure-history-footer,
+.project-closure-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.project-closure-revisions { display: grid; gap: var(--space-2); }
+.project-closure-revisions > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.project-closure-revisions > header strong { color: var(--text-soft); font-size: var(--text-note); }
+.project-closure-revisions ol { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
+.project-closure-revisions li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-deep); }
+.project-closure-revisions li[aria-current="true"] { border-color: var(--success); background: var(--success-bg); }
+.project-closure-revisions li > span { color: var(--success-fg); font-size: var(--text-micro); font-weight: 800; }
+.project-closure-revisions li > div { display: flex; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.project-closure-revisions li strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
+.project-closure-revisions li time { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
+.project-closure-revisions li p { grid-column: 2; color: var(--text-soft); font-size: var(--text-note); line-height: 1.45; }
+
+.project-closure-contract,
+.project-closure-actions > span {
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  line-height: 1.4;
+}
+
+@container proyecto (max-width: 980px) {
+  .project-closure-overview { grid-template-columns: 1fr; gap: var(--space-3); }
+  .project-closure-metrics { width: 100%; }
+  .project-closure-portfolio { max-height: var(--column-inspector-roomy); border-right: 0; border-bottom: 1px solid var(--border); }
+}
+
+@container proyecto (max-width: 720px) {
+  .project-closure-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .project-closure-record { grid-template-columns: 1fr; }
+  .project-closure-record dt { padding-bottom: 0; border-bottom: 0; }
+  .project-closure-record dd { padding-top: var(--space-1); }
+  .project-closure-history-footer,
+  .project-closure-actions { align-items: stretch; flex-direction: column; }
+  .project-closure-history-footer .astryx-button,
+  .project-closure-actions .astryx-button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-closure-project { transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
+  .project-closure-project:active { transform: none; }
+}

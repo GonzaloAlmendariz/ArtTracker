@@ -1,0 +1,44 @@
+# Rumbo: guía de Claude y agentic OS
+
+Rumbo es una aplicación local-first de gestión profesional de proyectos de
+investigación. Stack: Electron + React/Vite/JavaScript en `app/`. Las reglas
+compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
+`app/.claude/CLAUDE.md` y deben leerse cuando una tarea toque interfaz.
+
+## Enrutamiento
+
+- Construir o corregir: `scope-lock` → implementación focalizada → gates →
+  `cerrar-trabajo` únicamente si el usuario pide commitear o cerrar.
+- Rediseñar o pulir UI: `revamp-visual` + `ver-ui` → build y QA visual.
+- Operar el repositorio: `cerrar-trabajo`, `publicar`, `preparar-release`,
+  `notas-parche` o `auditoria-deuda` según la solicitud.
+- Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
+  serial lo trivial, destructivo, externo o con ownership solapado.
+
+Las instrucciones canónicas de los skills están en `.claude/skills/`. Los
+archivos de `.agents/skills/` son adaptadores generados para Codex. Validar la
+sincronización con `node agentic/sync-agentic-os.mjs --check` y no editar los
+adaptadores.
+
+## Reglas de producto
+
+- Mantener macros y micros como vocabulario del cronograma.
+- Separar lectura y edición: seleccionar muestra detalle; editar requiere una
+  acción explícita.
+- Usar lenguaje operativo claro y evitar abreviaturas ambiguas.
+- Respetar la identidad y tokens existentes; no crear una segunda navegación.
+- Preservar datos Pulso, trazabilidad, responsables históricos y bitácora.
+- No probar acciones destructivas sobre datos reales; cancelar antes de
+  confirmar cuando el objetivo sea solo validar la interfaz.
+
+## Verificación
+
+```bash
+cd app && npm run build
+node --test app/src/lib/*.test.js
+node --test app/electron/*.test.cjs
+node agentic/sync-agentic-os.mjs --check
+```
+
+Para empaquetar: `cd app && npm run empaquetar`. El ZIP macOS actual se genera
+en `app/release/Rumbo-<version>-arm64-mac.zip`; hoy no está firmado.

@@ -1,0 +1,67 @@
+.seguimiento-panel {
+  width: var(--column-inspector-max); min-width: 0; min-height: 0;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+  padding: var(--space-3);
+  overflow: hidden;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--primary-soft) 48%, transparent), transparent 44%),
+    var(--surface);
+}
+.page-frame:has(.seguimiento-panel) .bitacora-header { max-width: calc(var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-roomy)); }
+/* H-6: el título del panel usa el rol canónico .section-title (sin tamaños locales). */
+.seguimiento-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.seguimiento-total { min-width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border: 1px solid var(--primary-border); border-radius: var(--radius-small); background: var(--surface-paper); color: var(--primary); font-size: var(--text-body); font-weight: 820; }
+.seguimiento-total.is-alerta { border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); color: var(--danger-fg); background: var(--danger-bg); }
+.seguimiento-metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1); margin: var(--space-3) 0 var(--space-2); }
+.seguimiento-metricas > span, .seguimiento-metricas > button { min-width: 0; display: grid; justify-items: center; padding: var(--space-1) 2px; border: 1px solid var(--border); border-radius: var(--radius-small); background: rgba(255,255,255,.74); color: var(--text-faint); font-size: var(--text-micro); }
+.seguimiento-metricas strong { color: var(--text); font-size: var(--text-note); line-height: 1; }
+.seguimiento-metricas .is-alerta, .seguimiento-metricas .is-alerta strong { color: var(--danger-fg); }
+.seguimiento-metricas > button:hover { border-color: var(--primary-border); color: var(--primary); }
+/* Dueño de scroll designado de la cola (H-4); el vacío ocupa la celda (H-5). */
+.seguimiento-lista { min-height: 0; display: grid; align-content: start; gap: var(--space-2); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.seguimiento-lista:has(> .seguimiento-vacio:only-child) { align-content: stretch; }
+.seguimiento-card { display: grid; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: rgba(255,255,255,.84); }
+.seguimiento-card.is-vencida { border-color: color-mix(in srgb, var(--danger) 34%, var(--border)); box-shadow: inset var(--active-rail-w) 0 0 color-mix(in srgb, var(--danger) 62%, transparent); }
+/* Estado explícito, no solo cromático: el vencimiento se lee como chip. */
+.seguimiento-vencida-chip {
+  display: inline-grid;
+  place-items: center;
+  height: var(--h-badge);
+  padding: 0 var(--space-1);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+  border-radius: var(--radius-pill);
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+  font-size: var(--text-micro);
+  font-weight: 780;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.seguimiento-card > header { display: flex; align-items: center; gap: var(--space-1); }
+.seguimiento-card > header > span:not(.chip), .seguimiento-card > header time { color: var(--text-faint); font-size: var(--text-micro); }
+.seguimiento-card > header time { margin-left: auto; }
+.seguimiento-card > p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.42; }
+.seguimiento-campos { display: grid; gap: var(--space-1); }
+.seguimiento-campos label { height: var(--h-control); display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-2); color: var(--text-faint); }
+.seguimiento-campos label.is-vencida { border-color: color-mix(in srgb, var(--danger) 36%, var(--border)); color: var(--danger-fg); }
+.seguimiento-campos svg { width: var(--space-3); height: var(--space-3); flex: none; }
+.seguimiento-campos select, .seguimiento-campos input { min-width: 0; width: 100%; height: var(--space-6); border: 0; outline: 0; background: transparent; color: var(--text-soft); font-size: var(--text-kpi-label); }
+.seguimiento-abrir { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-kpi-label); font-weight: 720; }
+.seguimiento-abrir svg { width: var(--space-3); height: var(--space-3); }
+.seguimiento-vacio { min-height: calc(var(--column-context) - 2px); display: grid; place-items: center; align-content: center; gap: var(--space-1); padding: var(--space-4); text-align: center; color: var(--text-faint); }
+.seguimiento-vacio > svg { width: var(--space-6); height: var(--space-6); color: var(--primary); }
+.seguimiento-vacio strong { color: var(--text-soft); font-size: var(--text-caption); }
+.seguimiento-vacio p { font-size: var(--text-kpi-label); line-height: 1.4; }
+
+@media (min-width: 1280px) and (min-height: 780px) {
+  .seguimiento-metricas > span,
+  .seguimiento-metricas > button { font-size: var(--text-micro); }
+  .seguimiento-card > header > span:not(.chip),
+  .seguimiento-card > header time { font-size: var(--text-micro); }
+  .seguimiento-card > p { font-size: var(--text-micro); }
+  .seguimiento-campos label { height: var(--h-control); }
+  .seguimiento-campos select,
+  .seguimiento-campos input { height: var(--h-control); font-size: var(--text-micro); }
+  .seguimiento-abrir,
+  .seguimiento-vacio p { font-size: var(--text-micro); }
+}

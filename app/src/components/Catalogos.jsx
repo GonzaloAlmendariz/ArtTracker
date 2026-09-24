@@ -1,0 +1,108 @@
+// Catálogos editables: categorías (crear/renombrar/color/eliminar) y estados
+// de proyecto (nombre y color; los ids son fijos porque cargan semántica de
+// flujo). Los colores salen de la paleta profesional asignable de la identidad.
+import { useState } from 'react';
+import { Dialog } from '@astryxdesign/core/Dialog';
+import { Button } from '@astryxdesign/core/Button';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { PALETA_ASIGNABLE } from '../lib/domain.js';
+import * as mut from '../lib/mutators.js';
+import { IconAgregar, IconEliminar } from '../lib/icons.js';
+import { estiloAsignable, IconButton } from './ui.jsx';
+import AppDialogHeader from './AppDialogHeader.jsx';
+import './catalogos.css';
+
+export function SelectorColor({ valor, onChange, etiqueta }) {
+  return (
+    <div className="cat-paleta" role="radiogroup" aria-label={`Color de ${etiqueta}`}>
+      {PALETA_ASIGNABLE.map((c) => (
+        <button
+          key={c.id}
+          role="radio"
+          aria-checked={valor === c.hex}
+          aria-label={c.nombre}
+          title={c.nombre}
+          className={`cat-swatch ${valor === c.hex ? 'is-activo' : ''}`}
+          style={{ background: c.hex }}
+          onClick={() => onChange(c.hex)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
+  return (
+    <div className="cat-fila">
+      <span className="chip cat-vista" style={estiloAsignable(item.color)}>{item.nombre || '—'}</span>
+      <input
+        className="input cat-nombre"
+        value={item.nombre}
+        aria-label={`Nombre de ${etiqueta}`}
+        onChange={(e) => onNombre(e.target.value)}
+      />
+      <SelectorColor valor={item.color} etiqueta={item.nombre || etiqueta} onChange={onColor} />
+      {onEliminar && (
+        <IconButton danger label={`Eliminar ${item.nombre}`} Icon={IconEliminar} onClick={onEliminar} />
+      )}
+    </div>
+  );
+}
+
+export default function Catalogos({ data, mutate, onCerrar }) {
+  const [nueva, setNueva] = useState('');
+  const cat = data.catalogos;
+
+  return (
+    <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-catalog)">
+      <AppDialogHeader
+        title="Catálogos"
+        subtitle="Categorías y estados con la paleta asignable de la identidad"
+        onClose={onCerrar}
+      />
+      <div className="astryx-dialog-cuerpo form-stack">
+        <section aria-label="Categorías">
+          <h3 className="micro-label cat-titulo">Categorías de estudio</h3>
+          {cat.categorias.map((c) => (
+            <FilaCatalogo
+              key={c.id}
+              item={c}
+              etiqueta="la categoría"
+              onNombre={(v) => mutate(mut.updCategoria(c.id, { nombre: v }))}
+              onColor={(v) => mutate(mut.updCategoria(c.id, { color: v }))}
+              onEliminar={() => mutate(mut.delCategoria(c.id))}
+            />
+          ))}
+          <div className="cat-nueva">
+            <TextInput label="Nueva categoría" isLabelHidden placeholder="Nueva categoría (p. ej. Evaluación de impacto)"
+              value={nueva} onChange={setNueva} />
+            <Button label="Agregar" variant="secondary" icon={<IconAgregar aria-hidden="true" />}
+              isDisabled={!nueva.trim()}
+              onClick={() => {
+                const usados = new Set(cat.categorias.map((c) => c.color));
+                const libre = PALETA_ASIGNABLE.find((p) => !usados.has(p.hex)) ?? PALETA_ASIGNABLE[0];
+                mutate(mut.addCategoria({ nombre: nueva.trim(), color: libre.hex }));
+                setNueva('');
+              }} />
+          </div>
+        </section>
+        <section aria-label="Estados de proyecto">
+          <h3 className="micro-label cat-titulo">Estados de proyecto</h3>
+          <p className="cat-hint">El nombre y el color son tuyos; el comportamiento (orden, carga, atenuación) sigue al estado.</p>
+          {cat.estadosProyecto.map((e) => (
+            <FilaCatalogo
+              key={e.id}
+              item={e}
+              etiqueta="el estado"
+              onNombre={(v) => mutate(mut.updEstadoCatalogo(e.id, { nombre: v }))}
+              onColor={(v) => mutate(mut.updEstadoCatalogo(e.id, { color: v }))}
+            />
+          ))}
+        </section>
+        <div className="dialog-actions">
+          <Button label="Listo" variant="primary" onClick={onCerrar} />
+        </div>
+      </div>
+    </Dialog>
+  );
+}

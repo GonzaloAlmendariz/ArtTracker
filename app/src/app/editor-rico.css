@@ -1,0 +1,317 @@
+/* Superficie de redacción compartida (`components/EditorRico.jsx`).
+ *
+ * La usan Bitácora y Reunión semanal, que son chunks distintos, así que vive
+ * aquí y se carga siempre desde `main.jsx` — mismo motivo que `formularios.css`.
+ *
+ * Regla de oro: el lienzo se ve igual que el resultado final. Por eso hereda
+ * `.bitacora-contenido` y aquí solo se resuelve lo propio del editor (barra,
+ * marcado de ProseMirror, casillas reales, placeholder).
+ */
+
+.editor-rico {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+}
+.editor-rico:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+}
+
+/* --- Barra de formato ---------------------------------------------------- */
+
+.editor-rico-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+  min-height: var(--row-standard);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.editor-rico-grupo { display: flex; align-items: center; gap: var(--space-1); }
+.editor-rico-division {
+  width: 1px;
+  height: var(--icon-standard);
+  margin: 0 var(--space-1);
+  background: var(--border);
+}
+.editor-rico-extra { margin-left: auto; }
+
+.editor-rico-btn {
+  display: grid;
+  place-items: center;
+  width: var(--h-control-standard);
+  height: var(--h-control-standard);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.editor-rico-btn svg { width: var(--icon-standard); height: var(--icon-standard); }
+.editor-rico-btn.is-activo {
+  border-color: var(--module-border, var(--border));
+  background: var(--module-soft);
+  color: var(--module-accent);
+}
+.editor-rico-btn:disabled { opacity: .4; cursor: default; }
+
+/* --- Lienzo -------------------------------------------------------------- */
+
+.editor-rico-lienzo { display: grid; min-width: 0; overflow: auto; }
+.editor-rico-superficie {
+  align-content: start;
+  min-height: calc(var(--row-tall) * 3);
+  padding: var(--space-4);
+  outline: 0;
+}
+.editor-rico.is-compacto .editor-rico-superficie {
+  min-height: calc(var(--row-tall) * 2);
+  padding: var(--space-3);
+}
+
+/* En el acta de la reunión la nota es un tramo del documento, no un campo de
+   formulario: el marco lo pone la banda del proyecto. Y la barra de formato de
+   cada tramo se atenúa hasta que se escribe en él, para que al recorrer el acta
+   se lea el contenido y no una hilera de barras compitiendo entre sí. */
+.editor-rico.is-compacto {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.editor-rico.is-compacto:focus-within { box-shadow: none; }
+.editor-rico.is-compacto .editor-rico-barra {
+  border-bottom-color: transparent;
+  background: transparent;
+  opacity: .45;
+  transition: opacity var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.editor-rico.is-compacto:focus-within .editor-rico-barra {
+  border-bottom-color: var(--border);
+  opacity: 1;
+}
+.editor-rico.is-compacto .editor-rico-superficie {
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+/* El anillo de foco lo pone el contenedor: aquí sería un doble borde. */
+.editor-rico-superficie:focus,
+.editor-rico-superficie:focus-visible { outline: 0 !important; }
+
+/* Texto guía del primer párrafo vacío. Va como pseudo-elemento para que no
+   forme parte del documento ni viaje al texto guardado. */
+.editor-rico-superficie p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+/* --- Compromisos con casilla --------------------------------------------- */
+/* ProseMirror emite `ul[data-type="taskList"]`, no `.bitacora-tareas`, así que
+   las reglas de lista de `.bitacora-contenido` le aplicarían viñeta y sangría.
+   El selector se ancla en `.editor-rico` para ganar sin depender del orden en
+   que se carguen las hojas. */
+
+/* Ojo: la `li` de TipTap solo trae `data-checked`; el `data-type` vive en la
+   `ul`. Anclar en `li[data-type="taskItem"]` no engancha nada. */
+.editor-rico .editor-rico-superficie ul[data-type="taskList"] {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 0;
+  list-style: none;
+}
+.editor-rico-superficie ul[data-type="taskList"] > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.editor-rico-superficie ul[data-type="taskList"] > li > label {
+  display: grid;
+  place-items: center;
+  height: calc(var(--text-body) * 1.55);
+}
+.editor-rico-superficie ul[data-type="taskList"] input[type="checkbox"] {
+  width: var(--icon-standard);
+  height: var(--icon-standard);
+  margin: 0;
+  accent-color: var(--success);
+  cursor: pointer;
+}
+.editor-rico-superficie ul[data-type="taskList"] > li > div { min-width: 0; }
+.editor-rico-superficie ul[data-type="taskList"] > li[data-checked="true"] > div {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+
+/* --- Referencias: personas y fechas --------------------------------------- */
+/* Mismo aspecto al escribir y al leer, porque `BitacoraFormattedContent` emite
+   estas mismas clases. Una referencia se lee como pieza, no como palabra. */
+
+.bitacora-ref {
+  display: inline;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-compact);
+  font-size: .94em;
+  font-weight: 650;
+  white-space: nowrap;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.bitacora-ref--persona {
+  background: var(--module-soft);
+  color: var(--module-accent);
+}
+.bitacora-ref--fecha {
+  background: var(--info-bg, var(--surface-subtle));
+  color: var(--info-fg, var(--text-soft));
+}
+/* Dueño colectivo y plazo sin día: mismas familias que persona y fecha. Lo que
+   se declara faltante («Sin asignar», «Sin fecha») se ve en ámbar: es honesto,
+   pero sigue pendiente de resolver. */
+.bitacora-ref--responsable {
+  background: var(--module-soft);
+  color: var(--module-accent);
+}
+.bitacora-ref--plazo {
+  background: var(--info-bg, var(--surface-subtle));
+  color: var(--info-fg, var(--text-soft));
+}
+.bitacora-ref--responsable[data-valor="sin-asignar"],
+.bitacora-ref--plazo[data-valor="sin-fecha"],
+.bitacora-ref--estado[data-valor^="esperando"] {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+}
+/* Cierre en línea: verde si cumple, rojo si bloquea, neutro si solo matiza. */
+.bitacora-ref--estado {
+  background: var(--surface-subtle);
+  color: var(--text-soft);
+}
+.bitacora-ref--estado[data-valor^="listo"],
+.bitacora-ref--estado[data-valor^="verificado"] {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+.bitacora-ref--estado[data-valor^="bloqueado"] {
+  background: var(--danger-bg);
+  color: var(--danger-fg);
+}
+/* Un entregable nombrado: pieza neutra con borde, para no confundirse con
+   personas ni fechas. */
+.bitacora-ref--entregable {
+  background: var(--surface-subtle);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+/* Una macro o micro nombrada: familia de fecha, con borde, porque es plan. */
+.bitacora-ref--macro,
+.bitacora-ref--micro {
+  background: var(--info-bg, var(--surface-subtle));
+  color: var(--info-fg, var(--text-soft));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--info-fg, var(--text-soft)) 30%, transparent);
+}
+/* Dentro del editor la pieza es atómica: se selecciona entera. */
+.editor-rico-superficie .bitacora-ref { cursor: default; }
+.editor-rico-superficie .bitacora-ref.ProseMirror-selectednode {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 1px;
+}
+
+/* --- Menú del «@» --------------------------------------------------------- */
+/* Va en un portal al body: dentro del diálogo quedaría recortado. */
+
+.editor-ref-menu {
+  position: fixed;
+  z-index: 900;
+  display: grid;
+  gap: var(--space-1);
+  width: var(--column-context-wide, 300px);
+  max-height: calc(var(--row-tall) * 7);
+  padding: var(--space-2);
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-high, var(--shadow-low));
+}
+.editor-ref-grupo { display: grid; gap: 1px; }
+.editor-ref-grupo-titulo {
+  padding: var(--space-1) var(--space-2) 0;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.editor-ref-opcion {
+  display: grid;
+  grid-template-columns: var(--icon-standard) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  text-align: left;
+  color: var(--text);
+}
+.editor-ref-opcion.is-activa { background: var(--module-soft); }
+.editor-ref-marca {
+  display: grid;
+  place-items: center;
+  width: var(--icon-standard);
+  height: var(--icon-standard);
+  border-radius: var(--radius-compact);
+  font-size: var(--text-micro);
+  font-weight: 800;
+}
+.editor-ref-marca--persona { background: var(--module-soft); color: var(--module-accent); }
+.editor-ref-marca--fecha,
+.editor-ref-marca--plazo { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
+.editor-ref-marca--responsable { background: var(--module-soft); color: var(--module-accent); }
+.editor-ref-marca--bloque { background: var(--surface-subtle); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.editor-ref-marca--macro,
+.editor-ref-marca--micro { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
+.editor-ref-marca--estado { background: var(--success-bg); color: var(--success-fg); }
+.editor-ref-marca--entregable { background: var(--surface-subtle); color: var(--text-soft); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.editor-ref-texto { display: grid; min-width: 0; }
+.editor-ref-texto strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  font-weight: 650;
+}
+.editor-ref-texto small { color: var(--text-faint); font-size: var(--text-micro); }
+
+/* --- Detalles de edición -------------------------------------------------- */
+
+/* Bloque seleccionado con el cursor fuera de texto (separador, por ejemplo). */
+.editor-rico-superficie .ProseMirror-selectednode {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-compact);
+}
+.editor-rico-superficie hr { cursor: pointer; }
+
+@media (hover: hover) and (pointer: fine) {
+  .editor-rico-btn:hover:not(:disabled) {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--module-accent);
+  }
+  .editor-rico-btn.is-activo:hover { background: var(--module-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editor-rico,
+  .editor-rico-btn { transition-duration: 0ms; }
+}

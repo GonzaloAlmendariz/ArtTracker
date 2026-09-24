@@ -1,0 +1,234 @@
+/* Gráficos SVG de Rumbo */
+.grafico { display: block; width: 100%; height: auto; }
+.chart-frame--spark { gap: 0; }
+.mini-sparkline {
+  --spark-color: var(--primary);
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: var(--space-8);
+  margin: 0;
+}
+.mini-sparkline svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mini-sparkline-base { stroke: var(--border); stroke-width: 1; }
+.mini-sparkline-single { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 3 3; }
+.mini-sparkline-area { fill: color-mix(in srgb, var(--spark-color) 13%, transparent); }
+.mini-sparkline-line {
+  fill: none;
+  stroke: var(--spark-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mini-sparkline-dot { fill: var(--surface-paper); stroke: var(--spark-color); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.mini-sparkline[data-tone="danger"] { --spark-color: var(--danger-fg); }
+.mini-sparkline[data-tone="warn"] { --spark-color: var(--warn-fg); }
+.mini-sparkline[data-tone="success"] { --spark-color: var(--success); }
+.mini-sparkline.es-vacia {
+  height: var(--space-8);
+  border-bottom: 1px dashed var(--border-strong);
+  opacity: .62;
+}
+.grafico-grid { stroke: var(--border); stroke-width: 0.8; }
+.grafico-base { stroke: var(--border-strong); stroke-width: 1; }
+.grafico-segmento {
+  stroke: var(--surface-paper);
+  stroke-width: 1;
+  transition: opacity var(--dur-fast) var(--ease-std);
+}
+.grafico-segmento:hover { opacity: .82; }
+.grafico-total {
+  font-size: var(--text-caption); font-weight: 750;
+  fill: var(--ink-secondary);
+  text-anchor: middle;
+  font-variant-numeric: tabular-nums;
+}
+.grafico-total.es-exceso { fill: var(--danger-fg); }
+.grafico-eje {
+  font-size: var(--text-micro); font-weight: 650;
+  fill: var(--ink-tertiary);
+  text-anchor: middle;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.grafico-eje-y {
+  font-size: var(--text-micro); font-weight: 600;
+  fill: var(--ink-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.grafico-capacidad {
+  stroke: var(--warn-fg);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+  opacity: .7;
+}
+/* Sobrecarga: trama diagonal danger sobre el tramo que supera la capacidad
+   + línea sólida en el cruce. Redundante con el total en rojo (color + textura
+   + posición) para que el exceso se lea sin depender del color. */
+.grafico-overflow-trama { stroke: var(--danger); stroke-width: 1.4; opacity: .6; }
+.grafico-overflow-fill { stroke: color-mix(in srgb, var(--danger) 55%, transparent); stroke-width: 1; }
+.grafico-overflow-cruce { stroke: var(--danger); stroke-width: 1.5; }
+.grafico-capacidad-texto {
+  font-size: var(--text-micro); font-weight: 700;
+  fill: var(--warn-fg);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+}
+
+.pill-apilada {
+  display: flex;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--surface-deep);
+  min-width: calc(var(--row-comfortable) + var(--space-1));
+}
+.pill-apilada span { display: block; }
+.pill-apilada span + span { margin-left: 2px; }
+.pill-apilada.es-vacia { opacity: .6; }
+
+.columnas-dia {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: stretch;
+  min-height: calc(var(--columnas-dia-alto) + var(--space-7));
+}
+.columnas-dia-col {
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: var(--space-4) var(--columnas-dia-alto) var(--space-4);
+  gap: var(--space-1);
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-control);
+}
+.columnas-dia-total,
+.columnas-dia-etiqueta {
+  align-self: center;
+  overflow: hidden;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  line-height: 1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.columnas-dia-total { font-weight: 750; }
+.columnas-dia-track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+  border-bottom: 1px solid var(--border-strong);
+  background:
+    linear-gradient(to bottom, transparent 49%, color-mix(in srgb, var(--border) 72%, transparent) 50%, transparent 51%);
+}
+.columnas-dia-pila {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  width: min(var(--space-7), 52%);
+  min-width: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-compact) var(--radius-compact) 0 0;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--surface-paper) 72%, transparent);
+}
+.columnas-dia-pila span { flex-basis: 0; min-height: calc(var(--space-1) / 2); }
+.columnas-dia-col.es-vacio .columnas-dia-track::after {
+  content: "";
+  width: var(--indicator-dot);
+  height: var(--indicator-dot);
+  margin-bottom: calc(var(--indicator-dot) * -0.5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+.columnas-dia-col.es-hoy {
+  background: transparent;
+}
+.columnas-dia-col.es-hoy .columnas-dia-track {
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  background:
+    linear-gradient(to bottom, transparent 49%, color-mix(in srgb, var(--primary-border) 72%, transparent) 50%, transparent 51%),
+    var(--primary-soft);
+}
+.columnas-dia-col.es-hoy .columnas-dia-total,
+.columnas-dia-col.es-hoy .columnas-dia-etiqueta {
+  color: var(--primary);
+  font-weight: 800;
+}
+
+.fila-avance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(calc(var(--grid-module) + var(--space-4) + 2px), 1.1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.fila-avance-nombre {
+  font-size: var(--text-note);
+  display: flex; align-items: center; gap: var(--space-2);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  min-width: 0;
+}
+.fila-avance-pct { font-size: var(--text-caption); font-weight: 700; color: var(--ink-secondary); min-width: calc(var(--space-7) + 2px); text-align: right; }
+
+/* Bullet chart (Contrato de Armonía v1 — plan vs. real sin fabricar datos) */
+.bullet-chart { margin: 0; min-width: 0; }
+.bullet-chart svg { display: block; width: 100%; height: var(--h-chip); overflow: visible; }
+.bullet-chart-track { fill: var(--surface-deep); }
+.bullet-chart-medida { transition: opacity var(--dur-fast) var(--ease-std); }
+.bullet-chart-medida:hover { opacity: .82; }
+.bullet-chart-objetivo { fill: var(--ink-secondary); }
+.bullet-chart[data-tone="exceso"] .bullet-chart-medida { fill: var(--danger-fg) !important; }
+.bullet-chart[data-tone="exceso"] .bullet-chart-objetivo { fill: var(--danger-fg); }
+
+/* Anillo de distribución con lectura central */
+.anillo-distribucion {
+  position: relative;
+  margin: 0;
+  display: grid; place-items: center;
+  min-width: 0;
+}
+.anillo-distribucion svg {
+  display: block;
+  width: var(--anillo-size);
+  height: var(--anillo-size);
+  transform: rotate(0.25turn) scaleY(-1); /* inicio a las 12, sentido horario */
+}
+.anillo-track { fill: none; stroke: var(--surface-deep); }
+.anillo-segmento { fill: none; transition: opacity var(--dur-fast) var(--ease-std); }
+.anillo-segmento:hover { opacity: .82; }
+.anillo-centro {
+  position: absolute;
+  display: grid; justify-items: center; gap: 1px;
+  text-align: center;
+  pointer-events: none;
+}
+.anillo-centro strong { font-size: var(--text-kpi); font-weight: 900; line-height: 1; color: var(--text); }
+.anillo-centro span {
+  font-size: var(--text-micro); font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+/* Delta entre cortes persistidos */
+.delta-corte {
+  display: inline-flex; align-items: baseline; gap: var(--space-1);
+  font-size: var(--text-caption); font-weight: 700;
+  color: var(--text-soft);
+}
+.delta-corte i { font-style: normal; font-size: var(--text-micro); }
+.delta-corte.es-sube { color: var(--success-fg); }
+.delta-corte.es-baja { color: var(--danger-fg); }
+.delta-corte.es-igual { color: var(--text-soft); }
+.delta-corte.es-base { font-weight: 600; color: var(--text-faint); }
+.delta-corte-fecha { font-size: var(--text-micro); font-weight: 600; color: var(--text-faint); }
+
+/* Leyendas compartidas */
+.leyenda { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
+.leyenda-item { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--ink-secondary); }
+.leyenda-muestra { width: var(--indicator-node); height: var(--indicator-node); border-radius: calc(var(--space-1) - 0.5px); flex-shrink: 0; }
+.leyenda-valor { margin-left: var(--space-1); font-weight: 750; color: var(--ink); }
