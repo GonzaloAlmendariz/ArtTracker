@@ -151,6 +151,17 @@ test('compromisosHorizonte agrupa por semana y separa vencidos', () => {
   assert.equal(ma1.responsableId, 'r-ana');
 });
 
+test('compromisosHorizonte lee el equipo actual del entregable, no el campo heredado', () => {
+  const data = baseData();
+  const d1 = data.proyectos[0].entregables.find((e) => e.id === 'd1');
+  delete d1.responsableId;
+  d1.responsableIds = ['r-luis'];
+  d1.encargadoEntregaId = 'r-ana';
+  const item = compromisosHorizonte(data, HOY, 30).proximos.find((i) => i.id === 'd1');
+  assert.deepEqual(item.responsableIds, ['r-luis', 'r-ana']);
+  assert.equal(item.responsableId, 'r-luis');
+});
+
 test('flujoPlanPorProyecto reparte pendiente / en curso / hecha', () => {
   const flujo = flujoPlanPorProyecto(baseData());
   // Solo cartera en marcha: el proyecto pausado no aparece en el flujo.

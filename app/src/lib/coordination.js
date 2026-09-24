@@ -3,7 +3,7 @@
 // confirmada, historial de etapas); nunca fabrica historia ni estima fechas.
 import {
   ETAPAS_ESTUDIO, diffDays, hoyISO, lunesDe, rangoMicro,
-  responsablesDeActividad, responsablesMedibles,
+  responsablesDeActividad, responsablesDeEntregable, responsablesMedibles,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { leerRealizacionActividad } from './activity-completion.js';
@@ -106,8 +106,10 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
       if (entregable.estado === 'entregado') continue;
       registrar({
         tipo: 'entregable', kind: 'entregable', id: entregable.id, nombre: entregable.nombre,
-        proyectoId: proyecto.id, responsableId: entregable.responsableId ?? null,
-        responsableIds: entregable.responsableId ? [entregable.responsableId] : [],
+        // Equipo actual del entregable (responsableIds + encargado de entrega);
+        // el campo heredado responsableId solo cuenta si no hay equipo.
+        proyectoId: proyecto.id, responsableId: responsablesDeEntregable(entregable)[0] ?? null,
+        responsableIds: responsablesDeEntregable(entregable),
         fecha: entregable.fecha, dias: diffDays(hoy, entregable.fecha),
       });
     }
