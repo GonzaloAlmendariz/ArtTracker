@@ -132,7 +132,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
         <div className="control-kpis" aria-label="Resumen del control del proyecto">
           <div><span>Avance de control</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
           <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>compuertas</small></div>
-          <div className={exposicion >= 15 ? 'is-warn' : ''}><span>Exposición</span><strong className="tnum">{exposicion}</strong><small>{riesgosAbiertos.length} abiertos · suma prob. × impacto</small></div>
+          <div className={exposicion >= 15 ? 'is-warn' : ''}><span>Exposición</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
         </div>
       </header>
 
@@ -160,7 +160,10 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         <h3>{control.titulo}</h3>
                         <p>{control.descripcion}</p>
                       </div>
-                      {control.sugerido && <span className="compuerta-sugerido" title="Rumbo infiere este estado desde la ficha y el cronograma; se vuelve explícito al editarlo.">Estado inferido de los datos</span>}
+                      <span className="compuerta-estado">
+                        <strong><i aria-hidden="true" />{estado.label}</strong>
+                        {control.sugerido && <small title="Rumbo infiere este estado desde la ficha y el cronograma; se vuelve explícito al editarlo.">Inferido de los datos</small>}
+                      </span>
                     </header>
                     <div className="compuerta-criterio"><strong>Evidencia esperada</strong><span>{control.evidencia}</span></div>
                     <div className="compuerta-campos">
@@ -202,11 +205,6 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         onBlur={(e) => e.target.value !== (control.nota ?? '') && actualizarControl(control, { nota: e.target.value }, 'Evidencia actualizada')} />
                     </label>
                   </div>
-                  <aside className="compuerta-estado">
-                    <i aria-hidden="true" />
-                    <strong>{estado.label}</strong>
-                    {responsable && <span title={responsable.nombre}><Avatar resp={responsable} /></span>}
-                  </aside>
                 </article>
               );
             })}

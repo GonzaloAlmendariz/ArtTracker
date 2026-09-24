@@ -249,9 +249,17 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
+  /* Como la columna principal: cada resumen mide lo que dice y la columna
+     se desplaza; tres cajas iguales recortaban su «Abrir…» al pie. */
+  grid-template-rows: repeat(3, max-content);
+  align-content: start;
+  overflow-y: auto;
   gap: var(--view-gap);
 }
+/* Columna angosta: título a todo el ancho y la cifra debajo, en vez de
+   apretar el título a dos líneas junto a ella. */
+.ficha-resumen-card .view-region-head-copy { flex-basis: 100%; }
+.ficha-resumen-card .view-region-head-meta { margin-left: 0; text-align: left; }
 .ficha-resumen-card .view-region-body { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
 /* El "Abrir X" ancla como pie de tarjeta al fondo de la región. */
 .ficha-resumen-card .view-region-body > .btn-quiet:last-child { margin-top: auto; }
@@ -323,7 +331,7 @@
     grid-template-rows: minmax(0, 1.6fr) minmax(0, 1fr);
   }
   .ficha-resumenes {
-    grid-template-rows: minmax(0, 1fr);
+    grid-template-rows: max-content;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

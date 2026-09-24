@@ -276,6 +276,9 @@
   padding: var(--space-3);
   padding-left: calc(var(--space-3) + var(--active-rail-w));
   display: grid;
+  /* Una sola columna que no crece con su contenido: el nombre se abrevia
+     antes que la tarjeta se salga del panel. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-2);
   border: 1px solid var(--border);
@@ -293,6 +296,7 @@
 
 .capacity-horizon-card header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .chz-persona { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.chz-nivel { white-space: nowrap; }
 .chz-persona strong { font-size: var(--text-note); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chz-nivel {
   flex: 0 0 auto; padding: 1px var(--space-2);

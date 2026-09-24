@@ -189,7 +189,7 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               </header>
               <div className="chz-ocupacion">
                 <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
-                <small>ocupación media de capacidad</small>
+                <small>ocupación media</small>
               </div>
               <div className="chz-medidor" aria-hidden="true">
                 <span className="chz-medidor-dentro" style={{ width: `${dentro}%` }} />
@@ -198,7 +198,7 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               </div>
               <p className="chz-meta">{resumen.total > 0
                 ? <><strong className="tnum">{resumen.total}</strong> días-actividad · pico <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
-                : 'Sin asignación futura en el horizonte'}</p>
+                : 'Sin asignación futura'}</p>
               <footer><span>Macro · <b className="tnum">{resumen.macros}</b></span><span>Micro · <b className="tnum">{resumen.micros}</b></span></footer>
             </article>
           );

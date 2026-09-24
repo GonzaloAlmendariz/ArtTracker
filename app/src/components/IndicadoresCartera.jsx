@@ -17,10 +17,10 @@ const ESTADO_LABEL = { medido: 'Medido', parcial: 'Parcial', instrumentar: 'Por 
 // Desempeño, así que el CTA apunta al espacio de proyectos.
 const CAPTURA_POR_GRUPO = {
   comercial: { path: '/panorama/indicadores?panel=oportunidades', label: 'Registrar oportunidades' },
-  ejecucion: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
-  calidad: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
-  financiero: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
-  eficiencia: { path: '/proyectos', label: 'Completar al cerrar proyectos' },
+  ejecucion: { path: '/proyectos', label: 'Completar en el cierre' },
+  calidad: { path: '/proyectos', label: 'Completar en el cierre' },
+  financiero: { path: '/proyectos', label: 'Completar en el cierre' },
+  eficiencia: { path: '/proyectos', label: 'Completar en el cierre' },
 };
 
 export default function IndicadoresCartera({ data, navegar }) {
@@ -97,7 +97,7 @@ export default function IndicadoresCartera({ data, navegar }) {
         <section className="indicadores-familias" aria-label="Cobertura por familia de indicadores">
           {familias.map((familia) => (
             <article className="panel indicador-familia" key={familia.id} data-grupo={familia.id}>
-              <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'} · cobertura media</span><strong>{familia.label}</strong></span><b className="tnum">{familia.cobertura}%</b></header>
+              <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'}</span><strong>{familia.label}</strong></span><span className="indicador-familia-cobertura" title="Cobertura media de los indicadores de la familia"><b className="tnum">{familia.cobertura}%</b><small>cobertura</small></span></header>
               {/* Barra segmentada por estado de medición: no existe historia
                   temporal por familia, así que nada debe parecer una serie. */}
               <PillApilada

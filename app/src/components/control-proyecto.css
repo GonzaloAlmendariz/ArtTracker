@@ -51,8 +51,8 @@
 .compuertas-lista::before { content: ""; position: absolute; left: var(--space-5); top: calc(var(--space-6) + 1px); bottom: calc(var(--space-6) + 1px); width: 1px; background: var(--border-strong); }
 .compuerta {
   --estado-color: var(--text-faint);
-  position: relative; display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr) calc(var(--grid-module) + var(--space-2) + 2px); gap: var(--space-2);
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-medium);
+  position: relative; display: grid; grid-template-columns: var(--space-8) minmax(0, 1fr); gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-medium);
   background: rgba(255,255,255,.8); transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out);
 }
 .compuerta:hover, .compuerta:focus-within { border-color: color-mix(in srgb, var(--estado-color) 42%, var(--border)); box-shadow: var(--shadow-low); }
@@ -69,7 +69,6 @@
 .compuerta-cuerpo > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .compuerta h3 { font-size: var(--text-note); line-height: 1.3; }
 .compuerta p { margin-top: 2px; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
-.compuerta-sugerido { flex: none; color: var(--text-faint); font-size: var(--text-micro); font-style: italic; }
 .compuerta-criterio { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
 .compuerta-criterio strong { color: var(--text-soft); }
 .compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(calc(var(--column-label) + var(--space-2) + 2px), 1fr) calc(var(--column-label) + var(--space-1) + 2px); gap: var(--space-1); }
@@ -104,20 +103,20 @@
 .compuerta select:focus, .compuerta input:focus, .compuerta textarea:focus,
 .riesgo-card input:focus, .riesgo-card select:focus, .riesgo-card textarea:focus,
 .riesgo-nuevo input:focus, .riesgo-nuevo select:focus, .riesgo-nuevo textarea:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
-.compuerta-estado { align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); border-left: 1px solid var(--border); }
-.compuerta-estado > i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--estado-color); box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--estado-color) 10%, transparent); }
-.compuerta-estado > strong { color: var(--estado-color); font-size: var(--text-kpi-label); text-align: center; }
-.compuerta-estado .avatar { width: var(--icon-large); height: var(--icon-large); font-size: var(--text-micro); }
+.compuerta-estado { flex: none; display: grid; justify-items: end; gap: 2px; }
+.compuerta-estado > strong { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--estado-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.compuerta-estado > strong > i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--estado-color); box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--estado-color) 10%, transparent); }
+.compuerta-estado > small { color: var(--text-faint); font-size: var(--text-micro); font-style: italic; white-space: nowrap; }
 
 .riesgo-total { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--danger-bg); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 800; }
 .risk-heatmap {
   display: grid;
-  grid-template-columns: var(--space-6) repeat(5, minmax(0, 1fr));
+  grid-template-columns: max-content repeat(5, minmax(0, 1fr));
   gap: var(--space-1);
   align-items: center;
 }
 .risk-heatmap-row { display: contents; }
-.risk-heatmap-axis { color: var(--text-faint); font-size: var(--text-micro); text-align: center; }
+.risk-heatmap-axis { color: var(--text-faint); font-size: var(--text-micro); text-align: center; white-space: nowrap; }
 .risk-heatmap-cell {
   display: grid;
   place-items: center;
@@ -163,6 +162,7 @@
 
 .historial-lista { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .historial-lista li { display: grid; grid-template-columns: calc(var(--space-2) + 1px) minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+.historial-lista li.control-vacio { grid-template-columns: minmax(0, 1fr); }
 .historial-lista li > i { width: var(--indicator-dot); height: var(--indicator-dot); margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--primary); box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft); }
 .historial-lista li > span { min-width: 0; display: grid; }
 .historial-lista strong { font-size: var(--text-kpi-label); }
@@ -196,7 +196,6 @@
   }
   .control-rail { grid-column: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .compuerta { grid-template-columns: calc(var(--space-7) + 2px) minmax(0, 1fr); }
-  .compuerta-estado { grid-column: 2; flex-direction: row; justify-content: flex-start; border: 0; }
   .compuerta-campos { grid-template-columns: 1fr; }
 }
 
@@ -219,7 +218,6 @@
   .control-kpis span,
   .control-kpis small { font-size: var(--text-micro); }
   .compuerta-paso,
-  .compuerta-sugerido,
   .compuerta label,
   .riesgo-matriz label { font-size: var(--text-micro); }
   .compuerta p { font-size: var(--text-caption); }
@@ -236,8 +234,6 @@
   .riesgo-nuevo textarea { font-size: var(--text-caption); }
   .compuerta select,
   .compuerta input { height: var(--h-control-standard); }
-  .compuerta-estado > strong { font-size: var(--text-micro); }
-  .compuerta-estado .avatar,
   .riesgo-card > footer .avatar { font-size: var(--text-micro); }
   .riesgo-nivel,
   .riesgo-nuevo > div.riesgo-nuevo-criterios label { font-size: var(--text-micro); }

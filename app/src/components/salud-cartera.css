@@ -65,7 +65,7 @@
 .salud-proyecto-resumen {
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(var(--column-context), .85fr) minmax(var(--column-inspector-roomy), 1.4fr) calc(var(--grid-module) + var(--space-1) - 1px);
+  grid-template-columns: minmax(var(--column-context), .85fr) minmax(var(--column-inspector-roomy), 1.4fr) var(--column-label);
   align-items: center;
   gap: var(--space-4);
   min-height: var(--row-comfortable);
@@ -88,7 +88,7 @@
 .salud-proyecto-senal > i { height: var(--space-1); overflow: hidden; border-radius: var(--radius-compact); background: var(--surface-deep); }
 .salud-proyecto-senal > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
 .salud-proyecto-estado { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1); color: var(--salud-color); }
-.salud-proyecto-estado small { color: inherit; font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-proyecto-estado small { white-space: nowrap; color: inherit; font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
 .salud-proyecto-estado strong { font-size: var(--text-body); }
 .salud-proyecto-abrir { align-self: center; justify-self: center; border: 1px solid var(--border); background: var(--surface); }
 
@@ -156,5 +156,5 @@
 
 @media (max-width: 1050px) {
   .salud-cartera-header { grid-template-columns: 1fr auto; }
-  .salud-proyecto-resumen { grid-template-columns: minmax(calc(var(--column-project) + var(--space-4) + 2px), .8fr) minmax(calc(var(--column-inspector) - var(--space-2)), 1.2fr) calc(var(--grid-module) - 2px); }
+  .salud-proyecto-resumen { grid-template-columns: minmax(calc(var(--column-project) + var(--space-4) + 2px), .8fr) minmax(calc(var(--column-inspector) - var(--space-2)), 1.2fr) var(--column-label); }
 }

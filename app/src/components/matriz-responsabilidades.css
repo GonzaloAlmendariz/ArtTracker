@@ -14,8 +14,9 @@
 .matriz-responsabilidades thead th:first-child { position: sticky; left: 0; z-index: 3; width: calc(var(--column-context) - var(--space-3) - 2px); padding-left: var(--space-4); text-align: left; }
 .matriz-responsabilidades thead th:last-child { position: sticky; right: 0; z-index: 3; width: calc(var(--column-label) + var(--space-2)); border-right: 0; }
 /* Encabezado de columna = identidad de proyecto (ícono + nombre + código).
-   Se anula el uppercase/tracking del th para el lockup y se le da ancho mínimo. */
-.matriz-responsabilidades thead th .proyecto-identidad { text-transform: none; letter-spacing: 0; min-width: var(--column-context-wide); }
+   Se anula el uppercase/tracking del th para el lockup, que se abrevia dentro
+   de su columna en lugar de invadir la siguiente. */
+.matriz-responsabilidades thead th .proyecto-identidad { text-transform: none; letter-spacing: 0; max-width: 100%; }
 .matriz-responsabilidades tbody tr { --matrix-color: var(--primary); }
 .matriz-responsabilidades tbody tr[data-estado="concentrada"] { --matrix-color: var(--danger); }
 .matriz-responsabilidades tbody tr[data-estado="vigilada"] { --matrix-color: var(--warn); }
@@ -36,6 +37,7 @@
 .matriz-historica svg { width: var(--indicator-node); height: var(--indicator-node); }
 .matriz-abrir { position: absolute; top: 50%; right: var(--active-rail-w); width: var(--indicator-node); height: var(--indicator-node); color: var(--text-faint); transform: translateY(-50%); }
 .matriz-vacia { color: var(--border-strong); }
+.matriz-responsabilidades tbody td.matriz-sin-filas { height: auto; padding: var(--space-6) var(--space-4); color: var(--text-faint); font-size: var(--text-caption); text-align: left; position: static; }
 .matriz-responsabilidades tbody td:last-child { position: sticky; right: 0; z-index: 2; border-right: 0; background: var(--surface); }
 .matriz-estado { display: grid; grid-template-columns: calc(var(--space-2) - 2px) 1fr; align-items: center; gap: 1px var(--space-1); text-align: left; }
 .matriz-estado i { grid-row: 1 / 3; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }

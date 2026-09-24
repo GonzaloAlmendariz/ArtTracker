@@ -1068,7 +1068,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           </ViewRegion>
           <ViewRegion
             eyebrow="Plan de trabajo"
-            title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} · ${macros.length} macros · ${micros.length} micros`}
+            title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'} · ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} · ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
             meta={<span className="tnum">{actividadesAbiertas.length} abiertas</span>}
             className="ficha-resumen-card"
           >
@@ -1100,7 +1100,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           </ViewRegion>
           <ViewRegion
             eyebrow="Insumos y entregables"
-            title={`${proyecto.entregables.length} compromisos`}
+            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'compromiso' : 'compromisos'}`}
             meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
             className="ficha-resumen-card"
           >

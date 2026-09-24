@@ -67,6 +67,11 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
             <th>Lectura</th>
           </tr></thead>
           <tbody>
+            {matriz.filas.length === 0 && (
+              <tr><td className="matriz-sin-filas" colSpan={matriz.proyectos.length + 2}>
+                Nadie tiene todavía una función asignada en un proyecto. Las funciones se asignan en la sección Roles de cada proyecto.
+              </td></tr>
+            )}
             {matriz.filas.map((fila) => (
               <tr data-estado={fila.estado} key={fila.responsableId}>
                 <th scope="row"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Rol por definir'} · {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></th>

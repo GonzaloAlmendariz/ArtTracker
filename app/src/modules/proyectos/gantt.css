@@ -297,6 +297,10 @@
 .gantt-dia span { font-size: var(--text-micro); font-weight: 700; color: var(--text-faint); text-transform: uppercase; }
 .gantt-dia strong { font-size: var(--text-micro); font-weight: 600; color: var(--text-soft); }
 .gantt-dia.is-finde { background: var(--surface-mist); }
+/* En el zoom más abierto los números se pegarían («10111213»): se rotulan
+   solo los lunes y hoy (el mes ya está en su fila); el resto queda en su
+   aria-label. */
+.gantt-scroll.is-panorama .gantt-dia:not(.is-lunes, .is-hoy) strong { visibility: hidden; }
 /* Feriado en el header: trama diagonal que lo distingue del finde liso. */
 .gantt-dia.is-feriado {
   background:

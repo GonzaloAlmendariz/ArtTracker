@@ -28,21 +28,28 @@
 /* Tarjetas de familia: mismas filas internas ⇒ hermanas de igual altura.
    La segunda fila es la barra segmentada por estado (sin series fabricadas). */
 .indicadores-familias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: var(--space-2); }
-.indicador-familia { min-width: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
+.indicador-familia { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
 .indicador-familia > .pill-apilada { align-self: center; width: 100%; min-width: 0; }
 .indicador-familia > header { min-width: 0; display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); }
 .indicador-familia > header > span { min-width: 0; display: grid; }
+.indicador-familia > header .micro-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .indicador-familia > header strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
-.indicador-familia > header > b { color: var(--primary); font-size: var(--text-section); line-height: 1; }
+.indicador-familia-cobertura { flex: none; display: grid; justify-items: end; gap: 2px; }
+.indicador-familia-cobertura b { color: var(--primary); font-size: var(--text-section); line-height: 1; }
+.indicador-familia-cobertura small { color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
 .indicador-familia-reparto { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .indicador-familia .anillo-distribucion svg { width: var(--row-tall); height: var(--row-tall); }
 .indicador-familia .anillo-centro strong { font-size: var(--text-note); }
 .indicador-familia .anillo-centro span { display: none; }
 .indicador-familia-leyenda { display: grid; gap: 2px; }
 .indicador-familia-leyenda span { display: flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); }
-.indicador-familia > footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
+/* El pie se parte en dos líneas antes que estrujar su texto. */
+.indicador-familia > footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
+.indicador-familia > footer > span { white-space: nowrap; }
 .indicador-familia-captura {
   flex: none;
+  margin-left: auto;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: none;

@@ -165,7 +165,9 @@
 .study-phase-step {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  /* El nombre de la etapa manda: la tarjeta del proyecto cede su ancho
+     (y se abrevia) antes que el título. */
+  grid-template-columns: auto minmax(var(--column-label), 1fr) auto minmax(0, auto);
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
@@ -224,6 +226,7 @@
   white-space: nowrap;
 }
 .study-phase-step-state {
+  white-space: nowrap;
   color: var(--text-faint);
   font-size: var(--text-micro);
   letter-spacing: .03em;
@@ -270,8 +273,8 @@
 
 /* Tarjeta arrastrable del proyecto (vive en la etapa actual). */
 .study-phase-marker {
-  display: inline-grid;
-  grid-auto-flow: column;
+  display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: var(--space-2);
   max-width: 100%;

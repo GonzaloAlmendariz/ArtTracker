@@ -565,7 +565,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           <ViewRegion
             eyebrow="Auditoría transversal"
             title="Cobertura por proyecto"
-            meta="Se edita en Proyecto › Equipo y roles"
+            meta="Se edita en Proyecto › Roles"
             className="equipo-region-cobertura"
             flush
             bodyClassName="equipo-cobertura-body"
