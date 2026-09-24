@@ -134,6 +134,16 @@
       "findings": [
         "El dueño respondió «Sí» a la solicitud explícita de congelar Rumbo v1.2.0 y continuar con compilación, implementación, QA y auditorías"
       ]
+    },
+    {
+      "id": "brief-usuario-2026-09-24",
+      "type": "stakeholder",
+      "location": "docs/propuesta-estructura-ui.html",
+      "confidence": "canonical",
+      "findings": [
+        "El dueño eligió en la propuesta de estructura: selector de proyecto en el sidebar, indicadores fuera del encabezado, vistas de URL como pestañas, piloto en Proyectos y doble marca de alcance",
+        "El dueño pidió un sidebar no colapsable, siempre como riel, con iconos solo en los módulos; eligió riel fijo con panel de secciones"
+      ]
     }
   ],
   "decisions": [
@@ -408,6 +418,21 @@
       ],
       "conditions": [
         "Mantener npm run check:visual-kit, build, pruebas, auditoría responsive 1710/1440/1366/1280/1024 y compilación determinista como gates del kit"
+      ]
+    },
+    {
+      "id": "d20-contrato-seis-niveles-riel",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-24T00:00:00-05:00",
+      "rationale": "Decisión del dueño sobre la propuesta «Estructura de Rumbo» (docs/propuesta-estructura-ui.html): contrato de seis niveles con un componente por nivel (AppSidebar, SelectorDeObjeto, PageHeader, ViewToolbar + ViewSwitch, ViewGrid + ViewRegion + ReadInspector); selector de proyecto en el sidebar, encima de sus secciones; indicadores fuera del encabezado; vistas que solo vivían en la URL como pestañas visibles; piloto en Proyectos; marca de alcance por proyecto en el sidebar y en el antetítulo. Después, el dueño pidió que el sidebar no sea colapsable y quede siempre como riel, con iconos solo en los módulos y secciones en texto: se adopta el riel fijo con panel de secciones. Reabre architecture.navigation y component_recipes de D15.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-09-24"
+      ],
+      "conditions": [
+        "docs/guia-general-ui-alto-sidebar-secciones-pestanas.md §5.5–5.7 y §8.1 son la referencia normativa del contrato",
+        "Pendiente: un solo inspector de lectura y una sola tabla compartida; las tarjetas que son listas pasan a filas"
       ]
     }
   ],
@@ -709,8 +734,8 @@
         "Radio control 10 · tarjeta 14 · panel 16 · overlay grande 20 · chip/pill 999",
         "Altura control default 28 · toolbar/CTA 36 · checkbox 16",
         "Switch 44×24, knob 18, recorrido left 2→22 — geometría maestra única",
-        "Shell de navegación: sidebar expandido 208px y colapsado 56px; contenido fluid minmax(0,1fr); margen y gutter principales 12px",
-        "Filas de navegación 34px y subnavegación 29px son pines gobernados de d15-nav-sidebar-router; la barra activa 3px es marca estructural",
+        "Shell de navegación: riel fijo de 56px (sidebar-w-collapsed); --sidebar-w (208px) queda como unidad de columnas; contenido fluid minmax(0,1fr); margen y gutter principales 12px",
+        "Botones del riel de 42px y secciones del panel de 34px son pines gobernados de D20; la barra activa de 3px es marca estructural",
         "Mínimos operativos: workbench/panel 360 · lista 260 · cuerpo de diálogo 240; el layout apila antes de encoger",
         "Isotipo: squircle con radio 24% del lado (rx 15.36 en viewBox 64)"
       ]
@@ -738,7 +763,7 @@
       "principle": "Desktop-first; reflow que preserva la tarea. Un solo dueño de scroll por pantalla (No Scroll Jail).",
       "rules": [
         "Viewports de QA: 1710 / 1440 / 1366 / 1280 / 1024",
-        "Bajo los mínimos operativos el layout apila (sidebar colapsa a iconos, inspector se vuelve drawer)",
+        "Bajo los mínimos operativos el layout apila (el riel se mantiene; la barra de vista compacta sus filtros a iconos; el inspector se vuelve drawer)",
         "DPI 125–150% verificado en Windows"
       ]
     }
@@ -805,13 +830,13 @@
   },
   "architecture": {
     "navigation": {
-      "principle": "Navegación en árbol vertical: un sidebar de altura completa es la nav primaria (módulos) con las secciones jerarquizadas anidadas bajo el módulo activo (capa 2). Estado enlazable por rutas (HashRouter). Las capas nunca se aplanan: se distinguen por eje (vertical), profundidad (anidado) y peso. [rebrand v1.1.0, D15]",
+      "principle": "Contrato de seis niveles: módulo → objeto → sección → encabezado → barra de vista → superficie, con un solo lugar y un solo componente por nivel. La navegación primaria es un riel fijo de módulos; las secciones se leen en un panel por módulo. Estado enlazable por rutas (HashRouter). [D15, reabierto por D20]",
       "rules": [
-        "Sidebar vertical de altura completa, estilo nativo macOS (208px; colapsable a 56px con estado persistido en localStorage). Marca arriba, módulos al centro, utilidades globales abajo (Buscar ⌘K, Más opciones). Activo = tinte suave + barra de acento izquierda, monocromo teal [D14]. Semántica de árbol (role=tree/treeitem/group) + navegación por teclado.",
-        "Secciones (capa 2) jerarquizadas anidadas bajo el módulo activo, con despliegue animado; colapsado, flyout de secciones al hover. Solo Puerto (Resumen · Atención · Etapas · Oportunidades · Indicadores) y Proyectos (Ficha · Control · Cronograma · Macros y micros · Insumos) tienen secciones. NO hay command bar ni barra de pestañas superior.",
-        "Rutas anidadas con HashRouter (Electron): /puerto/:seccion · /proyectos/:proyectoId/:seccion · /calendario · /equipo · /bitacora · /carga. Los saltos cruzados navegan por rutas (linkable, atrás/adelante); reemplazan el useState + prop-drilling. [D15]",
-        "Módulos de Rumbo con propósito único y sin repeticiones [v1.0.4, D8]: puerto (mando: Resumen y Pipeline-kanban) · proyectos (ficha, cronograma, actividades, insumos & entregables) · equipo · bitacora (dueño único del registro) · carga (planificación semanal) · calendario (agenda transversal).",
-        "UI nueva se cuelga de un nivel existente; nunca duplica la navegación de un nivel en otro. Los controles de vista terciarios (Calendario Mes/Semana/Agenda, Carga 4/8/12 sem) viven dentro del contenido como seg-switch, no como una barra de navegación."
+        "Riel fijo de 56px, sin colapsar ni expandir: marca arriba, los cinco módulos (Panorama, Proyectos, Equipo, Calendario, Gestión del área) como iconos al centro y utilidades globales abajo (Buscar ⌘K, Más opciones). Activo = fondo primary-soft, icono en primario, borde y barra de acento de 3px en el canto del riel [D14, D20].",
+        "Secciones en un panel flotante por módulo, solo texto (sin iconos): se abre al pasar el puntero, con la flecha derecha o con el foco; Escape lo cierra y devuelve el foco al módulo. En Proyectos el panel empieza con el selector de proyecto (SelectorDeObjeto) y sus secciones llevan el color del proyecto [D20].",
+        "Rutas anidadas con HashRouter (Electron): /panorama/:seccion · /proyectos/:proyectoId/:seccion · /equipo/:seccion · /calendario/:seccion · /gestion-area/:seccion. Los modos de vista y filtros viven en la URL (?modo=, ?enfoque=, ?panel=, ?proyecto=) pero siempre tienen un control visible en la barra.",
+        "Dos alcances: las 9 secciones de un proyecto miran un objeto (antetítulo con código y nombre, color del proyecto); las secciones generales miran toda el área (antetítulo = módulo). En una vista general el proyecto es un filtro de la barra (FiltroProyecto) y se va a él con «Abrir proyecto».",
+        "UI nueva se cuelga de un nivel existente; nunca duplica la navegación de un nivel en otro. Tres capas de control: secciones en el riel, modos de vista como pestañas de la barra (ViewSwitch) y filtros que se ven como filtros (lista o chips con ✓); la barra ocupa una fila y lo que no cabe va en «Opciones». Un solo <main> por ventana."
       ]
     },
     "layouts": {
@@ -835,7 +860,7 @@
     "component_recipes": {
       "principle": "Patrones maestros con geometría congelada; los estados rest/hover/focus/active/disabled/loading/empty/success/warning/error/reduced-motion cubiertos donde apliquen",
       "rules": [
-        "Shell PageFrame: sidebar vertical fijo + contenido fluid; no existe command bar ni barra superior de secciones tras d15-nav-sidebar-router",
+        "Shell PageFrame: riel de navegación fijo + contenido fluid; PageHeader (antetítulo, título = sección, estado y una acción) y ViewToolbar de una fila; no existe command bar ni barra superior de secciones [D15, D20]",
         "Pillbar/tabs queda reservado a navegación local dentro del contenido; usa indicador deslizante único y nunca duplica las secciones anidadas del sidebar",
         "Switch 44×24 knob 18; checkbox 16; controles altura 28, CTA 36",
         "KPI discreto: valor 21px/900 tabular-nums · etiqueta 9.5px/900 MAYÚSCULAS +0.05em · hairline de acento 2px al pie; versión command-bar 12px/820; hero homepage ≤28 (excepción gobernada); color semántico solo con brecha real",
@@ -844,7 +869,7 @@
         "Celda de carga: matriz semana×responsable, relleno data-sequential por días asignados; sobrecarga >5 días/semana = triada danger",
         "Chip de rol: Analista con anillo del primario; Practicante neutro; Consultor neutro con borde fuerte",
         "Chip de etapa: pill radio 999 con acento del módulo proyectos en variante soft/border",
-        "Sidebar (nav primaria) [v1.1.0, D15]: ítem de módulo altura 34, activo con tinte primary-soft + barra de acento izquierda 3px; sección anidada altura 29 con guía vertical y nub de acento en la activa; despliegue animado (subnav-in, fade+slide escalonado); colapsado 56px solo íconos + flyout de secciones (popover material) al hover.",
+        "Riel (nav primaria) [D20]: botón de módulo de 42px con icono de 20px, activo con primary-soft, borde y barra de acento de 3px; panel de secciones de ancho fijo con ítems de texto de 34px, activo con fondo suave y guía de 2px (color del proyecto en el panel de Proyectos).",
         "Indicador deslizante del pillbar/tabs [v1.1.0, D16]: el estado activo no se pinta sobre el botón; un único indicador se desliza a la posición del activo (transform+width, dur-base · ease-out). Variante tabs = subrayado 2px.",
         "Segmentado (seg-switch) [v1.1.0, D16]: selector \"uno de N\" dentro de un módulo (vistas, horizontes); radio control (no pill, para no colisionar con la nav); activo = píldora blanca elevada.",
         "Inspector + meta-row [v1.1.0, D16]: panel que edita/muestra el objeto seleccionado; meta-row es el átomo icono→etiqueta→valor/acción, reutilizable en inspectores, drawers y diálogos."
