@@ -60,12 +60,3 @@ export function proyectosOperativos(proyectos) {
 export function proyectosFinalizados(proyectos) {
   return (Array.isArray(proyectos) ? proyectos : []).filter(proyectoFinalizado);
 }
-
-export function proyectosVisiblesEnRail(proyectos, {
-  incluirFinalizados = false,
-  soloActivos = false,
-} = {}) {
-  const lista = Array.isArray(proyectos) ? proyectos : [];
-  if (soloActivos) return proyectosOperativos(lista);
-  return incluirFinalizados ? [...lista] : proyectosOperativos(lista);
-}

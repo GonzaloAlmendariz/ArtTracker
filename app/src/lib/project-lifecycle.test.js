@@ -4,7 +4,7 @@ import {
   ESTADOS_CICLO_PROYECTO,
   estadoCicloProyecto,
   proyectoFinalizado,
-  proyectosVisiblesEnRail,
+  proyectosOperativos,
 } from './project-lifecycle.js';
 
 const proyectos = [
@@ -33,25 +33,9 @@ test('identifica un proyecto finalizado con el valor persistido existente', () =
   assert.equal(proyectoFinalizado(null), false);
 });
 
-test('oculta finalizados del rail operativo sin mutar la colección original', () => {
+test('la lista operativa oculta finalizados sin mutar la colección original', () => {
   const original = structuredClone(proyectos);
-  const visibles = proyectosVisiblesEnRail(proyectos);
-
-  assert.deepEqual(visibles.map((proyecto) => proyecto.id), ['p-inicio', 'p-plan', 'p-activo']);
+  assert.deepEqual(proyectosOperativos(proyectos).map((proyecto) => proyecto.id), ['p-inicio', 'p-plan', 'p-activo']);
   assert.deepEqual(proyectos, original);
-});
-
-test('Datos y alcance puede incluir finalizados para reabrirlos', () => {
-  assert.deepEqual(
-    proyectosVisiblesEnRail(proyectos, { incluirFinalizados: true }),
-    proyectos,
-  );
-  assert.deepEqual(proyectosVisiblesEnRail(null), []);
-});
-
-test('el rail operativo incluye los tres estados no finalizados', () => {
-  assert.deepEqual(
-    proyectosVisiblesEnRail(proyectos, { soloActivos: true }).map((proyecto) => proyecto.id),
-    ['p-inicio', 'p-plan', 'p-activo'],
-  );
+  assert.deepEqual(proyectosOperativos(null), []);
 });

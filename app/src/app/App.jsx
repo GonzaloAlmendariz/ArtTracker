@@ -9,11 +9,7 @@ import { AppSidebar } from '../components/AppSidebar.jsx';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton } from '../components/ui.jsx';
 import {
-  IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCarga, IconCalendario, IconCerrar,
-  IconAlerta, IconIndicadores, IconExposicion, IconHistorial, IconCartera, IconTablero,
-  IconFicha, IconControl, IconCronograma, IconActividades, IconInsumos, IconParticipantes,
-  IconFinanzas, IconCompuerta, IconHora, IconInforme, IconDependencia, IconBandera,
-  IconLibro, IconDatos,
+  IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
 } from '../lib/icons.js';
 import {
   NAVIGATION_MODULES,
@@ -51,38 +47,6 @@ const ICONO_MODULO = {
   'gestion-area': IconBitacora,
 };
 
-// Un glifo único por subtab (sin repeticiones). Los iconos de módulo viven en
-// ICONO_MODULO y solo se pintan en el rail colapsado + sus flyouts; en el
-// sidebar expandido el módulo es un encabezado en versales sin icono.
-const ICONO_SECCION = {
-  'panorama:linea-tiempo': IconCronograma,
-  'panorama:vista-general': IconCartera,
-  'panorama:coordinacion': IconTablero,
-  'panorama:estado-alertas': IconAlerta,
-  'panorama:indicadores': IconIndicadores,
-  'proyectos:ficha': IconFicha,
-  'proyectos:fase-estudio': IconExposicion,
-  'proyectos:roles': IconParticipantes,
-  'proyectos:plan-trabajo': IconActividades,
-  'proyectos:cronograma': IconCronograma,
-  'proyectos:insumos-entregables': IconInsumos,
-  'proyectos:presupuesto': IconFinanzas,
-  'proyectos:control-riesgos': IconControl,
-  'proyectos:cierre': IconHistorial,
-  'equipo:integrantes': IconEquipo,
-  'equipo:carga-actual': IconCarga,
-  'equipo:cobertura': IconCompuerta,
-  'equipo:disponibilidad': IconHora,
-  'equipo:proyeccion-carga': IconInforme,
-  'calendario:calendario': IconCalendario,
-  'calendario:cruces-agenda': IconDependencia,
-  'gestion-area:bitacora': IconBitacora,
-  'gestion-area:reuniones': IconParticipantes,
-  'gestion-area:decisiones': IconBandera,
-  'gestion-area:cierres-anio': IconLibro,
-  'gestion-area:cobertura-datos': IconDatos,
-};
-
 const CARGADOR_MODULO = {
   panorama: () => import('../modules/puerto/Puerto.jsx'),
   proyectos: () => import('../modules/proyectos/Proyectos.jsx'),
@@ -97,7 +61,6 @@ function seccionesDeModulo(modulo) {
     return secciones.map((seccion) => ({
       id: seccion.id,
       titulo: seccion.label,
-      Icon: ICONO_SECCION[`${modulo.id}:${seccion.id}`] ?? ICONO_MODULO[modulo.id],
       grupo: item.kind === 'group' ? item.label : null,
       grupoId: item.kind === 'group' ? item.id : null,
     }));

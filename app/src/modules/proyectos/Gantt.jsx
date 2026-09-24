@@ -41,7 +41,6 @@ import GanttInspector from './GanttInspector.jsx';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { responsablesActivos } from '../../lib/team-management.js';
-import ProjectRail from './ProjectRail.jsx';
 import './gantt.css';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -78,7 +77,7 @@ const finMicro = (fecha, dias) => {
 export default function Gantt({
   data, proyecto, alcance: alcanceControlado = null,
   onNuevaMacro, onNuevaMicro, onEditarMacro, onEditarMicro, onEditarEtapa, onIrAFicha,
-  onSeleccionarProyecto, onCambiarAlcance, onAbrirEntregables, mostrarRail = true,
+  onSeleccionarProyecto, onCambiarAlcance, onAbrirEntregables,
   readOnly = false,
   // Vista general (Panorama): el proyecto es un filtro de la barra, no un
   // destino. Ir al proyecto es la acción explícita «Abrir proyecto» del
@@ -157,16 +156,7 @@ export default function Gantt({
       return siguiente;
     });
   };
-  const verCartera = () => {
-    if (alcanceFijo) return;
-    cambiarAlcance('todos');
-    setNivel('detalle');
-    setZoom(0);
-    setColapsadas(colapsadasParaNivel(
-      proyectosCronogramaVisibles(data.proyectos, { incluirPlanificados: true }), 'detalle'
-    ));
-    setSeleccion(null);
-  };
+
 
   const filtraPorProyecto = alcance === 'todos' && typeof onFiltrarProyecto === 'function';
   const proyectosAlcance = useMemo(() => {
@@ -1042,19 +1032,6 @@ export default function Gantt({
 
   return (
     <div className="gantt-marco">
-      {mostrarRail && <ProjectRail
-        data={data}
-        projects={proyectosActivos}
-        selectedProjectId={alcance === 'proyecto' ? proyecto?.id : null}
-        onSelectProject={enfocarProyecto}
-        label="Acceso directo a cronogramas"
-        portfolio={alcance === 'proyecto' && alcanceFijo ? null : {
-          active: alcance === 'todos',
-          onSelect: verCartera,
-          label: 'Todos los activos',
-          meta: `${proyectosActivos.length} activos`,
-        }}
-      />}
       {/* Barra de vista (nivel 5 del contrato): una sola fila. Izquierda, el
           nivel de detalle; centro, los filtros; derecha, ventana, escala y
           «Opciones», donde viven la leyenda, lo que se muestra, el plan

@@ -22,7 +22,7 @@ import {
   IconAgregar, IconAlerta, IconCalendario, IconCerrar, IconEditar, IconEliminar,
   IconCarga, IconCronograma, IconHecha, IconIndicadores, IconKit, IconMas, IconPendiente,
 } from '../../lib/icons.js';
-import ProjectRail from '../proyectos/ProjectRail.jsx';
+import SelectorDeObjeto from '../../components/SelectorDeObjeto.jsx';
 import './kit-visual.css';
 
 const SECCIONES = [
@@ -286,27 +286,21 @@ function MotionFoundations() {
   );
 }
 
-function ProjectRailDemo({ value, onChange }) {
+function SelectorObjetoDemo({ value, onChange }) {
   return (
     <div className="kit-project-rail-demo">
-      <ProjectRail
-        data={DATA_PRODUCTO_KIT}
-        projects={PROYECTOS_KIT}
-        selectedProjectId={value}
-        onSelectProject={onChange}
-        label="Muestra real del selector de proyectos"
-        portfolio={{
-          active: value === 'portfolio',
-          label: 'Todos los proyectos',
-          meta: `${PROYECTOS_KIT.length} en cartera`,
-          onSelect: () => onChange('portfolio'),
-        }}
-      />
+      <div className="kit-selector-objeto">
+        <SelectorDeObjeto
+          proyectos={PROYECTOS_KIT}
+          proyecto={PROYECTOS_KIT.find((proyecto) => proyecto.id === value) ?? null}
+          onSeleccionar={onChange}
+        />
+      </div>
       <dl className="kit-project-rail-rules">
-        <div><dt>Componente</dt><dd>La receta renderiza el mismo ProjectRail que consumen Proyectos y Cronograma.</dd></div>
-        <div><dt>Desborde</dt><dd>Una sola fila con scroll horizontal; nunca envuelve el lienzo hacia abajo.</dd></div>
-        <div><dt>Activo</dt><dd>Pin de 3 px, borde y fondo; el color no es la única señal.</dd></div>
-        <div><dt>Acceso</dt><dd>Botones en orden DOM; el foco desplaza el objeto dentro del viewport.</dd></div>
+        <div><dt>Componente</dt><dd>La receta renderiza el mismo SelectorDeObjeto que vive en el panel de Proyectos.</dd></div>
+        <div><dt>Escala</dt><dd>Se busca por código, nombre o cliente; recientes arriba e histórico al final.</dd></div>
+        <div><dt>Activo</dt><dd>Color del proyecto, marca lateral y aria-selected; el color no es la única señal.</dd></div>
+        <div><dt>Acceso</dt><dd>Combobox con flechas, Intro y Escape; el foco vuelve al disparador.</dd></div>
       </dl>
     </div>
   );
@@ -524,8 +518,8 @@ export default function KitVisual() {
           <Recipe id="F01" title="Fundamentos" description="La geometría, tipografía y semántica que toda superficie debe consumir." wide>
             <TokenFoundations />
           </Recipe>
-          <Recipe id="F02" title="Rail de proyectos" description="El catálogo ejercita la misma navegación horizontal que usan Proyectos y Cronograma." wide>
-            <ProjectRailDemo value={railItem} onChange={setRailItem} />
+          <Recipe id="F02" title="Selector de proyecto" description="El objeto de las secciones de proyecto: se elige en el panel del riel, no en una franja de tarjetas." wide>
+            <SelectorObjetoDemo value={railItem} onChange={setRailItem} />
           </Recipe>
         </>}
 

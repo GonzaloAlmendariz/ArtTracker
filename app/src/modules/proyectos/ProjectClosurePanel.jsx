@@ -44,33 +44,6 @@ const ETIQUETA_ESTADO_CIERRE = {
   pendiente: 'Por cerrar',
 };
 
-function ProyectoCierreRow({ proyecto, seleccionado, onSelect }) {
-  const estado = estadoCierreProyecto(proyecto);
-  const borrador = crearBorradorCierreProyecto(proyecto);
-  const minimos = [borrador.resultado, borrador.aprendizajes].filter(Boolean).length;
-  return (
-    <li>
-      <button
-        type="button"
-        className="project-closure-project"
-        data-status={estado}
-        aria-current={seleccionado ? 'page' : undefined}
-        onClick={onSelect}
-      >
-        <span className="project-closure-project-state" aria-hidden="true" />
-        <span className="project-closure-project-copy">
-          <strong>{proyecto.nombre ?? 'Proyecto sin nombre'}</strong>
-          <small>{proyecto.codigo ?? 'Sin código'} · {proyecto.cliente || 'Sin cliente'}</small>
-        </span>
-        <span className="project-closure-project-meta">
-          <b>{ETIQUETA_ESTADO_CIERRE[estado]}</b>
-          <small>{estado === 'formalizado' ? formatearFechaHora(leerCierreFormalizadoProyecto(proyecto).formalizadoEn) : `${minimos}/2 mínimos · ${formatearFecha(proyecto.deadline)}`}</small>
-        </span>
-      </button>
-    </li>
-  );
-}
-
 function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReapertura, reabriendo }) {
   return (
     <article className="project-closure-history" aria-labelledby={titleId}>

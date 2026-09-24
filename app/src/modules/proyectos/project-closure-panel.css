@@ -86,7 +86,6 @@
   line-height: 1;
 }
 
-
 .project-closure-portfolio {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -134,34 +133,6 @@
   list-style: none;
 }
 
-.project-closure-project {
-  width: 100%;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--row-relaxed);
-  padding: var(--space-2) var(--space-3);
-  border-left: var(--active-rail-w) solid transparent;
-  color: var(--text-soft);
-  text-align: left;
-  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
-}
-
-.project-closure-project[aria-current="page"] {
-  border-left-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--text);
-}
-
-.project-closure-project:active { transform: scale(.99); }
-
-@media (hover: hover) and (pointer: fine) {
-  .project-closure-project:hover { background: var(--surface-hover); }
-  .project-closure-project[aria-current="page"]:hover { background: var(--primary-soft); }
-}
-
-.project-closure-project-state,
 .project-closure-status i {
   width: var(--indicator-dot);
   height: var(--indicator-dot);
@@ -171,60 +142,19 @@
   box-shadow: 0 0 0 var(--space-1) var(--warn-bg);
 }
 
-.project-closure-project[data-status="formalizado"] .project-closure-project-state,
 .project-closure-status[data-status="formalizado"] i {
   background: var(--success);
   box-shadow: 0 0 0 var(--space-1) var(--success-bg);
 }
 
-.project-closure-project[data-status="reabierto"] .project-closure-project-state,
 .project-closure-status[data-status="reabierto"] i {
   background: var(--primary);
   box-shadow: 0 0 0 var(--space-1) var(--primary-soft);
 }
 
-.project-closure-project[data-status="incompleto"] .project-closure-project-state,
 .project-closure-status[data-status="incompleto"] i {
   background: var(--danger);
   box-shadow: 0 0 0 var(--space-1) var(--danger-bg);
-}
-
-.project-closure-project-copy,
-.project-closure-project-meta {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.project-closure-project-copy strong,
-.project-closure-project-copy small,
-.project-closure-project-meta small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.project-closure-project-copy strong {
-  color: inherit;
-  font-size: var(--text-note);
-  font-weight: 680;
-}
-
-.project-closure-project-copy small,
-.project-closure-project-meta small {
-  color: var(--text-faint);
-  font-size: var(--text-micro);
-}
-
-.project-closure-project-meta {
-  max-width: var(--column-label);
-  text-align: right;
-}
-
-.project-closure-project-meta b {
-  color: var(--text-soft);
-  font-size: var(--text-micro);
-  font-weight: 760;
 }
 
 /* En Documento el detalle no scrollea por su cuenta: fluye con la página. */
@@ -466,7 +396,3 @@
   .project-closure-actions .astryx-button { width: 100%; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .project-closure-project { transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std); }
-  .project-closure-project:active { transform: none; }
-}

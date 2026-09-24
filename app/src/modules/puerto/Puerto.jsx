@@ -213,7 +213,6 @@ export default function Puerto({
             data={data}
             proyecto={null}
             alcance="todos"
-            mostrarRail={false}
             proyectoFiltro={panoramaProyecto}
             onFiltrarProyecto={filtrarProyecto}
             onSeleccionarProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'cronograma')}

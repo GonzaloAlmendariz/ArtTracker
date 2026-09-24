@@ -20,8 +20,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
-  IconFicha, IconCronograma, IconActividades, IconInsumos, IconControl,
-  IconAgregar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -159,20 +158,9 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
 
 // La bitácora NO es sección de este módulo: su dueño único es el módulo
 // Bitácora (aquí solo hay un salto pre-filtrado al proyecto abierto).
-const ICONO_SECCION = {
-  ficha: IconFicha,
-  'fase-estudio': IconCronograma,
-  roles: IconFicha,
-  'plan-trabajo': IconActividades,
-  cronograma: IconCronograma,
-  'insumos-entregables': IconInsumos,
-  presupuesto: IconControl,
-  'control-riesgos': IconControl,
-  cierre: IconControl,
-};
 const SECCIONES = (findNavigationModule('proyectos')?.items ?? [])
   .filter((item) => item.kind === 'section')
-  .map((item) => ({ id: item.id, titulo: item.label, Icon: ICONO_SECCION[item.id] ?? IconFicha }));
+  .map((item) => ({ id: item.id, titulo: item.label }));
 
 // Las rutas antiguas siguen abriendo el mismo contenido mientras la navegación
 // global adopta los nombres canónicos. No se crean dos hogares funcionales.
@@ -376,7 +364,6 @@ export default function Proyectos({
                   data={data}
                   proyecto={proyecto}
                   alcance="proyecto"
-                  mostrarRail={false}
                   onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/linea-tiempo')}
                   onEditarMacro={(m) => setFormMacro({
                     id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre,

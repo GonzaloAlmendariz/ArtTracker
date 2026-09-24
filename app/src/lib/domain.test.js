@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  derivarEventosCalendario, detectarProyecto, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos, tareasDe,
+  derivarEventosCalendario, detectarProyecto, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
   macroAceptaEntregables, entregableRequiereReasignacion,
@@ -326,5 +326,4 @@ test('el calendario operativo excluye finalizados y no atribuye hitos a todo el 
   assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'entregable')?.responsableIds, []);
   assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'deadline')?.responsableIds, []);
   assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'macro')?.responsableIds, ['r-ejecuta']);
-  assert.deepEqual(tareasDe(data, 'r-ejecuta').map((tarea) => tarea.id), ['m-activa']);
 });

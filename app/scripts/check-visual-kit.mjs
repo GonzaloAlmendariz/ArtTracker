@@ -267,10 +267,10 @@ const activityCompletionSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 
 const projectsGanttLabelLayoutsSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'useGanttLabelLayouts.js'), 'utf8');
 const projectsGanttLabelPolicySource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'gantt-label-layout.js'), 'utf8');
 const projectsGanttCssSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'gantt.css'), 'utf8');
-const projectRailSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'ProjectRail.jsx'), 'utf8');
+const selectorObjetoSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'SelectorDeObjeto.jsx'), 'utf8');
 const projectStudyPhaseSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'ProjectStudyPhase.jsx'), 'utf8');
 const projectControlSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'ControlProyecto.jsx'), 'utf8');
-const projectRailCssSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'project-rail.css'), 'utf8');
+const selectorObjetoCssSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'selector-objeto.css'), 'utf8');
 const insumosEntregablesSource = [
   'InsumosEntregables.jsx',
   'EntregablesLane.jsx',
@@ -287,9 +287,15 @@ const insumosEntregablesSource = [
 const confirmActionDialogSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'ConfirmActionDialog.jsx'), 'utf8');
 const projectsCssSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'proyectos.css'), 'utf8');
 const ganttModelSource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'gantt-model.js'), 'utf8');
+// Contrato de seis niveles: el proyecto (objeto) se elige una sola vez, en el
+// panel de Proyectos del riel; ninguna superficie vuelve a montar una franja
+// de tarjetas de proyectos.
+if (!sidebarSource.includes("import SelectorDeObjeto from './SelectorDeObjeto.jsx';") || !sidebarSource.includes('<SelectorDeObjeto')) {
+  failures.push('El riel no consume el selector de objeto compartido');
+}
 for (const [consumer, source] of [['Proyectos', projectsSource], ['Gantt', projectsGanttSource]]) {
-  if (!source.includes("import ProjectRail from './ProjectRail.jsx';") || !source.includes('<ProjectRail')) {
-    failures.push(`${consumer} no consume el selector horizontal compartido de proyectos`);
+  if (source.includes('ProjectRail')) {
+    failures.push(`${consumer} reintrodujo una franja de tarjetas para elegir proyecto`);
   }
 }
 for (const [consumer, source] of [['Plan de trabajo', projectsSource], ['Inspector de Cronograma', projectsGanttInspectorSource]]) {
@@ -310,19 +316,17 @@ for (const completionContract of [
     failures.push(`el cierre compartido de actividades no conserva ${completionContract}`);
   }
 }
-if (!projectsSource.includes("incluirFinalizados={['ficha', 'presupuesto', 'cierre'].includes(seccionVisible)}")) {
+if (!projectsSource.includes("estaFinalizado && !['ficha', 'presupuesto', 'cierre'].includes(seccionActiva)")) {
   failures.push('Proyectos no limita la consulta de finalizados a Ficha, Presupuesto y Cierre');
 }
 for (const portfolioScopeContract of [
   'const alcanceControladoValido = alcanceControlado === \'todos\' || alcanceControlado === \'proyecto\';',
   'const alcanceFijo = alcanceControladoValido && !onCambiarAlcance;',
   'if (alcanceControladoValido) onCambiarAlcance?.(siguiente);',
-  "cambiarAlcance('todos');",
-  'proyectosCronogramaVisibles(data.proyectos, { incluirPlanificados: true })',
   "cambiarAlcance('proyecto');",
-  'projects={proyectosActivos}',
-  "label: 'Todos los activos',",
-  'meta: `${proyectosActivos.length} activos`',
+  // En la cartera el proyecto es un filtro de la barra, no un destino.
+  "const filtraPorProyecto = alcance === 'todos' && typeof onFiltrarProyecto === 'function';",
+  '<FiltroProyecto proyectos={proyectosActivos} value={proyectoFiltro} onChange={onFiltrarProyecto} />',
 ]) {
   if (!projectsGanttSource.includes(portfolioScopeContract)) {
     failures.push(`Gantt no conserva la navegación entre proyecto y cartera ${portfolioScopeContract}`);
@@ -330,8 +334,7 @@ for (const portfolioScopeContract of [
 }
 for (const projectPortfolioContract of [
   'alcance="proyecto"',
-  'mostrarRail={false}',
-  "onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/resumen?vista=cronograma')}",
+  "onCambiarAlcance={(alcance) => alcance === 'todos' && navegar?.('/panorama/linea-tiempo')}",
 ]) {
   if (!projectsSource.includes(projectPortfolioContract)) {
     failures.push(`Cronograma de proyecto no deriva la lectura transversal a Panorama ${projectPortfolioContract}`);
@@ -472,13 +475,11 @@ for (const compactDateHeaderContract of [
 if (projectsGanttCssSource.includes('.gantt-dia:not(.is-marca-panorama) strong')) {
   failures.push('Cronograma vuelve a ocultar números diarios en escala panorámica');
 }
-for (const creationContract of ['gantt-create-tools', 'Editar plan', 'gantt-create-target', 'Las fases, macros, micros y responsables se gestionan en Plan de trabajo']) {
-  if (!projectsGanttSource.includes(creationContract)) {
+// «Editar plan» es la acción principal del encabezado de Cronograma.
+for (const creationContract of ['Editar plan', 'Las fases, macros, micros y responsables se gestionan en Plan de trabajo']) {
+  if (!projectsSource.includes(creationContract)) {
     failures.push(`Cronograma no conserva la acción contextual ${creationContract}`);
   }
-}
-if (projectsGanttSource.includes("alcance === 'proyecto' && proyecto && <div className=\"gantt-toolbar-cluster gantt-create-tools\"")) {
-  failures.push('Cronograma vuelve a ocultar la creación de macros y micros en la vista de cartera');
 }
 for (const contextualDetailContract of [
   "? ['resumen', 'etapas', 'detalle']",
@@ -491,86 +492,27 @@ for (const contextualDetailContract of [
 if (!ganttModelSource.includes("nivel = 'etapas'") || ganttModelSource.includes("nivel = 'resumen'")) {
   failures.push('El modelo Gantt no conserva Fases como densidad mínima predeterminada');
 }
-for (const railContract of [
-  'project.nombre',
-  'project.codigo',
-  'progresoProyecto',
-  'scrollIntoView',
-  "@astryxdesign/core/Tooltip",
-  'new ResizeObserver(measure)',
-  'useListFocus',
-  "itemSelector: '.project-rail-item'",
-  'hasRovingTabIndex: true',
-  'tabIndex={tabbable ? 0 : -1}',
-  'const proyectoSeleccionadoVisible = proyectosVisibles.some((project) => project.id === selectedProjectId);',
-  'tabbable={portfolio.active || !proyectoSeleccionadoVisible}',
-  'const [railOverflow, setRailOverflow] = useState({',
-  'const railItemCount = proyectosVisibles.length + (portfolio ? 1 : 0) + (incluirFinalizados && finalizados.length ? 1 : 0);',
-  'const maxScroll = rail.scrollWidth - rail.clientWidth;',
-  'hasOverflow: rail.scrollWidth > rail.clientWidth + tolerance,',
-  'overflowStart: Math.abs(rail.scrollLeft) > tolerance,',
-  'overflowEnd: Math.abs(rail.scrollLeft) < maxScroll - tolerance,',
-  'const mantenerActivoVisible = useCallback(() => {',
-  "const activo = rail?.querySelector('[aria-current=\"page\"]');",
-  'activoRect.left >= railRect.left && activoRect.right <= railRect.right',
-  'const handleRailResize = () => {',
-  'mantenerActivoVisible();',
-  'new ResizeObserver(handleRailResize)',
-  'onScroll={measureRail}',
-  'data-overflow={hasOverflow || undefined}',
-  "label={overflowStart ? 'Desplazar proyectos hacia la izquierda' : 'Inicio de la lista de proyectos'}",
-  "label={overflowEnd ? 'Desplazar proyectos hacia la derecha' : 'Fin de la lista de proyectos'}",
-  'aria-describedby={`${railId}-instructions`}',
-  'Usa las flechas izquierda y derecha para recorrer los proyectos; Inicio y Fin saltan a los extremos.',
-  'anchorRef={anchorRef}',
-  'const [suppressTooltip, setSuppressTooltip] = useState(false);',
-  'onPointerDown={() => setSuppressTooltip(true)}',
-  'onPointerCancel={() => setSuppressTooltip(false)}',
-  'onPointerLeave={() => setSuppressTooltip(false)}',
-  'onBlur={() => setSuppressTooltip(false)}',
-  'truncated && !suppressTooltip',
-  "aria-current={active ? 'page' : undefined}",
-  'onClick={onSelect}',
-  'onSelect={() => onSelectProject(project.id)}',
-  "label={portfolio.label ?? 'Todos los proyectos'}",
-  "detail={portfolio.meta ?? `${proyectosVisibles.length} en cartera`}",
+for (const selectorContract of [
+  'role="combobox"',
+  'aria-activedescendant',
+  'role="listbox"',
+  'role="option"',
+  'aria-selected={item.id === proyecto?.id}',
+  'gruposDelSelector',
+  "case 'ArrowDown'",
+  "case 'Enter'",
+  '@astryxdesign/core/Popover',
 ]) {
-  if (!projectRailSource.includes(railContract)) {
-    failures.push(`ProjectRail no conserva el contrato legible ${railContract}`);
+  if (!selectorObjetoSource.includes(selectorContract)) {
+    failures.push(`SelectorDeObjeto no conserva el contrato accesible ${selectorContract}`);
   }
 }
-if (projectRailSource.includes('title={`${project.nombre}')) {
-  failures.push('ProjectRail reintrodujo ayuda nativa redundante fuera de Astryx');
-}
-if (!projectRailCssSource.includes('width: var(--column-context);')) {
-  failures.push('ProjectRail no conserva pestañas compactas de ancho contextual');
-}
-for (const railContrastContract of [
-  '.project-rail-copy small { color: var(--text-soft);',
-  '.project-rail-empty { align-self: center; padding-inline: var(--space-2); color: var(--text-soft);',
+for (const selectorCssContract of [
+  '.selector-objeto-opcion[aria-selected="true"]',
+  '.selector-objeto:focus-visible',
 ]) {
-  if (!projectRailCssSource.includes(railContrastContract)) {
-    failures.push(`ProjectRail debilita la lectura compacta ${railContrastContract}`);
-  }
-}
-for (const railOverflowContract of [
-  '.project-rail-frame[data-overflow] {',
-  'grid-template-columns: var(--row-compact) minmax(0, 1fr) var(--row-compact);',
-  '@media (hover: hover) and (pointer: fine) {',
-]) {
-  if (!projectRailCssSource.includes(railOverflowContract)) {
-    failures.push(`ProjectRail no conserva el overflow navegable ${railOverflowContract}`);
-  }
-}
-if (projectRailCssSource.includes('.project-rail-control[aria-disabled="true"] { visibility: hidden; }')) {
-  failures.push('ProjectRail no debe ocultar el límite deshabilitado y dejar un margen sin significado');
-}
-for (const railBoundaryContract of [
-  "tooltip={overflowStart ? 'Proyectos anteriores' : 'Inicio de la lista'}",
-  "tooltip={overflowEnd ? 'Más proyectos' : 'Fin de la lista'}",
-]) {
-  if (!projectRailSource.includes(railBoundaryContract)) {
-    failures.push(`ProjectRail no conserva la explicación del límite ${railBoundaryContract}`);
+  if (!selectorObjetoCssSource.includes(selectorCssContract)) {
+    failures.push(`SelectorDeObjeto debilita la lectura del activo ${selectorCssContract}`);
   }
 }
 for (const interactionContract of [
@@ -726,7 +668,7 @@ for (const laneContract of [
 for (const workbenchLandmarkContract of [
   'Conecta lo que debe llegar, el trabajo en curso y cada compromiso.',
   ": 'Sin dependencias'}</small>",
-  '<div className="insumos-flow" role="group" aria-labelledby="cadena-operativa">',
+  '<div className="insumos-flow" role="group" aria-label="Cadena operativa: de la dependencia a la entrega">',
   'aria-labelledby="proximo-compromiso-label"',
   'id="proximo-compromiso-label"',
   '<time dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>',
@@ -1342,7 +1284,7 @@ for (const temporalContract of [
   'const [editandoVentana, setEditandoVentana] = useState(false);',
   'ventanaTriggerRef',
   'cancelarEdicionVentana',
-  "event.key !== 'Escape'",
+  'onOpenChange={(abierto) => (abierto ? abrirEdicionVentana() : cancelarEdicionVentana())}',
   'className="gantt-date-cancel"',
   'useInspectorEscape(cerrarInspector, Boolean(detalleSeleccionado))',
 ]) {
@@ -1354,7 +1296,7 @@ for (const baselineConfirmationContract of [
   'cambiosPendientesCartera',
   'proyectosConCambiosPlan',
   'confirmacionCartera',
-  "'Confirmar cambios'",
+  'Confirmar cambios',
   "'Confirmar cambios de la cartera'",
   "'Plan confirmado'",
   'etiquetas +/− días',

@@ -810,7 +810,6 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-2);
 }
-.gantt-marco:has(> .project-rail-frame) { grid-template-rows: auto auto minmax(0, 1fr); }
 
 .gantt-toolbar {
   display: grid;

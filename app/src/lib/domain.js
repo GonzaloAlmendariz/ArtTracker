@@ -1056,16 +1056,3 @@ export function matrizCarga(data, semanas) {
 
 export const SOBRECARGA_DIAS = 5;
 
-// Tareas (macros + micros) pendientes/en curso por responsable
-export function tareasDe(data, responsableId) {
-  const finalizados = new Set(data.proyectos
-    .filter(proyectoFinalizado)
-    .map((proyecto) => proyecto.id));
-  const macros = data.macros
-    .filter((m) => m.responsableId === responsableId && !finalizados.has(m.proyectoId))
-    .map((m) => ({ ...m, kind: 'macro', fechaOrden: m.inicio }));
-  const micros = data.micros
-    .filter((m) => m.responsableId === responsableId && !finalizados.has(m.proyectoId))
-    .map((m) => ({ ...m, kind: 'micro', fechaOrden: m.fecha }));
-  return [...macros, ...micros].sort((a, b) => (a.fechaOrden < b.fechaOrden ? -1 : 1));
-}
