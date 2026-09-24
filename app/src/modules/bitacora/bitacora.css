@@ -312,10 +312,6 @@
 .log-entry[data-tipo="reunion"]::before { background: var(--module-accent); }
 .bitacora-abrir { cursor: pointer; }
 .bitacora-origen { color: var(--text-faint); cursor: help; }
-.seguimiento-card.is-causal {
-  border-color: var(--primary-border);
-  box-shadow: 0 0 0 2px var(--primary-soft);
-}
 
 @media (hover: hover) and (pointer: fine) {
   .bitacora-template-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--module-accent) 14%, var(--surface)); }

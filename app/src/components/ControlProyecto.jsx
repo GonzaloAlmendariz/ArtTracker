@@ -142,6 +142,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           title="Compuertas de control"
           meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} superadas</span>}
           className="compuertas-panel"
+          flush
           label="Compuertas de control del proyecto"
         >
           <div className="compuertas-lista">
@@ -152,7 +153,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 ? null
                 : sugerirResponsableCompuerta(data, proyecto.id, control.id);
               return (
-                <article className="compuerta" data-estado={estado.clase} key={control.id}>
+                <article className="compuerta-fila" data-estado={estado.clase} key={control.id}>
                   <span className="compuerta-paso tnum">{control.numero}</span>
                   <div className="compuerta-cuerpo">
                     <header>

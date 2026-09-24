@@ -858,13 +858,6 @@ svg.lucide { stroke-width: 1.5; }
   box-shadow: inset 0 -1px 0 var(--border-strong);
   border-bottom: none;
 }
-/* Cabecera sticky genérica para role-tables de div o tablas no-kit dentro de
-   una región con scroll (feedback builder Equipo). */
-.view-region-body .region-sticky-head {
-  position: sticky; top: 0; z-index: 2;
-  background: var(--surface);
-  box-shadow: inset 0 -1px 0 var(--border-strong);
-}
 .view-region-body--flush .data-table th:first-child,
 .view-region-body--flush .data-table td:first-child { padding-left: var(--space-4); }
 .view-region-body--flush .data-table th:last-child,

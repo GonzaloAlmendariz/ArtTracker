@@ -9,7 +9,7 @@ import {
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  Avatar, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
+  AppDataTable, Avatar, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
 } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
@@ -262,16 +262,27 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
       flush
       label="Directorio del equipo"
     >
-      <div className="equipo-gestion-table" role="table" aria-label="Integrantes del equipo">
-        <div className="equipo-gestion-table-head" role="row">
-          <span role="columnheader">Integrante</span>
-          <span role="columnheader">Rol</span>
-          <span role="columnheader">Grupo</span>
-          <span role="columnheader">Proyectos</span>
-          <span role="columnheader">Trabajo</span>
-          <span role="columnheader">Estado de retiro</span>
-          <span role="columnheader" className="sr-only">Acciones</span>
-        </div>
+      {data.responsables.length === 0 ? (
+        <EmptyState
+          variant="compact"
+          Icon={IconEquipo}
+          title="Sin integrantes registrados"
+          description="Agrega al primer integrante para asignarle proyectos, actividades y seguimientos."
+        />
+      ) : (
+      <AppDataTable density="standard" caption="Integrantes del equipo" className="equipo-gestion-table">
+        <thead>
+          <tr>
+            <th scope="col" className="equipo-col-persona">Integrante</th>
+            <th scope="col" className="equipo-col-rol">Rol</th>
+            <th scope="col" className="equipo-col-grupo">Grupo</th>
+            <th scope="col" className="equipo-col-metrica">Proyectos</th>
+            <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Trabajo</th>
+            <th scope="col" className="equipo-col-retiro">Estado de retiro</th>
+            <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
         {data.responsables.map((persona) => {
           const operativas = referenciasOperativasResponsable(data, persona.id);
           const historicas = referenciasHistoricasResponsable(data, persona.id);
@@ -294,24 +305,27 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
           const sePuedeRetirar = operativas.total === 0;
           const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
           return (
-            <div className="equipo-gestion-row" role="row" data-estado={retirada ? 'retirado' : 'activo'} key={persona.id}>
-              <div className="equipo-gestion-persona" role="cell">
-                <Avatar resp={persona} />
-                <div><strong>{persona.nombre}</strong><span>{persona.iniciales}</span></div>
-              </div>
-              <span role="cell" className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</span>
-              <span role="cell" className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
+            <tr className="equipo-gestion-row" data-estado={retirada ? 'retirado' : 'activo'} key={persona.id}>
+              <th scope="row" className="equipo-gestion-persona-cell">
+                <div className="equipo-gestion-persona">
+                  <Avatar resp={persona} />
+                  <div><strong>{persona.nombre}</strong><span>{persona.iniciales}</span></div>
+                </div>
+              </th>
+              <td className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</td>
+              <td className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
                 {grupoPorId.get(persona.grupoId)?.nombre ?? 'Sin grupo'}
                 {responsableMedible(persona) && (
                   <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: sus métricas de carga y tiempos sí se miden.">
                     Cuantitativo · medible
                   </em>
                 )}
-              </span>
-              <span role="cell" className="equipo-gestion-metric tnum">
-                <strong>{operativas.proyectos}</strong><small>operativos</small>
-              </span>
-              <span role="cell" className="equipo-gestion-metric tnum">
+              </td>
+              <td className="equipo-col-metrica">
+                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>operativos</small></div>
+              </td>
+              <td className="equipo-col-metrica">
+                <div className="equipo-gestion-metric tnum">
                 <strong>{abiertas}</strong><small>tareas abiertas</small>
                 {/* Compromisos asumidos en reuniones: responsabilidad, no
                     capacidad. Por eso van junto a las tareas y no dentro de la
@@ -325,12 +339,14 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
                     {vencidosDe(comprometidos).length > 0 && ` · ${vencidosDe(comprometidos).length} vencido${vencidosDe(comprometidos).length === 1 ? '' : 's'}`}
                   </em>
                 )}
-              </span>
-              <div role="cell" className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
+                </div>
+              </td>
+              <td className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
                 <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} vínculos activos`}</strong>
                 <span>{retirada ? `${historicas.total} referencias históricas conservadas` : sePuedeRetirar ? `${historicas.total} referencias históricas no bloquean el retiro` : 'Reasigna los vínculos operativos antes de retirar'}</span>
-              </div>
-              <div role="cell" className="equipo-gestion-actions">
+              </td>
+              <td className="equipo-gestion-actions-cell">
+                <div className="equipo-gestion-actions">
                 {!retirada && <IconButton
                   label={`Editar a ${persona.nombre}`}
                   tooltip="Editar integrante"
@@ -351,11 +367,14 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
                   disabledReason={!sePuedeRetirar ? `No se puede retirar: ${detalle}` : undefined}
                   onClick={() => onRetirar({ persona, operativas, historicas })}
                 />}
-              </div>
-            </div>
+                </div>
+              </td>
+            </tr>
           );
         })}
-      </div>
+        </tbody>
+      </AppDataTable>
+      )}
       <footer className="equipo-gestion-foot">
         <span>El retiro exige cero vínculos operativos; las referencias históricas permanecen consultables y la identidad puede reactivarse.</span>
       </footer>

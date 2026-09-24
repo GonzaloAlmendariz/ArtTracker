@@ -30,37 +30,56 @@
   color: color-mix(in srgb, var(--plan-color) 78%, var(--text));
   font-size: var(--text-micro); font-weight: 760;
 }
+/* Ajustes en filas de borde a borde del panel, separadas por 1px (datos
+   densos = filas). Subgrid: las cifras y la acción se alinean en columnas
+   comunes aunque cambie el largo del botón o de los valores. */
 .carga-plan-lista {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) repeat(3, max-content) max-content;
   align-content: start;
-  gap: var(--space-2);
   min-height: 0;
+  margin-inline: calc(var(--space-4) * -1);
+  border-top: 1px solid var(--border);
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  container: carga-plan-lista / inline-size;
 }
-.carga-plan-card {
-  min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
-  box-shadow: var(--shadow-low);
+.carga-plan-fila {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  column-gap: var(--space-5);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  transition: background var(--dur-fast) var(--ease-std);
 }
-.carga-plan-card-copy { min-width: 0; display: grid; gap: var(--space-1); }
-.carga-plan-card-copy > header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
-.carga-plan-code { color: var(--primary); }
-.carga-plan-baseline { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: var(--space-1); border-left: 1px solid var(--border); color: var(--warn-fg); }
+.carga-plan-fila:hover { background: color-mix(in srgb, var(--plan-color) 5%, transparent); }
+.carga-plan-fila-copy { min-width: 0; display: grid; gap: 2px; }
+.carga-plan-fila-copy > header { min-width: 0; display: flex; align-items: center; gap: var(--space-1) var(--space-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; }
+.carga-plan-fila-copy > header > * { flex: none; }
+.carga-plan-fila-copy > header > span:not(.proyecto-identidad) { text-transform: uppercase; letter-spacing: .035em; }
+.carga-plan-fila-copy > header > .proyecto-identidad { flex: 0 1 auto; min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.carga-plan-codigo { color: var(--primary); }
+.carga-plan-baseline { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: var(--space-2); border-left: 1px solid var(--border); color: var(--warn-fg); }
 .carga-plan-baseline svg { width: var(--indicator-node); height: var(--indicator-node); }
-.carga-plan-card h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-caption); }
-.carga-plan-card p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
-.carga-plan-card p strong { color: var(--text-soft); }
-.carga-plan-card dl { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
-.carga-plan-card dl > div { display: grid; gap: 1px; }
-.carga-plan-card dt { color: var(--text-faint); font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .03em; }
-.carga-plan-card dd { color: var(--text); font-size: var(--text-micro); font-weight: 760; }
-.carga-plan-card > button { align-self: end; white-space: nowrap; }
+.carga-plan-fila h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-caption); }
+.carga-plan-fila p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.carga-plan-fila p strong { color: var(--text-soft); }
+.carga-plan-cifras { grid-column: 2 / 5; display: grid; grid-template-columns: subgrid; align-items: center; }
+.carga-plan-cifras > div { display: grid; justify-items: end; gap: 1px; text-align: right; }
+.carga-plan-cifras dt { color: var(--text-faint); font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
+.carga-plan-cifras dd { color: var(--text); font-size: var(--text-caption); font-weight: 760; white-space: nowrap; }
+.carga-plan-fila > button { justify-self: end; white-space: nowrap; }
+/* Panel angosto: la identidad de la tarea toma la línea completa y las cifras
+   con la acción bajan a una segunda franja alineada. */
+@container carga-plan-lista (max-width: 760px) {
+  .carga-plan-fila { grid-template-columns: repeat(3, max-content) minmax(0, 1fr) max-content; row-gap: var(--space-2); }
+  .carga-plan-fila-copy { grid-column: 1 / -1; }
+  .carga-plan-cifras { grid-column: 1 / 4; }
+  .carga-plan-cifras > div { justify-items: start; text-align: left; }
+}
 .carga-plan-empty { min-height: 0; display: flex; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-2); border: 1px dashed var(--border); border-radius: var(--radius-small); color: var(--text-faint); }
 .carga-plan-empty svg { width: var(--icon-standard); height: var(--icon-standard); flex: 0 0 auto; color: var(--plan-color); }
 .carga-plan-empty p { max-width: calc(var(--column-inspector-max) + var(--column-inspector-roomy) + var(--column-project) - 2px); font-size: var(--text-micro); text-align: center; }
@@ -123,11 +142,6 @@
 .carga-review-warning strong { color: var(--warn-fg); }
 .carga-review-audit { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 
-@container page-frame (max-width: 1100px) {
-  .carga-plan-lista { grid-template-columns: 1fr; }
-  .carga-plan-card { grid-template-columns: minmax(0, 1fr) auto; }
-}
-
 @media (max-width: 680px) {
   .carga-review-change { grid-template-columns: 1fr; }
   .carga-review-arrow { justify-self: center; transform: rotate(90deg); }
@@ -135,11 +149,7 @@
 }
 
 @media (min-width: 1280px) and (min-height: 780px) {
-  .carga-plan-card-copy > header { font-size: var(--text-micro); }
-  .carga-plan-card h3 { font-size: var(--text-note); }
-  .carga-plan-card p { font-size: var(--text-micro); }
-  .carga-plan-card dt { font-size: var(--text-micro); }
-  .carga-plan-card dd { font-size: var(--text-micro); }
+  .carga-plan-fila h3 { font-size: var(--text-note); }
   .carga-plan-empty p { font-size: var(--text-micro); }
   .carga-review-impact dt { font-size: var(--text-micro); }
 }

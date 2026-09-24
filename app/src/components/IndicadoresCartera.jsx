@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { calcularIndicadores } from '../lib/indicators.js';
 import { IconBuscar, IconIndicadores } from '../lib/icons.js';
 import { AnilloDistribucion, PillApilada } from './graficos.jsx';
-import { EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
+import { AppDataTable, EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
 import './indicadores-cartera.css';
 
 const GRUPOS = {
@@ -157,18 +157,28 @@ export default function IndicadoresCartera({ data, navegar }) {
               mantiene el alto, el vacío se centra en la celda de datos y la
               nota de segmentación queda como pie fijo de la región. */}
           <div className="indicadores-tabla-scroll">
-            <div className="indicadores-tabla" role="table" aria-label="Indicadores del macroproceso">
-              <div className="indicadores-cabecera" role="row"><span role="columnheader">N.º</span><span role="columnheader">Indicador</span><span role="columnheader">Medición</span><span role="columnheader">Cobertura</span><span role="columnheader">Fuente</span></div>
-              {visibles.map((indicador) => (
-                <article className="indicador-fila" data-estado={indicador.estado} role="row" key={indicador.id}>
-                  <span className="indicador-id tnum" role="cell">{String(indicador.id).padStart(2, '0')}</span>
-                  <span className="indicador-nombre" role="cell"><strong>{indicador.nombre}</strong><small>{GRUPOS[indicador.grupo]}</small></span>
-                  <span className="indicador-valor tnum" role="cell"><strong>{indicador.display}</strong><small><i />{ESTADO_LABEL[indicador.estado]}</small></span>
-                  <span className="indicador-cobertura" role="cell"><span><b style={{ width: `${indicador.completitud}%` }} /></span><small className="tnum">{indicador.completitud}%</small></span>
-                  <span className="indicador-fuente" role="cell">{indicador.fuente}</span>
-                </article>
-              ))}
-            </div>
+            <AppDataTable density="comfortable" caption="Indicadores del macroproceso" className="indicadores-tabla">
+              <thead>
+                <tr>
+                  <th scope="col" className="indicador-col-id">N.º</th>
+                  <th scope="col">Indicador</th>
+                  <th scope="col" className="indicador-col-valor">Medición</th>
+                  <th scope="col" className="indicador-col-cobertura">Cobertura</th>
+                  <th scope="col" className="indicador-col-fuente">Fuente</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((indicador) => (
+                  <tr className="indicador-row" data-estado={indicador.estado} key={indicador.id}>
+                    <td className="indicador-col-id"><span className="indicador-id tnum">{String(indicador.id).padStart(2, '0')}</span></td>
+                    <th scope="row" className="indicador-nombre"><strong>{indicador.nombre}</strong><small>{GRUPOS[indicador.grupo]}</small></th>
+                    <td className="indicador-valor tnum"><strong>{indicador.display}</strong><small><i />{ESTADO_LABEL[indicador.estado]}</small></td>
+                    <td className="indicador-cobertura"><span className="indicador-cobertura-barra"><span><b style={{ width: `${indicador.completitud}%` }} /></span><small className="tnum">{indicador.completitud}%</small></span></td>
+                    <td className="indicador-col-fuente indicador-fuente">{indicador.fuente}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </AppDataTable>
             {visibles.length === 0 && (
               <div className="indicadores-vacio">
                 <EmptyState

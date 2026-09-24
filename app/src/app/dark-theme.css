@@ -113,11 +113,8 @@
 :root[data-theme="dark"] .cal-attendance,
 :root[data-theme="dark"] .cal-committee-resolution,
 :root[data-theme="dark"] .control-kpis > div,
-:root[data-theme="dark"] .compuerta,
 :root[data-theme="dark"] .seguimiento-metricas > span,
 :root[data-theme="dark"] .seguimiento-metricas > button,
-:root[data-theme="dark"] .seguimiento-card,
-:root[data-theme="dark"] .indicador-fila,
 :root[data-theme="dark"] .oportunidad-col > header,
 :root[data-theme="dark"] .asignacion-fila {
   background: color-mix(in srgb, var(--surface-paper) 88%, transparent);

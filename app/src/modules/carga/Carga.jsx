@@ -214,23 +214,24 @@ export default function Carga({
                 const proyecto = datosFiltrados.proyectos.find((item) => item.id === sugerencia.proyectoId);
                 const esReasignacion = sugerencia.tipoAjuste === 'reasignar';
                 return (
-                  <article className="carga-plan-card" key={sugerencia.id}>
-                    <div className="carga-plan-card-copy">
+                  <article className="carga-plan-fila" key={sugerencia.id}>
+                    <div className="carga-plan-fila-copy">
                       <header>
-                        <ProyectoIdentidad size="micro" proyecto={proyecto ?? { nombre: sugerencia.proyectoCodigo, codigo: sugerencia.proyectoCodigo }} />
+                        <ProyectoIdentidad size="micro" mostrarCodigo={false} proyecto={proyecto ?? { nombre: sugerencia.proyectoCodigo, codigo: sugerencia.proyectoCodigo }} />
+                        {proyecto?.codigo && <span className="carga-plan-codigo tnum">{proyecto.codigo}</span>}
                         <span>{sugerencia.kind === 'macro' ? 'Macro' : 'Micro'}</span>
                         {sugerencia.lineaBaseAfectada && <span className="carga-plan-baseline"><IconHistorial aria-hidden="true" /> Línea base</span>}
                       </header>
-                      <h3>{sugerencia.tareaNombre}</h3>
+                      <h3 title={sugerencia.tareaNombre}>{sugerencia.tareaNombre}</h3>
                       <p>{esReasignacion
                         ? <>{responsable?.nombre ?? 'Responsable'} → <strong>{sugerencia.responsableDestinoNombre}</strong> · fechas sin cambio</>
                         : <>{responsable?.nombre ?? 'Responsable'} · {fmtCorto(sugerencia.original.inicio)}–{fmtCorto(sugerencia.original.fin)} → <strong>{fmtCorto(sugerencia.propuesta.inicio)}–{fmtCorto(sugerencia.propuesta.fin)}</strong></>}</p>
-                      <dl>
-                        <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${sugerencia.desplazamientoDias} d`}</dd></div>
-                        <div><dt>Alivio cartera</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} d</dd></div>
-                        <div><dt>{esReasignacion ? 'Carga destino' : 'Exceso persona'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
-                      </dl>
                     </div>
+                    <dl className="carga-plan-cifras">
+                      <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${sugerencia.desplazamientoDias} d`}</dd></div>
+                      <div><dt>Alivio cartera</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} d</dd></div>
+                      <div><dt>{esReasignacion ? 'Carga destino' : 'Exceso persona'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
+                    </dl>
                     <Button
                       label={esReasignacion ? 'Revisar reasignación' : 'Revisar ajuste'}
                       variant="secondary"

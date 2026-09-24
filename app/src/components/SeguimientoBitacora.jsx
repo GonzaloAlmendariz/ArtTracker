@@ -81,54 +81,57 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
         {asuntos.map((entrada) => {
           const proyecto = data.proyectos.find((p) => p.id === entrada.proyectoId);
           const vencida = entrada.seguimientoFecha && entrada.seguimientoFecha < hoy && entrada.estadoReal !== 'resuelto';
+          const textoResumen = textoPlano(entrada.texto, { unaLinea: true });
           return (
             <article
               key={entrada.id}
               data-entrada-id={entrada.id}
               tabIndex={entrada.id === entradaSeleccionadaId ? -1 : undefined}
               aria-current={entrada.id === entradaSeleccionadaId ? 'true' : undefined}
-              className={`seguimiento-card ${vencida ? 'is-vencida' : ''} ${entrada.id === entradaSeleccionadaId ? 'is-causal' : ''}`}
+              className={`seguimiento-fila ${vencida ? 'is-vencida' : ''} ${entrada.id === entradaSeleccionadaId ? 'is-causal' : ''}`}
             >
-              <header>
-                <ChipTipo tipo={entrada.tipo} />
-                {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
-                {vencida && (
-                  <span className="seguimiento-vencida-chip" title={`Revisión comprometida para el ${fmtCorto(entrada.seguimientoFecha)}`}>
-                    Vencido
-                  </span>
-                )}
-                <time dateTime={entrada.fecha}>{fmtCorto(entrada.fecha)}</time>
-              </header>
-              {/* Tarjeta compacta: no caben bloques, pero tampoco puede
-                  aparecer `**` ni `- [ ]` en pantalla. */}
-              <p>{textoPlano(entrada.texto, { unaLinea: true })}</p>
-              <div className="seguimiento-campos">
-                <label title="Estado del seguimiento">
-                  <IconBandera aria-hidden="true" />
-                  <select value={entrada.estadoReal} onChange={(e) => actualizar(entrada.id, { seguimientoEstado: e.target.value })}
-                    aria-label={`Estado de seguimiento: ${textoPlano(entrada.texto, { unaLinea: true })}`}>
-                    {Object.entries(ESTADOS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                  </select>
-                </label>
-                <label title="Responsable del seguimiento">
-                  <IconParticipantes aria-hidden="true" />
-                  <select value={entrada.seguimientoResponsableId ?? ''}
-                    onChange={(e) => actualizar(entrada.id, { seguimientoResponsableId: e.target.value || null })}
-                    aria-label={`Responsable de seguimiento: ${textoPlano(entrada.texto, { unaLinea: true })}`}>
-                    <option value="">Sin responsable</option>
-                    {data.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-                  </select>
-                </label>
-                <label className={vencida ? 'is-vencida' : ''} title="Próxima revisión">
-                  <IconCalendario aria-hidden="true" />
-                  <input type="date" value={entrada.seguimientoFecha ?? ''}
-                    onChange={(e) => actualizar(entrada.id, { seguimientoFecha: e.target.value || null })}
-                    aria-label={`Fecha de seguimiento: ${textoPlano(entrada.texto, { unaLinea: true })}`} />
-                </label>
+              <div className="seguimiento-fila-asunto">
+                <header>
+                  <ChipTipo tipo={entrada.tipo} />
+                  {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
+                  {vencida && (
+                    <span className="seguimiento-vencida-chip" title={`Revisión comprometida para el ${fmtCorto(entrada.seguimientoFecha)}`}>
+                      Vencido
+                    </span>
+                  )}
+                  <time dateTime={entrada.fecha} title={`Registrado el ${fmtCorto(entrada.fecha)}`}>{fmtCorto(entrada.fecha)}</time>
+                </header>
+                {/* Fila compacta: el texto se recorta a dos líneas, pero nunca
+                    aparece `**` ni `- [ ]` en pantalla. */}
+                <p title={textoResumen}>{textoResumen}</p>
               </div>
-              {proyecto && <button className="seguimiento-abrir" onClick={() => abrirProyecto(proyecto.id)}>
-                Abrir proyecto <IconAbrir aria-hidden="true" />
-              </button>}
+              <label className="seguimiento-campo" title="Estado del seguimiento">
+                <IconBandera aria-hidden="true" />
+                <select value={entrada.estadoReal} onChange={(e) => actualizar(entrada.id, { seguimientoEstado: e.target.value })}
+                  aria-label={`Estado de seguimiento: ${textoResumen}`}>
+                  {Object.entries(ESTADOS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+              </label>
+              <label className="seguimiento-campo" title="Responsable del seguimiento">
+                <IconParticipantes aria-hidden="true" />
+                <select value={entrada.seguimientoResponsableId ?? ''}
+                  onChange={(e) => actualizar(entrada.id, { seguimientoResponsableId: e.target.value || null })}
+                  aria-label={`Responsable de seguimiento: ${textoResumen}`}>
+                  <option value="">Sin responsable</option>
+                  {data.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+                </select>
+              </label>
+              <label className={`seguimiento-campo ${vencida ? 'is-vencida' : ''}`} title="Próxima revisión">
+                <IconCalendario aria-hidden="true" />
+                <input type="date" value={entrada.seguimientoFecha ?? ''}
+                  onChange={(e) => actualizar(entrada.id, { seguimientoFecha: e.target.value || null })}
+                  aria-label={`Fecha de seguimiento: ${textoResumen}`} />
+              </label>
+              <span className="seguimiento-fila-accion">
+                {proyecto && <button className="seguimiento-abrir" onClick={() => abrirProyecto(proyecto.id)}>
+                  Abrir proyecto <IconAbrir aria-hidden="true" />
+                </button>}
+              </span>
             </article>
           );
         })}

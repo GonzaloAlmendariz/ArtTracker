@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import { DataTable } from '../../components/ui.jsx';
+import { AppDataTable } from '../../components/ui.jsx';
 import { fmtLargo } from '../../lib/domain.js';
 import { analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
 import { aplicarImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -236,7 +236,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <section className="schedule-activity-review">
           <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} resultados posibles</span></header>
           <div className="schedule-review-table-wrap">
-            <DataTable caption="Macros y micros interpretados de la importación" className="schedule-review-table">
+            <AppDataTable caption="Macros y micros interpretados de la importación" className="schedule-review-table">
               <thead><tr><th scope="col">Usar</th><th scope="col">Macro · actividad principal</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Resultado</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
@@ -250,7 +250,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
               </tr>;
               })}</tbody>
-            </DataTable>
+            </AppDataTable>
           </div>
           {plan.unresolved.length > 0 && <p className="schedule-unresolved"><IconAlerta aria-hidden="true" />{plan.unresolved.length} filas quedaron fuera porque no contienen una fecha aplicable. Permanecen visibles en el Excel fuente.</p>}
         </section>

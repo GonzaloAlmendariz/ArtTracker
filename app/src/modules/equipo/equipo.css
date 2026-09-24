@@ -24,43 +24,29 @@
 
 /* ---------- Integrantes: directorio dominante + grupos laterales ---------- */
 .equipo-region-directorio { container: equipo-directorio / inline-size; }
-.equipo-gestion-table { min-width: 0; }
-.equipo-gestion-table-head,
-.equipo-gestion-row {
-  display: grid;
-  grid-template-columns:
-    minmax(var(--column-label), 1.3fr)
-    minmax(0, .7fr)
-    minmax(0, .8fr)
-    var(--grid-module)
-    calc(var(--grid-module) + var(--space-4))
-    minmax(var(--column-label), 1.1fr)
-    calc(var(--grid-module) + var(--space-2) + 2px);
-  align-items: center;
-  column-gap: var(--space-3);
-}
-.equipo-gestion-table-head {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  min-height: var(--h-nav-item);
-  padding: 0 var(--space-4);
-  color: var(--text-faint);
-  background: color-mix(in srgb, var(--surface-mist) 62%, var(--surface));
+/* Tabla compartida (AppDataTable): columnas fijas para que la elipsis de
+   rol, grupo y retiro funcione; la persona toma el ancho restante. */
+.equipo-gestion-table { table-layout: fixed; }
+.equipo-col-rol { width: 13%; }
+.equipo-col-grupo { width: 17%; }
+.equipo-col-metrica { width: calc(var(--grid-module) + var(--space-4)); }
+.equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-7)); }
+.equipo-col-retiro { width: 23%; }
+.equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4)); }
+/* La persona es la cabecera de fila: conserva la voz de celda, no la del
+   encabezado de columna (micro en mayúsculas). */
+.equipo-gestion-table tbody th {
+  color: var(--text);
+  font-size: var(--text-note);
+  font-weight: inherit;
+  letter-spacing: normal;
+  text-transform: none;
   border-bottom: 1px solid var(--border);
-  font-size: var(--text-kpi-label);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
-.equipo-gestion-row {
-  min-height: var(--row-tall);
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--border);
-  transition: background var(--dur-fast) var(--ease-std);
-}
-.equipo-gestion-row:hover { background: color-mix(in srgb, var(--brand-primary-soft) 34%, var(--surface)); }
-.equipo-gestion-row[data-estado="retirado"] { background: color-mix(in srgb, var(--surface-mist) 72%, var(--surface)); }
+.equipo-gestion-table tbody tr:last-child th { border-bottom: none; }
+.equipo-gestion-row > :is(th, td) { transition: background var(--dur-fast) var(--ease-std); }
+.equipo-gestion-row:hover > :is(th, td) { background: color-mix(in srgb, var(--brand-primary-soft) 34%, var(--surface)); }
+.equipo-gestion-row[data-estado="retirado"] > :is(th, td) { background: color-mix(in srgb, var(--surface-mist) 72%, var(--surface)); }
 .equipo-gestion-row[data-estado="retirado"] .equipo-gestion-persona,
 .equipo-gestion-row[data-estado="retirado"] .equipo-gestion-rol,
 .equipo-gestion-row[data-estado="retirado"] .equipo-gestion-grupo,
@@ -100,21 +86,23 @@
   font-size: var(--text-micro);
   font-style: normal;
   font-weight: 700;
-  white-space: nowrap;
+  max-width: 100%;
 }
 .equipo-badge-compromiso { background: var(--module-soft); color: var(--module-accent); }
 .equipo-badge-vencido { background: var(--warn-bg); color: var(--warn-fg); }
 
 .equipo-badge-medible {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--primary); font-size: var(--text-micro); font-style: normal; font-weight: 640;
 }
-.equipo-gestion-metric { display: grid; gap: 1px; line-height: 1.15; }
+.equipo-gestion-metric { display: grid; justify-items: start; gap: 1px; line-height: 1.15; }
 .equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 680; }
 .equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-kpi-label); }
-.equipo-retiro { min-width: 0; display: grid; gap: 2px; line-height: 1.25; }
-.equipo-retiro strong { color: var(--warning-text); font-size: var(--text-caption); }
-.equipo-retiro span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
+.equipo-retiro { line-height: 1.25; }
+.equipo-retiro strong { display: block; color: var(--warning-text); font-size: var(--text-caption); }
+.equipo-retiro span { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
 .equipo-retiro.is-ready strong { color: var(--brand-primary); }
 /* Affordance profesional: las acciones de fila emergen al pasar el puntero o
    al enfocar con teclado; en dispositivos sin hover permanecen visibles. */
@@ -148,39 +136,33 @@
 /* El raíl del directorio decide sus columnas por su propio ancho (no por la
    página): al estrecharse retira las métricas y conserva la lectura densa. */
 @container equipo-directorio (max-width: 880px) {
-  .equipo-gestion-table-head,
-  .equipo-gestion-row {
-    grid-template-columns:
-      minmax(var(--column-context), 1.2fr)
-      minmax(0, .8fr)
-      minmax(0, 1fr)
-      minmax(var(--column-context), 1.2fr)
-      calc(var(--grid-module) + var(--space-2) + 2px);
-  }
-  .equipo-gestion-table-head > :nth-child(4),
-  .equipo-gestion-table-head > :nth-child(5),
-  .equipo-gestion-row > :nth-child(4),
-  .equipo-gestion-row > :nth-child(5) { display: none; }
+  .equipo-gestion-table .equipo-col-metrica { display: none; }
+  .equipo-col-rol { width: 16%; }
+  .equipo-col-grupo { width: 22%; }
+  .equipo-col-retiro { width: 28%; }
 }
 
 /* Grupos: región lateral de igual altura con lista editable. */
 .equipo-grupos-lista { display: grid; align-content: start; gap: var(--space-2); }
+/* La región es angosta: el nombre ocupa la primera línea entera; avatares y
+   acciones van debajo. En una sola línea los avatares tapaban el nombre. */
 .equipo-grupo-config {
   min-width: 0;
   min-height: var(--row-relaxed);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "copia copia" "avatares acciones";
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
-.equipo-grupo-copy { min-width: 0; display: grid; gap: 1px; line-height: 1.3; }
+.equipo-grupo-copy { grid-area: copia; min-width: 0; display: grid; gap: 1px; line-height: 1.3; }
 .equipo-grupo-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
 .equipo-grupo-copy span { color: var(--text-faint); font-size: var(--text-micro); }
-.equipo-grupo-avatares { display: flex; align-items: center; min-width: var(--size-control-standard); }
+.equipo-grupo-avatares { grid-area: avatares; display: flex; align-items: center; min-width: var(--size-control-standard); }
 .equipo-grupo-avatares .avatar,
 .equipo-grupo-overflow { margin-left: calc(var(--space-1) * -1); box-shadow: 0 0 0 2px var(--surface); }
 .equipo-grupo-avatares .avatar:first-child { margin-left: 0; }
@@ -195,7 +177,7 @@
   font-size: var(--text-micro);
   font-weight: 720;
 }
-.equipo-grupo-actions { display: flex; gap: var(--space-1); }
+.equipo-grupo-actions { grid-area: acciones; display: flex; gap: var(--space-1); }
 .equipo-grupo-actions .icon-btn { width: var(--space-7); height: var(--space-7); }
 
 /* ---------- Carga actual: resumen dominante + distribución lateral ---------- */
