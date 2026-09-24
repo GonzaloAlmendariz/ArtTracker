@@ -17,6 +17,7 @@ import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { resumirPresupuestoCartera } from '../../lib/project-budget.js';
+import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
   Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
@@ -350,6 +351,8 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
           .map((id) => data.responsables.find((r) => r.id === id))
           .filter(Boolean);
         const enCurso = macrosDe(data, p.id).filter((m) => m.estado === 'en_curso');
+        // El último «Estado:» que se dijo del proyecto, el mismo que lee su ficha.
+        const estadoDicho = lecturaDeProyecto(data, p.id).estado;
         return (
           <button key={p.id} className="puerto-project-row" data-estado={p.estado}
             style={{ '--p-color': p.color }} onClick={() => abrirProyecto(p.id)}>
@@ -375,6 +378,11 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
               <small>{enCurso.length > 0 ? `${enCurso.length} en curso` : 'Sin actividad'}</small>
               <IconAbrir className="proyecto-abrir" aria-hidden="true" />
             </span>
+            {estadoDicho && (
+              <small className="puerto-row-estado">
+                <b>Último estado</b> {estadoDicho.texto} <span className="tnum">· {fmtCorto(estadoDicho.fecha)}</span>
+              </small>
+            )}
           </button>
         );
       })}
