@@ -154,7 +154,7 @@ export function ViewSwitch({ value, onChange, options, label, className = '' }) 
             onKeyDown={(event) => moveFocus(event, index)}
           >
             {OptionIcon && <OptionIcon aria-hidden="true" />}
-            {option.label}
+            {OptionIcon ? <span className="seg-switch-label">{option.label}</span> : option.label}
           </button>
         );
       })}

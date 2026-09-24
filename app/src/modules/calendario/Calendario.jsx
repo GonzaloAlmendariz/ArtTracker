@@ -25,7 +25,7 @@ import {
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
 import {
-  Avatar, AppViewSwitcher, DetailPanel, EmptyState, IconButton, ModuleHeading, PeopleGroup,
+  Avatar, AppViewSwitcher, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
   ViewGrid, ViewRegion, ViewToolbar, abrirEnlace,
 } from '../../components/ui.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -33,10 +33,10 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import './calendario.css';
 
 const VISTAS = [
-  { id: 'mes', label: 'Mes', Icon: IconVistaMes },
-  { id: 'semana', label: 'Semana', Icon: IconVistaSemana },
-  { id: 'dia', label: 'Día', Icon: IconHora },
-  { id: 'agenda', label: 'Agenda', Icon: IconVistaAgenda },
+  { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
+  { id: 'semana', label: 'Semana', title: 'Vista semanal', Icon: IconVistaSemana },
+  { id: 'dia', label: 'Día', title: 'Vista diaria', Icon: IconHora },
+  { id: 'agenda', label: 'Agenda', title: 'Agenda en lista', Icon: IconVistaAgenda },
 ];
 const DIAS_LARGOS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -1283,79 +1283,84 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const editorAbierto = Boolean(formulario || reprogramacion || reconvocacion || cancelacion || logistica);
 
   return (
-    <main className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
-      <header className="page-frame-header cal-header">
-        <ModuleHeading
-          eyebrow={seccion === 'conflictos' ? 'Calendario · diagnóstico de agenda' : 'Calendario · agenda del área'}
-          title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
-          description={seccion === 'conflictos' ? 'Ocurrencias que se solapan para una misma persona.' : undefined}
-          Icon={seccion === 'conflictos' ? IconAlerta : IconCalendario}
-        />
-        {seccion === 'conflictos' && (
-          <dl className="cal-conflicts-kpis" aria-label="Resumen de conflictos">
-            <div><dt>Cruces</dt><dd className="tnum">{conflictos.length}</dd></div>
-            <div><dt>Personas</dt><dd className="tnum">{resumenConflictos.personas}</dd></div>
-            <div><dt>Fechas</dt><dd className="tnum">{resumenConflictos.fechas}</dd></div>
-          </dl>
-        )}
-      </header>
-      {seccion === 'principal' ? (
-      <ViewToolbar as="section" className="page-frame-toolbar cal-toolbar" label="Controles del calendario">
-        <div className="cal-nav">
-          <button className="btn-ghost" onClick={() => { const hoy = hoyISO(); limpiarContexto(); setAncla(hoy); setFechaElegida(hoy); }}>Hoy</button>
-          <span className="cal-arrow-group">
-            <IconButton label="Periodo anterior" Icon={IconAnterior} onClick={() => mover(-1)} />
-            <IconButton label="Periodo siguiente" Icon={IconSiguiente} onClick={() => mover(1)} />
-          </span>
-          <h2>{titulo}</h2>
-        </div>
-        <div className="cal-search">
-          <IconBuscar aria-hidden="true" />
-          <input value={consulta} onChange={(e) => cambiarFiltro(setConsulta, e.target.value)} placeholder="Buscar en la agenda" aria-label="Buscar en la agenda" />
-          {consulta && <IconButton label="Limpiar búsqueda" Icon={IconCerrar} onClick={() => setConsulta('')} />}
-        </div>
-        <AppViewSwitcher
-          className="cal-view-switch"
-          value={vista}
-          onChange={cambiarVista}
-          options={VISTAS}
-          label="Vista"
-        />
-        <div className="cal-toolbar-actions">
-          <button className="btn-ghost cal-export-btn" onClick={exportarVista} disabled={!exportables.length}
-            title={`Exportar ${periodoLabel} con los filtros visibles como iCalendar`}>
-            <IconExportar aria-hidden="true" />Exportar<span className="tnum">{exportables.length}</span>
-          </button>
+    <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
+      <PageHeader
+        eyebrow="Calendario"
+        title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
+        meta={seccion === 'conflictos'
+          ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'} · ${resumenConflictos.personas} ${resumenConflictos.personas === 1 ? 'persona' : 'personas'} · ${resumenConflictos.fechas} ${resumenConflictos.fechas === 1 ? 'fecha' : 'fechas'}`
+          : (
+            <output className="cal-result-count" aria-live="polite">
+              <strong className="tnum">{resumenPeriodo.compromisos}</strong> en {periodoLabel}
+              <span aria-hidden="true"> · </span>
+              <strong className="tnum">{resumenPeriodo.totalFiltrado}</strong> en la agenda filtrada
+              {conflictos.length > 0 && <> · <span className="cal-conflict-summary"><IconAlerta aria-hidden="true" />{conflictos.length} {conflictos.length === 1 ? 'cruce' : 'cruces'}</span></>}
+            </output>
+          )}
+        action={seccion === 'principal' ? (
           <button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>
-        </div>
-
-      <section className="cal-filterbar" aria-label="Filtros de calendario">
-        <span className="micro-label">Mostrar</span>
-        <select className="select" value={tipoFiltro} onChange={(e) => cambiarFiltro(setTipoFiltro, e.target.value)} aria-label="Filtrar por tipo">
-          {TIPOS_FILTRO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-        </select>
-        <select className="select" value={proyectoFiltro} onChange={(e) => cambiarFiltro(setProyectoFiltro, e.target.value)} aria-label="Filtrar por proyecto">
-          <option value="todos">Todos los proyectos</option>
-          {proyectosOperativos(data.proyectos).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.codigo}</option>)}
-        </select>
-        <select className="select" value={personaFiltro} onChange={(e) => cambiarFiltro(setPersonaFiltro, e.target.value)} aria-label="Filtrar por responsable">
-          <option value="todos">Todo el equipo</option>
-          {data.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
-        </select>
-        {totalHistoricos > 0 && <button className="cal-history-toggle" aria-pressed={mostrarHistorial}
-          onClick={() => { limpiarContexto(); setMostrarHistorial((actual) => !actual); }}>
-          Historial <span className="tnum">{totalHistoricos}</span>
-        </button>}
-        {conflictos.length > 0 && <output className="cal-conflict-summary" aria-live="polite">
-          <IconAlerta aria-hidden="true" />{conflictos.length} {conflictos.length === 1 ? 'cruce' : 'cruces'}
-        </output>}
-        <output className="cal-result-count" aria-live="polite">
-          <strong className="tnum">{resumenPeriodo.compromisos}</strong> en {periodoLabel}
-          <span aria-hidden="true"> · </span>
-          <strong className="tnum">{resumenPeriodo.totalFiltrado}</strong> en la agenda filtrada
-        </output>
-      </section>
-      </ViewToolbar>
+        ) : null}
+      />
+      {seccion === 'principal' ? (
+      <ViewToolbar
+        as="section"
+        className="page-frame-toolbar cal-toolbar"
+        label="Controles del calendario"
+        modes={(
+          <AppViewSwitcher
+            className="cal-view-switch"
+            value={vista}
+            onChange={cambiarVista}
+            options={VISTAS}
+            label="Vista"
+          />
+        )}
+        filters={(
+          <>
+            <label className="view-filter">
+              <span className="sr-only">Mostrar</span>
+              <select value={tipoFiltro} onChange={(e) => cambiarFiltro(setTipoFiltro, e.target.value)} aria-label="Filtrar por tipo">
+                {TIPOS_FILTRO.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            </label>
+            <FiltroProyecto
+              proyectos={proyectosOperativos(data.proyectos)}
+              value={proyectoFiltro}
+              onChange={(valor) => cambiarFiltro(setProyectoFiltro, valor)}
+            />
+            <label className={`view-filter ${personaFiltro !== 'todos' ? 'is-active' : ''}`}>
+              <span className="sr-only">Responsable</span>
+              <select value={personaFiltro} onChange={(e) => cambiarFiltro(setPersonaFiltro, e.target.value)} aria-label="Filtrar por responsable">
+                <option value="todos">Todo el equipo</option>
+                {data.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
+              </select>
+            </label>
+            <div className="cal-search">
+              <IconBuscar aria-hidden="true" />
+              <input value={consulta} onChange={(e) => cambiarFiltro(setConsulta, e.target.value)} placeholder="Buscar" aria-label="Buscar en la agenda" />
+              {consulta && <IconButton label="Limpiar búsqueda" Icon={IconCerrar} onClick={() => setConsulta('')} />}
+            </div>
+            {totalHistoricos > 0 && <button className="filter-chip cal-history-toggle" aria-pressed={mostrarHistorial}
+              onClick={() => { limpiarContexto(); setMostrarHistorial((actual) => !actual); }}>
+              Historial <b className="tnum">{totalHistoricos}</b>
+            </button>}
+          </>
+        )}
+        end={(
+          <>
+            <div className="cal-nav">
+              <button className="btn-ghost" onClick={() => { const hoy = hoyISO(); limpiarContexto(); setAncla(hoy); setFechaElegida(hoy); }}>Hoy</button>
+              <span className="cal-arrow-group">
+                <IconButton label="Periodo anterior" Icon={IconAnterior} onClick={() => mover(-1)} />
+                <IconButton label="Periodo siguiente" Icon={IconSiguiente} onClick={() => mover(1)} />
+              </span>
+              <strong className="cal-periodo" aria-live="polite">{titulo}</strong>
+            </div>
+            <IconButton className="cal-export-btn" label={`Exportar ${periodoLabel} (${exportables.length}) como iCalendar`} Icon={IconExportar}
+              onClick={exportarVista} disabled={!exportables.length} disabledReason="No hay compromisos visibles para exportar" />
+          </>
+        )}
+      />
       ) : (
         <section className="page-frame-toolbar view-toolbar cal-conflicts-scope" aria-label="Alcance del diagnóstico">
           <IconAlerta aria-hidden="true" />
@@ -1612,6 +1617,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           Esta acción no puede deshacerse desde el calendario.
         </ConfirmActionDialog>
       )}
-    </main>
+    </div>
   );
 }

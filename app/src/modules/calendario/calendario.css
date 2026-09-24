@@ -26,30 +26,9 @@
   --cal-participants-max: calc(var(--column-label) + var(--space-4));
 }
 
-.cal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-.cal-conflicts-kpis { display: flex; align-items: center; margin: 0; }
-.cal-conflicts-kpis > div { min-width: var(--grid-module); padding-inline: var(--space-3); border-left: 1px solid var(--border); }
-.cal-conflicts-kpis dt { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-conflicts-kpis dd { margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 760; }
-
 .cal-body { min-height: 0; }
-
-.cal-toolbar {
-  --bar-control-h: var(--h-control-standard);
-  display: grid;
-  grid-template-columns: minmax(var(--cal-toolbar-period), 1fr) minmax(var(--cal-period-min), var(--column-context-wide)) auto auto;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: var(--cal-toolbar-h);
-  padding: var(--space-2) var(--space-3);
-}
 .cal-nav { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.cal-nav h2 {
+.cal-nav .cal-periodo {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -92,11 +71,7 @@
 
 /* Vista Mes/Semana/Agenda: usa el segmentado compartido `.seg-switch`
    (theme.css). Sin estilos propios; la etiqueta se oculta en anchos chicos. */
-@media (max-width: 720px) {
-  .cal-view-switch button span { display: none; }
-}
-.cal-toolbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1); }
-.cal-toolbar-actions .btn-cta { white-space: nowrap; }
+
 .cal-export-btn { padding-inline: var(--space-2); font-size: var(--text-caption); }
 .cal-export-btn > span {
   min-width: var(--icon-prominent); height: var(--icon-prominent); display: grid; place-items: center;
@@ -104,19 +79,6 @@
   font-size: var(--text-micro);
 }
 .cal-export-btn:disabled { opacity: .45; cursor: not-allowed; }
-
-/* La fila de filtros vive dentro del mismo view-toolbar (una sola superficie
-   de controles, principio de repetición §3.5). */
-.cal-filterbar {
-  grid-column: 1 / -1;
-  min-height: var(--cal-filterbar-h);
-  display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap;
-  padding-top: var(--space-1);
-  border-top: 1px solid var(--border);
-}
-.cal-filterbar .select { width: auto; min-width: var(--cal-select-min); height: var(--h-control-standard); padding-block: 0; font-size: var(--text-caption); }
-.cal-filterbar .select:nth-of-type(2) { max-width: var(--column-context-wide); }
-.cal-filterbar .select:nth-of-type(3) { max-width: var(--column-context); }
 .cal-result-count {
   margin-left: auto;
   display: inline-flex; align-items: baseline; gap: var(--space-1);
@@ -200,11 +162,6 @@
 .cal-conflicts-empty > svg { color: var(--primary); }
 
 @container page-frame (max-width: 1100px) {
-  .cal-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .cal-search { grid-column: 1 / -1; grid-row: 2; }
-  .cal-filterbar { grid-row: 3; }
-  .cal-filterbar .select { min-width: min(calc(var(--sidebar-w) + 2px), calc(33.333% - var(--space-2))); flex: 1; }
-  .cal-result-count { margin-left: 0; }
   .cal-workspace {
     --cal-month-min: calc(var(--column-inspector-wide) + var(--column-context-wide) + var(--space-8));
     grid-template-columns: minmax(0, 1fr) var(--column-context-wide);
@@ -212,11 +169,6 @@
 }
 
 @container page-frame (max-width: 860px) {
-  .cal-toolbar { grid-template-columns: minmax(0, 1fr) auto; }
-  .cal-view-switch { grid-row: 2; grid-column: 1; justify-self: start; }
-  .cal-search { grid-row: 3; }
-  .cal-toolbar-actions { grid-column: 2; grid-row: 2; }
-  .cal-filterbar { grid-row: 4; }
   .cal-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--cal-workspace-min), 1fr) auto; }
   .cal-inspector { max-height: var(--column-inspector-roomy); }
   .cal-workspace.is-editing { grid-template-rows: minmax(0, 1fr); }
@@ -852,22 +804,16 @@
 .cal-form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: 2px; }
 
 @media (max-width: 1120px) {
-  .cal-toolbar { grid-template-columns: minmax(var(--column-inspector), 1fr) auto auto; }
   .cal-search { display: none; }
-  .cal-view-switch span { display: none; }
   .cal-export-btn > span { display: none; }
 }
 
 @media (max-width: 860px) {
-  .cal-toolbar { grid-template-columns: 1fr auto; }
-  .cal-view-switch { display: none; }
   .cal-export-btn { display: none; }
   .cal-workspace { grid-template-columns: 1fr; }
   .cal-inspector { display: none; }
   .cal-workspace.is-editing .cal-canvas-region { display: none; }
   .cal-workspace.is-editing .cal-inspector { display: block; max-height: none; }
-  .cal-filterbar .micro-label, .cal-filterbar .select:nth-of-type(3) { display: none; }
-  .cal-result-count { width: 100%; margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -922,4 +868,16 @@
   .cal-committee-resolution p { font-size: var(--text-micro); }
   .cal-export-btn > span,
   .cal-history-toggle span { font-size: var(--text-micro); }
+}
+
+/* Barra única (nivel 5): vista · filtros · periodo y exportar. */
+.cal-toolbar { --bar-control-h: var(--h-control-standard); }
+.cal-toolbar .cal-search { height: var(--h-control-standard); width: calc(var(--column-label) + var(--space-6)); }
+.cal-toolbar .view-filter select { max-width: calc(var(--column-project) + var(--space-2)); }
+.cal-nav .cal-periodo { font-size: var(--text-note); min-width: calc(var(--column-label) + var(--space-5)); }
+.cal-result-count, .cal-conflict-summary { display: inline; margin: 0; padding: 0; border: 0; background: none; }
+.cal-conflict-summary { color: var(--warn-fg); }
+@container page-frame (max-width: 1100px) {
+  .cal-toolbar .cal-search { display: none; }
+  .cal-view-switch .seg-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

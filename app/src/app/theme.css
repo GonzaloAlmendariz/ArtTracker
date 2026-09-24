@@ -704,7 +704,9 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   min-width: 0;
 }
 .view-bar-modes, .view-bar-filters, .view-bar-end { display: flex; align-items: center; gap: var(--space-1); min-width: 0; flex: none; }
-.view-bar-filters { flex: 0 1 auto; }
+.view-bar-filters { flex: 0 1 auto; overflow: hidden; padding: 2px; margin: -2px; }
+.view-bar-filters > * { min-width: 0; flex: 0 1 auto; }
+.view-bar-filters > .filter-chips, .view-bar-filters > .btn-ghost { flex: none; }
 .view-bar-spacer { flex: 1 1 0; min-width: 0; }
 .view-bar .btn-ghost { white-space: nowrap; }
 /* Filtros como chips (capa C): el activo lleva marca ✓, no el aspecto de una
@@ -723,7 +725,8 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .filter-chip[aria-pressed="true"]::before { content: "✓"; font-weight: 800; }
 .filter-chip[aria-pressed="true"] b { color: inherit; }
 .filter-chip[data-prioridad="critica"] b { color: var(--danger-fg); }
-.view-filter { position: relative; display: inline-flex; align-items: center; min-width: 0; }
+.view-filter { position: relative; display: inline-flex; align-items: center; min-width: calc(var(--column-label) - var(--space-4)); }
+.view-filter select { width: 100%; }
 .view-filter select {
   height: var(--h-control-standard);
   max-width: calc(var(--column-project) + var(--space-9));
