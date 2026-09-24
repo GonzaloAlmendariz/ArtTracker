@@ -331,6 +331,51 @@ export function cronogramaDicho(data, proyectoId) {
   return { hitos: [...hitos.values()], dependencias: [...dependencias.values()] };
 }
 
+// Roles que el acta nombra y el proyecto todavía no tiene: una línea
+// «**Rol:**» con una @persona que no figura en proyecto.asignaciones. No se
+// traduce el texto a una función del proyecto; se ofrece ir a Roles y
+// asignarla allí, que es el único lugar donde cambia quién cubre qué. Vale lo
+// último que se dijo de cada persona.
+const LINEA_ROL = /^\*\*Rol:\*\*(.*)$/;
+
+export function rolesPorAsignar(data, proyectoId) {
+  const proyecto = (data?.proyectos ?? []).find((item) => item.id === proyectoId);
+  if (!proyecto) return [];
+  const asignadas = new Set((proyecto.asignaciones ?? []).map((asignacion) => asignacion?.responsableId).filter(Boolean));
+  const personas = new Map((data?.responsables ?? []).map((persona) => [persona.id, persona]));
+  const vistos = new Map();
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  for (const nota of notas) {
+    for (const linea of String(nota.texto).split('\n')) {
+      const resto = linea.match(LINEA_ROL)?.[1];
+      if (!resto?.trim()) continue;
+      const piezas = fragmentosInline(resto);
+      const texto = piezas
+        .filter((f) => f.tipo !== 'referencia')
+        .map((f) => f.texto)
+        .join('')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^[\s—–,;:-]+|[\s—–,;:-]+$/g, '');
+      for (const pieza of piezas) {
+        if (pieza.tipo !== 'referencia' || pieza.clase !== 'persona') continue;
+        const persona = personas.get(pieza.valor);
+        if (!persona || persona.estado === 'retirado' || asignadas.has(persona.id) || vistos.has(persona.id)) continue;
+        vistos.set(persona.id, {
+          responsableId: persona.id,
+          nombre: persona.nombre,
+          texto,
+          entradaId: nota.id,
+          fecha: nota.fecha,
+        });
+      }
+    }
+  }
+  return [...vistos.values()];
+}
+
 // Lo que el «@» ofrece del cronograma de un proyecto: sus macros y micros.
 export function actividadesDeProyecto(data, proyectoId) {
   return [

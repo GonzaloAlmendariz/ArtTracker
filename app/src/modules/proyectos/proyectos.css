@@ -224,6 +224,11 @@
 .ficha-conversado-envios small { color: var(--success-fg); font-size: var(--text-micro); }
 /* Reunión acordada por agendar: familia de agenda (info); sin cuándo, ámbar. */
 .ficha-conversado-agenda li { background: var(--info-bg, var(--surface-subtle)); }
+/* Roles dichos sin asignar: se ofrecen, no se aplican; asignar vive en Roles. */
+.ficha-conversado-roles li { background: var(--surface-subtle); }
+.ficha-conversado-roles strong,
+.ficha-conversado-roles small { color: var(--text-soft); }
+.ficha-conversado-roles strong { color: var(--text); }
 .ficha-conversado-agenda strong,
 .ficha-conversado-agenda small { color: var(--info-fg, var(--text-soft)); }
 .ficha-conversado-agenda li.is-sin-fecha { background: var(--warn-bg); }

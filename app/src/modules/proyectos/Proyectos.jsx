@@ -3,7 +3,9 @@
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
-import { cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, reunionesPorAgendar } from '../../lib/reuniones.js';
+import {
+  cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, reunionesPorAgendar, rolesPorAsignar,
+} from '../../lib/reuniones.js';
 import {
   hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL,
@@ -760,6 +762,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     : `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'} ${dias > 0 ? 'después' : 'antes'} del plan`);
   // Reuniones que el acta dejó acordadas y aún no están en el calendario.
   const porAgendar = useMemo(() => reunionesPorAgendar(data, proyecto.id), [data, proyecto.id]);
+  // Personas a las que el acta les dio un rol y el proyecto aún no asigna.
+  const rolesDichos = useMemo(() => rolesPorAsignar(data, proyecto.id), [data, proyecto.id]);
   const agendar = (reunion) => mutate(mut.agendarReunionAcordada({ proyectoId: proyecto.id, ...reunion }));
   const confirmarEnvio = (envio) => mutate(mut.marcarEntregadoSegunNota({
     proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
@@ -944,6 +948,18 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     <li key={`hito-${hito.actividadId}`} className={hito.diferencia > 0 ? 'is-riesgo' : ''}>
                       <span><strong>Hito: {hito.nombre}</strong><small>Dicho {fmtCorto(hito.fechaDicha)} · {diferenciaTexto(hito.diferencia)}</small></span>
                       <button type="button" className="btn-quiet" onClick={() => onNavegar('cronograma')}>Ver en cronograma</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {rolesDichos.length > 0 && (
+                <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Roles dichos en reuniones, sin asignar en el proyecto">
+                  {rolesDichos.map((rol) => (
+                    <li key={rol.responsableId}>
+                      <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto} · ` : ''}dicho el {fmtCorto(rol.fecha)} · sin asignar en el proyecto</small></span>
+                      {!esLectura && (
+                        <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Roles</button>
+                      )}
                     </li>
                   ))}
                 </ul>

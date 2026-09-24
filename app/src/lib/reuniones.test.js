@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   actaComoTexto, arrastrarCompromisos, compromisosAbiertos, compromisosDeNota,
   cronogramaDicho, enviosPorConfirmar, haySesionEnLaSemana, reunionesPorAgendar, lecturaDeProyecto, notasPreviasPorProyecto,
-  proyectosSinCubrir, resumenReuniones, sesionesDeReunion,
+  proyectosSinCubrir, resumenReuniones, rolesPorAsignar, sesionesDeReunion,
 } from './reuniones.js';
 import { addEntradasReunion, addEntrada, agendarReunionAcordada, updEntrada } from './mutators.js';
 import { compromisosDeCartera } from './compromisos.js';
@@ -404,4 +404,38 @@ test('hitos y dependencias dichos en el acta se comparan con el cronograma sin m
   });
   // El cronograma no se tocó.
   assert.equal(data.macros[0].inicio, '2026-09-15');
+});
+
+test('un rol dicho a una persona sin asignación en el proyecto se ofrece, sin mapearlo a una función', () => {
+  const data = {
+    ...base(),
+    responsables: [
+      { id: 'r-1', nombre: 'Ana', estado: 'activo' },
+      { id: 'r-2', nombre: 'Beto', estado: 'activo' },
+      { id: 'r-3', nombre: 'Carla', estado: 'retirado' },
+    ],
+    bitacora: [
+      { id: 'b-1', proyectoId: 'p-1', tipo: 'reunion', fecha: '2026-08-10',
+        texto: '**Rol:** @[Beto](persona:r-2) apoya el campo' },
+      { id: 'b-2', proyectoId: 'p-1', tipo: 'reunion', fecha: '2026-08-17',
+        texto: [
+          '**Rol:** @[Beto](persona:r-2) coordina con el cliente',
+          '**Rol:** @[Ana](persona:r-1) procesa la base',
+          '**Rol:** @[Carla](persona:r-3) revisa',
+          '**Rol:** @[Equipo](responsable:equipo) sin persona',
+        ].join('\n') },
+      { id: 'b-3', proyectoId: 'p-2', tipo: 'reunion', fecha: '2026-08-17',
+        texto: '**Rol:** @[Beto](persona:r-2) en otro proyecto' },
+    ],
+  };
+  data.proyectos[0] = { ...data.proyectos[0], asignaciones: [{ responsableId: 'r-1', responsabilidad: 'ejecuta' }] };
+
+  const roles = rolesPorAsignar(data, 'p-1');
+  // Ana ya está asignada, Carla está retirada y «Equipo» no es una persona.
+  assert.deepEqual(roles, [{
+    responsableId: 'r-2', nombre: 'Beto', texto: 'coordina con el cliente', entradaId: 'b-2', fecha: '2026-08-17',
+  }]);
+  // Leer no cambia las asignaciones del proyecto.
+  assert.deepEqual(data.proyectos[0].asignaciones, [{ responsableId: 'r-1', responsabilidad: 'ejecuta' }]);
+  assert.deepEqual(rolesPorAsignar(data, 'p-x'), []);
 });
