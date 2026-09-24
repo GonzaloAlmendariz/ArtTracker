@@ -193,10 +193,12 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  /* El ciclo mide lo que mide; las dos filas de contenido conservan un mínimo
-     legible. Si la ventana no alcanza, la columna se desplaza por dentro en
-     vez de desbordarse sobre el resumen lateral. */
-  grid-template-rows: auto minmax(calc(var(--row-tall) * 2.5), 1fr) minmax(calc(var(--row-tall) * 2.5), 1fr);
+  /* Lectura de documento dentro de la columna: ciclo, lo conversado junto al
+     alcance y, al final, los datos que se editan poco. Cada región mide lo
+     que necesita y la columna se desplaza; así «Lo conversado» no queda
+     recortado en una caja de pocos píxeles. */
+  grid-template-rows: repeat(3, max-content);
+  align-content: start;
   gap: var(--view-gap);
   overflow-y: auto;
 }
@@ -207,7 +209,10 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--view-gap);
 }
-.ficha-conversado .view-region-body { overflow-y: auto; }
+/* En la lectura de documento de la columna, las regiones de la última fila
+   miden su contenido: el desplazamiento es de la columna, no de la tarjeta. */
+.ficha-fila-final > .view-region { grid-template-rows: auto auto; align-content: start; }
+.ficha-fila-final > .view-region > .view-region-body { overflow: visible; }
 /* Envío dicho en reunión y todavía no confirmado: se ofrece, no se aplica. */
 .ficha-conversado-envios { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; list-style: none; }
 .ficha-conversado-envios li {

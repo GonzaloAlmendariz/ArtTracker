@@ -360,6 +360,41 @@ export function rolesPorAsignar(data, proyectoId) {
   return [...vistos.values()];
 }
 
+// Acuerdos y coordinaciones externas que dijo el acta de un proyecto, del más
+// reciente al más antiguo. Se leen tal cual se escribieron (con sus personas y
+// fechas), sin convertirlos en otra cosa: son memoria de lo acordado y de con
+// quién de fuera se coordina.
+const LINEAS_DEL_ACTA = {
+  acuerdo: /^\*\*Acuerdos?:\*\*(.*)$/,
+  coordinacion: /^\*\*Coordinaci[oó]n:\*\*(.*)$/,
+};
+
+export function lineasDelActa(data, proyectoId, tipo, { limite = 3 } = {}) {
+  const patron = LINEAS_DEL_ACTA[tipo];
+  if (!patron) return [];
+  const salida = [];
+  const notas = (data?.bitacora ?? [])
+    .filter((entrada) => entrada?.proyectoId === proyectoId && entrada.texto)
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || String(b.id).localeCompare(String(a.id)));
+  for (const nota of notas) {
+    String(nota.texto).split('\n').forEach((linea, indice) => {
+      const resto = linea.match(patron)?.[1];
+      if (!resto?.trim()) return;
+      const piezas = fragmentosInline(resto);
+      salida.push({
+        clave: `${nota.id}:${indice}`,
+        texto: textoPlano(resto, { unaLinea: true }).trim(),
+        responsableIds: piezas.filter((f) => f.tipo === 'referencia' && f.clase === 'persona').map((f) => f.valor),
+        fechaDicha: piezas.find((f) => f.tipo === 'referencia' && f.clase === 'fecha')?.valor ?? null,
+        entradaId: nota.id,
+        fecha: nota.fecha,
+      });
+    });
+    if (salida.length >= limite) break;
+  }
+  return salida.slice(0, limite);
+}
+
 // Lo que el «@» ofrece del cronograma de un proyecto: sus macros y micros.
 export function actividadesDeProyecto(data, proyectoId) {
   return [

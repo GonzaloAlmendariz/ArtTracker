@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, reunionesPorAgendar, rolesPorAsignar,
+  cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
 import {
   hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
@@ -764,6 +764,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const porAgendar = useMemo(() => reunionesPorAgendar(data, proyecto.id), [data, proyecto.id]);
   // Personas a las que el acta les dio un rol y el proyecto aún no asigna.
   const rolesDichos = useMemo(() => rolesPorAsignar(data, proyecto.id), [data, proyecto.id]);
+  // Lo acordado y con quién de fuera se coordina, tal como lo dijo el acta.
+  const acuerdos = useMemo(() => lineasDelActa(data, proyecto.id, 'acuerdo'), [data, proyecto.id]);
+  const coordinaciones = useMemo(() => lineasDelActa(data, proyecto.id, 'coordinacion'), [data, proyecto.id]);
   const agendar = (reunion) => mutate(mut.agendarReunionAcordada({ proyectoId: proyecto.id, ...reunion }));
   const confirmarEnvio = (envio) => mutate(mut.marcarEntregadoSegunNota({
     proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
@@ -891,26 +894,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto sale de las vistas operativas y solo se reabre desde Cierre.</small>
           </section>
 
-          <ViewRegion eyebrow="Identidad y contrato" title="Datos del proyecto" className="ficha-region-datos">
-            <div className="ficha-grid">
-              <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={identidad.nombre} aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />{validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}</div>
-              <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
-              <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" disabled={esLectura} value={proyecto.cliente ?? ''} onChange={(event) => upd({ cliente: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" disabled={esLectura} value={proyecto.tipoProyecto ?? 'externo'} onChange={(event) => upd({ tipoProyecto: event.target.value })}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
-              <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" disabled={esLectura} value={proyecto.categoriaId ?? ''} onChange={(event) => upd({ categoriaId: event.target.value || null })}>
-                <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-              </select></div>
-              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Fase del estudio'}</small></button></div>
-              <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-confianza">Confianza del fin</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
-                <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
-              </select></div>
-              <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
-              <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
-              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Gestión del proyecto</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Modalidad, acuerdo o referencia de gestión" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
-              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar identidad</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar identidad</button></div>}
-            </div>
-          </ViewRegion>
 
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. */}
@@ -1017,9 +1000,43 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               ) : (
                 conversado.estado && <p>Sin compromisos abiertos.</p>
               )}
+              {[['Acuerdos', acuerdos], ['Coordinación externa', coordinaciones]].map(([titulo, lineas]) => lineas.length > 0 && (
+                <div className="ficha-conversado-compromisos ficha-conversado-memoria" key={titulo}>
+                  <span className="micro-label">{titulo}</span>
+                  <ul>
+                    {lineas.map((linea) => (
+                      <li key={linea.clave}>
+                        <span>{linea.texto}</span>
+                        <small className="tnum">{fmtCorto(linea.fecha)}</small>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
               {onAbrirBitacora && <QuietAction onClick={onAbrirBitacora}>Abrir bitácora del proyecto</QuietAction>}
             </ViewRegion>
           </div>
+
+          <ViewRegion eyebrow="Identidad y contrato" title="Datos del proyecto" className="ficha-region-datos">
+            <div className="ficha-grid">
+              <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={identidad.nombre} aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />{validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}</div>
+              <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
+              <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" disabled={esLectura} value={proyecto.cliente ?? ''} onChange={(event) => upd({ cliente: event.target.value })} /></div>
+              <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" disabled={esLectura} value={proyecto.tipoProyecto ?? 'externo'} onChange={(event) => upd({ tipoProyecto: event.target.value })}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
+              <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" disabled={esLectura} value={proyecto.categoriaId ?? ''} onChange={(event) => upd({ categoriaId: event.target.value || null })}>
+                <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+              </select></div>
+              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Fase del estudio'}</small></button></div>
+              <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
+              <div className="field"><label htmlFor="f-confianza">Confianza del fin</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
+                <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
+              </select></div>
+              <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
+              <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
+              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Gestión del proyecto</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Modalidad, acuerdo o referencia de gestión" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
+              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar identidad</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar identidad</button></div>}
+            </div>
+          </ViewRegion>
         </div>
 
         <aside className="ficha-resumenes" aria-label="Resumen de la estructura del proyecto">

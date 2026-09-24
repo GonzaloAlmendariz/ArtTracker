@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   actaComoTexto, arrastrarCompromisos, compromisosDeNota, pendientesDeNota,
   cronogramaDicho, enviosPorConfirmar, haySesionEnLaSemana, reunionesPorAgendar, lecturaDeProyecto, notasPreviasPorProyecto,
-  proyectosSinCubrir, resumenReuniones, rolesPorAsignar, sesionesDeReunion,
+  lineasDelActa, proyectosSinCubrir, resumenReuniones, rolesPorAsignar, sesionesDeReunion,
 } from './reuniones.js';
 import { addEntradasReunion, addEntrada, agendarReunionAcordada, updEntrada } from './mutators.js';
 import { compromisosDeCartera, compromisosDelArea } from './compromisos.js';
@@ -448,4 +448,30 @@ test('un rol dicho a una persona sin asignación en el proyecto se ofrece, sin m
   // Leer no cambia las asignaciones del proyecto.
   assert.deepEqual(data.proyectos[0].asignaciones, [{ responsableId: 'r-1', responsabilidad: 'ejecuta' }]);
   assert.deepEqual(rolesPorAsignar(data, 'p-x'), []);
+});
+
+test('los acuerdos y las coordinaciones del acta se leen tal cual, del más reciente al más antiguo', () => {
+  const data = {
+    ...base(),
+    responsables: [{ id: 'r-1', nombre: 'Ana', estado: 'activo' }],
+    bitacora: [
+      { id: 'b-1', proyectoId: 'p-1', tipo: 'reunion', fecha: '2026-08-10',
+        texto: '**Acuerdo:** se trabaja con la muestra ampliada' },
+      { id: 'b-2', proyectoId: 'p-1', tipo: 'reunion', fecha: '2026-08-17',
+        texto: [
+          '**Acuerdos:**',
+          '**Acuerdo:** el piloto va antes de la réplica',
+          '**Coordinación:** con la municipalidad por los permisos @[Ana](persona:r-1) @[21 ago](fecha:2026-08-21)',
+        ].join('\n') },
+      { id: 'b-3', proyectoId: 'p-2', tipo: 'reunion', fecha: '2026-08-17', texto: '**Acuerdo:** otro proyecto' },
+    ],
+  };
+  const acuerdos = lineasDelActa(data, 'p-1', 'acuerdo');
+  // El encabezado vacío de la plantilla («Acuerdos:») no cuenta.
+  assert.deepEqual(acuerdos.map((a) => a.texto), ['el piloto va antes de la réplica', 'se trabaja con la muestra ampliada']);
+  const [coordinacion] = lineasDelActa(data, 'p-1', 'coordinacion');
+  assert.equal(coordinacion.texto, 'con la municipalidad por los permisos Ana 21 ago');
+  assert.deepEqual(coordinacion.responsableIds, ['r-1']);
+  assert.equal(coordinacion.fechaDicha, '2026-08-21');
+  assert.deepEqual(lineasDelActa(data, 'p-1', 'otro'), []);
 });
