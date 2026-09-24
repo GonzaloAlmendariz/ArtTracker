@@ -1,0 +1,118 @@
+# Loop de pulido: pendientes, jerga y estética
+
+Estado vivo del loop indefinido declarado el 2026-09-24. Cada vuelta lee este
+archivo, toma **una** unidad del tablero, la cierra con sus gates y un commit
+atómico, y anota el resultado en el registro del final. No hace push: el push
+lo pide el usuario.
+
+## Reglas de cada vuelta
+
+1. **Elegir** la primera unidad `pendiente` del tablero, en orden de prioridad
+   (P1 antes que P2). Si está bloqueada por una decisión del usuario, pasarla a
+   «Decisiones abiertas» y tomar la siguiente.
+2. **Acotar** (scope-lock breve): archivos, fuera de alcance, cómo se medirá.
+3. **Medir antes**: correr el gate de su arista y guardar el hallazgo con
+   número (px, contraste, conteo). Un hallazgo sin número no cuenta.
+4. **Corregir** lo mínimo que lo resuelve, con tokens y componentes existentes.
+5. **Mutante**: revertir el arreglo y comprobar que el gate vuelve a rojo; si
+   no vuelve, el gate tiene un hueco y se corrige primero el gate.
+6. **Gates completos**: `npm run build`, tests de `lib` y de Electron, agentic
+   `--check`, kit visual sin fallos nuevos (línea base: 41 heredados) y
+   `qa:choques` (+ `qa:jerga` y `qa:estetica` cuando existan).
+7. **QA visual** en tema claro con `?demo`, a 1440×900 y 1180×720; nunca datos
+   reales ni acciones destructivas confirmadas.
+8. **Commit** atómico en español y **registro** de una línea abajo.
+
+Parar el loop solo si: el usuario lo pide, un gate falla por algo que no se
+puede resolver sin una decisión suya, o el tablero queda vacío y la última
+pasada completa de los tres gates sale limpia.
+
+## Arista A · Pendientes heredados
+
+| # | Unidad | Prioridad | Estado |
+|---|--------|-----------|--------|
+| A1 | Diálogos: el foco cae en el título, no en el primer campo. Llevarlo al primer campo editable en todos (AppDialogHeader / wrapper común). | P1 | pendiente |
+| A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | decisión |
+| A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | pendiente |
+| A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | pendiente |
+| A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | pendiente |
+| A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | pendiente |
+
+## Arista B · Jerga
+
+Rumbo es una herramienta para gestionar proyectos de investigación: la
+interfaz habla como habla un equipo que planifica, asigna y entrega. Se
+evitan la jerga de consultoría, las metáforas de producto y el «slop»
+(frases de relleno que suenan a informe y no dicen qué hacer).
+
+Criterios:
+- Una etiqueta dice **qué es** o **qué pasa al pulsar**, no una metáfora
+  («Radar comercial» → «Oportunidades»; «hogar» → «donde se edita»).
+- Sin adjetivos de relleno: «gobernado», «transversal», «vivo», «canónico»,
+  «operativo» solo si distinguen algo real.
+- Un concepto, una palabra en toda la app (glosario abajo).
+- Ayudas y vacíos: una oración que diga qué hacer, no por qué el sistema es
+  sofisticado.
+- Se conservan los términos del dominio: macro, micro, fase, entregable,
+  insumo, compromiso, bitácora, acta, Pulso.
+
+| # | Unidad | Prioridad | Estado |
+|---|--------|-----------|--------|
+| B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | pendiente |
+| B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (tabla en este archivo) antes de tocar código. | P1 | pendiente |
+| B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | pendiente |
+| B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | pendiente |
+| B5 | Equipo y Proyección de carga. | P2 | pendiente |
+| B6 | Calendario y comités («Alistamiento gobernado», «Agenda congelada», «Decisión gobernada»…). | P2 | pendiente |
+| B7 | Gestión del área (Bitácora, Reuniones, Decisiones, Cierres, Cobertura de datos). | P2 | pendiente |
+| B8 | Toasts, confirmaciones y mensajes de error. | P2 | pendiente |
+
+Glosario (se completa en B2):
+
+| Evitar | Usar |
+|--------|------|
+| Radar comercial | Oportunidades |
+| hogar (del dato) | donde se edita |
+| Lectura seleccionada | Día seleccionado |
+| Alistamiento / Decisión gobernada | (describir la acción) |
+| Superficie | (nombre concreto de la vista) |
+
+## Arista C · Estética, UI y UX
+
+Criterios medibles (los fija C1 y los hace cumplir C2–C3):
+- **Radios**: escalera de cuatro peldaños por nivel de superficie:
+  interior (chips, inputs pequeños), control, tarjeta/región, píldora.
+  Hoy hay ocho peldaños (6, 8, 10, 12, 14, 16, 20 px y píldora) más valores
+  sueltos (2px, 50%, 24%).
+- **Sombras**: escalera por elevación (plano · levantado · flotante ·
+  diálogo). Un nivel anidado no suma borde y sombra; las listas en filas no
+  llevan sombra. Hoy hay 112 valores distintos de `box-shadow` y solo unos
+  47 usos van por token.
+- **Contraste**: texto ≥ 4,5:1 (≥ 3:1 en texto grande o de 14 px en negrita),
+  medido en tema claro y oscuro, con capas translúcidas compuestas.
+- **Geometría**: alturas de control de una sola escala; iconos del mismo
+  trazo; gaps en la escala de espaciado; texto con aire de ≥ 8 px dentro de
+  su región.
+- **Jerarquía**: un título por región; cifras héroe solo en la banda de
+  indicadores; el color de estado solo donde hay estado.
+
+| # | Unidad | Prioridad | Estado |
+|---|--------|-----------|--------|
+| C1 | Contrato de geometría: fijar escaleras de radio, sombra y alto de control en `tokens.css`/`theme.css` y en la guía de UI. | P1 | pendiente |
+| C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | pendiente |
+| C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | pendiente |
+| C4 | Migrar radios a la escalera. | P2 | pendiente |
+| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | pendiente |
+| C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | pendiente |
+| C7 | Microinteracciones: hover, foco y presión coherentes en filas, tarjetas y botones (misma duración y curva). | P3 | pendiente |
+
+## Decisiones abiertas
+
+- A2: ¿Salud de cartera y Centro de atención pasan al inspector con cerrar y
+  Escape, o se quedan como región fija con vacío explícito?
+
+## Registro
+
+| Fecha | Unidad | Resultado | Commit |
+|-------|--------|-----------|--------|
+| 2026-09-24 | Plan | Tablero y reglas del loop declarados. | — |
