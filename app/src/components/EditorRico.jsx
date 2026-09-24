@@ -60,7 +60,10 @@ const AtajosDeRumbo = Extension.create({
   addKeyboardShortcuts() {
     // El formato guardado no tiene listas anidadas. Dejar que Tab las cree
     // sería prometer una jerarquía que se pierde al guardar.
-    const enLista = () => this.editor.isActive('listItem') || this.editor.isActive('taskItem');
+    // Solo cuando el foco está en el texto: con el foco en la casilla de un
+    // compromiso, Tab debe seguir al próximo control y no quedar atrapado.
+    const enLista = () => this.editor.view.hasFocus()
+      && (this.editor.isActive('listItem') || this.editor.isActive('taskItem'));
     return {
       Tab: () => enLista(),
       'Shift-Tab': () => enLista(),
@@ -331,15 +334,22 @@ export default function EditorRico({
       }),
       Highlight,
       TaskList,
-      TaskItem.configure({ nested: false }),
+      TaskItem.configure({
+        nested: false,
+        // El nombre accesible de la casilla, en el idioma de la app.
+        a11y: {
+          checkboxLabel: (nodo, marcado) => `${marcado ? 'Cumplido' : 'Marcar como cumplido'}: ${nodo.textContent.trim() || 'compromiso sin texto'}`,
+        },
+      }),
       Placeholder.configure({ placeholder }),
       LimiteDeTexto.configure({ limite }),
       AtajosDeRumbo,
-      TeclaDeMenu.configure({
+      // Cada tecla es su propia extensión: TipTap exige nombres únicos.
+      TeclaDeMenu.extend({ name: 'teclaTipoDeLinea' }).configure({
         char: '/', nombre: 'tipo-de-linea', soloInicioDeLinea: true,
         buscar: buscarTiposDeLinea, elegir: darTipoALinea, render: puente,
       }),
-      TeclaDeMenu.configure({
+      TeclaDeMenu.extend({ name: 'teclaCierre' }).configure({
         char: '$', nombre: 'cierre',
         buscar: buscarCierres, elegir: anotarCierre, render: puente,
       }),
@@ -379,6 +389,23 @@ export default function EditorRico({
       instancia.commands.setContent(normalizado, { emitUpdate: false });
     },
   }, []);
+
+  // Escape dentro del editor es la salida hacia el resto del formulario (o
+  // cierra el menú abierto), nunca el cierre del diálogo que lo contiene: un
+  // solo Escape cerraba la reunión y se perdía el acta escrita. Se corta en la
+  // raíz del editor, antes de que llegue al <dialog>; el siguiente Escape, ya
+  // fuera del editor, cierra el diálogo como siempre.
+  useEffect(() => {
+    const raiz = raizRef.current;
+    if (!raiz) return undefined;
+    const retenerEscape = (event) => {
+      if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('.ProseMirror')) {
+        event.stopPropagation();
+      }
+    };
+    raiz.addEventListener('keydown', retenerEscape);
+    return () => raiz.removeEventListener('keydown', retenerEscape);
+  }, [editor]);
 
   useEffect(() => {
     if (!editor || editor.isDestroyed) return;
