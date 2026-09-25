@@ -83,6 +83,7 @@ Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900,
 | P15 | Avisos y bandeja de pendientes | Lo que me toca, vencido o por revisar, en un solo lugar | «Por revisar», alertas con filtro «Yo» | parcial |
 | P16 | Colaboración en contexto | Menciones, comentarios e historial junto al objeto | `@` en notas, bitácora, historial de entregables | por medir |
 | P17 | Densidad y ventana | Densidad ajustable; nada se corta a 1180×720 | `Personalizar`, ventana baja en varias vistas; cambio de ruta ≤ 854 ms hasta el reposo (piso: 700 ms de espera fija) | parcial |
+| P19 | Jerarquía de acciones | Un primario por región; destructivas distinguibles; confirmación proporcional | `ConfirmActionDialog`; sin censo | por medir |
 | P18 | Accesibilidad | Foco visible, nombres accesibles, contraste, reduced-motion | 0 botones sin nombre accesible en 37 rutas; gates `qa:estetica`, `qa:dialogos` | presente |
 
 ## Contraste con el artículo
@@ -104,6 +105,23 @@ Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900,
 El artículo no trata paleta de comandos, atajos, acciones en lote, bandeja de
 pendientes ni vistas guardadas; esas unidades bajan a P2 detrás de las suyas.
 
+## Contraste con Ramotion
+
+Segunda fuente: «Web App UI Design: Principles, Patterns & Best Practices»
+(Alex Mika, Ramotion, 31 ago 2026), leída del PDF que entregó el dueño.
+Coincide con ONES en consistencia, jerarquía, edición en línea, paneles sin
+sobrecarga y estados vacíos; **agrega** lo siguiente:
+
+| Ramotion | Qué pide, en concreto | Patrón | Unidad |
+|----------|----------------------|--------|--------|
+| Acceso rápido a acciones clave | Botones de acción rápida, atajos, menú de comandos, menús contextuales y **acciones o elementos fijados (favoritos)**. | P4, P12 | U1, U2, U23 |
+| Botones por jerarquía | Una acción primaria por pantalla; secundarias discretas; **las destructivas se distinguen** (color y texto). | nuevo P19 | U22 |
+| Retorno y prevención de errores | Confirmar cada acción con un aviso; pedir confirmación antes de lo que tiene consecuencias (borrar, cambiar permisos); errores con qué pasó, por qué y cómo resolverlo. | P11 | U6, U22 |
+| Formularios | Validación en el campo, ayudas, **autocompletar** donde aplique, errores accionables. | P14 | U16 |
+| Tablas y vistas de datos | Búsqueda, filtros y **orden**, estado, acciones en lote, vistas personalizables. | P5, P6 | U7, U8, U24 |
+| Avisos y actividad | Priorizados por relevancia y urgencia: lo importante se nota, lo rutinario no interrumpe. | P15 | U4 |
+| Estados de carga y error | Indicador durante el proceso, tranquilizar en operaciones largas, pasos de recuperación. | P11 | U13 |
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -111,6 +129,7 @@ pendientes ni vistas guardadas; esas unidades bajan a P2 detrás de las suyas.
 | U0 | Diagnóstico medido: recorrer las 34 rutas de `qa-rutas.mjs` y, por patrón, contar rutas donde falta (p. ej. filas seleccionables sin acción en lote, tablas sin filtro, módulos sin atajo). Actualizar la columna «Estado» con números y reordenar el tablero. | todos | P1 | hecho |
 | U0b | Contrastar el artículo de ONES con la tabla de patrones. | todos | P1 | hecho |
 | U21 | Gates en rojo heredados (no de este loop): `qa:estetica` «alto» 9 (botón de completar del Plan a 38 px) y `qa:choques` 6 (rótulo «COMPROMISOS» de la cinta del Gantt pisando filas en Línea de tiempo y Cronograma; «casi-cabe» de 17 px en el Plan). Confirmado con el árbol sin U5. | P18 | P1 | pendiente |
+| U0c | Contrastar el artículo de Ramotion con la tabla de patrones. | todos | P1 | hecho |
 | U5 | Estados consistentes: tabla única estado → color, forma y palabra; resolver V11 de `loop-pulido.md` y agregar regla de gate que detecte dos estados distintos con el mismo color en una leyenda. | P10 | P1 | hecho |
 | U15 | Indicadores sin palabra: censo de marcas de estado solo con color o ícono (puntos, rombos, anillos, chips sin texto) sin nombre accesible ni `title`/leyenda al pasar; dejarlo en cero y volverlo regla. | P10 | P1 | pendiente |
 | U16 | Microtexto en campos: censo de campos de diálogo sin ejemplo ni ayuda (fecha, monto, esfuerzo, código); cada uno con marcador «p. ej.» o una línea que diga la regla (días hábiles, formato, escala 1–10). | P14 | P1 | pendiente |
@@ -118,6 +137,9 @@ pendientes ni vistas guardadas; esas unidades bajan a P2 detrás de las suyas.
 | U18 | Cinco bloques clave: contar las regiones de Vista general, Coordinación y Estado y alertas; si pasan de cinco, decidir con el dueño qué va arriba y qué se contrae. | P1 | P2 | pendiente |
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | pendiente |
 | U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | pendiente |
+| U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | pendiente |
+| U23 | Fijados: proyectos (y acciones) favoritos arriba en la paleta y en la lista de proyectos; se recuerdan en los ajustes locales. Según las respuestas del dueño. | P4 | P2 | pendiente |
+| U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | pendiente |
 | U1 | Paleta de comandos: además de navegar, ejecutar acciones frecuentes (Nuevo proyecto, Registrar reunión de estatus, Nueva entrada de bitácora, ir a «Por revisar») y buscar macros, micros y entregables por nombre. Medir: teclas hasta cada acción antes y después. | P4 | P2 | pendiente |
 | U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P2 | pendiente |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
@@ -149,3 +171,4 @@ quede sin trabajo ni avance a ciegas.
 | 2026-09-25 | U0 | Censo `qa:usabilidad` (37 rutas, 92 filas de objetos). Orientación 0 faltas (U3 descartada); nombres accesibles 0; paleta: 0/5 búsquedas de macro, micro, entregable y acciones de crear (control «Registrar entrada»: 1); atajos anunciados 1 ruta, «?» sin ayuda; lote: 10 listas en 9 rutas sin selección múltiple; filtro: 2 listas; vacíos a revisar: 2 (U14). Siguen U1 y U2. | b7b17d8 |
 | 2026-09-25 | U0b | Artículo leído del PDF: 6 patrones y 5 trampas contrastados. Nuevas U15–U20; U5 sube a P1; U1, U2 y U4 bajan a P2 (no vienen del artículo). Orden siguiente: U5, U15, U16, U17. | fe1ca7b |
 | 2026-09-25 | U5 | Regla «leyenda» exigida en `qa:usabilidad` (ΔE76 < 10 entre partes; < 6 contra la pista; < 4 en rampas ordinales; forma o borde distintos cuentan): 23 pares en 9 rutas → 0 en 29 leyendas y anillos. Etapas en rampa seq-2→seq-4 (antes 6 colores ciclando: Inicio = Procesamiento); «Pendientes» con `--border-strong` como «Sin datos» (antes = pista, anillo de Carga «vacío»); Reunión de bitácora `--data-neutral` (= Observación); Proyección sin la serie accent (Renzo = Ulises); «Normal» de la escala con el borde de su celda. Mutante (Reunión = accent) en rojo con 2. Cierra V11 de `loop-pulido.md`. Hallada U21 (gates heredados en rojo). | fb057fa |
+| 2026-09-25 | U0c | Artículo de Ramotion leído del PDF: 5 principios, 5 patrones, 6 errores. Nuevos P19 (jerarquía de acciones) y U22–U24; U1/U2 ganan una segunda fuente. Preguntas al dueño sobre acciones frecuentes, pantalla de inicio, edición en línea y avisos. | (este commit) |
