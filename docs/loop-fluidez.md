@@ -18,20 +18,17 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 | # | Mejora | Archivos | Evidencia |
 |---|--------|----------|-----------|
 | 0 | Macro arrastrable a otra fase (sobre una macro: antes de ella; sobre la fase: al final, también vacía). Asa visible aunque sea la única macro de su fase. | `mutators.js` (`moverMacroAFase`), `Proyectos.jsx` | commit `daf2126`; 2 pruebas nuevas; QA con fase vacía «Planificación e insumos» |
+| 4 | «Confirmar realizado» compacto en el Plan de trabajo: nuevo `mode="compacto"` del control compartido muestra solo la marca (e iniciales si ya se confirmó); estado completo en `title` y `aria-label`. El inspector del cronograma conserva el modo completo. | `ActivityCompletionControl.jsx`, `activity-completion.css`, `Proyectos.jsx` | 420/420; QA: disparador 42×38 px, abre el mismo diálogo |
 | 3 | Sin franja vacía de entregables: una micro o macro sin entregables ya no repite «Entregables · Sin entregable… · Vincular entregable»; la fila ofrece un ícono discreto (borde punteado) que abre Insumos y entregables. La franja queda solo cuando hay entregables (o para reasignar). La jerarquía de SAT-2026 entra completa en 1280×800. | `Proyectos.jsx`, `proyectos.css` | 420/420; QA: 5 acciones en fila, clic navega a Insumos y entregables |
 | 2 | Qué es cada cosa, dicho en la interfaz: la introducción del plan explica fase → macro (inicio y fin) → micro (1 o 2 días) y el arrastre; cada macro dice «Macro · 3 micros» o «Macro · sin micros»; la micro, solo «Micro» (la anidación ya muestra su macro); títulos en «+ Macro» y «+ Micro»; leyenda del cronograma alineada. Sin «tareas» (glosario). | `Proyectos.jsx`, `Gantt.jsx` | 420/420; QA a 1280×800 en SAT-2026 |
 | 1 | Micro arrastrable a otra macro (sobre una micro: antes de ella; sobre la fila de la macro: al final). Si la macro destino era hoja, su esfuerzo pasa a las micros, como en `addMicro`. Demo `?demo` enriquecido: SAT-2026 con dos fases y cinco micros para QA. | `mutators.js` (`moverMicroAMacro`), `Proyectos.jsx`, `demo-dataset.js` | 2 pruebas nuevas (420/420); QA: micro→micro de otra macro, micro→fila de macro, macro→otra fase |
 
 ## Candidatos siguientes
 
-1. **Control «Confirmar realizado» muy pesado en cada fila.** Ocupa un
-   bloque de dos líneas («Confirmar realizado / Indica si lo hizo Pulso o
-   e…») en cada macro y micro, recortado y repetido; podría ser un check
-   compacto con el texto largo en el título o al pasar el mouse.
+1. **Mover sin arrastrar.** Acción «Mover a…» (otra fase u otra macro) en
+   el menú «··» de la fila: teclado, listas largas y quien no descubre el asa.
 2. **Indicador de inserción.** Al arrastrar se resalta el bloque completo;
    una línea entre filas mostraría dónde exactamente cae la actividad.
-3. **Alternativa sin arrastre.** Acción «Mover a…» (otra fase u otra macro)
-   en el menú de la actividad, para teclado y para listas largas.
 4. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
    las fechas (una micro es de 1–2 días) y con las micros de una macro que se
    convierte. **Pendiente del dueño.**

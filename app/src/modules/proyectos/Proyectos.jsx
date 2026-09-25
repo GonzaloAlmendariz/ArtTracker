@@ -1416,6 +1416,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 <ActivityCompletionControl
                   actividad={m}
                   kind="macro"
+                  mode="compacto"
                   responsables={data.responsables}
                   onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
                   onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
@@ -1444,6 +1445,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                     <ActivityCompletionControl
                       actividad={mi}
                       kind="micro"
+                      mode="compacto"
                       responsables={data.responsables}
                       onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
                       onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}

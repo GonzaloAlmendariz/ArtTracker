@@ -29,6 +29,14 @@
   background: color-mix(in srgb, var(--warn-bg) 58%, var(--surface-paper));
 }
 .activity-completion-trigger.is-blocked .activity-completion-mark { color: var(--warn-fg); }
+/* Compacto: solo la marca (y las iniciales si ya se confirmó). */
+.activity-completion-trigger.is-compacto {
+  min-width: 0; max-width: none; min-height: 0;
+  grid-template-columns: var(--size-control-standard) auto;
+  gap: var(--space-1);
+  padding: 2px;
+}
+.activity-completion-trigger.is-compacto:not(.is-done):not(.is-blocked) { background: transparent; border-color: var(--border); }
 .activity-completion-mark {
   width: var(--size-control-standard);
   height: var(--size-control-standard);

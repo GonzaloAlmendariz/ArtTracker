@@ -87,19 +87,25 @@ export default function ActivityCompletionControl({
     setAbierto(false);
   };
 
+  // «compacto»: en listas densas (Plan de trabajo) basta la marca; el estado
+  // completo va en el título y en el nombre accesible.
+  const compacto = mode === 'compacto';
   const trigger = (
     <button
       type="button"
-      className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''}`}
+      className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''} ${compacto ? 'is-compacto' : ''}`}
       aria-haspopup="dialog"
       aria-label={`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}. ${detalleEstado}`}
+      title={compacto ? `${tituloEstado} · ${detalleEstado}` : undefined}
       onClick={abrirConfirmacion}
     >
       <span className="activity-completion-mark"><IconHecha aria-hidden="true" /></span>
-      <span className="activity-completion-copy">
-        <strong>{tituloEstado}</strong>
-        <small title={detalleEstado}>{detalleEstado}</small>
-      </span>
+      {!compacto && (
+        <span className="activity-completion-copy">
+          <strong>{tituloEstado}</strong>
+          <small title={detalleEstado}>{detalleEstado}</small>
+        </span>
+      )}
       {responsablesRegistrados.length > 0 && (
         <span className="activity-completion-people" aria-hidden="true">
           {responsablesRegistrados.slice(0, 2).map((responsable) => (
