@@ -2,7 +2,7 @@ import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
 import { evaluarPreparacionComite } from './committee-readiness.js';
 
 const lista = (valor) => Array.isArray(valor) ? valor : [];
-const ESTADO_CONFIRMACION_LABEL = { pendiente: 'Pendiente', confirmada: 'Confirmada', declinada: 'No asistirá' };
+export const ESTADO_CONFIRMACION_LABEL = { pendiente: 'Pendiente', confirmada: 'Confirmada', declinada: 'No asistirá' };
 
 // El calendario trabaja con ocurrencias derivadas. Esta proyección vuelve al
 // evento fuente para leer la agenda congelada y el acta sin duplicar esos datos

@@ -21,7 +21,8 @@
   --cal-allday-lane: calc(var(--h-chip) + var(--space-1));
   --cal-small-count: calc(var(--h-badge) - var(--active-rail-w));
   --cal-agenda-time: calc(var(--row-tall) + var(--space-1));
-  --cal-attendance-select: calc(var(--column-label) - var(--h-control));
+  /* El estado más largo («No asistirá») decide el ancho, no un número fijo. */
+  --cal-attendance-select: max-content;
   --cal-detail-label: calc(var(--column-label) - var(--h-chip));
   --cal-participants-max: calc(var(--column-label) + var(--space-4));
 }
@@ -646,7 +647,6 @@
 .cal-attendance summary::-webkit-details-marker { display: none; }
 .cal-attendance summary > span { display: flex; align-items: baseline; gap: var(--space-1); font-size: var(--text-micro); }
 .cal-attendance summary b { color: var(--text-faint); font-size: var(--text-micro); letter-spacing: .055em; text-transform: uppercase; }
-.cal-attendance summary small { color: var(--primary); font-size: var(--text-micro); font-weight: 750; }
 .cal-attendance > div { display: grid; padding: 0 var(--space-3) var(--space-2); }
 .cal-attendance label { min-width: 0; min-height: var(--h-nav-item); display: grid; grid-template-columns: minmax(0, 1fr) var(--cal-attendance-select); align-items: center; gap: var(--space-2); border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .cal-attendance label > span { min-width: 0; display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr); align-items: center; column-gap: var(--space-1); }
@@ -709,6 +709,13 @@
 .cal-project-swatch { display: inline-block; width: var(--indicator-dot); height: var(--indicator-dot); margin-right: var(--space-1); border-radius: var(--radius-pill); background: var(--event-color, var(--primary)); vertical-align: middle; }
 .cal-committee-action-row { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: var(--space-1); }
 .cal-committee-action-row .btn-cta { justify-content: center; }
+/* Gestión de la reunión (fecha y lugar) bajo la acción principal; cancelar
+   queda aparte, como acción de menor jerarquía. */
+.cal-committee-acciones { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.cal-committee-acciones > .btn-ghost { flex: 1 1 auto; white-space: nowrap; }
+.cal-committee-acciones .btn-ghost, .cal-inspector-actions.is-committee > .btn-ghost { justify-content: center; padding: 0 var(--space-2); font-size: var(--text-caption); }
+.cal-committee-acciones svg, .cal-inspector-actions.is-committee > .btn-ghost svg { width: var(--icon-micro); height: var(--icon-micro); }
+.cal-inspector-actions.is-committee > .cal-danger-btn { justify-self: start; }
 .cal-inspector-actions p { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .cal-inspector-actions p svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; margin-top: 1px; }
 .cal-danger-btn { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 700; }
@@ -823,7 +830,6 @@
   .cal-readiness p,
   .cal-attendance summary > span,
   .cal-attendance summary b,
-  .cal-attendance summary small,
   .cal-attendance label small,
   .cal-attendance select,
   .cal-committee-number,

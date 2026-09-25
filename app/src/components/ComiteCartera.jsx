@@ -114,7 +114,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
           <h3>{fmtCorto(plan.programado.fecha)} · {plan.programado.horaInicio}–{plan.programado.horaFin}</h3>
           <p>Agenda lista para {plan.programado.responsableIds?.length ?? 0} participantes, con aviso 30 minutos antes.</p>
           {plan.nuevas.length > 0 && <span className="comite-nuevas"><strong className="tnum">+{plan.nuevas.length}</strong> {plan.nuevas.length === 1 ? 'alerta nueva' : 'alertas nuevas'} desde que se fijó esta agenda</span>}
-          {!actaAbierta && <button type="button" onClick={abrirCalendario}><IconCalendario aria-hidden="true" />Abrir en calendario</button>}
+          {!actaAbierta && <button type="button" onClick={() => abrirCalendario(plan.programado.id)}><IconCalendario aria-hidden="true" />Abrir en calendario</button>}
           {plan.programado.fecha <= hoy && !actaAbierta && <button className="is-primary" type="button" onClick={iniciarActa}><IconCompuerta aria-hidden="true" />Registrar acta</button>}
           {actaAbierta && <>
             <span className="comite-acta-progreso"><strong className="tnum">{Object.values(resoluciones).filter((resolucion) => resolucion.acuerdo.trim()).length}/{agenda.length}</strong> acuerdos documentados</span>
@@ -130,7 +130,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
           </> : plan.ultimoCerrado && !agenda.length ? <>
             <h3>Acuerdos vigentes</h3>
             <p>La última acta, cerrada el {fmtCorto(plan.ultimoCerrado.origenComite.acta.cerradaEn)}, tiene {plan.ultimoCerrado.origenComite.acta.resoluciones.length} acuerdos en seguimiento.</p>
-            <button type="button" onClick={abrirCalendario}><IconCalendario aria-hidden="true" />Ver última reunión</button>
+            <button type="button" onClick={() => abrirCalendario(plan.ultimoCerrado.id)}><IconCalendario aria-hidden="true" />Ver última reunión</button>
           </> : <>
             <h3>Sin horario para proponer</h3>
             <p>Asigna responsables a las alertas de la cartera para buscar un horario común.</p>
