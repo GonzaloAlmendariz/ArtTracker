@@ -1438,6 +1438,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               </div>
             </div>
             <div className="cal-week-hours" aria-label="Eventos con hora">
+              {/* Sin nada con hora, la cuadrícula vacía se explica sola. */}
+              {bloquesSemana.every((bloques) => bloques.length === 0) && (
+                <p className="cal-week-hours-vacio">Esta semana no hay reuniones con hora. Haz doble clic en un día para programar una.</p>
+              )}
               <div className="cal-week-hour-gutter" aria-hidden="true">
                 {ejeSemana.horas.map((minutos) => <span key={minutos} className="tnum">{horaDesdeMinutos(minutos)}</span>)}
               </div>

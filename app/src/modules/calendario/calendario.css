@@ -371,8 +371,19 @@
 .cal-week-segment .cal-event { pointer-events: auto; }
 
 .cal-week-hours {
+  position: relative;
   display: grid; grid-template-columns: var(--cal-gutter-w) repeat(7, minmax(0, 1fr));
   align-items: start;
+}
+/* Aviso sobre la cuadrícula vacía: no bloquea el doble clic en los días. */
+.cal-week-hours-vacio {
+  position: absolute; z-index: 1;
+  top: var(--space-5); left: calc(var(--cal-gutter-w) + var(--space-5)); right: var(--space-5);
+  margin: 0; padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border); border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text-soft); font-size: var(--text-note); text-align: center;
+  pointer-events: none;
 }
 .cal-week-hour-gutter {
   display: grid; grid-auto-rows: var(--cal-hour-h);
