@@ -9,6 +9,10 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
+  /* Ocupa lo que deja la cabecera del diálogo y puede encogerse: si no, con
+     la revisión llena empujaba el <dialog> y le daba scroll propio. */
+  flex: 1 1 auto;
+  min-height: 0;
   color: var(--text);
 }
 
@@ -91,7 +95,9 @@
 .schedule-mapping-list small { color: var(--text-faint); font-size: var(--text-micro); }
 .schedule-mapping select { width: 100%; height: var(--h-control-standard); font-size: var(--text-kpi-label); }
 
-.schedule-review-table-wrap { max-height: calc(var(--column-inspector-max) + var(--space-2) + 2px); overflow: auto; }
+/* position: relative contiene a los hijos absolutos (el caption .sr-only de
+   la tabla): sin ella se medían contra el <dialog> y lo estiraban. */
+.schedule-review-table-wrap { position: relative; max-height: calc(var(--column-inspector-max) + var(--space-2) + 2px); overflow: auto; }
 /* Columnas fijas + un mínimo para el nombre, que se lleva el espacio sobrante:
    a 1280px la tabla cabe sin desplazamiento lateral ni nombres recortados. */
 .schedule-activity-review table { width: 100%; min-width: calc(var(--space-9) - 2px + var(--column-context) + (var(--column-label) + var(--space-1) + 2px) * 2 + var(--column-inspector) - var(--space-3) - 1px + var(--grid-module) + var(--space-2) + var(--space-3) + var(--column-label)); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
