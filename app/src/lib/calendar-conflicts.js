@@ -27,7 +27,7 @@ export function calcularConflictosCalendario(data) {
         bloques.push({
           occurrenceId: ocurrenciaId(evento, fecha),
           eventId: evento.id,
-          title: evento.titulo || 'Compromiso sin título',
+          title: evento.titulo || 'Evento sin título',
           fecha,
           inicio,
           fin,

@@ -1336,7 +1336,7 @@ for (const temporalContract of [
   '<AppDialogHeader title={titulo}',
   'onEditarCronograma',
   'evento.esEntregable',
-  'Los cambios actualizan el mismo elemento que usa Cronograma.',
+  'El calendario muestra el mismo elemento.',
 ]) {
   if (!calendarSource.includes(temporalContract)) failures.push(`Calendario no conserva el contrato reversible ${temporalContract}`);
 }

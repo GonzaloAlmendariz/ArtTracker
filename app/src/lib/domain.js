@@ -937,7 +937,7 @@ export function derivarEventosCalendario(data) {
       id: `deadline:${proyecto.id}`,
       sourceId: proyecto.id,
       sourceKind: 'deadline',
-      titulo: `Cierre · ${proyecto.nombre}`,
+      titulo: `Fecha final · ${proyecto.nombre}`,
       tipo: 'deadline',
       fechaInicio: proyecto.deadline,
       fechaFin: proyecto.deadline,

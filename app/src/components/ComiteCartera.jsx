@@ -56,17 +56,17 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
     if (!plan.recomendado) return;
     mutate(mut.programarComiteCartera(plan));
     setConfirmacion(null);
-    toast({ body: 'Comité programado con agenda trazable', uniqueID: 'portfolio-committee' });
+    toast({ body: 'Comité programado con su agenda', uniqueID: 'portfolio-committee' });
   };
 
   return (
     <div className="comite-cartera">
       <section className={`comite-agenda ${actaAbierta ? 'is-acta' : ''}`} aria-labelledby="comite-agenda-title">
         <header>
-          <span><span className="micro-label">{plan.programado ? 'Agenda congelada' : 'Borrador priorizado'}</span><h3 id="comite-agenda-title">Decisiones para la sesión</h3></span>
+          <span><span className="micro-label">{plan.programado ? 'Agenda fija' : 'Borrador por prioridad'}</span><h3 id="comite-agenda-title">Decisiones para la reunión</h3></span>
           <b className="tnum">{agenda.length}</b>
         </header>
-        <div role="list" aria-label="Agenda priorizada del comité">
+        <div role="list" aria-label="Agenda del comité por prioridad">
           {agenda.map((item, indice) => {
             const proyecto = proyectos.get(item.proyectoId);
             const responsable = responsables.get(item.responsableId);
@@ -97,17 +97,17 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
               </article>
             );
           })}
-          {!agenda.length && <div className="comite-vacio"><IconCompuerta aria-hidden="true" /><span><strong>Sin decisiones pendientes</strong><small>La agenda se activa cuando la cartera genera señales accionables.</small></span></div>}
+          {!agenda.length && <div className="comite-vacio"><IconCompuerta aria-hidden="true" /><span><strong>Sin decisiones pendientes</strong><small>La agenda se llena cuando hay alertas que requieren una decisión.</small></span></div>}
         </div>
       </section>
 
       <aside className="comite-programacion">
         <span className="comite-programacion-icon"><IconCalendario aria-hidden="true" /></span>
         {plan.programado ? <>
-          <span className="micro-label">Próxima sesión</span>
+          <span className="micro-label">Próxima reunión</span>
           <h3>{fmtCorto(plan.programado.fecha)} · {plan.programado.horaInicio}–{plan.programado.horaFin}</h3>
-          <p>Agenda publicada para {plan.programado.responsableIds?.length ?? 0} participantes con aviso previo de 30 minutos.</p>
-          {plan.nuevas.length > 0 && <span className="comite-nuevas"><strong className="tnum">+{plan.nuevas.length}</strong> señales surgieron después de congelar esta agenda</span>}
+          <p>Agenda lista para {plan.programado.responsableIds?.length ?? 0} participantes, con aviso 30 minutos antes.</p>
+          {plan.nuevas.length > 0 && <span className="comite-nuevas"><strong className="tnum">+{plan.nuevas.length}</strong> {plan.nuevas.length === 1 ? 'alerta nueva' : 'alertas nuevas'} desde que se fijó esta agenda</span>}
           {!actaAbierta && <button type="button" onClick={abrirCalendario}><IconCalendario aria-hidden="true" />Abrir en calendario</button>}
           {plan.programado.fecha <= hoy && !actaAbierta && <button className="is-primary" type="button" onClick={iniciarActa}><IconCompuerta aria-hidden="true" />Registrar acta</button>}
           {actaAbierta && <>
@@ -116,18 +116,18 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
             <button type="button" onClick={() => setActaAbierta(false)}>Cancelar edición</button>
           </>}
         </> : <>
-          <span className="micro-label">Primer bloque común disponible</span>
+          <span className="micro-label">Primer horario libre para todos</span>
           {plan.recomendado ? <>
             <h3>{fmtCorto(plan.recomendado.fecha)} · {plan.recomendado.horaInicio}–{plan.recomendado.horaFin}</h3>
-            <p><IconParticipantes aria-hidden="true" />{plan.participantes.length} {plan.participantes.length === 1 ? 'responsable convocado' : 'responsables convocados'}; sin cruces en la agenda vigente.</p>
+            <p><IconParticipantes aria-hidden="true" />{plan.participantes.length} {plan.participantes.length === 1 ? 'responsable invitado' : 'responsables invitados'}; nadie tiene otro evento a esa hora.</p>
             <button type="button" onClick={programar}><IconCalendario aria-hidden="true" />Programar comité</button>
           </> : plan.ultimoCerrado && !agenda.length ? <>
             <h3>Acuerdos vigentes</h3>
-            <p>La última acta, cerrada el {fmtCorto(plan.ultimoCerrado.origenComite.acta.cerradaEn)}, mantiene {plan.ultimoCerrado.origenComite.acta.resoluciones.length} señales en ventana de cumplimiento.</p>
-            <button type="button" onClick={abrirCalendario}><IconCalendario aria-hidden="true" />Ver última sesión</button>
+            <p>La última acta, cerrada el {fmtCorto(plan.ultimoCerrado.origenComite.acta.cerradaEn)}, tiene {plan.ultimoCerrado.origenComite.acta.resoluciones.length} acuerdos en seguimiento.</p>
+            <button type="button" onClick={abrirCalendario}><IconCalendario aria-hidden="true" />Ver última reunión</button>
           </> : <>
-            <h3>Sin bloque para proponer</h3>
-            <p>Asigna responsables a las señales de cartera para calcular disponibilidad conjunta.</p>
+            <h3>Sin horario para proponer</h3>
+            <p>Asigna responsables a las alertas de la cartera para buscar un horario común.</p>
             <button type="button" disabled><IconCalendario aria-hidden="true" />Programar comité</button>
           </>}
         </>}
@@ -135,7 +135,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
       {confirmacion === 'programar' && plan.recomendado && (
         <ConfirmActionDialog
           title="Programar comité de cartera"
-          subtitle="Revisa la convocatoria y la agenda antes de publicarlas"
+          subtitle="Revisa la fecha, los participantes y la agenda"
           confirmLabel="Programar comité"
           onClose={() => setConfirmacion(null)}
           onConfirm={confirmarProgramacion}
@@ -145,25 +145,25 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
             { label: 'Decisiones', value: plan.agenda.length },
             { label: 'Participantes', value: plan.participantes.length },
           ]}
-          note="La agenda se congelará, las personas responsables serán convocadas y recibirán un aviso 30 minutos antes."
+          note="La agenda quedará fija. Los responsables quedan invitados y reciben un aviso 30 minutos antes."
         >
-          El bloque propuesto no presenta cruces con la agenda vigente de las personas convocadas.
+          Ningún participante tiene otro evento en ese horario.
         </ConfirmActionDialog>
       )}
       {confirmacion === 'cerrar' && (
         <ConfirmActionDialog
           title="Cerrar y publicar acta"
-          subtitle="Confirma la salida de las resoluciones documentadas"
+          subtitle="Confirma los acuerdos registrados"
           confirmLabel="Cerrar y publicar"
           onClose={() => setConfirmacion(null)}
           onConfirm={confirmarCierre}
           details={[
             { label: 'Acuerdos', value: agenda.length },
-            { label: 'Sesión', value: plan.programado ? `${fmtCorto(plan.programado.fecha)} · ${plan.programado.horaInicio}` : 'Comité de cartera' },
+            { label: 'Reunión', value: plan.programado ? `${fmtCorto(plan.programado.fecha)} · ${plan.programado.horaInicio}` : 'Comité de cartera' },
           ]}
           note="Las decisiones vinculadas a proyectos se publicarán en su bitácora; los seguimientos diferidos o escalados volverán al Centro de atención."
         >
-          Después del cierre, el acta quedará como registro consolidado de la sesión.
+          Después del cierre, el acta queda como registro final de la reunión.
         </ConfirmActionDialog>
       )}
     </div>

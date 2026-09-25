@@ -70,11 +70,11 @@ export function decisionRequerida(item) {
     'linea-base': 'Aprobar la reprogramación o exigir retorno al plan base.',
     riesgo: 'Confirmar mitigación, responsable y fecha de revisión.',
     bitacora: 'Cerrar el acuerdo pendiente o escalar su resolución.',
-    carga: 'Rebalancear la semana o reducir compromisos simultáneos.',
+    carga: 'Rebalancear la semana o reducir el trabajo simultáneo.',
     'capacidad-futura': 'Aprobar una reasignación antes del pico de capacidad.',
     oportunidad: 'Decidir continuidad y recursos para la propuesta.',
-    agenda: 'Confirmar el acuerdo y la evidencia esperada del compromiso.',
-    gobernanza: 'Redistribuir conducción o formalizar funciones y respaldos.',
+    agenda: 'Confirmar el propósito y el resultado esperado del evento.',
+    gobernanza: 'Redistribuir la conducción o asignar funciones y respaldos.',
   };
   return decisiones[item?.tipo] ?? 'Definir responsable, decisión y fecha de comprobación.';
 }

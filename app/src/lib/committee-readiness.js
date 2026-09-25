@@ -19,13 +19,13 @@ export function evaluarPreparacionComite(data, eventoId) {
   const proyectosReferidos = agenda.map((item) => item.proyectoId).filter(Boolean);
   const cruces = evento.estado === 'pendiente' ? calcularConflictosParaEvento(data, evento) : [];
   const controles = [
-    { id: 'agenda', label: 'Agenda congelada', peso: 2, cumple: agenda.length > 0 && agenda.length <= 6, detalle: `${agenda.length} decisiones` },
+    { id: 'agenda', label: 'Agenda fija', peso: 2, cumple: agenda.length > 0 && agenda.length <= 6, detalle: `${agenda.length} decisiones` },
     { id: 'conductores', label: 'Conductores confirmados', peso: 2, cumple: decisionesConConductor === agenda.length, detalle: decisionesConConductor === agenda.length ? 'Cada decisión tiene conductor disponible' : `${agenda.length - decisionesConConductor} decisiones sin conductor disponible` },
-    { id: 'participantes', label: 'Convocatoria confirmada', peso: 1, cumple: participantes.size > 0 && participantes.size === lista(evento.responsableIds).length && confirmadas === participantes.size, detalle: confirmadas === participantes.size ? `${confirmadas} participantes confirmados` : `${confirmadas}/${participantes.size} confirmaciones` },
-    { id: 'proyectos', label: 'Contexto enlazado', peso: 1, cumple: proyectosReferidos.every((id) => proyectos.has(id)), detalle: proyectosReferidos.length ? `${proyectosReferidos.length} referencias de proyecto` : 'Agenda transversal' },
-    { id: 'disponibilidad', label: 'Bloque sin cruces', peso: 2, cumple: cruces.length === 0, detalle: cruces.length ? `${cruces.length} cruces detectados` : 'Disponibilidad validada' },
-    { id: 'recordatorio', label: 'Aviso configurado', peso: 1, cumple: Number(evento.recordatorioMinutos) > 0, detalle: Number(evento.recordatorioMinutos) > 0 ? `${Number(evento.recordatorioMinutos)} min antes` : 'Sin recordatorio' },
-    { id: 'logistica', label: 'Logística definida', peso: 1, cumple: Boolean(String(evento.ubicacion ?? '').trim() || String(evento.enlace ?? '').trim()), detalle: evento.enlace ? 'Enlace remoto disponible' : evento.ubicacion ? 'Ubicación registrada' : 'Falta ubicación o enlace' },
+    { id: 'participantes', label: 'Asistencia confirmada', peso: 1, cumple: participantes.size > 0 && participantes.size === lista(evento.responsableIds).length && confirmadas === participantes.size, detalle: confirmadas === participantes.size ? `${confirmadas} participantes confirmados` : `${confirmadas}/${participantes.size} confirmaciones` },
+    { id: 'proyectos', label: 'Proyectos enlazados', peso: 1, cumple: proyectosReferidos.every((id) => proyectos.has(id)), detalle: proyectosReferidos.length ? `${proyectosReferidos.length} referencias de proyecto` : 'Agenda de toda la cartera' },
+    { id: 'disponibilidad', label: 'Horario sin cruces', peso: 2, cumple: cruces.length === 0, detalle: cruces.length ? `${cruces.length} cruces detectados` : 'Todos disponibles' },
+    { id: 'recordatorio', label: 'Aviso configurado', peso: 1, cumple: Number(evento.recordatorioMinutos) > 0, detalle: Number(evento.recordatorioMinutos) > 0 ? `${Number(evento.recordatorioMinutos)} min antes` : 'Sin aviso' },
+    { id: 'logistica', label: 'Lugar o enlace definido', peso: 1, cumple: Boolean(String(evento.ubicacion ?? '').trim() || String(evento.enlace ?? '').trim()), detalle: evento.enlace ? 'Enlace remoto disponible' : evento.ubicacion ? 'Ubicación registrada' : 'Falta ubicación o enlace' },
   ];
   const total = controles.reduce((suma, control) => suma + control.peso, 0);
   const obtenido = controles.filter((control) => control.cumple).reduce((suma, control) => suma + control.peso, 0);
@@ -33,7 +33,7 @@ export function evaluarPreparacionComite(data, eventoId) {
   return {
     puntaje,
     estado: puntaje === 100 ? 'listo' : puntaje >= 80 ? 'por_completar' : 'incompleto',
-    estadoLabel: puntaje === 100 ? 'Listo para sesión' : puntaje >= 80 ? 'Por completar' : 'Preparación insuficiente',
+    estadoLabel: puntaje === 100 ? 'Lista para la reunión' : puntaje >= 80 ? 'Por completar' : 'Insuficiente',
     controles,
     faltantes: controles.filter((control) => !control.cumple),
     cruces: cruces.length,

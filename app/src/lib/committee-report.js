@@ -25,7 +25,7 @@ export function generarDossierComite(data, eventoId, { generadoEn = new Date() }
   const evento = eventos.find((item) => item.id === eventoId);
   const origen = evento?.origenComite;
   if (!evento || origen?.tipo !== 'cartera' || !Array.isArray(origen.agenda) || !origen.agenda.length) {
-    throw new TypeError('El comité no tiene una agenda trazable.');
+    throw new TypeError('El comité no tiene agenda.');
   }
   const personas = new Map((data.responsables ?? []).map((item) => [item.id, item]));
   const proyectos = new Map((data.proyectos ?? []).map((item) => [item.id, item]));
@@ -39,7 +39,7 @@ export function generarDossierComite(data, eventoId, { generadoEn = new Date() }
     return nombre ? `${nombre} (${estadoParticipacion[confirmaciones.get(id)] ?? 'pendiente'})` : null;
   }).filter(Boolean);
   const cancelado = evento.estado === 'cancelado';
-  const estado = acta ? 'Cerrado' : cancelado ? 'Cancelado' : origen.reconvocadaDe ? 'Reconvocado' : 'Programado';
+  const estado = acta ? 'Cerrado' : cancelado ? 'Cancelado' : origen.reconvocadaDe ? 'Reprogramado' : 'Programado';
   const tono = acta ? 'ok' : cancelado ? 'danger' : 'brand';
   const predecesora = eventos.find((item) => item.id === origen.reconvocadaDe);
   const sucesora = eventos.find((item) => item.id === origen.reconvocadaComo);
@@ -67,16 +67,16 @@ export function generarDossierComite(data, eventoId, { generadoEn = new Date() }
   </style>
 </head>
 <body><main>
-  <header class="masthead"><div class="brand"><span class="mark">R</span><div><span class="eyebrow">Rumbo · gobierno de cartera</span><h1>Dossier de comité</h1></div></div><div class="meta"><strong>${texto(evento.titulo)}</strong><span>Generado ${texto(sello)}</span></div></header>
+  <header class="masthead"><div class="brand"><span class="mark">R</span><div><span class="eyebrow">Rumbo · Comité de cartera</span><h1>Dossier de comité</h1></div></div><div class="meta"><strong>${texto(evento.titulo)}</strong><span>Generado ${texto(sello)}</span></div></header>
   <div class="summary">
-    <div class="lead"><span>Sesión</span><strong>${texto(rango(evento))}</strong><small class="status ${tono}">${texto(estado)}</small></div>
+    <div class="lead"><span>Reunión</span><strong>${texto(rango(evento))}</strong><small class="status ${tono}">${texto(estado)}</small></div>
     <div><span>Decisiones</span><strong>${origen.agenda.length}</strong></div>
     <div><span>Participantes</span><strong>${participantes.length}</strong></div>
     <div><span>Aviso</span><strong>${Number(evento.recordatorioMinutos) > 0 ? `${Number(evento.recordatorioMinutos)} min antes` : 'Sin aviso'}</strong></div>
-    <div><span>Alistamiento</span><strong>${preparacion?.puntaje ?? 0}%</strong></div>
+    <div><span>Preparación</span><strong>${preparacion?.puntaje ?? 0}%</strong></div>
   </div>
-  ${preparacion?.faltantes.length ? `<div class="readiness-note"><strong>Completar antes de la sesión:</strong><span>${preparacion.faltantes.map((item) => `${texto(item.label)} — ${texto(item.detalle)}`).join(' · ')}</span></div>` : ''}
-  <section><header><div><span class="eyebrow">01 · Mandato</span><h2>Decisiones para conducir</h2></div><p>${texto(participantesDetalle.join(', '), 'Participantes por confirmar')}</p></header>
+  ${preparacion?.faltantes.length ? `<div class="readiness-note"><strong>Completar antes de la reunión:</strong><span>${preparacion.faltantes.map((item) => `${texto(item.label)} — ${texto(item.detalle)}`).join(' · ')}</span></div>` : ''}
+  <section><header><div><span class="eyebrow">01 · Agenda</span><h2>Decisiones por tomar</h2></div><p>${texto(participantesDetalle.join(', '), 'Participantes por confirmar')}</p></header>
     <div class="agenda">${origen.agenda.map((item, indice) => {
       const proyecto = proyectos.get(item.proyectoId);
       const conductor = personas.get(item.responsableId);
@@ -85,16 +85,16 @@ export function generarDossierComite(data, eventoId, { generadoEn = new Date() }
       return `<article class="item ${texto(item.prioridad, 'media')}"><span class="number">${String(indice + 1).padStart(2, '0')}</span><div><header><span>${texto(item.prioridad, 'Revisión')}</span><b>${texto(proyecto?.codigo, 'Cartera')}</b></header><h3>${texto(item.titulo)}</h3><p>${texto(item.decision, 'Definir decisión, responsable y fecha.')}</p></div><div class="resolution">${resolucion ? `<strong>${texto(ESTADO_RESOLUCION_LABEL[resolucion.estado], 'Registrada')}</strong><p>${texto(resolucion.acuerdo)}</p><small>${texto(responsable?.nombre, 'Responsable registrado')}${resolucion.seguimientoFecha ? ` · seguimiento ${texto(fecha(resolucion.seguimientoFecha))}` : ''}</small>` : `<strong>Conduce</strong><p>${texto(conductor?.nombre, 'Por asignar')}</p><small>Resolución pendiente</small>`}</div></article>`;
     }).join('')}</div>
   </section>
-  <section><header><div><span class="eyebrow">02 · Trazabilidad</span><h2>Cadena de convocatoria</h2></div><p>El mandato se conserva y cada movimiento queda registrado</p></header><div class="trace">
-    ${predecesora ? `<article><span>Origen</span><strong>${texto(rango(predecesora))}</strong><p>Reconvocada desde una sesión cancelada.</p></article>` : ''}
+  <section><header><div><span class="eyebrow">02 · Historial</span><h2>Cambios de la reunión</h2></div><p>La agenda se mantiene y cada cambio queda registrado</p></header><div class="trace">
+    ${predecesora ? `<article><span>Origen</span><strong>${texto(rango(predecesora))}</strong><p>Reunión nueva tras una cancelada.</p></article>` : ''}
     ${reprogramaciones.map((item) => `<article><span>Reprogramación · ${texto(fecha(item.fechaCambio))}</span><strong>${texto(rango({ fecha: item.hasta.fecha, horaInicio: item.hasta.horaInicio, horaFin: item.hasta.horaFin }))}</strong><p>Antes: ${texto(rango({ fecha: item.desde.fecha, horaInicio: item.desde.horaInicio, horaFin: item.desde.horaFin }))}</p></article>`).join('')}
-    ${(evento.ubicacion || evento.enlace) ? `<article><span>Logística vigente</span><strong>${texto(evento.ubicacion, 'Acceso remoto')}</strong><p>${texto(evento.enlace, 'Sesión presencial')}</p></article>` : ''}
-    ${logisticaHistorial.map((item) => `<article><span>Ajuste logístico · ${texto(fecha(item.fechaCambio))}</span><strong>${texto(item.hasta.ubicacion, item.hasta.enlace ? 'Acceso remoto' : 'Sin ubicación')}</strong><p>Antes: ${texto(item.desde.ubicacion || item.desde.enlace, 'Sin logística definida')}</p></article>`).join('')}
+    ${(evento.ubicacion || evento.enlace) ? `<article><span>Lugar y enlace actuales</span><strong>${texto(evento.ubicacion, 'Por enlace')}</strong><p>${texto(evento.enlace, 'Reunión presencial')}</p></article>` : ''}
+    ${logisticaHistorial.map((item) => `<article><span>Cambio de lugar o enlace · ${texto(fecha(item.fechaCambio))}</span><strong>${texto(item.hasta.ubicacion, item.hasta.enlace ? 'Por enlace' : 'Sin ubicación')}</strong><p>Antes: ${texto(item.desde.ubicacion || item.desde.enlace, 'Sin lugar ni enlace')}</p></article>`).join('')}
     ${conduccionHistorial.map((item) => `<article><span>Reasignación de conducción · ${texto(fecha(item.fechaCambio))}</span><strong>${texto(agendaPorId.get(item.itemId)?.titulo, 'Decisión de agenda')}</strong><p>${texto(personas.get(item.desdeResponsableId)?.nombre, 'Sin conductor')} → ${texto(personas.get(item.hastaResponsableId)?.nombre, 'Responsable no disponible')}</p></article>`).join('')}
-    ${cancelado ? `<article><span>Cancelación · ${texto(fecha(origen.cancelacion?.fecha))}</span><strong>Convocatoria archivada</strong><p>${texto(origen.cancelacion?.motivo)}</p></article>` : ''}
-    ${sucesora ? `<article><span>Continuidad</span><strong>${texto(rango(sucesora))}</strong><p>La agenda continúa en una nueva convocatoria enlazada.</p></article>` : ''}
-    ${!predecesora && !reprogramaciones.length && !logisticaHistorial.length && !conduccionHistorial.length && !evento.ubicacion && !evento.enlace && !cancelado && !sucesora ? '<div class="empty">Primera convocatoria · todavía sin movimientos registrados.</div>' : ''}
+    ${cancelado ? `<article><span>Cancelación · ${texto(fecha(origen.cancelacion?.fecha))}</span><strong>Reunión archivada</strong><p>${texto(origen.cancelacion?.motivo)}</p></article>` : ''}
+    ${sucesora ? `<article><span>Continuidad</span><strong>${texto(rango(sucesora))}</strong><p>La agenda continúa en una nueva reunión enlazada.</p></article>` : ''}
+    ${!predecesora && !reprogramaciones.length && !logisticaHistorial.length && !conduccionHistorial.length && !evento.ubicacion && !evento.enlace && !cancelado && !sucesora ? '<div class="empty">Primera fecha · todavía sin cambios registrados.</div>' : ''}
   </div></section>
-  <footer class="footer"><span>Fuente: agenda y responsables persistidos en Rumbo.</span><span>${texto(evento.id)}</span></footer>
+  <footer class="footer"><span>Fuente: agenda y responsables guardados en Rumbo.</span><span>${texto(evento.id)}</span></footer>
 </main></body></html>`;
 }

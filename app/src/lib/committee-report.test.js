@@ -31,10 +31,10 @@ test('genera un dossier inerte con agenda, conductor y metadatos', () => {
   assert.match(html, /Ana Coordinadora/);
   assert.match(html, /Ana Coordinadora \(confirmada\)/);
   assert.match(html, /QA-01/);
-  assert.match(html, /Alistamiento/);
+  assert.match(html, /Preparación/);
   assert.match(html, /100%/);
-  assert.match(html, /Logística vigente/);
-  assert.match(html, /Ajuste logístico/);
+  assert.match(html, /Lugar y enlace actuales/);
+  assert.match(html, /Cambio de lugar o enlace/);
   assert.match(html, /meet\.example\.com\/comite/);
   assert.doesNotMatch(html, /<script/i);
   assert.equal(validatePortfolioReport(html), html);
@@ -49,7 +49,7 @@ test('explica cancelación y sucesora sin ejecutar marcado del usuario', () => {
   cancelado.eventos[0].origenComite.reconvocadaComo = 'ev-2';
   cancelado.eventos.push({ ...structuredClone(cancelado.eventos[0]), id: 'ev-2', fecha: '2026-07-22', estado: 'pendiente', origenComite: { ...structuredClone(cancelado.eventos[0].origenComite), cancelacion: undefined, reconvocadaComo: undefined, reconvocadaDe: 'ev-1' } });
   const html = generarDossierComite(cancelado, 'ev-1');
-  assert.match(html, /Convocatoria archivada/);
+  assert.match(html, /Reunión archivada/);
   assert.match(html, /La agenda continúa/);
   assert.match(html, /&lt;img src&#61;x onerror&#61;alert\(1\)&gt;/);
   assert.doesNotMatch(html, /<img src=x/i);
@@ -66,10 +66,10 @@ test('documenta una transferencia de conducción sin alterar el mandato', () => 
   assert.match(html, /Reasignación de conducción/);
   assert.match(html, /Riesgo expuesto/);
   assert.match(html, /Luis Responsable → Ana Coordinadora/);
-  assert.match(html, /El mandato se conserva/);
+  assert.match(html, /La agenda se mantiene/);
   assert.equal(validatePortfolioReport(html), html);
 });
 
 test('rechaza eventos que no contienen una agenda de comité', () => {
-  assert.throws(() => generarDossierComite({ eventos: [{ id: 'x' }] }, 'x'), /agenda trazable/);
+  assert.throws(() => generarDossierComite({ eventos: [{ id: 'x' }] }, 'x'), /no tiene agenda/);
 });

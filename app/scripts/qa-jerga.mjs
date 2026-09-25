@@ -78,6 +78,15 @@ const VETADAS = [
   { patron: /actividades concurrentes|sin trabajo calendarizado|criterio de medici[oó]n/i, motivo: 'jerga', usar: 'Actividades del día, Cómo se calcula' },
   { patron: /c[oó]mo aliviar/i, motivo: 'abstracto', usar: 'Reducir sobrecarga' },
   { patron: /\bTable\b/, motivo: 'anglicismo', usar: 'Tabla' },
+  // B6 · Calendario y comités
+  { patron: /\bagenda (operativa|inmediata)\b/i, motivo: 'jerga', usar: 'Agenda, Próximos eventos' },
+  { patron: /\blienzo\b/i, motivo: 'metáfora', usar: 'Calendario' },
+  { patron: /\bcola de (conflictos|cruces)\b/i, motivo: 'jerga', usar: 'Cruces de agenda' },
+  { patron: /\bocurrencias?\b/i, motivo: 'jerga', usar: 'evento, fecha de la serie' },
+  { patron: /\balcance (actual|del diagn[oó]stico)\b/i, motivo: 'jerga', usar: 'Qué se revisa' },
+  { patron: /\bresumen del [aá]rea\b/i, motivo: 'abstracto', usar: 'Resumen del periodo' },
+  { patron: /\bentregables y cierres\b|\bcierre comprometido\b|^Cierre · /i, motivo: 'inconsistente', usar: 'Fecha final' },
+  { patron: /\bcompromisos? (del periodo|del mes|este d[ií]a|m[aá]s del|sin t[ií]tulo)\b|\botro compromiso\b/i, motivo: 'compromiso usado para eventos', usar: 'evento' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.
