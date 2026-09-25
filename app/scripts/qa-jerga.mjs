@@ -87,18 +87,29 @@ const VETADAS = [
   { patron: /\bresumen del [aá]rea\b/i, motivo: 'abstracto', usar: 'Resumen del periodo' },
   { patron: /\bentregables y cierres\b|\bcierre comprometido\b|^Cierre · /i, motivo: 'inconsistente', usar: 'Fecha final' },
   { patron: /\bcompromisos? (del periodo|del mes|este d[ií]a|m[aá]s del|sin t[ií]tulo)\b|\botro compromiso\b/i, motivo: 'compromiso usado para eventos', usar: 'evento' },
+  // B7 · Gestión, Bitácora y Reuniones
+  { patron: /\bcongela(da|do|das|dos|r)?\b|\bpor congelar\b/i, motivo: 'metáfora', usar: 'Agenda fija, Por fijar' },
+  { patron: /\balistamiento\b|\bpor alistar\b/i, motivo: 'jerga administrativa', usar: 'Preparación, Comité por preparar' },
+  { patron: /\breconvocad[oa]s?\b/i, motivo: 'jerga', usar: 'Reprogramado' },
+  { patron: /\bcontrato de medici[oó]n\b/i, motivo: 'jerga', usar: 'Fuente de datos' },
+  { patron: /\bpor instrumentar\b|\binstrumentaci[oó]n\b/i, motivo: 'jerga', usar: 'Sin datos' },
+  { patron: /\bmadurez de medici[oó]n\b|\bpreparaci[oó]n general\b|\bevidencia disponible\b/i, motivo: 'abstracto', usar: 'Datos completos, Datos disponibles' },
+  { patron: /\blectura ejecutiva\b/i, motivo: 'relleno', usar: 'Resumen' },
+  { patron: /\britual\b/i, motivo: 'metáfora', usar: 'reunión semanal' },
+  { patron: /\bmemoria (del [aá]rea|de cierre|del proyecto)\b|\bla memoria vive\b|\bdeja memoria\b/i, motivo: 'metáfora', usar: 'Bitácora del área, acta de cierre' },
+  { patron: /\blibro anual\b|\blibro de cierres\b|\bpreparaci[oó]n del libro\b/i, motivo: 'metáfora', usar: 'Actas de cierre' },
+  { patron: /\bdiario cronol[oó]gico\b|\bdistribuci[oó]n hist[oó]rica\b|\bpulso de actividad\b/i, motivo: 'relleno o choca con Pulso', usar: 'Entradas por fecha, Entradas por tipo, Actividad' },
+  { patron: /\bcontrol de asuntos\b|\bregistros? filtrados\b|\bregistro generado\b/i, motivo: 'inconsistente', usar: 'Seguimiento, entradas, Entrada automática' },
+  { patron: /\bcartera activa cubierta\b|\bsin cubrir\b|\bl[ií]nea base de cobertura\b/i, motivo: 'jerga', usar: 'Revisados, No revisados' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.
 const REVISAR = [
   { patron: /\bsuperficie/i, motivo: 'jerga de diseño', usar: 'el nombre de la vista' },
-  { patron: /\balistamiento/i, motivo: 'jerga administrativa', usar: 'preparación' },
   { patron: /\bgobernad[oa]s?\b/i, motivo: 'adjetivo de relleno', usar: '(quitar)' },
   { patron: /\btransversal/i, motivo: 'adjetivo de relleno', usar: 'de toda la cartera, o quitar' },
-  { patron: /\bcongelad[oa]s?\b/i, motivo: 'metáfora', usar: 'fija, cerrada' },
   { patron: /\blectura\b/i, motivo: 'abstracto como rótulo («Lectura seleccionada», «Lectura transversal»)', usar: 'Detalle, Resumen, Día seleccionado' },
   { patron: /\bmedible\b/i, motivo: 'abstracto', usar: 'con capacidad registrada' },
-  { patron: /\bcontrato de medici[oó]n/i, motivo: 'jerga', usar: 'Indicadores' },
   { patron: /\bauditor[ií]a\b/i, motivo: 'jerga de control', usar: 'Revisión, Historial' },
   { patron: /\bdominante\b/i, motivo: 'jerga de diseño', usar: '(quitar)' },
   { patron: /\bcompuerta/i, motivo: 'metáfora de gestión (stage-gate)', usar: 'control, revisión' },

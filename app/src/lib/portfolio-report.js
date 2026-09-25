@@ -131,7 +131,7 @@ function circuitosComite(data, hoy) {
     const cerrada = Boolean(actual.origenComite?.acta?.cerradaEn);
     const cancelada = actual.estado === 'cancelado';
     const reconvocada = sesiones.length > 1 && !cerrada && !cancelada;
-    const estado = cerrada ? 'Cerrado' : cancelada ? 'Cancelado' : reconvocada ? 'Reconvocado' : 'Programado';
+    const estado = cerrada ? 'Cerrado' : cancelada ? 'Cancelado' : reconvocada ? 'Reprogramado' : 'Programado';
     const tono = cerrada ? 'ok' : cancelada ? 'danger' : reconvocada ? 'ok' : '';
     const cancelaciones = sesiones.filter((sesion) => sesion.estado === 'cancelado').length;
     const detalle = cancelada
@@ -140,7 +140,7 @@ function circuitosComite(data, hoy) {
         ? `${cancelaciones} ${cancelaciones === 1 ? 'cancelación preservada' : 'cancelaciones preservadas'} · continuidad desde ${fechaLegible(raiz.fecha)}`
         : cerrada
           ? `${actual.origenComite.acta.resoluciones?.length ?? 0} acuerdos publicados`
-          : `${actual.origenComite?.agenda?.length ?? 0} decisiones congeladas`;
+          : `${actual.origenComite?.agenda?.length ?? 0} decisiones en agenda fija`;
     return { actual, sesiones, estado, tono, detalle, vigente: !cerrada && !cancelada && actual.fecha >= hoy };
   }).sort((a, b) => Number(b.vigente) - Number(a.vigente)
     || (b.actual.fecha ?? '').localeCompare(a.actual.fecha ?? '')).slice(0, 3);
@@ -232,7 +232,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
 
   <section>
     <header><div><span class="section-kicker">01 · Portafolio</span><h2>Salud de los estudios</h2></div><p>${saludCartera.puntaje}/100 ${texto(saludCartera.estadoLabel).toLowerCase()} · ${deltaSalud == null ? 'sin corte comparable' : `${deltaSalud > 0 ? '+' : ''}${deltaSalud} pts vs. ${texto(fechaLegible(referenciaTendencia.fecha))}`} · ${gobernanzaCartera.conBrechas} ${gobernanzaCartera.conBrechas === 1 ? 'brecha funcional' : 'brechas funcionales'} · ${conLineaBase} con línea base</p></header>
-    <table><thead><tr><th>Estudio</th><th>Salud</th><th>Avance</th><th>Conducción</th><th>Plazo</th><th>Señales</th></tr></thead><tbody>
+    <table><thead><tr><th>Estudio</th><th>Salud</th><th>Avance</th><th>Conducción</th><th>Plazo</th><th>Alertas</th></tr></thead><tbody>
       ${[...activos].sort((a, b) => (saludPorProyecto.get(a.id)?.puntaje ?? 100) - (saludPorProyecto.get(b.id)?.puntaje ?? 100) || (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')).map((proyecto) => {
         const anterior = anteriorPorProyecto.get(proyecto.id);
         const actual = saludPorProyecto.get(proyecto.id);
@@ -253,15 +253,15 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
 
   <section>
     <header><div><span class="section-kicker">04 · Gobernanza</span><h2>Continuidad de comités</h2></div><p>${comites.length} circuitos recientes · cancelaciones y sucesoras conservan vínculo explícito</p></header>
-    <div class="committee-flow">${comites.map((comite) => `<article class="committee-card ${comite.tono}"><header><span class="status ${comite.tono}">${texto(comite.estado)}</span><time>${texto(fechaLegible(comite.actual.fecha))}${comite.actual.horaInicio ? ` · ${texto(comite.actual.horaInicio)}` : ''}</time></header><h3>${texto(comite.actual.titulo)}</h3><p>${texto(comite.detalle)}</p><footer>${comite.sesiones.length} ${comite.sesiones.length === 1 ? 'convocatoria' : 'convocatorias'} · ${comite.actual.responsableIds?.length ?? 0} participantes</footer></article>`).join('') || '<div class="empty">Todavía no se ha programado un comité de cartera.</div>'}</div>
+    <div class="committee-flow">${comites.map((comite) => `<article class="committee-card ${comite.tono}"><header><span class="status ${comite.tono}">${texto(comite.estado)}</span><time>${texto(fechaLegible(comite.actual.fecha))}${comite.actual.horaInicio ? ` · ${texto(comite.actual.horaInicio)}` : ''}</time></header><h3>${texto(comite.actual.titulo)}</h3><p>${texto(comite.detalle)}</p><footer>${comite.sesiones.length} ${comite.sesiones.length === 1 ? 'fecha programada' : 'fechas programadas'} · ${comite.actual.responsableIds?.length ?? 0} participantes</footer></article>`).join('') || '<div class="empty">Todavía no se ha programado un comité de cartera.</div>'}</div>
   </section>
 
   <section class="agenda-section">
     <header><div><span class="section-kicker">05 · Próximos 14 días</span><h2>Agenda de hitos y compromisos</h2></div><p>${agenda.length} eventos vigentes en la ventana</p></header>
-    <div class="agenda">${agenda.map((evento) => `<article class="agenda-item"><time>${texto(fechaLegible(evento.fechaInicio))}${evento.horaInicio ? ` · ${texto(evento.horaInicio)}` : ''}</time><strong>${texto(evento.titulo)}</strong><small>${texto(proyectos.find((proyecto) => proyecto.id === evento.proyectoId)?.codigo, 'Cartera transversal')}${evento.esReconvocatoria ? ' · Reconvocado' : ''}</small></article>`).join('') || '<div class="empty">No hay compromisos programados en los próximos 14 días.</div>'}</div>
+    <div class="agenda">${agenda.map((evento) => `<article class="agenda-item"><time>${texto(fechaLegible(evento.fechaInicio))}${evento.horaInicio ? ` · ${texto(evento.horaInicio)}` : ''}</time><strong>${texto(evento.titulo)}</strong><small>${texto(proyectos.find((proyecto) => proyecto.id === evento.proyectoId)?.codigo, 'Cartera transversal')}${evento.esReconvocatoria ? ' · Reprogramado' : ''}</small></article>`).join('') || '<div class="empty">No hay compromisos programados en los próximos 14 días.</div>'}</div>
   </section>
 
-  <footer class="report-footer"><span><strong>Criterio:</strong> el corte reproduce el dato operativo disponible; “Por instrumentar” no equivale a cero.</span><span>${proyectos.length} proyectos · ${data.bitacora?.length ?? 0} entradas de bitácora · ${data.responsables?.length ?? 0} responsables</span></footer>
+  <footer class="report-footer"><span><strong>Criterio:</strong> el corte reproduce el dato operativo disponible; “Sin datos” no equivale a cero.</span><span>${proyectos.length} proyectos · ${data.bitacora?.length ?? 0} entradas de bitácora · ${data.responsables?.length ?? 0} responsables</span></footer>
 </main>
 </body>
 </html>`;

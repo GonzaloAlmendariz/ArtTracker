@@ -59,7 +59,7 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
     >
       <AppDialogHeader
         title={entrada ? 'Editar entrada' : 'Registrar entrada'}
-        subtitle={entrada ? 'Actualiza únicamente el registro manual seleccionado' : 'Conserva avances, reuniones, acuerdos, dificultades, observaciones y decisiones'}
+        subtitle={entrada ? 'Solo cambia esta entrada' : 'Anota avances, reuniones, acuerdos, dificultades, observaciones o decisiones'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -81,8 +81,8 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
           <div className="bitacora-plantilla-nota" role="note">
             <span>
               {form.texto === PLANTILLA_REUNION
-                ? 'La plantilla estructurada de reunión está aplicada: agenda, acuerdos y tareas.'
-                : 'Las reuniones pueden partir de una plantilla estructurada con agenda, acuerdos y tareas.'}
+                ? 'Se aplicó la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'
+                : 'Puedes partir de la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'}
             </span>
             <button
               type="button"
@@ -219,7 +219,7 @@ export default function Bitacora({
 
   return (
     <div className="page-frame has-toolbar bitacora-frame">
-      {/* El título es la sección; Registro y Seguimiento son modos de la barra. */}
+      {/* El título es la sección; Entradas y Seguimiento son modos de la barra. */}
       <PageHeader
         eyebrow="Gestión del área"
         title="Bitácora"
@@ -239,7 +239,7 @@ export default function Bitacora({
             label="Modo de la bitácora"
             value={seccion}
             onChange={(valor) => onCambiarSeccion?.(valor)}
-            options={[{ id: 'registro', label: 'Registro' }, { id: 'seguimiento', label: 'Seguimiento' }]}
+            options={[{ id: 'registro', label: 'Entradas' }, { id: 'seguimiento', label: 'Seguimiento' }]}
           />
         )}
         filters={seccion === 'registro' ? (
@@ -268,7 +268,7 @@ export default function Bitacora({
             <section className="bitacora-pulso" aria-label="Entradas de los últimos 14 días">
               <div className="bitacora-pulso-head">
                 <div className="bitacora-pulso-copy">
-                  <span className="micro-label">Pulso de actividad · 14 días</span>
+                  <span className="micro-label">Actividad · últimos 14 días</span>
                   <span className="bitacora-pulso-resumen">
                     <strong className="tnum">{resumenPulso.entradas}</strong>
                     {resumenPulso.entradas === 1 ? ' entrada' : ' entradas'}
@@ -280,15 +280,15 @@ export default function Bitacora({
               </div>
               <div className="bitacora-pulso-visual">
                 <ColumnasPorDia dias={pulso} size="compact" />
-                <aside aria-label="Distribución histórica de entradas por tipo">
-                  <span><span className="micro-label">Distribución histórica</span><strong>{delProyecto.length} registros filtrados</strong></span>
+                <aside aria-label="Entradas por tipo">
+                  <span><span className="micro-label">Entradas por tipo</span><strong>{delProyecto.length} {delProyecto.length === 1 ? 'entrada' : 'entradas'} en total</strong></span>
                   <PillApilada
                     size="prominent"
                     titulo="Entradas de bitácora por tipo"
                     partes={Object.keys(COLOR_TIPO).map((tipo) => ({ nombre: TIPO_LABEL[tipo], valor: conteos[tipo] ?? 0, color: COLOR_TIPO[tipo] }))}
                   />
                   <LeyendaDistribucion
-                    label="Distribución histórica por tipo"
+                    label="Leyenda de entradas por tipo"
                     items={Object.keys(COLOR_TIPO).map((tipo) => ({
                       id: tipo, nombre: TIPO_LABEL[tipo], valor: conteos[tipo] ?? 0, color: COLOR_TIPO[tipo],
                     }))}
@@ -297,10 +297,10 @@ export default function Bitacora({
               </div>
             </section>
             <ViewRegion
-              eyebrow="Memoria del área"
-              title="Diario cronológico"
+              eyebrow="Bitácora del área"
+              title="Entradas por fecha"
               meta={`${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`}
-              label="Diario cronológico de la bitácora"
+              label="Entradas de la bitácora por fecha"
               className="bitacora-region"
               center={nEntradas === 0}
               bodyClassName="bitacora-diario"
@@ -328,7 +328,7 @@ export default function Bitacora({
                           proyecto={p}
                           acciones={<div className="bitacora-item-acciones">
                             {!entradaEditable(e) ? (
-                              <span className="chip bitacora-origen" title="Este registro conserva una decisión generada por otro flujo y no puede reescribirse.">Registro generado</span>
+                              <span className="chip bitacora-origen" title="Esta entrada la creó otra sección de Rumbo, como un comité, y no se puede editar.">Entrada automática</span>
                             ) : <>
                               <IconButton
                                 buttonRef={(elemento) => {
@@ -396,7 +396,7 @@ export default function Bitacora({
       {seccion === 'registro' && eliminando && entradaEditable(eliminando) && (
         <ConfirmActionDialog
           title="Eliminar entrada"
-          subtitle="Bitácora · registro manual"
+          subtitle="Bitácora · entrada manual"
           tone="destructive"
           confirmLabel="Eliminar entrada"
           restoreFocusRef={registrarRef}
@@ -404,14 +404,14 @@ export default function Bitacora({
             { label: 'Fecha', value: fmtCorto(eliminando.fecha) },
             { label: 'Tipo', value: TIPO_LABEL[eliminando.tipo] },
           ]}
-          note="La entrada dejará de formar parte de la memoria del proyecto y esta acción no se puede deshacer."
+          note="La entrada se quitará de la bitácora del proyecto. Esta acción no se puede deshacer."
           onClose={() => setEliminando(null)}
           onConfirm={() => {
             mutate(mut.delEntrada(eliminando.id));
             setEliminando(null);
           }}
         >
-          Confirma que este registro manual ya no debe conservarse.
+          Confirma que quieres eliminar esta entrada.
         </ConfirmActionDialog>
       )}
     </div>

@@ -97,7 +97,7 @@ test('explica una reconvocatoria y excluye la sesión cancelada de la agenda vig
   });
   const html = generarCorteEjecutivo(data, { hoy: '2026-07-18' });
   const agenda = html.match(/05 · Próximos 14 días[\s\S]+?<footer class="report-footer">/)?.[0] ?? '';
-  assert.match(html, /Reconvocado/);
+  assert.match(html, /Reprogramado/);
   assert.match(html, /1 cancelación preservada/);
   assert.doesNotMatch(agenda, /Sesión cancelada QA/);
   assert.match(agenda, /Sesión vigente QA/);

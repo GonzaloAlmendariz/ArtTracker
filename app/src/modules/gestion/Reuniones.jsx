@@ -1,9 +1,9 @@
 // Reuniones — Contrato de Armonía v1.0.0 (arquetipo Workbench). Subtab propia
-// del ritual semanal del área: banda de lectura ejecutiva sobre la cobertura de
-// la última sesión y el historial de sesiones como región dominante.
+// de la reunión semanal del área: banda de resumen sobre los proyectos
+// revisados en la última reunión y el historial como región principal.
 //
-// La reunión no es una entrada de bitácora. Aquí se registra y se lee como
-// sesión; lo que queda en la memoria de cada proyecto son sus notas.
+// La reunión no es una entrada de bitácora. Aquí se registra y se lee completa;
+// lo que queda en la bitácora de cada proyecto son sus notas.
 import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -59,8 +59,8 @@ export default function Reuniones({ abrirProyecto }) {
   const cubiertos = resumen.cubiertosUltima;
   const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosActivos - cubiertos, 0) : resumen.proyectosActivos;
   const reparto = [
-    { nombre: 'Cubiertos', valor: cubiertos, color: 'var(--success)' },
-    { nombre: 'Sin cubrir', valor: sinCubrir, color: 'var(--border-strong)' },
+    { nombre: 'Revisados', valor: cubiertos, color: 'var(--success)' },
+    { nombre: 'No revisados', valor: sinCubrir, color: 'var(--border-strong)' },
   ];
 
   return (
@@ -80,22 +80,22 @@ export default function Reuniones({ abrirProyecto }) {
           <section
             className="gestion-band"
             aria-label={resumen.ultima
-              ? `Cobertura de la última reunión ${resumen.coberturaUltima ?? 0}%`
+              ? `Proyectos revisados en la última reunión: ${resumen.coberturaUltima ?? 0}%`
               : 'Todavía no hay reuniones registradas'}
           >
-            <section className="panel gestion-readout" aria-label="Lectura ejecutiva del ritual semanal">
+            <section className="panel gestion-readout" aria-label="Resumen de la reunión semanal">
               <div className="gestion-readout-ring">
                 <AnilloDistribucion
-                  titulo="Cartera activa cubierta por la última reunión"
+                  titulo="Proyectos activos revisados en la última reunión"
                   centro={cubiertos}
                   centroEtiqueta={cubiertos === 1 ? 'proyecto' : 'proyectos'}
                   partes={reparto}
                 />
-                <LeyendaDistribucion label="Cartera activa cubierta por la última reunión" items={reparto} />
+                <LeyendaDistribucion label="Proyectos activos revisados en la última reunión" items={reparto} />
               </div>
               <div className="gestion-readout-primary">
                 <span>
-                  <span className="micro-label">Última sesión</span>
+                  <span className="micro-label">Última reunión</span>
                   <strong>{resumen.ultima ? fmtLargo(resumen.ultima.fecha) : 'Sin registrar'}</strong>
                 </span>
                 {/* Sin sesiones todavía no hay medición: 0 % afirmaría que se
@@ -115,17 +115,17 @@ export default function Reuniones({ abrirProyecto }) {
                 <small>
                   {resumen.ultima
                     ? `${cubiertos} de ${resumen.proyectosActivos} proyectos activos recibieron nota.`
-                    : 'La primera reunión fijará la línea base de cobertura.'}
+                    : 'Registra la primera reunión para empezar el seguimiento.'}
                 </small>
               </div>
               <div className="gestion-readout-distribution reuniones-pendientes">
                 <span>
-                  <span className="micro-label">Sin nota en la última sesión</span>
+                  <span className="micro-label">Sin nota en la última reunión</span>
                   <strong>{pendientes.length === 0 ? 'Cartera completa' : `${pendientes.length} por conversar`}</strong>
                 </span>
                 {pendientes.length === 0 ? (
                   <p className="reuniones-pendientes-vacio">
-                    Todos los proyectos activos quedaron cubiertos.
+                    Se revisaron todos los proyectos activos.
                   </p>
                 ) : (
                   <>
@@ -145,7 +145,7 @@ export default function Reuniones({ abrirProyecto }) {
                       ))}
                     </ul>
                     {/* El pendiente deja de ser un dato y pasa a ser una acción:
-                        lo que faltó se suma a la misma sesión, no a otra nueva. */}
+                        lo que faltó se suma a la misma reunión, no a otra nueva. */}
                     {resumen.ultima && (
                       <button
                         type="button"
@@ -153,18 +153,18 @@ export default function Reuniones({ abrirProyecto }) {
                         onClick={() => setCompletando(resumen.ultima)}
                       >
                         <IconAgregar aria-hidden="true" />
-                        Completar la sesión del {fmtCorto(resumen.ultima.fecha)}
+                        Completar la reunión del {fmtCorto(resumen.ultima.fecha)}
                       </button>
                     )}
                   </>
                 )}
               </div>
             </section>
-            <dl className="gestion-kpi-band" aria-label="Resumen del ritual semanal">
-              <span><dt>Sesiones</dt><dd className="tnum">{resumen.total}</dd></span>
+            <dl className="gestion-kpi-band" aria-label="Totales de la reunión semanal">
+              <span><dt>Reuniones</dt><dd className="tnum">{resumen.total}</dd></span>
               <span><dt>Notas registradas</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
-                  agenda de la próxima sesión, no una estadística. */}
+                  agenda de la próxima reunión, no una estadística. */}
               <span data-attention={totalCompromisos > 0 ? '' : undefined}>
                 <dt>Compromisos abiertos</dt><dd className="tnum">{totalCompromisos}</dd>
               </span>
@@ -181,15 +181,15 @@ export default function Reuniones({ abrirProyecto }) {
 
           <ViewRegion
             eyebrow="Historial del área"
-            title="Sesiones registradas"
-            meta={`${resumen.total} ${resumen.total === 1 ? 'sesión' : 'sesiones'} · ${semanaCubierta ? 'esta semana registrada' : 'esta semana pendiente'}`}
+            title="Reuniones registradas"
+            meta={`${resumen.total} ${resumen.total === 1 ? 'reunión' : 'reuniones'} · ${semanaCubierta ? 'esta semana registrada' : 'falta la de esta semana'}`}
             label="Historial de reuniones del área"
             className="gestion-region"
             center={resumen.total === 0}
             bodyClassName="reuniones-historial"
           >
             {resumen.total === 0 ? (
-              // El estado vacío enseña el ritual en vez de solo constatar que
+              // El estado vacío enseña la reunión en vez de solo constatar que
               // no hay datos: es la primera vez que alguien ve esta sección.
               <div className="reuniones-onboarding">
                 <IconParticipantes aria-hidden="true" />
@@ -215,14 +215,13 @@ export default function Reuniones({ abrirProyecto }) {
                     <span className="reuniones-paso-n tnum" aria-hidden="true">3</span>
                     <span>
                       <strong>La semana siguiente los revisas</strong>
-                      Al registrar la próxima sesión verás lo acordado hoy y podrás arrastrar lo que
-                      siga abierto.
+                      Al registrar la próxima reunión verás lo acordado hoy y podrás pasar a la nota
+                      nueva lo que siga abierto.
                     </span>
                   </li>
                 </ol>
                 <p className="reuniones-onboarding-pie">
-                  Cada nota se guarda en la bitácora de su proyecto: la sesión se lee aquí, la
-                  memoria vive donde corresponde.
+                  Cada nota se guarda en la bitácora de su proyecto; aquí ves la reunión completa.
                 </p>
               </div>
             ) : resumen.sesiones.map((sesion) => {

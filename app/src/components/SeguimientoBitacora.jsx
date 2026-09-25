@@ -64,8 +64,8 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
     <aside className="seguimiento-panel panel" aria-label="Seguimiento de la bitácora">
       <header className="seguimiento-head">
         <div>
-          <span className="micro-label">Control de asuntos</span>
-          <h2 className="section-title">Seguimiento abierto</h2>
+          <span className="micro-label">Seguimiento</span>
+          <h2 className="section-title">{verResueltos ? 'Resueltos' : 'Abiertos'}</h2>
         </div>
         <span className={`seguimiento-total tnum ${resumen.vencidas ? 'is-alerta' : ''}`}>{resumen.abiertas}</span>
       </header>
@@ -95,7 +95,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
                   <ChipTipo tipo={entrada.tipo} />
                   {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
                   {vencida && (
-                    <span className="seguimiento-vencida-chip" title={`Revisión comprometida para el ${fmtCorto(entrada.seguimientoFecha)}`}>
+                    <span className="seguimiento-vencida-chip" title={`Revisión prevista para el ${fmtCorto(entrada.seguimientoFecha)}`}>
                       Vencido
                     </span>
                   )}
@@ -137,8 +137,8 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
         })}
         {asuntos.length === 0 && <div className="seguimiento-vacio">
           <IconBandera aria-hidden="true" />
-          <strong>{verResueltos ? 'Aún no hay asuntos resueltos' : 'No hay asuntos abiertos'}</strong>
-          <p>{verResueltos ? 'Los asuntos cerrados quedarán disponibles aquí.' : 'Las dificultades nuevas aparecerán automáticamente para su seguimiento.'}</p>
+          <strong>{verResueltos ? 'Aún no hay seguimientos resueltos' : 'No hay seguimientos abiertos'}</strong>
+          <p>{verResueltos ? 'Aquí verás los seguimientos que se resuelvan.' : 'Las dificultades nuevas aparecerán aquí.'}</p>
         </div>}
       </div>
     </aside>

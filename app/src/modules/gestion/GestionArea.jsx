@@ -1,6 +1,6 @@
 // Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
 // tres subtabs (Decisiones, Cierres del año, Cobertura de datos). Banda de
-// lectura ejecutiva en fila auto y región dominante con scroll interno.
+// resumen en fila auto y región principal con scroll interno.
 import { useMemo } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
@@ -40,6 +40,7 @@ function CierresAnio({ data, abrirProyecto }) {
   const preparacion = proyectos.length ? Math.round((conActa / proyectos.length) * 100) : 0;
   const trimestres = [1, 2, 3, 4].map((trimestre) => ({
     nombre: `T${trimestre}`,
+    titulo: `Trimestre ${trimestre}`,
     valor: proyectos.filter((proyecto) => {
       const mes = Number(String(proyecto.deadline ?? '').slice(5, 7));
       return mes > 0 && Math.ceil(mes / 3) === trimestre;
@@ -49,11 +50,11 @@ function CierresAnio({ data, abrirProyecto }) {
 
   return (
     <ViewGrid template="rows-band-main" className="gestion-grid" as="section">
-      <section className="gestion-band" aria-label={`Preparación del libro anual ${preparacion}%`}>
-        <section className="panel gestion-readout" aria-label="Lectura ejecutiva del cierre anual">
+      <section className="gestion-band" aria-label={`Actas del año registradas: ${preparacion}%`}>
+        <section className="panel gestion-readout" aria-label="Resumen del año">
           <div className="gestion-readout-ring">
             <AnilloDistribucion
-              titulo="Actas formalizadas frente a pendientes"
+              titulo="Actas registradas y pendientes"
               centro={conActa}
               centroEtiqueta={conActa === 1 ? 'acta' : 'actas'}
               partes={[
@@ -62,7 +63,7 @@ function CierresAnio({ data, abrirProyecto }) {
               ]}
             />
             <LeyendaDistribucion
-              label="Actas formalizadas frente a pendientes"
+              label="Actas registradas y pendientes"
               items={[
                 { nombre: 'Con acta', valor: conActa, color: 'var(--success)' },
                 { nombre: 'Pendientes', valor: pendientes, color: 'var(--border-strong)' },
@@ -70,31 +71,31 @@ function CierresAnio({ data, abrirProyecto }) {
             />
           </div>
           <div className="gestion-readout-primary">
-            <span><span className="micro-label">Preparación del libro</span><strong>Actas formalizadas</strong></span>
+            <span><span className="micro-label">Actas del año</span><strong>Actas registradas</strong></span>
             <b className="tnum">{preparacion}%</b>
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
-            <small>{conActa} de {proyectos.length} proyectos con memoria de cierre.</small>
+            <small>{conActa} de {proyectos.length} proyectos con acta de cierre.</small>
           </div>
           <div className="gestion-readout-distribution">
-            <span><span className="micro-label">Fechas objetivo</span><strong>Distribución por trimestre</strong></span>
+            <span><span className="micro-label">Fechas finales</span><strong>Proyectos por trimestre</strong></span>
             <PillApilada partes={trimestres} size="prominent" titulo={`Proyectos de ${anio} por trimestre`} />
             <LeyendaDistribucion
               label={`Proyectos de ${anio} por trimestre`}
-              items={trimestres.map((trimestre) => ({ id: trimestre.nombre, nombre: trimestre.nombre, valor: trimestre.valor, color: trimestre.color }))}
+              items={trimestres.map((trimestre) => ({ id: trimestre.nombre, nombre: <span title={trimestre.titulo}>{trimestre.nombre}</span>, valor: trimestre.valor, color: trimestre.color }))}
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band" aria-label="Resumen del cierre anual">
+        <dl className="gestion-kpi-band" aria-label="Totales del año">
           <span><dt>Proyectos</dt><dd className="tnum">{proyectos.length}</dd></span>
           <span><dt>Con acta</dt><dd className="tnum">{conActa}</dd></span>
-          <span data-attention={pendientes > 0 ? '' : undefined}><dt>Por formalizar</dt><dd className="tnum">{pendientes}</dd></span>
+          <span data-attention={pendientes > 0 ? '' : undefined}><dt>Pendientes</dt><dd className="tnum">{pendientes}</dd></span>
         </dl>
       </section>
       <ViewRegion
-        eyebrow="Libro anual"
+        eyebrow="Actas de cierre"
         title={anio}
         meta={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
-        label={`Libro de cierres ${anio}`}
+        label={`Actas de cierre ${anio}`}
         className="gestion-region"
         flush={proyectos.length > 0}
         center={proyectos.length === 0}
@@ -103,14 +104,14 @@ function CierresAnio({ data, abrirProyecto }) {
           <EmptyState
             Icon={IconHistorial}
             title={`Sin cierres registrados en ${anio}`}
-            description="El libro anual se llena con las actas formalizadas desde el cierre de cada proyecto."
+            description="Aquí aparecen las actas que se registran en el cierre de cada proyecto."
           />
         ) : (
-          <AppDataTable density="standard" caption={`Actas del libro anual ${anio}`} className="gestion-tabla">
+          <AppDataTable density="standard" caption={`Actas de cierre ${anio} por proyecto`} className="gestion-tabla">
             <thead>
               <tr>
                 <th scope="col">Proyecto</th>
-                <th scope="col">Fecha objetivo</th>
+                <th scope="col">Fecha final</th>
                 <th scope="col">Estado del acta</th>
                 <th scope="col"><span className="sr-only">Abrir cierre</span></th>
               </tr>
@@ -129,7 +130,7 @@ function CierresAnio({ data, abrirProyecto }) {
                     <td className="tnum">{fmtCorto(proyecto.deadline)}</td>
                     <td>
                       <span className="gestion-table-status" data-status={cierre ? 'complete' : 'pending'}>
-                        <i aria-hidden="true" />{cierre ? 'Acta formalizada' : 'Pendiente'}
+                        <i aria-hidden="true" />{cierre ? 'Acta registrada' : 'Pendiente'}
                       </span>
                     </td>
                     <td className="gestion-cell-action">
@@ -161,76 +162,76 @@ function CoberturaDatos({ data }) {
 
   return (
     <ViewGrid template="rows-band-main" className="gestion-grid" as="section">
-      <section className="gestion-band" aria-label={`Preparación general del dato ${preparacion}%`}>
-        <section className="panel gestion-readout" aria-label="Lectura ejecutiva de cobertura">
+      <section className="gestion-band" aria-label={`Datos completos: ${preparacion}%`}>
+        <section className="panel gestion-readout" aria-label="Resumen de indicadores">
           <div className="gestion-readout-ring">
             <AnilloDistribucion
-              titulo="Indicadores por estado de medición"
+              titulo="Indicadores según sus datos"
               centro={indicadores.length}
               centroEtiqueta="indicadores"
               partes={[
-                { nombre: 'Medidos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Por instrumentar', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
+                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
               ]}
             />
             <LeyendaDistribucion
-              label="Indicadores por estado de medición"
+              label="Indicadores según sus datos"
               items={[
-                { nombre: 'Medidos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Por instrumentar', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
+                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
               ]}
             />
           </div>
           <div className="gestion-readout-primary">
-            <span><span className="micro-label">Madurez de medición</span><strong>Preparación general</strong></span>
+            <span><span className="micro-label">Datos de los indicadores</span><strong>Datos completos</strong></span>
             <b className="tnum">{preparacion}%</b>
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
-            <small>Promedio de completitud sobre {indicadores.length} indicadores.</small>
+            <small>Promedio de datos completos en {indicadores.length} indicadores.</small>
           </div>
           <div className="gestion-readout-distribution">
-            <span><span className="micro-label">Estado de instrumentación</span><strong>Evidencia disponible</strong></span>
+            <span><span className="micro-label">Por indicador</span><strong>Datos disponibles</strong></span>
             <PillApilada
               size="prominent"
-              titulo="Indicadores por estado de medición"
+              titulo="Indicadores según sus datos"
               partes={[
-                { nombre: 'Medidos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Por instrumentar', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
+                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
               ]}
             />
             <LeyendaDistribucion
-              label="Evidencia disponible por estado"
+              label="Indicadores con datos, parciales y sin datos"
               items={[
-                { nombre: 'Medidos', valor: medidos, color: 'var(--success)' },
-                { nombre: 'Parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Por instrumentar', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
+                { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
               ]}
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band" aria-label="Resumen de cobertura">
-          <span><dt>Preparación</dt><dd className="tnum">{preparacion}%</dd></span>
-          <span><dt>Medidos</dt><dd className="tnum">{medidos}</dd></span>
-          <span><dt>Parciales</dt><dd className="tnum">{parciales}</dd></span>
-          <span data-attention={porInstrumentar > 0 ? '' : undefined}><dt>Por instrumentar</dt><dd className="tnum">{porInstrumentar}</dd></span>
+        <dl className="gestion-kpi-band" aria-label="Totales de indicadores">
+          <span><dt>Datos completos</dt><dd className="tnum">{preparacion}%</dd></span>
+          <span><dt>Con datos</dt><dd className="tnum">{medidos}</dd></span>
+          <span><dt>Datos parciales</dt><dd className="tnum">{parciales}</dd></span>
+          <span data-attention={porInstrumentar > 0 ? '' : undefined}><dt>Sin datos</dt><dd className="tnum">{porInstrumentar}</dd></span>
         </dl>
       </section>
       <ViewRegion
-        eyebrow="Fuente y completitud"
-        title="Contrato de medición"
+        eyebrow="Fuente y % completo"
+        title="Fuente de datos"
         meta={`${indicadores.length} indicadores`}
-        label="Contrato de medición por indicador"
+        label="Fuente de datos de cada indicador"
         className="gestion-region"
         flush
       >
-        <AppDataTable density="standard" caption="Contrato de medición por indicador" className="gestion-tabla gestion-tabla-cobertura">
+        <AppDataTable density="standard" caption="Indicadores con su fuente y % completo" className="gestion-tabla gestion-tabla-cobertura">
           <thead>
             <tr>
-              <th scope="col" className="gestion-col-id">Nº</th>
+              <th scope="col" className="gestion-col-id">N.º</th>
               <th scope="col">Indicador</th>
-              <th scope="col">Completitud</th>
+              <th scope="col">% completo</th>
               <th scope="col">Estado</th>
             </tr>
           </thead>
@@ -252,7 +253,7 @@ function CoberturaDatos({ data }) {
                 </td>
                 <td>
                   <span className="gestion-table-status" data-status={indicador.estado}>
-                    <i aria-hidden="true" />{indicador.estado === 'medido' ? 'Medido' : indicador.estado === 'parcial' ? 'Parcial' : 'Por instrumentar'}
+                    <i aria-hidden="true" />{indicador.estado === 'medido' ? 'Con datos' : indicador.estado === 'parcial' ? 'Datos parciales' : 'Sin datos'}
                   </span>
                 </td>
               </tr>
@@ -264,12 +265,12 @@ function CoberturaDatos({ data }) {
   );
 }
 
-// Estados del flujo de comité leídos de datos existentes (candidatos → agenda
-// congelada → sesión → acta); presentación pura, sin mutar dominio.
+// Pasos del comité leídos de datos existentes (temas propuestos → agenda fija
+// → reunión → acta); presentación pura, sin mutar dominio.
 function pasosFlujoComite(plan) {
   const programado = plan.programado ?? null;
   const comite = programado?.origenComite ?? null;
-  const agendaCongelada = comite?.agenda?.length ?? 0;
+  const agendaFija = comite?.agenda?.length ?? 0;
   const participantes = (programado?.responsableIds ?? []).length;
   const confirmadas = (comite?.confirmaciones ?? [])
     .filter((confirmacion) => confirmacion?.estado === 'confirmada').length;
@@ -279,34 +280,34 @@ function pasosFlujoComite(plan) {
   return [
     {
       id: 'candidatos',
-      nombre: 'Candidatos',
+      nombre: 'Temas propuestos',
       estado: plan.agenda.length ? 'activo' : 'pendiente',
       valor: `${plan.agenda.length} ${plan.agenda.length === 1 ? 'punto' : 'puntos'}`,
       detalle: plan.agenda.length
         ? `${plan.criticas} ${plan.criticas === 1 ? 'crítica' : 'críticas'} · ${plan.altas} altas`
-        : 'Sin señales que exijan una decisión',
+        : 'Sin alertas que pidan una decisión',
     },
     {
       id: 'agenda',
-      nombre: 'Agenda congelada',
+      nombre: 'Agenda fija',
       estado: programado ? (nuevas ? 'atencion' : 'listo') : 'pendiente',
       valor: programado
-        ? `${agendaCongelada} ${agendaCongelada === 1 ? 'punto' : 'puntos'}`
-        : 'Por congelar',
+        ? `${agendaFija} ${agendaFija === 1 ? 'punto' : 'puntos'}`
+        : 'Por fijar',
       detalle: programado
-        ? (nuevas ? `${nuevas} ${nuevas === 1 ? 'señal nueva fuera' : 'señales nuevas fuera'} de la agenda` : 'Contenido protegido hasta la sesión')
-        : 'Se congela al programar el comité',
+        ? (nuevas ? `${nuevas} ${nuevas === 1 ? 'alerta nueva fuera' : 'alertas nuevas fuera'} de la agenda` : 'No cambia hasta la reunión')
+        : 'Se fija al programar el comité',
     },
     {
       id: 'sesion',
-      nombre: 'Sesión',
+      nombre: 'Reunión',
       estado: programado
         ? (participantes > 0 && confirmadas === participantes && logistica ? 'listo' : 'atencion')
         : 'pendiente',
       valor: programado ? fmtCorto(programado.fecha) : 'Sin fecha',
       detalle: programado
-        ? `${confirmadas}/${participantes} confirmaciones · logística ${logistica ? 'definida' : 'pendiente'}`
-        : 'Programa la convocatoria desde la agenda',
+        ? `${confirmadas} de ${participantes} confirmados · lugar y enlace ${logistica ? 'definidos' : 'pendientes'}`
+        : 'Falta programar el comité',
     },
     {
       id: 'acta',
@@ -314,8 +315,8 @@ function pasosFlujoComite(plan) {
       estado: acta ? 'listo' : 'pendiente',
       valor: acta ? fmtCorto(acta.cerradaEn) : 'Sin acta',
       detalle: acta
-        ? `${(acta.resoluciones ?? []).length} resoluciones de la última sesión`
-        : 'Se cierra al terminar la sesión',
+        ? `${(acta.resoluciones ?? []).length} decisiones de la última reunión`
+        : 'Se completa al terminar la reunión',
     },
   ];
 }
@@ -357,7 +358,7 @@ export default function GestionArea({
         {destino === 'decisiones' && (
           <div className="gestion-decisiones-flow">
             {planComite && (
-              <ol className="gestion-flujo" aria-label="Flujo de preparación de la sesión: candidatos, agenda congelada, sesión y acta">
+              <ol className="gestion-flujo" aria-label="Pasos del comité: temas propuestos, agenda, reunión y acta">
                 {pasosFlujoComite(planComite).map((paso, indice) => (
                   <li className="gestion-flujo-paso" data-estado={paso.estado} key={paso.id}>
                     <span className="gestion-flujo-indice tnum" aria-hidden="true">{indice + 1}</span>

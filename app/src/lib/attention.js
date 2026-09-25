@@ -311,7 +311,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       eventoId: comite.eventoId, responsableId: comite.responsableId,
       responsableIds: comite.responsableIds, fecha: comite.fecha, dias: comite.dias,
       prioridad: comite.estado === 'incompleto' || comite.dias <= 1 ? 'critica' : comite.dias <= 7 ? 'alta' : 'media',
-      titulo: `Comité por alistar · ${comite.puntaje}%`,
+      titulo: `Comité por preparar · ${comite.puntaje}%`,
       detalle: `${comite.decisiones} decisiones · completar ${comite.faltantes.map((item) => item.label.toLocaleLowerCase('es')).join(', ')}.`,
     });
   }

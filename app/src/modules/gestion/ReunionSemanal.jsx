@@ -106,7 +106,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
     toast({
-      body: completando ? `Sesión completada con ${cuantos}` : `Reunión registrada en ${cuantos}`,
+      body: completando ? `Reunión completada con ${cuantos}` : `Reunión registrada en ${cuantos}`,
       uniqueID: 'reunion-semanal',
     });
     onCerrar();
@@ -121,10 +121,10 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       maxHeight="calc(100vh - var(--space-8))"
     >
       <AppDialogHeader
-        title={completando ? 'Completar la sesión' : 'Registrar reunión'}
+        title={completando ? 'Completar la reunión' : 'Registrar reunión'}
         subtitle={completando
           ? `Suma los proyectos que quedaron sin nota el ${fmtLargo(sesion.fecha)}`
-          : 'Una sola sesión deja memoria en cada proyecto que se conversó'}
+          : 'Cada proyecto que se conversó recibe una nota en su bitácora'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -135,7 +135,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           <p className="reunion-contexto" role="note">
             <IconHistorial aria-hidden="true" />
             <span>
-              Se agregará a la sesión del <strong>{fmtLargo(sesion.fecha)}</strong>, que ya cubre{' '}
+              Se agregará a la reunión del <strong>{fmtLargo(sesion.fecha)}</strong>, que ya incluye{' '}
               <strong>{sesion.proyectoIds.length}</strong>
               {sesion.proyectoIds.length === 1 ? ' proyecto' : ' proyectos'}.
             </span>
@@ -164,7 +164,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         {proyectosVivos.length === 0 ? (
           <EmptyState
             Icon={IconBitacora}
-            title={completando ? 'La sesión ya cubre toda la cartera activa' : 'No hay proyectos activos'}
+            title={completando ? 'La reunión ya incluye todos los proyectos activos' : 'No hay proyectos activos'}
             description={completando
               ? 'Todos los proyectos en curso recibieron nota en esta reunión.'
               : 'La reunión se registra sobre proyectos en curso; reactiva o crea uno primero.'}
@@ -223,12 +223,12 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                           {proyecto.codigo}
                         </span>
                       </button>
-                      {/* La continuidad es el punto del ritual: antes de escribir
+                      {/* La continuidad es el punto de la reunión: antes de escribir
                           hay que poder ver qué se acordó la vez pasada. */}
                       {pendientes.length > 0 && (
                         <span
                           className="reunion-pendientes-marca"
-                          title={`${pendientes.length} ${pendientes.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'} de la sesión anterior`}
+                          title={`${pendientes.length} ${pendientes.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'} de la reunión anterior`}
                         >
                           {pendientes.length} {pendientes.length === 1 ? 'pendiente' : 'pendientes'}
                         </span>
@@ -286,7 +286,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                             }}
                           >
                             <IconHistorial aria-hidden="true" />
-                            Arrastrar {pendientes.length === 1
+                            Pasar {pendientes.length === 1
                               ? 'el pendiente'
                               : `los ${pendientes.length} pendientes`} a la nota de hoy
                           </button>
@@ -358,7 +358,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button
             label={completando
-              ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la sesión')
+              ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
               : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
             variant="primary"
             isDisabled={notas.length === 0 || !autorId}
