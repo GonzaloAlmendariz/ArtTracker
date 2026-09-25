@@ -1266,15 +1266,34 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     setRecienMovida(dragId);
     limpiarArrastre();
   };
+  // Con el teclado, ↑/↓ en el asa mueven la actividad un lugar entre sus pares
+  // (el arrastre no es la única vía). El foco sigue al asa en su nuevo lugar.
+  const moverConTeclado = (event, tipo, id, parentId) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const orden = ordenActual(tipo, parentId);
+    const desde = orden.indexOf(id);
+    const hasta = desde + (event.key === 'ArrowUp' ? -1 : 1);
+    if (desde < 0 || hasta < 0 || hasta >= orden.length) return;
+    orden.splice(hasta, 0, orden.splice(desde, 1)[0]);
+    if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
+    else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
+    else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
+    setRecienMovida(id);
+    const etiqueta = event.currentTarget.getAttribute('aria-label');
+    requestAnimationFrame(() => document.querySelector(`.acts-drag[aria-label="${CSS.escape(etiqueta)}"]`)?.focus());
+  };
   const propsArrastre = (tipo, id, parentId, etiqueta) => ({
     className: 'acts-drag',
     role: 'button',
     tabIndex: 0,
     'aria-label': etiqueta,
-    title: { macro: 'Arrastra para reordenar o llevar a otra fase', micro: 'Arrastra para reordenar o llevar a otra macro' }[tipo] ?? 'Arrastra para reordenar',
+    'aria-keyshortcuts': 'ArrowUp ArrowDown',
+    title: `${{ macro: 'Arrastra para reordenar o llevar a otra fase', micro: 'Arrastra para reordenar o llevar a otra macro' }[tipo] ?? 'Arrastra para reordenar'} · con el teclado, ↑ y ↓`,
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
+    onKeyDown: (event) => moverConTeclado(event, tipo, id, parentId),
     onClick: (event) => event.stopPropagation(),
   });
   const propsZona = (tipo, id, parentId) => ({

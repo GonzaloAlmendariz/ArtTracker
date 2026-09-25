@@ -612,6 +612,9 @@
   border-radius: var(--radius-control);
   transition: color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
+/* El asa se asoma al pasar por su fila: el arrastre se descubre solo. */
+.acts-fila:hover > .acts-drag,
+.acts-etapa-head:hover > .acts-drag { color: var(--text-soft); }
 .acts-drag:hover { color: var(--primary); background: var(--brand-primary-soft); }
 .acts-drag:active { cursor: grabbing; }
 .acts-drag:focus-visible { outline: 2px solid var(--primary-border); outline-offset: 1px; }
