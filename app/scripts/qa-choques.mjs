@@ -14,6 +14,8 @@
 //   control-fuera       un control que sale de la ventana;
 //   tabla-ancha         una tabla más ancha que su contenedor: esconde
 //                       columnas enteras tras un scroll lateral sin pista;
+//   tilde               una caja que recorta (elipsis) con interlineado tan
+//                       corto que corta la tilde de «Á», «Ó», «Ñ»…;
 //   anillo              el texto del centro de un anillo a menos de 3 px del
 //                       trazo (el centro se excluye de «choque» a propósito,
 //                       así que se mide aparte contra el círculo interior);
@@ -247,6 +249,30 @@ function medir() {
     const contenedor = tabla.parentElement;
     const sobra = tabla.getBoundingClientRect().width - contenedor.clientWidth;
     if (sobra > TOL) hallazgos.push({ tipo: 'tabla-ancha', a: describir(contenedor), px: `${Math.round(sobra)}` });
+  }
+
+  // 1d. Tildes recortadas: una caja con overflow oculto y un interlineado
+  // corto corta el acento de las mayúsculas. Se compara la altura real de
+  // la tilde (measureText) con el espacio sobre la línea base que deja la
+  // caja: ascendente de la fuente + medio interlineado.
+  const lienzo = document.createElement('canvas').getContext('2d');
+  for (const n of raiz.querySelectorAll('*')) {
+    if (n.closest(EXCLUIR) || !esHojaDeTexto(n) || oculto(n)) continue;
+    const cs = getComputedStyle(n);
+    if (!/hidden|clip/.test(`${cs.overflowX}${cs.overflowY}`)) continue;
+    const texto = [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join('');
+    const visible = cs.textTransform === 'uppercase' ? texto.toLocaleUpperCase('es') : texto;
+    const acentuadas = visible.match(/[ÁÉÍÓÚÑÜ]/g);
+    if (!acentuadas) continue;
+    lienzo.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const muestra = lienzo.measureText(acentuadas.join(''));
+    const base = lienzo.measureText('x');
+    const tamano = parseFloat(cs.fontSize);
+    const alto = cs.lineHeight === 'normal' ? tamano * 1.2 : parseFloat(cs.lineHeight);
+    const medioInterlineado = (alto - (base.fontBoundingBoxAscent + base.fontBoundingBoxDescent)) / 2;
+    const espacio = base.fontBoundingBoxAscent + medioInterlineado;
+    const sale = muestra.actualBoundingBoxAscent - espacio;
+    if (sale > 0.5) hallazgos.push({ tipo: 'tilde', a: describir(n), px: `${sale.toFixed(1)}` });
   }
 
   // 2. Texto cortado sin elipsis (la elipsis es truncado intencional).
