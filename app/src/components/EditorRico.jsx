@@ -101,7 +101,9 @@ function construirAcciones(editor, compacto) {
     [
       { id: 'limpiar', label: 'Quitar el formato', Icon: IconLimpiarFormato, ejecutar: () => editor.chain().focus().unsetAllMarks().clearNodes().run() },
     ],
-    compacto ? [] : [
+    // Deshacer y rehacer siempre a la vista, también en el editor compacto de
+    // las reuniones: ahí es donde más se edita en vivo y había que saber ⌘Z.
+    [
       { id: 'deshacer', label: 'Deshacer', atajo: '⌘Z', Icon: IconDeshacer, ejecutar: () => editor.chain().focus().undo().run(), inactivo: !editor.can().undo() },
       { id: 'rehacer', label: 'Rehacer', atajo: '⇧⌘Z', Icon: IconRehacer, ejecutar: () => editor.chain().focus().redo().run(), inactivo: !editor.can().redo() },
     ],
