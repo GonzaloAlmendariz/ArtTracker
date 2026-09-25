@@ -33,7 +33,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { detectarProyecto } from '../../lib/domain.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
-  ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoEnPausa, proyectoFinalizado,
+  ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoAprobado, proyectoEnPausa, proyectoFinalizado,
 } from '../../lib/project-lifecycle.js';
 import { formalizarCierreProyecto } from '../../lib/project-closure.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
@@ -53,6 +53,7 @@ import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
+import FechasClaveFicha from './FechasClaveFicha.jsx';
 import './proyectos.css';
 import './project-contracts.css';
 
@@ -749,6 +750,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   ].filter((item) => item.estado !== 'hecha' && item.fecha)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const proximoHito = actividadesAbiertas.find((item) => item.fecha >= hoy) ?? actividadesAbiertas[0] ?? null;
+  const diasHito = proximoHito ? diffDays(proximoHito.fecha, hoy) : 0;
+  const hitoVencido = diasHito > 0;
   const entregablesPorFecha = [...proyecto.entregables].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const siguienteEntregable = entregablesPorFecha.find((item) => !entregableCerrado(item)) ?? null;
   const insumosPendientes = proyecto.insumos.filter((item) => item.estado !== 'recibido').length;
@@ -1044,6 +1047,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         </div>
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
+          <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar} />
           <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
@@ -1092,10 +1096,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {proyecto.etapas.length === 0 ? (
               <p className="ficha-resumen-alerta">Aún no hay plan de trabajo. Crea la primera fase para empezar.</p>
             ) : proximoHito ? (
-              <p className="ficha-resumen-hito">
-                <span className="micro-label">Próximo hito</span>
+              <p className={`ficha-resumen-hito ${hitoVencido ? 'is-vencido' : ''}`}>
+                {/* Sin actividades por venir, el primer hito abierto ya pasó:
+                    se dice «vencido», no «próximo». */}
+                <span className="micro-label">{hitoVencido ? 'Hito vencido' : 'Próximo hito'}</span>
                 <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}</small>
+                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}{hitoVencido ? ` · vencido hace ${diasHito} d` : ''}</small>
               </p>
             ) : (
               <p>Todas las actividades del plan están hechas.</p>

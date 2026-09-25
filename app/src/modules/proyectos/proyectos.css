@@ -255,7 +255,7 @@
   display: grid;
   /* Como la columna principal: cada resumen mide lo que dice y la columna
      se desplaza; tres cajas iguales recortaban su «Abrir…» al pie. */
-  grid-template-rows: repeat(3, max-content);
+  grid-template-rows: repeat(4, max-content);
   align-content: start;
   overflow-y: auto;
   gap: var(--view-gap);
@@ -288,6 +288,65 @@
   font-size: var(--text-note); font-weight: 650; line-height: 1.35;
 }
 .ficha-resumen-card .ficha-resumen-hito small { color: var(--text-faint); font-size: var(--text-caption); }
+
+/* Fechas clave (solo lectura): filas de lista como «Qué se viene» de
+   Coordinación. Fecha en su propia columna de ancho fijo para alinear. */
+.ficha-fechas-clave .view-region-body { align-items: stretch; }
+.ficha-fechas-meta-vencida { color: var(--danger-fg); font-weight: 700; }
+.ficha-resumen-card .ficha-fechas-sin-aprobacion { color: var(--text-soft); }
+.ficha-fechas-enlace {
+  padding: 0; border: 0; background: transparent;
+  color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
+}
+.ficha-fechas-enlace:hover { text-decoration: underline; }
+.ficha-fechas-lista { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ficha-fechas-lista li > button {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  align-items: start; gap: var(--space-2);
+  min-height: var(--h-subnav-item); padding: var(--space-1) var(--space-2);
+  border: 0; border-radius: var(--radius-control); background: transparent; text-align: left;
+}
+.ficha-fechas-lista li > button:hover { background: var(--surface-2); }
+.ficha-fechas-lista li > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.ficha-fechas-icono {
+  width: var(--size-control-compact); height: var(--size-control-compact);
+  display: grid; place-items: center; border-radius: var(--radius-small);
+  background: var(--surface-2); color: var(--text-soft);
+}
+.ficha-fechas-icono svg { width: var(--icon-standard); height: var(--icon-standard); }
+.ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-icono { background: var(--danger-bg); color: var(--danger-fg); }
+.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-icono { background: var(--success-bg); color: var(--success-fg); }
+.ficha-fechas-detalle { min-width: 0; display: grid; gap: 1px; }
+/* El título respira a dos líneas antes de cortar (columna angosta). */
+.ficha-fechas-detalle strong {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow-wrap: anywhere; color: var(--text);
+  font-size: var(--text-note); font-weight: 650; line-height: 1.35;
+}
+.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-detalle strong { color: var(--text-soft); }
+/* Segunda línea: fecha (columna fija) y plazo; tercera: responsables. */
+.ficha-fechas-meta {
+  min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--space-1);
+  color: var(--text-faint); font-size: var(--text-caption);
+}
+.ficha-fechas-fecha { flex: none; min-width: 2.75rem; color: var(--text-soft); font-weight: 600; white-space: nowrap; }
+.ficha-fechas-resp {
+  min-width: 0; display: flex; align-items: center; gap: var(--space-1);
+  color: var(--text-soft); font-size: var(--text-caption);
+}
+.ficha-fechas-nombres { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-fechas-resp.ficha-fechas-sin { color: var(--text-faint); }
+.ficha-fechas-personas { flex: none; }
+.ficha-fechas-personas .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
+.ficha-fechas-personas .people-group-overflow { font-size: var(--text-micro); }
+.ficha-fechas-plazo {
+  flex: none; padding: 1px var(--space-1); border-radius: var(--radius-pill);
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 750; white-space: nowrap;
+}
+.ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-plazo { background: var(--danger-bg); color: var(--danger-fg); }
+.ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-plazo { background: var(--success-bg); color: var(--success-fg); }
+.ficha-resumen-card .ficha-resumen-hito.is-vencido small { color: var(--danger-fg); }
 
 /* Lo conversado: el último «Estado:» de reuniones y notas, y lo comprometido.
    Se lee, no se edita aquí: corregirlo es trabajo de la bitácora. */
@@ -338,6 +397,8 @@
     grid-template-rows: max-content;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  /* Las fechas clave ocupan su propia fila sobre los tres resúmenes. */
+  .ficha-fechas-clave { grid-column: 1 / -1; }
 }
 .ficha-panel { padding: var(--space-4) var(--space-4); display: grid; gap: var(--space-3); }
 .ficha-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }

@@ -3,10 +3,11 @@
 // confirmada, historial de etapas); nunca fabrica historia ni estima fechas.
 import {
   ETAPAS_ESTUDIO, diffDays, hoyISO, lunesDe, rangoMicro,
-  responsablesDeActividad, responsablesDeEntregable, responsablesMedibles,
+  responsablesDeActividad, responsablesMedibles,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { leerRealizacionActividad } from './activity-completion.js';
+import { fechasClaveAbiertas } from './fechas-clave.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -25,26 +26,9 @@ function proyectosEnMarcha(data) {
     .map((proyecto) => [proyecto.id, proyecto]));
 }
 
-// Controles Pulso por etapa del proyecto (Controles y riesgos). Cumplido =
-// aprobado o no aplica; el resto sigue abierto contra su fecha objetivo.
-const CONTROLES_CUMPLIDOS = new Set(['aprobado', 'no_aplica']);
-export const CONTROL_PULSO_LABEL = {
-  transferencia: 'Transferencia y asignación',
-  planificacion: 'Planificación inicial',
-  instrumentos: 'Instrumentos y muestra',
-  campo: 'Piloto y trabajo de campo',
-  productos: 'Productos y observaciones',
-  cierre: 'Conformidad y cierre',
-};
-
-// Quien coordina el proyecto (funciones formales); sin ellas no se inventa
-// un responsable para la fecha final.
-function coordinadoresDeProyecto(proyecto) {
-  return [...new Set(lista(proyecto?.asignaciones)
-    .filter((item) => item?.responsabilidad === 'coordina')
-    .map((item) => item.responsableId)
-    .filter(Boolean))];
-}
+// Controles Pulso, etiquetas y responsables de la fecha final viven en
+// fechas-clave.js: la ficha y este tablero leen las mismas fechas clave.
+export { CONTROL_PULSO_LABEL } from './fechas-clave.js';
 
 const fechaDeIso = (valor) => (typeof valor === 'string' ? valor.slice(0, 10) : null);
 
@@ -128,34 +112,12 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
     });
   }
   for (const proyecto of activos.values()) {
-    if (proyecto.deadline) {
-      const coordinadores = coordinadoresDeProyecto(proyecto);
+    for (const item of fechasClaveAbiertas(proyecto, hoy)) {
       registrar({
-        tipo: 'fecha-final', kind: 'fecha-final', clave: true, id: proyecto.id, nombre: 'Fecha final',
-        proyectoId: proyecto.id, responsableId: coordinadores[0] ?? null,
-        responsableIds: coordinadores,
-        fecha: proyecto.deadline, dias: diffDays(hoy, proyecto.deadline),
-      });
-    }
-    for (const entregable of lista(proyecto.entregables)) {
-      if (entregable.estado === 'entregado') continue;
-      registrar({
-        tipo: 'entregable', kind: 'entregable', clave: true, id: entregable.id, nombre: entregable.nombre,
-        // Equipo actual del entregable (responsableIds + encargado de entrega);
-        // el campo heredado responsableId solo cuenta si no hay equipo.
-        proyectoId: proyecto.id, responsableId: responsablesDeEntregable(entregable)[0] ?? null,
-        responsableIds: responsablesDeEntregable(entregable),
-        fecha: entregable.fecha, dias: diffDays(hoy, entregable.fecha),
-      });
-    }
-    for (const control of lista(proyecto.controles)) {
-      if (!control?.fechaObjetivo || CONTROLES_CUMPLIDOS.has(control.estado)) continue;
-      registrar({
-        tipo: 'control', kind: 'control', clave: true, id: control.id,
-        nombre: `Control · ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`,
-        proyectoId: proyecto.id, responsableId: control.responsableId ?? null,
-        responsableIds: control.responsableId ? [control.responsableId] : [],
-        fecha: control.fechaObjetivo, dias: diffDays(hoy, control.fechaObjetivo),
+        tipo: item.tipo, kind: item.tipo, clave: true, id: item.id, nombre: item.titulo,
+        proyectoId: proyecto.id, responsableId: item.responsableIds[0] ?? null,
+        responsableIds: item.responsableIds,
+        fecha: item.fecha, dias: item.dias,
       });
     }
   }

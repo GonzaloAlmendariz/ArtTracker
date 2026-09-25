@@ -1,0 +1,114 @@
+// «Fechas clave» en la ficha (solo lectura): aprobación, entregables al
+// cliente, controles Pulso con fecha límite y fecha final, en orden de fecha.
+// Seleccionar una fila lleva a la sección donde se edita; aquí no se cambia
+// ningún dato.
+import { useMemo } from 'react';
+import { fmtCorto, hoyISO } from '../../lib/domain.js';
+import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
+import { PeopleGroup, ViewRegion } from '../../components/ui.jsx';
+import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
+
+const ICONO_TIPO = {
+  aprobacion: IconHecha,
+  'fecha-final': IconDeadline,
+  entregable: IconEntregable,
+  control: IconCompuerta,
+};
+
+const TIPO_LABEL = {
+  aprobacion: 'Aprobación',
+  'fecha-final': 'Fecha final',
+  entregable: 'Entregable',
+  control: 'Control Pulso',
+};
+
+const SECCION_LABEL = {
+  'insumos-entregables': 'Insumos y entregables',
+  'control-riesgos': 'Controles y riesgos',
+};
+
+const textoPlazo = (item) => {
+  if (item.estado === 'cumplida') return 'Cumplida';
+  if (item.estado === 'vencida') return `Vencida hace ${Math.abs(item.dias)} d`;
+  if (item.dias === 0) return 'Hoy';
+  return `En ${item.dias} d`;
+};
+
+// Campo de la ficha: se lleva a la vista y recibe el foco si es editable.
+function enfocarCampo(id) {
+  const campo = document.getElementById(id);
+  if (!campo) return;
+  campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  if (!campo.disabled) campo.focus({ preventScroll: true });
+}
+
+export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar }) {
+  const hoy = hoyISO();
+  const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
+  const personaDe = (id) => (data.responsables ?? []).find((persona) => persona.id === id);
+  const vencidas = items.filter((item) => item.estado === 'vencida').length;
+  const proxima = items.find((item) => item.estado === 'proxima');
+  const abrir = (item) => {
+    const { seccion, query, campo } = item.destino;
+    if (campo) enfocarCampo(campo);
+    else onNavegar?.(query ? `${seccion}?${query}` : seccion);
+  };
+  const tituloFila = (item) => {
+    const { seccion, campo } = item.destino;
+    const tipo = TIPO_LABEL[item.tipo];
+    if (campo) return `${tipo} · ir al campo «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» de la ficha`;
+    return `${tipo} · abrir ${item.titulo} en ${SECCION_LABEL[seccion] ?? 'su sección'}`;
+  };
+  const meta = vencidas > 0
+    ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
+    : proxima ? (proxima.dias === 0 ? 'Próxima hoy' : `Próxima en ${proxima.dias} d`) : null;
+
+  return (
+    <ViewRegion
+      eyebrow="Seguimiento"
+      title="Fechas clave"
+      meta={meta && <span className={`tnum ${vencidas > 0 ? 'ficha-fechas-meta-vencida' : ''}`}>{meta}</span>}
+      className="ficha-resumen-card ficha-fechas-clave"
+    >
+      {!aprobado && (
+        <p className="ficha-fechas-sin-aprobacion">
+          Sin fecha de aprobación.{' '}
+          <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar en «Aprobado el»</button>
+        </p>
+      )}
+      {items.length === 0 ? (
+        <p>Aún no hay fecha final, entregables ni controles con fecha límite.</p>
+      ) : (
+        <ul className="ficha-fechas-lista" aria-label="Fechas clave en orden de fecha">
+          {items.map((item) => {
+            const Icono = ICONO_TIPO[item.tipo] ?? IconDeadline;
+            const personas = item.responsableIds.map(personaDe).filter(Boolean);
+            return (
+              <li key={`${item.tipo}:${item.id}`} data-estado={item.estado}>
+                <button type="button" onClick={() => abrir(item)} title={tituloFila(item)}>
+                  <span className="ficha-fechas-icono" aria-hidden="true"><Icono /></span>
+                  <span className="ficha-fechas-detalle">
+                    <strong>{item.titulo}</strong>
+                    <span className="ficha-fechas-meta">
+                      <span className="tnum ficha-fechas-fecha">{fmtCorto(item.fecha)}</span>
+                      <b className="ficha-fechas-plazo tnum">{textoPlazo(item)}</b>
+                    </span>
+                    {/* La aprobación no tiene responsable: es un hecho registrado. */}
+                    {item.tipo !== 'aprobacion' && (personas.length > 0 ? (
+                      <span className="ficha-fechas-resp">
+                        <PeopleGroup people={personas} limit={3} className="ficha-fechas-personas" />
+                        <span className="ficha-fechas-nombres">{personas.map((persona) => persona.nombre).join(', ')}</span>
+                      </span>
+                    ) : (
+                      <span className="ficha-fechas-resp ficha-fechas-sin">Sin responsable</span>
+                    ))}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </ViewRegion>
+  );
+}
