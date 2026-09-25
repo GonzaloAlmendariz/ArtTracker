@@ -562,7 +562,7 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
       {!cerrado && !cancelado && comite.preparacion && <div className="cal-readiness" data-estado={comite.preparacion.estado} role="status">
         <div><span><b>Preparación</b>{comite.preparacion.estadoLabel}</span><strong className="tnum">{comite.preparacion.puntaje}%</strong></div>
         <span className="cal-readiness-track" aria-hidden="true"><i style={{ width: `${comite.preparacion.puntaje}%` }} /></span>
-        {comite.preparacion.faltantes.length > 0 && <p>{comite.preparacion.faltantes.slice(0, 3).map((item) => item.label).join(' · ')}</p>}
+        {comite.preparacion.faltantes.length > 0 && <p><b>Falta:</b> {comite.preparacion.faltantes.slice(0, 3).map((item) => item.label.toLocaleLowerCase('es')).join(' · ')}</p>}
       </div>}
       {!cerrado && !cancelado && comite.confirmaciones.length > 0 && <details className="cal-attendance" open={comite.confirmadas < comite.confirmaciones.length}>
         <summary><span><b>Participación</b>{comite.confirmadas}/{comite.confirmaciones.length} confirmadas</span></summary>
@@ -596,15 +596,18 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
               </span>
             </div>}
             {/* La conducción solo pasa a quien confirmó asistencia; sin nadie
-                confirmado todavía, se lee y la preparación marca el faltante. */}
-            {!item.resolucion && programado && comite.conductoresConfirmados.length > 0 ? <label className="cal-committee-owner is-governed" data-estado={conductorConfirmado ? 'confirmado' : 'requiere-relevo'} title={conductorConfirmado ? undefined : item.conductorNombre ? `${item.conductorNombre} no ha confirmado asistencia` : 'Elige quién conduce entre quienes confirmaron'}>
+                confirmado todavía, se lee y la preparación marca el faltante. El
+                rojo queda para un conductor asignado que no confirmó: sin
+                conductor, «por definir» en neutro (repetir la alerta en cada
+                tema tapaba lo que hay que decidir). */}
+            {!item.resolucion && programado && comite.conductoresConfirmados.length > 0 ? <label className="cal-committee-owner is-governed" data-estado={conductorConfirmado ? 'confirmado' : item.conductorNombre ? 'requiere-relevo' : 'por-definir'} title={conductorConfirmado ? undefined : item.conductorNombre ? `${item.conductorNombre} no ha confirmado asistencia` : 'Elige quién conduce entre quienes confirmaron'}>
               <span>Conduce</span>
               <select value={conductorEnOpciones ? item.conductorId : ''} onChange={(event) => onConductor(item.itemId, event.target.value)} aria-label={`Quién conduce ${item.titulo}`}>
-                {!conductorEnOpciones && <option value="" disabled>{item.conductorNombre ?? 'Sin conductor'}</option>}
+                {!conductorEnOpciones && <option value="" disabled>{item.conductorNombre ?? 'Por definir'}</option>}
                 {comite.conductoresConfirmados.map((persona) => <option value={persona.responsableId} key={persona.responsableId}>{persona.nombre}</option>)}
               </select>
-            </label> : !item.resolucion && <span className={`cal-committee-owner ${!conductorConfirmado && programado ? 'is-alert' : ''}`}>
-                Conduce · {item.conductorNombre ?? 'sin asignar'}{!conductorConfirmado && programado ? item.conductorNombre ? ' · sin confirmar asistencia' : ' · se elige entre quienes confirmen' : ''}
+            </label> : !item.resolucion && <span className={`cal-committee-owner ${item.conductorNombre && !conductorConfirmado && programado ? 'is-alert' : ''}`}>
+                Conduce · {item.conductorNombre ?? 'por definir'}{item.conductorNombre && !conductorConfirmado && programado ? ' · sin confirmar asistencia' : ''}
               </span>}
           </div>
         </li>;
