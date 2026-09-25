@@ -61,6 +61,23 @@ const VETADAS = [
   { patron: /\bcompromisos? externos?\b|\bcompromisos de salida\b|\bdependencias de entrada\b/i, motivo: 'inconsistente', usar: 'Entregable, Insumo, Por entregar, Por recibir' },
   { patron: /P × I/, motivo: 'abreviatura', usar: 'Probabilidad × impacto, Nivel de riesgo' },
   { patron: /\b(Required|Optional)\b/, motivo: 'anglicismo', usar: 'obligatorio, opcional' },
+  // B5 · Equipo y Proyección de carga
+  { patron: /\bmedible\b/i, motivo: 'abstracto', usar: 'Equipo cuantitativo, carga medida' },
+  { patron: /d[ií]as ponderados/i, motivo: 'jerga', usar: 'días de carga' },
+  { patron: /d[ií]as-(persona|actividad)/i, motivo: 'jerga', usar: 'días de carga' },
+  { patron: /unidad(es)? de esfuerzo/i, motivo: 'jerga', usar: 'actividades' },
+  { patron: /lectura (seleccionada|de la proyecci[oó]n)/i, motivo: 'abstracto', usar: 'Día seleccionado, Modo' },
+  { patron: /auditor[ií]a transversal/i, motivo: 'jerga', usar: 'Proyectos activos' },
+  { patron: /estructura editable|directorio operativo|grupo operativo/i, motivo: 'jerga', usar: 'Grupos, Integrantes, Grupo' },
+  { patron: /v[ií]nculos? (operativos?|por formalizar)/i, motivo: 'jerga', usar: 'asignaciones activas, sin función asignada' },
+  { patron: /referencias hist[oó]ricas/i, motivo: 'jerga', usar: 'historial' },
+  { patron: /(se|no se) persisten?\b/i, motivo: 'técnico', usar: 'no se guardan' },
+  { patron: /ajustes? seguros?/i, motivo: 'abstracto', usar: 'ajustes sugeridos' },
+  { patron: /capacidad (efectiva|declarada)/i, motivo: 'jerga', usar: 'capacidad' },
+  { patron: /trayectoria semanal|resoluci[oó]n diaria|mapa de esfuerzo|serie categ[oó]rica/i, motivo: 'metáfora o jerga', usar: 'Carga por semana, Por día' },
+  { patron: /actividades concurrentes|sin trabajo calendarizado|criterio de medici[oó]n/i, motivo: 'jerga', usar: 'Actividades del día, Cómo se calcula' },
+  { patron: /c[oó]mo aliviar/i, motivo: 'abstracto', usar: 'Reducir sobrecarga' },
+  { patron: /\bTable\b/, motivo: 'anglicismo', usar: 'Tabla' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.

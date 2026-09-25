@@ -19,6 +19,17 @@ const formatoDias = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 })
 const formatoSemana = new Intl.DateTimeFormat('es-PE', {
   day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
+// Astryx rotula el contenedor desplazable de la tabla como «Table»; se
+// reemplaza por un nombre en español.
+const TABLA_ETIQUETADA = {
+  etiqueta: {
+    transformScrollWrapper: (props) => ({
+      ...props,
+      htmlProps: { ...props.htmlProps, 'aria-label': 'Tabla de disponibilidad semanal' },
+    }),
+  },
+};
+
 function etiquetaSemana(semana) {
   return semana
     ? formatoSemana.format(new Date(`${semana}T00:00:00.000Z`))
@@ -60,7 +71,7 @@ export default function AvailabilityPanel({
   const columns = useMemo(() => [
     {
       key: 'persona',
-      header: 'Persona',
+      header: 'Integrante',
       width: proportional(1.15),
       renderCell: (fila) => (
         <span className="availability-person">
@@ -149,7 +160,7 @@ export default function AvailabilityPanel({
           variant="ghost"
           size="sm"
           isDisabled={isDisabled || !fila.tieneExcepcion}
-          tooltip={fila.tieneExcepcion ? `Restablecer la semana de ${fila.nombre}` : 'Ya usa la disponibilidad predeterminada'}
+          tooltip={fila.tieneExcepcion ? `Restablecer la semana de ${fila.nombre}` : 'Ya usa la jornada regular'}
           onClick={() => onDisponibilidadReset({ responsableId: fila.id, semana: lunes })}
         />
       ),
@@ -160,7 +171,7 @@ export default function AvailabilityPanel({
     return (
       <ViewGrid className="equipo-grid-disponibilidad">
         <ViewRegion
-          eyebrow="Capacidad declarada"
+          eyebrow="Capacidad"
           title="Disponibilidad semanal"
           className="availability-region is-invalid"
           center
@@ -169,7 +180,7 @@ export default function AvailabilityPanel({
           <EmptyState
             variant="compact"
             title="Semana no válida"
-            description="Indica una fecha ISO para calcular el lunes correspondiente."
+            description="Elige una fecha válida para ubicar la semana."
           />
         </ViewRegion>
       </ViewGrid>
@@ -181,7 +192,7 @@ export default function AvailabilityPanel({
   return (
     <ViewGrid template="cols-main-context" className="equipo-grid-disponibilidad">
       <ViewRegion
-        eyebrow="Capacidad declarada"
+        eyebrow="Capacidad"
         title="Disponibilidad semanal"
         meta={`Semana del ${etiquetaSemana(lunes)} · 8 h = 1 día`}
         className="availability-region"
@@ -198,21 +209,22 @@ export default function AvailabilityPanel({
             dividers="rows"
             verticalAlign="middle"
             textOverflow="truncate"
+            plugins={TABLA_ETIQUETADA}
           />
         ) : (
           <EmptyState
             variant="compact"
             Icon={IconEquipo}
-            title="Sin personas activas"
-            description="No hay personas para configurar en esta semana."
+            title="Sin integrantes activos"
+            description="No hay integrantes para configurar en esta semana."
           />
         )}
       </ViewRegion>
       <ViewRegion
         eyebrow="Semana seleccionada"
-        title="Resumen y excepciones"
+        title="Resumen y cambios"
         className="availability-summary-region"
-        label="Resumen de capacidad y excepciones"
+        label="Resumen de capacidad y cambios de horario"
       >
         <output className="availability-total tnum" aria-label={`${formatoDias.format(totalDias)} días disponibles en total`}>
           <strong>{formatoDias.format(totalDias)}</strong>
@@ -231,12 +243,12 @@ export default function AvailabilityPanel({
           </div>
           <div className="meta-row" role="listitem">
             <IconHistorial aria-hidden="true" />
-            <span className="meta-row-label">Excepciones</span>
+            <span className="meta-row-label">Cambios de horario</span>
             <span className="meta-row-value is-end tnum">{excepciones.length}</span>
           </div>
         </div>
         <div className="availability-exceptions">
-          <span className="micro-label">Excepciones registradas</span>
+          <span className="micro-label">Cambios registrados</span>
           {excepciones.length ? (
             <ul className="availability-exception-list">
               {excepciones.map((fila) => (
@@ -244,17 +256,17 @@ export default function AvailabilityPanel({
                   <Avatar resp={fila} />
                   <span className="availability-exception-copy">
                     <strong>{fila.nombre}</strong>
-                    <small>{fila.disponibilidad.motivo || 'Sin motivo declarado'}</small>
+                    <small>{fila.disponibilidad.motivo || 'Sin motivo'}</small>
                   </span>
                   <span className="availability-exception-dias tnum">{formatoDias.format(fila.diasDisponibles)} d</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="availability-exception-empty">Sin excepciones esta semana: cada persona conserva su jornada predeterminada.</p>
+            <p className="availability-exception-empty">Esta semana todos tienen su jornada regular.</p>
           )}
         </div>
-        <p className="availability-default-note">Sin una excepción registrada se aplican {HORAS_SEMANA_POR_DEFECTO} h · {horasADias(HORAS_SEMANA_POR_DEFECTO)} días.</p>
+        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;h ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días).</p>
       </ViewRegion>
     </ViewGrid>
   );

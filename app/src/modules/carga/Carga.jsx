@@ -26,7 +26,7 @@ import './capacity-planning.css';
 const HORIZONTES = [4, 8, 12];
 const MODOS = [
   { id: 'carga', label: 'Ver carga' },
-  { id: 'aliviar', label: 'Cómo aliviar' },
+  { id: 'aliviar', label: 'Reducir sobrecarga' },
 ];
 const modoDesdeSeccion = (seccion) => ['ajustes', 'ajustes-propuestos', 'aliviar'].includes(seccion) ? 'aliviar' : 'carga';
 
@@ -141,8 +141,8 @@ export default function Carga({
         eyebrow="Equipo"
         title="Proyección de carga"
         meta={modo === 'carga'
-          ? `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)} días esta semana · ocupación ${stats.ocupacion}% · ${stats.sobrecargas} ${stats.sobrecargas === 1 ? 'cruce' : 'cruces'} con sobrecarga`
-          : `${fmtDias(planCapacidad.excesoTotal)} d por absorber · ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'cruce' : 'cruces'} por resolver · ${planCapacidad.sugerencias.length} ajustes seguros`}
+          ? `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)} días esta semana · ${stats.ocupacion}% de capacidad · ${stats.sobrecargas} ${stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas'}`
+          : `${fmtDias(planCapacidad.excesoTotal)} ${planCapacidad.excesoTotal === 1 ? 'día' : 'días'} de sobrecarga · ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'sobrecarga' : 'sobrecargas'} por resolver · ${planCapacidad.sugerencias.length} ${planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos'}`}
       />
       <ViewToolbar
         className="page-frame-toolbar"
@@ -152,12 +152,12 @@ export default function Carga({
             value={modo}
             onChange={(siguiente) => { setModo(siguiente); setPropuestaPendiente(null); }}
             options={MODOS}
-            label="Lectura de la proyección"
+            label="Modo de la proyección"
           />
         )}
-        filters={<span className="carga-alcance">{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante medible' : 'integrantes medibles'} · equipo cuantitativo</span>}
+        filters={<span className="carga-alcance">{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante' : 'integrantes'} · Equipo cuantitativo</span>}
         end={(
-          <div className="seg-switch" role="group" aria-label="Horizonte de planificación">
+          <div className="seg-switch" role="group" aria-label="Periodo">
             {HORIZONTES.map((h) => (
               <button
                 key={h}
@@ -175,15 +175,15 @@ export default function Carga({
         {responsablesFiltrados.length === 0 && datosOperativos.responsables.length > 0 && (
           <div className="empty-state empty-brand">
             <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
-            <h3>Sin equipo cuantitativo medible</h3>
-            <p>La proyección de carga se calcula solo para el grupo Equipo cuantitativo. Asigna ese grupo a los integrantes desde Equipo › Integrantes; los demás participan sin medición.</p>
+            <h3>Nadie en el Equipo cuantitativo</h3>
+            <p>La proyección de carga se calcula solo para el grupo Equipo cuantitativo. Asigna ese grupo a los integrantes desde Equipo › Integrantes.</p>
           </div>
         )}
         {responsablesFiltrados.length === 0 && datosOperativos.responsables.length === 0 && (
           <div className="empty-state empty-brand">
             <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
             <h3>Sin integrantes activos</h3>
-            <p>Registra o reactiva integrantes desde Equipo para proyectar la capacidad disponible.</p>
+            <p>Registra o reactiva integrantes desde Equipo para proyectar su carga.</p>
           </div>
         )}
         {responsablesFiltrados.length > 0 && (<>
@@ -196,15 +196,15 @@ export default function Carga({
           <header className="carga-plan-head">
             <span className="carga-plan-icon" aria-hidden="true">{planCapacidad.excesoTotal ? <IconAlerta /> : <IconCronograma />}</span>
             <div>
-              <span className="micro-label">Recalculados desde el plan actual · no se persisten</span>
+              <span className="micro-label">Calculados con el plan actual; no se guardan</span>
               <h2 id="carga-plan-title" className="section-title">Ajustes propuestos</h2>
               <p>{planCapacidad.excesoTotal
-                ? `${fmtDias(planCapacidad.excesoTotal)} días-persona de exceso en ${planCapacidad.celdasSobrecargadas} cruces de persona y semana del equipo cuantitativo.`
+                ? `${fmtDias(planCapacidad.excesoTotal)} ${planCapacidad.excesoTotal === 1 ? 'día' : 'días'} de sobrecarga en el Equipo cuantitativo, repartidos en ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'semana' : 'semanas'} de sus integrantes.`
                 : sinCargaHorizonte
-                  ? 'No hay esfuerzo del equipo cuantitativo que simular en este horizonte.'
-                  : 'La carga del equipo cuantitativo cabe en la capacidad declarada para este horizonte.'}</p>
+                  ? 'No hay actividades del Equipo cuantitativo en este periodo.'
+                  : 'La carga del Equipo cuantitativo cabe en su capacidad en este periodo.'}</p>
             </div>
-            <span className="carga-plan-status tnum">{planCapacidad.sugerencias.length} {planCapacidad.sugerencias.length === 1 ? 'ajuste seguro' : 'ajustes seguros'}</span>
+            <span className="carga-plan-status tnum">{planCapacidad.sugerencias.length} {planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos'}</span>
           </header>
 
           {planCapacidad.sugerencias.length > 0 ? (
@@ -229,8 +229,8 @@ export default function Carga({
                     </div>
                     <dl className="carga-plan-cifras">
                       <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${sugerencia.desplazamientoDias} d`}</dd></div>
-                      <div><dt>Alivio cartera</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} d</dd></div>
-                      <div><dt>{esReasignacion ? 'Carga destino' : 'Exceso persona'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
+                      <div><dt>Reduce</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} d</dd></div>
+                      <div><dt>{esReasignacion ? 'Carga de quien recibe' : 'Su sobrecarga'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
                     </dl>
                     <Button
                       label={esReasignacion ? 'Revisar reasignación' : 'Revisar ajuste'}
@@ -245,10 +245,10 @@ export default function Carga({
             <div className="carga-plan-empty">
               <IconCronograma aria-hidden="true" />
               <p>{planCapacidad.excesoTotal
-                ? 'No existe un movimiento táctico de una o dos semanas que reduzca el exceso sin crear otra sobrecarga o cruzar un deadline. Reasigna responsable, ajusta alcance o registra una decisión contractual.'
+                ? 'Ningún cambio de una o dos semanas reduce la sobrecarga sin crear otra o pasar una fecha final. Cambia el responsable, ajusta el alcance o registra un acuerdo con el cliente.'
                 : sinCargaHorizonte
-                  ? 'No hay días-persona que reprogramar. Rumbo volverá a simular el plan cuando un cronograma registre esfuerzo dentro del horizonte.'
-                  : 'No se requieren movimientos. Rumbo volverá a simular el plan con cada cambio del cronograma.'}</p>
+                  ? 'No hay sobrecarga que resolver en este periodo.'
+                  : 'No hace falta mover nada. Rumbo vuelve a calcular con cada cambio del cronograma.'}</p>
             </div>
           )}
         </section>}
@@ -282,7 +282,7 @@ export default function Carga({
               <p>{detallePropuesta.proyecto?.nombre}</p>
             </header>
 
-            <div className="carga-review-change" aria-label="Comparación del ajuste">
+            <div className="carga-review-change" aria-label="Antes y después del ajuste">
               <section>
                 <span className="micro-label">Situación actual</span>
                 <strong>{detallePropuesta.responsable?.nombre ?? 'Responsable'}</strong>
@@ -312,11 +312,11 @@ export default function Carga({
                 <dd>{detallePropuesta.esReasignacion ? 'Reasignar' : `+${propuestaPendiente.desplazamientoDias} días`}</dd>
               </div>
               <div>
-                <dt>Exceso que absorbe</dt>
-                <dd>−{fmtDias(propuestaPendiente.beneficio)} días-persona</dd>
+                <dt>Reduce</dt>
+                <dd>−{fmtDias(propuestaPendiente.beneficio)} {propuestaPendiente.beneficio === 1 ? 'día' : 'días'}</dd>
               </div>
               <div>
-                <dt>{detallePropuesta.esReasignacion ? 'Carga del destino' : 'Exceso de la persona'}</dt>
+                <dt>{detallePropuesta.esReasignacion ? `Carga de ${propuestaPendiente.responsableDestinoNombre ?? 'quien recibe'}` : 'Su sobrecarga'}</dt>
                 <dd>
                   {detallePropuesta.esReasignacion
                     ? `${fmtDias(propuestaPendiente.cargaDestinoDespues)}/${propuestaPendiente.capacidadDestinoDias ?? SOBRECARGA_DIAS} días`

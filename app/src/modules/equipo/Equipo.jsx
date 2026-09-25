@@ -35,6 +35,7 @@ const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: Ic
 
 // Días de carga con esfuerzo declarado: pueden ser fraccionarios (×0.5).
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
+const diasDeCarga = (valor) => `${fmtDias(valor)} ${valor === 1 ? 'día' : 'días'} de carga`;
 
 // Días ponderados de una tarea PARA UNA PERSONA: días laborables de su ventana
 // × factor del esfuerzo que esa persona declara en la actividad (regla del
@@ -110,20 +111,20 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           </div>
           <span
             className={`equipo-work-count tnum ${abiertas === 0 ? 'is-zero' : ''}`.trim()}
-            aria-label={`${abiertas} ${abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'} de ${resp.nombre}`}
-            title={`${abiertas} ${abiertas === 1 ? 'tarea abierta' : 'tareas abiertas'}`}
+            aria-label={`${abiertas} ${abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'} de ${resp.nombre}`}
+            title={`${abiertas} ${abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'}`}
           >
             {abiertas}
           </span>
         </div>
         <div className="equipo-work-distribution">
           <PillApilada partes={distribucion} size="compact"
-            titulo={`Tareas de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
+            titulo={`Actividades de ${resp.nombre}: ${conteo('hecha')} hechas · ${conteo('en_curso')} en curso · ${conteo('pendiente')} pendientes`} />
         </div>
         {medible ? (
           <span
             className={`equipo-carga tnum ${sobrecargado ? 'is-over' : capacidadCompleta ? 'is-full' : ''}`}
-            title={`Suma de días ponderados por esfuerzo (×0.5 / ×1 / ×1.5) entre el ${fmtCorto(semana)} y el ${fmtCorto(addDays(semana, 4))}. La capacidad efectiva es ${capacidadDias} días; puede superarse cuando hay tareas simultáneas.`}
+            title={`Días de carga del ${fmtCorto(semana)} al ${fmtCorto(addDays(semana, 4))}. Capacidad: ${capacidadDias} días; se supera si hay actividades al mismo tiempo.`}
             aria-label={`Carga semanal de ${resp.nombre}: ${fmtDias(carga)} de ${capacidadDias} días. ${balanceCarga}.`}
           >
             <span className="equipo-carga-label">Carga semanal</span>
@@ -133,12 +134,12 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
         ) : (
           <span
             className="equipo-carga is-unmeasured"
-            title="Las métricas de carga y tiempos se calculan solo para el grupo Equipo cuantitativo. Esta persona participa con sus tareas, sin medición."
-            aria-label={`${resp.nombre}: sin medición, fuera del equipo cuantitativo.`}
+            title="La carga se mide solo en el grupo Equipo cuantitativo. Este integrante ve sus actividades, pero su carga no se mide."
+            aria-label={`${resp.nombre}: sin medición, fuera del Equipo cuantitativo.`}
           >
             <span className="equipo-carga-label">Sin medición</span>
-            <strong>Fuera del equipo cuantitativo</strong>
-            <small>Participa sin métricas de carga</small>
+            <strong>Fuera del Equipo cuantitativo</strong>
+            <small>Su carga no se mide</small>
           </span>
         )}
         <label className="equipo-verhechas">
@@ -177,7 +178,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                   {t.kind === 'macro'
                     ? `${fmtCorto(t.inicio)} → ${fmtCorto(t.fin)} · macro`
                     : `${fmtCorto(t.fecha)} · ${t.dias} ${t.dias === 1 ? 'día' : 'días'} · micro`}
-                  {medible && ` · ${fmtDias(diasPonderados(t, resp.id, feriados))} d ponderados`}
+                  {medible && ` · ${diasDeCarga(diasPonderados(t, resp.id, feriados))}`}
                 </span>
               </div>
               <EsfuerzoNivel esfuerzo={esfuerzoDeActividadPersona(t, resp.id)} />
@@ -195,7 +196,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           );
         })}
         {tareas.length === 0 && (
-          <li className="celda-vacia">Sin tareas {verHechas ? 'registradas' : 'abiertas'}.</li>
+          <li className="celda-vacia">Sin actividades {verHechas ? 'registradas' : 'abiertas'}.</li>
         )}
       </ul>
     </article>
@@ -206,7 +207,7 @@ function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrup
   const grupos = data.gruposEquipo ?? [];
   return (
     <ViewRegion
-      eyebrow="Estructura editable"
+      eyebrow="Grupos"
       title="Grupos del equipo"
       meta={`${grupos.length} ${grupos.length === 1 ? 'grupo' : 'grupos'}`}
       actions={<Button ref={nuevoGrupoRef} label="Nuevo grupo" variant="secondary" size="sm" icon={<IconAgregar aria-hidden="true" />} onClick={onNuevo} />}
@@ -239,7 +240,7 @@ function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrup
           variant="compact"
           Icon={IconEquipo}
           title="Sin grupos configurados"
-          description="Crea equipos operativos y asigna cada integrante desde su ficha. Las personas se conservan sin grupo."
+          description="Crea un grupo y asígnalo a cada integrante desde su ficha. Mientras tanto, quedan sin grupo."
         />
       )}
     </ViewRegion>
@@ -255,7 +256,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
   const vencidosDe = (items) => items.filter((item) => item.fecha && item.fecha < hoy);
   return (
     <ViewRegion
-      eyebrow="Directorio operativo"
+      eyebrow="Integrantes"
       title="Directorio del equipo"
       meta={`${data.responsables.length} ${data.responsables.length === 1 ? 'integrante' : 'integrantes'}`}
       className="equipo-region-directorio"
@@ -277,7 +278,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
             <th scope="col" className="equipo-col-rol">Rol</th>
             <th scope="col" className="equipo-col-grupo">Grupo</th>
             <th scope="col" className="equipo-col-metrica">Proyectos</th>
-            <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Trabajo</th>
+            <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Actividades</th>
             <th scope="col" className="equipo-col-retiro">Estado de retiro</th>
             <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
@@ -316,17 +317,17 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
               <td className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
                 {grupoPorId.get(persona.grupoId)?.nombre ?? 'Sin grupo'}
                 {responsableMedible(persona) && (
-                  <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: sus métricas de carga y tiempos sí se miden.">
-                    Cuantitativo · medible
+                  <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: su carga se mide.">
+                    Carga medida
                   </em>
                 )}
               </td>
               <td className="equipo-col-metrica">
-                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>operativos</small></div>
+                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>activos</small></div>
               </td>
               <td className="equipo-col-metrica">
                 <div className="equipo-gestion-metric tnum">
-                <strong>{abiertas}</strong><small>tareas abiertas</small>
+                <strong>{abiertas}</strong><small>{abiertas === 1 ? 'abierta' : 'abiertas'}</small>
                 {/* Compromisos asumidos en reuniones: responsabilidad, no
                     capacidad. Por eso van junto a las tareas y no dentro de la
                     métrica de carga, que mide días-persona. */}
@@ -342,8 +343,8 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
                 </div>
               </td>
               <td className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
-                <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} vínculos activos`}</strong>
-                <span>{retirada ? `${historicas.total} referencias históricas conservadas` : sePuedeRetirar ? `${historicas.total} referencias históricas no bloquean el retiro` : 'Reasigna los vínculos operativos antes de retirar'}</span>
+                <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} ${operativas.total === 1 ? 'asignación activa' : 'asignaciones activas'}`}</strong>
+                <span>{retirada ? `${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial` : sePuedeRetirar ? 'Sin asignaciones activas' : 'Reasígnalas antes de retirar'}</span>
               </td>
               <td className="equipo-gestion-actions-cell">
                 <div className="equipo-gestion-actions">
@@ -376,7 +377,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
       </AppDataTable>
       )}
       <footer className="equipo-gestion-foot">
-        <span>El retiro exige cero vínculos operativos; las referencias históricas permanecen consultables y la identidad puede reactivarse.</span>
+        <span>Para retirar a un integrante, primero reasigna todo lo que tiene activo. Su historial se conserva y se puede reactivar.</span>
       </footer>
     </ViewRegion>
   );
@@ -484,11 +485,11 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         eyebrow="Equipo"
         title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Cobertura' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
         meta={vista === 'carga-actual'
-          ? `${stats.total} responsables · ${stats.abiertas} tareas abiertas · ${stats.enCurso} en curso`
+          ? `${stats.total} ${stats.total === 1 ? 'integrante' : 'integrantes'} · ${stats.abiertas} ${stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'} · ${stats.enCurso} en curso`
           : vista === 'cobertura'
-            ? `${matriz.funciones} funciones explícitas · ${matriz.historicas} vínculos por formalizar · ${matriz.proyectosSinCoordinacion} ${matriz.proyectosSinCoordinacion === 1 ? 'proyecto' : 'proyectos'} sin coordinación`
+            ? `${matriz.funciones} ${matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas'} · ${matriz.historicas} sin función · ${matriz.proyectosSinCoordinacion} ${matriz.proyectosSinCoordinacion === 1 ? 'proyecto' : 'proyectos'} sin coordinador`
             : vista === 'disponibilidad'
-              ? `${resumenDisponibilidad.dias} d de capacidad efectiva · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'excepción' : 'excepciones'}`
+              ? `Capacidad: ${resumenDisponibilidad.dias} ${resumenDisponibilidad.dias === 1 ? 'día' : 'días'} · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario'}`
               : `${stats.total} activos · ${stats.retirados} retirados · ${gestion.grupos} ${gestion.grupos === 1 ? 'grupo' : 'grupos'} · ${gestion.sinGrupo} sin grupo`}
         action={vista === 'integrantes' ? (
           <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
@@ -504,7 +505,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               <label><span className="sr-only">Semana</span><input type="date" className="input tnum" value={semanaDisponibilidad} onChange={(event) => event.target.value && setSemanaDisponibilidad(lunesDe(event.target.value))} /></label>
               <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
             </div>
-            <span className="equipo-availability-note">La capacidad declarada alimenta Carga actual y Proyección de carga.</span>
+            <span className="equipo-availability-note">Estas horas se usan en Carga actual y Proyección de carga.</span>
           </ViewToolbar>
         </div>
       )}
@@ -513,7 +514,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <div className="empty-state empty-brand">
           <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
           <h3>No hay integrantes activos</h3>
-          <p>Reactiva o agrega integrantes para consultar la operación del equipo.</p>
+          <p>Reactiva o agrega integrantes para ver esta sección.</p>
           <div className="empty-actions">
             <button className="btn-cta" onClick={() => setEquipoSeccion?.('integrantes')}>
               <IconAgregar aria-hidden="true" /> Ir a Integrantes
@@ -524,7 +525,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <div className="empty-state empty-brand">
           <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
           <h3>Aún no hay integrantes</h3>
-          <p>Registra integrantes y confirma sus roles para repartir tareas y seguir su carga.</p>
+          <p>Registra integrantes y confirma sus roles para repartir actividades y seguir su carga.</p>
           <div className="empty-actions">
             <button className="btn-cta" onClick={vista === 'integrantes' ? abrirNuevo : () => setEquipoSeccion?.('integrantes')}>
               <IconAgregar aria-hidden="true" /> {vista === 'integrantes' ? 'Agregar integrante' : 'Ir a Integrantes'}
@@ -535,16 +536,16 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <ViewGrid template="cols-main-context" className="equipo-grid-carga">
           <ViewRegion
             eyebrow="Semana en curso"
-            title="Resumen por persona"
+            title="Resumen por integrante"
             meta={`${stats.total} ${stats.total === 1 ? 'integrante activo' : 'integrantes activos'}`}
             className="equipo-region-personas"
             flush
-            label="Resumen de carga por persona"
+            label="Resumen de carga por integrante"
           >
             {seccionesPersonas.map((seccion) => (
               <section className="equipo-work-group" aria-label={seccion.nombre} key={seccion.id}>
                 <header className="equipo-work-group-head">
-                  <span className="micro-label">Grupo operativo</span>
+                  <span className="micro-label">Grupo</span>
                   <h3 className="section-title">{seccion.nombre}</h3>
                   <span className="tnum">{seccion.personas.length} {seccion.personas.length === 1 ? 'integrante' : 'integrantes'}</span>
                 </header>
@@ -556,33 +557,33 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               </section>
             ))}
             <footer className="equipo-carga-pie">
-              Los días ponderan por esfuerzo declarado (×0.5 / ×1 / ×1.5) y las métricas de carga se calculan solo para el grupo Equipo cuantitativo; los demás integrantes participan sin medición.
+              Cada día cuenta según el esfuerzo de la actividad (ligero ×0.5, moderado ×1, intenso ×1.5). Solo se mide la carga del Equipo cuantitativo.
             </footer>
           </ViewRegion>
           <ViewRegion
-            eyebrow="Equipo cuantitativo · medible"
+            eyebrow="Equipo cuantitativo"
             title="Distribución de estados"
             className="equipo-region-distribucion"
             bodyClassName="equipo-distribucion-body"
-            label="Distribución de tareas medibles por estado"
+            label="Actividades del Equipo cuantitativo por estado"
           >
             <AnilloDistribucion
               partes={distribucionEquipo}
               centro={statsMedibles.total}
-              centroEtiqueta={statsMedibles.total === 1 ? 'tarea' : 'tareas'}
-              titulo="Tareas del equipo cuantitativo por estado"
+              centroEtiqueta={statsMedibles.total === 1 ? 'actividad' : 'actividades'}
+              titulo="Actividades del Equipo cuantitativo por estado"
             />
             <LeyendaDistribucion
-              label="Tareas del equipo cuantitativo por estado"
+              label="Actividades del Equipo cuantitativo por estado"
               items={distribucionEquipo.map((parte) => ({ nombre: parte.nombre, valor: parte.valor, color: parte.color }))}
             />
-            <p className="equipo-distribucion-nota">Macros y micros de proyectos activos con asignados del Equipo cuantitativo (medible); la proyección futura vive en Proyección de carga.</p>
+            <p className="equipo-distribucion-nota">Actividades del Equipo cuantitativo en proyectos activos. Para semanas futuras, abre Proyección de carga.</p>
           </ViewRegion>
         </ViewGrid>
         ) : vista === 'cobertura' ? (
         <ViewGrid className="equipo-grid-cobertura">
           <ViewRegion
-            eyebrow="Auditoría transversal"
+            eyebrow="Proyectos activos"
             title="Cobertura por proyecto"
             meta="Se edita en Proyecto › Roles"
             className="equipo-region-cobertura"
@@ -640,7 +641,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             </div>
             <Selector
               label="Grupo"
-              description="El grupo organiza el directorio y acota la lectura de carga laboral."
+              description="El grupo ordena el directorio. Solo se mide la carga del Equipo cuantitativo."
               options={opcionesGrupo}
               value={formPersona.grupoId ?? ''}
               onChange={(v) => setFormPersona({ ...formPersona, grupoId: v || null })}
@@ -662,7 +663,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <Dialog isOpen onOpenChange={(open) => !open && setFormGrupo(null)} purpose="form" width="var(--dialog-width-compact)">
           <AppDialogHeader
             title={formGrupo.id ? 'Renombrar grupo' : 'Crear grupo'}
-            subtitle="Estructura del equipo"
+            subtitle="Grupos del equipo"
             onClose={() => setFormGrupo(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
@@ -693,15 +694,15 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
       {grupoEliminar && (
         <ConfirmActionDialog
           title={`Eliminar ${grupoEliminar.grupo.nombre}`}
-          subtitle="Estructura del equipo"
-          eyebrow="Grupo editable"
+          subtitle="Grupos del equipo"
+          eyebrow="No se puede deshacer"
           tone="destructive"
           confirmLabel="Eliminar grupo"
           details={[
             { label: 'Grupo', value: grupoEliminar.grupo.nombre },
             { label: 'Integrantes', value: grupoEliminar.integrantes.length },
           ]}
-          note="Las personas y sus vínculos se conservan; quedarán temporalmente sin grupo."
+          note="Los integrantes y sus asignaciones se conservan; quedan sin grupo."
           fallbackFocusRef={nuevoGrupoRef}
           onClose={() => setGrupoEliminar(null)}
           onConfirm={() => {
@@ -709,23 +710,23 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             setGrupoEliminar(null);
           }}
         >
-          Elimina esta agrupación solo si ya no representa cómo organizas el trabajo.
+          Elimina este grupo solo si ya no refleja cómo organizas el trabajo.
         </ConfirmActionDialog>
       )}
       {personaEliminar && (
         <ConfirmActionDialog
           title={`Retirar a ${personaEliminar.persona.nombre}`}
           subtitle="Directorio y grupos"
-          eyebrow="Cambio de estado reversible"
+          eyebrow="Se puede deshacer"
           tone="destructive"
           confirmLabel="Retirar del equipo"
           details={[
             { label: 'Integrante', value: personaEliminar.persona.nombre },
             { label: 'Rol', value: ROL_LABEL[personaEliminar.persona.rol] },
-            { label: 'Vínculos operativos', value: personaEliminar.operativas.total },
-            { label: 'Referencias históricas', value: personaEliminar.historicas.total },
+            { label: 'Asignaciones activas', value: personaEliminar.operativas.total },
+            { label: 'Historial', value: `${personaEliminar.historicas.total} ${personaEliminar.historicas.total === 1 ? 'registro' : 'registros'}` },
           ]}
-          note="La persona saldrá de selectores, capacidad y trabajo activo; su identidad e historial se conservarán y podrá reactivarse."
+          note="Dejará de aparecer en las listas para asignar, en la capacidad y en la carga. Su historial se conserva y se puede reactivar."
           fallbackFocusRef={agregarIntegranteRef}
           onClose={() => setPersonaEliminar(null)}
           onConfirm={() => {
@@ -733,7 +734,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             setPersonaEliminar(null);
           }}
         >
-          La persona ya no tiene vínculos operativos. Confirma que debe pasar al historial del equipo.
+          No tiene asignaciones activas. Confirma que debe pasar al historial del equipo.
         </ConfirmActionDialog>
       )}
     </div>

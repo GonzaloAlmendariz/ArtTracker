@@ -33,12 +33,12 @@ const plural = (valor, singular, pluralForm = `${singular}s`) =>
 
 // Nombre accesible del nivel de carga (nivelCargaDiaria → 0..4): el lector de
 // pantalla anuncia la severidad, no solo el conteo de unidades.
-const NIVEL_ARIA = ['sin asignación', 'carga sostenida', 'carga sostenida', 'carga alta', 'carga crítica'];
+const NIVEL_ARIA = ['sin asignación', 'carga normal', 'carga normal', 'carga alta', 'carga crítica'];
 // Etiqueta visible de la señal del inspector, derivada del nivel calculado
 // (respeta los umbrales configurables, no un mapeo fijo del conteo).
-const NIVEL_SIGNAL = ['Disponible', 'Carga sostenida', 'Carga sostenida', 'Carga alta', 'Carga crítica'];
+const NIVEL_SIGNAL = ['Disponible', 'Carga normal', 'Carga normal', 'Carga alta', 'Carga crítica'];
 // Etiqueta corta para chips densos (la tarjeta ya implica "carga").
-const NIVEL_BADGE = ['Disponible', 'Sostenida', 'Sostenida', 'Alta', 'Crítica'];
+const NIVEL_BADGE = ['Disponible', 'Normal', 'Normal', 'Alta', 'Crítica'];
 
 // Días ponderados por esfuerzo: pueden ser fraccionarios (×0.5 / ×1.5).
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
@@ -68,18 +68,18 @@ function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
     <section className="capacity-forecast" aria-labelledby="capacity-forecast-title">
       <header className="capacity-section-head">
         <span>
-          <span className="micro-label">Capacidad frente a asignación</span>
-          <h2 id="capacity-forecast-title" className="section-title">Trayectoria semanal</h2>
+          <span className="micro-label">Carga frente a capacidad</span>
+          <h2 id="capacity-forecast-title" className="section-title">Carga por semana</h2>
         </span>
         <div className="capacity-forecast-keys">
-          <span className="capacity-threshold"><i aria-hidden="true" /> capacidad efectiva</span>
+          <span className="capacity-threshold"><i aria-hidden="true" /> capacidad</span>
           <span className="capacity-over-key"><i aria-hidden="true" /> sobre capacidad</span>
         </div>
       </header>
       <BarrasApiladas columnas={columnas} size="wide" formatoTotal={(valor) => `${fmtDias(valor)} ${unidadDias(valor)}`} />
       <footer className="capacity-series-legend">
         <LeyendaDistribucion
-          label="Serie categórica por integrante"
+          label="Carga por integrante"
           items={responsables.map((persona, index) => ({
             id: persona.id, nombre: persona.nombre, color: SERIE_COLOR[serieDe(index)],
           }))}
@@ -113,16 +113,16 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
     <section className="capacity-heatmap-panel panel" aria-labelledby="capacity-heatmap-title">
       <header className="capacity-section-head capacity-heatmap-head">
         <span>
-          <span className="micro-label">Resolución diaria</span>
-          <h2 id="capacity-heatmap-title" className="section-title">Mapa de esfuerzo laboral</h2>
+          <span className="micro-label">Por día</span>
+          <h2 id="capacity-heatmap-title" className="section-title">Carga diaria por integrante</h2>
         </span>
-        <span className="capacity-unit-note">1 unidad = 1 actividad activa por día hábil</span>
+        <span className="capacity-unit-note">Cada número = actividades activas ese día hábil</span>
       </header>
-      <section className="capacity-heatmap-scroll" tabIndex="0" aria-label="Mapa de calor desplazable">
+      <section className="capacity-heatmap-scroll" tabIndex="0" aria-label="Carga diaria por integrante">
         <table className="capacity-heatmap">
           <thead>
             <tr>
-              <th rowSpan="2" className="capacity-person-head">Miembro</th>
+              <th rowSpan="2" className="capacity-person-head">Integrante</th>
               {semanas.map((semana) => <th key={semana} colSpan="5" className="capacity-week-head">Semana del {fmtCorto(semana)}</th>)}
             </tr>
             <tr>
@@ -160,8 +160,8 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
                     <td key={dia}>
                       <button type="button" className={`capacity-heat nivel-${nivel} ${activa ? 'is-active' : ''}`}
                         aria-pressed={activa}
-                        aria-label={`${persona.nombre}, ${fmtLargo(dia)}: ${plural(celda?.esfuerzo ?? 0, 'unidad de esfuerzo', 'unidades de esfuerzo')}, ${NIVEL_ARIA[nivel]}`}
-                        title={`${NIVEL_ARIA[nivel].replace(/^\w/, (c) => c.toUpperCase())} · ${plural(celda?.esfuerzo ?? 0, 'unidad de esfuerzo', 'unidades de esfuerzo')} · ${celda?.macros ?? 0} macro · ${celda?.micros ?? 0} micro`}
+                        aria-label={`${persona.nombre}, ${fmtLargo(dia)}: ${plural(celda?.esfuerzo ?? 0, 'actividad', 'actividades')}, ${NIVEL_ARIA[nivel]}`}
+                        title={`${NIVEL_ARIA[nivel].replace(/^\w/, (c) => c.toUpperCase())} · ${plural(celda?.esfuerzo ?? 0, 'actividad', 'actividades')} · ${celda?.macros ?? 0} macro · ${celda?.micros ?? 0} micro`}
                         onClick={() => onSelect({ personaId: persona.id, dia })}>
                         {(celda?.esfuerzo ?? 0) > 0 ? celda.esfuerzo : <span aria-hidden="true">·</span>}
                       </button>
@@ -173,7 +173,7 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           </tbody>
         </table>
       </section>
-      <section className="capacity-horizon-summary" aria-label="Síntesis individual del horizonte">
+      <section className="capacity-horizon-summary" aria-label="Resumen por integrante">
         {resumenes.map((resumen) => {
           // Barra-medidor en escala 0–200% (capacidad = 100% = línea media):
           // el relleno hasta la línea es carga dentro de capacidad; lo que la
@@ -182,14 +182,14 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           const sobre = Math.min(Math.max(resumen.ocupacionMedia - 100, 0), 100) / 2;
           return (
             <article key={resumen.persona.id} className={`capacity-horizon-card nivel-${resumen.nivel}`}
-              aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ocupación media ${resumen.ocupacionMedia}% de su capacidad diaria. ${resumen.total} días-actividad${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
+              aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ${resumen.ocupacionMedia}% de su capacidad en promedio. ${plural(resumen.total, 'día de carga', 'días de carga')}${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
               <header>
                 <span className="chz-persona"><Avatar resp={resumen.persona} /><strong>{resumen.persona.nombre}</strong></span>
                 <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
               </header>
               <div className="chz-ocupacion">
                 <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
-                <small>ocupación media</small>
+                <small>de capacidad (promedio)</small>
               </div>
               <div className="chz-medidor" aria-hidden="true">
                 <span className="chz-medidor-dentro" style={{ width: `${dentro}%` }} />
@@ -197,24 +197,24 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
                 <i className="chz-medidor-ref" title="Capacidad (100%)" />
               </div>
               <p className="chz-meta">{resumen.total > 0
-                ? <><strong className="tnum">{resumen.total}</strong> días-actividad · pico <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
+                ? <><strong className="tnum">{resumen.total}</strong> {unidadDias(resumen.total)} de carga · pico <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
                 : 'Sin asignación futura'}</p>
               <footer><span>Macro · <b className="tnum">{resumen.macros}</b></span><span>Micro · <b className="tnum">{resumen.micros}</b></span></footer>
             </article>
           );
         })}
       </section>
-      <footer className="capacity-heatmap-legend" aria-label="Escala del mapa de esfuerzo">
+      <footer className="capacity-heatmap-legend" aria-label="Escala de carga">
         <div className="capacity-legend-scale">
-          <span className="micro-label">Nivel de esfuerzo</span>
+          <span className="micro-label">Carga</span>
           <span><i className="nivel-0" />Sin asignación</span>
-          <span><i className="nivel-2" />Sostenido</span>
-          <span><i className="nivel-3" />Alto</span>
-          <span><i className="nivel-4" />Crítico</span>
+          <span><i className="nivel-2" />Normal</span>
+          <span><i className="nivel-3" />Alta</span>
+          <span><i className="nivel-4" />Crítica</span>
           <span><i className="is-feriado" />Feriado</span>
         </div>
         <p className="capacity-legend-def">
-          Medido sobre la capacidad diaria declarada de cada persona.
+          Según la capacidad diaria de cada integrante.
           {onEditarNiveles && <button type="button" className="capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
         </p>
       </footer>
@@ -232,23 +232,23 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
     // día pico, así que no tiene «cerrar».
     <ReadInspector
       className="capacity-inspector"
-      ariaLabel={`Lectura de ${persona?.nombre ?? 'la persona'} el ${fmtLargo(dia)}`}
-      eyebrow="Lectura seleccionada"
-      title={persona?.nombre ?? 'Miembro'}
+      ariaLabel={`Carga de ${persona?.nombre ?? 'el integrante'} el ${fmtLargo(dia)}`}
+      eyebrow="Día seleccionado"
+      title={persona?.nombre ?? 'Integrante'}
     >
       <p className="capacity-inspector-dia">
         <span className={`capacity-load-signal nivel-${nivel}`}>{NIVEL_SIGNAL[nivel]}</span>
         <span>{fmtLargo(dia)}</span>
       </p>
       <dl className="capacity-day-summary">
-        <span><dt>Esfuerzo</dt><dd>{esfuerzo} u.</dd></span>
+        <span><dt>Actividades</dt><dd>{esfuerzo}</dd></span>
         <span><dt>Macros</dt><dd>{macros}</dd></span>
         <span><dt>Micros</dt><dd>{micros}</dd></span>
       </dl>
       <section className="capacity-activity-section">
         <header>
-          <h3 className="section-title">Actividades concurrentes</h3>
-          <span>{plural(celda?.actividades.length ?? 0, 'registro')}</span>
+          <h3 className="section-title">Actividades del día</h3>
+          <span>{plural(celda?.actividades.length ?? 0, 'actividad', 'actividades')}</span>
         </header>
         {(celda?.actividades.length ?? 0) > 0 ? (
           <ol className="capacity-activity-list">
@@ -268,7 +268,7 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
                       icono: actividad.proyectoIcono,
                     }} />
                     <span className="capacity-project-meta">
-                      <span title="días de esfuerzo ponderado">{actividad.diasEquivalentes} {unidadDias(actividad.diasEquivalentes)}</span>
+                      <span title="Días hábiles de la actividad">{actividad.diasEquivalentes} {unidadDias(actividad.diasEquivalentes)}</span>
                       <IconAbrir aria-hidden="true" />
                     </span>
                   </span>
@@ -279,14 +279,14 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
         ) : (
           <section className="capacity-day-empty">
             <IconCronograma aria-hidden="true" />
-            <strong>Sin trabajo calendarizado</strong>
-            <p>El día permanece disponible en el plan vigente.</p>
+            <strong>Sin actividades este día</strong>
+            <p>El integrante tiene el día libre en el plan actual.</p>
           </section>
         )}
       </section>
       <aside className="capacity-method-note">
         <IconAlerta aria-hidden="true" />
-        <p><strong>Criterio de medición.</strong> Las macros se distribuyen por todo su rango laboral. Las micros se contabilizan como esfuerzo adicional en sus propios días hábiles.</p>
+        <p><strong>Cómo se calcula:</strong> las macros cuentan en todos sus días hábiles; las micros suman carga en sus propios días.</p>
       </aside>
     </ReadInspector>
   );
@@ -330,26 +330,26 @@ function AjustesNivelesDialog({ ajustes, semanas, capacidad, onChange, onClose }
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-planning)">
       <AppDialogHeader
         title="Definir niveles y capacidad"
-        subtitle="Umbrales de esfuerzo por persona y capacidad del grupo por semana"
+        subtitle="Niveles de carga por integrante y capacidad del grupo por semana"
         onClose={onClose}
       />
       <div className="astryx-dialog-cuerpo capacity-niveles-form">
         <section className="capacity-niveles-grupo">
-          <h3 className="capacity-niveles-titulo">Nivel de esfuerzo por persona</h3>
+          <h3 className="capacity-niveles-titulo">Nivel de carga por integrante</h3>
           <p className="capacity-niveles-intro">
-            Se mide respecto a la <strong>capacidad diaria declarada</strong> de cada persona (en Disponibilidad).
-            Define cuántas actividades por encima de esa capacidad se toleran antes de subir de nivel.
+            Se mide según la <strong>capacidad diaria</strong> de cada integrante (en Disponibilidad).
+            Define cuántas actividades por encima de esa capacidad se aceptan antes de subir de nivel.
           </p>
           <NivelStepper
-            etiqueta="Alto"
-            ayuda={`Cuando el esfuerzo supera la capacidad diaria${margenAlto > 0 ? ` por más de ${margenAlto}` : ''}.`}
+            etiqueta="Carga alta"
+            ayuda={`Cuando las actividades del día superan la capacidad diaria${margenAlto > 0 ? ` por más de ${margenAlto}` : ''}.`}
             valor={margenAlto}
             onMenos={() => ajustar('margenAlto', -1)}
             onMas={() => ajustar('margenAlto', 1)}
             menosDeshabilitado={margenAlto <= 0}
           />
           <NivelStepper
-            etiqueta="Crítico"
+            etiqueta="Carga crítica"
             ayuda={`Cuando la supera por más de ${margenCritico}.`}
             valor={margenCritico}
             onMenos={() => ajustar('margenCritico', -1)}
@@ -361,15 +361,15 @@ function AjustesNivelesDialog({ ajustes, semanas, capacidad, onChange, onClose }
         <section className="capacity-niveles-grupo">
           <h3 className="capacity-niveles-titulo">Capacidad del grupo por semana</h3>
           <p className="capacity-niveles-intro">
-            La capacidad efectiva de cada semana se deriva de la disponibilidad del equipo. Ajústala cuando una semana
-            tenga más o menos capacidad real (feriados, ausencias, crunch) y define cuánto puede excederse antes de
+            La capacidad de cada semana sale de la disponibilidad del equipo. Ajústala cuando una semana
+            tenga más o menos capacidad real (feriados, ausencias, entregas urgentes) y define cuánto puede superarse antes de
             marcarse <strong>sobre capacidad</strong>.
           </p>
           <NivelStepper
             etiqueta="Tolerancia del grupo"
             ayuda={tolerancia > 0
-              ? `La semana se marca sobre capacidad al superar la capacidad efectiva por más de ${plural(tolerancia, 'día')}.`
-              : 'La semana se marca sobre capacidad apenas supera la capacidad efectiva.'}
+              ? `La semana se marca sobre capacidad al superarla por más de ${plural(tolerancia, 'día')}.`
+              : 'La semana se marca sobre capacidad apenas la supera.'}
             valor={tolerancia}
             onMenos={() => ajustar('toleranciaGrupoDias', -1)}
             onMas={() => ajustar('toleranciaGrupoDias', 1)}
@@ -385,7 +385,7 @@ function AjustesNivelesDialog({ ajustes, semanas, capacidad, onChange, onClose }
                 <li key={semana} className={`capacity-semana-item ${editada ? 'is-editada' : ''}`}>
                   <div className="capacity-semana-copy">
                     <strong>Semana del {fmtCorto(semana)}</strong>
-                    <span>{editada ? `Ajustada · deriva ${plural(derivada, 'día')}` : `Deriva de la disponibilidad`}</span>
+                    <span>{editada ? `Ajustada · según disponibilidad: ${plural(derivada, 'día')}` : 'Según la disponibilidad'}</span>
                   </div>
                   <div className="capacity-stepper" role="group" aria-label={`Capacidad de la semana del ${fmtCorto(semana)}`}>
                     <button type="button" onClick={() => ajustarSemana(semana, -1)} disabled={efectiva <= 0.5}
@@ -456,7 +456,7 @@ export default function CapacityDiagnosis({ data, semanas, matriz, abrirProyecto
       <section className="capacity-roster-empty panel">
         <IconCronograma aria-hidden="true" />
         <h2>Sin integrantes activos</h2>
-        <p>Registra o reactiva integrantes desde Equipo para construir la proyección.</p>
+        <p>Registra o reactiva integrantes desde Equipo para ver la proyección.</p>
       </section>
     );
   }

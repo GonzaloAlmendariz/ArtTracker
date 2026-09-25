@@ -1244,7 +1244,7 @@ const capacityPlanningSource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'capac
 for (const capacityProjectionContract of [
   'const HORIZONTES = [4, 8, 12];',
   "{ id: 'carga', label: 'Ver carga' }",
-  "{ id: 'aliviar', label: 'Cómo aliviar' }",
+  "{ id: 'aliviar', label: 'Reducir sobrecarga' }",
   'responsables: responsablesActivos(data)',
   'data={datosFiltrados}',
   'Sin integrantes activos',

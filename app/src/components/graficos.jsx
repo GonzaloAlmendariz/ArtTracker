@@ -137,7 +137,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
         viewBox={`0 0 ${W} ${alto}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label="Carga apilada por periodo, comparada con la capacidad efectiva"
+        aria-label="Carga apilada por periodo, comparada con la capacidad"
       >
       <defs>
         {/* Trama diagonal para el tramo que supera la capacidad: la sobrecarga
@@ -177,7 +177,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
                 y2={y(c.capacidad)}
                 className="grafico-capacidad"
               >
-                <title>{`Capacidad efectiva: ${c.capacidad} · ${c.etiqueta}`}</title>
+                <title>{`Capacidad: ${c.capacidad} · ${c.etiqueta}`}</title>
               </line>
             )}
             {partes.map((p, j) => {
@@ -228,7 +228,7 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
         </g>
       )}
       </svg>
-      <figcaption className="sr-only">Carga por periodo y desglose de proyecto, con la capacidad efectiva y el exceso de cada periodo.</figcaption>
+      <figcaption className="sr-only">Carga por periodo y desglose de proyecto, con la capacidad y el exceso de cada periodo.</figcaption>
       <SrDataTable
         caption="Carga por periodo"
         headers={hayCapacidad ? ['Periodo', 'Total', 'Capacidad', 'Exceso', 'Desglose'] : ['Periodo', 'Total', 'Desglose']}
