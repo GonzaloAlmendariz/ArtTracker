@@ -1203,6 +1203,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const [colapsadas, setColapsadas] = useState(() => new Set());
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
+  const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
 
   const estaColapsada = (id) => colapsadas.has(id);
   const alternarColapso = (id) => setColapsadas((prev) => {
@@ -1715,6 +1716,41 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
           )}
         </section>
       ))}
+      {/* Una micro sin macro (creada o importada así) no cuelga de ninguna
+          fila del plan y quedaba invisible, aunque se contaba arriba. Aquí se
+          ve y se puede arrastrar a una macro. */}
+      {microsSinMacro.length > 0 && (
+        <section className="acts-etapa acts-sin-macro" aria-label="Micros sin macro">
+          <div className="acts-etapa-head">
+            <span className="section-title">Micros sin macro</span>
+            <span className="acts-etapa-rango">Arrástralas a una macro para ubicarlas en el plan</span>
+          </div>
+          {microsSinMacro.map((mi) => (
+            <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined}>
+              <div className="acts-fila is-micro">
+                {macros.length > 0 && <span {...propsArrastre('micro', mi.id, null, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                <ActivityCompletionControl
+                  actividad={mi}
+                  kind="micro"
+                  mode="compacto"
+                  responsables={data.responsables}
+                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
+                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
+                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                />
+                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+                  title="Ver detalle de la micro">
+                  <span className="acts-fila-copy"><small>Micro · sin macro</small><span>{mi.nombre}</span></span>
+                  <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                  <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                </button>
+                <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
+                {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {proyecto.etapas.length === 0 && (
         <EmptyState
           Icon={IconActividades}
