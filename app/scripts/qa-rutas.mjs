@@ -26,6 +26,45 @@ export function rutas(proyectoId, filtro = '') {
   return lista.filter((ruta) => !filtro || ruta.startsWith(filtro));
 }
 
+// Estados que ninguna ruta muestra con el ?demo recién cargado: se arman
+// desde la interfaz al final del barrido (los datos viven en memoria y se
+// descartan al cerrar la página). Hoy: un comité programado, su ficha en
+// Calendario y las acciones al pie de esa ficha.
+const ESCENARIOS = [
+  {
+    ruta: '/gestion-area/decisiones',
+    async *pasos(pagina) {
+      await pagina.getByRole('button', { name: 'Programar comité' }).first().click({ timeout: 5000 });
+      await pagina.locator('dialog[open]').getByRole('button', { name: /Programar/ }).last().click({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      yield '/gestion-area/decisiones · comité programado';
+      await pagina.getByRole('button', { name: 'Abrir en calendario' }).first().click({ timeout: 5000 });
+      await pagina.locator('.cal-committee').waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      yield '/calendario/calendario · ficha del comité';
+      await pagina.locator('.cal-inspector-actions').scrollIntoViewIfNeeded();
+      await pagina.waitForTimeout(300);
+      yield '/calendario/calendario · acciones del comité';
+    },
+  },
+];
+
+// Recorre las rutas (navegando por hash) y luego los escenarios; entrega el
+// nombre de lo que quedó en pantalla para que cada gate lo mida.
+export async function* recorrer(pagina, proyectoId, filtro = '') {
+  for (const ruta of rutas(proyectoId, filtro)) {
+    await pagina.evaluate((h) => { location.hash = h; }, ruta);
+    await pagina.waitForTimeout(700);
+    yield ruta;
+  }
+  for (const escenario of ESCENARIOS) {
+    if (filtro && !escenario.ruta.startsWith(filtro) && !filtro.startsWith('/calendario')) continue;
+    await pagina.evaluate((h) => { location.hash = h; }, escenario.ruta);
+    await pagina.waitForTimeout(700);
+    yield* escenario.pasos(pagina);
+  }
+}
+
 export function opcion(args, nombre, defecto) {
   const i = args.indexOf(nombre);
   return i >= 0 && args[i + 1] ? args[i + 1] : defecto;

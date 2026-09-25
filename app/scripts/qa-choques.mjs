@@ -24,7 +24,7 @@
 // Chromium: RUMBO_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
 import fs from 'node:fs';
-import { abrirNavegador, opcion as leerOpcion, prepararPagina, rutas as rutasDe } from './qa-rutas.mjs';
+import { abrirNavegador, opcion as leerOpcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const opcion = (nombre, defecto) => leerOpcion(args, nombre, defecto);
@@ -34,7 +34,6 @@ const VISTAS = [
   { nombre: 'escritorio', width: 1440, height: 900 },
   { nombre: 'compacta', width: 1180, height: 720 },
 ];
-const rutas = (proyectoId) => rutasDe(proyectoId, FILTRO);
 
 // Se ejecuta dentro de la página. Devuelve hallazgos con selector legible y
 // cuántas piezas midió: un verde sobre cero mediciones no es un verde.
@@ -267,9 +266,7 @@ for (const vista of VISTAS) {
   const errores = [];
   pagina.on('pageerror', (e) => errores.push(e.message));
   const proyectoId = await prepararPagina(pagina, BASE);
-  for (const ruta of rutas(proyectoId)) {
-    await pagina.evaluate((h) => { location.hash = h; }, ruta);
-    await pagina.waitForTimeout(700);
+  for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
     await pagina.mouse.move(vista.width - 4, vista.height - 4);
     const { hallazgos, piezas, regiones } = await pagina.evaluate(medir);
     if (piezas < 10) hallazgos.push({ tipo: 'sin-medicion', a: `${piezas} piezas, ${regiones} regiones`, px: '0' });

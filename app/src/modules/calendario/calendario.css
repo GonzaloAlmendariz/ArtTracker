@@ -623,18 +623,17 @@
   margin-top: var(--space-3); overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
   border-radius: var(--radius-medium); background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface-paper));
-  box-shadow: 0 var(--space-2) var(--space-6) rgb(22 43 54 / 4%);
 }
-.cal-committee > header { display: grid; grid-template-columns: var(--h-nav-item) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border); }
-.cal-committee-mark { width: var(--space-7); height: var(--space-7); display: grid; place-items: center; border-radius: var(--radius-small); background: var(--primary); color: var(--on-primary); box-shadow: 0 var(--indicator-dot) var(--icon-compact) color-mix(in srgb, var(--primary) 25%, transparent); }
+/* El estado lo dicen el rótulo («Agenda fija», «Agenda archivada», «Acta
+   publicada»), el título y el color de la marca: sin píldora que le quite
+   ancho al título en el inspector angosto. */
+.cal-committee > header { display: grid; grid-template-columns: var(--h-nav-item) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+.cal-committee-mark { width: var(--space-7); height: var(--space-7); display: grid; place-items: center; border-radius: var(--radius-small); background: var(--primary); color: var(--on-primary); }
 .cal-committee-mark svg { width: var(--space-4); height: var(--space-4); }
 .cal-committee > header > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
 .cal-committee > header h3 { font-size: var(--text-caption); line-height: 1.3; }
-.cal-committee-status { align-self: start; padding: var(--space-1) var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--primary) 9%, var(--surface-paper)); color: var(--primary); font-size: var(--text-micro); letter-spacing: .04em; text-transform: uppercase; }
 .cal-committee.is-cerrado .cal-committee-mark { background: var(--success); }
-.cal-committee.is-cerrado .cal-committee-status { background: var(--success-bg); color: var(--success-fg); }
 .cal-committee.is-cancelado .cal-committee-mark { background: var(--danger); }
-.cal-committee.is-cancelado .cal-committee-status { background: var(--danger-bg); color: var(--danger-fg); }
 .cal-readiness { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: rgb(255 255 255 / 64%); }
 .cal-readiness > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .cal-readiness > div span { display: flex; align-items: baseline; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); }
@@ -692,10 +691,12 @@
 .cal-committee-resolution span { color: var(--text-faint); font-size: var(--text-micro); }
 .cal-committee > footer { display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-micro); text-align: right; }
 .cal-committee > footer span { color: var(--text-soft); font-size: var(--text-micro); }
-.cal-detail-list { display: grid; gap: 0; margin-top: var(--space-4); border-top: 1px solid var(--border); }
-.cal-detail-list > div { display: grid; grid-template-columns: var(--cal-detail-label) minmax(0, 1fr); gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+/* Las filas comparten columnas (subgrid): la etiqueta más larga,
+   «Responsables», fija el ancho de todas y ninguna invade su valor. */
+.cal-detail-list { display: grid; grid-template-columns: minmax(var(--cal-detail-label), max-content) minmax(0, 1fr); gap: 0; margin-top: var(--space-4); border-top: 1px solid var(--border); }
+.cal-detail-list > div { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
 .cal-detail-list dt { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-.cal-detail-list dt svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }
+.cal-detail-list dt svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }
 .cal-detail-list dd { min-width: 0; display: grid; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45; }
 .cal-detail-list dd b { color: var(--text); font-size: var(--text-micro); }
 .cal-people { gap: var(--space-1); }
@@ -829,7 +830,6 @@
   .cal-pulse-next > header span,
   .cal-pulse-next > header small,
   .cal-pulse-next button small,
-  .cal-committee-status,
   .cal-readiness > div span,
   .cal-readiness > div b,
   .cal-readiness p,
@@ -864,6 +864,8 @@
 .cal-result-count, .cal-conflict-summary { display: inline; margin: 0; padding: 0; border: 0; background: none; }
 .cal-conflict-summary { color: var(--warn-fg); }
 @container page-frame (max-width: 1100px) {
+  /* Inspector angosto: el título baja un peldaño para no caer palabra por palabra. */
+  .cal-inspector.read-inspector .inspector-title { font-size: var(--text-section); }
   .cal-toolbar .cal-search { display: none; }
   .cal-view-switch .seg-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

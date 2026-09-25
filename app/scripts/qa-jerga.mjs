@@ -15,7 +15,7 @@
 import process from 'node:process';
 import fs from 'node:fs';
 import { NAVIGATION_MODULES } from '../src/app/navigation.js';
-import { abrirNavegador, opcion, prepararPagina, rutas } from './qa-rutas.mjs';
+import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
@@ -153,9 +153,7 @@ const proyectoId = await prepararPagina(pagina, BASE);
 
 const porRuta = [{ ruta: 'navigation.js', textos: etiquetasNavegacion }];
 let pocos = 0;
-for (const ruta of rutas(proyectoId, FILTRO)) {
-  await pagina.evaluate((h) => { location.hash = h; }, ruta);
-  await pagina.waitForTimeout(700);
+for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
   const textos = [...new Set(await pagina.evaluate(leerTextos))];
   if (textos.length < MIN_TEXTOS) {
     pocos += 1;

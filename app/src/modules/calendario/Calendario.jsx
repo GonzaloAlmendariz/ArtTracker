@@ -558,7 +558,6 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
           <span className="micro-label">{cerrado ? 'Acta publicada' : cancelado ? 'Agenda archivada' : 'Agenda fija'}</span>
           <h3 id="cal-committee-title">{cerrado ? `${comite.agenda.length} acuerdos registrados` : cancelado ? 'Reunión cancelada' : `${comite.agenda.length} decisiones para la reunión`}</h3>
         </span>
-        <strong className="cal-committee-status">{cerrado ? 'Cerrado' : cancelado ? 'Cancelado' : 'Programado'}</strong>
       </header>
       {!cerrado && !cancelado && comite.preparacion && <div className="cal-readiness" data-estado={comite.preparacion.estado} role="status">
         <div><span><b>Preparación</b>{comite.preparacion.estadoLabel}</span><strong className="tnum">{comite.preparacion.puntaje}%</strong></div>

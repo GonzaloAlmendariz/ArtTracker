@@ -10,7 +10,7 @@
 //   npm run qa:estetica -- [--ruta /panorama] [--tema dark] [--json informe.json]
 import process from 'node:process';
 import fs from 'node:fs';
-import { abrirNavegador, opcion, prepararPagina, rutas } from './qa-rutas.mjs';
+import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
@@ -226,9 +226,7 @@ if (TEMA !== 'light') {
 const porRegla = {};
 const informe = [];
 let sinMedir = 0;
-for (const ruta of rutas(proyectoId, FILTRO)) {
-  await pagina.evaluate((h) => { location.hash = h; }, ruta);
-  await pagina.waitForTimeout(700);
+for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
   await pagina.mouse.move(1436, 896);
   const { hallazgos, cuenta } = await pagina.evaluate(medir);
   if (cuenta.textos < 10 || cuenta.elementos < 40) { sinMedir += 1; console.log(`✗ sin-medicion ${ruta}: ${JSON.stringify(cuenta)}`); }
