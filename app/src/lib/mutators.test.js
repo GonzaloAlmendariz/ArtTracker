@@ -7,7 +7,7 @@ import {
   cambiarEstadoActividadAbierta, confirmarActividadRealizada, reabrirActividadRealizada,
   actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
-  reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase,
+  reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase, moverMicroAMacro,
   marcarFeriado, quitarFeriado,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
@@ -994,6 +994,27 @@ test('moverMacroAFase ignora fases ajenas y macros inexistentes', () => {
   const inicial = baseReorden();
   assert.strictEqual(moverMacroAFase('p-qa', 'm-1', 'e-x')(inicial), inicial);
   assert.strictEqual(moverMacroAFase('p-qa', 'm-x', 'e-2')(inicial), inicial);
+});
+
+test('moverMicroAMacro lleva la micro a otra macro, antes de una micro o al final', () => {
+  const base = baseReorden();
+  const destino = base.micros.find((mi) => mi.macroId !== 'm-1')?.macroId ?? 'm-2';
+  const alFinal = moverMicroAMacro('p-qa', 'mi-1', destino)(base);
+  const movida = alFinal.micros.find((mi) => mi.id === 'mi-1');
+  assert.equal(movida.macroId, destino);
+  const ids = alFinal.micros.filter((mi) => mi.macroId === destino).map((mi) => mi.id);
+  assert.equal(ids.at(-1), 'mi-1');
+  assert.strictEqual(moverMicroAMacro('p-qa', 'mi-1', 'm-x')(base), base, 'macro inexistente no muta');
+});
+
+test('moverMicroAMacro retira el esfuerzo de una macro hoja que recibe su primera micro', () => {
+  const base = baseReorden();
+  const hoja = base.macros.find((m) => !base.micros.some((mi) => mi.macroId === m.id));
+  assert.ok(hoja, 'el fixture tiene una macro sin micros');
+  const conEsfuerzo = { ...base, macros: base.macros.map((m) => (m.id === hoja.id ? { ...m, esfuerzo: 'alto' } : m)) };
+  const siguiente = moverMicroAMacro('p-qa', 'mi-1', hoja.id)(conEsfuerzo);
+  assert.equal(siguiente.macros.find((m) => m.id === hoja.id).esfuerzo, undefined);
+  assert.equal(siguiente.micros.find((mi) => mi.id === 'mi-1').macroId, hoja.id);
 });
 
 test('el reordenamiento ignora órdenes inválidas o incompletas', () => {

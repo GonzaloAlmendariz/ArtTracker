@@ -87,6 +87,24 @@ export function demoDataset() {
     })(d);
   }
 
+  // --- Jerarquía para QA de macros y micros: SAT-2026 tiene dos fases, y sus
+  // macros micros suficientes para arrastrar entre macros y entre fases. ---
+  const macroDe = (codigo, nombre) => d.macros.find((m) => m.proyectoId === pid[codigo] && m.nombre === nombre)?.id;
+  d = addEtapa(pid['SAT-2026'], { nombre: 'Planificación e insumos', inicio: '2026-07-06', fin: '2026-07-17' })(d);
+  d = addMacro({
+    proyectoId: pid['SAT-2026'], etapaId: ultimaEtapa(d, pid['SAT-2026']),
+    nombre: 'Revisión del instrumento', inicio: '2026-07-06', fin: '2026-07-15', responsableId: kamila,
+  })(d);
+  for (const [macro, nombre, fecha, dias, resp] of [
+    ['Trabajo de campo', 'Capacitación de encuestadores', '2026-07-20', 1, renzo],
+    ['Trabajo de campo', 'Piloto en Lima Norte', '2026-07-21', 2, renzo],
+    ['Trabajo de campo', 'Cierre de cuotas en Lima Sur', '2026-08-03', 2, renzo],
+    ['Supervisión de campo', 'Control de calidad de la primera semana', '2026-07-24', 1, kamila],
+    ['Revisión del instrumento', 'Ajuste de preguntas filtro', '2026-07-08', 2, kamila],
+  ]) {
+    d = addMicro({ proyectoId: pid['SAT-2026'], macroId: macroDe('SAT-2026', macro), nombre, fecha, dias, responsableId: resp })(d);
+  }
+
   // --- Micros: esfuerzo adicional que se apila sobre las macros ---
   d = addMicro({ proyectoId: pid['SAT-2026'], macroId: null, nombre: 'Piloto de campo', fecha: '2026-07-23', dias: 2, responsableId: renzo })(d);
   d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);

@@ -1158,8 +1158,9 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
   // Reordenamiento por arrastre entre pares del mismo tipo: fases entre sí,
-  // micros dentro de su macro y macros en cualquier fase (soltar sobre otra
-  // macro la deja antes de ella; sobre la fase, al final de esa fase).
+  // macros en cualquier fase y micros en cualquier macro. Soltar sobre otra
+  // actividad la deja antes de ella; sobre el contenedor (fase o macro), al
+  // final de él.
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
   const [sobre, setSobre] = useState(null); // { tipo, id }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
@@ -1197,9 +1198,10 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     setArrastre({ tipo, id, parentId });
   };
   const macroHaciaFase = (tipo) => arrastre?.tipo === 'macro' && tipo === 'etapa';
+  const microHaciaMacro = (tipo) => arrastre?.tipo === 'micro' && tipo === 'macro';
   const permiteSoltar = (tipo, parentId) => Boolean(arrastre) && (
-    macroHaciaFase(tipo)
-    || (arrastre.tipo === tipo && (tipo === 'macro' || arrastre.parentId === parentId))
+    macroHaciaFase(tipo) || microHaciaMacro(tipo)
+    || (arrastre.tipo === tipo && (tipo !== 'etapa' || arrastre.parentId === parentId))
   );
   const arrastrarSobre = (event, tipo, id, parentId) => {
     if (!permiteSoltar(tipo, parentId)) return;
@@ -1215,10 +1217,19 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     const dragId = arrastre.id;
     if (dragId === targetId) { limpiarArrastre(); return; }
     // Macro soltada en otra fase (sobre la fase o sobre una de sus macros).
-    if (macroHaciaFase(tipo) || (tipo === 'macro' && arrastre.parentId !== parentId)) {
+    if (macroHaciaFase(tipo) || (arrastre.tipo === 'macro' && tipo === 'macro' && arrastre.parentId !== parentId)) {
       const etapaDestino = tipo === 'etapa' ? targetId : parentId;
       if (etapaDestino !== arrastre.parentId || tipo === 'macro') {
         mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
+      }
+      limpiarArrastre();
+      return;
+    }
+    // Micro soltada en otra macro (sobre la macro o sobre una de sus micros).
+    if (microHaciaMacro(tipo) || (arrastre.tipo === 'micro' && tipo === 'micro' && arrastre.parentId !== parentId)) {
+      const macroDestino = tipo === 'macro' ? targetId : parentId;
+      if (macroDestino !== arrastre.parentId || tipo === 'micro') {
+        mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? targetId : null));
       }
       limpiarArrastre();
       return;
@@ -1238,7 +1249,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     role: 'button',
     tabIndex: 0,
     'aria-label': etiqueta,
-    title: tipo === 'macro' ? 'Arrastra para reordenar o llevar a otra fase' : 'Arrastra para reordenar',
+    title: { macro: 'Arrastra para reordenar o llevar a otra fase', micro: 'Arrastra para reordenar o llevar a otra macro' }[tipo] ?? 'Arrastra para reordenar',
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
@@ -1417,7 +1428,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 return (
                 <div key={mi.id} className="acts-micro-grupo" {...propsZona('micro', mi.id, m.id)}>
                   <div className="acts-fila is-micro">
-                    {micros.filter((x) => x.macroId === m.id).length > 1 && <span {...propsArrastre('micro', mi.id, m.id, `Reordenar la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                    {(micros.filter((x) => x.macroId === m.id).length > 1 || macros.length > 1) && <span {...propsArrastre('micro', mi.id, m.id, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                     <ActivityCompletionControl
                       actividad={mi}
                       kind="micro"

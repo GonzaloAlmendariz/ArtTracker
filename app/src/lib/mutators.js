@@ -1056,6 +1056,34 @@ export const reordenarMicros = (pid, macroId, ordenIds) => (d) => {
   return micros === d.micros ? d : { ...d, micros };
 };
 
+// Lleva una micro a otra macro del mismo proyecto: antes de `antesDeId` si es
+// una micro de la macro destino; si no, al final de ella. Como en addMicro, si
+// la macro destino recibe su primera micro, su esfuerzo declarado se retira
+// (pasa a vivir en las micros). Fechas, responsables, avance y entregables de
+// la micro no cambian.
+export const moverMicroAMacro = (pid, microId, macroDestinoId, antesDeId = null) => (d) => {
+  if (!proyectoOperativo(d, pid) || microId === antesDeId) return d;
+  const micro = d.micros.find((mi) => mi.id === microId && mi.proyectoId === pid);
+  const destino = d.macros.find((m) => m.id === macroDestinoId && m.proyectoId === pid);
+  if (!micro || !destino) return d;
+  const movida = { ...micro, macroId: macroDestinoId };
+  const resto = d.micros.filter((mi) => mi.id !== microId);
+  const esDestino = (mi) => mi.proyectoId === pid && mi.macroId === macroDestinoId;
+  let indice = antesDeId ? resto.findIndex((mi) => mi.id === antesDeId && esDestino(mi)) : -1;
+  if (indice < 0) {
+    const ultimo = resto.reduce((acc, mi, i) => (esDestino(mi) ? i : acc), -1);
+    indice = ultimo >= 0 ? ultimo + 1 : resto.length;
+  }
+  if (micro.macroId === macroDestinoId && d.micros.indexOf(micro) === indice) return d;
+  const destinoEraHoja = !resto.some(esDestino);
+  const macros = destinoEraHoja && (destino.esfuerzo || destino.esfuerzoPorResponsable)
+    ? d.macros.map((m) => (m.id === macroDestinoId
+      ? (({ esfuerzo: _retirado, esfuerzoPorResponsable: _retiradoEpr, ...restoMacro }) => restoMacro)(m)
+      : m))
+    : d.macros;
+  return { ...d, macros, micros: [...resto.slice(0, indice), movida, ...resto.slice(indice)] };
+};
+
 export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !microValida({ fecha, dias })) return d;
   const id = uid('mi');
