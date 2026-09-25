@@ -104,9 +104,13 @@
 .schedule-source-tag { min-height: var(--h-chip); display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-mist); color: var(--text-soft); font-size: var(--text-micro); line-height: 1.25; }
 .schedule-source-tag svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .schedule-source-tag.is-external, .schedule-source-tag.is-shared { border-color: color-mix(in srgb, var(--warning) 25%, var(--border)); background: color-mix(in srgb, var(--warning) 7%, var(--surface-paper)); }
-.schedule-deliverable-toggle { width: var(--size-control-compact); height: var(--size-control-compact); display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text-faint); }
+.schedule-deliverable-toggle { position: relative; width: var(--size-control-compact); height: var(--size-control-compact); display: inline-grid; place-items: center; border: 1px solid var(--border); border-radius: var(--radius-small); color: var(--text-faint); }
 .schedule-deliverable-toggle:has(input:checked) { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); background: var(--primary-soft); color: var(--primary); }
-.schedule-deliverable-toggle input { position: absolute; opacity: 0; }
+/* El checkbox invisible cubre su botón y queda contenido en él: sin un
+   ancestro posicionado se ubicaba respecto al <dialog> y lo estiraba (alto
+   vacío bajo el pie y scroll horizontal). */
+.schedule-deliverable-toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.schedule-deliverable-toggle:has(input:focus-visible) { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 .schedule-deliverable-toggle svg { width: var(--icon-compact); height: var(--icon-compact); }
 .schedule-unresolved { display: flex; align-items: center; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-2); border-top: 1px solid var(--border); color: var(--warning); font-size: var(--text-micro); }
 .schedule-unresolved svg { width: var(--icon-micro); height: var(--icon-micro); }
