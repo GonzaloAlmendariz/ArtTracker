@@ -184,7 +184,17 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                 </span>
               </div>
               <EsfuerzoNivel esfuerzo={esfuerzoDeActividadPersona(t, resp.id)} />
-              <span className={`equipo-tarea-estado estado-${t.estado}`}>{ESTADO_LABEL[t.estado]}</span>
+              {(() => {
+                // Abierta con el fin ya pasado: «Pendiente» a secas parece al día.
+                const fin = t.kind === 'macro' ? t.fin : rangoMicro(t).fin;
+                const vencida = t.estado !== 'hecha' && fin && fin < hoy;
+                return (
+                  <span className={`equipo-tarea-estado estado-${t.estado} ${vencida ? 'is-vencida' : ''}`}
+                    title={vencida ? `Debía terminar el ${fmtCorto(fin)}` : undefined}>
+                    {ESTADO_LABEL[t.estado]}{vencida ? ' · vencida' : ''}
+                  </span>
+                );
+              })()}
               {p && (
                 <button
                   className="equipo-tarea-proy"

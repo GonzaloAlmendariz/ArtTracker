@@ -9,6 +9,10 @@ iteración, verificada y commiteada por separado (sin push).
 torpe. No queda claro qué contiene cada una ni cómo alternar entre ellas, y
 faltaba arrastre o apoyo visual para reorganizarlas.
 
+Nota de QA: con el panel del navegador integrado oculto, las capturas y
+`requestAnimationFrame` se congelan (≈1 fps); medir con `PerformanceObserver`
+(`longtask`) o con el panel visible.
+
 Verificación por iteración: `npm run build` (fuera del sandbox),
 `node --test app/src/lib/*.test.js`, `check-visual-kit` sin fallas nuevas
 contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
@@ -18,6 +22,7 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 | # | Mejora | Archivos | Evidencia |
 |---|--------|----------|-----------|
 | 0 | Macro arrastrable a otra fase (sobre una macro: antes de ella; sobre la fase: al final, también vacía). Asa visible aunque sea la única macro de su fase. | `mutators.js` (`moverMacroAFase`), `Proyectos.jsx` | commit `daf2126`; 2 pruebas nuevas; QA con fase vacía «Planificación e insumos» |
+| 13 | Equipo · Carga actual: cada actividad abierta con el fin ya pasado dice «Pendiente · vencida» en tono de aviso («Debía terminar el 14 ago» en el título); antes «Pendiente» a secas parecía al día. **Medición de fluidez:** las navegaciones entre módulos no generan tareas largas (>50 ms) en producción; el retraso de ~1 s observado era la pestaña del navegador integrado en segundo plano (rAF limitado). Nueva config `arttracker-prod` en `.claude/launch.json` para medir sobre el build. | `Equipo.jsx`, `equipo.css`, `.claude/launch.json` | QA: 15/15 actividades abiertas marcadas; PerformanceObserver `longtask` vacío en 5 rutas |
 | 12 | Panorama: «Actividades en curso 0» ya no parece «todo al día». La métrica no cambia (cuenta el estado «en curso»); si hay macros o micros abiertas con fecha de fin vencida, el indicador pasa a tono de aviso y añade «N abiertas con la fecha de fin vencida». `Kpi` gana la prop opcional `detalle`. | `Puerto.jsx`, `ui.jsx`, `puerto.css` | QA: «0 · 15 abiertas con la fecha de fin vencida» en ámbar |
 | 11 | Panorama: la tabla de cartera decía «Sin fases definidas» cuando todas las fases ya habían cerrado sus fechas (el proyecto sí tiene fases). Ahora: fase en curso por su nombre; la siguiente como «Próxima: …»; si todas pasaron, «Ejecución · terminó 11 set»; «Sin fases definidas» solo sin fases. Texto completo en `title` si se recorta. | `Puerto.jsx` | QA: 4/4 filas con «Ejecución · terminó 11 set» |
 | 10 | Nombres de micros legibles en el Cronograma: la clase `.gantt-barra` nombraba a la vez la barra de herramientas y las barras de actividad; `.gantt-barra > * { flex: none }` de la barra de herramientas impedía que el rótulo se encogiera, así que nunca se detectaba el desborde y la barra lo recortaba («C», «Pilot»). Las reglas se acotan a `.gantt-toolbar.gantt-barra`; ahora el nombre sale al costado cuando no cabe. | `gantt.css` | QA: 6/6 micros con el nombre completo al costado; barra de herramientas y macros sin cambios |
