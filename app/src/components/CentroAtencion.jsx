@@ -25,7 +25,7 @@ const META_TIPO = {
   carga: { label: 'Capacidad', Icon: IconCarga },
   'capacidad-futura': { label: 'Capacidad futura', Icon: IconCarga },
   agenda: { label: 'Agenda', Icon: IconCalendario },
-  alistamiento: { label: 'Preparación de comité', Icon: IconCompuerta },
+  alistamiento: { label: 'Preparación de la reunión de estatus', Icon: IconCompuerta },
   'linea-base': { label: 'Línea base', Icon: IconHistorial },
   gobernanza: { label: 'Responsabilidades', Icon: IconCompuerta },
 };
@@ -298,7 +298,7 @@ export default function CentroAtencion({
             { id: 'pendientes', label: 'Pendientes', total: items.length },
             { id: 'salud', label: 'Salud' },
             { id: 'gobernanza', label: 'Responsabilidades' },
-            { id: 'comite', label: 'Comité' },
+            { id: 'comite', label: 'Reunión de estatus' },
           ].map((opcion) => (
             <button type="button" key={opcion.id} className={vista === opcion.id ? 'is-active' : ''} aria-pressed={vista === opcion.id} aria-controls="atencion-contenido" onClick={() => setVista(opcion.id)}>
               <strong>{opcion.label}</strong>{opcion.total != null && <b className="tnum">{opcion.total}</b>}
@@ -311,7 +311,7 @@ export default function CentroAtencion({
           {vista === 'comite' && <section className="panel atencion-readiness" data-estado={proximoComite?.estado ?? 'sin_sesion'} aria-labelledby="atencion-readiness-title">
             <div className="atencion-readiness-heading">
               <span className="atencion-readiness-icon"><IconCompuerta aria-hidden="true" /></span>
-              <div><span className="micro-label">Comité · próximos 14 días</span><h2 id="atencion-readiness-title">Preparación del comité</h2></div>
+              <div><span className="micro-label">Reunión de estatus · próximos 14 días</span><h2 id="atencion-readiness-title">Preparación de la reunión de estatus de proyectos</h2></div>
             </div>
             {proximoComite ? <>
               <div className="atencion-readiness-next">
@@ -323,16 +323,16 @@ export default function CentroAtencion({
               </div>
               <div className="atencion-readiness-score">
                 <span><small>{proximoComite.estadoLabel}</small><strong className="tnum">{proximoComite.puntaje}%</strong></span>
-                <span className="atencion-readiness-track" role="progressbar" aria-label="Preparación del próximo comité" aria-valuemin="0" aria-valuemax="100" aria-valuenow={proximoComite.puntaje}><i style={{ width: `${proximoComite.puntaje}%` }} /></span>
+                <span className="atencion-readiness-track" role="progressbar" aria-label="Preparación de la próxima reunión de estatus" aria-valuemin="0" aria-valuemax="100" aria-valuenow={proximoComite.puntaje}><i style={{ width: `${proximoComite.puntaje}%` }} /></span>
               </div>
-              <div className="atencion-readiness-metrics" aria-label="Resumen de comités próximos">
+              <div className="atencion-readiness-metrics" aria-label="Resumen de las próximas reuniones de estatus">
                 <span><small>Programados</small><strong className="tnum">{comites.length}</strong></span>
                 <span><small>Listos</small><strong className="tnum">{comitesListos}</strong></span>
                 <span><small>Por completar</small><strong className="tnum">{comites.length - comitesListos}</strong></span>
               </div>
-              <button className="btn-ghost" onClick={() => abrirCalendario(proximoComite.eventoId)}><IconAbrir aria-hidden="true" />Abrir comité</button>
+              <button className="btn-ghost" onClick={() => abrirCalendario(proximoComite.eventoId)}><IconAbrir aria-hidden="true" />Abrir reunión de estatus</button>
             </> : <>
-              <div className="atencion-readiness-next"><span>Comité</span><strong>Sin comité programado</strong><small>Puedes preparar la agenda de decisiones desde la salud de la cartera.</small></div>
+              <div className="atencion-readiness-next"><span>Reunión de estatus</span><strong>Sin reunión de estatus programada</strong><small>Puedes preparar la agenda de decisiones desde la salud de la cartera.</small></div>
               <button className="btn-ghost" onClick={() => abrirCalendario()}><IconCalendario aria-hidden="true" />Abrir agenda</button>
             </>}
           </section>}

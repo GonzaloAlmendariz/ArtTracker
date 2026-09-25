@@ -25,7 +25,7 @@ test('genera un corte ejecutivo autocontenido y trazable', () => {
   assert.match(html, /Salud \d+\/100/);
   assert.match(html, /(?:funciones pendientes|Sin conducción)/, 'expone la cobertura real de las siete funciones oficiales');
   assert.match(html, /Agenda de decisiones priorizadas/);
-  assert.match(html, /Continuidad de comités/);
+  assert.match(html, /Continuidad de las reuniones de estatus/);
   assert.match(html, /Decisión requerida/);
   assert.match(html, /concentraci(?:ón|ones)/);
   assert.doesNotMatch(html, /<script/i);

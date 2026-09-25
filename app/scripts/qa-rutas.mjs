@@ -34,7 +34,7 @@ const ESCENARIOS = [
   {
     ruta: '/gestion-area/decisiones',
     async *pasos(pagina) {
-      await pagina.getByRole('button', { name: 'Programar comité' }).first().click({ timeout: 5000 });
+      await pagina.getByRole('button', { name: 'Programar reunión de estatus' }).first().click({ timeout: 5000 });
       await pagina.locator('dialog[open]').getByRole('button', { name: /Programar/ }).last().click({ timeout: 5000 });
       await pagina.waitForTimeout(500);
       yield '/gestion-area/decisiones · comité programado';

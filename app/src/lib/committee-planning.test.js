@@ -27,6 +27,37 @@ test('propone el primer bloque laborable libre para quienes deben decidir', () =
   assert.match(plan.agenda[0].decision, /cierre|reprogramación/);
 });
 
+test('propone el lunes siguiente para la reunión de estatus de proyectos', () => {
+  const plan = prepararComiteCartera(datos(), '2026-07-22');
+  assert.deepEqual(plan.participantes, ['r-1']);
+  assert.deepEqual(plan.recomendado, { fecha: '2026-07-27', horaInicio: '09:00', horaFin: '10:00' });
+  assert.equal(plan.criterioRecomendado, 'lunes');
+});
+
+test('pasa al lunes de la semana siguiente si ese lunes está ocupado para un participante', () => {
+  const data = datos();
+  data.eventos.push({
+    id: 'ev-lunes-ocupado', titulo: 'Trabajo de campo', fecha: '2026-07-27', horaInicio: '08:00', horaFin: '17:00',
+    responsableIds: ['r-1'], recurrencia: 'ninguna', estado: 'pendiente',
+  });
+  const plan = prepararComiteCartera(data, '2026-07-22');
+  assert.deepEqual(plan.recomendado, { fecha: '2026-08-03', horaInicio: '09:00', horaFin: '10:00' });
+  assert.equal(plan.criterioRecomendado, 'lunes');
+});
+
+test('vuelve al primer horario libre si los próximos tres lunes están ocupados', () => {
+  const data = datos();
+  for (const fecha of ['2026-07-27', '2026-08-03', '2026-08-10']) {
+    data.eventos.push({
+      id: `ev-${fecha}`, titulo: 'Trabajo de campo', fecha, horaInicio: '08:00', horaFin: '17:00',
+      responsableIds: ['r-1'], recurrencia: 'ninguna', estado: 'pendiente',
+    });
+  }
+  const plan = prepararComiteCartera(data, '2026-07-22');
+  assert.deepEqual(plan.recomendado, { fecha: '2026-07-23', horaInicio: '09:00', horaFin: '10:00' });
+  assert.equal(plan.criterioRecomendado, 'primer-libre');
+});
+
 test('distingue señales nuevas de la agenda ya congelada en un comité', () => {
   const data = datos();
   const inicial = prepararComiteCartera(data, '2026-07-18');

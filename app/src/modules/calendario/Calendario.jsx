@@ -575,7 +575,7 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
           </label>)}
         </div>
       </details>}
-      <ol aria-label={cerrado ? 'Acuerdos del comité' : 'Agenda del comité'}>
+      <ol aria-label={cerrado ? 'Acuerdos de la reunión de estatus' : 'Agenda de la reunión de estatus'}>
         {comite.agenda.map((item) => {
           const conductorConfirmado = item.conductorEstado === 'confirmada';
           const conductorEnOpciones = comite.conductoresConfirmados.some((persona) => persona.responsableId === item.conductorId);
@@ -838,7 +838,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
               <IconSiguiente aria-hidden="true" />{accionHogar.label}
             </button>
-            <IconButton label="Exportar informe del comité" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)} />
+            <IconButton label="Exportar informe de la reunión de estatus" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)} />
           </div>
           {comite.estado === 'programado' && <>
             <div className="cal-committee-acciones">
@@ -1191,7 +1191,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     mutate(mut.reprogramarComiteCartera({ eventoId: reprogramacion.id, ...campos, fechaCambio: hoyISO() }));
     setReprogramacion(null);
     setSeleccionId(`evento:${reprogramacion.id}`);
-    toast({ body: 'Comité reprogramado. La agenda no cambia.', uniqueID: 'portfolio-committee-rescheduled' });
+    toast({ body: 'Reunión de estatus reprogramada. La agenda no cambia.', uniqueID: 'portfolio-committee-rescheduled' });
   };
   const abrirLogistica = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
@@ -1256,9 +1256,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
         ok = true;
       }
-      if (ok) toast({ body: 'Informe del comité exportado', uniqueID: 'committee-report' });
+      if (ok) toast({ body: 'Informe de la reunión de estatus exportado', uniqueID: 'committee-report' });
     } catch (error) {
-      setError(`No se pudo exportar el informe del comité: ${error?.message ?? error}`);
+      setError(`No se pudo exportar el informe de la reunión de estatus: ${error?.message ?? error}`);
     }
   };
   const eliminar = (evento) => setEventoEliminar(evento);
@@ -1594,16 +1594,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {formulario && <DialogoEditor titulo={formulario.id ? 'Editar evento' : 'Nuevo evento'} subtitulo="Calendario" onCancelar={() => cancelarInspector(setFormulario)}>
           <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} />
         </DialogoEditor>}
-        {reprogramacion && <DialogoEditor titulo="Reprogramar comité" subtitulo="La agenda no cambia" onCancelar={() => cancelarInspector(setReprogramacion)}>
+        {reprogramacion && <DialogoEditor titulo="Reprogramar reunión de estatus" subtitulo="La agenda no cambia" onCancelar={() => cancelarInspector(setReprogramacion)}>
           <FormularioBloqueComite key={reprogramacion.id} data={data} evento={reprogramacion} onCancelar={() => cancelarInspector(setReprogramacion)} onGuardar={guardarReprogramacion} />
         </DialogoEditor>}
-        {reconvocacion && <DialogoEditor titulo="Nueva reunión del comité" subtitulo="Retoma la agenda de la reunión cancelada" onCancelar={() => cancelarInspector(setReconvocacion)}>
+        {reconvocacion && <DialogoEditor titulo="Nueva reunión de estatus" subtitulo="Retoma la agenda de la reunión cancelada" onCancelar={() => cancelarInspector(setReconvocacion)}>
           <FormularioBloqueComite key={reconvocacion.id} modo="reconvocar" data={data} evento={reconvocacion} onCancelar={() => cancelarInspector(setReconvocacion)} onGuardar={guardarReconvocacion} />
         </DialogoEditor>}
         {cancelacion && <DialogoEditor titulo="Cancelar reunión" subtitulo="Queda registrada con su motivo" onCancelar={() => cancelarInspector(setCancelacion)}>
           <FormularioCancelacionComite key={cancelacion.id} evento={cancelacion} onCancelar={() => cancelarInspector(setCancelacion)} onGuardar={guardarCancelacion} />
         </DialogoEditor>}
-        {logistica && <DialogoEditor titulo="Lugar y enlace del comité" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
+        {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
           <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
         </DialogoEditor>}
         <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onEliminar={eliminar} onMarcarCompromiso={(item) => {

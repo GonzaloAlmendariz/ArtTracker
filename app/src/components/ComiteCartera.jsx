@@ -62,7 +62,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
       return;
     }
     mutate(mut.programarComiteCartera(plan));
-    toast({ body: 'Comité programado con su agenda', uniqueID: 'portfolio-committee' });
+    toast({ body: 'Reunión de estatus programada con su agenda', uniqueID: 'portfolio-committee' });
   };
 
   return (
@@ -72,7 +72,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
           <span><span className="micro-label">{plan.programado ? 'Agenda fija' : 'Temas por prioridad'}</span><h3 id="comite-agenda-title">Decisiones para la reunión</h3></span>
           <b className="tnum">{agenda.length}</b>
         </header>
-        <div role="list" aria-label="Agenda del comité por prioridad">
+        <div role="list" aria-label="Agenda de la reunión de estatus por prioridad">
           {agenda.map((item, indice) => {
             const proyecto = proyectos.get(item.proyectoId);
             const responsable = responsables.get(item.responsableId);
@@ -122,11 +122,11 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
             <button type="button" onClick={() => setActaAbierta(false)}>Cancelar edición</button>
           </>}
         </> : <>
-          <span className="micro-label">Primer horario libre para todos</span>
+          <span className="micro-label">{plan.criterioRecomendado === 'lunes' ? 'Próximo lunes libre para todos' : 'Primer horario libre para todos'}</span>
           {plan.recomendado ? <>
             <h3>{fmtCorto(plan.recomendado.fecha)} · {plan.recomendado.horaInicio}–{plan.recomendado.horaFin}</h3>
             <p><IconParticipantes aria-hidden="true" />{plan.participantes.length} {plan.participantes.length === 1 ? 'responsable invitado' : 'responsables invitados'}; nadie tiene otro evento a esa hora.</p>
-            <button type="button" onClick={programar}><IconCalendario aria-hidden="true" />Programar comité</button>
+            <button type="button" onClick={programar}><IconCalendario aria-hidden="true" />Programar reunión de estatus</button>
           </> : plan.ultimoCerrado && !agenda.length ? <>
             <h3>Acuerdos vigentes</h3>
             <p>La última acta, cerrada el {fmtCorto(plan.ultimoCerrado.origenComite.acta.cerradaEn)}, tiene {plan.ultimoCerrado.origenComite.acta.resoluciones.length} acuerdos en seguimiento.</p>
@@ -134,19 +134,19 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
           </> : <>
             <h3>Sin horario para proponer</h3>
             <p>Asigna responsables a las alertas de la cartera para buscar un horario común.</p>
-            <button type="button" disabled><IconCalendario aria-hidden="true" />Programar comité</button>
+            <button type="button" disabled><IconCalendario aria-hidden="true" />Programar reunión de estatus</button>
           </>}
         </>}
       </aside>
       {confirmacion === 'programar' && plan.recomendado && (
         <ConfirmActionDialog
-          title="Programar comité de cartera"
+          title="Programar reunión de estatus de proyectos"
           subtitle="Revisa la fecha, los participantes y la agenda"
-          confirmLabel="Programar comité"
+          confirmLabel="Programar reunión de estatus"
           onClose={() => setConfirmacion(null)}
           onConfirm={confirmarProgramacion}
           details={[
-            { label: 'Fecha', value: fmtCorto(plan.recomendado.fecha) },
+            { label: 'Fecha', value: `${plan.criterioRecomendado === 'lunes' ? 'Lunes ' : ''}${fmtCorto(plan.recomendado.fecha)}` },
             { label: 'Horario', value: `${plan.recomendado.horaInicio}–${plan.recomendado.horaFin}` },
             { label: 'Decisiones', value: plan.agenda.length },
             { label: 'Participantes', value: plan.participantes.length },
@@ -165,7 +165,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
           onConfirm={confirmarCierre}
           details={[
             { label: 'Acuerdos', value: agenda.length },
-            { label: 'Reunión', value: plan.programado ? `${fmtCorto(plan.programado.fecha)} · ${plan.programado.horaInicio}` : 'Comité de cartera' },
+            { label: 'Reunión', value: plan.programado ? `${fmtCorto(plan.programado.fecha)} · ${plan.programado.horaInicio}` : 'Reunión de estatus de proyectos' },
           ]}
           note="Los acuerdos de cada proyecto se registran en su bitácora. Los temas aplazados o escalados vuelven a Estado y alertas."
         >

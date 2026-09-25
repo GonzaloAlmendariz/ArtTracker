@@ -296,7 +296,7 @@ function pasosFlujoComite(plan) {
         : 'Por fijar',
       detalle: programado
         ? (nuevas ? `${nuevas} ${nuevas === 1 ? 'alerta nueva fuera' : 'alertas nuevas fuera'} de la agenda` : 'No cambia hasta la reunión')
-        : 'Se fija al programar el comité',
+        : 'Se fija al programar la reunión',
     },
     {
       id: 'sesion',
@@ -307,7 +307,7 @@ function pasosFlujoComite(plan) {
       valor: programado ? fmtCorto(programado.fecha) : 'Sin fecha',
       detalle: programado
         ? `${confirmadas} de ${participantes} confirmados · lugar y enlace ${logistica ? 'definidos' : 'pendientes'}`
-        : 'Falta programar el comité',
+        : 'Falta programar la reunión',
     },
     {
       id: 'acta',
@@ -358,7 +358,7 @@ export default function GestionArea({
         {destino === 'decisiones' && (
           <div className="gestion-decisiones-flow">
             {planComite && (
-              <ol className="gestion-flujo" aria-label="Pasos del comité: temas propuestos, agenda, reunión y acta">
+              <ol className="gestion-flujo" aria-label="Pasos de la reunión de estatus de proyectos: temas propuestos, agenda, reunión y acta">
                 {pasosFlujoComite(planComite).map((paso, indice) => (
                   <li className="gestion-flujo-paso" data-estado={paso.estado} key={paso.id}>
                     <span className="gestion-flujo-indice tnum" aria-hidden="true">{indice + 1}</span>

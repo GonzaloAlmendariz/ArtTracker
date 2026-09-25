@@ -391,7 +391,7 @@ export const programarComiteCartera = (plan) => (d) => {
   if (duplicado) return d;
 
   const evento = {
-    id: uid('ev'), titulo: `Comité de cartera · ${agenda.length} ${agenda.length === 1 ? 'decisión' : 'decisiones'}`,
+    id: uid('ev'), titulo: `Reunión de estatus · ${agenda.length} ${agenda.length === 1 ? 'decisión' : 'decisiones'}`,
     tipo: 'reunion', fecha: plan.recomendado.fecha,
     horaInicio: plan.recomendado.horaInicio, horaFin: plan.recomendado.horaFin,
     proyectoId: null, responsableIds: participantes,
@@ -664,7 +664,7 @@ export const cerrarComiteCartera = ({ eventoId, fecha, resoluciones }) => (d) =>
     return [{
       id: uid('b'), proyectoId: item.proyectoId, tipo: 'decision', fecha,
       autorId: resolucion.responsableId,
-      texto: `Comité de cartera · ${ESTADO_RESOLUCION_LABEL[resolucion.estado]} · ${item.titulo}. Acuerdo: ${resolucion.acuerdo}`,
+      texto: `Reunión de estatus · ${ESTADO_RESOLUCION_LABEL[resolucion.estado]} · ${item.titulo}. Acuerdo: ${resolucion.acuerdo}`,
       seguimientoEstado: requiereSeguimiento ? 'en_seguimiento' : 'registrado',
       seguimientoFecha: resolucion.seguimientoFecha,
       seguimientoResponsableId: requiereSeguimiento ? resolucion.responsableId : null,

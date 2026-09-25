@@ -1,6 +1,6 @@
 import { calcularAtenciones } from './attention.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
-import { addDays } from './domain.js';
+import { addDays, feriadosSet } from './domain.js';
 
 export const ESTADOS_RESOLUCION_COMITE = ['aprobada', 'diferida', 'escalada'];
 export const ESTADO_RESOLUCION_LABEL = {
@@ -146,19 +146,33 @@ export function prepararComiteCartera(data, hoy) {
   const programado = proximoComite(data, hoy);
   const itemsProgramados = new Set(programado?.origenComite?.agenda?.map((item) => item.itemId) ?? []);
   const nuevas = programado ? agenda.filter((item) => !itemsProgramados.has(item.itemId)) : [];
+  const libre = (fecha, horario) => !calcularConflictosParaEvento(data, {
+    id: '__comite_cartera__', fecha, ...horario,
+    responsableIds: participantes, recurrencia: 'ninguna', estado: 'pendiente',
+  }).length;
+  // La reunión de estatus de proyectos es semanal y se hace los lunes: se
+  // prueban los próximos tres lunes laborables (sin feriados) y solo si
+  // ninguno tiene un bloque común se busca el primer horario libre.
   let recomendado = null;
+  let criterioRecomendado = null;
+  const feriados = feriadosSet(data);
+  const primerLunes = addDays(hoy, ((8 - new Date(`${hoy}T12:00:00.000Z`).getUTCDay()) % 7) || 7);
+  for (let semana = 0; semana < 3 && !recomendado; semana += 1) {
+    const fecha = addDays(primerLunes, semana * 7);
+    if (feriados.has(fecha)) continue;
+    const horario = HORARIOS.find((opcion) => libre(fecha, opcion));
+    if (horario) {
+      recomendado = { fecha, ...horario };
+      criterioRecomendado = 'lunes';
+    }
+  }
   for (let desplazamiento = 1; desplazamiento <= 10 && !recomendado; desplazamiento += 1) {
     const fecha = addDays(hoy, desplazamiento);
     if (!esLaborable(fecha)) continue;
-    for (const horario of HORARIOS) {
-      const candidato = {
-        id: '__comite_cartera__', fecha, ...horario,
-        responsableIds: participantes, recurrencia: 'ninguna', estado: 'pendiente',
-      };
-      if (!calcularConflictosParaEvento(data, candidato).length) {
-        recomendado = { fecha, ...horario };
-        break;
-      }
+    const horario = HORARIOS.find((opcion) => libre(fecha, opcion));
+    if (horario) {
+      recomendado = { fecha, ...horario };
+      criterioRecomendado = 'primer-libre';
     }
   }
   const clave = agenda.length
@@ -168,6 +182,7 @@ export function prepararComiteCartera(data, hoy) {
     agenda,
     participantes,
     recomendado,
+    criterioRecomendado,
     programado,
     ultimoCerrado: ultimoComiteCerrado(data),
     nuevas,

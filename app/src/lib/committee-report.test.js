@@ -38,7 +38,7 @@ test('genera un dossier inerte con agenda, conductor y metadatos', () => {
   assert.match(html, /meet\.example\.com\/comite/);
   assert.doesNotMatch(html, /<script/i);
   assert.equal(validatePortfolioReport(html), html);
-  assert.equal(nombreDossierComite(data.eventos[0]), 'rumbo-comite-2026-07-20-ev-1.pdf');
+  assert.equal(nombreDossierComite(data.eventos[0]), 'rumbo-reunion-estatus-2026-07-20-ev-1.pdf');
 });
 
 test('explica cancelación y sucesora sin ejecutar marcado del usuario', () => {

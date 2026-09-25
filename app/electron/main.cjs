@@ -139,7 +139,7 @@ async function exportPortfolio(_evt, content, suggestedName) {
 }
 
 async function exportCommittee(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar informe del comité de Rumbo');
+  return exportPdfReport(content, suggestedName, 'Exportar informe de la reunión de estatus de Rumbo');
 }
 
 async function exportSchedule(_evt, content, suggestedName) {

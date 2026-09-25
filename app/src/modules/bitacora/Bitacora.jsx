@@ -328,7 +328,7 @@ export default function Bitacora({
                           proyecto={p}
                           acciones={<div className="bitacora-item-acciones">
                             {!entradaEditable(e) ? (
-                              <span className="chip bitacora-origen" title="Esta entrada la creó otra sección de Rumbo, como un comité, y no se puede editar.">Entrada automática</span>
+                              <span className="chip bitacora-origen" title="Esta entrada la creó otra sección de Rumbo, como la reunión de estatus de proyectos, y no se puede editar.">Entrada automática</span>
                             ) : <>
                               <IconButton
                                 buttonRef={(elemento) => {

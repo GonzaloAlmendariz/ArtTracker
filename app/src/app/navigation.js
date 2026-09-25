@@ -149,7 +149,7 @@ const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area'
     aliases: ['Reunión semanal', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
   }),
   section('decisiones', 'Decisiones', '/gestion-area/decisiones', {
-    aliases: ['Comité de cartera', 'Comité', 'Puntos de decisión'],
+    aliases: ['Reunión de estatus de proyectos', 'Reunión de estatus', 'Estatus de proyectos', 'Comité de cartera', 'Comité', 'Puntos de decisión'],
     legacyPaths: ['/cartera/comite'],
   }),
   section('cierres-anio', 'Actas de cierre del año', '/gestion-area/cierres-anio', {

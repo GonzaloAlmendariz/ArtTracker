@@ -89,7 +89,7 @@ const VETADAS = [
   { patron: /\bcompromisos? (del periodo|del mes|este d[ií]a|m[aá]s del|sin t[ií]tulo)\b|\botro compromiso\b/i, motivo: 'compromiso usado para eventos', usar: 'evento' },
   // B7 · Gestión, Bitácora y Reuniones
   { patron: /\bcongela(da|do|das|dos|r)?\b|\bpor congelar\b/i, motivo: 'metáfora', usar: 'Agenda fija, Por fijar' },
-  { patron: /\balistamiento\b|\bpor alistar\b/i, motivo: 'jerga administrativa', usar: 'Preparación, Comité por preparar' },
+  { patron: /\balistamiento\b|\bpor alistar\b/i, motivo: 'jerga administrativa', usar: 'Preparación, Reunión de estatus por preparar' },
   { patron: /\breconvocad[oa]s?\b/i, motivo: 'jerga', usar: 'Reprogramado' },
   { patron: /\bcontrato de medici[oó]n\b/i, motivo: 'jerga', usar: 'Fuente de datos' },
   { patron: /\bpor instrumentar\b|\binstrumentaci[oó]n\b/i, motivo: 'jerga', usar: 'Sin datos' },
@@ -104,7 +104,7 @@ const VETADAS = [
   // B8 · Avisos, confirmaciones y errores
   { patron: /\bborrador por prioridad\b/i, motivo: 'jerga', usar: 'Temas por prioridad' },
   { patron: /\bresoluci[oó]n (requerida|pendiente)\b/i, motivo: 'abstracto', usar: 'Qué hay que decidir, Decisión pendiente' },
-  { patron: /\bdossier\b/i, motivo: 'jerga', usar: 'Informe del comité' },
+  { patron: /\bdossier\b/i, motivo: 'jerga', usar: 'Informe de la reunión de estatus' },
   { patron: /\bpreimagen\b/i, motivo: 'técnico', usar: 'cronograma anterior' },
   { patron: /\brestauraci[oó]n controlada\b|\bcorte verificado\b/i, motivo: 'jerga', usar: 'Restaurar respaldo, Vuelve al cronograma anterior' },
   { patron: /\bsnapshot\b/i, motivo: 'anglicismo', usar: 'datos, respaldo' },
@@ -122,6 +122,8 @@ const VETADAS = [
   { patron: /\bcortes?\b|\bpunto de reversi[oó]n\b/i, motivo: 'jerga', usar: 'Datos al [fecha], Informe de cartera, Respaldo, Copia antes de restaurar' },
   { patron: /\bcontrol y riesgos\b|\bcierres del a[ñn]o\b/i, motivo: 'nombre anterior', usar: 'Controles y riesgos, Actas de cierre del año' },
   { patron: /\bsin etapa asignada\b|\b(contraer|expandir) etapa\b/i, motivo: 'en el plan se dice fase', usar: 'Sin fase asignada, Contraer fase' },
+  // Reunión de estatus
+  { patron: /\bcomit[eé]s?\b/i, motivo: 'no es el nombre que usa el equipo', usar: 'Reunión de estatus de proyectos' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.

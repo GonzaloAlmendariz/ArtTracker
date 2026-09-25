@@ -307,11 +307,11 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
   for (const comite of alistamientos.filter((item) => item.puntaje < 100)) {
     comitesConBrecha.add(comite.eventoId);
     agregar({
-      id: `alistamiento:${comite.eventoId}`, tipo: 'alistamiento', origen: 'Comité de cartera',
+      id: `alistamiento:${comite.eventoId}`, tipo: 'alistamiento', origen: 'Reunión de estatus de proyectos',
       eventoId: comite.eventoId, responsableId: comite.responsableId,
       responsableIds: comite.responsableIds, fecha: comite.fecha, dias: comite.dias,
       prioridad: comite.estado === 'incompleto' || comite.dias <= 1 ? 'critica' : comite.dias <= 7 ? 'alta' : 'media',
-      titulo: `Comité por preparar · ${comite.puntaje}%`,
+      titulo: `Reunión de estatus por preparar · ${comite.puntaje}%`,
       detalle: `${comite.decisiones} decisiones · completar ${comite.faltantes.map((item) => item.label.toLocaleLowerCase('es')).join(', ')}.`,
     });
   }

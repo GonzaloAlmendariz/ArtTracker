@@ -262,18 +262,18 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
           {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Vistas de cartera">
             <button type="button" role="tab" data-vista="salud" tabIndex={vista === 'salud' ? 0 : -1} aria-selected={vista === 'salud'} className={vista === 'salud' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'salud')} onClick={() => setVistaInterna('salud')}>Salud</button>
             <button type="button" role="tab" data-vista="gobernanza" tabIndex={vista === 'gobernanza' ? 0 : -1} aria-selected={vista === 'gobernanza'} className={vista === 'gobernanza' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'gobernanza')} onClick={() => setVistaInterna('gobernanza')}>Responsabilidades</button>
-            <button type="button" role="tab" data-vista="comite" tabIndex={vista === 'comite' ? 0 : -1} aria-selected={vista === 'comite'} className={vista === 'comite' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'comite')} onClick={() => setVistaInterna('comite')}>Comité</button>
+            <button type="button" role="tab" data-vista="comite" tabIndex={vista === 'comite' ? 0 : -1} aria-selected={vista === 'comite'} className={vista === 'comite' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'comite')} onClick={() => setVistaInterna('comite')}>Reunión de estatus</button>
           </div>}
           {!ocultarTabs && <span className="micro-label">{vista === 'gobernanza' ? 'Gobernanza · funciones esenciales' : 'Dirección · agenda resolutiva'}</span>}
-          <h2 id="salud-cartera-titulo">{vista === 'gobernanza' ? 'Responsabilidades de cartera' : 'Comité de cartera'}</h2>
-          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el primer bloque libre entre sus responsables.'}</p>}
+          <h2 id="salud-cartera-titulo">{vista === 'gobernanza' ? 'Responsabilidades de cartera' : 'Reunión de estatus de proyectos'}</h2>
+          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el próximo lunes libre entre sus responsables.'}</p>}
         </div>
         {vista === 'gobernanza' ? <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
           <span><small>Explícitos</small><strong className="tnum">{gobernanza.explicitos}</strong></span>
           <span><small>Completos</small><strong className="tnum">{gobernanza.completos}</strong></span>
           <span className={gobernanza.conBrechas ? 'is-alerta' : ''}><small>Con brechas</small><strong className="tnum">{gobernanza.conBrechas}</strong></span>
           <span><small>Por asignar</small><strong className="tnum">{gobernanza.porFormalizar}</strong></span>
-        </div> : <div className="salud-gobernanza-metricas" aria-label="Resumen del comité de cartera">
+        </div> : <div className="salud-gobernanza-metricas" aria-label="Resumen de la reunión de estatus de proyectos">
           <span><small>Decisiones</small><strong className="tnum">{agendaComite.length}</strong></span>
           <span className={agendaComite.some((item) => item.prioridad === 'critica') ? 'is-alerta' : ''}><small>Críticas</small><strong className="tnum">{agendaComite.filter((item) => item.prioridad === 'critica').length}</strong></span>
           <span><small>Participantes</small><strong className="tnum">{participantesComite.length}</strong></span>

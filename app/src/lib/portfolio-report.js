@@ -242,7 +242,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
   </section>
 
   <section class="${activos.length > 4 ? 'break-before' : ''}">
-    <header><div><span class="section-kicker">02 · Comité</span><h2>Agenda de decisiones priorizadas</h2></div><p>${atencionesEjecutivas.length} de ${atenciones.length} · cada frente explicita la resolución requerida</p></header>
+    <header><div><span class="section-kicker">02 · Reunión de estatus</span><h2>Agenda de decisiones priorizadas</h2></div><p>${atencionesEjecutivas.length} de ${atenciones.length} · cada frente explicita la resolución requerida</p></header>
     <div class="grid">${atencionesEjecutivas.map((item) => tarjetaAtencion(data, item)).join('') || '<div class="empty">No hay alertas accionables en la ventana actual.</div>'}</div>
   </section>
 
@@ -252,8 +252,8 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
   </section>
 
   <section>
-    <header><div><span class="section-kicker">04 · Gobernanza</span><h2>Continuidad de comités</h2></div><p>${comites.length} circuitos recientes · cancelaciones y sucesoras conservan vínculo explícito</p></header>
-    <div class="committee-flow">${comites.map((comite) => `<article class="committee-card ${comite.tono}"><header><span class="status ${comite.tono}">${texto(comite.estado)}</span><time>${texto(fechaLegible(comite.actual.fecha))}${comite.actual.horaInicio ? ` · ${texto(comite.actual.horaInicio)}` : ''}</time></header><h3>${texto(comite.actual.titulo)}</h3><p>${texto(comite.detalle)}</p><footer>${comite.sesiones.length} ${comite.sesiones.length === 1 ? 'fecha programada' : 'fechas programadas'} · ${comite.actual.responsableIds?.length ?? 0} participantes</footer></article>`).join('') || '<div class="empty">Todavía no se ha programado un comité de cartera.</div>'}</div>
+    <header><div><span class="section-kicker">04 · Gobernanza</span><h2>Continuidad de las reuniones de estatus</h2></div><p>${comites.length} circuitos recientes · cancelaciones y sucesoras conservan vínculo explícito</p></header>
+    <div class="committee-flow">${comites.map((comite) => `<article class="committee-card ${comite.tono}"><header><span class="status ${comite.tono}">${texto(comite.estado)}</span><time>${texto(fechaLegible(comite.actual.fecha))}${comite.actual.horaInicio ? ` · ${texto(comite.actual.horaInicio)}` : ''}</time></header><h3>${texto(comite.actual.titulo)}</h3><p>${texto(comite.detalle)}</p><footer>${comite.sesiones.length} ${comite.sesiones.length === 1 ? 'fecha programada' : 'fechas programadas'} · ${comite.actual.responsableIds?.length ?? 0} participantes</footer></article>`).join('') || '<div class="empty">Todavía no se ha programado una reunión de estatus de proyectos.</div>'}</div>
   </section>
 
   <section class="agenda-section">
