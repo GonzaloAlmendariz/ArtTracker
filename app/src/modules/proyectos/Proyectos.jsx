@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
-import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
+import { fechaParaNuevaMicro, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
@@ -1624,7 +1624,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               ...micros.filter((mi) => macros.some((m) => m.id === mi.macroId && m.etapaId === e.id)),
             ])} />}
             <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} → {fmtCorto(e.fin)}</span>
-            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', inicio: e.inicio, fin: e.fin, responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
+            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id)) ?? { inicio: e.inicio, fin: e.fin }), responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
             </button>
           </div>

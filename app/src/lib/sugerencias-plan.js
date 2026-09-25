@@ -17,3 +17,16 @@ export function fechaParaNuevaMicro(macro, microsDeLaMacro = []) {
   // Si ya no cabe, se propone el último día de la macro: el formulario avisa.
   return macro.fin && fecha > macro.fin ? macro.fin : fecha;
 }
+
+// Una macro nueva en una fase empieza el día hábil siguiente a la última macro
+// de esa fase y llega hasta el fin de la fase. Sin macros, ocupa la fase.
+export function fechasParaNuevaMacro(fase, macrosDeLaFase = []) {
+  if (!fase?.inicio || !fase?.fin) return null;
+  const ultimoFin = macrosDeLaFase.map((macro) => macro.fin).filter(Boolean).sort().pop();
+  let inicio = ultimoFin ? addDays(ultimoFin, 1) : fase.inicio;
+  if (inicio < fase.inicio) inicio = fase.inicio;
+  while (esFinDeSemana(inicio)) inicio = addDays(inicio, 1);
+  // Si la fase ya está ocupada hasta el final, se propone su último día.
+  if (inicio > fase.fin) inicio = fase.fin;
+  return { inicio, fin: fase.fin };
+}
