@@ -62,8 +62,8 @@ export function crearBorradorCierreProyecto(proyecto = {}) {
 export function validarBorradorCierreProyecto(borrador = {}) {
   const valor = normalizarBorradorCierreProyecto(borrador);
   const errores = {};
-  if (!valor.resultado) errores.resultado = 'Describe el resultado alcanzado antes de formalizar el cierre.';
-  if (!valor.aprendizajes) errores.aprendizajes = 'Registra al menos un aprendizaje antes de formalizar el cierre.';
+  if (!valor.resultado) errores.resultado = 'Describe el resultado alcanzado antes de registrar el cierre.';
+  if (!valor.aprendizajes) errores.aprendizajes = 'Escribe al menos un aprendizaje antes de registrar el cierre.';
   return { valido: Object.keys(errores).length === 0, errores, valor };
 }
 
@@ -154,7 +154,7 @@ export function formalizarCierreProyecto(proyecto, borrador, formalizadoEn) {
   }
   const validacion = validarBorradorCierreProyecto(borrador);
   if (!validacion.valido) {
-    throw new TypeError(`No se puede formalizar el cierre: ${Object.values(validacion.errores).join(' ')}`);
+    throw new TypeError(`No se puede registrar el cierre: ${Object.values(validacion.errores).join(' ')}`);
   }
 
   const desempeno = desempenoDe(proyecto);

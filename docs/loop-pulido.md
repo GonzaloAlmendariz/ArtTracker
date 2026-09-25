@@ -62,7 +62,7 @@ Criterios:
 | B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | hecho |
 | B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (en `docs/censo-jerga.md`) antes de tocar código. | P1 | hecho |
 | B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | hecho |
-| B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | pendiente |
+| B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | hecho |
 | B5 | Equipo y Proyección de carga. | P2 | pendiente |
 | B6 | Calendario y comités («Alistamiento gobernado», «Agenda congelada», «Decisión gobernada»…). | P2 | pendiente |
 | B7 | Gestión del área (Bitácora, Reuniones, Decisiones, Cierres, Cobertura de datos). | P2 | pendiente |
@@ -145,4 +145,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | A5 | Botones de Astryx (19 archivos) de 15 px a 13 px, el cuerpo de `.btn-cta`/`.btn-ghost`; alto y radio ya coincidían (28/36, 10 px). Un solo punto: `astryx-bridge.css`. | 1461b8b |
 | 2026-09-25 | C6 | Oscuro: radio, sombra, anidada y alto ya en 0; contraste 49 → 0 (tinta terciaria #758A85 → #8A9D98, textos teñidos por proyecto, estado, evento o rol mezclados con la tinta clara, chips de catálogo con `--asignable-tinta`, y el botón primario de Astryx que quedaba blanco sobre turquesa a 1,48:1). Contraste exigido en oscuro; mutante en rojo. | ce82f99 |
 | 2026-09-25 | C9 | Regla `grafico` (≥ 3:1) para botones de solo ícono e íconos de proyecto: claro 14 → 0 (chevrones del cronograma y botones de ícono pasan a tinta secundaria; el historial de entregables deja de atenuarse por opacidad), oscuro 36 → 0 (ícono de proyecto aclarado con la tinta). Exigida; mutante (ícono en tinta tenue) en rojo. | 62b6ef0 |
-| 2026-09-25 | C7 | Duraciones y curvas ya iban por token (0 valores sueltos). Presión: 6 escalas distintas (0,96–0,997) → 3 peldaños por tamaño (`--press-control/-tarjeta/-fila`). `check:tokens` rechaza una escala de presión suelta; mutante en rojo. | (ver git log) |
+| 2026-09-25 | C7 | Duraciones y curvas ya iban por token (0 valores sueltos). Presión: 6 escalas distintas (0,96–0,997) → 3 peldaños por tamaño (`--press-control/-tarjeta/-fila`). `check:tokens` rechaza una escala de presión suelta; mutante en rojo. | 60af9a5 |
+| 2026-09-25 | B4 | Proyectos en lenguaje llano (ficha, fase, roles, plan, insumos y entregables, presupuesto, control, cierre, diálogos e importación): «Estado del proyecto», «Por recibir / Por entregar», «Matriz de riesgos», «Historial», «Registrar cierre», etiquetas de Astryx en inglés («Required/Optional») fuera. Censo 34 → 24; 13 patrones más en VETADAS. «Lo conversado» se conserva. | (ver git log) |

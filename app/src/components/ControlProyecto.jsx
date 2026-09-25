@@ -127,20 +127,20 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
     <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
       <header className="panel control-hero">
         <div className="control-hero-copy">
-          <p>Compuertas, riesgos y evidencia para sostener decisiones de ejecución y cierre · Macroproceso Pulso VI.</p>
+          <p>Compuertas, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
         </div>
         <div className="control-kpis" aria-label="Resumen del control del proyecto">
-          <div><span>Avance de control</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
+          <div><span>Cumplidas</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
           <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>compuertas</small></div>
-          <div className={exposicion >= 15 ? 'is-warn' : ''}><span>Exposición</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
+          <div className={exposicion >= 15 ? 'is-warn' : ''}><span title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">Riesgo</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
         </div>
       </header>
 
       <div className="control-cuerpo">
         <ViewRegion
-          eyebrow="Secuencia de aseguramiento"
+          eyebrow="Metodología Pulso"
           title="Compuertas de control"
-          meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} superadas</span>}
+          meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} cumplidas</span>}
           className="compuertas-panel"
           flush
           label="Compuertas de control del proyecto"
@@ -163,7 +163,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       </div>
                       <span className="compuerta-estado">
                         <strong><i aria-hidden="true" />{estado.label}</strong>
-                        {control.sugerido && <small title="Rumbo infiere este estado desde la ficha y el cronograma; se vuelve explícito al editarlo.">Inferido de los datos</small>}
+                        {control.sugerido && <small title="Rumbo calcula este estado con la ficha y el cronograma. Cámbialo para fijarlo.">Calculado con los datos</small>}
                       </span>
                     </header>
                     <div className="compuerta-criterio"><strong>Evidencia esperada</strong><span>{control.evidencia}</span></div>
@@ -196,8 +196,8 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                           </button>
                         )}
                       </div>
-                      <label>Fecha objetivo
-                        <input type="date" value={control.fechaObjetivo ?? ''} onChange={(e) => actualizarControl(control, { fechaObjetivo: e.target.value }, 'Fecha objetivo actualizada')} />
+                      <label>Fecha límite
+                        <input type="date" value={control.fechaObjetivo ?? ''} onChange={(e) => actualizarControl(control, { fechaObjetivo: e.target.value }, 'Fecha límite actualizada')} />
                       </label>
                     </div>
                     <label className="compuerta-nota">Nota o evidencia
@@ -213,14 +213,14 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
         </ViewRegion>
 
         <ViewRegion
-          eyebrow="Matriz viva"
+          eyebrow="Matriz de riesgos"
           title="Riesgos y contingencias"
           meta={<span className="tnum riesgo-total">{riesgosAbiertos.length}</span>}
           className="riesgos-panel"
           label="Riesgos y contingencias del proyecto"
         >
             <div className="risk-heatmap" role="grid" aria-label="Matriz de riesgo cinco por cinco; filas de probabilidad y columnas de impacto">
-              <span className="risk-heatmap-axis">P × I</span>
+              <span className="risk-heatmap-axis" aria-hidden="true" />
               {ESCALA_RIESGO.map((impacto) => <span className="risk-heatmap-axis tnum" role="columnheader" key={`impacto-${impacto}`} title={IMPACTO_LABEL[impacto - 1]}>{impacto}</span>)}
               {[...ESCALA_RIESGO].reverse().map((probabilidad) => (
                 <span className="risk-heatmap-row" role="row" key={`probabilidad-${probabilidad}`}>
@@ -271,7 +271,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   </article>
                 );
               })}
-              {riesgos.length === 0 && <p className="control-vacio">No hay riesgos registrados. Añade el primero para activar la matriz.</p>}
+              {riesgos.length === 0 && <p className="control-vacio">No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>}
             </div>
             <form className="riesgo-nuevo" onSubmit={crearRiesgo}>
               <span className="micro-label">Nuevo riesgo</span>
@@ -285,7 +285,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   </select>
                 </label>
               </div>
-              <p className="riesgo-nuevo-ayuda">La exposición combina probabilidad e impacto; el puntaje se calcula automáticamente.</p>
+              <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
               <textarea value={nuevoRiesgo.mitigacion} aria-label="Mitigación del nuevo riesgo" onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
               <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
             </form>
@@ -295,10 +295,10 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           <DatosDesempenoProyecto proyecto={proyecto} mutate={mutate} />
 
           <ViewRegion
-            eyebrow="Auditoría"
-            title="Trazabilidad reciente"
+            eyebrow="Historial"
+            title="Cambios recientes"
             className="historial-panel"
-            label="Trazabilidad reciente del control"
+            label="Cambios recientes"
           >
             <ol className="historial-lista">
               {historial.map((item) => {
@@ -306,9 +306,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 const responsable = data.responsables.find((r) => r.id === item.responsableId);
                 return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId} · {FECHA_CORTA.format(new Date(item.fecha))}{responsable ? ` · ${responsable.nombre}` : ''}</small></span></li>;
               })}
-              {historial.length === 0 && <li className="control-vacio">El primer cambio de una compuerta aparecerá aquí.</li>}
+              {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de las compuertas.</li>}
             </ol>
-            <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Modelo basado en transferencia, monitoreo, conformidad y cierre del Macroproceso Pulso.</span></footer>
+            <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Basado en la metodología Pulso.</span></footer>
           </ViewRegion>
         </div>
       </div>
@@ -327,7 +327,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           }}
           details={[
             { label: 'Riesgo', value: riesgoEliminar.titulo },
-            { label: 'Exposición', value: `${Number(riesgoEliminar.probabilidad ?? 2) * Number(riesgoEliminar.impacto ?? 2)} puntos` },
+            { label: 'Nivel de riesgo', value: `${Number(riesgoEliminar.probabilidad ?? 2) * Number(riesgoEliminar.impacto ?? 2)} puntos` },
             { label: 'Estado', value: riesgoEliminar.estado === 'cerrado' ? 'Cerrado' : riesgoEliminar.estado === 'mitigando' ? 'Mitigando' : 'Abierto' },
           ]}
           note="El registro dejará de aparecer en la matriz de riesgos del proyecto."

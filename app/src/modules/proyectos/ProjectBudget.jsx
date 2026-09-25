@@ -37,7 +37,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   return (
     <section className="project-budget" aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><p>{lectura ? 'Proyecto finalizado · presupuesto protegido' : 'El proyecto es dueño del detalle; Panorama consume solo el agregado.'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado · presupuesto en solo lectura' : 'El detalle se edita aquí; Panorama solo muestra los totales.'}</p></span>
         <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
       </header>
 
@@ -72,7 +72,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
             <span><strong>Horas del equipo</strong><small className="tnum" data-tone={resumen.desviacionHoras > 0 ? 'danger' : undefined}>{resumen.desviacionHoras > 0 ? '+' : ''}{resumen.desviacionHoras} h frente al plan</small></span>
             <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
           </div>
-          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades.` : 'Aún no hay registros de horas; la comparación permanece en cero.'}</p>
+          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades.` : 'Registra horas para comparar lo real con lo planificado.'}</p>
         </ViewRegion>
 
         <div className="project-budget-tablas">
@@ -94,14 +94,14 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
                   <td className="col-num"><input className="tnum" aria-label={`Monto ejecutado de ${partida.concepto}`} type="number" min="0" disabled={lectura} value={partida.ejecutado} onChange={(event) => actualizarPartida(partida.id, { ejecutado: event.target.value })} /></td>
                   <td className="col-accion">{!lectura && <IconButton danger label={`Eliminar ${partida.concepto}`} Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, partidas: presupuesto.partidas.filter((item) => item.id !== partida.id) })} />}</td>
                 </tr>)}
-                {presupuesto.partidas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Sin partidas registradas; el plan permanece en cero explícito.</td></tr>}
+                {presupuesto.partidas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Aún no hay partidas. Agrega la primera para comparar lo planificado con lo gastado.</td></tr>}
               </tbody>
             </AppDataTable>
           </ViewRegion>
 
           <ViewRegion
-            eyebrow="Esfuerzo"
-            title="Horas planificadas y reales"
+            eyebrow="Horas"
+            title="Planificadas y reales"
             actions={!lectura && <button className="btn-ghost" type="button" onClick={() => guardar({ ...presupuesto, horas: [...presupuesto.horas, { id: uid('horas'), personaId: data.responsables[0]?.id ?? null, actividadClave: actividades[0]?.value ?? null, planificadas: 0, reales: 0 }] })}><IconAgregar aria-hidden="true" />Agregar horas</button>}
             className="project-budget-tabla"
             flush
@@ -117,7 +117,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
                   <td className="col-num"><input className="tnum" aria-label="Horas reales" type="number" min="0" disabled={lectura} value={registro.reales} onChange={(event) => actualizarHoras(registro.id, { reales: event.target.value })} /></td>
                   <td className="col-accion">{!lectura && <IconButton danger label="Eliminar registro de horas" Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, horas: presupuesto.horas.filter((item) => item.id !== registro.id) })} />}</td>
                 </tr>)}
-                {presupuesto.horas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Sin registros de horas; plan y real permanecen en cero.</td></tr>}
+                {presupuesto.horas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Aún no hay horas registradas.</td></tr>}
               </tbody>
             </AppDataTable>
           </ViewRegion>

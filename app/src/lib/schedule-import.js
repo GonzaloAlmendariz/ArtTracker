@@ -488,8 +488,8 @@ function analyzeSheet(sheet, fileName, defaultYear) {
       ? '1 fase declarada no tiene macros ni micros con fechas y no será importada.'
       : `${emptyPhaseHeadings.length} fases declaradas no tienen actividades con fechas y no serán importadas.`);
   }
-  if (axis?.inferredYear) warnings.push(`El año ${yearHint} se infirió por contexto y debe confirmarse.`);
-  if (axis?.inferredMonth) warnings.push('El mes inicial se infirió a partir de la fecha de actualización y debe confirmarse.');
+  if (axis?.inferredYear) warnings.push(`El año ${yearHint} se dedujo del contexto; confírmalo.`);
+  if (axis?.inferredMonth) warnings.push('El mes inicial se dedujo de la fecha de actualización; confírmalo.');
   const average = activities.length
     ? activities.reduce((sum, activity) => sum + activity.dateConfidence, 0) / activities.length
     : 0;

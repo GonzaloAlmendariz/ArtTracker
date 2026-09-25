@@ -108,7 +108,7 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
         <p className="panel-hint">Asigna responsables para declarar cuánto pesa la actividad a cada uno.</p>
       ) : (
         <>
-          <p className="panel-hint">Cada persona pondera sus días de carga en la semana (×0.5 / ×1 / ×1.5).</p>
+          <p className="panel-hint">Elige cuánto cuenta cada día de la actividad en la carga de cada persona (×0.5 / ×1 / ×1.5).</p>
           <ul className="form-esfuerzo-persona-lista">
             {responsableIds.map((rid) => (
               <li key={rid} className="form-esfuerzo-persona-fila">
@@ -311,7 +311,7 @@ export default function Proyectos({
 
   const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
   const estadoProyecto = proyecto
-    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''} · ${progresoProyecto(data, proyecto.id)}% · fin ${fmtCorto(proyecto.deadline)}`
+    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''} · ${progresoProyecto(data, proyecto.id)}% · fecha final ${fmtCorto(proyecto.deadline)}`
     : null;
 
   return (
@@ -341,7 +341,7 @@ export default function Proyectos({
           {!proyecto ? (
             <EmptyState
               variant="brand"
-              title="Traza tu primer rumbo"
+              title="Aún no hay proyectos"
               description="Crea un proyecto para definir sus fases, macros, micros y entregables."
               actions={<button className="btn-cta" onClick={() => setDialogoNuevo(true)}><IconAgregar aria-hidden="true" /> Nuevo proyecto</button>}
             />
@@ -444,7 +444,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
             subtitle={formMacro.editor === 'plan'
-              ? 'Estructura, fechas y responsable · las precedencias pertenecen a Cronograma'
+              ? 'Nombre, fechas y responsables · dependencias en Cronograma'
               : proyectoFormMacro ? `${proyectoFormMacro.nombre} · ${proyectoFormMacro.codigo}` : undefined}
             onClose={() => setFormMacro(null)}
           />
@@ -479,7 +479,7 @@ export default function Proyectos({
                   </div>
                 )}
                 {macroFueraDeFase && (
-                  <p className="form-contexto-aviso">Esta macro ({fmtCorto(formMacro.inicio)} → {fmtCorto(formMacro.fin)}) se sale de la ventana de su fase.</p>
+                  <p className="form-contexto-aviso">Esta macro ({fmtCorto(formMacro.inicio)} → {fmtCorto(formMacro.fin)}) se sale de las fechas de su fase.</p>
                 )}
                 {microsDeMacroFormLista.length > 0 && (
                   <div className="form-contexto-grupo">
@@ -497,7 +497,7 @@ export default function Proyectos({
               </div>
             )}
             {formMacro.editor !== 'cronograma' && (macroFormConMicros ? (
-              <p className="panel-hint">El esfuerzo vive en {microsDeMacroForm === 1 ? 'su micro' : `sus ${microsDeMacroForm} micros`}; cada micro lo pondera por responsable.</p>
+              <p className="panel-hint">El esfuerzo se define en {microsDeMacroForm === 1 ? 'su micro' : `sus ${microsDeMacroForm} micros`}, para cada responsable.</p>
             ) : (
               <EditorEsfuerzoPersona
                 nombres={nombresResponsables}
@@ -518,7 +518,7 @@ export default function Proyectos({
                 onChange={(v) => setFormMacro({ ...formMacro, predecesoraClave: v ?? null })} />
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
             </div>}
-            {formMacro.editor === 'plan' && <p className="panel-hint">Puedes definir inicio y fin aquí o en Cronograma. Las precedencias se editan únicamente en Cronograma.</p>}
+            {formMacro.editor === 'plan' && <p className="panel-hint">Puedes definir inicio y fin aquí o en Cronograma. Las dependencias se editan solo en Cronograma.</p>}
             <div className="dialog-actions">
               {formMacro.id && (
                 <Button label="Eliminar" variant="destructive"
@@ -539,7 +539,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMicro.id ? 'Editar micro' : 'Nueva micro'}
             subtitle={formMicro.editor === 'plan'
-              ? 'Estructura, fecha y responsable · las precedencias pertenecen a Cronograma'
+              ? 'Nombre, fecha y responsables · dependencias en Cronograma'
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} · ${proyectoFormMicro.codigo}` : undefined}
             onClose={() => setFormMicro(null)}
           />
@@ -574,7 +574,7 @@ export default function Proyectos({
                   <span className="form-contexto-rango tnum">{fmtCorto(ventanaMacroDeMicro.inicio)} → {fmtCorto(ventanaMacroDeMicro.fin)}</span>
                 </div>
                 {microFueraDeMacro && rangoMicroForm && (
-                  <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` → ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de la ventana de su macro.</p>
+                  <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` → ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>
                 )}
               </div>
             )}
@@ -596,7 +596,7 @@ export default function Proyectos({
                 onChange={(v) => setFormMicro({ ...formMicro, predecesoraClave: v ?? null })} />
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
             </div>}
-            {formMicro.editor === 'plan' && <p className="panel-hint">Puedes definir fecha y duración aquí o en Cronograma. Las precedencias se editan únicamente en Cronograma.</p>}
+            {formMicro.editor === 'plan' && <p className="panel-hint">Puedes definir fecha y duración aquí o en Cronograma. Las dependencias se editan solo en Cronograma.</p>}
             <div className="dialog-actions">
               {formMicro.id && (
                 <Button label="Eliminar" variant="destructive"
@@ -617,8 +617,8 @@ export default function Proyectos({
           <AppDialogHeader
             title={formEtapaCronograma.id ? 'Editar fase del proyecto' : 'Nueva fase del proyecto'}
             subtitle={formEtapaCronograma.editor === 'plan'
-              ? 'Estructura y ventana temporal · las precedencias pertenecen a Cronograma'
-              : 'Los cambios actualizan la lectura temporal sin modificar automáticamente sus macros y micros'}
+              ? 'Nombre y fechas · dependencias en Cronograma'
+              : 'Cambiar las fechas de la fase no mueve sus macros ni micros'}
             onClose={() => setFormEtapaCronograma(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
@@ -647,11 +647,11 @@ export default function Proyectos({
                     ))}
                   </ul>
                   {!faseCubreMacros && (
-                    <p className="form-contexto-aviso">Amplía la ventana para contenerlas: sus macros abarcan {fmtCorto(rangoMacrosDeFase.inicio)} → {fmtCorto(rangoMacrosDeFase.fin)}.</p>
+                    <p className="form-contexto-aviso">Amplía las fechas para incluirlas: sus macros van del {fmtCorto(rangoMacrosDeFase.inicio)} → {fmtCorto(rangoMacrosDeFase.fin)}.</p>
                   )}
                 </div>
               )
-              : <p className="panel-hint">Define la ventana temporal de la fase; sus macros y micros vivirán dentro de este rango.</p>}
+              : <p className="panel-hint">Define las fechas de la fase; sus macros y micros deben quedar dentro de ellas.</p>}
             <div className="dialog-actions">
               {formEtapaCronograma.id && (
                 <IconButton danger label="Eliminar fase" tooltip="Eliminar fase" Icon={IconEliminar}
@@ -684,7 +684,7 @@ export default function Proyectos({
           confirmLabel={`Eliminar ${actividadEliminar.kind}`}
           details={[
             { label: 'Elemento', value: actividadEliminar.nombre },
-            ...(entregablesActividadEliminar.length ? [{ label: 'Resultados vinculados', value: `${entregablesActividadEliminar.length} pasarán a compromisos externos` }] : []),
+            ...(entregablesActividadEliminar.length ? [{ label: 'Entregables vinculados', value: `${entregablesActividadEliminar.length} quedarán sin actividad vinculada` }] : []),
           ]}
           note={entregablesActividadEliminar.length
             ? 'Las dependencias se limpiarán. Los entregables se conservarán con la última fecha de la macro, pero dejarán de bloquear su cierre.'
@@ -797,13 +797,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     <div className={`ficha ${esLectura ? 'tiene-aviso' : ''}`}>
       {esLectura && (
         <aside className="panel proyecto-finalizado-aviso" role="status">
-          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado · datos en modo lectura</strong><p>El expediente permanece consultable. Para volver a editarlo, reabre el proyecto desde su acta de cierre.</p></span>
+          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado · datos en solo lectura</strong><p>Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.</p></span>
           <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
         </aside>
       )}
       {/* Identidad: primera región de la ficha, no un segundo encabezado. El
           nombre y el código ya están en el antetítulo; aquí se editan en Datos. */}
-      <section className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }} aria-label="Identidad del proyecto">
+      <section className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }} aria-label="Encabezado del proyecto">
         <div className="ficha-cabecera-titulo">
           <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
             aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
@@ -815,7 +815,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <ChipCategoria proyecto={proyecto} data={data} />
           <button type="button" className="chip chip--accent" onClick={() => onNavegar('fase-estudio')} title="Abrir Fase del estudio">{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</button>
           <ChipDeadline proyecto={proyecto} />
-          {enPausa && <span className="chip chip--warn" title="Condición operativa; no cambia el estado del ciclo">En pausa</span>}
+          {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
         <div className="ficha-cabecera-progreso">
           <Progress pct={progresoProyecto(data, proyecto.id)} />
@@ -845,24 +845,24 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
             <header className="ficha-ciclo-head">
               <div className="ficha-ciclo-copy">
-                <span className="micro-label">Ciclo administrativo</span>
+                <span className="micro-label">Estado del proyecto</span>
                 <h2 id="ficha-ciclo-titulo" className="section-title">{estadoCiclo.label}</h2>
                 <p>{estadoCiclo.description}</p>
               </div>
               <div className="ficha-ciclo-condicion">
                 {esLectura ? (
-                  <span className="chip chip--success">Finalizado · sólo lectura</span>
+                  <span className="chip chip--success">Finalizado · solo lectura</span>
                 ) : (
                   <button type="button" className={`chip ${enPausa ? 'chip--warn' : ''}`}
                     aria-pressed={enPausa}
-                    title="La pausa es una condición ortogonal: no cambia el estado del ciclo"
+                    title="Pausar no cambia el estado del proyecto"
                     onClick={alternarPausa}>
-                    {enPausa ? 'En pausa · reanudar' : 'Operativo · pausar'}
+                    {enPausa ? 'En pausa · reanudar' : 'Pausar proyecto'}
                   </button>
                 )}
               </div>
             </header>
-            <ol className="ficha-ciclo-steps" aria-label="Estados del ciclo administrativo">
+            <ol className="ficha-ciclo-steps" aria-label="Estados del proyecto">
               {ESTADOS_CICLO_PROYECTO.map((estado, indice) => {
                 const activo = estado.id === estadoCiclo.id;
                 return (
@@ -882,8 +882,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {!esLectura && hayDeteccion && (
               <div className="ficha-deteccion" role="status">
                 <span>
-                  <strong>Detectado: {estadoCicloProyecto(deteccion.estado).label}</strong>
-                  <small>Sugerencia calculada con las fechas de las fases y el estado de sus macros y micros; solo se persiste al aplicarla.</small>
+                  <strong>Sugerido: {estadoCicloProyecto(deteccion.estado).label}</strong>
+                  <small>Sugerencia según las fechas y el avance del plan. No se guarda hasta que pulses Aplicar.</small>
                 </span>
                 <button type="button" className="btn-cta"
                   onClick={() => mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: deteccion.estado, fecha: hoyISO() }))}>
@@ -891,7 +891,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </button>
               </div>
             )}
-            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto sale de las vistas operativas y solo se reabre desde Cierre.</small>
+            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto deja de aparecer en las vistas diarias y solo se reabre desde Cierre.</small>
           </section>
 
 
@@ -915,7 +915,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </ViewRegion>
             <ViewRegion
               eyebrow="Lo conversado"
-              title={conversado.estado ? 'Último estado' : 'Sin estado conversado'}
+              title={conversado.estado ? 'Último estado' : 'Sin estado registrado'}
               meta={conversado.estado && <span className="tnum">{fmtCorto(conversado.estado.fecha)}</span>}
               className="ficha-resumen-card ficha-conversado"
             >
@@ -951,7 +951,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
                   {porAgendar.map((reunion) => (
                     <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
-                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}` : 'Acordada sin cuándo'}</small></span>
+                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}` : 'Acordada sin fecha'}</small></span>
                       {!esLectura && reunion.fecha && (
                         <button type="button" className="btn-quiet" onClick={() => agendar(reunion)}>Agendar</button>
                       )}
@@ -974,7 +974,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {conversado.estado ? (
                 <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
               ) : (
-                <p>Cuando una reunión o nota diga «Estado:», aparece aquí.</p>
+                <p>Escribe «Estado:» en una nota de reunión o bitácora para mostrarla aquí.</p>
               )}
               {conversado.compromisosAbiertos.length > 0 ? (
                 <div className="ficha-conversado-compromisos">
@@ -1017,7 +1017,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </ViewRegion>
           </div>
 
-          <ViewRegion eyebrow="Identidad y contrato" title="Datos del proyecto" className="ficha-region-datos">
+          <ViewRegion eyebrow="Ficha" title="Datos del proyecto" className="ficha-region-datos">
             <div className="ficha-grid">
               <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={identidad.nombre} aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />{validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}</div>
               <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
@@ -1028,18 +1028,18 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </select></div>
               <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Fase del estudio'}</small></button></div>
               <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-confianza">Confianza del fin</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
+              <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
                 <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
               </select></div>
               <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
               <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
-              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Gestión del proyecto</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Modalidad, acuerdo o referencia de gestión" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
-              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar identidad</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar identidad</button></div>}
+              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Ej.: orden de servicio, convenio…" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
+              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar cambios</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar cambios</button></div>}
             </div>
           </ViewRegion>
         </div>
 
-        <aside className="ficha-resumenes" aria-label="Resumen de la estructura del proyecto">
+        <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
           <ViewRegion
             eyebrow="Equipo y roles"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
@@ -1047,22 +1047,22 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             className="ficha-resumen-card"
           >
             <div className="ficha-resumen-medidor">
-              <span className="micro-label">Cobertura de funciones</span>
+              <span className="micro-label">Funciones con responsable</span>
               <PillApilada
                 size="compact"
-                titulo="Funciones oficiales con responsable"
+                titulo="Funciones con responsable"
                 partes={[
-                  { nombre: 'Cubiertas', valor: funcionesCubiertas.size, color: 'var(--success)' },
-                  { nombre: 'Pendientes', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
+                  { nombre: 'Con responsable', valor: funcionesCubiertas.size, color: 'var(--success)' },
+                  { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
                 ]}
               />
             </div>
             {funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">
-                Cobertura pendiente: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}.
+                Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}.
               </p>
             ) : (
-              <p>Las siete funciones oficiales tienen responsable asignado.</p>
+              <p>Las siete funciones tienen responsable.</p>
             )}
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir roles del proyecto</QuietAction>}
           </ViewRegion>
@@ -1086,7 +1086,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </div>
             )}
             {proyecto.etapas.length === 0 ? (
-              <p className="ficha-resumen-alerta">Sin plan de trabajo registrado: crea la primera fase para iniciar la ejecución.</p>
+              <p className="ficha-resumen-alerta">Aún no hay plan de trabajo. Crea la primera fase para empezar.</p>
             ) : proximoHito ? (
               <p className="ficha-resumen-hito">
                 <span className="micro-label">Próximo hito</span>
@@ -1100,19 +1100,19 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           </ViewRegion>
           <ViewRegion
             eyebrow="Insumos y entregables"
-            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'compromiso' : 'compromisos'}`}
+            title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}`}
             meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
             className="ficha-resumen-card"
           >
             {proyecto.entregables.length === 0 ? (
-              <p className="ficha-resumen-alerta">Sin compromisos registrados: define el primer entregable para activar el seguimiento.</p>
+              <p className="ficha-resumen-alerta">Aún no hay entregables. Registra el primero para seguir su avance.</p>
             ) : (
               <>
                 <div className="ficha-resumen-medidor">
-                  <span className="micro-label">Entregas</span>
+                  <span className="micro-label">Entregables</span>
                   <PillApilada
                     size="compact"
-                    titulo="Compromisos entregados frente a pendientes"
+                    titulo="Entregados frente a pendientes"
                     partes={[
                       { nombre: 'Entregados', valor: entregablesPor.entregado ?? 0, color: 'var(--success)' },
                       { nombre: 'Por entregar', valor: proyecto.entregables.length - (entregablesPor.entregado ?? 0), color: 'var(--border-strong)' },
@@ -1128,14 +1128,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </div>
                 {siguienteEntregable ? (
                   <p className="ficha-resumen-hito">
-                    <span className="micro-label">Próximo compromiso</span>
+                    <span className="micro-label">Próximo entregable</span>
                     <strong>{siguienteEntregable.nombre}</strong>
                     <small className="tnum">{fmtCorto(siguienteEntregable.fecha)} · {diffDays(hoy, siguienteEntregable.fecha) < 0
                       ? `${Math.abs(diffDays(hoy, siguienteEntregable.fecha))} d de atraso`
                       : `faltan ${diffDays(hoy, siguienteEntregable.fecha)} d`}</small>
                   </p>
                 ) : (
-                  <p>Todos los compromisos están entregados.</p>
+                  <p>Todos los entregables se entregaron.</p>
                 )}
               </>
             )}
@@ -1180,8 +1180,8 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     type: 'button',
     className: `acts-colapso ${estaColapsada(id) ? '' : 'is-abierta'}`,
     'aria-expanded': !estaColapsada(id),
-    'aria-label': `${estaColapsada(id) ? 'Expandir' : 'Colapsar'} ${etiqueta}`,
-    title: estaColapsada(id) ? 'Expandir' : 'Colapsar',
+    'aria-label': `${estaColapsada(id) ? 'Expandir' : 'Contraer'} ${etiqueta}`,
+    title: estaColapsada(id) ? 'Expandir' : 'Contraer',
     onClick: () => alternarColapso(id),
   });
 
@@ -1306,7 +1306,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
           onClick={() => onAbrirEntregables?.(entregable.id)}>
           <i aria-hidden="true" />
           <span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
-            ? 'Compromiso cerrado'
+            ? 'Entregado'
             : entregable.microId ? 'Al finalizar la micro' : 'Al finalizar la macro'}</small></span>
         </button>
         <button type="button" className={`chip acts-result-estado ${CHIP_ESTADO_ENTREGABLE[entregable.estado] ?? ''}`}
@@ -1323,7 +1323,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
       <header className="panel acts-overview">
         <div>
-          <p>Macro · actividad principal. Micro · subactividad. Un entregable se sujeta a una macro-hoja completa o a cada micro; se gestionan en su espacio canónico.</p>
+          <p>Macro: actividad principal. Micro: subactividad. Vincula cada entregable a una macro sin micros o a una micro; se editan en Insumos y entregables.</p>
           <div className="form-inline">
             <button className="btn-ghost" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
@@ -1331,7 +1331,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               <IconAgregar aria-hidden="true" /> Nueva fase
             </button>
             {proyecto.etapas.length > 0 && <button className="btn-ghost" onClick={alternarTodo} aria-pressed={todoColapsado}>
-              <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Colapsar todo'}
+              <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Contraer todo'}
             </button>}
             <button className="btn-ghost" onClick={onAbrirCronograma}>Programar fechas y dependencias</button>
           </div>
@@ -1425,12 +1425,12 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   </div>
                   {entregablesMicro.length > 0 ? (
                     <div className="acts-results is-micro">
-                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                       <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
                     </div>
                   ) : (
                     <div className="acts-results is-empty is-micro">
-                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                       <div className="acts-results-vacio">
                         <small>Sin entregable en esta micro.</small>
                         <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
@@ -1445,12 +1445,12 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               {!estaColapsada(m.id) && (esHoja ? (
                 entregables.length > 0 ? (
                   <div className="acts-results">
-                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                     <div className="acts-results-list">{entregables.map(pintarResultado)}</div>
                   </div>
                 ) : (
                   <div className="acts-results is-empty">
-                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Resultados</span>
+                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                     <div className="acts-results-vacio">
                       <small>Finaliza sin entregable vinculado.</small>
                       <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
@@ -1472,7 +1472,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                           title="Abrir en Insumos y entregables para reasignar a una micro"
                           onClick={() => onAbrirEntregables?.(entregable.id)}>
                           <i aria-hidden="true" />
-                          <span><strong>{entregable.nombre}</strong><small>Cuelga de la macro · muévelo a una micro</small></span>
+                          <span><strong>{entregable.nombre}</strong><small>Vinculado a la macro · muévelo a una micro</small></span>
                         </button>
                       </span>
                     ))}
@@ -1490,7 +1490,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
         <EmptyState
           Icon={IconActividades}
           title="Define la primera fase"
-          description="Las macros viven dentro de una fase. Créala aquí para iniciar el plan de trabajo."
+          description="Las macros se agrupan en fases. Crea la primera para empezar el plan de trabajo."
           actions={<button className="btn-cta" onClick={() => setFormEtapa({
             id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
           })}><IconAgregar aria-hidden="true" /> Nueva fase</button>}
@@ -1527,7 +1527,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               </div>
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}</dd></div>}
               {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}</dd></div>}
-              {inspeccion.kind === 'macro' && <div><dt>Resultados</dt><dd>
+              {inspeccion.kind === 'macro' && <div><dt>Entregables</dt><dd>
                 {entregablesInspeccion.length
                   ? `${entregablesInspeccion.length} ${entregablesInspeccion.length === 1 ? 'entregable' : 'entregables'} · ${pendientesInspeccion.length ? `${pendientesInspeccion.length} por entregar` : 'todos entregados'}`
                   : 'Finaliza sin entregable asociado'}
@@ -1539,8 +1539,8 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               </dd></div>}
               {inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
                 {macroInspeccionConMicros > 0
-                  ? `Vive en sus ${macroInspeccionConMicros} ${macroInspeccionConMicros === 1 ? 'micro' : 'micros'}`
-                  : `${ESFUERZO_ACTIVIDAD_LABEL[esfuerzoDeActividad(itemInspeccion)]} · pondera ×${ESFUERZO_FACTOR[esfuerzoDeActividad(itemInspeccion)]}`}
+                  ? `Se define en ${macroInspeccionConMicros === 1 ? 'su micro' : `sus ${macroInspeccionConMicros} micros`}`
+                  : `${ESFUERZO_ACTIVIDAD_LABEL[esfuerzoDeActividad(itemInspeccion)]} · cada día cuenta ×${ESFUERZO_FACTOR[esfuerzoDeActividad(itemInspeccion)]}`}
               </dd></div>}
               {inspeccion.kind === 'etapa' && (
                 <div><dt>Contenido</dt><dd>

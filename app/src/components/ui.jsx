@@ -502,7 +502,7 @@ export function EsfuerzoNivel({ esfuerzo }) {
       data-esfuerzo={esfuerzo}
       role="img"
       aria-label={etiqueta}
-      title={`${etiqueta} · pondera los días de carga ×${ESFUERZO_FACTOR[esfuerzo]}`}
+      title={`${etiqueta}: cada día cuenta como ${ESFUERZO_FACTOR[esfuerzo]} ${ESFUERZO_FACTOR[esfuerzo] === 1 ? 'día' : 'días'} de carga`}
     >
       {ESFUERZO_ACTIVIDAD.map((nivel, indice) => <i key={nivel} data-activo={indice < activos || undefined} />)}
     </span>

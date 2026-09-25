@@ -48,7 +48,7 @@ export default function InsumosLane({
     <section className="insumos-lane insumos-lane--inputs" aria-labelledby="insumos-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Dependencias de entrada</span>
+          <span className="micro-label">Por recibir</span>
           <h2 id="insumos-title">Insumos <span className="tnum">{proyecto.insumos.length}</span></h2>
           <p>Lo que el equipo necesita recibir antes de avanzar.</p>
         </div>
@@ -165,10 +165,10 @@ export default function InsumosLane({
       ) : !creandoInsumo ? (
         <EmptyState
           icon={<IconInsumos />}
-          title="Aún no hay dependencias registradas"
+          title="Aún no hay insumos registrados"
           description={hayBorradorNuevoInsumo
             ? 'El borrador sigue disponible.'
-            : 'Registra el insumo que condiciona el siguiente avance y marca su recepción cuando llegue.'}
+            : 'Registra lo que necesitas recibir y márcalo cuando llegue.'}
           actions={(
             <Button
               ref={primerInsumoRef}

@@ -16,13 +16,13 @@ export default function DatosDesempenoProyecto({ proyecto, mutate }) {
 
   return (
     <ViewRegion
-      eyebrow="Indicadores 14–26"
-      title="Contrato y cierre"
+      eyebrow="Indicadores"
+      title="Datos de cierre"
       meta={pct != null ? <span className={`chip tnum ${pct > 100 ? 'chip--danger' : pct <= 95 ? 'chip--success' : 'chip--warn'}`}>{pct}% usado</span> : undefined}
       className="desempeno-panel"
-      label="Datos de desempeño del proyecto"
+      label="Datos de cierre para indicadores"
     >
-      <p className="desempeno-hint">Completa estos datos al cierre para alimentar el Observatorio sin cálculos manuales.</p>
+      <p className="desempeno-hint">Completa estos datos al cerrar el proyecto; se usan en Indicadores.</p>
       <div className="desempeno-grid">
         <label>Fecha de cierre real<input type="date" value={d.fechaCierreReal ?? ''} onChange={(e) => upd({ fechaCierreReal: e.target.value })} /></label>
         <label>Uso de imprevistos<select value={d.usoImprevistos ?? ''} onChange={(e) => upd({ usoImprevistos: e.target.value })}><option value="">Por confirmar</option><option value="no">No</option><option value="si">Sí</option></select></label>

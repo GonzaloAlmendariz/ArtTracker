@@ -107,8 +107,8 @@ export default function EntregablesLane({
     medir: medirScrollEntregables,
   });
   const guiaDependencias = siguienteEntregable
-    ? 'Confirma su recepción antes del siguiente compromiso para evitar trasladar el atraso al cronograma.'
-    : 'Confirma su recepción y define el próximo compromiso para mantener activa la cadena operativa.';
+    ? 'Confirma su recepción antes del próximo entregable para no atrasar el cronograma.'
+    : 'Confirma su recepción y define el próximo entregable.';
   // Regla estructural: un entregable se sujeta a una macro-hoja completa o a
   // una micro. El selector ofrece exactamente esos padres válidos; la macro con
   // micros no aparece porque sus resultados viven en las micros.
@@ -151,9 +151,9 @@ export default function EntregablesLane({
     <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Compromisos de salida</span>
+          <span className="micro-label">Por entregar</span>
           <h2 id="entregables-title">Entregables <span className="tnum">{proyecto.entregables.length}</span></h2>
-          <p>Fechas, estado y seguimiento temporal en una sola lectura.</p>
+          <p>Lo que el equipo entrega al cliente.</p>
         </div>
         {proyecto.entregables.length > 0 && (
           <HStack
@@ -260,8 +260,8 @@ export default function EntregablesLane({
               >
                 <IconButton
                   className="entregable-historial-toggle"
-                  label={`Historial del ciclo de ${entregable.nombre}`}
-                  tooltip={historialVisible ? 'Ocultar historial del ciclo' : 'Ver historial del ciclo'}
+                  label={`Historial de estados de ${entregable.nombre}`}
+                  tooltip={historialVisible ? 'Ocultar historial de estados' : 'Ver historial de estados'}
                   Icon={IconHistorial}
                   aria-expanded={historialVisible}
                   aria-controls={historialVisible ? `entregable-historial-${entregable.id}` : undefined}
@@ -289,8 +289,8 @@ export default function EntregablesLane({
                       onChange={(nombre) => actualizarEdicionActiva({ nombre })}
                     />
                     <Selector
-                      label="Actividad productora"
-                      placeholder="Compromiso externo"
+                      label="Actividad vinculada"
+                      placeholder="Sin actividad"
                       hasClear
                       options={opcionesPadre}
                       value={valorPadre(edicionEntregable)}
@@ -298,7 +298,7 @@ export default function EntregablesLane({
                     />
                     <AppDateField
                       className="lista-edicion-fecha"
-                      label={edicionEntregable.microId ? 'Fecha · fin de la micro' : edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}
+                      label={edicionEntregable.microId ? 'Fecha · fin de la micro' : edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de entrega'}
                       value={edicionEntregable.fecha}
                       onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
                       isDisabled={Boolean(edicionEntregable.macroId || edicionEntregable.microId)}
@@ -341,13 +341,13 @@ export default function EntregablesLane({
                   <span className="entregable-deadline">
                     <StatusDot
                       variant={temporal.vencido ? 'error' : estado.variant}
-                      label={`${estado.label}: ${esSiguiente ? 'próximo compromiso, ' : ''}${temporal.texto}`}
+                      label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto}`}
                     />
                     <span>
                       <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
                       <small>{entregable.microId || entregable.macroId
-                        ? `Resultado de ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')} · ${resumenTemporal}`
-                        : `Compromiso externo · ${resumenTemporal}`}</small>
+                        ? `Vinculado a ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')} · ${resumenTemporal}`
+                        : `Sin actividad · ${resumenTemporal}`}</small>
                       {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
                         <small className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</small>
                       )}
@@ -367,7 +367,7 @@ export default function EntregablesLane({
                 <div
                   className="entregable-ciclo"
                   role="group"
-                  aria-label={`Ciclo del entregable ${entregable.nombre}; etapa actual ${estado.label}`}
+                  aria-label={`Estados del entregable ${entregable.nombre}; estado actual ${estado.label}`}
                 >
                   <ol className="entregable-stepper">
                     {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
@@ -383,7 +383,7 @@ export default function EntregablesLane({
                             aria-current={esActual ? 'step' : undefined}
                             aria-disabled={esActual || undefined}
                             aria-label={esActual
-                              ? `${ESTADO_ENTREGABLE[paso].label}: etapa actual de ${entregable.nombre}`
+                              ? `${ESTADO_ENTREGABLE[paso].label}: estado actual de ${entregable.nombre}`
                               : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}; requiere confirmación`}
                             onClick={() => onSolicitarCambioEstado(entregable, paso)}
                           >
@@ -405,9 +405,9 @@ export default function EntregablesLane({
                     className="entregable-historial"
                     id={`entregable-historial-${entregable.id}`}
                     role="region"
-                    aria-label={`Historial del ciclo de ${entregable.nombre}`}
+                    aria-label={`Historial de estados de ${entregable.nombre}`}
                   >
-                    <span className="micro-label">Historial del ciclo</span>
+                    <span className="micro-label">Historial de estados</span>
                     {transiciones.length > 0 ? (
                       <ol className="entregable-historial-lista">
                         {transiciones.map((paso, indice) => (
@@ -429,10 +429,10 @@ export default function EntregablesLane({
       ) : !creandoEntregable ? (
         <EmptyState
           icon={<IconEntregable />}
-          title="Define el primer compromiso"
+          title="Aún no hay entregables"
           description={hayBorradorNuevoEntregable
             ? 'El borrador sigue disponible.'
-            : 'Añade una entrega y su fecha para activar el próximo compromiso y el seguimiento temporal.'}
+            : 'Agrega un entregable y su fecha para seguir su avance.'}
           actions={(
             <Button
               ref={primerEntregableRef}
@@ -487,8 +487,8 @@ export default function EntregablesLane({
             size="sm"
           />
           <Selector
-            label="Actividad productora"
-            placeholder="Compromiso externo"
+            label="Actividad vinculada"
+            placeholder="Sin actividad"
             hasClear
             options={opcionesPadre}
             value={valorPadre(nuevoEntregable)}
@@ -496,16 +496,16 @@ export default function EntregablesLane({
           />
           <AppDateField
             className="entrega-date-field"
-            label={nuevoEntregable.microId ? 'Fecha · fin de la micro' : nuevoEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}
+            label={nuevoEntregable.microId ? 'Fecha · fin de la micro' : nuevoEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de entrega'}
             value={nuevoEntregable.fecha}
             onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
             isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
           />
           <p className="entregable-link-hint">{nuevoEntregable.microId
-            ? 'Este resultado se mostrará en su micro y deberá entregarse antes de cerrarla.'
+            ? 'Este entregable se mostrará en su micro y deberá entregarse antes de cerrarla.'
             : nuevoEntregable.macroId
-              ? 'Este resultado se mostrará al final de la macro y deberá entregarse antes de cerrarla.'
-              : 'Sin actividad productora se tratará como un compromiso externo con fecha propia.'}</p>
+              ? 'Este entregable se mostrará al final de la macro y deberá entregarse antes de cerrarla.'
+              : 'Sin actividad vinculada, el entregable tiene su propia fecha.'}</p>
           <div className="insumos-create-actions">
             <Button
               label="Cancelar registro de entregable"
@@ -534,8 +534,8 @@ export default function EntregablesLane({
           <span className="entregables-horizon-copy">
             <IconCronograma aria-hidden="true" />
             <span>
-              <small>Horizonte temporal</small>
-              <strong>{entregablesOrdenados.length === 1 ? 'Único compromiso' : `Último de ${entregablesOrdenados.length} compromisos`}</strong>
+              <small>Última entrega</small>
+              <strong>{entregablesOrdenados.length === 1 ? 'Único entregable' : `Último de ${entregablesOrdenados.length} entregables`}</strong>
             </span>
           </span>
           <time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtLargo(ultimoEntregable.fecha)}</time>
@@ -545,7 +545,7 @@ export default function EntregablesLane({
       {insumosPendientes > 0 && (
         <footer className="insumos-dependency-note">
           <IconInsumos aria-hidden="true" />
-          <span><strong>{insumosPendientes} {insumosPendientes === 1 ? 'dependencia pendiente' : 'dependencias pendientes'}.</strong> {guiaDependencias}</span>
+          <span><strong>{insumosPendientes} {insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}.</strong> {guiaDependencias}</span>
         </footer>
       )}
     </section>

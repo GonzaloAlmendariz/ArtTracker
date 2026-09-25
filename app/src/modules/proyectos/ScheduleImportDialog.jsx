@@ -17,7 +17,7 @@ const FORMAT_LABEL = {
   'daily-grid': 'Gantt diario',
   structured: 'Cronograma estructurado',
 };
-const CONFIDENCE_LABEL = { high: 'Lectura alta', medium: 'Revisar lectura', low: 'Lectura limitada' };
+const CONFIDENCE_LABEL = { high: 'Confianza alta', medium: 'Confianza media', low: 'Confianza baja' };
 
 function fileSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -53,8 +53,8 @@ function DetectionSummary({ plan }) {
     <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
     <div><small>Interpretación</small><strong>{FORMAT_LABEL[plan.format] ?? plan.format}</strong></div>
     <div><small>Hoja elegida</small><strong>{plan.sheet}</strong></div>
-    <div><small>Horizonte</small><strong className="tnum">{fmtLargo(plan.horizon.start)} — {fmtLargo(plan.horizon.end)}</strong></div>
-    <div><small>Contenido</small><strong>{plan.stats.activities} macros/micros · {plan.stats.phases} fases</strong></div>
+    <div><small>Fechas</small><strong className="tnum">{fmtLargo(plan.horizon.start)} — {fmtLargo(plan.horizon.end)}</strong></div>
+    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros · {plan.stats.phases} fases</strong></div>
   </section>;
 }
 
@@ -179,14 +179,14 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       {step === 1 && <div className="schedule-import-stage">
         <header className="schedule-stage-intro">
           <span><IconImportar aria-hidden="true" /></span>
-          <div><h3>Convierte un Gantt real en un plan revisable</h3><p>Rumbo lee el archivo localmente. No ejecuta fórmulas ni modifica el proyecto hasta la confirmación final.</p></div>
+          <div><h3>Convierte un cronograma de Excel en un plan de trabajo</h3><p>Rumbo lee el archivo localmente. No ejecuta fórmulas ni modifica el proyecto hasta la confirmación final.</p></div>
         </header>
         <div className="schedule-source-grid">
           <label className="schedule-field"><span><IconProyecto aria-hidden="true" />Proyecto de destino</span>
             <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
               {data.proyectos.map((item) => <option key={item.id} value={item.id}>{item.codigo} · {item.nombre}</option>)}
             </select>
-            <small>{existingCount ? `${existingCount} macros/micros actuales; se propondrá una actualización.` : 'Sin programación actual; se propondrá crear el cronograma.'}</small>
+            <small>{existingCount ? `${existingCount} macros y micros actuales; se propondrá una actualización.` : 'Sin programación actual; se propondrá crear el cronograma.'}</small>
           </label>
           <label className="schedule-field"><span>Año de referencia</span>
             <input type="number" min="2020" max="2100" value={year} onChange={(event) => {
@@ -210,7 +210,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </div>
         {candidateSheets.length > 1 && <label className="schedule-field is-sheet"><span>Hoja de cronograma</span>
           <select value={selectedSheet} onChange={(event) => { const value = event.target.value; setSelectedSheet(value); reanalyze({ sheet: value }); }}>
-            {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name}>{sheet.name} · {sheet.activities} macros/micros</option>)}
+            {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name}>{sheet.name} · {sheet.activities} macros y micros</option>)}
           </select>
         </label>}
         <DetectionSummary plan={plan} />
@@ -218,7 +218,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
       {step === 2 && plan && <div className="schedule-import-stage is-review">
         <header className="schedule-review-head">
-          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.length} macros/micros seleccionados · {phaseOptions.length} fases · versión {plan.version ?? 'sin fecha declarada'}</p></div>
+          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.length} macros y micros seleccionadas · {phaseOptions.length} fases · versión {plan.version ?? 'sin fecha declarada'}</p></div>
           <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
@@ -234,16 +234,16 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           </div>
         </section>
         <section className="schedule-activity-review">
-          <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} resultados posibles</span></header>
+          <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} entregables posibles</span></header>
           <div className="schedule-review-table-wrap">
-            <AppDataTable caption="Macros y micros interpretados de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col">Macro · actividad principal</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Resultado</th></tr></thead>
+            <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
+              <thead><tr><th scope="col">Usar</th><th scope="col">Macro · actividad principal</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
                 return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
                 <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group} · ` : ''}fila {activity.row}{activity.product ? ` · ${activity.product}` : ''}</small></td>
-                <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><small>{activity.phaseInferred ? 'Inferida por contenido' : 'Declarada en el libro'}</small></td>
+                <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><small>{activity.phaseInferred ? 'Deducida del contenido' : 'Declarada en el libro'}</small></td>
                 <td><input type="date" aria-label={activityFieldLabel('Inicio', activity)} aria-invalid={!fieldValidity.start} value={activity.start} onChange={(event) => editActivity(activity.key, { start: event.target.value })} /></td>
                 <td><input type="date" aria-label={activityFieldLabel('Fin', activity)} aria-invalid={!fieldValidity.end} value={activity.end} onChange={(event) => editActivity(activity.key, { end: event.target.value })} /></td>
                 <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>
@@ -257,23 +257,23 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       </div>}
 
       {step === 3 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
-        <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.codigo} · {project.nombre}</h3><p>Ningún cambio se aplicará hasta que confirmes esta lectura.</p></div></header>
+        <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.codigo} · {project.nombre}</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
         {existingCount > 0 ? <section className="schedule-mode-grid">
-          <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Actualiza coincidencias, agrega {comparison.newCount} nuevas y conserva {comparison.retainedCount} macros/micros locales.</small></span><b>Recomendado</b></label>
+          <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Actualiza coincidencias, agrega {comparison.newCount} nuevas y conserva {comparison.retainedCount} macros y micros locales.</small></span><b>Recomendado</b></label>
           <label className={mode === 'replace' ? 'is-selected is-danger' : ''}><input type="radio" name="import-mode" value="replace" checked={mode === 'replace'} onChange={() => { setMode('replace'); setConfirmed(false); }} /><span><strong>Reemplazar el cronograma</strong><small>Retira fases, macros y micros actuales del proyecto antes de crear el plan importado.</small></span></label>
         </section> : <div className="schedule-create-mode"><IconCronograma aria-hidden="true" /><div><strong>Crear un cronograma nuevo</strong><span>El proyecto no tiene macros ni micros; se crearán {selectedActivities.length} elementos en {new Set(selectedActivities.map((item) => item.phase)).size} fases.</span></div></div>}
         <dl className="schedule-change-summary">
-          <div><dt>Se incorporan</dt><dd>{selectedActivities.length}</dd><small>macros/micros revisados</small></div>
+          <div><dt>Se incorporan</dt><dd>{selectedActivities.length}</dd><small>macros y micros revisadas</small></div>
           <div><dt>Se actualizan</dt><dd>{mode === 'integrate' ? comparison.changedCount : 0}</dd><small>coincidencias con cambios</small></div>
-          <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>macros/micros solo de Rumbo</small></div>
-          <div><dt>Nuevo horizonte</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio — fecha final</small></div>
+          <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>solo están en Rumbo</small></div>
+          <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio — fecha final</small></div>
         </dl>
         <section className="schedule-options">
           <label><input type="checkbox" checked={updateDeadline} onChange={(event) => { setUpdateDeadline(event.target.checked); setConfirmed(false); }} /><span><strong>Actualizar la fecha final del proyecto</strong><small>Usará el último día confirmado del cronograma.</small></span></label>
-          <label><input type="checkbox" checked={preserveBaseline} onChange={(event) => { setPreserveBaseline(event.target.checked); setConfirmed(false); }} /><span><strong>Conservar el plan actual como referencia</strong><small>Si aún no existe una línea base, Rumbo guardará el estado previo.</small></span></label>
-          <label><input type="checkbox" checked={createDeliverables} onChange={(event) => { setCreateDeliverables(event.target.checked); setConfirmed(false); }} /><span><strong>Crear entregables identificados</strong><small>Se vincularán {selectedActivities.filter((item) => item.deliverableCandidate).length} resultados al final de sus macros, sin duplicar los existentes.</small></span></label>
+          <label><input type="checkbox" checked={preserveBaseline} onChange={(event) => { setPreserveBaseline(event.target.checked); setConfirmed(false); }} /><span><strong>Conservar el plan actual como referencia</strong><small>Si aún no hay un plan inicial guardado, Rumbo guardará el actual.</small></span></label>
+          <label><input type="checkbox" checked={createDeliverables} onChange={(event) => { setCreateDeliverables(event.target.checked); setConfirmed(false); }} /><span><strong>Crear entregables identificados</strong><small>Se vincularán {selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.</small></span></label>
         </section>
-        {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan operativo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activos. Rumbo conservará la referencia previa y registrará la decisión en la bitácora.</small></span></div>}
+        {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. Rumbo conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
         <label className="schedule-final-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo que revisé el proyecto, las fechas, las fases y las asignaciones de responsables.</span></label>
       </div>}
 

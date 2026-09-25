@@ -359,7 +359,7 @@ for (const phaseContract of [
   'draggable={!lectura}',
   'onDrop={lectura || estado === \'current\' ? undefined : (event) => soltarEn(event, etapa)}',
   "const umbralPermanencia = actual === 'campo' ? 21 : 30;",
-  'Revisar permanencia · supera',
+  'Supera lo previsto · más de',
 ]) {
   if (!projectStudyPhaseSource.includes(phaseContract)) {
     failures.push(`Fase del estudio no conserva cambio directo y señal de permanencia ${phaseContract}`);
@@ -523,7 +523,7 @@ for (const interactionContract of [
   "const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });",
   'setAnuncioState((actual) => ({ id: actual.id + 1, texto }));',
   '<span key={anuncio.id}>{anuncio.texto}</span>',
-  'aria-label="Área operativa de insumos y entregables"',
+  'aria-label="Insumos y entregables"',
   'new ResizeObserver(medir)',
   'anchorRef={anchorRef}',
   'tabIndex={scrollEntregables.puedeSubir ? 0 : -1}',
@@ -543,8 +543,8 @@ for (const interactionContract of [
   'if (razonNuevoEntregable) {',
   'setAnuncio(razonNuevoEntregable);',
   'const guiaDependencias = siguienteEntregable',
-  "? 'Confirma su recepción antes del siguiente compromiso para evitar trasladar el atraso al cronograma.'",
-  ": 'Confirma su recepción y define el próximo compromiso para mantener activa la cadena operativa.';",
+  "? 'Confirma su recepción antes del próximo entregable para no atrasar el cronograma.'",
+  ": 'Confirma su recepción y define el próximo entregable.';",
   "const fallbackEliminacionRef = elementoEliminar?.kind === 'insumo'",
   '? (proyecto.insumos.length === 1 ? primerInsumoRef : nuevoInsumoRef)',
   ': (proyecto.entregables.length === 1 ? primerEntregableRef : nuevoEntregableRef);',
@@ -666,9 +666,9 @@ for (const laneContract of [
   }
 }
 for (const workbenchLandmarkContract of [
-  'Conecta lo que debe llegar, el trabajo en curso y cada compromiso.',
-  ": 'Sin dependencias'}</small>",
-  '<div className="insumos-flow" role="group" aria-label="Cadena operativa: de la dependencia a la entrega">',
+  'Lo que necesitas recibir y lo que debes entregar.',
+  ": 'Sin insumos'}</small>",
+  '<div className="insumos-flow" role="group" aria-label="De los insumos a la entrega">',
   'aria-labelledby="proximo-compromiso-label"',
   'id="proximo-compromiso-label"',
   '<time dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>',
@@ -685,7 +685,7 @@ for (const nextCommitmentActionContract of [
   "const fila = objetivo.closest('li');",
   'lista.scrollTo({ top: Math.max(0, destino), behavior: comportamiento });',
   "fila.scrollIntoView({ block: 'nearest', behavior: comportamiento });",
-  'label={`Ir al próximo compromiso: ${siguienteEntregable.nombre}`}',
+  'label={`Ir al próximo entregable: ${siguienteEntregable.nombre}`}',
   'tooltip={`Ir a ${siguienteEntregable.nombre}`}',
   'className="insumos-next-action"',
   'onClick={onEnfocarSiguiente}',
@@ -731,8 +731,8 @@ for (const editorContract of [
   'aria-label="Entregables ordenados por fecha"',
   'ultimoEntregable && !creandoEntregable && !edicionEntregable && insumosPendientes === 0',
   'className="entregables-horizon"',
-  'Horizonte temporal',
-  '`Último de ${entregablesOrdenados.length} compromisos`',
+  '<small>Última entrega</small>',
+  '`Último de ${entregablesOrdenados.length} entregables`',
   '<time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtLargo(ultimoEntregable.fecha)}</time>',
   "fecha: fecha ?? ''",
   'className="lista-edicion-actions"',
@@ -861,9 +861,9 @@ for (const createFieldLabelContract of [
 }
 for (const priorityContract of [
   'data-prioritario={esSiguiente || undefined}',
-  "'próximo compromiso, '",
+  "'próximo entregable, '",
   'const resumenTemporal = esSiguiente ? `Próximo · ${temporal.texto}` : temporal.texto;',
-  '`Compromiso externo · ${resumenTemporal}`',
+  '`Sin actividad · ${resumenTemporal}`',
 ]) {
   if (!insumosEntregablesSource.includes(priorityContract)) {
     failures.push(`Insumos y entregables no conserva la prioridad del siguiente compromiso ${priorityContract}`);
@@ -879,9 +879,9 @@ for (const emptyActionContract of [
   "description={hayBorradorNuevoEntregable",
   "? 'El borrador sigue disponible.'",
   'const entregablesPorCerrar = proyecto.entregables.length - entregablesCerrados;',
-  "proyecto.entregables.length ? `${entregablesPorCerrar} por cerrar` : 'Sin compromisos'",
-  "proyecto.entregables.length ? 'Sin compromisos abiertos' : 'Sin compromisos definidos'",
-  "proyecto.entregables.length ? 'Todos los entregables están cerrados.' : 'Registra el primer entregable para activar el seguimiento.'",
+  "proyecto.entregables.length ? `${entregablesPorCerrar} por cerrar` : 'Sin entregables'",
+  "proyecto.entregables.length ? 'Sin entregables abiertos' : 'Sin entregables definidos'",
+  "proyecto.entregables.length ? 'Todos los entregables están cerrados.' : 'Registra el primer entregable para seguir su avance.'",
 ]) {
   if (!insumosEntregablesSource.includes(emptyActionContract)) {
     failures.push(`Insumos y entregables no conserva una única acción contextual en vacío ${emptyActionContract}`);

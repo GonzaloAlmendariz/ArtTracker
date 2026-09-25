@@ -49,7 +49,7 @@ export default function ActivityCompletionControl({
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
       ? 'Confirmado por el cliente'
       : esRealizada
-        ? 'Falta registrar la autoría'
+        ? 'Falta registrar quién la hizo'
         : actividad?.estado === 'en_curso' ? 'Actividad actualmente en curso' : 'Indica si lo hizo Pulso o el cliente';
 
   const abrirConfirmacion = () => {
@@ -123,7 +123,7 @@ export default function ActivityCompletionControl({
             </span>
           </header>
           <p>{esRealizada
-            ? 'La autoría del cierre queda visible tanto aquí como en el Plan de trabajo.'
+            ? 'Quién la realizó se ve aquí y en el Plan de trabajo.'
             : cierreBloqueado
               ? completionBlockedReason
               : 'Confirma la ejecución sin salir del cronograma y registra quién estuvo a cargo.'}</p>

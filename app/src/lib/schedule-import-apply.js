@@ -301,7 +301,7 @@ export function aplicarImportacionCronograma(data, {
     tipo: 'decision',
     fecha: appliedAt.slice(0, 10),
     autorId: authorFor(project),
-    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases y horizonte ${horizon.start}–${horizon.end}.`,
+    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.`,
     importSource: { importId },
   };
 

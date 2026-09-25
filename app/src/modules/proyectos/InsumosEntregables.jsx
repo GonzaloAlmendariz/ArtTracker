@@ -36,18 +36,18 @@ function notaCambioEstado(detalle) {
   const padre = detalle.entregable.microId ? 'micro' : 'macro';
   if (detalle.a === 'entregado') {
     return conPadre
-      ? `Entregado cierra el compromiso y deja de bloquear el cierre de su ${padre} productora.`
-      : 'Entregado cierra el compromiso y detiene su seguimiento temporal.';
+      ? `Al marcarlo entregado, deja de bloquear el cierre de su ${padre}.`
+      : 'Al marcarlo entregado, sale del seguimiento de fechas.';
   }
   if (detalle.de === 'entregado') {
     return conPadre
-      ? `El compromiso se reabre y vuelve a bloquear el cierre de su ${padre} productora.`
-      : 'El compromiso se reabre y vuelve al seguimiento temporal.';
+      ? `El entregable se reabre y vuelve a bloquear el cierre de su ${padre}.`
+      : 'El entregable se reabre y vuelve al seguimiento de fechas.';
   }
   if (ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.a) < ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.de)) {
-    return 'El ciclo retrocede a una etapa previa; la transición queda registrada en el historial.';
+    return 'El entregable vuelve a un estado anterior; el cambio queda en el historial.';
   }
-  return 'La transición queda registrada en el historial del ciclo.';
+  return 'El cambio queda registrado en el historial del entregable.';
 }
 
 function lecturaTemporal(entregable, hoy = hoyISO()) {
@@ -56,7 +56,7 @@ function lecturaTemporal(entregable, hoy = hoyISO()) {
   const texto = vencido
     ? `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día de atraso' : 'días de atraso'}`
     : entregableCerrado(entregable)
-      ? 'Compromiso cerrado'
+      ? 'Cerrado'
       : dias === 0
         ? 'Vence hoy'
         : `Faltan ${dias} ${dias === 1 ? 'día' : 'días'}`;
@@ -66,9 +66,9 @@ function lecturaTemporal(entregable, hoy = hoyISO()) {
 function razonEntregableIncompleto(entregable) {
   const faltaNombre = !entregable.nombre.trim();
   const faltaFecha = !entregable.fecha;
-  if (faltaNombre && faltaFecha) return 'Completa el nombre y la fecha de compromiso.';
+  if (faltaNombre && faltaFecha) return 'Completa el nombre y la fecha de entrega.';
   if (faltaNombre) return 'Escribe el nombre del entregable.';
-  if (faltaFecha) return 'Selecciona la fecha de compromiso.';
+  if (faltaFecha) return 'Selecciona la fecha de entrega.';
   return undefined;
 }
 
@@ -365,7 +365,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     <section
       ref={workbenchRef}
       className="insumos-workbench"
-      aria-label="Área operativa de insumos y entregables"
+      aria-label="Insumos y entregables"
     >
       <VisuallyHidden as="div" role="status" aria-live="polite" aria-atomic="true">
         <span key={anuncio.id}>{anuncio.texto}</span>
@@ -464,17 +464,17 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
 
       {cambioEstadoDetalle && (
         <ConfirmActionDialog
-          title="Actualizar etapa del entregable"
+          title="Cambiar estado del entregable"
           subtitle={`${proyecto.codigo} · Insumos y entregables`}
-          eyebrow="Confirmación del ciclo"
+          eyebrow="Confirmar cambio"
           confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           fallbackFocusRef={cicloFocusRef}
           details={[
             { label: 'Entregable', value: cambioEstadoDetalle.entregable.nombre },
             { label: 'Cambio', value: `${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label} → ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label}` },
-            { label: 'Fecha de compromiso', value: fmtLargo(cambioEstadoDetalle.entregable.fecha) },
-            ...(macroCambio ? [{ label: 'Macro productora', value: macroCambio.nombre }] : []),
-            ...(microCambio ? [{ label: 'Micro productora', value: microCambio.nombre }] : []),
+            { label: 'Fecha de entrega', value: fmtLargo(cambioEstadoDetalle.entregable.fecha) },
+            ...(macroCambio ? [{ label: 'Macro vinculada', value: macroCambio.nombre }] : []),
+            ...(microCambio ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
           ]}
           note={notaCambioEstado(cambioEstadoDetalle)}
           onClose={() => setCambioEstado(null)}
@@ -502,7 +502,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           onClose={() => setElementoEliminar(null)}
           onConfirm={confirmarEliminacion}
         >
-          Confirma que este registro ya no debe formar parte del alcance operativo.
+          Confirma que este elemento ya no forma parte del proyecto.
         </ConfirmActionDialog>
       )}
     </section>

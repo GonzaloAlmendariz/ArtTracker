@@ -47,6 +47,20 @@ const VETADAS = [
   { patron: /\bproyectos (vivos|operativos)\b/i, motivo: 'inconsistente', usar: 'Proyectos activos' },
   { patron: /\bmapa de (ejecuci[oó]n|etapas)\b/i, motivo: 'metáfora', usar: 'Proyectos por etapa' },
   { patron: /\bmatriz completa\b|\bpreparaci[oó]n de datos\b|\bsegmentaci[oó]n prevista\b/i, motivo: 'abstracto', usar: 'Todos los indicadores, Datos completos, Desgloses previstos' },
+  // B4 · Proyectos
+  { patron: /\btrazab/i, motivo: 'jerga de calidad', usar: 'Historial, Cambios recientes' },
+  { patron: /\bmacroproceso/i, motivo: 'jerga de metodología', usar: 'metodología Pulso' },
+  { patron: /\bmatriz viva\b/i, motivo: 'metáfora', usar: 'Matriz de riesgos' },
+  { patron: /\baseguramiento/i, motivo: 'jerga de calidad', usar: 'Metodología Pulso' },
+  { patron: /\binferid[oa]s?\b/i, motivo: 'técnico', usar: 'Calculado con los datos, Deducida' },
+  { patron: /\bcan[oó]nic[oa]s?\b/i, motivo: 'jerga técnica', usar: '(quitar)' },
+  { patron: /\bortogonal/i, motivo: 'jerga técnica', usar: 'Pausar no cambia el estado del proyecto' },
+  { patron: /\bcolapsar\b/i, motivo: 'inconsistente', usar: 'Contraer / Expandir' },
+  { patron: /\bcero expl[ií]cito\b|\bsin c[aá]lculos manuales\b|\bsostener decisiones\b/i, motivo: 'relleno', usar: '(decir qué hacer)' },
+  { patron: /\bobservatorio\b/i, motivo: 'nombre antiguo', usar: 'Indicadores' },
+  { patron: /\bcompromisos? externos?\b|\bcompromisos de salida\b|\bdependencias de entrada\b/i, motivo: 'inconsistente', usar: 'Entregable, Insumo, Por entregar, Por recibir' },
+  { patron: /P × I/, motivo: 'abreviatura', usar: 'Probabilidad × impacto, Nivel de riesgo' },
+  { patron: /\b(Required|Optional)\b/, motivo: 'anglicismo', usar: 'obligatorio, opcional' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.
@@ -56,16 +70,10 @@ const REVISAR = [
   { patron: /\bgobernad[oa]s?\b/i, motivo: 'adjetivo de relleno', usar: '(quitar)' },
   { patron: /\btransversal/i, motivo: 'adjetivo de relleno', usar: 'de toda la cartera, o quitar' },
   { patron: /\bcongelad[oa]s?\b/i, motivo: 'metáfora', usar: 'fija, cerrada' },
-  { patron: /\bcan[oó]nic[oa]s?\b/i, motivo: 'jerga técnica', usar: '(quitar)' },
   { patron: /\blectura\b/i, motivo: 'abstracto como rótulo («Lectura seleccionada», «Lectura transversal»)', usar: 'Detalle, Resumen, Día seleccionado' },
-  { patron: /\btrazab/i, motivo: 'jerga de calidad', usar: 'historial, registro' },
-  { patron: /\bmacroproceso/i, motivo: 'jerga de metodología', usar: 'proceso Pulso' },
   { patron: /\bmedible\b/i, motivo: 'abstracto', usar: 'con capacidad registrada' },
   { patron: /\bcontrato de medici[oó]n/i, motivo: 'jerga', usar: 'Indicadores' },
   { patron: /\bauditor[ií]a\b/i, motivo: 'jerga de control', usar: 'Revisión, Historial' },
-  { patron: /\bviv[oa]\b/i, motivo: 'adjetivo de relleno («Matriz viva»)', usar: '(quitar)' },
-  { patron: /\baseguramiento/i, motivo: 'jerga de calidad', usar: 'Compuertas, Controles' },
-  { patron: /\binferid[oa]/i, motivo: 'técnico', usar: 'calculado' },
   { patron: /\bdominante\b/i, motivo: 'jerga de diseño', usar: '(quitar)' },
   { patron: /\bcompuerta/i, motivo: 'metáfora de gestión (stage-gate)', usar: 'control, revisión' },
 ];

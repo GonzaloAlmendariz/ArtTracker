@@ -93,7 +93,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': proyecto.color }}>
       <header className="asignaciones-head">
         <div>
-          <p>Estas siete funciones son el único lugar donde se cambia quién —o qué recurso— cubre cada responsabilidad.</p>
+          <p>Asigna aquí quién o qué herramienta cubre cada función. Es el único lugar donde se cambia.</p>
         </div>
         <div className="asignaciones-resumen" title={`${rolesCubiertos} funciones con responsables`}>
           <span className="asignaciones-stack">
@@ -105,7 +105,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         </div>
         {lectura && (
           <aside className="asignaciones-readonly" role="status">
-            Proyecto finalizado · los roles se conservan en modo lectura. Reabre el proyecto desde Cierre para modificarlos.
+            Proyecto finalizado · los roles quedan en solo lectura. Reabre el proyecto desde Cierre para cambiarlos.
           </aside>
         )}
       </header>
@@ -137,7 +137,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                       onClick={() => quitar(a)} />}
                   </span>;
                 })}
-                {delRol.length === 0 && <span className="asignacion-vacia">Cobertura pendiente</span>}
+                {delRol.length === 0 && <span className="asignacion-vacia">Sin responsable</span>}
               </span>
               {!lectura && <div className="asignacion-add-group">
                 <label className="asignacion-add">
@@ -177,12 +177,12 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
       <footer className="asignaciones-foot">
         <IconParticipantes aria-hidden="true" />
         <span>{lectura
-          ? 'Distribución histórica protegida; ninguna asignación puede cambiarse mientras el proyecto esté finalizado.'
+          ? 'Asignaciones en solo lectura mientras el proyecto esté finalizado.'
           : hayCambios
           ? `${cambios.agregadas.length} nuevas y ${cambios.retiradas.length} retiradas · revisa antes de guardar.`
           : proyecto.fuente?.tipo === 'referencia_pulso'
-            ? `Estructura inicial trazada desde ${proyecto.fuente.archivo}; las asignaciones pueden actualizarse.`
-            : 'Las funciones alimentan el calendario, la ficha y los filtros de equipo.'}</span>
+            ? `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}; puedes cambiarlas.`
+            : 'Estas asignaciones se usan en el calendario, la ficha y los filtros de Equipo.'}</span>
         {!lectura && hayCambios && <div className="asignaciones-actions">
           <Button label="Descartar cambios" variant="ghost" onClick={() => setBorrador(actuales)} />
           <Button label="Revisar y guardar" variant="primary" onClick={() => setConfirmando(true)} />
@@ -192,7 +192,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     {!lectura && confirmando && (
       <ConfirmActionDialog
         title="Guardar responsabilidades"
-        subtitle={`${proyecto.codigo} · revisión de la distribución del equipo`}
+        subtitle={`${proyecto.codigo} · revisa los cambios antes de guardar`}
         confirmLabel="Confirmar y registrar"
         onClose={() => setConfirmando(false)}
         onConfirm={guardar}
@@ -201,9 +201,9 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
           { label: 'Nuevas asignaciones', value: cambios.agregadas.length },
           { label: 'Asignaciones retiradas', value: cambios.retiradas.length },
         ]}
-        note="La distribución actualizada alimentará el calendario, Equipo y la matriz transversal. La decisión quedará registrada en la bitácora."
+        note="Los cambios se verán en el calendario y en Equipo, y quedarán registrados en la bitácora."
       >
-        Las personas retiradas de una función conservarán su vínculo histórico con el proyecto.
+        Las personas que quites de una función seguirán figurando en el historial del proyecto.
       </ConfirmActionDialog>
     )}
     </>

@@ -74,52 +74,52 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           <span className="study-phase-summary-copy">
             <span className="micro-label">Etapa actual</span>
             <h2 id="study-phase-title" className="section-title">{ETAPA_ESTUDIO_LABEL[actual]}</h2>
-            <p>{lectura ? 'Proyecto finalizado · lectura histórica del recorrido.' : 'La etapa que fijas aquí se refleja en la ficha del proyecto. Es el único lugar donde cambia.'}</p>
+            <p>{lectura ? 'Proyecto finalizado · historial en solo lectura.' : 'Cambia aquí la etapa; la ficha se actualiza sola.'}</p>
             {proyecto.etapaEstudioRevisionPendiente && !lectura && (
               <button type="button" className="study-phase-confirm" onClick={confirmarEtapa}
-                title="Confirma que la etapa importada es correcta y quita el aviso de revisión, sin fabricar fechas.">
+                title="Confirma que la etapa importada es correcta y quita el aviso de revisión.">
                 <IconHecha aria-hidden="true" />
                 Confirmar etapa importada
               </button>
             )}
           </span>
-          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}; ${recorridas} recorridas`}>
+          <span className="study-phase-position tnum" aria-label={`Etapa ${actualIndex + 1} de ${ETAPAS_ESTUDIO.length}; ${recorridas} completadas`}>
             <strong>{String(actualIndex + 1).padStart(2, '0')}</strong>
             <small>de {ETAPAS_ESTUDIO.length} etapas</small>
-            <small>{recorridas} {recorridas === 1 ? 'recorrida' : 'recorridas'}</small>
+            <small>{recorridas} {recorridas === 1 ? 'completada' : 'completadas'}</small>
           </span>
         </header>
 
-        <aside className="panel study-phase-dwell" data-stalled={etapaEstancada || undefined} aria-label="Permanencia en la etapa actual contra su umbral">
+        <aside className="panel study-phase-dwell" data-stalled={etapaEstancada || undefined} aria-label="Tiempo en la etapa actual frente al máximo previsto">
           <span className="study-phase-dwell-copy">
-            <span className="micro-label">Permanencia registrada</span>
+            <span className="micro-label">Tiempo en la etapa</span>
             <strong className="tnum">{diasPermanencia != null ? `${diasPermanencia} d` : 'Sin registro'}</strong>
             <small>{historial[0]?.fecha
               ? `${fmtCorto(historial[0].fecha)} → hoy`
-              : 'Desde la migración · el próximo movimiento iniciará el historial'}</small>
+              : 'Sin fecha de ingreso · se registrará en el próximo cambio de etapa'}</small>
           </span>
           <span className="study-phase-dwell-compare">
             <i className="study-phase-dwell-meter" role="img" aria-label={diasPermanencia != null
-              ? `${diasPermanencia} días en la etapa actual frente a un umbral de ${umbralPermanencia}`
-              : `Sin permanencia registrada; umbral de ${umbralPermanencia} días`}>
+              ? `${diasPermanencia} días en esta etapa (máximo previsto: ${umbralPermanencia})`
+              : `Sin tiempo registrado; máximo previsto: ${umbralPermanencia} días`}>
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
             </i>
-            <small className="tnum">Umbral · {umbralPermanencia} d {actual === 'campo' ? '(Campo)' : '(resto de fases)'}</small>
-            {etapaEstancada && <em>Revisar permanencia · supera {umbralPermanencia} días</em>}
+            <small className="tnum">Máximo previsto · {umbralPermanencia} d {actual === 'campo' ? '(Campo)' : '(resto de fases)'}</small>
+            {etapaEstancada && <em>Supera lo previsto · más de {umbralPermanencia} días</em>}
             {proyecto.etapaEstudioRevisionPendiente && <em>Revisar etapa importada</em>}
           </span>
         </aside>
       </div>
 
       <div className="study-phase-main">
-        <section className="panel study-phase-track" aria-label="Recorrido de las diez etapas del estudio">
+        <section className="panel study-phase-track" aria-label="Las diez etapas del estudio">
           <header className="study-phase-track-head">
             <div>
-              <span className="micro-label">Recorrido del estudio</span>
+              <span className="micro-label">Etapas del estudio</span>
               <p>{lectura
-                ? 'Lectura histórica · las etapas ya no admiten cambios.'
-                : 'Avanza a la etapa recomendada o arrastra la tarjeta del proyecto a cualquier fase.'}</p>
+                ? 'Solo lectura · las etapas ya no se pueden cambiar.'
+                : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier fase.'}</p>
             </div>
             <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>
           </header>
@@ -159,7 +159,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                       <strong>{ETAPA_ESTUDIO_LABEL[etapa]}</strong>
                     </span>
                     <small className="study-phase-step-state">
-                      {estado === 'complete' ? 'Recorrida' : estado === 'current' ? 'Etapa actual' : recomendada ? 'Siguiente · recomendada' : 'Siguiente'}
+                      {estado === 'complete' ? 'Completada' : estado === 'current' ? 'Etapa actual' : recomendada ? 'Siguiente · recomendada' : 'Siguiente'}
                     </small>
                   </span>
                   {dwell && (
@@ -206,9 +206,9 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
         </section>
 
         <ViewRegion
-          eyebrow="Permanencia"
+          eyebrow="Tiempo por etapa"
           title="Historial de etapas"
-          meta={`${historial.length} ${historial.length === 1 ? 'transición' : 'transiciones'}`}
+          meta={`${historial.length} ${historial.length === 1 ? 'cambio' : 'cambios'}`}
           className="study-phase-history"
           bodyClassName={historial.length ? '' : 'view-region-body--center'}
           flush={Boolean(historial.length)}
@@ -216,7 +216,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
         >
           {historial.length ? (
             <>
-              <div className="study-phase-timeline" role="img" aria-label={`Línea de permanencias: ${segmentosPermanencia.map((segmento) => `${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} ${segmento.dias} días`).join('; ')}`}>
+              <div className="study-phase-timeline" role="img" aria-label={`Tiempo en cada etapa: ${segmentosPermanencia.map((segmento) => `${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} ${segmento.dias} días`).join('; ')}`}>
                 {segmentosPermanencia.map((segmento) => (
                   <span
                     key={segmento.id}
@@ -248,7 +248,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                 );
               })}</ol>
             </>
-          ) : <p className="study-phase-empty">La próxima transición iniciará la línea de permanencia. No se fabricaron fechas para datos importados.</p>}
+          ) : <p className="study-phase-empty">Aquí verás cada cambio de etapa y el tiempo que pasó en ella. Los datos importados no traen fechas de cambio.</p>}
         </ViewRegion>
       </div>
     </section>

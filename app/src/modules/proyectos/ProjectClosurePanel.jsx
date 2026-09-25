@@ -20,7 +20,7 @@ const formatearFechaHora = (valor) => new Intl.DateTimeFormat('es-PE', {
 }).format(new Date(valor));
 
 const formatearFecha = (valor) => {
-  if (!valor || !Number.isFinite(Date.parse(valor))) return 'Sin fecha objetivo';
+  if (!valor || !Number.isFinite(Date.parse(valor))) return 'Sin fecha final';
   return new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' }).format(new Date(`${valor}T12:00:00`));
 };
 
@@ -38,7 +38,7 @@ const estadoCierreProyecto = (proyecto) => {
 };
 
 const ETIQUETA_ESTADO_CIERRE = {
-  formalizado: 'Formalizado',
+  formalizado: 'Registrado',
   reabierto: 'Reabierto',
   incompleto: 'Sin acta',
   pendiente: 'Por cerrar',
@@ -50,14 +50,14 @@ function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReap
       <header className="project-closure-heading">
         <span className="project-closure-icon is-historic" aria-hidden="true"><IconHistorial /></span>
         <span className="project-closure-title">
-          <span className="micro-label">Cierre formalizado</span>
+          <span className="micro-label">Cierre registrado</span>
           <h2 id={titleId}>Acta de cierre</h2>
         </span>
         <span className="chip chip--success">Histórico</span>
       </header>
 
       <p className="project-closure-timestamp">
-        Formalizado <time dateTime={cierre.formalizadoEn}>{formatearFechaHora(cierre.formalizadoEn)}</time>
+        Registrado el <time dateTime={cierre.formalizadoEn}>{formatearFechaHora(cierre.formalizadoEn)}</time>
       </p>
 
       <dl className="project-closure-record">
@@ -85,7 +85,7 @@ function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReap
       )}
 
       <footer className="project-closure-history-footer">
-        <span className="project-closure-contract tnum">Contrato v{cierre.versionContrato}</span>
+        <span className="project-closure-contract tnum">Formato v{cierre.versionContrato}</span>
         {proyectoFinalizado(proyecto) && (
           <Button
             label="Reabrir proyecto"
@@ -182,7 +182,7 @@ export default function ProjectClosurePanel({
         <section className="project-closure-detail" aria-label="Acta del proyecto seleccionado">
           <header className="project-closure-detail-header">
             <span>
-              <p>{proyecto?.cliente || 'Sin cliente'} · Fecha objetivo {formatearFecha(proyecto?.deadline)}</p>
+              <p>{proyecto?.cliente || 'Sin cliente'} · Fecha final {formatearFecha(proyecto?.deadline)}</p>
             </span>
             <span className="project-closure-status" data-status={estadoCierreProyecto(proyecto)}>
               <i aria-hidden="true" />{ETIQUETA_ESTADO_CIERRE[estadoCierreProyecto(proyecto)]}
@@ -207,7 +207,7 @@ export default function ProjectClosurePanel({
               <header className="project-closure-heading">
                 <span className="project-closure-icon" aria-hidden="true"><IconCompuerta /></span>
                 <span className="project-closure-title">
-                  <span className="micro-label">{cierre ? 'Proyecto reabierto' : 'Preparación del acta'}</span>
+                  <span className="micro-label">{cierre ? 'Proyecto reabierto' : 'Nueva acta'}</span>
                   <h2 id={formTitleId}>{cierre ? 'Revisar el acta de cierre' : 'Acta de cierre'}</h2>
                 </span>
               </header>
@@ -216,7 +216,7 @@ export default function ProjectClosurePanel({
             <aside className="project-closure-warning" role="status">
               <IconAlerta aria-hidden="true" />
               <span className="project-closure-warning-body">
-                <span>El proyecto figura finalizado, pero todavía no tiene un acta de cierre válida. Puedes reactivarlo para devolverlo al flujo operativo, o formalizar su acta abajo.</span>
+                <span>El proyecto figura finalizado, pero todavía no tiene un acta de cierre válida. Puedes reactivarlo para seguir trabajando en él, o registrar su acta abajo.</span>
                 <Button
                   label="Reactivar proyecto"
                   variant="secondary"
@@ -231,40 +231,39 @@ export default function ProjectClosurePanel({
           )}
 
           <p className="project-closure-intro">
-            Resume qué se logró, qué se desvió y qué debe reutilizar el equipo. Al formalizar, el proyecto pasará a Finalizado y el registro quedará como histórico.
+            Resume qué se logró, qué cambió y qué aprendió el equipo. Al registrarla, el proyecto pasa a Finalizado y el acta queda en el historial.
           </p>
 
           <section className="project-closure-fields" aria-label="Contenido del acta">
                 <TextArea
                   ref={resultadoRef}
-                  label="Resultado"
+                  label="Resultado (obligatorio)"
                   description="Describe el resultado entregado y su nivel de aceptación."
                   placeholder="Qué se entregó, a quién y con qué conformidad"
                   value={borrador.resultado}
                   rows={3}
-                  isRequired
+                  required
                   status={intentoEnvio && validacion.errores.resultado
                     ? { type: 'error', message: validacion.errores.resultado }
                     : undefined}
                   onChange={actualizar('resultado')}
                 />
                 <TextArea
-                  label="Desviaciones"
-                  description="Registra cambios materiales de alcance, plazo, presupuesto o calidad."
+                  label="Desviaciones (opcional)"
+                  description="Registra cambios importantes de alcance, plazo, presupuesto o calidad."
                   placeholder="Sin desviaciones, o detalle de las diferencias frente al plan"
                   value={borrador.desviaciones}
                   rows={3}
-                  isOptional
                   onChange={actualizar('desviaciones')}
                 />
                 <TextArea
                   ref={aprendizajesRef}
-                  label="Aprendizajes"
+                  label="Aprendizajes (obligatorio)"
                   description="Deja al menos una práctica que convenga repetir o evitar."
                   placeholder="Qué debería hacer distinto el próximo proyecto"
                   value={borrador.aprendizajes}
                   rows={3}
-                  isRequired
+                  required
                   status={intentoEnvio && validacion.errores.aprendizajes
                     ? { type: 'error', message: validacion.errores.aprendizajes }
                     : undefined}
@@ -275,7 +274,7 @@ export default function ProjectClosurePanel({
           <footer className="project-closure-actions">
             <span>Resultado y aprendizajes son obligatorios; las desviaciones son opcionales.</span>
             <Button
-              label="Formalizar cierre"
+              label="Registrar cierre"
               variant="primary"
               type="submit"
               icon={<IconCompuerta aria-hidden="true" />}
@@ -289,8 +288,8 @@ export default function ProjectClosurePanel({
       </div>
 
       <aside className="documento-aside" aria-label="Compuerta de cierre">
-        <section className="panel project-closure-readiness" aria-label={`Preparación del acta ${preparacionCierre}%`}>
-          <header><span><span className="micro-label">Compuerta de cierre</span><strong>Preparación del acta</strong></span><b className="tnum">{preparacionCierre}%</b></header>
+        <section className="panel project-closure-readiness" aria-label={`Acta completa al ${preparacionCierre}%`}>
+          <header><span><span className="micro-label">Compuerta de cierre</span><strong>Acta completa al</strong></span><b className="tnum">{preparacionCierre}%</b></header>
           <span className="project-closure-readiness-bar" role="progressbar" aria-valuenow={preparacionCierre} aria-valuemin="0" aria-valuemax="100"><i style={{ '--closure-progress': preparacionCierre / 100 }} /></span>
           <ul>
             <li data-complete={String(borrador.resultado ?? '').trim() ? '' : undefined}><i aria-hidden="true" /><span><strong>Resultado</strong><small>Obligatorio</small></span></li>
@@ -298,8 +297,8 @@ export default function ProjectClosurePanel({
             <li data-complete={String(borrador.desviaciones ?? '').trim() ? '' : undefined}><i aria-hidden="true" /><span><strong>Desviaciones</strong><small>Opcional</small></span></li>
           </ul>
           <footer>
-            <strong>{estaFinalizado && cierre ? 'Acta formalizada' : `${camposCompletos}/2 mínimos completos`}</strong>
-            <span>{historial.length ? `${historial.length} ${historial.length === 1 ? 'acta conservada' : 'actas conservadas'}.` : 'La primera formalización iniciará el historial.'}</span>
+            <strong>{estaFinalizado && cierre ? 'Acta registrada' : `${camposCompletos} de 2 campos obligatorios`}</strong>
+            <span>{historial.length ? `${historial.length} ${historial.length === 1 ? 'acta conservada' : 'actas conservadas'}.` : 'Aún no hay cierres registrados.'}</span>
           </footer>
         </section>
       </aside>
@@ -307,24 +306,24 @@ export default function ProjectClosurePanel({
       {confirmandoReapertura && (cierre || estaFinalizado) && (
         <ConfirmActionDialog
           title={cierre ? 'Reabrir proyecto' : 'Reactivar proyecto'}
-          subtitle={`${proyecto.codigo ?? proyecto.nombre ?? 'Proyecto'} · cambio explícito de ciclo`}
-          eyebrow={cierre ? 'El acta se conservará como histórico' : 'El proyecto volverá al flujo operativo'}
+          subtitle={`${proyecto.codigo ?? proyecto.nombre ?? 'Proyecto'} · cambio de estado`}
+          eyebrow={cierre ? 'El acta se conservará en el historial' : 'El proyecto volverá a Ejecución'}
           confirmLabel={cierre ? 'Reabrir proyecto' : 'Reactivar proyecto'}
           busy={ocupadoReabriendo}
           onClose={() => setConfirmandoReapertura(false)}
           onConfirm={confirmarReapertura}
           details={[
             { label: 'Proyecto', value: proyecto.nombre ?? 'Sin nombre' },
-            ...(cierre ? [{ label: 'Cierre formalizado', value: formatearFechaHora(cierre.formalizadoEn) }] : []),
+            ...(cierre ? [{ label: 'Cierre registrado', value: formatearFechaHora(cierre.formalizadoEn) }] : []),
             { label: 'Estado siguiente', value: 'Ejecución' },
           ]}
           note={cierre
             ? 'La reapertura no borra el resultado, las desviaciones ni los aprendizajes registrados en el cierre.'
-            : 'El proyecto volverá a Ejecución y reaparecerá en las vistas operativas. No se pierde ninguna información.'}
+            : 'El proyecto volverá a Ejecución y a aparecer en las vistas diarias. No se pierde ninguna información.'}
         >
           {cierre
-            ? 'El proyecto volverá al flujo operativo y podrá revisar y formalizar nuevamente su cierre cuando corresponda.'
-            : 'El proyecto volverá al flujo operativo. Podrás formalizar su acta de cierre más adelante cuando corresponda.'}
+            ? 'El proyecto volverá a Ejecución. Podrás revisar el acta y registrar de nuevo el cierre cuando corresponda.'
+            : 'El proyecto volverá a Ejecución. Podrás registrar su acta de cierre más adelante.'}
         </ConfirmActionDialog>
       )}
     </section>
