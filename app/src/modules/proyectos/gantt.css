@@ -180,7 +180,7 @@
 .gantt-toggle {
   width: var(--space-5); height: var(--space-5); flex: none;
   display: grid; place-items: center;
-  border-radius: var(--radius-compact); color: var(--text-faint);
+  border-radius: var(--radius-compact); color: var(--text-soft);
 }
 .gantt-toggle:hover { color: var(--primary); background: var(--primary-soft); }
 .gantt-toggle svg { width: var(--icon-micro); height: var(--icon-micro); transition: transform var(--dur-fast) var(--ease-out); }

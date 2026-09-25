@@ -105,7 +105,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | C4 | Migrar radios a la escalera. | P2 | hecho |
 | C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | decisión |
 | C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | hecho |
-| C9 | Contraste no textual (≥ 3:1): íconos de proyecto, rombos y marcas de estado, sobre todo en oscuro. Medirlo en `qa:estetica`. | P2 | pendiente |
+| C9 | Contraste no textual (≥ 3:1): íconos de proyecto, rombos y marcas de estado, sobre todo en oscuro. Medirlo en `qa:estetica`. | P2 | hecho |
 | C8 | Alto de control en la escala 24 · 28 · 32 · 36 · 42. | P2 | hecho |
 | C7 | Microinteracciones: hover, foco y presión coherentes en filas, tarjetas y botones (misma duración y curva). | P3 | pendiente |
 
@@ -143,4 +143,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | B3 | Panorama en lenguaje llano (≈90 textos: alertas en vez de señales y cola, salud «Bien / En observación / En riesgo / Crítico», indicadores «Con datos / Parcial / Sin datos», «Oportunidades comerciales», «Resumen», «Fecha final»…). Censo app 57 → 34 apariciones; Panorama 26 → 2. 22 patrones pasan a VETADAS. Pendientes en estados ocultos de otros módulos (hogar, señales, traza, expediente en Calendario y Proyectos) quedan para B4–B6. | 8c3561c |
 | 2026-09-25 | A3 | Proyección de carga a 1440×900: la síntesis por persona pasa a una franja compacta (177 → 91 px) y el mapa gana alto (209 → 295 px): de 2 a 4 personas completas de 5. | 8086865 |
 | 2026-09-25 | A5 | Botones de Astryx (19 archivos) de 15 px a 13 px, el cuerpo de `.btn-cta`/`.btn-ghost`; alto y radio ya coincidían (28/36, 10 px). Un solo punto: `astryx-bridge.css`. | 1461b8b |
-| 2026-09-25 | C6 | Oscuro: radio, sombra, anidada y alto ya en 0; contraste 49 → 0 (tinta terciaria #758A85 → #8A9D98, textos teñidos por proyecto, estado, evento o rol mezclados con la tinta clara, chips de catálogo con `--asignable-tinta`, y el botón primario de Astryx que quedaba blanco sobre turquesa a 1,48:1). Contraste exigido en oscuro; mutante en rojo. | (ver git log) |
+| 2026-09-25 | C6 | Oscuro: radio, sombra, anidada y alto ya en 0; contraste 49 → 0 (tinta terciaria #758A85 → #8A9D98, textos teñidos por proyecto, estado, evento o rol mezclados con la tinta clara, chips de catálogo con `--asignable-tinta`, y el botón primario de Astryx que quedaba blanco sobre turquesa a 1,48:1). Contraste exigido en oscuro; mutante en rojo. | ce82f99 |
+| 2026-09-25 | C9 | Regla `grafico` (≥ 3:1) para botones de solo ícono e íconos de proyecto: claro 14 → 0 (chevrones del cronograma y botones de ícono pasan a tinta secundaria; el historial de entregables deja de atenuarse por opacidad), oscuro 36 → 0 (ícono de proyecto aclarado con la tinta). Exigida; mutante (ícono en tinta tenue) en rojo. | (ver git log) |

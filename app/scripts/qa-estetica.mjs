@@ -25,6 +25,7 @@ const EXIGIR = {
   anidada: true, // C3 (hecha)
   alto: true, // C8 (hecha)
   contraste: false, // C5
+  grafico: true, // C9 (hecha): contraste no textual (≥ 3:1)
 };
 
 // En oscuro el contraste ya está migrado (C6) y se exige; en claro espera la
@@ -111,8 +112,31 @@ function medir() {
   const contraste = (a, b) => { const [x, y] = [luminancia(a), luminancia(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 
   const hallazgos = [];
-  const cuenta = { elementos: 0, textos: 0, controles: 0 };
+  const cuenta = { elementos: 0, textos: 0, controles: 0, graficos: 0 };
   const raiz = document.querySelector('.app-shell') ?? document.body;
+  // Contraste no textual (WCAG 1.4.11, ≥ 3:1): el ícono de un botón que solo
+  // tiene ícono (es todo su contenido) y el ícono de proyecto (identifica el
+  // proyecto). Los íconos que acompañan a un texto son decorativos.
+  for (const svg of raiz.querySelectorAll('button svg, a svg, .icono-proyecto svg')) {
+    const control = svg.closest('button, a');
+    const soloIcono = control && !control.textContent.trim();
+    const deProyecto = svg.closest('.icono-proyecto');
+    if (!(soloIcono || deProyecto) || !visible(svg)) continue;
+    const r = svg.getBoundingClientRect();
+    if (r.width < 8) continue;
+    cuenta.graficos += 1;
+    const cs = getComputedStyle(svg);
+    const trazo = cs.stroke && cs.stroke !== 'none' ? cs.stroke : cs.color;
+    const color = rgba(trazo);
+    const bajo = fondo(svg.parentElement);
+    if (!color || !bajo) continue;
+    let opacidad = 1;
+    for (let a = svg; a && a !== document.body; a = a.parentElement) opacidad *= Number(getComputedStyle(a).opacity);
+    const efectivo = mezclar([color[0], color[1], color[2], (color[3] ?? 1) * opacidad], bajo);
+    const deshabilitado = svg.closest(':disabled, [aria-disabled="true"]');
+    const ratio = contraste(efectivo, bajo);
+    if (!deshabilitado && ratio < 3) hallazgos.push({ regla: 'grafico', valor: `${ratio.toFixed(2)}:1 (mín 3)`, a: describir(control ?? deProyecto) });
+  }
   for (const n of raiz.querySelectorAll('*')) {
     if (!visible(n) || n.closest('[aria-hidden="true"], svg')) continue;
     cuenta.elementos += 1;

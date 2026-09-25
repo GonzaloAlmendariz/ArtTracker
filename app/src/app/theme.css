@@ -939,7 +939,7 @@ svg.lucide { stroke-width: 1.5; }
   width: var(--h-control-compact); height: var(--h-control-compact);
   flex: none;
   border-radius: var(--radius-control);
-  color: var(--text-faint);
+  color: var(--text-soft); /* control: ≥ 3:1 también sobre fondos tintados */
   transition: color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 .icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--brand-primary); background: var(--brand-primary-soft); }
