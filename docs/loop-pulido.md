@@ -148,6 +148,26 @@ lleva regla de gate o comprobación medible.
 | V19 | Integrantes: iniciales repetidas bajo el nombre y avatares de bajo contraste; Seguimiento angosto y «1 abiertos». | P2 | pendiente |
 | V20 | Pulido: abreviaturas «est.» y «d», doble borde de los KPI, cifras en cursiva, huecos vacíos grandes, fechas en formatos distintos, íconos que no corresponden en la ficha de evento. | P3 | pendiente |
 
+## Arista F · Foco del dueño (2026-09-25)
+
+Lo que más le importa al dueño: **estar al tanto de las fechas importantes,
+las decisiones importantes y los responsables de cada proyecto**, sobre
+todo **después de aprobado**; algunas cosas son de su equipo y le toca
+seguirlas o revisarlas; **cada proyecto tiene una propuesta técnica y otra
+económica**. Un análisis de solo lectura (`scratchpad/foco/`) encontró que
+las piezas existen pero repartidas en 6–7 pantallas.
+
+| # | Unidad | Prioridad | Estado |
+|---|--------|-----------|--------|
+| F1 | «Fechas clave» en la ficha (solo lectura): fecha final, entregables con responsable, controles con fecha límite, compromisos; «Próximo hito» dice «vencido» cuando lo está. | P1 | pendiente (pregunta 2) |
+| F2 | «Qué se viene» (Coordinación) incluye fecha final y controles; hoy marca «0 en 30 d» con 4 proyectos que terminan el 30 set. | P1 | pendiente |
+| F3 | Decisiones consultables: últimas decisiones en la ficha y registro histórico en Decisiones, filtrable por proyecto y responsable; `registradoPorId` aparte del autor. | P1 | pendiente |
+| F4 | Acta de la reunión de estatus proyecto por proyecto; las alertas como temas sugeridos con botón explícito. | P1 | decisión (pregunta 3) |
+| F5 | «Me toca / mi equipo»: filtro por persona o grupo en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | decisión (pregunta 4) |
+| F6 | Propuesta económica: el monto ofertado y las fechas de propuesta pasan al proyecto; Ofertado → Asignado → Ejecutado → Facturado en una línea. | P2 | pendiente |
+| F7 | «Aprobado»: fecha o criterio de aprobación y filtro «Solo aprobados». | P2 | decisión (pregunta 1) |
+| F8 | Ficha: lectura y edición separadas (hoy es un formulario; un clic cambia el estado sin confirmar); leyenda de funciones incompleta. | P2 | pendiente |
+
 ## Decisiones abiertas
 
 Resueltas por el dueño el 2026-09-25 («Aplica todos»):
@@ -207,4 +227,4 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | V8 | Regla «tilde» en `qa:choques`: en cajas que recortan, compara la altura real de las mayúsculas acentuadas (measureText) con el espacio sobre la línea base. Antes: 16 hallazgos (4 nombres × 2 rutas × 2 anchos, 1,1 px cortados). Nombre del proyecto a interlineado 1,3: 0. | e3f13bb |
 | 2026-09-25 | C5 | D21 en `identity.json`, identidad recompilada, `validate-identity` exige ink-tertiary ≥ 4,5:1 (mutante: 3,12:1 INVÁLIDO), Harmony 1.2.19 (hash). Contraste en claro 466 → 50 con el color y → 0 con: iniciales de avatar hacia la tinta, colores de prioridad/estado mezclados con tinta (número de tema, «Alta», controles, id de indicador, plazos), tenue → secundario sobre fondos teñidos, y un selector de Integrantes que pintaba el avatar de gris. `qa:estetica` exige contraste en claro (mutante con el Vaho anterior: 122 en Panorama). Oscuro sigue en 0. | 7f3a8fc |
 | 2026-09-25 | V9 · V10 | Regla «casi-cabe» en `qa:choques` (región con scroll a la que le sobran ≤ 24 px): detectó el mapa de Proyección (14 px a 1440) y los totales de Presupuesto (19 px a 1180). Mapa: reparto 0,66/1,34 → 0,6/1,4 (315/315). Presupuesto: barras un peldaño más juntas en ventana baja. Controles y riesgos desplaza 342 px: scroll legítimo. | 0bd624f |
-| 2026-09-25 | V17 | Rojo solo para un conductor asignado que no confirmó; sin conductor, «por definir» neutro (antes 6 alertas rojas por reunión en demo, ahora 0). Preparación: «Falta: conductores confirmados · …». | (este commit) |
+| 2026-09-25 | V17 | Rojo solo para un conductor asignado que no confirmó; sin conductor, «por definir» neutro (antes 6 alertas rojas por reunión en demo, ahora 0). Preparación: «Falta: conductores confirmados · …». | cec07d5 |
