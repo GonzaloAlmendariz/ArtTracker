@@ -56,3 +56,10 @@
 @media (prefers-reduced-motion: reduce) {
   [popover]:has(.app-dropdown-menu) { animation: none !important; }
 }
+
+/* Una sola escala de botón (guía §5.8): los botones de Astryx llevan el
+ * mismo cuerpo de texto que los propios (.btn-cta, .btn-ghost), 13 px; el
+ * alto ya coincide (sm 28 · md 36). */
+.astryx-button {
+  font-size: var(--text-note);
+}

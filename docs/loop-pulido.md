@@ -35,7 +35,7 @@ pasada completa de los tres gates sale limpia.
 | A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | decisión |
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | hecho |
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | hecho |
-| A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | pendiente |
+| A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | hecho |
 | A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | hecho |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | hecho |
 
@@ -140,4 +140,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | A7 | Roles: las tarjetas miden lo que contienen (≈230 → ≈125 px vacías) y el vacío pasa de fondo ámbar a borde discontinuo neutro; el aviso queda en el rótulo «Cobertura pendiente». | 6e7829d |
 | 2026-09-25 | A6 | Reproducido con un .xlsx mínimo sin estilos ni textos compartidos: «readFiles(...).then is not a function». Ahora: «No se pudo leer el archivo como un libro de Excel. Ábrelo en Excel y guárdalo de nuevo como .xlsx.» (la causa queda en `cause`). 3 tests nuevos. | fe89b7c |
 | 2026-09-25 | B3 | Panorama en lenguaje llano (≈90 textos: alertas en vez de señales y cola, salud «Bien / En observación / En riesgo / Crítico», indicadores «Con datos / Parcial / Sin datos», «Oportunidades comerciales», «Resumen», «Fecha final»…). Censo app 57 → 34 apariciones; Panorama 26 → 2. 22 patrones pasan a VETADAS. Pendientes en estados ocultos de otros módulos (hogar, señales, traza, expediente en Calendario y Proyectos) quedan para B4–B6. | 8c3561c |
-| 2026-09-25 | A3 | Proyección de carga a 1440×900: la síntesis por persona pasa a una franja compacta (177 → 91 px) y el mapa gana alto (209 → 295 px): de 2 a 4 personas completas de 5. | (ver git log) |
+| 2026-09-25 | A3 | Proyección de carga a 1440×900: la síntesis por persona pasa a una franja compacta (177 → 91 px) y el mapa gana alto (209 → 295 px): de 2 a 4 personas completas de 5. | 8086865 |
+| 2026-09-25 | A5 | Botones de Astryx (19 archivos) de 15 px a 13 px, el cuerpo de `.btn-cta`/`.btn-ghost`; alto y radio ya coincidían (28/36, 10 px). Un solo punto: `astryx-bridge.css`. | (ver git log) |
