@@ -50,7 +50,7 @@ export default function Reuniones({ abrirProyecto }) {
       await navigator.clipboard.writeText(actaComoTexto(sesion, data));
       toast({ body: 'Acta copiada al portapapeles', uniqueID: 'acta-copiada' });
     } catch {
-      toast({ body: 'No se pudo copiar el acta', uniqueID: 'acta-copiada' });
+      toast({ body: 'No se pudo copiar el acta. Selecciona el texto y cópialo a mano.', uniqueID: 'acta-copiada' });
     }
   };
   const proyecto = (id) => data.proyectos.find((item) => item.id === id);

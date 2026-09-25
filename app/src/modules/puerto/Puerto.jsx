@@ -114,10 +114,10 @@ export default function Puerto({
     setPublicandoWeb(true);
     try {
       const res = await window.rumbo.publicarSnapshot(redactarSnapshot(data));
-      if (res?.ok) toast({ body: 'Cronograma publicado actualizado en la web', uniqueID: 'publicar-web' });
-      else setError?.(res?.error ?? 'No se pudo actualizar la publicación web.');
+      if (res?.ok) toast({ body: 'Cronograma actualizado en la web', uniqueID: 'publicar-web' });
+      else setError?.(res?.error ?? 'No se pudo actualizar el cronograma en la web. Revisa tu conexión e inténtalo de nuevo.');
     } catch (e) {
-      setError?.(`No se pudo actualizar la publicación web: ${e?.message ?? e}`);
+      setError?.(`No se pudo actualizar el cronograma en la web: ${e?.message ?? e}`);
     } finally {
       setPublicandoWeb(false);
     }

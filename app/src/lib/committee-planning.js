@@ -65,7 +65,7 @@ export function decisionRequerida(item) {
   const decisiones = {
     control: 'Desbloquear la compuerta y validar su evidencia de salida.',
     proyecto: 'Aprobar cierre, ampliación o reprogramación contractual.',
-    entregable: 'Acordar recuperación, responsable y nueva fecha comprometida.',
+    entregable: 'Acordar cómo recuperarlo, quién lo hace y la nueva fecha.',
     actividad: 'Priorizar el trabajo vencido y proteger el siguiente hito.',
     'linea-base': 'Aprobar la reprogramación o exigir retorno al plan base.',
     riesgo: 'Confirmar mitigación, responsable y fecha de revisión.',
@@ -74,7 +74,7 @@ export function decisionRequerida(item) {
     'capacidad-futura': 'Aprobar una reasignación antes del pico de capacidad.',
     oportunidad: 'Decidir continuidad y recursos para la propuesta.',
     agenda: 'Confirmar el propósito y el resultado esperado del evento.',
-    gobernanza: 'Redistribuir la conducción o asignar funciones y respaldos.',
+    gobernanza: 'Reasignar quién conduce o asignar funciones y suplentes.',
   };
   return decisiones[item?.tipo] ?? 'Definir responsable, decisión y fecha de comprobación.';
 }

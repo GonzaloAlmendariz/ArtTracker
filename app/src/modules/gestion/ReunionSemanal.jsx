@@ -106,7 +106,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
     toast({
-      body: completando ? `Reunión completada con ${cuantos}` : `Reunión registrada en ${cuantos}`,
+      body: completando ? `Reunión completada: notas en ${cuantos}` : `Reunión registrada: notas en ${cuantos}`,
       uniqueID: 'reunion-semanal',
     });
     onCerrar();

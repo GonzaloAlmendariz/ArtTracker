@@ -195,7 +195,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
                   <span>Antes de reemplazar el estado visible se creará un nuevo punto de reversión.</span>
                 </div>
                 <Button
-                  label={restoring ? 'Restaurando…' : 'Restaurar este corte'}
+                  label={restoring ? 'Restaurando…' : 'Restaurar este respaldo'}
                   variant="primary"
                   isDisabled={restoring}
                   onClick={restore}
@@ -212,21 +212,21 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
     </Dialog>
     {confirmingRestore && selected && (
       <ConfirmActionDialog
-        title="Restaurar corte verificado"
-        subtitle="Confirma el reemplazo del estado visible de Rumbo"
-        confirmLabel="Restaurar este corte"
+        title="Restaurar respaldo"
+        subtitle="Los datos actuales se reemplazarán por los de este respaldo"
+        confirmLabel="Restaurar este respaldo"
         busy={restoring}
         onClose={() => setConfirmingRestore(false)}
         onConfirm={confirmRestore}
         details={[
-          { label: 'Corte', value: kindCopy(selected.kind).title },
+          { label: 'Respaldo', value: kindCopy(selected.kind).title },
           { label: 'Fecha', value: formatDate(selected) },
           { label: 'Proyectos', value: selected.projects },
           { label: 'Eventos', value: selected.events },
         ]}
-        note="Antes de reemplazar los datos, Rumbo guardará automáticamente el estado actual como un punto de reversión."
+        note="Antes de restaurar, Rumbo guarda una copia de los datos actuales para que puedas volver a ellos."
       >
-        Esta acción reemplazará los datos visibles de la aplicación por el contenido validado del corte seleccionado.
+        Todos los datos de Rumbo pasarán a ser los de este respaldo.
       </ConfirmActionDialog>
     )}
     </>

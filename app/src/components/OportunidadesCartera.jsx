@@ -334,7 +334,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             setOportunidadEliminar(null);
           }}
         >
-          Confirma que este caso no debe permanecer en el historial de evaluación.
+          Confirma que esta oportunidad ya no debe quedar registrada.
         </ConfirmActionDialog>
       )}
     </ViewGrid>

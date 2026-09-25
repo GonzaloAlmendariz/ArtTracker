@@ -101,6 +101,17 @@ const VETADAS = [
   { patron: /\bdiario cronol[oó]gico\b|\bdistribuci[oó]n hist[oó]rica\b|\bpulso de actividad\b/i, motivo: 'relleno o choca con Pulso', usar: 'Entradas por fecha, Entradas por tipo, Actividad' },
   { patron: /\bcontrol de asuntos\b|\bregistros? filtrados\b|\bregistro generado\b/i, motivo: 'inconsistente', usar: 'Seguimiento, entradas, Entrada automática' },
   { patron: /\bcartera activa cubierta\b|\bsin cubrir\b|\bl[ií]nea base de cobertura\b/i, motivo: 'jerga', usar: 'Revisados, No revisados' },
+  // B8 · Avisos, confirmaciones y errores
+  { patron: /\bborrador por prioridad\b/i, motivo: 'jerga', usar: 'Temas por prioridad' },
+  { patron: /\bresoluci[oó]n (requerida|pendiente)\b/i, motivo: 'abstracto', usar: 'Qué hay que decidir, Decisión pendiente' },
+  { patron: /\bdossier\b/i, motivo: 'jerga', usar: 'Informe del comité' },
+  { patron: /\bpreimagen\b/i, motivo: 'técnico', usar: 'cronograma anterior' },
+  { patron: /\brestauraci[oó]n controlada\b|\bcorte verificado\b/i, motivo: 'jerga', usar: 'Restaurar respaldo, Vuelve al cronograma anterior' },
+  { patron: /\bsnapshot\b/i, motivo: 'anglicismo', usar: 'datos, respaldo' },
+  { patron: /\bfactor principal\b/i, motivo: 'abstracto', usar: 'Problema principal' },
+  { patron: /\breferencia (normal|vigente)\b|\bnueva referencia\b/i, motivo: 'abstracto', usar: 'Fechas actuales como referencia' },
+  { patron: /\bcentro de atenci[oó]n\b/i, motivo: 'nombre antiguo', usar: 'Estado y alertas' },
+  { patron: /\biCalendar\b/, motivo: 'técnico', usar: 'archivo de calendario (.ics)' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.

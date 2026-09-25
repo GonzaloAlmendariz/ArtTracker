@@ -74,7 +74,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
       fecha: hoy,
     }));
     setPlanPendiente(null);
-    toast({ body: 'Plan de recuperación abierto en bitácora y calendario', uniqueID: `health-plan-${salud.proyectoId}` });
+    toast({ body: 'Plan de recuperación activado en la bitácora y el calendario', uniqueID: `health-plan-${salud.proyectoId}` });
   };
   const guardarCorte = () => {
     mutate(mut.registrarCorteSalud(crearCorteSalud(data, hoy)));
@@ -84,16 +84,16 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
   const dialogoPlan = planPendiente && (
     <ConfirmActionDialog
       title="Activar plan de recuperación"
-      subtitle="Crea un seguimiento para el factor principal"
+      subtitle="Crea un seguimiento para el problema principal del proyecto"
       confirmLabel="Activar plan"
       onClose={() => setPlanPendiente(null)}
       onConfirm={confirmarPlan}
       details={[
         { label: 'Proyecto', value: planPendiente.proyecto.nombre },
-        { label: 'Factor principal', value: planPendiente.salud.principal.label },
+        { label: 'Problema principal', value: planPendiente.salud.principal.label },
         { label: 'Salud actual', value: `${planPendiente.salud.puntaje}/100` },
       ]}
-      note="La coordinación recibirá el seguimiento; el calendario incorporará un control con aviso y la bitácora conservará la decisión."
+      note="Quien coordina el proyecto queda a cargo del seguimiento. Se crea un recordatorio de revisión en el calendario y la decisión queda en la bitácora."
     >
       {planPendiente.salud.accionSiguiente}
     </ConfirmActionDialog>

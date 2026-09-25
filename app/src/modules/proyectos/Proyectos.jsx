@@ -687,8 +687,8 @@ export default function Proyectos({
             ...(entregablesActividadEliminar.length ? [{ label: 'Entregables vinculados', value: `${entregablesActividadEliminar.length} quedarán sin actividad vinculada` }] : []),
           ]}
           note={entregablesActividadEliminar.length
-            ? 'Las dependencias se limpiarán. Los entregables se conservarán con la última fecha de la macro, pero dejarán de bloquear su cierre.'
-            : 'Las dependencias vinculadas se limpiarán y esta acción no se puede deshacer.'}
+            ? 'Se quitarán sus dependencias. Los entregables se conservan con la última fecha de la macro, pero ya no impedirán cerrarla.'
+            : 'Se quitarán sus dependencias. Esta acción no se puede deshacer.'}
           onClose={() => setActividadEliminar(null)}
           onConfirm={() => {
             if (actividadEliminar.kind === 'macro') {
@@ -704,7 +704,7 @@ export default function Proyectos({
             setActividadEliminar(null);
           }}
         >
-          Revisa el nombre y confirma que este elemento ya no pertenece al plan vigente.
+          Revisa el nombre y confirma que este elemento ya no forma parte del plan de trabajo.
         </ConfirmActionDialog>
       )}
     </div>

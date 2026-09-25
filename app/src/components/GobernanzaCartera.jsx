@@ -32,7 +32,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
     const { lectura, propuestas } = formalizacionPendiente;
     mutate(mut.formalizarGobernanzaProyecto({ proyectoId: lectura.proyectoId, propuestas, fecha: hoyISO() }));
     setFormalizacionPendiente(null);
-    toast({ body: 'Responsabilidades formalizadas y registradas en bitácora', uniqueID: `governance-${lectura.proyectoId}` });
+    toast({ body: 'Funciones asignadas y registradas en la bitácora', uniqueID: `governance-${lectura.proyectoId}` });
   };
   return (
     <div className="gobernanza-cartera">
@@ -101,18 +101,18 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
       </> : <MatrizResponsabilidades matriz={matriz} abrirProyecto={abrirProyecto} />}
       {formalizacionPendiente && (
         <ConfirmActionDialog
-          title="Formalizar responsabilidades"
-          subtitle="Revisa la distribución antes de incorporarla al proyecto"
-          confirmLabel="Formalizar funciones"
+          title="Asignar funciones"
+          subtitle="Revisa quién queda en cada función antes de guardar"
+          confirmLabel="Asignar funciones"
           onClose={() => setFormalizacionPendiente(null)}
           onConfirm={confirmarFormalizacion}
           details={[
             { label: 'Proyecto', value: formalizacionPendiente.proyecto.nombre },
             ...formalizacionPendiente.propuestas.map((item) => ({ label: item.label, value: item.nombre })),
           ]}
-          note="Las funciones se incorporarán a la ficha del proyecto y la decisión quedará registrada en la bitácora."
+          note="Las funciones se guardan en la ficha del proyecto y quedan registradas en la bitácora."
         >
-          Solo se completarán funciones todavía vacantes; las responsabilidades ya formalizadas se conservarán.
+          Solo se llenan las funciones vacías; las que ya tienen responsable no cambian.
         </ConfirmActionDialog>
       )}
     </div>

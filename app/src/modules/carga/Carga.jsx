@@ -122,7 +122,7 @@ export default function Carga({
     const esReasignacion = sugerencia.tipoAjuste === 'reasignar';
     mutate(mut.aplicarReprogramacionCarga(sugerencia, hoy));
     setPropuestaPendiente(null);
-    toast({ body: `${esReasignacion ? 'Reasignación' : 'Reprogramación'} aplicada y registrada en bitácora`, uniqueID: 'capacity-reschedule' });
+    toast({ body: `${esReasignacion ? 'Reasignación' : 'Reprogramación'} aplicada y registrada en la bitácora`, uniqueID: 'capacity-reschedule' });
   };
 
   const detallePropuesta = propuestaPendiente ? {

@@ -315,9 +315,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
       {riesgoEliminar && (
         <ConfirmActionDialog
           title="Eliminar riesgo"
-          subtitle={`${proyecto.codigo} · revisión antes de retirar el registro`}
+          subtitle={`${proyecto.codigo} · Matriz de riesgos`}
           tone="destructive"
-          eyebrow="Acción irreversible en la matriz"
+          eyebrow="No se puede deshacer"
           confirmLabel="Eliminar riesgo"
           restoreFocusRef={nuevoRiesgoRef}
           onClose={() => setRiesgoEliminar(null)}
@@ -332,7 +332,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
           ]}
           note="El registro dejará de aparecer en la matriz de riesgos del proyecto."
         >
-          Revisa que el riesgo no requiera conservarse como evidencia de cierre antes de eliminarlo.
+          Si necesitas conservarlo para el cierre del proyecto, márcalo como cerrado en vez de eliminarlo.
         </ConfirmActionDialog>
       )}
     </div>

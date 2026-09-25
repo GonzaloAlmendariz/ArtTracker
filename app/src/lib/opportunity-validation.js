@@ -25,19 +25,19 @@ export function validarOportunidad(candidata = {}) {
   if (
     valor.fechaIdentificada && valor.fechaPresentacion
     && valor.fechaIdentificada > valor.fechaPresentacion
-  ) errores.fechaPresentacion = 'La presentación no puede preceder a la identificación.';
+  ) errores.fechaPresentacion = 'La fecha de presentación no puede ser anterior a la de identificación.';
   if (
     valor.fechaIdentificada && valor.fechaEntregaEstimada
     && valor.fechaIdentificada > valor.fechaEntregaEstimada
-  ) errores.fechaEntregaEstimada = 'La entrega no puede preceder a la identificación.';
+  ) errores.fechaEntregaEstimada = 'La fecha de entrega no puede ser anterior a la de identificación.';
   if (
     valor.fechaPresentacion && valor.fechaEntregaEstimada
     && valor.fechaPresentacion > valor.fechaEntregaEstimada
-  ) errores.fechaEntregaEstimada = 'La entrega no puede preceder a la presentación.';
+  ) errores.fechaEntregaEstimada = 'La fecha de entrega no puede ser anterior a la de presentación.';
 
   if (valor.valorEstimado) {
     const monto = Number(valor.valorEstimado);
-    if (!Number.isFinite(monto) || monto < 0) errores.valorEstimado = 'El monto debe ser un número no negativo.';
+    if (!Number.isFinite(monto) || monto < 0) errores.valorEstimado = 'El monto debe ser un número igual o mayor que cero.';
   }
   return { valido: Object.keys(errores).length === 0, errores, valor };
 }

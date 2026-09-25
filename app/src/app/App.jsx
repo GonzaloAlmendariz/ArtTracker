@@ -480,7 +480,7 @@ function Shell({ tema, onCambiarTema }) {
         {traffic && <div className="app-main-drag" aria-hidden="true" />}
         {error && (
           <div className="app-error-banner" role="alert">
-            <span>Algo falló al guardar o leer los datos. Revisa el archivo e intenta de nuevo. <code>{error}</code></span>
+            <span>Algo salió mal. Vuelve a intentarlo; si se repite, anota este detalle: <code>{error}</code></span>
             <IconButton className="btn-ghost" label="Cerrar aviso" Icon={IconCerrar} onClick={() => setError(null)} />
           </div>
         )}
@@ -512,7 +512,7 @@ function Shell({ tema, onCambiarTema }) {
             onCerrar={() => setRespaldosAbierto(false)}
             onRestaurado={() => {
               setRespaldosAbierto(false);
-              toast({ body: 'Corte restaurado; el estado anterior quedó protegido', uniqueID: 'restore-backup' });
+              toast({ body: 'Respaldo restaurado. Se guardó una copia de los datos anteriores.', uniqueID: 'restore-backup' });
             }}
           />
         </Suspense>

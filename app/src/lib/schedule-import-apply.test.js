@@ -146,5 +146,5 @@ test('revierte únicamente la importación vigente y restaura la preimagen del c
   assert.deepEqual(revertido.macros.filter((item) => item.proyectoId === 'p-1'), original.macros);
   assert.deepEqual(revertido.micros.filter((item) => item.proyectoId === 'p-1'), original.micros);
   assert.match(revertido.bitacora.at(-1).texto, /revirtió la importación/);
-  assert.throws(() => revertirImportacionCronograma(revertido, { projectId: 'p-1', importId }), /vigente/);
+  assert.throws(() => revertirImportacionCronograma(revertido, { projectId: 'p-1', importId }), /última importación/);
 });

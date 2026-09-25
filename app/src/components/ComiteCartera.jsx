@@ -49,7 +49,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
     }));
     setActaAbierta(false);
     setConfirmacion(null);
-    toast({ body: 'Acta cerrada y acuerdos publicados', uniqueID: 'portfolio-committee-minutes' });
+    toast({ body: 'Acta cerrada. Los acuerdos quedaron registrados.', uniqueID: 'portfolio-committee-minutes' });
   };
   const programar = () => plan.recomendado && setConfirmacion('programar');
   const confirmarProgramacion = () => {
@@ -69,7 +69,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
     <div className="comite-cartera">
       <section className={`comite-agenda ${actaAbierta ? 'is-acta' : ''}`} aria-labelledby="comite-agenda-title">
         <header>
-          <span><span className="micro-label">{plan.programado ? 'Agenda fija' : 'Borrador por prioridad'}</span><h3 id="comite-agenda-title">Decisiones para la reunión</h3></span>
+          <span><span className="micro-label">{plan.programado ? 'Agenda fija' : 'Temas por prioridad'}</span><h3 id="comite-agenda-title">Decisiones para la reunión</h3></span>
           <b className="tnum">{agenda.length}</b>
         </header>
         <div role="list" aria-label="Agenda del comité por prioridad">
@@ -86,7 +86,7 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
                 <div>
                   <header><span>{PRIORIDAD[item.prioridad] ?? 'Revisión'}</span>{proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}</header>
                   <h4>{item.titulo}</h4>
-                  <p><IconCompuerta aria-hidden="true" /><span><small>Resolución requerida</small><strong>{item.decision}</strong></span></p>
+                  <p><IconCompuerta aria-hidden="true" /><span><small>Qué hay que decidir</small><strong>{item.decision}</strong></span></p>
                 </div>
                 <span className="comite-dueno"><small>Conduce</small><strong>{duenoAgenda}</strong></span>
                 {actaAbierta && <div className="comite-resolucion">
@@ -167,9 +167,9 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
             { label: 'Acuerdos', value: agenda.length },
             { label: 'Reunión', value: plan.programado ? `${fmtCorto(plan.programado.fecha)} · ${plan.programado.horaInicio}` : 'Comité de cartera' },
           ]}
-          note="Las decisiones vinculadas a proyectos se publicarán en su bitácora; los seguimientos diferidos o escalados volverán al Centro de atención."
+          note="Los acuerdos de cada proyecto se registran en su bitácora. Los temas aplazados o escalados vuelven a Estado y alertas."
         >
-          Después del cierre, el acta queda como registro final de la reunión.
+          Al cerrarla, el acta queda como registro final de la reunión.
         </ConfirmActionDialog>
       )}
     </div>

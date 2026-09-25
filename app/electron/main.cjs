@@ -139,7 +139,7 @@ async function exportPortfolio(_evt, content, suggestedName) {
 }
 
 async function exportCommittee(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar dossier de comité de Rumbo');
+  return exportPdfReport(content, suggestedName, 'Exportar informe del comité de Rumbo');
 }
 
 async function exportSchedule(_evt, content, suggestedName) {
@@ -225,11 +225,11 @@ async function leerConfigPublicacion() {
 
 async function publishWebSnapshot(_evt, snapshot) {
   if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.proyectos)) {
-    return { ok: false, error: 'Snapshot inválido.' };
+    return { ok: false, error: 'Los datos que se iban a publicar no son válidos. Recarga la vista e inténtalo de nuevo.' };
   }
   const cfg = await leerConfigPublicacion();
   if (!cfg) {
-    return { ok: false, error: 'Aún no hay un sitio configurado. Publícalo una vez desde la terminal (npm run publicar:web) y reintenta.' };
+    return { ok: false, error: 'Aún no hay un sitio configurado. Publícalo una vez desde la terminal (npm run publicar:web) e inténtalo de nuevo.' };
   }
   const env = ghEnv();
   const contentB64 = Buffer.from(JSON.stringify(snapshot), 'utf8').toString('base64');

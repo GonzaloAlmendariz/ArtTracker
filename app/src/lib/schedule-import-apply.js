@@ -324,10 +324,10 @@ export function revertirImportacionCronograma(data, {
   if (proyectoFinalizado(project)) throw new TypeError('No se puede revertir el cronograma de un proyecto finalizado.');
   const latest = project.cronogramaImportaciones?.[0];
   if (!latest || project.cronogramaFuenteActual !== latest.id || (importId && latest.id !== importId)) {
-    throw new TypeError('Solo se puede revertir la importación vigente del proyecto.');
+    throw new TypeError('Solo se puede revertir la última importación del proyecto.');
   }
   if (!latest.preimage?.project || !Array.isArray(latest.preimage.macros) || !Array.isArray(latest.preimage.micros)) {
-    throw new TypeError('La importación vigente no conserva una preimagen reversible.');
+    throw new TypeError('Esta importación no guardó el cronograma anterior, así que no se puede revertir.');
   }
   const restoredProject = structuredClone(latest.preimage.project);
   const macros = [

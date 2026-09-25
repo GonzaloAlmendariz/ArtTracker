@@ -13,7 +13,7 @@ test('un libro que la librería no puede leer devuelve un mensaje accionable', a
 });
 
 test('las validaciones propias conservan su mensaje', async () => {
-  await assert.rejects(() => leerArchivoCronograma(archivo('plan.pdf')), /admite cronogramas Excel/);
+  await assert.rejects(() => leerArchivoCronograma(archivo('plan.pdf')), /Solo se pueden importar cronogramas de Excel/);
   await assert.rejects(() => leerArchivoCronograma(archivo('plan.xlsx', 0)), /vacío/);
 });
 

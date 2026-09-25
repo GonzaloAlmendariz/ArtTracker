@@ -526,7 +526,7 @@ function analyzeSheet(sheet, fileName, defaultYear) {
 }
 
 export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Date().getFullYear() }) {
-  if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El libro no contiene hojas legibles.');
+  if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El archivo no tiene hojas que se puedan leer.');
   const analyzed = sheets.map((sheet) => analyzeSheet(sheet, fileName, defaultYear));
   const candidates = analyzed.filter((sheet) => sheet.activities.length > 0)
     .sort((a, b) => b.candidateScore - a.candidateScore || b.activities.length - a.activities.length);

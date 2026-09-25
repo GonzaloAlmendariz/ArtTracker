@@ -63,7 +63,7 @@ test('documenta una transferencia de conducción sin alterar el mandato', () => 
     itemId: 'a', desdeResponsableId: 'r-2', hastaResponsableId: 'r-1', fechaCambio: '2026-07-19',
   }];
   const html = generarDossierComite(reasignado, 'ev-1');
-  assert.match(html, /Reasignación de conducción/);
+  assert.match(html, /Cambio de quién conduce/);
   assert.match(html, /Riesgo expuesto/);
   assert.match(html, /Luis Responsable → Ana Coordinadora/);
   assert.match(html, /La agenda se mantiene/);

@@ -42,6 +42,7 @@ pasada completa de los tres gates sale limpia.
 | A10 | Calendario a 1180 px: la segunda línea de «Próximos eventos» queda recortada. | P2 | hecho |
 | A12 | `qa:choques` no vio A10: el texto salía de su fila hacia el relleno de la siguiente sin pisar otra tinta. Regla nueva «desborda». | P1 | hecho |
 | A13 | El `?demo` no trae comités: ningún gate medía la ficha del comité ni Decisiones con reunión programada. | P1 | hecho |
+| A14 | `qa:estetica --tema dark` dio una vez 12 hallazgos de `grafico` y luego 4 pasadas limpias; no se guardó el detalle. Reproducir con `--json` y hallar la causa (¿medición durante una transición o recarga de HMR?). | P2 | pendiente |
 | A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | hecho |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | hecho |
 
@@ -72,7 +73,7 @@ Criterios:
 | B5 | Equipo y Proyección de carga. | P2 | hecho |
 | B6 | Calendario y comités («Alistamiento gobernado», «Agenda congelada», «Decisión gobernada»…). | P2 | hecho |
 | B7 | Gestión del área (Bitácora, Reuniones, Decisiones, Cierres, Cobertura de datos). | P2 | hecho |
-| B8 | Toasts, confirmaciones y mensajes de error. | P2 | pendiente |
+| B8 | Toasts, confirmaciones y mensajes de error. | P2 | hecho |
 
 Glosario (se completa en B2):
 
@@ -160,4 +161,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | B7 | Gestión, Bitácora y Reuniones en lenguaje llano («Agenda fija», «Actas de cierre», «Sin datos», «Preparación», «reunión», «Resumen»). Censo de Gestión 7 → 0; 13 patrones más en VETADAS (mutante «ritual» en rojo). Fuera: textos de ComiteCartera/committee-planning («Resolución requerida», «Conduce») y GobernanzaCartera («formalizar»), para B8 o decisión. | ef9d60d |
 | 2026-09-25 | A10 | «Próximos eventos» a 1180 px: la línea «proyecto · fecha» se partía y salía 10 px de su fila, tapando la fecha. Fecha primero y sin corte; el proyecto cede con elipsis. Recortes 4 → 0. | 56ef015 |
 | 2026-09-25 | A12 | `qa:choques` gana la regla «desborda» (tinta de texto fuera de la fila o botón compuesto que no la recorta). Mutante (revertir A10) en rojo con 3 hallazgos; pasada completa en 31 rutas × 2 anchos sin hallazgos. | 0375752 |
-| 2026-09-25 | A13 | `qa-rutas.mjs` gana `recorrer()` con un escenario que programa el comité desde la interfaz y mide Decisiones (programado), la ficha del comité y sus acciones: 31 → 34 rutas en choques, jerga y estética. Destapó 10 hallazgos, hoy 0: «Responsables» pisaba el primer avatar (la lista de detalles pasa a subgrid), título y encabezado de la agenda estrujados a 1180 (título un peldaño menor en marco angosto; fuera la píldora de estado, que repetía el rótulo), y sección con borde + sombra dentro del inspector y un halo fuera de escalera en su marca. | (este commit) |
+| 2026-09-25 | A13 | `qa-rutas.mjs` gana `recorrer()` con un escenario que programa el comité desde la interfaz y mide Decisiones (programado), la ficha del comité y sus acciones: 31 → 34 rutas en choques, jerga y estética. Destapó 10 hallazgos, hoy 0: «Responsables» pisaba el primer avatar (la lista de detalles pasa a subgrid), título y encabezado de la agenda estrujados a 1180 (título un peldaño menor en marco angosto; fuera la píldora de estado, que repetía el rótulo), y sección con borde + sombra dentro del inspector y un halo fuera de escalera en su marca. | 5c86619 |
+| 2026-09-25 | B8 | Avisos, confirmaciones y errores en lenguaje llano en 25 archivos: 9 de 28 toasts (8 fuera del calendario y 1 aviso del Gantt) más los 7 que se retocaron en el calendario, textos de 9 de 19 confirmaciones y 17 mensajes de error, que ahora dicen qué hacer («Revisa tu conexión…», «Quita hojas o imágenes…»). «Dossier» → «Informe del comité», «Corte» → «Respaldo» al restaurar, «Resolución requerida» → «Qué hay que decidir», el aviso de error general ya no culpa siempre al archivo. 10 patrones más en VETADAS (y «iCalendar»). Contrato del kit ajustado a «+/− días». Fuera: «Corte ejecutivo» (nombre de producto), «formalizar» (86 usos) y lo que depende del glosario. | (este commit) |

@@ -587,7 +587,7 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
               {item.proyectoCodigo && <b className="tnum">{item.proyectoCodigo}</b>}
             </header>
             <h4>{item.titulo}</h4>
-            {!item.resolucion && <p><small>{cancelado ? 'Pendiente al cancelar' : 'Resolución requerida'}</small>{item.decision}</p>}
+            {!item.resolucion && <p><small>{cancelado ? 'Pendiente al cancelar' : 'Qué hay que decidir'}</small>{item.decision}</p>}
             {item.resolucion && <div className="cal-committee-resolution" data-estado={item.resolucion.estado}>
               <strong>{item.resolucion.estadoLabel}</strong>
               <p>{item.resolucion.acuerdo}</p>
@@ -622,7 +622,7 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
         <span>{comite.ultimaLogistica.hasta.ubicacion || 'Reunión por enlace'}</span>
       </footer>}
       {!cerrado && !cancelado && comite.ultimaReasignacion && <footer>
-        Conducción transferida {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'} · último cambio {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
+        Quién conduce cambió {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'} · último cambio {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
         <span>{comite.ultimaReasignacion.desdeNombre} → {comite.ultimaReasignacion.hastaNombre}</span>
       </footer>}
     </section>
@@ -838,7 +838,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
               <IconSiguiente aria-hidden="true" />{accionHogar.label}
             </button>
-            <IconButton label="Exportar dossier del comité" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)} />
+            <IconButton label="Exportar informe del comité" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)} />
           </div>
           {comite.estado === 'programado' && <>
             <div className="cal-committee-acciones">
@@ -1191,7 +1191,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     mutate(mut.reprogramarComiteCartera({ eventoId: reprogramacion.id, ...campos, fechaCambio: hoyISO() }));
     setReprogramacion(null);
     setSeleccionId(`evento:${reprogramacion.id}`);
-    toast({ body: 'Comité reprogramado; la agenda y el historial se mantienen', uniqueID: 'portfolio-committee-rescheduled' });
+    toast({ body: 'Comité reprogramado. La agenda no cambia.', uniqueID: 'portfolio-committee-rescheduled' });
   };
   const abrirLogistica = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
@@ -1201,16 +1201,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     mutate(mut.completarLogisticaComite({ eventoId: logistica.id, ...campos, fechaCambio: hoyISO() }));
     setLogistica(null);
     setSeleccionId(`evento:${logistica.id}`);
-    toast({ body: 'Lugar y enlace guardados; preparación del comité actualizada', uniqueID: 'portfolio-committee-logistics' });
+    toast({ body: 'Lugar y enlace guardados.', uniqueID: 'portfolio-committee-logistics' });
   };
   const confirmarParticipacion = (eventoId, responsableId, estado) => {
     mutate(mut.actualizarConfirmacionComite({ eventoId, responsableId, estado, fechaCambio: hoyISO() }));
     const etiqueta = { pendiente: 'pendiente', confirmada: 'confirmada', declinada: 'declinada' }[estado] ?? 'actualizada';
-    toast({ body: `Participación ${etiqueta}; preparación actualizada`, uniqueID: `committee-attendance-${responsableId}` });
+    toast({ body: `Asistencia ${etiqueta}`, uniqueID: `committee-attendance-${responsableId}` });
   };
   const reasignarConductor = (eventoId, itemId, responsableId) => {
     mutate(mut.reasignarConductorComite({ eventoId, itemId, responsableId, fechaCambio: hoyISO() }));
-    toast({ body: 'Conducción transferida a un participante confirmado', uniqueID: 'committee-conductor' });
+    toast({ body: 'Cambió quién conduce este tema', uniqueID: 'committee-conductor' });
   };
   const abrirCancelacion = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
@@ -1220,7 +1220,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     mutate(mut.cancelarComiteCartera({ eventoId: cancelacion.id, fecha: hoyISO(), motivo }));
     setCancelacion(null);
     setSeleccionId(`evento:${cancelacion.id}`);
-    toast({ body: 'Reunión cancelada; la agenda queda archivada con su motivo', uniqueID: 'portfolio-committee-cancelled' });
+    toast({ body: 'Reunión cancelada. La agenda y el motivo quedan en el historial.', uniqueID: 'portfolio-committee-cancelled' });
   };
   const abrirReconvocacion = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
@@ -1256,9 +1256,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
         ok = true;
       }
-      if (ok) toast({ body: 'Dossier de comité exportado', uniqueID: 'committee-report' });
+      if (ok) toast({ body: 'Informe del comité exportado', uniqueID: 'committee-report' });
     } catch (error) {
-      setError(`No se pudo exportar el dossier: ${error?.message ?? error}`);
+      setError(`No se pudo exportar el informe del comité: ${error?.message ?? error}`);
     }
   };
   const eliminar = (evento) => setEventoEliminar(evento);
@@ -1286,7 +1286,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         enlace.click();
         URL.revokeObjectURL(enlace.href);
       }
-      if (ok) toast({ body: `${exportables.length} eventos de ${periodoLabel} exportados a iCalendar`, uniqueID: 'calendar-export' });
+      if (ok) toast({ body: `${exportables.length} eventos de ${periodoLabel} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
     } catch (error) {
       setError(`No se pudo exportar el calendario: ${error?.message ?? error}`);
     }
@@ -1366,7 +1366,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               </span>
               <strong className="cal-periodo" aria-live="polite">{titulo}</strong>
             </div>
-            <IconButton className="cal-export-btn" label={`Exportar ${periodoLabel} (${exportables.length}) como iCalendar`} Icon={IconExportar}
+            <IconButton className="cal-export-btn" label={`Exportar ${periodoLabel} (${exportables.length}) como archivo de calendario (.ics)`} Icon={IconExportar}
               onClick={exportarVista} disabled={!exportables.length} disabledReason="No hay eventos visibles para exportar" />
           </>
         )}
@@ -1638,7 +1638,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           ]}
           note="Solo se quita este evento del calendario; el proyecto vinculado no cambia."
         >
-          Esta acción no puede deshacerse desde el calendario.
+          Esta acción no se puede deshacer.
         </ConfirmActionDialog>
       )}
     </div>

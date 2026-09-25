@@ -4,11 +4,11 @@ import { MAX_SCHEDULE_FILE_BYTES } from './schedule-import.js';
 export function validarArchivoCronograma(file) {
   if (!file || typeof file !== 'object') throw new TypeError('Selecciona un archivo Excel.');
   if (!/\.xlsx$/i.test(file.name ?? '')) {
-    throw new TypeError('Rumbo admite cronogramas Excel .xlsx. Las imágenes se registran manualmente.');
+    throw new TypeError('Solo se pueden importar cronogramas de Excel (.xlsx). Si tienes el cronograma como imagen, registra las actividades a mano.');
   }
   if (!Number.isFinite(file.size) || file.size <= 0) throw new TypeError('El archivo está vacío.');
   if (file.size > MAX_SCHEDULE_FILE_BYTES) {
-    throw new RangeError('El cronograma supera el límite seguro de 8 MB.');
+    throw new RangeError('El archivo pesa más de 8 MB. Quita hojas o imágenes que no uses e inténtalo de nuevo.');
   }
   return true;
 }

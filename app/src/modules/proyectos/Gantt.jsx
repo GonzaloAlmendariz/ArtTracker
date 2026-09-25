@@ -616,7 +616,7 @@ export default function Gantt({
       setConfirmarLineaBase(false);
       setMensajeLineaBase(confirmacionCartera
         ? `${cambiosPendientesCartera} cambios confirmados · ${proyectosAConfirmar.length} ${proyectosAConfirmar.length === 1 ? 'proyecto actualizado' : 'proyectos actualizados'}`
-        : 'Cambios confirmados · nueva referencia vigente');
+        : 'Cambios confirmados · las fechas actuales son la referencia');
       return;
     }
     if (!proyecto) return;
@@ -791,11 +791,11 @@ export default function Gantt({
     ? diffDays(ventanaBorrador.inicio, ventanaBorrador.fin)
     : null;
   const ventanaError = !ventanaBorrador.inicio || !ventanaBorrador.fin
-    ? 'Define ambas fechas.'
+    ? 'Indica las dos fechas.'
     : ventanaBorrador.inicio > ventanaBorrador.fin
-      ? 'La fecha final debe ser posterior al inicio.'
+      ? 'El fin debe ser posterior al inicio.'
       : ventanaDuracion > 730
-        ? 'La ventana puede abarcar hasta 730 días.'
+        ? 'El rango puede abarcar hasta 730 días (dos años).'
         : '';
   const devolverFocoAVentana = () => {
     requestAnimationFrame(() => ventanaTriggerRef.current?.focus());
@@ -1623,7 +1623,7 @@ export default function Gantt({
           subtitle={confirmacionCartera
             ? `${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} ${proyectosConCambiosPlan.length === 1 ? 'proyecto activo' : 'proyectos activos'}`
             : `${cambiosPendientesPlan} ${cambiosPendientesPlan === 1 ? 'cambio pasará' : 'cambios pasarán'} a formar parte del plan vigente`}
-          eyebrow="Nueva referencia"
+          eyebrow="Fechas actuales como referencia"
           confirmLabel="Confirmar cambios"
           onClose={() => setConfirmarLineaBase(false)}
           onConfirm={() => guardarLineaBase(true)}
@@ -1642,11 +1642,11 @@ export default function Gantt({
             { label: 'Actividades nuevas', value: analisisProyectoActual?.nuevas ?? 0 },
             { label: 'Actividades retiradas', value: analisisProyectoActual?.eliminadas ?? 0 },
           ]}
-          note="Después de confirmar, las etiquetas +/− días y los contornos del plan anterior desaparecerán porque las fechas actuales serán la referencia normal."
+          note="Al confirmar, desaparecen las marcas de +/− días y el contorno del plan anterior."
         >
           {confirmacionCartera ? (
             <>
-              <p>No se moverá ninguna actividad. Se reemplazará la comparación anterior únicamente en estos proyectos:</p>
+              <p>Ninguna actividad cambia de fecha. Las fechas actuales pasan a ser la referencia solo en estos proyectos:</p>
               <ul className="gantt-baseline-project-list">
                 {proyectosConCambiosPlan.map(({ proyectoId, analisis }) => {
                   const item = proyectosVisibles.find((candidate) => candidate.id === proyectoId);
@@ -1654,14 +1654,14 @@ export default function Gantt({
                 })}
               </ul>
             </>
-          ) : 'No se moverá ninguna actividad. Solo se reemplazará la comparación anterior por una nueva referencia basada en las fechas actuales.'}
+          ) : 'Ninguna actividad cambia de fecha. Las fechas actuales pasan a ser la referencia con la que se comparan los próximos cambios.'}
         </ConfirmActionDialog>
       )}
       {!readOnly && confirmarReversionImportacion && proyecto && importacionVigente && (
         <ConfirmActionDialog
           title="Revertir última importación"
           subtitle={`${proyecto.codigo} · ${importacionVigente.fileName}`}
-          eyebrow="Restauración controlada"
+          eyebrow="Vuelve al cronograma anterior"
           confirmLabel="Revertir importación"
           onClose={() => setConfirmarReversionImportacion(false)}
           onConfirm={revertirImportacion}
@@ -1672,7 +1672,7 @@ export default function Gantt({
           ]}
           note="Se restaurarán fases, macros, micros, entregables y fecha final tal como estaban antes de esta importación."
         >
-          La reversión solo está disponible para la importación vigente y quedará registrada en la bitácora.
+          Solo se puede revertir la última importación. El cambio queda registrado en la bitácora.
         </ConfirmActionDialog>
       )}
     </div>

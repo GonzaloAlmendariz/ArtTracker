@@ -808,14 +808,14 @@ export default function KitVisual() {
       {confirmacion && (
         <ConfirmActionDialog
           title="Confirmar acción de muestra"
-          subtitle="Patrón sensible del Kit visual"
-          eyebrow="Sin mutación de datos"
+          subtitle="Muestra del Kit visual"
+          eyebrow="No cambia ningún dato"
           tone="destructive"
           details={[
-            { label: 'Alcance', value: 'Sólo esta muestra neutral' },
-            { label: 'Persistencia', value: 'Ningún cambio' },
+            { label: 'Afecta a', value: 'Solo esta muestra' },
+            { label: 'Datos guardados', value: 'Ningún cambio' },
           ]}
-          note="La acción destructiva sólo se confirma cuando el alcance y la consecuencia están visibles."
+          note="Una acción que no se puede deshacer se confirma solo cuando se ve qué afecta y qué pasará."
           confirmLabel="Confirmar muestra"
           onClose={() => setConfirmacion(false)}
           onConfirm={() => {
@@ -823,7 +823,7 @@ export default function KitVisual() {
             toast({ body: 'Muestra del Kit confirmada sin modificar datos.', uniqueID: 'kit-confirm-preview' });
           }}
         >
-          <p>Esta receta demuestra la jerarquía de una decisión irreversible sin ejecutar una operación real.</p>
+          <p>Así se ve la confirmación de una acción que no se puede deshacer. Esta muestra no cambia nada.</p>
         </ConfirmActionDialog>
       )}
     </div>
