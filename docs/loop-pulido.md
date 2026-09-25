@@ -36,8 +36,9 @@ pasada completa de los tres gates sale limpia.
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | hecho |
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | hecho |
 | A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | hecho |
-| A8 | Calendario: los diálogos de comité (reprogramar, reconvocar, cancelar, lugar y enlace) y el dossier no se pueden abrir: sus manejadores no llegan al inspector. | P1 | pendiente |
-| A9 | Decisiones: «Programar comité» falla en silencio (el mutador rechaza ítems sin un responsable único) y aun así muestra el aviso de éxito. | P1 | pendiente |
+| A8 | Calendario: los diálogos de comité (reprogramar, reconvocar, cancelar, lugar y enlace) y el dossier no se pueden abrir: sus manejadores no llegan al inspector. | P1 | hecho |
+| A9 | Decisiones: «Programar comité» falla en silencio (el mutador rechaza ítems sin un responsable único) y aun así muestra el aviso de éxito. | P1 | hecho |
+| A11 | Calendario: confirmar asistencia y elegir quién conduce no tienen control en la interfaz (la CSS los prevé; Decisiones no los ofrece). | P1 | hecho (con A8) |
 | A10 | Calendario a 1180 px: la segunda línea de «Próximos eventos» queda recortada. | P2 | pendiente |
 | A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | hecho |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | hecho |
@@ -68,7 +69,7 @@ Criterios:
 | B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | hecho |
 | B5 | Equipo y Proyección de carga. | P2 | hecho |
 | B6 | Calendario y comités («Alistamiento gobernado», «Agenda congelada», «Decisión gobernada»…). | P2 | hecho |
-| B7 | Gestión del área (Bitácora, Reuniones, Decisiones, Cierres, Cobertura de datos). | P2 | pendiente |
+| B7 | Gestión del área (Bitácora, Reuniones, Decisiones, Cierres, Cobertura de datos). | P2 | hecho |
 | B8 | Toasts, confirmaciones y mensajes de error. | P2 | pendiente |
 
 Glosario (se completa en B2):
@@ -151,4 +152,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | C7 | Duraciones y curvas ya iban por token (0 valores sueltos). Presión: 6 escalas distintas (0,96–0,997) → 3 peldaños por tamaño (`--press-control/-tarjeta/-fila`). `check:tokens` rechaza una escala de presión suelta; mutante en rojo. | 60af9a5 |
 | 2026-09-25 | B4 | Proyectos en lenguaje llano (ficha, fase, roles, plan, insumos y entregables, presupuesto, control, cierre, diálogos e importación): «Estado del proyecto», «Por recibir / Por entregar», «Matriz de riesgos», «Historial», «Registrar cierre», etiquetas de Astryx en inglés («Required/Optional») fuera. Censo 34 → 24; 13 patrones más en VETADAS. «Lo conversado» se conserva. | 5eb6a3b |
 | 2026-09-25 | B5 | Equipo y Proyección de carga en lenguaje llano: «Integrante» para la persona, «días de carga» y «capacidad» en lugar de días ponderados, días-persona o capacidad efectiva, «asignaciones activas» en lugar de vínculos operativos, «Reducir sobrecarga», «Día seleccionado». Censo de Equipo 9 → 0; 16 patrones más en VETADAS. | de3c244 |
-| 2026-09-25 | B6 | Calendario y comités en lenguaje llano: «evento» para lo que se agenda (compromiso queda para acuerdos), «reunión» en lugar de sesión y convocatoria, «Agenda fija», «Preparación», «Lugar y enlace», «Fecha final · X» en lugar de «Cierre · X», «setiembre». 12 tipos de frase / 45 textos → 0; 8 patrones más en VETADAS. Hallados A8–A10. | (ver git log) |
+| 2026-09-25 | B6 | Calendario y comités en lenguaje llano: «evento» para lo que se agenda (compromiso queda para acuerdos), «reunión» en lugar de sesión y convocatoria, «Agenda fija», «Preparación», «Lugar y enlace», «Fecha final · X» en lugar de «Cierre · X», «setiembre». 12 tipos de frase / 45 textos → 0; 8 patrones más en VETADAS. Hallados A8–A10. | b69c286 |
+| 2026-09-25 | A9 | En `?demo` 4 de 6 decisiones no tenían conductor único y una ninguno: el mutador rechazaba la agenda entera y la pantalla anunciaba éxito. Ahora entran sin conductor (la preparación ya lo marca y `reasignarConductorComite` lo resuelve) y un rechazo por horario muestra error. Test nuevo; mutante (volver a exigir conductor) en rojo. | 7203198 |
+| 2026-09-25 | A8 · A11 | Ficha del comité en Calendario: Reprogramar, Lugar y enlace, Cancelar reunión, Convocar nueva reunión / Ver nueva reunión, Exportar dossier (0 → 7 acciones alcanzables), más los selectores de asistencia (4) y conducción (6) que su CSS preveía. Foco al campo y retorno al disparador con Escape; dossier descargado; 0 errores. Hallado y corregido: «Abrir en calendario» pasaba el clic como id (`?evento=[object Object]`). | 81bd9da |
+| 2026-09-25 | B7 | Gestión, Bitácora y Reuniones en lenguaje llano («Agenda fija», «Actas de cierre», «Sin datos», «Preparación», «reunión», «Resumen»). Censo de Gestión 7 → 0; 13 patrones más en VETADAS (mutante «ritual» en rojo). Fuera: textos de ComiteCartera/committee-planning («Resolución requerida», «Conduce») y GobernanzaCartera («formalizar»), para B8 o decisión. | ef9d60d |
