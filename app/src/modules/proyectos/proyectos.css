@@ -749,17 +749,18 @@
 .acts-inspector-results strong { overflow: hidden; font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
 .acts-result-open small,
 .acts-inspector-results small { color: var(--text-faint); font-size: var(--text-micro); }
-.acts-results.is-empty { color: var(--text-faint); }
-.acts-results-vacio { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
-.acts-result-vincular {
-  min-height: var(--h-control);
-  padding: 0 var(--space-1);
-  color: var(--primary);
-  font-size: var(--text-micro);
-  font-weight: 700;
+/* Acción discreta en la fila de una actividad sin entregables. */
+.acts-vincular-mini {
+  flex: none;
+  width: var(--size-control-compact); height: var(--size-control-compact);
+  display: inline-grid; place-items: center;
+  border: 1px dashed var(--border);
   border-radius: var(--radius-small);
+  color: var(--text-faint);
+  transition: color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
-.acts-result-vincular:hover { text-decoration: underline; text-underline-offset: var(--active-rail-w); }
+.acts-vincular-mini svg { width: var(--icon-compact); height: var(--icon-compact); }
+.acts-vincular-mini:hover { border-style: solid; border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); background: var(--primary-soft); color: var(--primary); }
 
 /* Resultados por micro: la subactividad agrupa su fila y sus entregables, que
    se alinean bajo la micro (heredan su sangría y continúan su guía vertical). */

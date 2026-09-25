@@ -1153,6 +1153,17 @@ function EquipoRoles({ data, proyecto, mutate }) {
 }
 
 /* ---------- Plan de trabajo ---------- */
+// Una actividad sin entregables no necesita una franja entera que lo diga: la
+// fila ofrece una acción discreta para vincular uno.
+function VincularEntregableMini({ nombre, onAbrir }) {
+  return (
+    <button type="button" className="acts-vincular-mini" onClick={() => onAbrir?.()}
+      aria-label={`Vincular un entregable a ${nombre}`} title="Sin entregable · Vincular entregable">
+      <IconEntregable aria-hidden="true" />
+    </button>
+  );
+}
+
 function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma }) {
   const [inspeccion, setInspeccion] = useState(null);
   // Quien abrió el detalle recibe el foco al cerrarlo.
@@ -1418,6 +1429,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 </button>
                 {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
+                {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} micros</span>}
                 <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 o 2 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
@@ -1444,23 +1456,14 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                     </button>
                     <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+                    {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
                   </div>
                   {entregablesMicro.length > 0 ? (
                     <div className="acts-results is-micro">
                       <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                       <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
                     </div>
-                  ) : (
-                    <div className="acts-results is-empty is-micro">
-                      <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
-                      <div className="acts-results-vacio">
-                        <small>Sin entregable en esta micro.</small>
-                        <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
-                          Vincular entregable
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                  ) : null}
                 </div>
                 );
               })}
@@ -1470,17 +1473,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                     <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
                     <div className="acts-results-list">{entregables.map(pintarResultado)}</div>
                   </div>
-                ) : (
-                  <div className="acts-results is-empty">
-                    <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
-                    <div className="acts-results-vacio">
-                      <small>Finaliza sin entregable vinculado.</small>
-                      <button type="button" className="acts-result-vincular" onClick={() => onAbrirEntregables?.()}>
-                        Vincular entregable
-                      </button>
-                    </div>
-                  </div>
-                )
+                ) : null
               ) : entregables.length > 0 ? (
                 // Macro con micros: sus resultados viven en las micros. Los
                 // entregables que aún cuelgan de la macro quedaron fuera de la
