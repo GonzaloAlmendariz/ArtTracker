@@ -1309,7 +1309,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     tabIndex: 0,
     'aria-label': etiqueta,
     'aria-keyshortcuts': 'ArrowUp ArrowDown',
-    title: `${{ macro: 'Arrastra para reordenar o llevar a otra fase', micro: 'Arrastra para reordenar o llevar a otra macro' }[tipo] ?? 'Arrastra para reordenar'} · con el teclado, ↑ y ↓`,
+    title: `${{ macro: 'Arrástrala para cambiar su orden o llevarla a otra fase', micro: 'Arrástrala para cambiar su orden o llevarla a otra macro' }[tipo] ?? 'Arrástrala para cambiar el orden de las fases'} · con el teclado: flechas ↑ ↓`,
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
@@ -1445,7 +1445,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
       {proyecto.etapas.map((e) => (
         <section key={e.id} className="acts-etapa" {...propsZona('etapa', e.id, proyecto.id)}>
           <div className="acts-etapa-head">
-            {proyecto.etapas.length > 1 && <span {...propsArrastre('etapa', e.id, proyecto.id, `Reordenar la fase ${e.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+            {proyecto.etapas.length > 1 && <span {...propsArrastre('etapa', e.id, proyecto.id, `Mover la fase ${e.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
             <button {...propsColapso(e.id, `la fase ${e.nombre}`)}><IconAbrir aria-hidden="true" /></button>
             <button className="acts-etapa-title" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'etapa', id: e.id }); }} title="Ver detalle de la fase">
               <h2 className="section-title">{e.nombre}</h2>
