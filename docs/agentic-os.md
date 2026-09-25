@@ -1,6 +1,6 @@
-# Agentic OS de Rumbo
+# Agentic OS de ArtTracker
 
-Rumbo comparte una sola definición de skills entre Claude y Codex.
+ArtTracker comparte una sola definición de skills entre Claude y Codex.
 
 ## Fuente única
 
@@ -48,7 +48,7 @@ lleven la marca generada. Nunca sobrescribe un archivo manual.
 - `auditoria-deuda`: mide deuda técnica contra un baseline reproducible.
 
 No se importaron skills metodológicos de Prosecnur, R, `.pulso`, conectores de
-encuestas ni generación de entregables: sus contratos no corresponden a Rumbo.
+encuestas ni generación de entregables: sus contratos no corresponden a ArtTracker.
 
 ## Orquestación
 

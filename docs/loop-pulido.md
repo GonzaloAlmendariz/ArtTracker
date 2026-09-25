@@ -50,7 +50,7 @@ pasada completa de los tres gates sale limpia.
 
 ## Arista B · Jerga
 
-Rumbo es una herramienta para gestionar proyectos de investigación: la
+ArtTracker es una herramienta para gestionar proyectos de investigación: la
 interfaz habla como habla un equipo que planifica, asigna y entrega. Se
 evitan la jerga de consultoría, las metáforas de producto y el «slop»
 (frases de relleno que suenan a informe y no dicen qué hacer).
@@ -165,7 +165,7 @@ las piezas existen pero repartidas en 6–7 pantallas.
 | F4 | Fusión aprobada: Reuniones es el único lugar de reuniones; evento semanal de los lunes con participantes; se retiran la agenda de 6 alertas, la preparación con puntaje y la conducción por tema; las actas cerradas siguen legibles. El dueño quiere definir personas, fechas y entregables tecleando con `@`, `$` y `/` (el editor ya lo hace; falta `/Decisión`). | P1 | hecho |
 | F4a | `/Decisión` en el editor + «Registro de decisiones» (líneas de notas, bitácora tipo decisión y actas antiguas) en lugar de la agenda (incluye F3). | P1 | hecho |
 | F4b | Reunión de estatus: solo proyectos aprobados; en cada proyecto sus fechas clave y sus alertas como temas sugeridos con botón «Añadir a la nota»; evento semanal los lunes. | P1 | hecho |
-| F4c | Reunión particular: título, fecha y proyectos; pegar la transcripción de la IA; Rumbo ofrece acuerdos, compromisos y fechas línea por línea con botón. | P1 | hecho |
+| F4c | Reunión particular: título, fecha y proyectos; pegar la transcripción de la IA; ArtTracker ofrece acuerdos, compromisos y fechas línea por línea con botón. | P1 | hecho |
 | F4d | Retirar programación, preparación y conducción del comité (lectura de actas antiguas intacta). | P2 | hecho |
 | F5 | Decisión: **tú + un grupo**. Ajuste «Soy… / Mi equipo»; filtro «Mi equipo» en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | hecho |
 | F6 | Propuesta económica: el monto ofertado y las fechas de propuesta pasan al proyecto; Ofertado → Asignado → Ejecutado → Facturado en una línea. | P2 | hecho |

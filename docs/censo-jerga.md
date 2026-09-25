@@ -1,4 +1,4 @@
-# Censo de jerga y relleno en la interfaz de Rumbo
+# Censo de jerga y relleno en la interfaz de ArtTracker
 
 Unidad B2 de `docs/loop-pulido.md`. Inventario de la interfaz leída en todas
 las rutas con `npm run qa:jerga` (?demo, 25 de septiembre de 2026), con su
@@ -163,8 +163,8 @@ Vocabulario de dominio conservado: macro, micro, fase, entregable, insumo, compr
 | Auditoría / Trazabilidad reciente / Trazabilidad reciente del control | jerga | Historial de cambios |
 | El primer cambio de una compuerta aparecerá aquí. | metáfora | Aquí verás cada cambio de estado de los controles. |
 | Modelo basado en transferencia, monitoreo, conformidad y cierre del Macroproceso Pulso. | jerga | Basado en la metodología Pulso. |
-| Inferido de los datos | jerga | Sugerido por Rumbo |
-| Rumbo infiere este estado desde la ficha y el cronograma; se vuelve explícito al editarlo. | jerga | Rumbo sugiere este estado con la ficha y el cronograma. Cámbialo para fijarlo. |
+| Inferido de los datos | jerga | Sugerido por ArtTracker |
+| ArtTracker infiere este estado desde la ficha y el cronograma; se vuelve explícito al editarlo. | jerga | ArtTracker sugiere este estado con la ficha y el cronograma. Cámbialo para fijarlo. |
 | Indicadores 14–26 / Contrato y cierre | jerga | Datos de cierre para indicadores |
 | Completa estos datos al cierre para alimentar el Observatorio sin cálculos manuales. | relleno / inconsistencia | Completa estos datos al cerrar el proyecto; se usan en Indicadores. |
 | Datos de desempeño del proyecto | abstracto | Datos de cierre para indicadores |
@@ -264,7 +264,7 @@ Vocabulario de dominio conservado: macro, micro, fase, entregable, insumo, compr
 | 0 d por absorber · 0 cruces por resolver · 0 ajustes seguros | jerga | 0 días de sobrecarga · 0 cruces · 0 ajustes sugeridos |
 | Recalculados desde el plan actual · no se persisten | jerga | Calculados con el plan actual; no se guardan |
 | No hay esfuerzo del equipo cuantitativo que simular en este horizonte. | jerga | No hay actividades del Equipo cuantitativo en este periodo. |
-| No hay días-persona que reprogramar. Rumbo volverá a simular el plan cuando… | jerga | No hay sobrecarga que resolver en este periodo. |
+| No hay días-persona que reprogramar. ArtTracker volverá a simular el plan cuando… | jerga | No hay sobrecarga que resolver en este periodo. |
 | Cómo aliviar | abstracto | Cómo reducir la sobrecarga |
 | Grupo operativo / operativos | jerga | Grupo / activos |
 

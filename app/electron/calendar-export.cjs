@@ -12,7 +12,7 @@ function validateCalendarExport(content) {
 }
 
 function safeCalendarName(name) {
-  const clean = String(name || 'rumbo-agenda.ics')
+  const clean = String(name || 'arttracker-agenda.ics')
     .replace(/[\\/:*?"<>|\u0000-\u001F]/g, '-')
     .replace(/\s+/g, '-')
     .slice(0, 120)

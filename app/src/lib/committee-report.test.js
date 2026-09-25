@@ -25,7 +25,7 @@ const data = {
 test('genera un dossier inerte con agenda, conductor y metadatos', () => {
   const html = generarDossierComite(data, 'ev-1', { generadoEn: new Date('2026-07-18T15:30:00-05:00') });
   assert.match(html, /^<!doctype html>/);
-  assert.match(html, /data-rumbo-report="v1"/);
+  assert.match(html, /data-arttracker-report="v1"/);
   assert.match(html, /default-src 'none'/);
   assert.match(html, /Riesgo expuesto/);
   assert.match(html, /Ana Coordinadora/);
@@ -37,7 +37,7 @@ test('genera un dossier inerte con agenda, conductor y metadatos', () => {
   assert.match(html, /meet\.example\.com\/comite/);
   assert.doesNotMatch(html, /<script/i);
   assert.equal(validatePortfolioReport(html), html);
-  assert.equal(nombreDossierComite(data.eventos[0]), 'rumbo-reunion-estatus-2026-07-20-ev-1.pdf');
+  assert.equal(nombreDossierComite(data.eventos[0]), 'arttracker-reunion-estatus-2026-07-20-ev-1.pdf');
 });
 
 test('explica cancelación y sucesora sin ejecutar marcado del usuario', () => {

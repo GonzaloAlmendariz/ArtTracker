@@ -5,6 +5,7 @@ app/dist-web/
 app/release/
 .DS_Store
 *.log
+arttracker-import.json
 rumbo-import.json
 
 # Insumos locales de investigación y cliente. Se analizan en el workspace,

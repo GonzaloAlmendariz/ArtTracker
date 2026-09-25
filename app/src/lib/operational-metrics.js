@@ -1,4 +1,4 @@
-export const OPERATIONAL_METRICS_STORAGE_KEY = 'rumbo-operational-metrics-v1';
+export const OPERATIONAL_METRICS_STORAGE_KEY = 'arttracker-operational-metrics-v1';
 export const OPERATIONAL_METRICS_LIMIT = 100;
 const MAX_DURATION_MS = 10 * 60 * 1000;
 const OPERATIONS = new Set(['bitacora.registrar']);

@@ -1,4 +1,4 @@
-# Baseline de deuda técnica de Rumbo
+# Baseline de deuda técnica de ArtTracker
 
 Este archivo se completa o actualiza mediante el skill `auditoria-deuda`. La
 primera auditoría debe registrar fecha, commit y comandos para que los cortes

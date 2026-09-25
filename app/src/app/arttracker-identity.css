@@ -1,0 +1,24 @@
+/* Orden maestro de cascade layers para la convivencia ArtTracker ↔ Astryx.
+ *
+ * El problema: Astryx envuelve TODOS sus estilos en @layer (el fill de sus
+ * componentes vive en `astryx-base`), mientras que la identidad de ArtTracker va
+ * sin layer. En CSS, lo no-layered gana a lo layered — así que el reset global
+ * de ArtTracker (button{background:none;border:none;padding: 0}) borraba el estilo de
+ * los componentes de Astryx.
+ *
+ * La solución: meter la identidad de ArtTracker en un layer `arttracker` colocado
+ *   reset (Astryx)  <  arttracker  <  astryx-base  <  astryx-theme
+ * De este modo:
+ *  - Los componentes de Astryx se pintan solos (astryx-base gana al reset de ArtTracker).
+ *  - La identidad de ArtTracker sigue ganando sobre el reset base de Astryx.
+ *  - Los componentes propios de ArtTracker (todos por clase: .btn-cta, .card, …) no
+ *    colisionan con nada de Astryx y quedan idénticos.
+ *
+ * Los archivos frozen (tokens.css, theme.css) NO se editan: se importan aquí
+ * dentro del layer `arttracker`. Este archivo debe cargarse ANTES que el CSS de
+ * Astryx para fijar el orden de layers primero.
+ */
+@layer reset, arttracker, astryx-base, astryx-theme;
+
+@import './tokens.css' layer(arttracker);
+@import './theme.css' layer(arttracker);

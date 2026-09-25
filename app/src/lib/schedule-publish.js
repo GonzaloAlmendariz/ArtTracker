@@ -253,12 +253,12 @@ export function generarCronogramaPublicado(data, {
   const fechaGeneracion = fechaLegible(fechaValida(hoy) ? hoy : hoyISO());
 
   return `<!doctype html>
-<html lang="es-PE" data-rumbo-report="v1">
+<html lang="es-PE" data-arttracker-report="v1">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cronograma publicado · Rumbo</title>
+  <title>Cronograma publicado · ArtTracker</title>
   <style>
     :root{${REPORT_VISUAL_TOKENS}--ink:var(--r-ink);--muted:var(--r-muted);--line:var(--r-line);--paper:var(--r-paper);--wash:var(--r-wash);--brand:var(--r-brand);--brand2:var(--r-brand-bright);--warn:var(--r-warn);--danger:var(--r-danger);--ok:var(--r-ok)}
     *{box-sizing:border-box}
@@ -335,7 +335,7 @@ export function generarCronogramaPublicado(data, {
 <body>
 <main>
   <header class="masthead">
-    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">Rumbo · cronograma publicado</span><h1>Plan de trabajo del equipo</h1><p>${identidad}</p></div></div>
+    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker · cronograma publicado</span><h1>Plan de trabajo del equipo</h1><p>${identidad}</p></div></div>
     <div class="metadata"><strong>${texto(fechaLegible(ventana.inicio))} — ${texto(fechaLegible(ventana.fin))}</strong><p>Detalle: ${texto(NIVEL_PUBLICADO[nivelNormalizado])}</p><p>Generado ${texto(fechaGeneracion)}</p></div>
   </header>
 
@@ -349,7 +349,7 @@ export function generarCronogramaPublicado(data, {
     ${agenda.length ? `<div class="agenda-grid">${agenda.map(tarjetaPersona).join('')}</div>` : '<div class="empty">Ninguna persona tiene macros, micros ni entregables abiertos en la ventana publicada.</div>'}
   </section>
 
-  <footer class="report-footer"><span><strong>Documento de lectura</strong> · publicado desde el cronograma de Rumbo</span><span>Refleja el estado operativo al momento de publicar; no reemplaza el workbench.</span></footer>
+  <footer class="report-footer"><span><strong>Documento de lectura</strong> · publicado desde el cronograma de ArtTracker</span><span>Refleja el estado operativo al momento de publicar; no reemplaza el workbench.</span></footer>
 </main>
 </body>
 </html>`;

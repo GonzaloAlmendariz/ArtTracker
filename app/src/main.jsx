@@ -2,15 +2,15 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
-// Orden maestro de cascade layers + identidad de Rumbo (dentro del layer `rumbo`).
-// Va PRIMERO para fijar el orden: reset < rumbo < astryx-base < astryx-theme.
-import './app/rumbo-identity.css';
+// Orden maestro de cascade layers + identidad de ArtTracker (dentro del layer `arttracker`).
+// Va PRIMERO para fijar el orden: reset < arttracker < astryx-base < astryx-theme.
+import './app/arttracker-identity.css';
 // CSS de Astryx (declara sus propios layers reset/astryx-base/astryx-theme).
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
-// Tema Rumbo precompilado: elimina la inyección de estilos en runtime y evita
+// Tema ArtTracker precompilado: elimina la inyección de estilos en runtime y evita
 // destellos de primer render sin perder el puente con los tokens congelados.
-import './app/rumbo.css';
+import './app/arttracker.css';
 // Ajustes de convivencia sin layer (última palabra en los pocos puntos de contacto).
 import './app/astryx-bridge.css';
 import './app/dark-theme.css';
@@ -20,10 +20,10 @@ import './app/formularios.css';
 // Superficie de redacción compartida por Bitácora y Reunión semanal, por el
 // mismo motivo: son chunks distintos y ninguno puede ser dueño de la hoja.
 import './app/editor-rico.css';
-import { rumboTheme } from './app/rumbo.js';
+import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
 
-const THEME_STORAGE_KEY = 'rumbo:tema';
+const THEME_STORAGE_KEY = 'arttracker:tema';
 function temaInicial() {
   try {
     const guardado = window.localStorage.getItem(THEME_STORAGE_KEY);
@@ -32,17 +32,17 @@ function temaInicial() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
-if (window.rumbo?.platform === 'win32') {
+if (window.arttracker?.platform === 'win32') {
   document.documentElement.dataset.platform = 'windows';
 }
 
-function RumboRoot() {
+function ArtTrackerRoot() {
   const [tema, setTema] = React.useState(temaInicial);
   React.useEffect(() => {
     try { window.localStorage.setItem(THEME_STORAGE_KEY, tema); } catch { /* almacenamiento no disponible */ }
   }, [tema]);
   return (
-    <Theme theme={rumboTheme} mode={tema}>
+    <Theme theme={arttrackerTheme} mode={tema}>
       <LayerProvider toast={{ position: 'bottomEnd', maxVisible: 3, inset: { bottom: 16, end: 16 } }}>
         <App tema={tema} onCambiarTema={setTema} />
       </LayerProvider>
@@ -50,4 +50,4 @@ function RumboRoot() {
   );
 }
 
-createRoot(document.getElementById('root')).render(<React.StrictMode><RumboRoot /></React.StrictMode>);
+createRoot(document.getElementById('root')).render(<React.StrictMode><ArtTrackerRoot /></React.StrictMode>);

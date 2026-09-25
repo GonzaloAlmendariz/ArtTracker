@@ -8,8 +8,8 @@ function validatePortfolioReport(content) {
   if (Buffer.byteLength(content, 'utf8') > REPORT_LIMIT) {
     throw new RangeError('El informe de cartera excede el tamaño permitido.');
   }
-  if (!content.includes('data-rumbo-report="v1"')) {
-    throw new TypeError('El informe de cartera no pertenece a Rumbo.');
+  if (!content.includes('data-arttracker-report="v1"')) {
+    throw new TypeError('El informe de cartera no pertenece a ArtTracker.');
   }
   if (!content.includes("default-src 'none'")) {
     throw new TypeError('El informe de cartera no declara una política de contenido segura.');
@@ -21,7 +21,7 @@ function validatePortfolioReport(content) {
 }
 
 function safeReportName(value) {
-  const fallback = 'rumbo-informe-de-cartera.pdf';
+  const fallback = 'arttracker-informe-de-cartera.pdf';
   if (typeof value !== 'string') return fallback;
   const clean = value.trim().replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').slice(0, 120);
   if (!clean) return fallback;

@@ -1,6 +1,6 @@
 // Reunión particular (F4c): una reunión sobre un tema concreto, grabada y
-// resumida por una IA fuera de Rumbo. El dueño pega aquí el texto que le
-// devolvió; Rumbo lo lee con reglas locales (lib/transcripcion.js) y le ofrece
+// resumida por una IA fuera de ArtTracker. El dueño pega aquí el texto que le
+// devolvió; ArtTracker lo lee con reglas locales (lib/transcripcion.js) y le ofrece
 // los datos clave línea por línea —decisiones, compromisos, envíos, fechas,
 // reuniones acordadas— ya escritos en el formato de la nota.
 //
@@ -67,7 +67,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   };
 
   const cambiar = (id, patch) => setCandidatas((actual) => actual.map((item) => (item.id === id ? { ...item, ...patch } : item)));
-  // Corregida a mano, la línea ya no es una propuesta de Rumbo: los motivos
+  // Corregida a mano, la línea ya no es una propuesta de ArtTracker: los motivos
   // (lo que faltaba, lo que se interpretó) dejan de valer.
   const cambiarLinea = (id, linea) => cambiar(id, { linea, tipo: tipoDeLinea(linea) ?? 'otra', motivos: [], editada: true });
 
@@ -139,7 +139,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
     >
       <AppDialogHeader
         title="Registrar reunión particular"
-        subtitle="Pega lo que te devolvió la IA; Rumbo te ofrece los datos clave y tú decides cuáles van a la nota"
+        subtitle="Pega lo que te devolvió la IA; ArtTracker te ofrece los datos clave y tú decides cuáles van a la nota"
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -249,7 +249,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                         {item.editada ? (
                           <span className="particular-corregida">Corregida</span>
                         ) : item.confianza === 'media' && (
-                          <span className="particular-confianza" title="Rumbo no está seguro de algo en esta línea; revisa los detalles">
+                          <span className="particular-confianza" title="ArtTracker no está seguro de algo en esta línea; revisa los detalles">
                             Revisar
                           </span>
                         )}

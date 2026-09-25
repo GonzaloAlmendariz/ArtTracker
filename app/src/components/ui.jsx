@@ -16,7 +16,7 @@ import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
 // Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
 export function abrirEnlace(url) {
   if (!url) return;
-  if (window.rumbo?.openExternal) window.rumbo.openExternal(url);
+  if (window.arttracker?.openExternal) window.arttracker.openExternal(url);
   else window.open(url, '_blank', 'noopener');
 }
 
@@ -355,7 +355,7 @@ export function DataTable({ density = 'standard', caption, children, className =
 }
 
 // Contratos visuales de aplicación. Estos adapters conservan la identidad de
-// Rumbo y evitan que cada módulo vuelva a inventar switches, inspectores,
+// ArtTracker y evitan que cada módulo vuelva a inventar switches, inspectores,
 // metadata, grupos de personas o tablas densas.
 export function AppViewSwitcher(props) {
   return <ViewSwitch {...props} />;

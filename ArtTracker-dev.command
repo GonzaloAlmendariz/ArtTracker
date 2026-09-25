@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Rumbo-dev.command — launcher de escritorio en modo DEV para macOS
+# ArtTracker-dev.command — launcher de escritorio en modo DEV para macOS
 # =============================================================================
 # Workaround mientras no exista un instalable firmado y autocontenido.
 # Doble click en Finder abre este .command en Terminal.app, que ya tiene
 # permiso TCC a ~/Documents — evita el bloqueo que macOS hace al .app
 # unsigned cuando el repo vive en una carpeta protegida.
 #
-# Efecto: abre Rumbo como ventana de escritorio (Electron) apuntando al dev
+# Efecto: abre ArtTracker como ventana de escritorio (Electron) apuntando al dev
 # server de Vite, con hot-reload. No empaqueta ni instala nada: es para iterar.
 #
 #   - cd a app/ dentro del repo.
 #   - Verifica Node/npm; la primera vez corre `npm install`.
 #   - Levanta Vite (:5199) si no hay uno ya corriendo, y espera a que responda.
-#   - Abre la ventana con `RUMBO_DEV=1 electron .` (carga el dev server).
+#   - Abre la ventana con `ARTTRACKER_DEV=1 electron .` (carga el dev server).
 #   - Al cerrar la ventana o Ctrl+C, apaga el Vite que este script haya iniciado.
 #
 # Iterar solo en el navegador (sin Electron): `npm run dev --prefix app` y
@@ -84,5 +84,5 @@ else
 fi
 
 # 4) Ventana de Electron en modo dev ------------------------------------------
-echo "▶ Abriendo la ventana de Rumbo…"
+echo "▶ Abriendo la ventana de ArtTracker…"
 npm run app:dev

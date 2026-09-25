@@ -29,8 +29,8 @@ test('valida la forma mínima antes de serializar', () => {
 });
 
 test('escribe, reemplaza y recupera el último respaldo válido', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-persistence-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-persistence-'));
+  const path = join(dir, 'arttracker-data.json');
   try {
     await writeDataAtomic(path, estado('Primero'));
     assert.equal((await readDataFile(path)).proyectos[0].nombre, 'Primero');
@@ -46,8 +46,8 @@ test('escribe, reemplaza y recupera el último respaldo válido', async () => {
 });
 
 test('conserva cortes diarios rotativos y recupera el histórico válido más reciente', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-history-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-history-'));
+  const path = join(dir, 'arttracker-data.json');
   const day = (n) => Date.parse(`2026-07-${String(n).padStart(2, '0')}T14:00:00.000Z`);
   try {
     await writeDataAtomic(path, estado('Base'), { nowMs: day(1) });
@@ -66,8 +66,8 @@ test('conserva cortes diarios rotativos y recupera el histórico válido más re
 });
 
 test('limita el historial sin borrar respaldos ajenos', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-retention-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-retention-'));
+  const path = join(dir, 'arttracker-data.json');
   try {
     await writeDataAtomic(path, estado('Base'), { nowMs: Date.parse('2026-06-30T14:00:00Z') });
     for (let day = 1; day <= MAX_HISTORY_FILES + 2; day += 1) {
@@ -87,8 +87,8 @@ test('limita el historial sin borrar respaldos ajenos', async () => {
 });
 
 test('lista únicamente cortes válidos con métricas operativas', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-backup-list-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-backup-list-'));
+  const path = join(dir, 'arttracker-data.json');
   const estadosProyecto = [
     'iniciado', 'planificacion', 'ejecucion', 'finalizado',
     'planificado', 'activo', 'pausado', 'cerrado',
@@ -110,8 +110,8 @@ test('lista únicamente cortes válidos con métricas operativas', async () => {
 });
 
 test('restaura un corte y preserva el estado reemplazado como punto reversible', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-restore-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-restore-'));
+  const path = join(dir, 'arttracker-data.json');
   try {
     await writeDataAtomic(path, estado('Base'), { nowMs: Date.parse('2026-07-01T14:00:00Z') });
     await writeDataAtomic(path, estado('Día 1'), { nowMs: Date.parse('2026-07-01T15:00:00Z') });
@@ -135,12 +135,12 @@ test('restaura un corte y preserva el estado reemplazado como punto reversible',
 });
 
 test('rechaza identificadores de respaldo manipulados sin alterar los datos', async () => {
-  const dir = await mkdtemp(join(tmpdir(), 'rumbo-restore-safe-'));
-  const path = join(dir, 'rumbo-data.json');
+  const dir = await mkdtemp(join(tmpdir(), 'arttracker-restore-safe-'));
+  const path = join(dir, 'arttracker-data.json');
   try {
     await writeDataAtomic(path, estado('Intacto'));
     await assert.rejects(() => restoreBackupSnapshot(path, 'daily:../../secreto'), /identificador/);
-    await assert.rejects(() => restoreBackupSnapshot(path, 'restore:../rumbo-data.json'), /identificador/);
+    await assert.rejects(() => restoreBackupSnapshot(path, 'restore:../arttracker-data.json'), /identificador/);
     assert.equal((await readDataFile(path)).proyectos[0].nombre, 'Intacto');
   } finally {
     await rm(dir, { recursive: true, force: true });

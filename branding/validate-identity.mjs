@@ -1,4 +1,4 @@
-// Validación suplementaria de Rumbo. El schema canónico se valida con
+// Validación suplementaria de ArtTracker. El schema canónico se valida con
 // App Identity OS; este script añade contratos locales y contrastes WCAG.
 import { readFileSync } from 'node:fs';
 
@@ -65,7 +65,7 @@ for (const [name, r, min] of checks) {
   if (r < min) errors.push(`CONTRASTE INSUFICIENTE — ${line}`); else console.log(`  OK ${line}`);
 }
 // Acentos modulares legibles como texto sobre blanco (AA)
-for (const [slug, mod] of Object.entries(m.extensions?.rumbo?.module_spectrum ?? {})) {
+for (const [slug, mod] of Object.entries(m.extensions?.arttracker?.module_spectrum ?? {})) {
   const r = ratio(mod.accent, '#FFFFFF');
   const line = `módulo ${slug} (${mod.accent}) sobre blanco: ${r.toFixed(2)}:1`;
   if (r < 4.5) warns.push(`AA justo/insuficiente — ${line}`); else console.log(`  OK ${line}`);

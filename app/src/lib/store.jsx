@@ -1,4 +1,4 @@
-// Store de Rumbo: estado global + persistencia.
+// Store de ArtTracker: estado global + persistencia.
 // En Electron persiste vía IPC (archivo JSON en userData); en navegador
 // (QA/desarrollo) cae a localStorage con la misma forma de datos.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
@@ -6,25 +6,25 @@ import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
 
-const LS_KEY = 'rumbo-data';
+const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
 
 const backend = {
   async load() {
     // Dataset de demo auditable (solo dev, solo navegador): con `?demo` en la
-    // URL carga una cartera ficticia rica para QA visual. La guarda `!window.rumbo`
+    // URL carga una cartera ficticia rica para QA visual. La guarda `!window.arttracker`
     // garantiza que nunca se active en Electron ni toque los datos reales.
-    if (import.meta.env.DEV && !window.rumbo
+    if (import.meta.env.DEV && !window.arttracker
       && new URLSearchParams(window.location.search).has('demo')) {
       const { demoDataset } = await import('./demo-dataset.js');
       return demoDataset();
     }
-    if (window.rumbo) return window.rumbo.load();
+    if (window.arttracker) return window.arttracker.load();
     const raw = localStorage.getItem(LS_KEY);
     return raw ? JSON.parse(raw) : null;
   },
   async save(data) {
-    if (window.rumbo) return window.rumbo.save(data);
+    if (window.arttracker) return window.arttracker.save(data);
     localStorage.setItem(LS_KEY, JSON.stringify(data));
     return true;
   },
@@ -69,9 +69,9 @@ export function StoreProvider({ children }) {
   }, [data]);
 
   useEffect(() => {
-    if (!data || !window.rumbo?.syncReminders) return undefined;
+    if (!data || !window.arttracker?.syncReminders) return undefined;
     let active = true;
-    const sync = () => window.rumbo.syncReminders(construirRecordatorios(data))
+    const sync = () => window.arttracker.syncReminders(construirRecordatorios(data))
       .catch((e) => { if (active) setError(`No se pudieron sincronizar los recordatorios: ${e?.message ?? e}`); });
     sync();
     const timer = setInterval(sync, 12 * 60 * 60 * 1000);
@@ -109,11 +109,11 @@ export function StoreProvider({ children }) {
 
   const exportar = useCallback(async () => {
     try {
-      if (window.rumbo) return await window.rumbo.export(data);
+      if (window.arttracker) return await window.arttracker.export(data);
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'rumbo-export.json';
+      a.download = 'arttracker-export.json';
       a.click();
       URL.revokeObjectURL(a.href);
       return true;
@@ -124,9 +124,9 @@ export function StoreProvider({ children }) {
   }, [data]);
 
   const importar = useCallback(async () => {
-    if (window.rumbo) {
+    if (window.arttracker) {
       try {
-        const d = await window.rumbo.import();
+        const d = await window.arttracker.import();
         if (d) setData(migrarDatos(d));
         return !!d;
       } catch (e) {
@@ -145,7 +145,7 @@ export function StoreProvider({ children }) {
           setData(migrarDatos(JSON.parse(await file.text())));
           resolve(true);
         } catch {
-          setError('El archivo no es un JSON válido de Rumbo.');
+          setError('El archivo no es un JSON válido de ArtTracker.');
           resolve(false);
         }
       };
@@ -162,10 +162,10 @@ export function StoreProvider({ children }) {
   }, []);
 
   const listarRespaldos = useCallback(async () => {
-    if (!window.rumbo?.listBackups) return [];
+    if (!window.arttracker?.listBackups) return [];
     try {
       await flushPending();
-      return await window.rumbo.listBackups();
+      return await window.arttracker.listBackups();
     } catch (e) {
       setError(`No se pudo leer el historial de recuperación: ${e?.message ?? e}`);
       throw e;
@@ -173,10 +173,10 @@ export function StoreProvider({ children }) {
   }, [flushPending]);
 
   const restaurarRespaldo = useCallback(async (id) => {
-    if (!window.rumbo?.restoreBackup) return false;
+    if (!window.arttracker?.restoreBackup) return false;
     try {
       await flushPending();
-      const restored = await window.rumbo.restoreBackup(id);
+      const restored = await window.arttracker.restoreBackup(id);
       if (!restored) return false;
       const migrated = migrarDatos(restored);
       // El proceso principal ya escribió el corte de forma atómica y creó un
@@ -199,7 +199,7 @@ export function StoreProvider({ children }) {
       importar,
       listarRespaldos,
       restaurarRespaldo,
-      recuperacionDisponible: !!window.rumbo?.listBackups,
+      recuperacionDisponible: !!window.arttracker?.listBackups,
       error,
       setError,
     }),
@@ -217,7 +217,7 @@ export function useStore() {
 // Proveedor de solo-lectura para el visor web publicado: sirve un snapshot
 // inmutable con `mutate`/persistencia neutralizados. Reutiliza el mismo
 // StoreCtx para que useStore() (y todo el árbol del Gantt) funcione sin cambios,
-// sin tocar backend/window.rumbo. La UI de edición se apaga vía readOnly.
+// sin tocar backend/window.arttracker. La UI de edición se apaga vía readOnly.
 const noop = () => {};
 const noopAsyncFalse = async () => false;
 export function ViewerStoreProvider({ data, children }) {

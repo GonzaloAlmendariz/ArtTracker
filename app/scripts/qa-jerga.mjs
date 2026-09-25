@@ -1,4 +1,4 @@
-// Barrido de lenguaje. Rumbo gestiona proyectos de investigación: la
+// Barrido de lenguaje. ArtTracker gestiona proyectos de investigación: la
 // interfaz habla como un equipo que planifica, asigna y entrega, sin jerga de
 // consultoría, metáforas de producto ni frases de relleno.
 //

@@ -1,4 +1,4 @@
-# Rumbo — Catálogo de visualizaciones y propuestas
+# ArtTracker — Catálogo de visualizaciones y propuestas
 
 | Campo | Valor |
 | --- | --- |

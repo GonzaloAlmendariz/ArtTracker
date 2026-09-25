@@ -1,6 +1,6 @@
 {
-  "name": "rumbo",
-  "productName": "Rumbo",
+  "name": "arttracker",
+  "productName": "ArtTracker",
   "version": "1.0.0",
   "description": "Centro operativo local para decidir y coordinar una cartera de investigación y consultoría",
   "author": "Gonzalo Almendáriz",
@@ -9,7 +9,7 @@
   "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
-    "theme:build": "astryx theme build ./src/app/astryx-theme.js --out ./src/app/rumbo.css",
+    "theme:build": "astryx theme build ./src/app/astryx-theme.js --out ./src/app/arttracker.css",
     "check:visual-kit": "node scripts/check-visual-kit.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
     "qa:choques": "node scripts/qa-choques.mjs",
@@ -21,14 +21,14 @@
     "build:web": "vite build --config vite.config.web.js",
     "publicar:web": "node scripts/publicar-web.mjs",
     "app": "electron .",
-    "app:dev": "RUMBO_DEV=1 electron .",
+    "app:dev": "ARTTRACKER_DEV=1 electron .",
     "empaquetar": "npm run build && electron-builder --mac zip",
     "empaquetar:win": "npm run build && electron-builder --win zip",
-    "dev:app": "bash ../Rumbo-dev.command"
+    "dev:app": "bash ../ArtTracker-dev.command"
   },
   "build": {
-    "appId": "pe.pulso.rumbo",
-    "productName": "Rumbo",
+    "appId": "pe.pulso.arttracker",
+    "productName": "ArtTracker",
     "afterPack": "./build/after-pack.cjs",
     "directories": {
       "buildResources": "build",

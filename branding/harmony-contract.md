@@ -1,12 +1,12 @@
-# Rumbo — Harmony Contract
+# ArtTracker — Harmony Contract
 
 ```text
-Contract: Rumbo Harmony Contract
+Contract: ArtTracker Harmony Contract
 Version:  1.2.19           Supersedes: 1.2.18
 Owner:    govern-visual-harmony
 Ratified-by (tokens): create-app-identity + human gate
 Baseline: identity 1.2.0 · app/src/app/tokens.css @
-          sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf
+          sha256:816d577641453f37162dac378b22326892dd25acc042a04eb97f2e0b5c69b27c
 Target:   visual kit 1.2.19
 Status:   audited · PASS_WITH_EXCEPTIONS
 ```
@@ -42,7 +42,7 @@ Comando ejecutado el 2026-07-18:
 ```bash
 node ~/.agents/agentic-os/visual-harmony-os/skills/govern-visual-harmony/scripts/scan-spacing.mjs \
   --tokens app/src/app/tokens.css --scan "app/src/app/theme.css,app/src" \
-  --out /tmp/rumbo-harmony-baseline
+  --out /tmp/arttracker-harmony-baseline
 ```
 
 Resultado: 127 archivos, 5,227 declaraciones, 3,862 ocurrencias `px`, 53
@@ -238,7 +238,7 @@ escala canónica.
 
 La dirección de `FlowTracker/src/components/ChartKit.tsx` se adopta solo como
 gramática: lienzo responsive, color ligado a tokens, leyenda estructurada,
-números tabulares y tabla equivalente para lectores de pantalla. Rumbo mantiene
+números tabulares y tabla equivalente para lectores de pantalla. ArtTracker mantiene
 sus tokens `--data-*`, su paleta Petróleo y sus componentes de dominio; D03 no
 duplica una demo sino que monta `BarrasApiladas`, `PillApilada`,
 `ColumnasPorDia`, `FilaAvance` y `ChartEmptyState` desde producción. Las
@@ -778,7 +778,7 @@ reales con hash coincidente; libro maestro con SHA-256
 Shell de 208/56px, contenido fluido, margen y gutter de 12px, escala base 4px,
 controles 28/32/36px, inspectores 260/372px y geometría SVG centralizada en
 `CHART_GEOMETRY`. El hash vigente de `app/src/app/tokens.css` es
-`sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf`;
+`sha256:816d577641453f37162dac378b22326892dd25acc042a04eb97f2e0b5c69b27c`;
 `branding/identity/tokens.css` y el espejo de la app coinciden byte por byte.
 1.2.19 solo mueve el hash por la decisión D21 (Vaho `ink-tertiary`
 #879590 → #637370, texto tenue legible a 4,98:1); la geometría no cambia.

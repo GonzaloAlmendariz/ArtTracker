@@ -44,7 +44,7 @@ test('genera un cronograma ejecutivo inerte con el alcance y el foco visibles', 
   });
 
   assert.match(html, /^<!doctype html>/);
-  assert.match(html, /data-rumbo-report="v1"/);
+  assert.match(html, /data-arttracker-report="v1"/);
   assert.match(html, /default-src 'none'/);
   assert.match(html, /Cronograma ejecutivo/);
   assert.match(html, /QA-01/);
@@ -72,7 +72,7 @@ test('escapa contenido operativo y conserva un nombre de archivo estable', () =>
   assert.equal(validatePortfolioReport(html), html);
   assert.equal(
     nombreCronogramaEjecutivo('QA 01 · Estudio Ágil', '2026-07-18'),
-    'rumbo-cronograma-qa-01-estudio-agil-2026-07-18.pdf',
+    'arttracker-cronograma-qa-01-estudio-agil-2026-07-18.pdf',
   );
 });
 

@@ -20,7 +20,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         // Proveedores estables separados del código de producto: mejor caché,
-        // descarga paralela y actualizaciones de Rumbo sin invalidar React.
+        // descarga paralela y actualizaciones de ArtTracker sin invalidar React.
         manualChunks(id) {
           const ruta = id.replaceAll('\\', '/');
           if (!ruta.includes('/node_modules/')) return undefined;

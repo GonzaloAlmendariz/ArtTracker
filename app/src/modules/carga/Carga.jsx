@@ -248,7 +248,7 @@ export default function Carga({
                 ? 'Ningún cambio de una o dos semanas reduce la sobrecarga sin crear otra o pasar una fecha final. Cambia el responsable, ajusta el alcance o registra un acuerdo con el cliente.'
                 : sinCargaHorizonte
                   ? 'No hay sobrecarga que resolver en este periodo.'
-                  : 'No hace falta mover nada. Rumbo vuelve a calcular con cada cambio del cronograma.'}</p>
+                  : 'No hace falta mover nada. ArtTracker vuelve a calcular con cada cambio del cronograma.'}</p>
             </div>
           )}
         </section>}
@@ -335,7 +335,7 @@ export default function Carga({
             )}
 
             <p className="carga-review-audit">
-              Al confirmar, Rumbo actualizará la {propuestaPendiente.kind === 'macro' ? 'macro' : 'micro'} y registrará automáticamente la decisión en la bitácora.
+              Al confirmar, ArtTracker actualizará la {propuestaPendiente.kind === 'macro' ? 'macro' : 'micro'} y registrará automáticamente la decisión en la bitácora.
             </p>
             <div className="dialog-actions">
               <Button label="Cancelar" variant="ghost" onClick={() => setPropuestaPendiente(null)} />

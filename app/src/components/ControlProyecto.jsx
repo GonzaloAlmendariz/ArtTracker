@@ -163,7 +163,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       </div>
                       <span className="compuerta-estado">
                         <strong><i aria-hidden="true" />{estado.label}</strong>
-                        {control.sugerido && <small title="Rumbo calcula este estado con la ficha y el cronograma. Cámbialo para fijarlo.">Calculado con los datos</small>}
+                        {control.sugerido && <small title="ArtTracker calcula este estado con la ficha y el cronograma. Cámbialo para fijarlo.">Calculado con los datos</small>}
                       </span>
                     </header>
                     <div className="compuerta-criterio"><strong>Evidencia esperada</strong><span>{control.evidencia}</span></div>

@@ -32,11 +32,11 @@ test('genera iCalendar compatible con zona Lima, responsables y avisos', () => {
   assert.match(ics, /DTSTART;TZID=America\/Lima:20260720T090000/);
   assert.match(ics, /SUMMARY:Seguimiento\\, riesgos y acuerdos/);
   assert.match(ics, /DESCRIPTION:Revisar avance\\; decidir próximos pasos\.\\nTraer tablero\./);
-  assert.match(ics, /X-RUMBO-RESPONSABLES:Gonzalo Almendáriz/);
+  assert.match(ics, /X-ARTTRACKER-RESPONSABLES:Gonzalo Almendáriz/);
   assert.match(ics, /TRIGGER:-PT15M/);
   assert.match(ics, /DTSTAMP:20260718T060000Z/);
   assert.match(ics, /END:VCALENDAR\r\n$/);
-  assert.equal(nombreArchivoCalendario('semana', '2026-07-20', '2026-07-26'), 'rumbo-semana-2026-07-20_2026-07-26.ics');
+  assert.equal(nombreArchivoCalendario('semana', '2026-07-20', '2026-07-26'), 'arttracker-semana-2026-07-20_2026-07-26.ics');
 });
 
 test('exporta compromisos de día completo con fin exclusivo', () => {

@@ -51,7 +51,7 @@ const minutosTrigger = (minutos) => {
 };
 
 export function generarCalendarioICS(eventos, {
-  nombre = 'Rumbo · Agenda operativa',
+  nombre = 'ArtTracker · Agenda operativa',
   ahora = new Date(),
   proyectos = [],
   responsables = [],
@@ -64,7 +64,7 @@ export function generarCalendarioICS(eventos, {
     'VERSION:2.0',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'PRODID:-//Pulso//Rumbo 1.0//ES',
+    'PRODID:-//Pulso//ArtTracker 1.0//ES',
     `X-WR-CALNAME:${escaparTexto(nombre)}`,
     `X-WR-TIMEZONE:${TZID}`,
     'BEGIN:VTIMEZONE',
@@ -86,7 +86,7 @@ export function generarCalendarioICS(eventos, {
       .filter(Boolean);
     lineas.push(
       'BEGIN:VEVENT',
-      `UID:${limpiarLinea(evento.id)}@rumbo.pulso.pe`,
+      `UID:${limpiarLinea(evento.id)}@arttracker.pulso.pe`,
       `DTSTAMP:${dtstamp}`,
       ...bloqueFecha(evento),
       `SUMMARY:${escaparTexto(evento.titulo)}`,
@@ -97,9 +97,9 @@ export function generarCalendarioICS(eventos, {
     if (evento.enlace) lineas.push(`URL:${limpiarLinea(evento.enlace)}`);
     if (proyecto) {
       lineas.push(`CATEGORIES:${escaparTexto(proyecto.codigo || proyecto.nombre)}`);
-      lineas.push(`X-RUMBO-PROYECTO:${escaparTexto(proyecto.nombre)}`);
+      lineas.push(`X-ARTTRACKER-PROYECTO:${escaparTexto(proyecto.nombre)}`);
     }
-    if (personas.length) lineas.push(`X-RUMBO-RESPONSABLES:${escaparTexto(personas.join(', '))}`);
+    if (personas.length) lineas.push(`X-ARTTRACKER-RESPONSABLES:${escaparTexto(personas.join(', '))}`);
     const recordatorio = Number(evento.recordatorioMinutos) || 0;
     if (recordatorio > 0) lineas.push(
       'BEGIN:VALARM',
@@ -116,5 +116,5 @@ export function generarCalendarioICS(eventos, {
 
 export function nombreArchivoCalendario(vista, inicio, fin) {
   const rango = inicio === fin ? inicio : `${inicio}_${fin}`;
-  return `rumbo-${vista}-${rango}.ics`.replace(/[^a-z0-9._-]/gi, '-').toLowerCase();
+  return `arttracker-${vista}-${rango}.ics`.replace(/[^a-z0-9._-]/gi, '-').toLowerCase();
 }

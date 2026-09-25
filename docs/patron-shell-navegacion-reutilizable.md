@@ -4,9 +4,9 @@
 | --- | --- |
 | Versión | 1.0.0 |
 | Fecha | 23 de julio de 2026 |
-| Estado | Norma de producto para Rumbo · guía de adopción para otras apps |
+| Estado | Norma de producto para ArtTracker · guía de adopción para otras apps |
 | Alcance | Alto útil completo, sidebar jerárquico y pestañas secundarias |
-| Fuente ejecutable de Rumbo | `app/src/app/navigation.js` |
+| Fuente ejecutable de ArtTracker | `app/src/app/navigation.js` |
 | Complementa | `docs/contrato-armonia-visual.md` |
 
 ## 1. Decisión resumida
@@ -16,7 +16,7 @@ El patrón combina tres decisiones que no tienen la misma autoridad:
 | Decisión | Regla de adopción | Autoridad real |
 | --- | --- | --- |
 | El shell ocupa todo el alto útil | **MUST** en workbenches de escritorio; el contenido largo usa la excepción Documento | Convención sólida de app de escritorio, condicionada por reflow, teclado y un dueño claro del scroll |
-| Los módulos del sidebar se ven en mayúsculas | **MAY**, solo para rótulos breves de categoría | Convención visual de Rumbo; no es una exigencia de accesibilidad y varios design systems prefieren sentence case |
+| Los módulos del sidebar se ven en mayúsculas | **MAY**, solo para rótulos breves de categoría | Convención visual de ArtTracker; no es una exigencia de accesibilidad y varios design systems prefieren sentence case |
 | Los módulos no llevan números ornamentales | **MUST**, salvo que el número exprese orden, progreso o identidad real | Semántica: una numeración comunica secuencia; no debe inventarse una |
 | Las pestañas secundarias llevan icono y texto | Texto visible: **MUST**. Icono reconocible: **SHOULD** | Respaldo fuerte de Apple, Microsoft y principios de nombre accesible; el icono complementa, no sustituye |
 
@@ -26,7 +26,7 @@ no se convierte en `role="tab"` por tener apariencia de subtab.
 
 ## 2. Vocabulario común
 
-- **Módulo o sección:** categoría de primer nivel del sidebar. En Rumbo:
+- **Módulo o sección:** categoría de primer nivel del sidebar. En ArtTracker:
   Panorama, Proyectos, Equipo, Calendario y Gestión del área.
 - **Pestaña, subtab o destino secundario:** ruta estable dentro de un módulo.
   Tiene URL, título recuperable y estado actual.
@@ -52,7 +52,7 @@ dos niveles, con labels de grupo breves y descriptivos.
 también recomienda una jerarquía poco profunda —dos niveles como ideal— y
 separa encabezados, ítems y separadores.
 
-Esto respalda la estructura módulo → destino de Rumbo. No respalda por sí solo
+Esto respalda la estructura módulo → destino de ArtTracker. No respalda por sí solo
 las mayúsculas ni la ausencia de números.
 
 ### 3.2 Consistencia y orientación
@@ -100,7 +100,7 @@ No hay una norma profesional que haga mejores las mayúsculas en todo contexto.
 De hecho, [Atlassian Typography](https://atlassian.design/foundations/typography/applying-typography)
 recomienda evitar all caps por legibilidad, accesibilidad y localización.
 
-Rumbo adopta una excepción controlada: las versales funcionan como un
+ArtTracker adopta una excepción controlada: las versales funcionan como un
 “overline” para categorías cortas, separadas visualmente de sus destinos,
 mientras estos mantienen sentence case. La excepción es defendible solo si:
 
@@ -275,7 +275,7 @@ Para tabs reales, aplicar
 `tablist/tab/tabpanel`, `aria-selected`, `aria-controls`, `aria-labelledby`,
 roving tabindex y teclas de flecha.
 
-## 5. Auditoría del estado actual de Rumbo
+## 5. Auditoría del estado actual de ArtTracker
 
 ### 5.1 Evidencia de código
 
@@ -387,7 +387,7 @@ expandido se restauró después del QA.
 > un icono complementario. Las rutas se implementan como navegación; solo los
 > paneles locales asociados usan semántica de tabs.
 
-## 8. Seguimiento recomendado en Rumbo
+## 8. Seguimiento recomendado en ArtTracker
 
 Sin convertir estos hallazgos en cambios silenciosos:
 

@@ -225,7 +225,7 @@ const errores = [];
 pagina.on('pageerror', (e) => errores.push(e.message));
 const proyectoId = await prepararPagina(pagina, BASE);
 if (TEMA !== 'light') {
-  await pagina.evaluate((t) => localStorage.setItem('rumbo:tema', t), TEMA);
+  await pagina.evaluate((t) => localStorage.setItem('arttracker:tema', t), TEMA);
   await pagina.reload();
   await pagina.waitForTimeout(1200);
 }

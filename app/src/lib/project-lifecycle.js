@@ -1,5 +1,5 @@
 // Contrato único del ciclo del proyecto. La pausa es una condición operativa
-// ortogonal: no compite con los cuatro estados de avance exigidos por Rumbo.
+// ortogonal: no compite con los cuatro estados de avance exigidos por ArtTracker.
 export const ESTADOS_CICLO_PROYECTO = Object.freeze([
   Object.freeze({
     id: 'iniciado',

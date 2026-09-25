@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Importador COW PULSO → Rumbo (unidad E3 del plan de evolución).
+// Importador COW PULSO → ArtTracker (unidad E3 del plan de evolución).
 // Lee las fichas de proyecto del vault Obsidian (frontmatter YAML plano +
-// tabla de bitácora + riesgos) y emite un JSON importable desde Rumbo
+// tabla de bitácora + riesgos) y emite un JSON importable desde ArtTracker
 // (botón «Importar» de la command bar).
 //
 // Uso:
@@ -14,7 +14,7 @@ import { join, basename } from 'node:path';
 
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((a) => a.startsWith('--')));
-const outFlag = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'rumbo-import.json';
+const outFlag = args.includes('--out') ? args[args.indexOf('--out') + 1] : 'arttracker-import.json';
 const vault = args.find((a) => !a.startsWith('--') && a !== outFlag)
   ?? join(process.env.HOME, 'Documents/Pulso/COW PULSO');
 const dirProyectos = join(vault, 'Proyectos');
@@ -223,5 +223,5 @@ for (const p of proyectos) {
 }
 console.error(`Entradas de bitácora: ${nEntradas}`);
 for (const a of advertencias) console.error(`  AVISO: ${a}`);
-console.error(`\nEscrito: ${outFlag} — impórtalo desde Rumbo (command bar → Importar).`);
+console.error(`\nEscrito: ${outFlag} — impórtalo desde ArtTracker (command bar → Importar).`);
 console.error('Nota: el import REEMPLAZA los datos actuales; exporta antes si quieres conservarlos.');

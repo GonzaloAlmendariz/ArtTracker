@@ -1,10 +1,22 @@
-# Changelog de identidad — Rumbo
+# Changelog de identidad — ArtTracker (antes Rumbo)
 
 Registro legible de la evolución de la identidad. La fuente canónica es
 `branding/identity.json` (array `decisions`); este documento es la constancia
 humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
+
+## D22 — 2026-09-25 · Renombre del producto a ArtTracker
+
+El producto pasa a llamarse **ArtTracker** (antes «Rumbo»), igual que el
+repositorio. Cambian `identity.id`/`identity.name`, el wordmark y los lockups
+(cajas ensanchadas para el nombre más largo), la clave `extensions.arttracker`,
+el appId `pe.pulso.arttracker`, la carpeta de datos y los identificadores
+internos (IPC, claves de almacenamiento, layer CSS). No cambian concepto,
+paleta, isotipo, tokens ni geometría. Las entradas anteriores de este registro
+y los registros históricos de `identity.json` conservan el nombre «Rumbo» por
+trazabilidad. La cartera arranca desde cero: los datos de
+`Application Support/Rumbo` no se migran.
 
 ## D21 — 2026-09-25 · Vaho legible
 

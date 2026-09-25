@@ -1,6 +1,6 @@
 // Dataset de DEMO auditable — solo desarrollo/QA.
 //
-// Rumbo arranca vacío en producción (ver seed.js). Este módulo construye una
+// ArtTracker arranca vacío en producción (ver seed.js). Este módulo construye una
 // cartera ficticia rica para poder auditar visualmente la interfaz sin tener
 // que registrar datos a mano: proyectos con identidad propia (ícono + color +
 // nombre), equipo cuantitativo, y carga deliberadamente desigual (una persona

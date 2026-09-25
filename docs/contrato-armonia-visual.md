@@ -1,4 +1,4 @@
-# Rumbo — Contrato de Armonía Visual
+# ArtTracker — Contrato de Armonía Visual
 
 | Campo | Valor |
 | --- | --- |
@@ -49,7 +49,7 @@ tokens ya ratificados en `tokens.css`.
 
 ## 3. Los diez principios, vinculados (MUST)
 
-| # | Principio | Regla vinculante en Rumbo |
+| # | Principio | Regla vinculante en ArtTracker |
 | --- | --- | --- |
 | 1 | Grilla | Todo subtab monta `page-frame` (+`has-toolbar` si aplica). El cuerpo es una **grilla de vista** (`view-grid`) que reparte el 100 % del alto con `minmax(0, 1fr)`; nada queda "flotando" fuera de la grilla. |
 | 2 | Escala de espaciado | Solo `var(--space-*)`/`--content-gutter`. Cero literales `px` de separación nuevos (gate `check-visual-kit` vigente). |

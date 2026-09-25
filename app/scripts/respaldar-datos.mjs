@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Respaldo manual e indexado de la data local de Rumbo.
+// Respaldo manual e indexado de la data local de ArtTracker.
 //
 // Copia el estado real de la app (userData) a una carpeta de respaldos con
 // fecha, validando integridad y manteniendo un índice legible. La data de la
@@ -7,9 +7,9 @@
 //
 // Uso:
 //   node app/scripts/respaldar-datos.mjs
-//   node app/scripts/respaldar-datos.mjs --destino "/ruta/en/la/nube/Rumbo"
+//   node app/scripts/respaldar-datos.mjs --destino "/ruta/en/la/nube/ArtTracker"
 //
-// El destino por defecto es ~/Documents/Rumbo-backups. Para copias offsite,
+// El destino por defecto es ~/Documents/ArtTracker-backups. Para copias offsite,
 // apúntalo a una carpeta sincronizada (iCloud/Drive/Dropbox).
 
 import { createRequire } from 'node:module';
@@ -23,18 +23,18 @@ const { validateData } = require('../electron/persistence.cjs');
 
 const HOME = homedir();
 
-// Ruta del userData de Electron según el sistema, para el appId de Rumbo.
+// Ruta del userData de Electron según el sistema, para el appId de ArtTracker.
 function rutaDatos() {
-  if (process.env.RUMBO_DATA) return process.env.RUMBO_DATA;
-  if (platform() === 'darwin') return join(HOME, 'Library', 'Application Support', 'Rumbo', 'rumbo-data.json');
-  if (platform() === 'win32') return join(process.env.APPDATA ?? join(HOME, 'AppData', 'Roaming'), 'Rumbo', 'rumbo-data.json');
-  return join(process.env.XDG_CONFIG_HOME ?? join(HOME, '.config'), 'Rumbo', 'rumbo-data.json');
+  if (process.env.ARTTRACKER_DATA) return process.env.ARTTRACKER_DATA;
+  if (platform() === 'darwin') return join(HOME, 'Library', 'Application Support', 'ArtTracker', 'arttracker-data.json');
+  if (platform() === 'win32') return join(process.env.APPDATA ?? join(HOME, 'AppData', 'Roaming'), 'ArtTracker', 'arttracker-data.json');
+  return join(process.env.XDG_CONFIG_HOME ?? join(HOME, '.config'), 'ArtTracker', 'arttracker-data.json');
 }
 
 function argDestino() {
   const i = process.argv.indexOf('--destino');
   if (i !== -1 && process.argv[i + 1]) return process.argv[i + 1];
-  return join(HOME, 'Documents', 'Rumbo-backups');
+  return join(HOME, 'Documents', 'ArtTracker-backups');
 }
 
 const ESTADO_LEGACY = { planificado: 'planificacion', activo: 'ejecucion', pausado: 'ejecucion', cerrado: 'finalizado' };
@@ -49,7 +49,7 @@ function resumen(data, raw, sello) {
   const proyectos = data.proyectos ?? [];
   const finalizados = proyectos.filter(esFinalizado).length;
   return {
-    archivo: `rumbo-${sello}.json`,
+    archivo: `arttracker-${sello}.json`,
     fecha: new Date().toISOString(),
     bytes: Buffer.byteLength(raw, 'utf8'),
     sha256: createHash('sha256').update(raw).digest('hex'),
@@ -71,7 +71,7 @@ function tablaMarkdown(indice) {
       return `| ${f.toLocaleString('es-PE')} | \`${r.archivo}\` | ${r.proyectos.activos} | ${r.proyectos.finalizados} | ${r.personas} | ${r.bitacora} | ${kb} KB | \`${r.sha256.slice(0, 12)}…\` |`;
     });
   return [
-    '# Índice de respaldos de Rumbo',
+    '# Índice de respaldos de ArtTracker',
     '',
     `Última actualización: ${new Date().toLocaleString('es-PE')} · ${indice.respaldos.length} respaldo(s)`,
     '',
@@ -91,7 +91,7 @@ async function main() {
     raw = await readFile(origen, 'utf8');
   } catch (error) {
     if (error?.code === 'ENOENT') {
-      console.error(`No encontré la data de Rumbo en:\n  ${origen}\nAbre la app al menos una vez (o exporta desde ella) y vuelve a intentar.`);
+      console.error(`No encontré la data de ArtTracker en:\n  ${origen}\nAbre la app al menos una vez (o exporta desde ella) y vuelve a intentar.`);
       process.exit(1);
     }
     throw error;
@@ -101,7 +101,7 @@ async function main() {
   try {
     data = validateData(JSON.parse(raw));
   } catch (error) {
-    console.error(`La data existe pero no es un estado válido de Rumbo: ${error.message}`);
+    console.error(`La data existe pero no es un estado válido de ArtTracker: ${error.message}`);
     console.error('No se respalda un archivo corrupto. Revisa el archivo o restaura desde un respaldo previo.');
     process.exit(1);
   }

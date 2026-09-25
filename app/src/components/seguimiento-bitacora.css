@@ -55,9 +55,9 @@
 .seguimiento-fila.is-causal.is-vencida { --seguimiento-rail: color-mix(in srgb, var(--danger) 62%, transparent); }
 /* La fila va de borde a borde dentro de un scroll: el anillo global (offset
    exterior) quedaría recortado a una línea suelta; aquí se dibuja hacia dentro.
-   El anillo global es !important dentro del layer `rumbo`: solo otra regla
+   El anillo global es !important dentro del layer `arttracker`: solo otra regla
    !important del mismo layer puede ajustarlo (igual que app-dialog-header). */
-@layer rumbo {
+@layer arttracker {
   .seguimiento-fila:focus-visible { outline-offset: -2px !important; }
 }
 .seguimiento-fila-asunto { min-width: 0; display: grid; gap: var(--space-1); }

@@ -1,8 +1,8 @@
-# Revisión profunda — Implementación del branding en la app Rumbo
+# Revisión profunda — Implementación del branding en la app ArtTracker
 
 > Auditoría de cómo la app **realiza** su identidad frozen (`branding/identity.json` v1.0.9,
 > `manifest_hash: sha256:68cded1e…f48b2b8`) frente a lo que la identidad **define**.
-> Base: Astryx v0.1.6 vestido con la identidad de Rumbo, light-only, cascade layers,
+> Base: Astryx v0.1.6 vestido con la identidad de ArtTracker, light-only, cascade layers,
 > tema precompilado. Insumo adicional: `referencias/Ideas_Frontend/ANALISIS.md`.
 >
 > Método: lectura del contrato (`architecture`, `systems`, `foundations`) + 3 auditorías
@@ -21,7 +21,7 @@ La base es **madura**, no pobre de origen:
   Cero easings hardcodeados en los ~45 `transition:` de módulos. (`app/tokens.css:115-124`)
 - `page-frame`, `phase-pillbar`, `mod-kpi-band`, chips, `log-entry`, `boot-mark`
   bien construidos y compartidos en `theme.css`.
-- Contrastes AA/AAA verificados por el validador propio de Rumbo.
+- Contrastes AA/AAA verificados por el validador propio de ArtTracker.
 - Voice en pantalla sólida (verbo+objeto, errores que explican; sin "Loading…/Error" genéricos).
 - Splash con firma de arranque (stagger 60ms) correcto.
 
@@ -35,7 +35,7 @@ Existe una contradicción real entre la identidad congelada y el código+memoria
 
 | Fuente | Qué dice |
 |---|---|
-| **`identity.json` (frozen)** | `architecture.navigation`: "Módulo (homepage, **paleta propia**)". `D13`: "**Ambiente por módulo**: el canvas se tiñe con el acento del módulo al 4%… *cambiar de módulo se siente*". `extensions.rumbo.module_spectrum` define acentos: proyectos `#2563EB`, equipo `#7C3AED`, bitácora `#A16207`, carga `#C2410C`. |
+| **`identity.json` (frozen)** | `architecture.navigation`: "Módulo (homepage, **paleta propia**)". `D13`: "**Ambiente por módulo**: el canvas se tiñe con el acento del módulo al 4%… *cambiar de módulo se siente*". `extensions.arttracker.module_spectrum` define acentos: proyectos `#2563EB`, equipo `#7C3AED`, bitácora `#A16207`, carga `#C2410C`. |
 | **`theme.css:20-27` + memoria del proyecto** | "**Chrome monocromo (D14): TODOS los módulos usan el primario Petróleo. El color vive en los datos.**" Fuerza `--module-accent: var(--primary)` en todos los scopes. |
 
 - **"D14" no existe como decisión en `identity.json`** (la última es D13). Vive solo en el
@@ -98,7 +98,7 @@ Tokens 100% alineados. Los gaps son de **cobertura de firma**, no de valores sue
 4. **[MEDIA] Skeleton de carga estático** (`loading.css:1-6`, sin shimmer) mientras
    respaldos sí anima un spinner → dos lenguajes de "cargando". Existe `--color-skeleton`
    sin keyframe.
-5. **[BAJA] Capa alias `--duration-*-min/-max` (215/375/210ms)** en `rumbo.css:174-179`
+5. **[BAJA] Capa alias `--duration-*-min/-max` (215/375/210ms)** en `arttracker.css:174-179`
    introduce duraciones que **no** son del contrato (riesgo si Astryx las consume).
 6. **[BAJA] Regla reduced-motion muerta** en `respaldos.css:123` (pisada por el `!important`
    global). reduced-motion global sí está bien (`theme.css:482-488`).
@@ -133,7 +133,7 @@ Tokens 100% alineados. Los gaps son de **cobertura de firma**, no de valores sue
 
 ## 5. Aprendizajes de las referencias (`ANALISIS.md`) aplicables
 
-De las 8 referencias, lo que Rumbo puede adoptar **sin romper la identidad** (estructura, no
+De las 8 referencias, lo que ArtTracker puede adoptar **sin romper la identidad** (estructura, no
 color — el acento sigue las reglas de §6):
 
 - **Sidebar de objetos** (capa 3) con el patrón "icono + label + badge de conteo, activo en
@@ -206,7 +206,7 @@ deliberadamente en reserva (ver memoria del proyecto).
 4. **Reportes on-brand** (§4.2): tokens reales + `isotipo.svg` en portfolio/committee report.
 5. **Gobernanza:** formalizar D14 en `identity.json` vía el pipeline de identidad
    (`create/compile-app-identity`) — hoy el JSON frozen aún dice lo contrario (deriva).
-6. **Limpieza motion menor:** `--duration-*-min/-max` fuera de contrato (`rumbo.css`);
+6. **Limpieza motion menor:** `--duration-*-min/-max` fuera de contrato (`arttracker.css`);
    regla reduced-motion muerta en `respaldos.css:123`.
 
 Cada rebanada: verificar en navegador (viewport real, estados rest/hover/focus/empty/loading),

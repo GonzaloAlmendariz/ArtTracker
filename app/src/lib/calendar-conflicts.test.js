@@ -34,7 +34,7 @@ test('anticipa conflictos de un borrador y excluye su versión persistida al edi
     titulo: 'Borrador', fecha: '2026-07-20', horaInicio: '09:30', horaFin: '10:30', responsableIds: ['r-1'],
   });
   assert.equal(nuevo.length, 1);
-  assert.equal(nuevo[0].eventos.find((item) => item.eventId !== '__rumbo_draft__').title, 'Comité');
+  assert.equal(nuevo[0].eventos.find((item) => item.eventId !== '__arttracker_draft__').title, 'Comité');
 
   const editado = calcularConflictosParaEvento(data, {
     ...data.eventos[1], horaInicio: '09:30', horaFin: '10:30',

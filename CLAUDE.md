@@ -1,6 +1,6 @@
-# Rumbo: guía de Claude y agentic OS
+# ArtTracker: guía de Claude y agentic OS
 
-Rumbo es una aplicación local-first de gestión profesional de proyectos de
+ArtTracker es una aplicación local-first de gestión profesional de proyectos de
 investigación. Stack: Electron + React/Vite/JavaScript en `app/`. Las reglas
 compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
 `app/.claude/CLAUDE.md` y deben leerse cuando una tarea toque interfaz.
@@ -41,4 +41,4 @@ node agentic/sync-agentic-os.mjs --check
 ```
 
 Para empaquetar: `cd app && npm run empaquetar`. El ZIP macOS actual se genera
-en `app/release/Rumbo-<version>-arm64-mac.zip`; hoy no está firmado.
+en `app/release/ArtTracker-<version>-arm64-mac.zip`; hoy no está firmado.

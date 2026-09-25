@@ -1,17 +1,17 @@
-/* Puente Astryx ↔ Rumbo — ajustes de convivencia, no una identidad nueva.
+/* Puente Astryx ↔ ArtTracker — ajustes de convivencia, no una identidad nueva.
  * Se carga DESPUÉS de tokens.css/theme.css para tener la última palabra en
- * los pocos puntos donde el wrapper de Astryx toca el layout de Rumbo.
+ * los pocos puntos donde el wrapper de Astryx toca el layout de ArtTracker.
  */
 
 /* <Theme> inyecta un <div data-astryx-theme> alrededor de su subárbol.
- * El shell de Rumbo depende de una cadena de height:100% (#root → app-shell),
+ * El shell de ArtTracker depende de una cadena de height:100% (#root → app-shell),
  * así que el wrapper debe ser transparente a esa cadena. */
 #root > [data-astryx-theme] {
   height: 100%;
 }
 
-/* Cuerpo de los Dialog de Astryx usados por Rumbo (D6): el Dialog trae
- * header propio; el contenido y las acciones llevan el ritmo de Rumbo. */
+/* Cuerpo de los Dialog de Astryx usados por ArtTracker (D6): el Dialog trae
+ * header propio; el contenido y las acciones llevan el ritmo de ArtTracker. */
 .astryx-dialog-cuerpo {
   padding: var(--space-4) var(--space-5) var(--space-5);
   /* El contenedor de Astryx es una columna flex que recorta: sin min-height

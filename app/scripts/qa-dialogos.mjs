@@ -9,7 +9,7 @@
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
 //   npm run qa:dialogos -- [--url http://127.0.0.1:5199]
-// Chromium: RUMBO_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
+// Chromium: ARTTRACKER_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
 
 const args = process.argv.slice(2);
@@ -41,8 +41,8 @@ const CASOS = [
   ['/proyectos', /^Pasar a Planificación/, 'titulo'],
 ];
 
-const navegador = await chromium.launch(process.env.RUMBO_QA_CHROME
-  ? { executablePath: process.env.RUMBO_QA_CHROME }
+const navegador = await chromium.launch(process.env.ARTTRACKER_QA_CHROME
+  ? { executablePath: process.env.ARTTRACKER_QA_CHROME }
   : { channel: 'chrome' });
 const errores = [];
 let fallos = 0;
@@ -50,7 +50,7 @@ for (const [ancho, alto] of [[1440, 900], [1180, 720]]) {
 const pagina = await navegador.newPage({ viewport: { width: ancho, height: alto } });
 pagina.on('pageerror', (e) => errores.push(e.message));
 await pagina.goto(`${BASE}/?demo`);
-await pagina.evaluate(() => localStorage.setItem('rumbo:tema', 'light'));
+await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/proyectos`);
 await pagina.waitForTimeout(1300);
 for (const [ruta, abrir, espera] of CASOS) {

@@ -179,7 +179,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       {step === 1 && <div className="schedule-import-stage">
         <header className="schedule-stage-intro">
           <span><IconImportar aria-hidden="true" /></span>
-          <div><h3>Convierte un cronograma de Excel en un plan de trabajo</h3><p>Rumbo lee el archivo localmente. No ejecuta fórmulas ni modifica el proyecto hasta la confirmación final.</p></div>
+          <div><h3>Convierte un cronograma de Excel en un plan de trabajo</h3><p>ArtTracker lee el archivo localmente. No ejecuta fórmulas ni modifica el proyecto hasta la confirmación final.</p></div>
         </header>
         <div className="schedule-source-grid">
           <label className="schedule-field"><span><IconProyecto aria-hidden="true" />Proyecto de destino</span>
@@ -223,7 +223,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
         <section className="schedule-mapping">
-          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones; tú decides qué persona de Rumbo asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
+          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones; tú decides qué persona de ArtTracker asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
           <div className="schedule-mapping-list">
             {responsibilityGroups.map(([raw, count]) => <label key={raw}><span><strong>{raw}</strong><small>{count} {count === 1 ? 'macro o micro' : 'macros y micros'}</small></span>
               <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setConfirmed(false); }}>
@@ -265,15 +265,15 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <dl className="schedule-change-summary">
           <div><dt>Se incorporan</dt><dd>{selectedActivities.length}</dd><small>macros y micros revisadas</small></div>
           <div><dt>Se actualizan</dt><dd>{mode === 'integrate' ? comparison.changedCount : 0}</dd><small>coincidencias con cambios</small></div>
-          <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>solo están en Rumbo</small></div>
+          <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>solo están en ArtTracker</small></div>
           <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio — fecha final</small></div>
         </dl>
         <section className="schedule-options">
           <label><input type="checkbox" checked={updateDeadline} onChange={(event) => { setUpdateDeadline(event.target.checked); setConfirmed(false); }} /><span><strong>Actualizar la fecha final del proyecto</strong><small>Usará el último día confirmado del cronograma.</small></span></label>
-          <label><input type="checkbox" checked={preserveBaseline} onChange={(event) => { setPreserveBaseline(event.target.checked); setConfirmed(false); }} /><span><strong>Conservar el plan actual como referencia</strong><small>Si aún no hay un plan inicial guardado, Rumbo guardará el actual.</small></span></label>
+          <label><input type="checkbox" checked={preserveBaseline} onChange={(event) => { setPreserveBaseline(event.target.checked); setConfirmed(false); }} /><span><strong>Conservar el plan actual como referencia</strong><small>Si aún no hay un plan inicial guardado, ArtTracker guardará el actual.</small></span></label>
           <label><input type="checkbox" checked={createDeliverables} onChange={(event) => { setCreateDeliverables(event.target.checked); setConfirmed(false); }} /><span><strong>Crear entregables identificados</strong><small>Se vincularán {selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.</small></span></label>
         </section>
-        {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. Rumbo conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
+        {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. ArtTracker conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
         <label className="schedule-final-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo que revisé el proyecto, las fechas, las fases y las asignaciones de responsables.</span></label>
       </div>}
 

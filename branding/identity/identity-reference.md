@@ -1,9 +1,9 @@
 <!-- GENERATED — no editar a mano. Fuente: branding/identity.json -->
-# Rumbo — referencia de identidad compilada
+# ArtTracker — referencia de identidad compilada
 
-- identity: **Rumbo** v1.2.0 (frozen)
+- identity: **ArtTracker** v1.2.0 (frozen)
 - manifest_hash: `sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366`
-- generator: rumbo-identity-compiler v1.2.1
+- generator: arttracker-identity-compiler v1.2.1
 
 ## Paleta
 

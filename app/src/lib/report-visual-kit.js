@@ -1,4 +1,4 @@
-// Kit visual autocontenido para las salidas HTML/PDF de Rumbo.
+// Kit visual autocontenido para las salidas HTML/PDF de ArtTracker.
 // Los reportes no cargan el CSS de la app por su CSP, por eso reciben la misma
 // gramática de marca como tokens embebidos en cada documento.
 export const REPORT_VISUAL_TOKENS = `

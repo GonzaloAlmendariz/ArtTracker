@@ -1,6 +1,6 @@
 ---
 name: auditoria-deuda
-description: Mide periódicamente la deuda técnica de Rumbo contra un baseline reproducible y prioriza correcciones sin mezclar implementación. Usar cuando el usuario pida auditoría, estado del código, deuda técnica, mantenibilidad o una revisión previa a una etapa de crecimiento.
+description: Mide periódicamente la deuda técnica de ArtTracker contra un baseline reproducible y prioriza correcciones sin mezclar implementación. Usar cuando el usuario pida auditoría, estado del código, deuda técnica, mantenibilidad o una revisión previa a una etapa de crecimiento.
 ---
 
 # Auditoría de deuda

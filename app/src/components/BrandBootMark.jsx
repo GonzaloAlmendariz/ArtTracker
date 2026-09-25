@@ -1,6 +1,6 @@
 // Firma de arranque compartida. La geometría reproduce el isotipo canónico;
 // color, tamaño, duración y stagger proceden de los tokens de identidad.
-export default function BrandBootMark({ label = 'Cargando Rumbo' }) {
+export default function BrandBootMark({ label = 'Cargando ArtTracker' }) {
   return (
     <div className="boot-mark" role="status" aria-label={label}>
       <svg viewBox="0 0 64 64" aria-hidden="true">

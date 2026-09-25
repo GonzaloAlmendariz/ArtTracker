@@ -1,6 +1,6 @@
 ---
 name: ver-ui
-description: Abre y verifica rutas profundas de Rumbo en el navegador integrado con estado real, HMR, capturas y consola. Usar siempre que haya que observar, iterar o validar una vista de proyectos, cronograma, calendario, equipo, bitácora, carga o Puerto.
+description: Abre y verifica rutas profundas de ArtTracker en el navegador integrado con estado real, HMR, capturas y consola. Usar siempre que haya que observar, iterar o validar una vista de proyectos, cronograma, calendario, equipo, bitácora, carga o Puerto.
 ---
 
 # Ver UI
@@ -9,7 +9,7 @@ description: Abre y verifica rutas profundas de Rumbo en el navegador integrado 
    antes de iniciar otro. La URL de desarrollo habitual es
    `http://127.0.0.1:5199/`.
    Para QA ordinario no ejecutar `npm run app`, `npm run app:dev`,
-   `npm run dev:app`, `Rumbo-dev.command` ni una copia empaquetada: la
+   `npm run dev:app`, `ArtTracker-dev.command` ni una copia empaquetada: la
    validación visual se hace en el navegador y no debe abrir procesos de
    Electron.
 2. Trabajar en una pestaña de QA separada de la pestaña del usuario. Navegar por
@@ -26,7 +26,7 @@ description: Abre y verifica rutas profundas de Rumbo en el navegador integrado 
    terminar; no matar procesos que ya pertenecían al usuario.
 7. Abrir Electron únicamente cuando la solicitud requiera validar el ciclo de
    vida o una integración de escritorio. Antes de lanzarlo, inspeccionar si ya
-   existe una instancia de Rumbo/Electron y reutilizarla; al terminar, cerrar
+   existe una instancia de ArtTracker/Electron y reutilizarla; al terminar, cerrar
    solo la instancia iniciada para esa prueba.
 
 Verificar explícitamente en cronograma: top bar, ventana de fechas, scroll

@@ -1,4 +1,4 @@
-# Rumbo — arquitectura actual de tabs y subtabs
+# ArtTracker — arquitectura actual de tabs y subtabs
 
 | Campo | Valor |
 | --- | --- |
@@ -11,7 +11,7 @@
 
 ## 1. Resultado ejecutivo
 
-Rumbo tiene actualmente **cinco tabs principales y veintitrés subtabs con ruta
+ArtTracker tiene actualmente **cinco tabs principales y veintitrés subtabs con ruta
 propia**. La organización ya no intenta repartir las pantallas por tipo de
 componente —tablero, tabla, formulario o calendario— sino por la escala y la
 responsabilidad de la tarea:

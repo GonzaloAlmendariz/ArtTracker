@@ -397,7 +397,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         <IconAlerta aria-hidden="true" />
         <div><strong>{conflictosPrevistos.length === 1 ? 'Este horario tiene un cruce' : `Este horario tiene ${conflictosPrevistos.length} cruces`}</strong>
           <span>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
-            const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__rumbo_draft__'));
+            const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__arttracker_draft__'));
             const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
             return `${responsable?.nombre ?? 'Responsable'} · ${otra?.title ?? 'otro evento'}`;
           }))].join(' · ')}</span>
@@ -1187,7 +1187,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       const contenido = generarDossierComite(data, eventoId);
       const nombre = nombreDossierComite(fuente);
       let ok;
-      if (window.rumbo?.exportCommittee) ok = await window.rumbo.exportCommittee(contenido, nombre);
+      if (window.arttracker?.exportCommittee) ok = await window.arttracker.exportCommittee(contenido, nombre);
       else {
         const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
         const enlace = document.createElement('a');
@@ -1213,12 +1213,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     try {
       const nombre = nombreArchivoCalendario(vista, periodoVisible.inicio, periodoVisible.fin);
       const contenido = generarCalendarioICS(exportables, {
-        nombre: `Rumbo · ${titulo}`,
+        nombre: `ArtTracker · ${titulo}`,
         proyectos: data.proyectos,
         responsables: data.responsables,
       });
       let ok = true;
-      if (window.rumbo?.exportCalendar) ok = await window.rumbo.exportCalendar(contenido, nombre);
+      if (window.arttracker?.exportCalendar) ok = await window.arttracker.exportCalendar(contenido, nombre);
       else {
         const blob = new Blob([contenido], { type: 'text/calendar;charset=utf-8' });
         const enlace = document.createElement('a');

@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "identity": {
-    "id": "rumbo",
-    "name": "Rumbo",
+    "id": "arttracker",
+    "name": "ArtTracker",
     "mode": "evolution",
     "status": "frozen",
     "version": "1.2.0",
@@ -449,6 +449,18 @@
         "validate-identity exige ink-tertiary sobre blanco ≥ 4,5:1",
         "qa:estetica exige contraste de texto en tema claro"
       ]
+    },
+    {
+      "id": "d22-renombre-producto-arttracker",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-25T00:00:00-05:00",
+      "rationale": "El dueño renombró el producto de «Rumbo» a «ArtTracker» (mismo nombre que el repositorio). Cambian identity.id, identity.name, el wordmark, la clave extensions.arttracker, el appId, la carpeta userData y los identificadores internos. Se conservan concepto, paleta, isotipo, tokens y geometría; los registros históricos (territorio T2 «Rumbo», freezes v1.0.0–v1.2.0, D20–D21) mantienen su nombre original por trazabilidad.",
+      "status": "approved",
+      "evidence_ids": [],
+      "conditions": [
+        "La carpeta de datos anterior (Application Support/Rumbo) no se migra: el dueño decidió empezar la cartera desde cero en ArtTracker"
+      ]
     }
   ],
   "territories": [
@@ -686,7 +698,7 @@
         "--module-accent resuelve a var(--primary) en todos los scopes mientras d14-chrome-monocromo esté vigente; nunca hex por regla",
         "Vecindad gobernada: success (#16A34A, verde brillante) convive con el primario teal oscuro; toda superficie que los mezcle exige verificación explícita de distinguibilidad en la auditoría",
         "Literales sancionados de los patrones maestros del ecosistema (material y estados activos): rgba(248,250,253,.84), rgba(246,248,252,.76), inset rgba(0,0,0,.08) del pill activo y color-mix(#000 14%) del CTA — cualquier otro hex/rgba fuera de tokens es deriva [v1.0.1]",
-        "Paleta asignable (extensions.rumbo.paleta_asignable): única fuente de color para categorías/estados editables Y el color característico de cada proyecto (editable en la Ficha; tiñe barras del Gantt, hairlines de tarjetas y puntos de lista); el color asignado es dato, no chrome, y nunca reemplaza semánticos [v1.0.4 D8, ampliado v1.0.6 D10]"
+        "Paleta asignable (extensions.arttracker.paleta_asignable): única fuente de color para categorías/estados editables Y el color característico de cada proyecto (editable en la Ficha; tiñe barras del Gantt, hairlines de tarjetas y puntos de lista); el color asignado es dato, no chrome, y nunca reemplaza semánticos [v1.0.4 D8, ampliado v1.0.6 D10]"
       ]
     },
     "typography": {
@@ -789,7 +801,7 @@
       "rules": [
         "Isotipo en retícula de 64: squircle Petróleo rx 15.36; figura interior blanca: ruta con una virada — polilínea (14,48)→(26,40)→(34,44)→(46,26), trazo 4.5 round; escalas: círculos r3.25 en (14,48) y (34,44); aguja: triángulo sólido con vértice en (52,20), base perpendicular al último tramo, largo 10, ancho 8",
         "Suite SVG generada (identity/brand para la app; logo/ producción): isotipo · isotipo-oscuro · isotipo-mono · app icon con gradiente vertical (Petróleo Vivo arriba → Petróleo abajo; único uso del gradiente) · wordmark y wordmark-blanco (stack del sistema 800/−0.01em, requiere fuente del OS al rasterizar) · lockups horizontal/vertical en claro y oscuro · contact sheet [v1.0.2, D7]. En la app el lockup del shell sigue siendo la receta HTML .brand-lockup",
-        "Wordmark «Rumbo»: stack del sistema, peso 800, tracking −0.01em, en Petróleo; sobre fondos oscuros, blanco",
+        "Wordmark «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en Petróleo; sobre fondos oscuros, blanco",
         "Clearspace: ¼ de la altura del isotipo",
         "Prohibido: redibujos, más de dos tintas, gradiente fuera del app icon, ilustración náutica decorativa"
       ]
@@ -1083,7 +1095,7 @@
     }
   ],
   "extensions": {
-    "rumbo": {
+    "arttracker": {
       "color_metadata": {
         "aliases": {
           "surface-paper": "Papel de Bordo",

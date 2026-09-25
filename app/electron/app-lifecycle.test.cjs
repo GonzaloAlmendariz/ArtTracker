@@ -62,7 +62,7 @@ test('un segundo lanzamiento recrea la ventana si todavía no existe', () => {
   assert.equal(createCalls, 1);
 });
 
-test('cerrar la última ventana termina Rumbo y ejecuta la limpieza', () => {
+test('cerrar la última ventana termina ArtTracker y ejecuta la limpieza', () => {
   const app = createApp();
   let cleanupCalls = 0;
   registerAppLifecycle({

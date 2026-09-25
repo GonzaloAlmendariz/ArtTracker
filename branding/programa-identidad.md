@@ -1,5 +1,8 @@
 # Programa de identidad + app — Rumbo
 
+> Registro histórico. Desde el 2026-09-25 el producto se llama **ArtTracker**
+> (decisión D22); este documento conserva el nombre original.
+
 Estado: PROGRAMA CERRADO — identidad v1.2.0 congelada; kit visual 1.2.0
 compilado, implementado y auditado. El programa anterior cerró con identidad v1.0.3
 frozen → compilación determinista

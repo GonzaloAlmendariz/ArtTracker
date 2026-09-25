@@ -1,5 +1,5 @@
 // Paleta de comandos (⌘K / Ctrl+K): saltar a módulos, proyectos y acciones.
-// Astryx bajo la identidad Rumbo (D6); textos es-PE en input y pie propios.
+// Astryx bajo la identidad ArtTracker (D6); textos es-PE en input y pie propios.
 import { useMemo } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
 import { createStaticSource } from '@astryxdesign/core/Typeahead';

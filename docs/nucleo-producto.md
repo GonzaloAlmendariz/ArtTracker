@@ -1,4 +1,4 @@
-# Rumbo — Núcleo de producto
+# ArtTracker — Núcleo de producto
 
 | Campo | Valor |
 | --- | --- |
@@ -8,7 +8,7 @@
 | Mantenimiento | **Documento vivo — actualizar ante cada cambio estructural** |
 
 Este documento es la fuente de verdad para el propósito, la evolución funcional
-y la arquitectura de información de Rumbo. Debe revisarse cuando cambien el
+y la arquitectura de información de ArtTracker. Debe revisarse cuando cambien el
 usuario primario, el alcance del producto, la propiedad de una entidad, un
 módulo de primer nivel o una ruta estable. Las decisiones visuales se rigen por
 la identidad de la aplicación; las decisiones sobre qué existe, para quién y
@@ -16,7 +16,7 @@ dónde vive se validan primero aquí.
 
 ## Interpretación consolidada del producto
 
-Rumbo es un centro operativo local de escritorio para coordinar, de principio a
+ArtTracker es un centro operativo local de escritorio para coordinar, de principio a
 fin, una cartera de proyectos de investigación y consultoría que avanza en
 paralelo. Su usuario primario es el analista o líder de cartera que planifica,
 asigna, prioriza, registra decisiones y reporta; practicantes y consultores son
@@ -39,10 +39,10 @@ Toda decisión estructural futura debe superar estas comprobaciones:
    estado restaurable; atrás, adelante y recargar no destruyen la ubicación.
 5. **Separa navegación de controles de vista.** Mes/Semana/Agenda y horizontes
    4/8/12 semanas son modos o filtros, no nuevas ramas del producto.
-6. **Usa lenguaje de dominio.** La metáfora de Rumbo puede vivir en la marca;
+6. **Usa lenguaje de dominio.** La metáfora de ArtTracker puede vivir en la marca;
    las tareas operativas se nombran de forma literal.
 7. **Preserva el modelo local-first.** Una integración o automatización debe
-   reducir doble registro sin convertir por defecto a Rumbo en una suite
+   reducir doble registro sin convertir por defecto a ArtTracker en una suite
    multiusuario genérica.
 
 ## 1. Objetivo
@@ -64,7 +64,7 @@ producto.
 paralelo conectando planificación, ejecución, responsables, capacidad,
 compromisos, riesgos y registro histórico.
 
-**Objetivo actualizado.** Rumbo existe para que el analista o líder de cartera
+**Objetivo actualizado.** ArtTracker existe para que el analista o líder de cartera
 detecte desviaciones y tome decisiones a tiempo sobre múltiples proyectos de
 investigación y consultoría, concentrando su operación en un único sistema
 local, trazable y específico del dominio.
@@ -80,7 +80,7 @@ resultado.
 **Antes.** No hay una misión formal separada del propósito de marca. Las
 capacidades aparecen enumeradas como trabajos del analista.
 
-**Después.** Cada día, Rumbo reúne y relaciona oportunidades, proyectos,
+**Después.** Cada día, ArtTracker reúne y relaciona oportunidades, proyectos,
 alcance, planes de trabajo, cronogramas, compromisos, responsables, capacidad,
 riesgos, entregables y bitácora para que el analista o líder de cartera pueda
 priorizar, asignar, reprogramar, resolver y reportar sin reconciliar varias
@@ -100,7 +100,7 @@ producto.
 prioriza piezas e integraciones, pero no define el estado futuro que debe
 ordenarlas.
 
-**Después — horizonte 2027–2029.** Rumbo debe convertirse en el sistema
+**Después — horizonte 2027–2029.** ArtTracker debe convertirse en el sistema
 operativo local-first y confiable de una cartera de investigación y consultoría:
 un sistema que no solo muestre lo ocurrido, sino que anticipe conflictos de
 fechas y capacidad, explique el efecto de reprogramar, mantenga cada decisión
@@ -251,7 +251,7 @@ de producto: la legibilidad es condición para la decisión, no el fin último.
 
 | Prioridad | Objetivo | Qué se busca | Por qué importa | Criterio de éxito |
 | --- | --- | --- | --- | --- |
-| P0 · O-01 | Unificar el contrato de producto | Adoptar el objetivo, la misión, la audiencia y el vocabulario de este documento en las fuentes públicas y técnicas. | Evita que diseño, desarrollo y comunicación optimicen para productos distintos. | `package.json`, documentación de versión, brief de identidad y ayuda usan una formulación compatible; no queda una descripción que reduzca Rumbo solo a seguimiento. |
+| P0 · O-01 | Unificar el contrato de producto | Adoptar el objetivo, la misión, la audiencia y el vocabulario de este documento en las fuentes públicas y técnicas. | Evita que diseño, desarrollo y comunicación optimicen para productos distintos. | `package.json`, documentación de versión, brief de identidad y ayuda usan una formulación compatible; no queda una descripción que reduzca ArtTracker solo a seguimiento. |
 | P0 · O-02 | Establecer propiedad funcional única | Asignar un hogar canónico a responsabilidades, entregables, alertas, salud, comité, capacidad y registro. | La confianza depende de saber dónde consultar y dónde editar. | El 100% de las entidades operativas tiene un único editor canónico documentado; cualquier otra aparición es resumen o enlace y no existe una tarea con dos rutas de edición equivalentes. |
 | P0 · O-03 | Separar escala de cartera y proyecto | Crear un Cronograma maestro de cartera y mantener el Cronograma del proyecto limitado al proyecto activo; dividir la Ficha por intención. | Evita acciones sobre un alcance distinto del que comunica la ruta. | La ruta de proyecto abre siempre el proyecto seleccionado; “Todos los proyectos” vive en Cartera; título, filtros y contenido coinciden en todas las pruebas de navegación. |
 | P0 · O-04 | Hacer navegables los contextos estables | Convertir Atención y Bitácora en destinos con rutas explícitas, historial y restauración. | Un escritorio complejo necesita continuidad entre sesiones y saltos contextuales fiables. | Cada subtab estable tiene URL; atrás/adelante, recarga, búsqueda global y reapertura restauran el mismo contexto y proyecto. |
@@ -265,7 +265,7 @@ de producto: la legibilidad es condición para la decisión, no el fin último.
 | P1 · O-07 | Pasar de detección a resolución anticipada | Consolidar alertas y conflictos con causa, responsable, fecha y acción posible. | Ver un riesgo sin poder resolverlo añade vigilancia, no control. | Todo conflicto relevante puede asignarse, resolverse, diferirse o enlazarse a su contexto; disminuyen los conflictos vencidos sin acción y no se duplican entre Calendario, Cartera y Control. |
 | P1 · O-08 | Cerrar el ciclo oportunidad → aprendizaje | Mantener continuidad entre oportunidad, proyecto, ejecución, cierre y lecciones reutilizables. | La cartera aprende solo si el cierre conserva decisiones y resultados, no si termina en un estado “cerrado”. | Un proyecto puede originarse sin doble captura desde una oportunidad y cerrarse con resultado, entregables, desviaciones y aprendizajes; la información queda consultable sin editar el histórico. |
 | P1 · O-09 | Reducir doble mantenimiento con integraciones controladas | Evolucionar la importación hacia operaciones repetibles, previsualizadas e idempotentes. | La automatización solo crea valor si no introduce una segunda verdad opaca. | Reimportar la misma fuente no duplica registros; cada cambio muestra origen, fecha y resultado; el usuario puede revisar y revertir antes de consolidar. |
-| P2 · O-10 | Medir utilidad operativa, no volumen de funciones | Evaluar Rumbo con tareas y resultados observables. | Sin evidencia, la IA puede crecer por preferencias internas. | Se revisan trimestralmente: lectura de cartera en menos de 10 s, registro de bitácora en menos de 30 s, tasa de primera elección de destino y conflictos vencidos sin acción; cada cambio estructural cita al menos una métrica objetivo. |
+| P2 · O-10 | Medir utilidad operativa, no volumen de funciones | Evaluar ArtTracker con tareas y resultados observables. | Sin evidencia, la IA puede crecer por preferencias internas. | Se revisan trimestralmente: lectura de cartera en menos de 10 s, registro de bitácora en menos de 30 s, tasa de primera elección de destino y conflictos vencidos sin acción; cada cambio estructural cita al menos una métrica objetivo. |
 
 ### Estado de ejecución de los objetivos
 

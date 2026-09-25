@@ -1,4 +1,4 @@
-// Gráficos de Rumbo: SVG puro bajo la receta de la identidad —
+// Gráficos de ArtTracker: SVG puro bajo la receta de la identidad —
 // una dimensión de dato = una dimensión de color; las series que SON
 // proyectos usan el color del proyecto; los estados usan semánticos;
 // las intensidades usan el secuencial del primario. Sin librerías.

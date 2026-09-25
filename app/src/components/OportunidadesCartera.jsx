@@ -271,7 +271,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <span className="oportunidades-radar-node radar-node-viabilidad" aria-hidden="true">Viabilidad</span>
             <span className="oportunidades-radar-node radar-node-propuesta" aria-hidden="true">Propuesta</span>
             <span className="oportunidades-radar-node radar-node-proyecto" aria-hidden="true">Proyecto</span>
-            <span className="oportunidades-radar-center" aria-hidden="true"><IconOportunidades /><small>Rumbo</small><strong>Comercial</strong></span>
+            <span className="oportunidades-radar-center" aria-hidden="true"><IconOportunidades /><small>ArtTracker</small><strong>Comercial</strong></span>
             <figcaption>Cada oportunidad se sigue desde la solicitud hasta el proyecto.</figcaption>
           </figure>
         </section>

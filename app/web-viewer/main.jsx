@@ -3,14 +3,14 @@ import { createRoot } from 'react-dom/client';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 // Mismo orden de cascade layers + identidad que la app (src/main.jsx).
-import '../src/app/rumbo-identity.css';
+import '../src/app/arttracker-identity.css';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
-import '../src/app/rumbo.css';
+import '../src/app/arttracker.css';
 import '../src/app/astryx-bridge.css';
 import '../src/app/dark-theme.css';
 import './viewer.css';
-import { rumboTheme } from '../src/app/rumbo.js';
+import { arttrackerTheme } from '../src/app/arttracker.js';
 import { migrarDatos } from '../src/lib/domain.js';
 import { ViewerStoreProvider } from '../src/lib/store.jsx';
 import Gantt from '../src/modules/proyectos/Gantt.jsx';
@@ -19,7 +19,7 @@ const noop = () => {};
 
 function temaInicial() {
   try {
-    const guardado = window.localStorage.getItem('rumbo:tema');
+    const guardado = window.localStorage.getItem('arttracker:tema');
     if (guardado === 'light' || guardado === 'dark') return guardado;
   } catch { /* almacenamiento no disponible */ }
   // Por defecto claro (no seguir el modo oscuro del SO); si el usuario elige
@@ -61,7 +61,7 @@ function Visor() {
         <header className="viewer-topbar">
           <span className="viewer-mark" aria-hidden="true">R</span>
           <div>
-            <span className="viewer-eyebrow">Rumbo · publicado</span>
+            <span className="viewer-eyebrow">ArtTracker · publicado</span>
             <strong>Línea de tiempo de la cartera</strong>
           </div>
         </header>
@@ -87,14 +87,14 @@ function VisorRoot() {
   const [tema, setTema] = React.useState(temaInicial);
   React.useEffect(() => {
     // El visor es dueño de su tema: fija data-theme en <html> para que los
-    // tokens rumbo (dark-theme.css → :root[data-theme="dark"]) cambien junto
+    // tokens arttracker (dark-theme.css → :root[data-theme="dark"]) cambien junto
     // con el modo de Astryx, sin depender de su sincronización interna.
     document.documentElement.dataset.theme = tema;
     document.documentElement.style.colorScheme = tema;
-    try { window.localStorage.setItem('rumbo:tema', tema); } catch { /* almacenamiento no disponible */ }
+    try { window.localStorage.setItem('arttracker:tema', tema); } catch { /* almacenamiento no disponible */ }
   }, [tema]);
   return (
-    <Theme theme={rumboTheme} mode={tema}>
+    <Theme theme={arttrackerTheme} mode={tema}>
       <LayerProvider toast={{ position: 'bottomEnd', maxVisible: 3, inset: { bottom: 16, end: 16 } }}>
         <button
           type="button"
@@ -113,7 +113,7 @@ function VisorRoot() {
 }
 
 // Fija el tema en <html> antes del primer render (sin destello ni desajuste
-// entre el chrome de Astryx y las superficies rumbo).
+// entre el chrome de Astryx y las superficies arttracker).
 try {
   const temaArranque = temaInicial();
   document.documentElement.dataset.theme = temaArranque;

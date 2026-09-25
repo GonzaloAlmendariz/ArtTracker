@@ -345,7 +345,7 @@ export default function Proyectos({
           {!proyecto ? (
             <EmptyState
               variant="brand"
-              title="Aún no hay proyectos"
+              title="Registra tu primer proyecto"
               description="Crea un proyecto para definir sus fases, macros, micros y entregables."
               actions={<button className="btn-cta" onClick={() => setDialogoNuevo(true)}><IconAgregar aria-hidden="true" /> Nuevo proyecto</button>}
             />
@@ -1565,7 +1565,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   );
 }
 
-/* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad Rumbo, D6) ---------- */
+/* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad ArtTracker, D6) ---------- */
 function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
   const [form, setForm] = useState({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: '' });
   const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });

@@ -1,4 +1,4 @@
-// Modelo de dominio y utilidades de fechas/carga de Rumbo.
+// Modelo de dominio y utilidades de fechas/carga de ArtTracker.
 // Semana laboral L–V (supuesto A3 del brief). Formatos es-PE.
 //
 // `compromisos.js` solo depende de `bitacora-format.js`, que tampoco importa
@@ -248,7 +248,7 @@ export const PROPUESTA_TIPO_LABEL = {
   otro: 'Otro',
 };
 
-// Paleta profesional asignable (identity v1.0.4, extensions.rumbo.paleta_asignable):
+// Paleta profesional asignable (identity v1.0.4, extensions.arttracker.paleta_asignable):
 // tonos media-oscura AA sobre soft claro; tiñen chips de categorías/estados
 // editables, jamás semánticos ni acentos de módulo.
 export const PALETA_ASIGNABLE = [

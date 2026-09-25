@@ -249,8 +249,8 @@ function RedirectLegacy() {
   return <Navigate to={destino} replace state={location.state} />;
 }
 
-const NAVIGATION_CONTEXT_KEY = 'rumbo:navigation-context';
-const PROYECTOS_RECIENTES_KEY = 'rumbo:proyectos-recientes';
+const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
+const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
 
 function leerRecientes() {
   try {
@@ -298,7 +298,7 @@ function Shell({ tema, onCambiarTema }) {
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const paletaReturnFocusRef = useRef(null);
 
-  const traffic = window.rumbo?.platform === 'darwin';
+  const traffic = window.arttracker?.platform === 'darwin';
   const locationCanonica = canonicalizeNavigationLocation(location);
   const pathnameCanonico = locationCanonica.pathname;
   const moduloActivo = MODULO_ORDEN.find((id) => pathnameCanonico.startsWith(`/${id}`))
@@ -393,7 +393,7 @@ function Shell({ tema, onCambiarTema }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [abrirPaleta, cambiarPaleta, paletaAbierta]);
 
-  useEffect(() => window.rumbo?.onOpenCalendar?.(() => navigate('/calendario/calendario')), [navigate]);
+  useEffect(() => window.arttracker?.onOpenCalendar?.(() => navigate('/calendario/calendario')), [navigate]);
 
   // Dirección de ruta para la firma de motion (forward x+12 · back x−12),
   // derivada del orden de módulos del sidebar.
@@ -436,8 +436,8 @@ function Shell({ tema, onCambiarTema }) {
       const contenido = generarCorteEjecutivo(data);
       const nombre = nombreCorteEjecutivo();
       let ok;
-      if (window.rumbo?.exportPortfolio) {
-        ok = await window.rumbo.exportPortfolio(contenido, nombre);
+      if (window.arttracker?.exportPortfolio) {
+        ok = await window.arttracker.exportPortfolio(contenido, nombre);
       } else {
         const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
         const enlace = document.createElement('a');

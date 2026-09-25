@@ -1,4 +1,4 @@
-# Rumbo — Plan maestro de ejecución de arquitectura de información
+# ArtTracker — Plan maestro de ejecución de arquitectura de información
 
 | Campo | Valor |
 | --- | --- |
@@ -10,7 +10,7 @@
 
 ## Resumen ejecutivo
 
-- Rumbo migró de etiquetas y alcances ambiguos a una arquitectura explícita por cartera, proyecto, persona y compromiso.
+- ArtTracker migró de etiquetas y alcances ambiguos a una arquitectura explícita por cartera, proyecto, persona y compromiso.
 - Un manifiesto probado gobierna 6 módulos, 25 destinos, aliases, rutas canónicas, sidebar y paleta sin duplicar el contrato.
 - Alertas, Salud, Comité, Cronograma maestro, Equipo y roles, Seguimiento, Conflictos y Ajustes reutilizan capacidades existentes con un hogar estable.
 - Disponibilidad y Cierre y aprendizaje están integrados con persistencia, UI y contratos probados; “Finalizado” exige acta formal versionada, queda inerte y sale de la operación.
@@ -33,7 +33,7 @@
 | `frontend-design` | Implementa UI profesional respetando el sistema existente. | Jerarquía y composición, sin crear otra identidad. |
 | `emil-design-eng` | Revisa microinteracciones, foco y motion de alta frecuencia. | Sidebar, flyouts y cambios de vista; no animar navegación de teclado. |
 | `visual-ui-inspector` | Exige inspección renderizada en viewports reales. | Comparación visual normal/compacta y detección de solapamientos. |
-| Agentic OS de Rumbo | Nueve skills canónicos sincronizados desde `.claude/skills` a `.agents/skills`. | Contratos reproducibles y auditoría de sincronía. |
+| Agentic OS de ArtTracker | Nueve skills canónicos sincronizados desde `.claude/skills` a `.agents/skills`. | Contratos reproducibles y auditoría de sincronía. |
 | Runtime de producto | Node 25.9, npm 11.12, React 19.2, Router 6.30, Vite 6.4, Electron 33.4, Astryx 0.1.6. | Implementación y compilación sin incorporar otra pila. |
 | Pruebas | `node:test`: 141 pruebas de dominio, 16 de Electron y 4 del Agentic OS en baseline. | Evidencia automática focalizada y completa. |
 | Verificadores | Visual kit, marca, bundle productivo, build Vite y sincronizador Agentic OS. | Gates de geometría, identidad, exclusión de artefactos de desarrollo y compilación. |
@@ -175,7 +175,7 @@ con más fragmentación y riesgo que la arquitectura elegida.
 | F2 | Pruebas focalizadas | 0 fallos; ningún motor o mutador duplicado. |
 | F3 | Contrato de rutas | 100% destinos canónicos renderizables; aliases conservan query; ruta inválida redirige. |
 | F4 | Scaffolding | Normalización/contrato idempotente y tests puros verdes. |
-| F5 | Coherencia narrativa | 0 descripciones que reduzcan Rumbo solo a seguimiento; IA objetivo alineada. |
+| F5 | Coherencia narrativa | 0 descripciones que reduzcan ArtTracker solo a seguimiento; IA objetivo alineada. |
 | F6 | Producto integrado | Build, dominio, Electron, Agentic OS, visual kit, marca y bundle en verde. |
 
 ### Definition of Done global

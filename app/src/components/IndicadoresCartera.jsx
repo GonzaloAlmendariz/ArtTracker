@@ -218,7 +218,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                 ><i style={{ '--brecha-share': brecha.valor / mayorBrecha }} /></span>
               </span>)}
             </div>
-            <footer className="indicadores-brechas-nota"><strong>Solo informa, no prioriza.</strong><span>El equipo decide qué registrar primero; Rumbo muestra dónde faltan datos.</span></footer>
+            <footer className="indicadores-brechas-nota"><strong>Solo informa, no prioriza.</strong><span>El equipo decide qué registrar primero; ArtTracker muestra dónde faltan datos.</span></footer>
           </ViewRegion>
         )}
       </ViewGrid>

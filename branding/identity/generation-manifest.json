@@ -1,6 +1,6 @@
 {
   "contract_version": "1.0.0",
-  "generator": "rumbo-identity-compiler",
+  "generator": "arttracker-identity-compiler",
   "generator_version": "1.2.1",
   "selected_targets": [
     "tokens-css",
@@ -11,16 +11,16 @@
   ],
   "invocation": "node branding/compile-identity.mjs [baseOutputRoot]",
   "runtime": {
-    "node": "22.22.2"
+    "node": "25.9.0"
   },
   "manifest": {
     "path": "branding/identity.json",
     "schema_version": "1.0.0",
-    "identity_id": "rumbo",
+    "identity_id": "arttracker",
     "identity_version": "1.2.0",
     "identity_status": "frozen",
     "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
-    "input_digest": "sha256:e49ebcae47fdf3d9e006bc506cc37303e368121901d36e2a553e377e6e315f20"
+    "input_digest": "sha256:01acdd8e6579e69eea14fe2aa0e1eed0b53736873b023e75d3d692680a2ef49a"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -39,12 +39,12 @@
         "foundations.focus",
         "systems.motion",
         "architecture.surfaces",
-        "extensions.rumbo"
+        "extensions.arttracker"
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 4948,
-      "digest": "sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf",
+      "bytes": 4958,
+      "digest": "sha256:816d577641453f37162dac378b22326892dd25acc042a04eb97f2e0b5c69b27c",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -60,8 +60,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 473,
-      "digest": "sha256:e8429bfcf31f2147b1c9d9dc5aa5a210e66d707f3d69596009bf47d26bc706bb",
+      "bytes": 478,
+      "digest": "sha256:7c97251e8510699f9b7ed57d9399f42b2836d885d00f640aadcf372628c4782f",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -77,8 +77,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 675,
-      "digest": "sha256:285b5677e7f0718f966f8e81f571607aa0c755edde8fd542deaad42bf12980ae",
+      "bytes": 680,
+      "digest": "sha256:efc45e5d37d770950f3a205dfea30edff7234e25a64f11589acc70cd0c3dc66d",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -94,8 +94,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 443,
-      "digest": "sha256:aa813bcb8d2ed2bc4a4f0dbf98acbc2a42e6e0a63bb06aa7140bc3054d82154c",
+      "bytes": 448,
+      "digest": "sha256:29f3f0501e692689d219c3a454499da325977c04d5d0a868dacb3a2eac376c99",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -111,8 +111,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 496,
-      "digest": "sha256:1b1583b3c4fb21c4fa71568584cfc084b571d01cfb61281bc2e006e9b957dcb4",
+      "bytes": 501,
+      "digest": "sha256:f6e9bffacaeac5b14bd5a9f894a36854fc91b27992ea667f8ecbead61b5e7167",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -128,8 +128,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 2931,
-      "digest": "sha256:dd11e72c77fae617f9c219d9e1cfae9e8fadcac88f93862ef4f834056af20fd9",
+      "bytes": 2946,
+      "digest": "sha256:58fdf2912a697bf9fa6b3fd22ceea1858668d8841c416b57735ed7a9c7a25ef1",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -145,8 +145,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 473,
-      "digest": "sha256:e8429bfcf31f2147b1c9d9dc5aa5a210e66d707f3d69596009bf47d26bc706bb",
+      "bytes": 478,
+      "digest": "sha256:7c97251e8510699f9b7ed57d9399f42b2836d885d00f640aadcf372628c4782f",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -162,8 +162,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 496,
-      "digest": "sha256:1b1583b3c4fb21c4fa71568584cfc084b571d01cfb61281bc2e006e9b957dcb4",
+      "bytes": 501,
+      "digest": "sha256:f6e9bffacaeac5b14bd5a9f894a36854fc91b27992ea667f8ecbead61b5e7167",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -179,8 +179,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 443,
-      "digest": "sha256:aa813bcb8d2ed2bc4a4f0dbf98acbc2a42e6e0a63bb06aa7140bc3054d82154c",
+      "bytes": 448,
+      "digest": "sha256:29f3f0501e692689d219c3a454499da325977c04d5d0a868dacb3a2eac376c99",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -196,8 +196,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 675,
-      "digest": "sha256:285b5677e7f0718f966f8e81f571607aa0c755edde8fd542deaad42bf12980ae",
+      "bytes": 680,
+      "digest": "sha256:efc45e5d37d770950f3a205dfea30edff7234e25a64f11589acc70cd0c3dc66d",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -213,8 +213,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 306,
-      "digest": "sha256:f81f48d0b784bc5fb7285c83b2d76dbb45d17b87826d00234d00d274d0f505d7",
+      "bytes": 316,
+      "digest": "sha256:5079d18701c82d524d012e81fe425cd2bfd8f8e7595480144dfe11f6818f2470",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -230,8 +230,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 313,
-      "digest": "sha256:4bbffdf7152e4888645daa978fcc7131f4a39acd48366dd476599a08850df14f",
+      "bytes": 323,
+      "digest": "sha256:f973c955f4999f83128900f3fbab8364423e38fe2bf8bb63730d4b8bc7834197",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -247,8 +247,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 746,
-      "digest": "sha256:402a7055ecb814c979375f7849a403bfa80560ad148fb58181541cf435b8cf78",
+      "bytes": 756,
+      "digest": "sha256:bb4eefa5be4119b48577e3bcfecc4cc6367fef29aacdb06ecbbd338d49f50d98",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -264,8 +264,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 765,
-      "digest": "sha256:826fc8d7f97744b4c116739799fe8b77dea4f2dee7d935ea887f5dac609f1513",
+      "bytes": 775,
+      "digest": "sha256:f22343108081fc31a182588aca855ca061e83f910825d4c174face1fd0cb81ea",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -281,8 +281,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 747,
-      "digest": "sha256:c9aaacf0c7994cb72bae00ce948885ee43047e8b072a8004e8375d49341bcb2b",
+      "bytes": 757,
+      "digest": "sha256:54d2ab546fce65e1ba5dc3e4f333cd158a207b797434ae7b3544cfb9bef7a82a",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -298,8 +298,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 766,
-      "digest": "sha256:70df70aad91f531dd59737fd3f6f0fb8a9d6ac20c858220ec7174bde5f36bf05",
+      "bytes": 776,
+      "digest": "sha256:d33db36c51bd10e093864d1dd1a09268c72ad0e9916af0b0f4125c91f45256df",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -316,8 +316,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 4362,
-      "digest": "sha256:9c7f447a434ec025821c36d2dc08b8bcdb120fef07cae0404a37ff6bfa20eab5",
+      "bytes": 4377,
+      "digest": "sha256:4d5c0c7fdc44c3868e6d39d85a3f226b523a634a0563fc9f165673865f1ef07e",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -331,12 +331,12 @@
       "source_fields": [
         "foundations.color",
         "systems.motion",
-        "extensions.rumbo"
+        "extensions.arttracker"
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 5081,
-      "digest": "sha256:5e56376c345da6fc92ed59dac74a39f632c7a631e5a6fcfed4f08e44e04fbb62",
+      "bytes": 5091,
+      "digest": "sha256:2fccb6822d1d6a633eef2d808403e2540c8abc683878cfd89787874e89b367d3",
       "validations": [
         "exists",
         "content-digest-recorded",

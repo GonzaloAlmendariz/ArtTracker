@@ -1,4 +1,4 @@
-# Loops de reparación de Rumbo
+# Loops de reparación de ArtTracker
 
 Usar este protocolo para features, regresiones y refactors no triviales.
 

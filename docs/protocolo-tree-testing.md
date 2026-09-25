@@ -1,4 +1,4 @@
-# Protocolo de tree testing de Rumbo
+# Protocolo de tree testing de ArtTracker
 
 **Versión:** 1.1.0  
 **Fecha:** 19 de julio de 2026  
@@ -57,7 +57,7 @@ nombre, agrupación, nivel, tarea mal formulada o conocimiento de dominio.
 
 | Campo | Contenido obligatorio |
 | --- | --- |
-| Versión evaluada | Versión de Rumbo y hash/commit local, si existe |
+| Versión evaluada | Versión de ArtTracker y hash/commit local, si existe |
 | Fecha y responsable | Cuándo se ejecutó y quién moderó |
 | Participantes | Perfil, no datos personales |
 | Resultados | Primera elección, destino final, tiempo y retrocesos por tarea |

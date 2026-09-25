@@ -117,7 +117,7 @@ export function AppSidebar({
     <aside ref={railRef} className={`app-sidebar app-rail is-collapsed ${traffic ? 'has-traffic-lights' : ''}`}>
       {traffic && <div className="app-titlebar-drag" aria-hidden="true" />}
       <div className="rail-marca">
-        <img src="./brand/isotipo.svg" alt="Rumbo" />
+        <img src="./brand/isotipo.svg" alt="ArtTracker" />
       </div>
 
       <nav className="rail-nav" aria-label="Navegación">

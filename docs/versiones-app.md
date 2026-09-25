@@ -1,4 +1,4 @@
-# Versiones de Rumbo
+# Versiones de ArtTracker
 
 ## Próxima versión · en desarrollo
 
@@ -61,7 +61,7 @@ representa todavía un paquete publicado.
 
 ## 1.0.0 · 18 de julio de 2026
 
-Primer corte distribuible de Rumbo como centro operativo para la cartera de
+Primer corte distribuible de ArtTracker como centro operativo para la cartera de
 proyectos de investigación y consultoría.
 
 ### Novedades destacadas
@@ -85,7 +85,7 @@ proyectos de investigación y consultoría.
 - **Responsabilidad y seguimiento accionables.** Equipo, matriz de funciones,
   bitácora, compuertas, riesgos y planes de recuperación conectan responsables,
   decisiones y fechas sin duplicar información entre módulos.
-- **Carga y capacidad con decisiones seguras.** Rumbo anticipa picos de trabajo,
+- **Carga y capacidad con decisiones seguras.** ArtTracker anticipa picos de trabajo,
   propone reasignaciones que respetan los plazos y deja registro de cada ajuste
   aplicado a la planificación.
 - **Experiencia de escritorio refinada.** La interfaz usa navegación estable,

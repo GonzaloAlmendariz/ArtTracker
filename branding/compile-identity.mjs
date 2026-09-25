@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Compilador determinista de la identidad Rumbo.
+// Compilador determinista de la identidad ArtTracker.
 // Lee branding/identity.json (read-only) y emite derivados generados:
 //   {base}/identity/  tokens.css, brand/*.svg, identity-reference.md, generation-manifest.json
 //   {base}/logo/      suite de producción (10 SVG) + contact-sheet.html
 //   {base}/tokens/    tokens.css espejo para piezas externas
-// Generator: rumbo-identity-compiler v1.2.1
+// Generator: arttracker-identity-compiler v1.2.1
 // Uso: node branding/compile-identity.mjs [baseOutputRoot]  (default: branding/)
 // Determinismo: sin timestamps, sin paths absolutos, precisión numérica fija,
 // orden de llaves estable. Doble corrida => bytes idénticos.
@@ -14,7 +14,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const GENERATOR = 'rumbo-identity-compiler';
+const GENERATOR = 'arttracker-identity-compiler';
 const GENERATOR_VERSION = '1.2.1';
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = dirname(here);
@@ -31,7 +31,7 @@ if (m.identity.status !== 'frozen') {
 const inputDigest = 'sha256:' + createHash('sha256').update(raw).digest('hex');
 
 const tokens = Object.fromEntries(m.foundations.color.tokens.map(t => [t.name, t]));
-const ext = m.extensions.rumbo;
+const ext = m.extensions.arttracker;
 const colorMeta = ext.color_metadata;
 const hex = n => tokens[n].value;
 const rgb = h => {
@@ -225,13 +225,13 @@ const figure = (ink) => `  <polyline points="14,48 26,40 34,44 46,26" fill="none
 
 const svgHead = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">`;
 const isotipo = `${svgHead}
-  <title>Rumbo</title>
+  <title>ArtTracker</title>
   <rect width="64" height="64" rx="15.36" fill="${hex('primary')}"/>
 ${figure('#FFFFFF')}
 </svg>
 `;
 const appicon = `${svgHead}
-  <title>Rumbo — app icon</title>
+  <title>ArtTracker — app icon</title>
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="${hex('primary-deep')}"/>
@@ -243,12 +243,12 @@ ${figure('#FFFFFF')}
 </svg>
 `;
 const isotipoMono = `${svgHead}
-  <title>Rumbo — mono</title>
+  <title>ArtTracker — mono</title>
 ${figure('currentColor')}
 </svg>
 `;
 const isotipoOscuro = `${svgHead}
-  <title>Rumbo — sobre fondo oscuro</title>
+  <title>ArtTracker — sobre fondo oscuro</title>
   <rect width="64" height="64" rx="15.36" fill="#FFFFFF"/>
 ${figure(hex('primary'))}
 </svg>
@@ -256,7 +256,7 @@ ${figure(hex('primary'))}
 
 // ---------- identity-reference.md ----------
 const reference = `<!-- GENERATED — no editar a mano. Fuente: branding/identity.json -->
-# Rumbo — referencia de identidad compilada
+# ArtTracker — referencia de identidad compilada
 
 - identity: **${m.identity.name}** v${m.identity.version} (${m.identity.status})
 - manifest_hash: \`${m.identity.manifest_hash}\`
@@ -293,7 +293,7 @@ La autoridad canónica es \`branding/identity.json\`; este archivo es un derivad
 // requiere la fuente del OS al rasterizar (decisión de voz nativa, sin webfonts).
 const fontStack = `-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif`;
 const wordmarkText = (fill, x = 0, y = 46, size = 40) =>
-  `<text x="${x}" y="${y}" font-family="${fontStack}" font-size="${size}" font-weight="800" letter-spacing="-0.01em" fill="${fill}">Rumbo</text>`;
+  `<text x="${x}" y="${y}" font-family="${fontStack}" font-size="${size}" font-weight="800" letter-spacing="-0.01em" fill="${fill}">ArtTracker</text>`;
 const svgBox = (w, h, title, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img">
   <title>${title}</title>
 ${body}
@@ -304,12 +304,12 @@ const isotipoGroup = (x, y, escala) =>
     <rect width="64" height="64" rx="15.36" fill="${hex('primary')}"/>
 ${figure('#FFFFFF').split('\n').map(l => '  ' + l).join('\n')}
   </g>`;
-const wordmark = svgBox(148, 64, 'Rumbo — wordmark', `  ${wordmarkText(hex('primary'), 2)}`);
-const wordmarkBlanco = svgBox(148, 64, 'Rumbo — wordmark blanco', `  ${wordmarkText('#FFFFFF', 2)}`);
-const lockupH = svgBox(232, 64, 'Rumbo — lockup horizontal', `${isotipoGroup(0, 0, 1)}\n  ${wordmarkText(hex('primary'), 80)}`);
-const lockupHOscuro = svgBox(232, 64, 'Rumbo — lockup horizontal sobre fondo oscuro', `${isotipoGroup(0, 0, 1)}\n  ${wordmarkText('#FFFFFF', 80)}`);
-const lockupV = svgBox(160, 128, 'Rumbo — lockup vertical', `${isotipoGroup(48, 0, 1)}\n  ${wordmarkText(hex('primary'), 28, 108, 34)}`);
-const lockupVOscuro = svgBox(160, 128, 'Rumbo — lockup vertical sobre fondo oscuro', `${isotipoGroup(48, 0, 1)}\n  ${wordmarkText('#FFFFFF', 28, 108, 34)}`);
+const wordmark = svgBox(220, 64, 'ArtTracker — wordmark', `  ${wordmarkText(hex('primary'), 2)}`);
+const wordmarkBlanco = svgBox(220, 64, 'ArtTracker — wordmark blanco', `  ${wordmarkText('#FFFFFF', 2)}`);
+const lockupH = svgBox(300, 64, 'ArtTracker — lockup horizontal', `${isotipoGroup(0, 0, 1)}\n  ${wordmarkText(hex('primary'), 80)}`);
+const lockupHOscuro = svgBox(300, 64, 'ArtTracker — lockup horizontal sobre fondo oscuro', `${isotipoGroup(0, 0, 1)}\n  ${wordmarkText('#FFFFFF', 80)}`);
+const lockupV = svgBox(200, 128, 'ArtTracker — lockup vertical', `${isotipoGroup(68, 0, 1)}\n  ${wordmarkText(hex('primary'), 12, 108, 34)}`);
+const lockupVOscuro = svgBox(200, 128, 'ArtTracker — lockup vertical sobre fondo oscuro', `${isotipoGroup(68, 0, 1)}\n  ${wordmarkText('#FFFFFF', 12, 108, 34)}`);
 
 const logoFiles = [
   ['isotipo.svg', isotipo, 'Isotipo — uso general sobre fondos claros'],
@@ -325,7 +325,7 @@ const logoFiles = [
 ];
 const contactSheet = `<!-- GENERATED — no editar a mano. Fuente: branding/identity.json v${m.identity.version} · ${GENERATOR} v${GENERATOR_VERSION} -->
 <!doctype html>
-<html lang="es-PE"><head><meta charset="utf-8"><title>Rumbo — contact sheet de marca</title>
+<html lang="es-PE"><head><meta charset="utf-8"><title>ArtTracker — contact sheet de marca</title>
 <style>
   body { font-family: ${fontStack}; margin: 0; padding: 32px; background: ${hex('surface-mist')}; color: ${hex('ink')}; }
   h1 { font-size: 22px; font-weight: 640; } p.meta { color: ${hex('ink-secondary')}; font-size: 13px; }
@@ -338,7 +338,7 @@ const contactSheet = `<!-- GENERATED — no editar a mano. Fuente: branding/iden
   figcaption { padding: 10px 14px; font-size: 12.5px; border-top: 1px solid ${hex('border')}; }
   figcaption code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: ${hex('ink-secondary')}; display: block; }
 </style></head><body>
-<h1>Rumbo — suite de marca (producción)</h1>
+<h1>ArtTracker — suite de marca (producción)</h1>
 <p class="meta">identity v${m.identity.version} · ${m.identity.manifest_hash} · clearspace: ¼ de la altura del isotipo · dos tintas máximo · toda reproducción parte de estos SVG</p>
 <div class="grid">
 ${logoFiles.map(([f, , nota]) => `  <figure><div class="muestra"><div class="claro"><img src="./${f}" alt="${f}"></div><div class="oscuro"><img src="./${f}" alt=""></div></div><figcaption>${nota}<code>${f}</code></figcaption></figure>`).join('\n')}
@@ -357,7 +357,7 @@ mkdirSync(join(outRoot, 'brand'), { recursive: true });
 mkdirSync(join(baseRoot, 'logo'), { recursive: true });
 mkdirSync(join(baseRoot, 'tokens'), { recursive: true });
 const artifacts = [
-  { id: 'tokens-css', path: 'identity/tokens.css', media: 'text/css', source: ['foundations.color', 'foundations.geometry', 'foundations.spacing', 'foundations.elevation', 'foundations.focus', 'systems.motion', 'architecture.surfaces', 'extensions.rumbo'], content: css },
+  { id: 'tokens-css', path: 'identity/tokens.css', media: 'text/css', source: ['foundations.color', 'foundations.geometry', 'foundations.spacing', 'foundations.elevation', 'foundations.focus', 'systems.motion', 'architecture.surfaces', 'extensions.arttracker'], content: css },
   { id: 'brand-isotipo', path: 'identity/brand/isotipo.svg', media: 'image/svg+xml', source: ['systems.brand'], content: isotipo },
   { id: 'brand-appicon', path: 'identity/brand/appicon.svg', media: 'image/svg+xml', source: ['systems.brand'], content: appicon },
   { id: 'brand-isotipo-mono', path: 'identity/brand/isotipo-mono.svg', media: 'image/svg+xml', source: ['systems.brand'], content: isotipoMono },
@@ -367,7 +367,7 @@ const artifacts = [
     id: `logo-${f.replace('.svg', '')}`, path: `logo/${f}`, media: 'image/svg+xml', source: ['systems.brand'], content,
   })),
   { id: 'logo-contact-sheet', path: 'logo/contact-sheet.html', media: 'text/html', source: ['systems.brand', 'foundations.color'], content: contactSheet },
-  { id: 'tokens-espejo-externo', path: 'tokens/tokens.css', media: 'text/css', source: ['foundations.color', 'systems.motion', 'extensions.rumbo'], content: tokensExterno },
+  { id: 'tokens-espejo-externo', path: 'tokens/tokens.css', media: 'text/css', source: ['foundations.color', 'systems.motion', 'extensions.arttracker'], content: tokensExterno },
 ];
 const entries = artifacts.map(art => {
   writeFileSync(join(baseRoot, art.path), art.content);

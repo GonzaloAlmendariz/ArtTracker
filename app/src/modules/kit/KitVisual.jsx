@@ -501,7 +501,7 @@ export default function KitVisual() {
       <header className="page-frame-header kit-header">
         <ModuleHeading
           eyebrow="Identidad 1.2.0 · Harmony Contract 1.2.19"
-          title="Kit visual de Rumbo"
+          title="Kit visual de ArtTracker"
           description="Catálogo vivo de los componentes que gobiernan la aplicación."
           Icon={IconKit}
         />
@@ -778,7 +778,7 @@ export default function KitVisual() {
           </Recipe>
           <Recipe id="M04" title="Firma de arranque" description="El isotipo es la única firma de marca secuencial: slow, easing productivo y stagger tokenizado." wide>
             <div className="kit-brand-motion">
-              <div className="kit-brand-motion-mark" key={bootReplay}><BrandBootMark label="Muestra de la firma de arranque de Rumbo" /></div>
+              <div className="kit-brand-motion-mark" key={bootReplay}><BrandBootMark label="Muestra de la firma de arranque de ArtTracker" /></div>
               <div className="kit-brand-motion-copy">
                 <span className="micro-label">Momento de marca</span>
                 <strong>Cuatro elementos, una sola secuencia</strong>

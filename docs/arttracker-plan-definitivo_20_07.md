@@ -1,4 +1,4 @@
-# Rumbo — Plan maestro definitivo
+# ArtTracker — Plan maestro definitivo
 
 Navegación, coordinación de proyectos y diseño para la app de gestión de estudios de Pulso.
 
@@ -77,7 +77,7 @@ periodo) usa un solo gesto en toda la app.
 
 # Parte 2 — Principios de coordinación de proyectos
 
-La capa que hace de Rumbo una herramienta de coordinación, no solo un gestor de tareas.
+La capa que hace de ArtTracker una herramienta de coordinación, no solo un gestor de tareas.
 Aplicada a tu realidad: área cuantitativa de 4 personas, estudios por encuestas con
 campo, control de calidad y metodología. Cada principio se enlaza con el destino que lo
 materializa.
@@ -150,7 +150,7 @@ No se inventan términos: se formaliza el vocabulario existente del equipo.
   Ejecución · Finalizado. *Finalizado* dispara la regla de visibilidad (Parte 6).
 - **ETAPA del estudio** (dónde va el trabajo, 10 valores operativos): Inicio ·
   Planificación · Precampo · Campo · Supervisión · Preprocesamiento · Procesamiento ·
-  Entregables · Revisión · Cierre. Se descartan las etapas comerciales; Rumbo se centra
+  Entregables · Revisión · Cierre. Se descartan las etapas comerciales; ArtTracker se centra
   en lo operativo.
 
 **Funciones del equipo:** Coordina · Ejecuta · Campo · Cuali · Informa, más las técnicas
@@ -603,7 +603,7 @@ transversal: Linear.
   sostenidas.
 - Verbo primero en botones, 1–3 palabras: "Crear proyecto", no "OK".
 - Errores que dicen qué pasó y qué hacer, en una frase, sin jerga cruda.
-- Estados vacíos que invitan, no que se disculpan ("Traza tu primer rumbo").
+- Estados vacíos que invitan, no que se disculpan ("Registra tu primer proyecto").
 - Placeholders con un ejemplo real de entrada válida.
 
 ## 7.8 Consistencia y confianza

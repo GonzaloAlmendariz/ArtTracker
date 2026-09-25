@@ -309,11 +309,11 @@ Las palabras **MUST**, **SHOULD** y **MAY** indican:
 
 ### 5.5 Contrato de seis niveles
 
-Cada nivel tiene un solo lugar y un solo componente. En Rumbo, «sección» de
+Cada nivel tiene un solo lugar y un solo componente. En ArtTracker, «sección» de
 esta guía (§3.1) se llama **módulo** y «pestaña» (§3.2) se llama **sección**;
-la tabla usa los nombres de Rumbo.
+la tabla usa los nombres de ArtTracker.
 
-Rumbo usa la variante de **riel fijo**: el sidebar no se colapsa ni se
+ArtTracker usa la variante de **riel fijo**: el sidebar no se colapsa ni se
 expande. El riel muestra solo los módulos, con icono; al pasar el puntero, con
 la flecha derecha o con el foco, cada módulo abre un panel con sus secciones
 en texto (sin iconos). En Proyectos el panel empieza con el selector de

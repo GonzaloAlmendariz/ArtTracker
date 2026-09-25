@@ -1,4 +1,4 @@
-@layer rumbo {
+@layer arttracker {
   .app-dialog-header .astryx-heading[tabindex="-1"]:focus-visible {
     outline: 0 solid transparent !important;
     outline-offset: 0 !important;

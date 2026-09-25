@@ -1,4 +1,4 @@
-# Rumbo — QA visual y contrato gráfico de tabs
+# ArtTracker — QA visual y contrato gráfico de tabs
 
 | Campo | Resultado |
 | --- | --- |
@@ -17,7 +17,7 @@ ofrecer, qué dato usa y qué se comprobó en la implementación.
 
 ## 1. Dirección aplicada
 
-La referencia visual no se copió como una nueva identidad. Se tradujo a Rumbo
+La referencia visual no se copió como una nueva identidad. Se tradujo a ArtTracker
 con cuatro reglas:
 
 1. la identidad teal/oliva, el color de cada proyecto y los estados semánticos
@@ -31,7 +31,7 @@ con cuatro reglas:
 Los patrones tomados de `referencias/Ideas_Frontend` fueron el shell estable de
 escritorio, la densidad media, las filas de metadatos, la comparación de un
 mismo dato mediante tabla/tablero/calendario, los inspectores laterales y la
-semántica pastel. El azul de las referencias no sustituyó la marca de Rumbo.
+semántica pastel. El azul de las referencias no sustituyó la marca de ArtTracker.
 
 ## 2. Contrato visual por tab y subtab
 
@@ -94,7 +94,7 @@ forma literal con el contrato de datos vigente. La implementación conserva la
 intención sin falsear evidencia:
 
 - **Delta semanal de salud:** se muestra la variación frente al último corte
-  persistido, incluyendo su fecha. Rumbo no impone una cadencia semanal a los
+  persistido, incluyendo su fecha. ArtTracker no impone una cadencia semanal a los
   cortes existentes y no rotula como “semana” un intervalo desconocido.
 - **Fantasma de avance en Panorama:** la línea base es una colección de fechas
   por actividad, no un porcentaje histórico comparable con el avance actual.

@@ -70,7 +70,7 @@ export function calcularConflictosCalendario(data) {
 
 export function calcularConflictosParaEvento(data, evento) {
   if (!evento?.fecha || !evento?.horaInicio || !(evento.responsableIds ?? []).length) return [];
-  const draftId = evento.id || '__rumbo_draft__';
+  const draftId = evento.id || '__arttracker_draft__';
   const eventos = (data?.eventos ?? []).filter((actual) => actual.id !== evento.id);
   const conflictos = calcularConflictosCalendario({
     ...data,

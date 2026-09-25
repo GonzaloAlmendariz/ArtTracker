@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const sourceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 function fixture() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rumbo-agentic-'))
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'arttracker-agentic-'))
   fs.mkdirSync(path.join(root, 'agentic'), { recursive: true })
   fs.cpSync(path.join(sourceRoot, 'agentic/sync-agentic-os.mjs'), path.join(root, 'agentic/sync-agentic-os.mjs'))
   fs.cpSync(path.join(sourceRoot, 'agentic/manifest.json'), path.join(root, 'agentic/manifest.json'))
@@ -63,7 +63,7 @@ test('preserva una colisión manual y rechaza sobrescribirla', () => {
 
 test('rechaza un symlink en la raíz de adaptadores', () => {
   const root = fixture()
-  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'rumbo-agentic-outside-'))
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'arttracker-agentic-outside-'))
   fs.mkdirSync(path.join(root, '.agents'), { recursive: true })
   fs.symlinkSync(outside, path.join(root, '.agents/skills'), 'dir')
   const result = run(root, '--write')

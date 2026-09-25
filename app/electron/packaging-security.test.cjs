@@ -10,10 +10,10 @@ const { afterPack, rutaInfoPlist } = require('../build/after-pack.cjs');
 const ejecutar = promisify(execFile);
 
 test('restringe cargas arbitrarias después de montar la app macOS', { skip: process.platform !== 'darwin' }, async () => {
-  const temporal = await fs.mkdtemp(path.join(os.tmpdir(), 'rumbo-pack-security-'));
+  const temporal = await fs.mkdtemp(path.join(os.tmpdir(), 'arttracker-pack-security-'));
   const contexto = {
     electronPlatformName: 'darwin', appOutDir: temporal,
-    packager: { appInfo: { productFilename: 'Rumbo' } },
+    packager: { appInfo: { productFilename: 'ArtTracker' } },
   };
   const plist = rutaInfoPlist(contexto);
   await fs.mkdir(path.dirname(plist), { recursive: true });

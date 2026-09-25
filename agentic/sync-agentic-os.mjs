@@ -107,7 +107,7 @@ function atomicWrite(filePath, content) {
 function validateManifest(manifest) {
   if (!manifest) return false
   if (manifest.schema_version !== 1) fail('manifest.json debe usar schema_version=1')
-  if (manifest.project !== 'Rumbo') fail('manifest.json debe declarar project=Rumbo')
+  if (manifest.project !== 'ArtTracker') fail('manifest.json debe declarar project=ArtTracker')
   if (manifest.canonical?.skills_dir !== '.claude/skills') fail('canonical.skills_dir debe ser .claude/skills')
   if (manifest.adapters?.codex_skills_dir !== '.agents/skills') fail('adapters.codex_skills_dir debe ser .agents/skills')
   if (!manifest.canonical?.protected_paths?.includes('.claude')) fail('canonical.protected_paths debe proteger .claude')

@@ -1,6 +1,6 @@
 ---
 name: revamp-visual
-description: Rediseña o pule una vista de Rumbo con dirección profesional, implementación consistente y QA visual verificable. Usar cuando el usuario pida modernizar, sofisticar, reorganizar, hacer más profesional o corregir superposiciones, densidad, vacíos y jerarquía visual.
+description: Rediseña o pule una vista de ArtTracker con dirección profesional, implementación consistente y QA visual verificable. Usar cuando el usuario pida modernizar, sofisticar, reorganizar, hacer más profesional o corregir superposiciones, densidad, vacíos y jerarquía visual.
 ---
 
 # Revamp visual

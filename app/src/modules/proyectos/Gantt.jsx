@@ -975,8 +975,8 @@ export default function Gantt({
       });
       const nombre = nombreCronogramaEjecutivo(etiquetaAlcance, hoy);
       let ok;
-      if (window.rumbo?.exportSchedule) {
-        ok = await window.rumbo.exportSchedule(contenido, nombre);
+      if (window.arttracker?.exportSchedule) {
+        ok = await window.arttracker.exportSchedule(contenido, nombre);
       } else {
         const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
         const enlace = document.createElement('a');
@@ -1012,9 +1012,9 @@ export default function Gantt({
       });
       const nombre = nombreCronogramaPublicado(etiquetaAlcance, hoy);
       let ok;
-      if (window.rumbo?.exportPortfolio) {
+      if (window.arttracker?.exportPortfolio) {
         // El canal de escritorio imprime el documento; conserva el nombre base.
-        ok = await window.rumbo.exportPortfolio(contenido, nombre.replace(/\.html$/i, '.pdf'));
+        ok = await window.arttracker.exportPortfolio(contenido, nombre.replace(/\.html$/i, '.pdf'));
       } else {
         const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
         const enlace = document.createElement('a');

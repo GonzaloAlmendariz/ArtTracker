@@ -1,6 +1,6 @@
-# Rumbo: reglas para agentes
+# ArtTracker: reglas para agentes
 
-Rumbo es una aplicación local de escritorio construida con Electron, React,
+ArtTracker es una aplicación local de escritorio construida con Electron, React,
 Vite y JavaScript. El producto vive en `app/`; la lógica de dominio está en
 `app/src/lib/`, la persistencia y las integraciones de escritorio en
 `app/electron/`, y el frontend en `app/src/`.
@@ -39,7 +39,7 @@ investigación, implementación o revisión con ownership disjunto. Mantener en
 serie tareas pequeñas, contratos abiertos, acciones destructivas, publicación,
 credenciales y cualquier trabajo con archivos solapados.
 
-## Gates de Rumbo
+## Gates de ArtTracker
 
 - Build: `cd app && npm run build`
 - Dominio: `node --test app/src/lib/*.test.js`

@@ -1,4 +1,4 @@
-// Superficie de redacción de Rumbo. Lo que se ve mientras se escribe es lo que
+// Superficie de redacción de ArtTracker. Lo que se ve mientras se escribe es lo que
 // queda guardado: negrita en negrita, viñetas como viñetas, compromisos con su
 // casilla. Nadie tiene que teclear `**` ni `- [ ]` para obtenerlos.
 //
@@ -52,8 +52,8 @@ const LimiteDeTexto = Extension.create({
 const negrita = (editor) => editor.chain().focus().unsetHighlight().toggleBold().run();
 const resaltar = (editor) => editor.chain().focus().unsetBold().toggleHighlight().run();
 
-const AtajosDeRumbo = Extension.create({
-  name: 'atajosDeRumbo',
+const AtajosDeArtTracker = Extension.create({
+  name: 'atajosDeArtTracker',
   // Por encima de Bold y Highlight: sus atajos nativos aplicarían la marca sin
   // retirar la contraria y romperían la exclusión.
   priority: 1000,
@@ -349,7 +349,7 @@ export default function EditorRico({
       }),
       Placeholder.configure({ placeholder }),
       LimiteDeTexto.configure({ limite }),
-      AtajosDeRumbo,
+      AtajosDeArtTracker,
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
       TeclaDeMenu.extend({ name: 'teclaTipoDeLinea' }).configure({
         char: '/', nombre: 'tipo-de-linea', soloInicioDeLinea: true,

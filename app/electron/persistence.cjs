@@ -12,7 +12,7 @@ const PROJECT_FINAL_STATES = new Set(['finalizado', 'cerrado']);
 
 function validateData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new TypeError('El archivo no contiene un estado válido de Rumbo.');
+    throw new TypeError('El archivo no contiene un estado válido de ArtTracker.');
   }
   for (const key of ARRAY_KEYS) {
     if (!Array.isArray(data[key])) throw new TypeError(`Falta la colección «${key}».`);
@@ -37,14 +37,14 @@ function serializeData(data) {
   validateData(data);
   const json = JSON.stringify(data, null, 2);
   if (Buffer.byteLength(json, 'utf8') > MAX_DATA_BYTES) {
-    throw new RangeError('El archivo de Rumbo supera el límite seguro de 25 MB.');
+    throw new RangeError('El archivo de ArtTracker supera el límite seguro de 25 MB.');
   }
   return `${json}\n`;
 }
 
 async function readValid(path) {
   const raw = await readFile(path, 'utf8');
-  if (Buffer.byteLength(raw, 'utf8') > MAX_DATA_BYTES) throw new RangeError('El archivo de Rumbo es demasiado grande.');
+  if (Buffer.byteLength(raw, 'utf8') > MAX_DATA_BYTES) throw new RangeError('El archivo de ArtTracker es demasiado grande.');
   return validateData(JSON.parse(raw));
 }
 

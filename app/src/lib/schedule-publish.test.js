@@ -59,7 +59,7 @@ const opcionesBase = {
 test('el documento publicado es HTML autocontenido compatible con el canal de exportación', () => {
   const html = generarCronogramaPublicado(dataBase(), opcionesBase);
   assert.ok(html.startsWith('<!doctype html>'));
-  assert.ok(html.includes('data-rumbo-report="v1"'));
+  assert.ok(html.includes('data-arttracker-report="v1"'));
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(!/<(?:script|iframe|object|embed|form|base)\b/i.test(html));
   assert.ok(!/\son[a-z]+\s*=/i.test(html));

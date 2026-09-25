@@ -9,7 +9,7 @@ const SRC_ROOT = path.join(APP_ROOT, 'src');
 // se verifican mediante contratos explícitos, no con las reglas de consumo.
 const TOKEN_SOURCE_CSS = new Set([
   path.join(SRC_ROOT, 'app', 'tokens.css'),
-  path.join(SRC_ROOT, 'app', 'rumbo.css'),
+  path.join(SRC_ROOT, 'app', 'arttracker.css'),
   path.join(SRC_ROOT, 'app', 'dark-theme.css'),
 ]);
 const REPORTS = [
@@ -215,10 +215,10 @@ if (!sidebarSource.includes('...(import.meta.env.DEV && onKit')) {
 const mainSource = fs.readFileSync(path.join(SRC_ROOT, 'main.jsx'), 'utf8');
 const darkThemeSource = fs.readFileSync(path.join(SRC_ROOT, 'app', 'dark-theme.css'), 'utf8');
 for (const themeContract of [
-  "const THEME_STORAGE_KEY = 'rumbo:tema';",
+  "const THEME_STORAGE_KEY = 'arttracker:tema';",
   "guardado === 'light' || guardado === 'dark'",
   "window.matchMedia?.('(prefers-color-scheme: dark)').matches",
-  '<Theme theme={rumboTheme} mode={tema}>',
+  '<Theme theme={arttrackerTheme} mode={tema}>',
   '<App tema={tema} onCambiarTema={setTema} />',
 ]) {
   if (!mainSource.includes(themeContract)) {
@@ -1405,7 +1405,7 @@ if (!kitSource.includes('<dt>Componente</dt>') || !kitSource.includes('KanbanBoa
 }
 
 const astryxSource = fs.readFileSync(path.join(SRC_ROOT, 'app', 'astryx-theme.js'), 'utf8');
-const astryxGenerated = fs.readFileSync(path.join(SRC_ROOT, 'app', 'rumbo.css'), 'utf8');
+const astryxGenerated = fs.readFileSync(path.join(SRC_ROOT, 'app', 'arttracker.css'), 'utf8');
 for (const token of ['--radius-inner', '--radius-chat', '--radius-full']) {
   if (!astryxSource.includes(`'${token}'`) || !astryxGenerated.includes(`${token}: var(`) && token !== '--radius-chat') {
     failures.push(`el tema Astryx no compila de forma reproducible ${token}`);
@@ -1439,7 +1439,7 @@ const spacingAdherence = stats.magicPx === 0 ? 100 : Number((100 * (stats.struct
 const tokenization = stats.magicPx === 0 ? 100 : Number((100 * stats.tokenRefs / (stats.tokenRefs + stats.magicPx)).toFixed(1));
 const typeAdherence = stats.rawFontSizes === 0 ? 100 : 0;
 
-console.log('Rumbo Visual Kit — gate estático');
+console.log('ArtTracker Visual Kit — gate estático');
 console.log(`CSS auditado: ${stats.cssFiles} archivos · ${stats.declarations} declaraciones`);
 console.log(`Geometría: ${spacingAdherence}% adherencia · ${tokenization}% tokenización · ${stats.magicPx} magic`);
 console.log(`JSX auditado: ${stats.jsxFiles} archivos · ${stats.jsxGeometryValues} valores geométricos · ${stats.jsxMagicGeometry} magic`);

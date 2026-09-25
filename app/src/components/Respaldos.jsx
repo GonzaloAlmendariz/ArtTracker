@@ -118,14 +118,14 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
     <Dialog isOpen onOpenChange={(open) => !open && !restoring && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader
         title="Historial de recuperación"
-        subtitle="Respaldos automáticos del archivo local de Rumbo"
+        subtitle="Respaldos automáticos del archivo local de ArtTracker"
         onClose={onCerrar}
         closeDisabled={restoring}
       />
       <div className="astryx-dialog-cuerpo rec-dialog">
         <div className="rec-assurance" role="note">
           <IconControl aria-hidden="true" />
-          <span><strong>Recuperación protegida.</strong> Rumbo revisa cada respaldo antes de mostrarlo y guarda los datos actuales antes de restaurar.</span>
+          <span><strong>Recuperación protegida.</strong> ArtTracker revisa cada respaldo antes de mostrarlo y guarda los datos actuales antes de restaurar.</span>
           <span className="rec-retention tnum">14 respaldos diarios · 5 copias previas</span>
         </div>
 
@@ -192,7 +192,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
                 </dl>
                 <div className="rec-restore-note">
                   <IconControl aria-hidden="true" />
-                  <span>Antes de restaurar, Rumbo guarda una copia de los datos actuales.</span>
+                  <span>Antes de restaurar, ArtTracker guarda una copia de los datos actuales.</span>
                 </div>
                 <Button
                   label={restoring ? 'Restaurando…' : 'Restaurar este respaldo'}
@@ -224,9 +224,9 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
           { label: 'Proyectos', value: selected.projects },
           { label: 'Eventos', value: selected.events },
         ]}
-        note="Antes de restaurar, Rumbo guarda una copia de los datos actuales para que puedas volver a ellos."
+        note="Antes de restaurar, ArtTracker guarda una copia de los datos actuales para que puedas volver a ellos."
       >
-        Todos los datos de Rumbo pasarán a ser los de este respaldo.
+        Todos los datos de ArtTracker pasarán a ser los de este respaldo.
       </ConfirmActionDialog>
     )}
     </>

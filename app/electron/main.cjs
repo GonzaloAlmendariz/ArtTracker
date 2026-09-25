@@ -20,14 +20,14 @@ const { createReminderScheduler } = require('./reminders.cjs');
 const { safeExternalUrl } = require('./security.cjs');
 const { registerAppLifecycle } = require('./app-lifecycle.cjs');
 
-const DEV = process.env.RUMBO_DEV === '1';
+const DEV = process.env.ARTTRACKER_DEV === '1';
 const DEV_URL = 'http://localhost:5199';
 // Un arranque en frío de Vite tarda ~20 s en esta app; el presupuesto de
 // reintentos debe cubrirlo con holgura (60 × 1 s = 60 s).
 const DEV_MAX_REINTENTOS = 60;
 const DEV_REINTENTO_MS = 1000;
 const dataDir = () => app.getPath('userData');
-const dataPath = () => join(dataDir(), 'rumbo-data.json');
+const dataPath = () => join(dataDir(), 'arttracker-data.json');
 const reminderScheduler = createReminderScheduler({
   notify: (reminder) => {
     if (!Notification.isSupported()) return;
@@ -38,7 +38,7 @@ const reminderScheduler = createReminderScheduler({
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();
-      win.webContents.send('rumbo:open-calendar');
+      win.webContents.send('arttracker:open-calendar');
     });
     notification.show();
   },
@@ -68,8 +68,8 @@ async function restoreBackup(_evt, id) {
 async function exportData(_evt, data) {
   const win = BrowserWindow.getFocusedWindow();
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Exportar datos de Rumbo',
-    defaultPath: 'rumbo-export.json',
+    title: 'Exportar datos de ArtTracker',
+    defaultPath: 'arttracker-export.json',
     filters: [{ name: 'JSON', extensions: ['json'] }],
   });
   if (canceled || !filePath) return false;
@@ -80,7 +80,7 @@ async function exportData(_evt, data) {
 async function importData() {
   const win = BrowserWindow.getFocusedWindow();
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Importar datos de Rumbo',
+    title: 'Importar datos de ArtTracker',
     filters: [{ name: 'JSON', extensions: ['json'] }],
     properties: ['openFile'],
   });
@@ -91,7 +91,7 @@ async function importData() {
 async function exportCalendar(_evt, content, suggestedName) {
   const win = BrowserWindow.getFocusedWindow();
   const { canceled, filePath } = await dialog.showSaveDialog(win, {
-    title: 'Exportar agenda de Rumbo',
+    title: 'Exportar agenda de ArtTracker',
     defaultPath: safeCalendarName(suggestedName),
     filters: [{ name: 'Calendario iCalendar', extensions: ['ics'] }],
   });
@@ -135,15 +135,15 @@ async function exportPdfReport(content, suggestedName, title, { landscape = fals
 }
 
 async function exportPortfolio(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar informe de cartera de Rumbo');
+  return exportPdfReport(content, suggestedName, 'Exportar informe de cartera de ArtTracker');
 }
 
 async function exportCommittee(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar informe de la reunión de estatus de Rumbo');
+  return exportPdfReport(content, suggestedName, 'Exportar informe de la reunión de estatus de ArtTracker');
 }
 
 async function exportSchedule(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar cronograma ejecutivo de Rumbo', { landscape: true });
+  return exportPdfReport(content, suggestedName, 'Exportar cronograma ejecutivo de ArtTracker', { landscape: true });
 }
 
 function createWindow() {
@@ -185,9 +185,9 @@ function createWindow() {
       if (!esPrincipal || win.isDestroyed()) return;
       if (code === -3) return; // ERR_ABORTED: navegación reemplazada, no es fallo.
       intentos += 1;
-      console.error(`[rumbo] no se pudo cargar ${url || DEV_URL} (${desc}). Reintento ${intentos}/${DEV_MAX_REINTENTOS}…`);
+      console.error(`[arttracker] no se pudo cargar ${url || DEV_URL} (${desc}). Reintento ${intentos}/${DEV_MAX_REINTENTOS}…`);
       if (intentos > DEV_MAX_REINTENTOS) {
-        console.error('[rumbo] el dev server no responde. Revisa que Vite esté corriendo en :5199.');
+        console.error('[arttracker] el dev server no responde. Revisa que Vite esté corriendo en :5199.');
         return;
       }
       setTimeout(cargarDev, DEV_REINTENTO_MS);
@@ -251,7 +251,7 @@ async function publishWebSnapshot(_evt, snapshot) {
     committer: { name: 'Claude', email: 'noreply@anthropic.com' },
     ...(sha ? { sha } : {}),
   };
-  const bodyFile = join(os.tmpdir(), `rumbo-publish-${Date.now()}.json`);
+  const bodyFile = join(os.tmpdir(), `arttracker-publish-${Date.now()}.json`);
   try {
     await writeFile(bodyFile, JSON.stringify(body), { encoding: 'utf8', mode: 0o600 });
     await execFileAsync('gh', ['api', '--method', 'PUT', `repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`, '--input', bodyFile], { env });
@@ -275,24 +275,24 @@ const isPrimaryInstance = registerAppLifecycle({
 
 if (isPrimaryInstance) {
   app.whenReady().then(() => {
-    // Rumbo no necesita cámara, micrófono, geolocalización ni captura de
+    // ArtTracker no necesita cámara, micrófono, geolocalización ni captura de
     // pantalla. La política deny-by-default evita permisos accidentales desde
     // contenido renderizado o dependencias futuras.
     session.defaultSession.setPermissionCheckHandler(() => false);
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
-    ipcMain.handle('rumbo:load', loadData);
-    ipcMain.handle('rumbo:save', saveData);
-    ipcMain.handle('rumbo:list-backups', listBackups);
-    ipcMain.handle('rumbo:restore-backup', restoreBackup);
-    ipcMain.handle('rumbo:export', exportData);
-    ipcMain.handle('rumbo:export-calendar', exportCalendar);
-    ipcMain.handle('rumbo:export-portfolio', exportPortfolio);
-    ipcMain.handle('rumbo:export-committee', exportCommittee);
-    ipcMain.handle('rumbo:export-schedule', exportSchedule);
-    ipcMain.handle('rumbo:sync-reminders', (_evt, reminders) => reminderScheduler.sync(reminders));
-    ipcMain.handle('rumbo:publish-web-snapshot', publishWebSnapshot);
-    ipcMain.handle('rumbo:import', importData);
-    ipcMain.handle('rumbo:open-external', (_evt, url) => {
+    ipcMain.handle('arttracker:load', loadData);
+    ipcMain.handle('arttracker:save', saveData);
+    ipcMain.handle('arttracker:list-backups', listBackups);
+    ipcMain.handle('arttracker:restore-backup', restoreBackup);
+    ipcMain.handle('arttracker:export', exportData);
+    ipcMain.handle('arttracker:export-calendar', exportCalendar);
+    ipcMain.handle('arttracker:export-portfolio', exportPortfolio);
+    ipcMain.handle('arttracker:export-committee', exportCommittee);
+    ipcMain.handle('arttracker:export-schedule', exportSchedule);
+    ipcMain.handle('arttracker:sync-reminders', (_evt, reminders) => reminderScheduler.sync(reminders));
+    ipcMain.handle('arttracker:publish-web-snapshot', publishWebSnapshot);
+    ipcMain.handle('arttracker:import', importData);
+    ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);
       if (safeUrl) return shell.openExternal(safeUrl);
       return false;

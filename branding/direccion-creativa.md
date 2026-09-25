@@ -1,4 +1,4 @@
-# Rumbo — Dirección creativa (EL CONTRATO)
+# ArtTracker — Dirección creativa (EL CONTRATO)
 
 > **Identidad congelada.** Gemelo humano de `identity.json`
 > (**v1.2.0**, hash
@@ -22,7 +22,7 @@ operativos son literales** (deadline es deadline, etapa es etapa).
   trazo 4.5 round; escalas: círculos `r 3.25` en (14,48) y (34,44); aguja:
   triángulo `(52,20) (49.78,30.54) (43.12,26.10)` (vértice a 10 del centro de
   base, ancho 8, base ⊥ al último tramo). Dos tintas máximo.
-- **Wordmark** «Rumbo»: stack del sistema, peso 800, tracking −0.01em, en
+- **Wordmark** «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en
   Petróleo (blanco sobre fondos oscuros).
 - **App icon**: gradiente vertical Petróleo Vivo → Petróleo — único uso del
   gradiente en toda la marca.
@@ -122,9 +122,9 @@ es-PE: miles con coma, 24h — igual en pantalla y export.
 
 ## Convivencia con Astryx (D6)
 
-`@astryxdesign/core` entra **tematizado bajo Rumbo** (layers
-`reset < rumbo < astryx-base < astryx-theme`; `astryx-theme.js` mapea a los
-tokens de Rumbo). Astryx sirve la UI de contenido (diálogos, formularios,
+`@astryxdesign/core` entra **tematizado bajo ArtTracker** (layers
+`reset < arttracker < astryx-base < astryx-theme`; `astryx-theme.js` mapea a los
+tokens de ArtTracker). Astryx sirve la UI de contenido (diálogos, formularios,
 tablas, toasts); **los patrones-firma de este contrato se implementan según
 receta propia, nunca se sustituyen por componentes Astryx**.
 

@@ -1,4 +1,4 @@
-# Rumbo — propuesta de evolución de identidad 1.3
+# ArtTracker — propuesta de evolución de identidad 1.3
 
 | Campo | Valor |
 | --- | --- |
@@ -10,9 +10,9 @@
 
 ## Por qué existe esta propuesta
 
-La identidad congelada 1.2.0 describe a Rumbo principalmente como una vista de
+La identidad congelada 1.2.0 describe a ArtTracker principalmente como una vista de
 mando para proyectos cuantitativos y declara `Puerto` y `Carga` como nombres
-operativos. El producto observado y el núcleo aprobado son más amplios: Rumbo
+operativos. El producto observado y el núcleo aprobado son más amplios: ArtTracker
 opera una cartera de investigación y consultoría, y su resultado es permitir
 decidir a tiempo, no solo mostrar seguimiento.
 

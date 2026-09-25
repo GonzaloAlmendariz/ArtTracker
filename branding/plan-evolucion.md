@@ -1,4 +1,4 @@
-# Rumbo — plan de evolución (HANDOFF ejecutable)
+# ArtTracker — plan de evolución (HANDOFF ejecutable)
 
 Estado base: programa 2026-07-16 completo (identidad v1.0.2 frozen, app
 Electron con 5 módulos, auditoría reconciliada). Este plan ordena lo que
@@ -49,13 +49,13 @@ Hecha (decisión del dueño: vive en Puerto como sección). Columnas por
 etapa con conteo, tarjetas con categoría/estado/avance y botones ←→ para
 mover de etapa (drag & drop queda como refinamiento futuro).
 
-### E3 — Importador COW PULSO → Rumbo ✓
+### E3 — Importador COW PULSO → ArtTracker ✓
 
 Script `app/scripts/importar-vault.mjs`: lee frontmatter YAML de
-`Proyectos/*.md` (+ tabla de bitácora) y emite `rumbo-data.json` importable
+`Proyectos/*.md` (+ tabla de bitácora) y emite `arttracker-data.json` importable
 desde la app. Correos/Resúmenes → entradas de bitácora tipo «observación»
 con fuente. Deja de mantener dos sistemas a mano. Riesgo bajo (read-only
-sobre el vault, import explícito en Rumbo).
+sobre el vault, import explícito en ArtTracker).
 
 ### E4 — Distribución ✓ (opción B: zip local sin firma, decisión del dueño)
 
@@ -87,7 +87,7 @@ necesita resolve.dedupe de react/react-dom para los subpaths de Astryx.
 
 - Dónde vive la vista Pipeline (Puerto vs módulo nuevo).
 - Si el `avance` sigue siendo manual (como en el vault) o computado por
-  actividades (como hoy en Rumbo) — hoy conviven mal; elegir uno o mostrar ambos.
+  actividades (como hoy en ArtTracker) — hoy conviven mal; elegir uno o mostrar ambos.
 - Alcance del importador: ¿one-shot o sincronización recurrente?
 - Distribución: dmg firmado (cuesta certificado) vs zip local.
 
@@ -96,8 +96,8 @@ necesita resolve.dedupe de react/react-dom para los subpaths de Astryx.
 - **Backend multiusuario / auth**: contradice el supuesto A1 aprobado del
   brief; el equipo consulta en la máquina del analista o vía export.
 - **Integración directa con Gmail/Drive**: el vault ya resuelve la ingesta;
-  Rumbo importa del vault (E3) en lugar de duplicar OAuth y scraping.
-- **Modo oscuro**: Rumbo es light-only por decisión de la integración Astryx
+  ArtTracker importa del vault (E3) en lugar de duplicar OAuth y scraping.
+- **Modo oscuro**: ArtTracker es light-only por decisión de la integración Astryx
   (`<Theme mode="light">`); abrirlo exige reabrir el freeze de superficies.
 - **Sustituir patrones-firma por componentes Astryx**: prohibido por D6.
 

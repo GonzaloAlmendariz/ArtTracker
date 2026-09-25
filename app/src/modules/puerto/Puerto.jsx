@@ -108,12 +108,12 @@ export default function Puerto({
   const hoy = hoyISO();
   // Publica la Línea de tiempo en la web: sube el snapshot redactado al sitio
   // ya configurado (Electron IPC → gh). Solo actualiza datos del sitio vivo.
-  const puedePublicarWeb = Boolean(seccion === 'linea-tiempo' && typeof window !== 'undefined' && window.rumbo?.publicarSnapshot);
+  const puedePublicarWeb = Boolean(seccion === 'linea-tiempo' && typeof window !== 'undefined' && window.arttracker?.publicarSnapshot);
   const publicarWeb = async () => {
-    if (publicandoWeb || !window.rumbo?.publicarSnapshot) return;
+    if (publicandoWeb || !window.arttracker?.publicarSnapshot) return;
     setPublicandoWeb(true);
     try {
-      const res = await window.rumbo.publicarSnapshot(redactarSnapshot(data));
+      const res = await window.arttracker.publicarSnapshot(redactarSnapshot(data));
       if (res?.ok) toast({ body: 'Cronograma actualizado en la web', uniqueID: 'publicar-web' });
       else setError?.(res?.error ?? 'No se pudo actualizar el cronograma en la web. Revisa tu conexión e inténtalo de nuevo.');
     } catch (e) {
@@ -282,7 +282,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
           <EmptyState
             variant="brand"
             title="La cartera está en calma"
-            description="Cuando traces tu primer proyecto, aquí verás el estado de toda la cartera de un vistazo."
+            description="Cuando registres tu primer proyecto, aquí verás el estado de toda la cartera de un vistazo."
           />
         </ViewRegion>
       </ViewGrid>

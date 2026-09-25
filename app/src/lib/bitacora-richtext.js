@@ -1,4 +1,4 @@
-// Puente entre el texto ligero que Rumbo persiste y el documento que manipula
+// Puente entre el texto ligero que ArtTracker persiste y el documento que manipula
 // el editor visual. El formato guardado no cambia: aquí solo se traduce en
 // ambos sentidos, y lo que se exige del viaje es estabilidad — volver a editar
 // una nota y guardarla sin tocarla no puede alterar ni un carácter.
