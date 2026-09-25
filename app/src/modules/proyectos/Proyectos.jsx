@@ -1239,6 +1239,14 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     event.dataTransfer.effectAllowed = 'move';
     // Firefox exige un payload para iniciar el arrastre.
     try { event.dataTransfer.setData('text/plain', id); } catch { /* noop */ }
+    // Lo que viaja bajo el mouse es la fila entera, tomada del punto donde se
+    // agarró: se ve qué se mueve y queda alineada con el cursor. Sin esto el
+    // navegador arrastraba solo el ícono ⠿.
+    const fila = event.currentTarget.closest('.acts-fila, .acts-etapa-head');
+    if (fila && event.dataTransfer.setDragImage) {
+      const caja = fila.getBoundingClientRect();
+      event.dataTransfer.setDragImage(fila, event.clientX - caja.left, event.clientY - caja.top);
+    }
     setArrastre({ tipo, id, parentId });
   };
   const macroHaciaFase = (tipo) => arrastre?.tipo === 'macro' && tipo === 'etapa';
