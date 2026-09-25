@@ -19,6 +19,16 @@ const FORMAT_LABEL = {
 };
 const CONFIDENCE_LABEL = { high: 'Confianza alta', medium: 'Confianza media', low: 'Confianza baja' };
 
+// Por qué la actividad quedó en esa fase: el libro la declaraba, una palabra
+// del nombre la sugirió, nada la sugirió (va a la primera fase: conviene
+// revisarla) o la persona la eligió aquí.
+function PhaseOrigin({ activity }) {
+  if (activity.phaseManual) return <small>Elegida en la revisión</small>;
+  if (!activity.phaseInferred) return <small>Declarada en el libro</small>;
+  if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Deducida por «{activity.phaseTerm}»</small>;
+  return <small className="schedule-phase-sin-pista">Sin pista en el nombre · revísala</small>;
+}
+
 function fileSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
@@ -243,7 +253,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
                 <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group} · ` : ''}fila {activity.row}{activity.product ? ` · ${activity.product}` : ''}</small></td>
-                <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><small>{activity.phaseInferred ? 'Deducida del contenido' : 'Declarada en el libro'}</small></td>
+                <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
                 <td><input type="date" aria-label={activityFieldLabel('Inicio', activity)} aria-invalid={!fieldValidity.start} value={activity.start} onChange={(event) => editActivity(activity.key, { start: event.target.value })} /></td>
                 <td><input type="date" aria-label={activityFieldLabel('Fin', activity)} aria-invalid={!fieldValidity.end} value={activity.end} onChange={(event) => editActivity(activity.key, { end: event.target.value })} /></td>
                 <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>

@@ -121,3 +121,10 @@ test('rechaza hojas que no contienen un cronograma utilizable', () => {
     sheets: [{ sheet: 'Matriz', data: [['Constituyente', 'Actividad', 'Convocatoria'], ['Egresados', 'Encuesta', 'FCI']] }],
   }), /No se encontró una hoja/);
 });
+
+test('fragmentoOriginal devuelve la palabra clave tal como se escribió en el libro', async () => {
+  const { fragmentoOriginal } = await import('./schedule-import.js');
+  assert.equal(fragmentoOriginal('Revisión del instrumento y levantamiento en Kobo', 'levantamiento'), 'levantamiento');
+  assert.equal(fragmentoOriginal('Aprobación de la propuesta técnica', 'aprobacion de la propuesta'), 'Aprobación de la propuesta');
+  assert.equal(fragmentoOriginal('ENVÍO DE BASES', 'no esta'), 'no esta');
+});

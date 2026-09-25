@@ -12,7 +12,7 @@ const PHASES = [
   {
     key: 'planificacion', name: 'Planificación e insumos',
     terms: ['aprobacion de la solicitud', 'aprobacion de la propuesta', 'propuesta tecnico', 'coordinacion',
-      'plan de trabajo', 'terminos de referencia', 'contrato', 'base de datos', 'matriz de preguntas',
+      'plan de trabajo', 'terminos de referencia', 'contrato', 'base de datos', 'bases de datos', 'matriz de preguntas',
       'recepcion de instrumento', 'campana de difusion', 'sensibilizacion'],
   },
   {
@@ -24,7 +24,7 @@ const PHASES = [
     key: 'campo', name: 'Trabajo de campo',
     terms: ['trabajo de campo', 'aplicacion de encuesta', 'aplicacion de la encuesta', 'campo de aplicacion',
       'entrevista', 'grupo focal', 'taller', 'recojo', 'levantamiento', 'supervision', 'monitoreo',
-      'convocatoria', 'encuestador', 'visitas a docentes'],
+      'convocatoria', 'encuestador', 'visitas a docentes', 'capacitacion'],
   },
   {
     key: 'procesamiento', name: 'Procesamiento y sistematización',
@@ -329,13 +329,31 @@ function cleanPhaseName(value) {
   return result;
 }
 
+// Recupera del texto original el fragmento que coincide con un término ya
+// normalizado (sin tildes ni mayúsculas), para mostrarlo tal como se escribió.
+export function fragmentoOriginal(texto, termino) {
+  const original = String(texto ?? '');
+  let plano = '';
+  const origen = [];
+  for (let i = 0; i < original.length; i += 1) {
+    const letra = normalizarTexto(original[i]) || (/\s/.test(original[i]) ? ' ' : '');
+    for (const c of letra) { plano += c; origen.push(i); }
+  }
+  const inicio = plano.indexOf(termino);
+  if (!termino || inicio < 0) return termino || null;
+  return original.slice(origen[inicio], origen[inicio + termino.length - 1] + 1);
+}
+
+// Devuelve la fase y la palabra que la decidió (`term`), o la primera fase con
+// `term: null` si el nombre no da ninguna pista: la revisión lo explica.
 function semanticPhase(name) {
   const normalized = normalizarTexto(name);
   // Cierre e informe deben evaluarse antes que términos genéricos como “entrega”.
   for (const phase of [...PHASES].reverse()) {
-    if (phase.terms.some((term) => normalized.includes(term))) return phase;
+    const term = phase.terms.find((candidate) => normalized.includes(candidate));
+    if (term) return { ...phase, term };
   }
-  return PHASES[0];
+  return { ...PHASES[0], term: null };
 }
 
 function responsibilityType(value) {
@@ -448,6 +466,7 @@ function analyzeSheet(sheet, fileName, defaultYear) {
       group: currentGroup,
       phase,
       phaseInferred: !currentPhase,
+      phaseTerm: currentPhase || !semantic.term ? null : fragmentoOriginal(name, semantic.term),
       start: range.start,
       end: range.end,
       dateEvidence: range.evidence,
