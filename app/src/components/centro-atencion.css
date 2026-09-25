@@ -131,3 +131,6 @@
   .atencion-readiness { grid-template-columns: auto minmax(calc(var(--column-inspector) - var(--space-2)), 1fr) minmax(calc(var(--column-project) + var(--space-4) + 2px), .7fr) auto; }
   .atencion-readiness-metrics { display: none; }
 }
+
+/* «Por revisar» (F5): arriba de la cola con alcance «Mi equipo» o «Yo». */
+.atencion-revisar-fila { min-height: calc(var(--grid-module) - var(--space-3)); }

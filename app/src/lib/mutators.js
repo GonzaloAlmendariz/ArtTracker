@@ -1,6 +1,6 @@
 // Producers inmutables para mutate(fn) del store.
 import {
-  bloqueoFinalizacionMacro, normalizarAjustesCarga, PALETA_ASIGNABLE, RESPONSABILIDADES_PROYECTO,
+  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, RESPONSABILIDADES_PROYECTO,
   fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, referenciaComoTexto } from './bitacora-format.js';
@@ -87,6 +87,26 @@ export const actualizarAjustesCarga = (parcial) => (d) => ({
   ...d,
   ajustesCarga: normalizarAjustesCarga({ ...d.ajustesCarga, ...parcial }),
 });
+
+// «Mi perfil»: quién eres (un integrante activo) y cuál es tu equipo (un grupo
+// del Equipo). `undefined` deja el valor como está; '' o null lo quita. Un id
+// que no existe (o un integrante retirado) no cambia nada.
+export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {
+  const actual = normalizarAjustes(d.ajustes);
+  const siguiente = { ...actual };
+  if (responsableId !== undefined) {
+    const id = responsableId ?? '';
+    if (id && !(d.responsables ?? []).some((persona) => persona.id === id && persona.estado !== 'retirado')) return d;
+    siguiente.miResponsableId = id;
+  }
+  if (grupoId !== undefined) {
+    const id = grupoId ?? '';
+    if (id && !(d.gruposEquipo ?? []).some((grupo) => grupo.id === id)) return d;
+    siguiente.miGrupoId = id;
+  }
+  if (siguiente.miResponsableId === d.ajustes?.miResponsableId && siguiente.miGrupoId === d.ajustes?.miGrupoId) return d;
+  return { ...d, ajustes: siguiente };
+};
 
 export const cambiarEstadoProyecto = ({ proyectoId, estado, condicionOperativa, fecha }) => (d) => {
   const proyecto = d.proyectos.find((item) => item.id === proyectoId);

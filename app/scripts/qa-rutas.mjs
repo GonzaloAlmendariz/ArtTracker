@@ -8,9 +8,10 @@ import { NAVIGATION_MODULES } from '../src/app/navigation.js';
 export const MODOS = {
   '/panorama/vista-general': ['?enfoque=etapas'],
   '/panorama/indicadores': ['?panel=oportunidades'],
-  '/panorama/estado-alertas': ['?modo=proyecto'],
+  '/panorama/estado-alertas': ['?modo=proyecto', '?alcance=yo', '?alcance=mi-equipo&aprobados=1'],
+  '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=pendientes'],
+  '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo'],
 };
 
 export function rutas(proyectoId, filtro = '') {

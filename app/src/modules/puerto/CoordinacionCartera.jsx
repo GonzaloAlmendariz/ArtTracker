@@ -17,6 +17,8 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
   IconActividades, IconCalendario, IconCompuerta, IconDeadline, IconEntregable, IconEquipo, IconHecha, IconHistorial,
 } from '../../lib/icons.js';
+import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
+import { ALCANCE_ENFOQUE_LABEL, alcanceEfectivo, filtrarHorizonte, filtrarPorEnfoque } from '../../lib/enfoque.js';
 import './coordinacion-cartera.css';
 
 const formatoDesvio = (dias) => {
@@ -63,7 +65,20 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   }), [data, hoy]);
   const [alcanceHorizonte, setAlcanceHorizonte] = useState('clave');
   const { equipo, flujo, desempeno, revision, permanencia } = lectura;
-  const horizonte = alcanceHorizonte === 'clave' ? lectura.horizonte.clave : lectura.horizonte;
+  // Enfoque (F5): «Qué se viene» y sus conteos de la banda se recortan a lo
+  // que le toca al dueño o a su equipo y, si lo pide, a proyectos aprobados.
+  const enfoque = useEnfoqueEnUrl();
+  const alcance = alcanceEfectivo(data, enfoque.alcance);
+  const horizonte = useMemo(() => {
+    const base = alcanceHorizonte === 'clave' ? lectura.horizonte.clave : lectura.horizonte;
+    if (alcance === 'todo' && !enfoque.soloAprobados) return base;
+    return filtrarHorizonte(base, (items) => filtrarPorEnfoque(items, data, { alcance, soloAprobados: enfoque.soloAprobados }));
+  }, [lectura.horizonte, alcanceHorizonte, alcance, enfoque.soloAprobados, data]);
+  const conEnfoque = alcance !== 'todo' || enfoque.soloAprobados;
+  const textoEnfoque = [
+    alcance !== 'todo' && ALCANCE_ENFOQUE_LABEL[alcance].toLocaleLowerCase('es'),
+    enfoque.soloAprobados && 'solo aprobados',
+  ].filter(Boolean).join(' · ');
   const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
 
@@ -108,8 +123,14 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <div className="coordinacion-banda-copy">
           <IconEquipo aria-hidden="true" />
           <span>
-            <span className="micro-label">Coordinación de cartera</span>
-            <strong>Quién hace qué, qué se viene y en qué va el plan</strong>
+            <span className="micro-label">Qué se viene · de quién</span>
+            <FiltroEnfoque
+              data={data}
+              alcance={enfoque.alcance}
+              onAlcance={enfoque.setAlcance}
+              soloAprobados={enfoque.soloAprobados}
+              onSoloAprobados={enfoque.setSoloAprobados}
+            />
           </span>
         </div>
         <dl className="coordinacion-metricas">
@@ -205,7 +226,9 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               variant="compact"
               Icon={IconDeadline}
               title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
-              description={soloClave
+              description={conEnfoque
+                ? `Nada con el enfoque elegido (${textoEnfoque}). Elige «Todo» arriba para ver toda la cartera.`
+                : soloClave
                 ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige «Todo» para ver también macros y micros.'
                 : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}
             />

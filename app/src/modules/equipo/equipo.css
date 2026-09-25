@@ -365,3 +365,51 @@
   .equipo-tareas { padding-left: var(--space-4); }
 }
 
+
+/* «Mi perfil» (F5): marca «Tú» / «Tu equipo» junto al nombre y la acción
+   discreta «Soy yo» / «Mi equipo», que emerge con las demás acciones. */
+.equipo-nombre-marca { min-width: 0; display: flex; align-items: center; gap: var(--space-1); }
+.equipo-nombre-marca strong { min-width: 0; }
+.equipo-marca-tu {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+  font-size: var(--text-micro); font-style: normal; font-weight: 720;
+  line-height: 1.6;
+}
+.equipo-perfil-btn {
+  flex: none;
+  height: var(--space-7);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 640;
+  white-space: nowrap;
+}
+.equipo-perfil-btn:hover { background: var(--brand-primary-soft); color: var(--brand-primary); }
+.equipo-perfil-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
+.equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4) + var(--grid-module) + var(--space-3)); }
+/* Con la acción de perfil, la columna de acciones crece: retiro cede ancho. */
+.equipo-col-retiro { width: 19%; }
+@container equipo-directorio (max-width: 880px) {
+  .equipo-col-grupo { width: 20%; }
+  .equipo-col-retiro { width: 22%; }
+}
+.equipo-gestion-persona > .equipo-nombre-marca { display: flex; }
+.equipo-mi-equipo {
+  flex: none;
+  display: inline-flex; align-items: center;
+  height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 720;
+  line-height: 1.6;
+}
+.equipo-mi-equipo:not(.equipo-marca-tu) { border-color: var(--border); }
+.equipo-mi-equipo:hover { border-color: var(--brand-primary-border); color: var(--brand-primary); }
+.equipo-mi-equipo:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.equipo-mi-equipo.equipo-marca-tu { color: var(--brand-primary); }

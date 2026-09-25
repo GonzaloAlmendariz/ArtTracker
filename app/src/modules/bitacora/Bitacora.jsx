@@ -8,6 +8,8 @@ import * as mut from '../../lib/mutators.js';
 import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
+import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
+import { filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -165,6 +167,14 @@ export default function Bitacora({
     [data, filtroProyecto]
   );
 
+  // Seguimiento (F5): «Todo / Mi equipo / Yo» por quien sigue el asunto
+  // (o, sin responsable de seguimiento, quien lo registró), como en Alertas.
+  const enfoque = useEnfoqueEnUrl();
+  const delEnfoque = useMemo(() => filtrarPorEnfoque(delProyecto, data, {
+    alcance: enfoque.alcance,
+    responsablesDe: (entrada) => [entrada.seguimientoResponsableId ?? entrada.autorId],
+  }), [delProyecto, data, enfoque.alcance]);
+
   const conteos = useMemo(() => {
     const c = { todos: delProyecto.length, avance: 0, dificultad: 0, observacion: 0, decision: 0, reunion: 0 };
     for (const e of delProyecto) c[e.tipo] = (c[e.tipo] ?? 0) + 1;
@@ -273,7 +283,9 @@ export default function Bitacora({
             </span>
             <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
           </>
-        ) : null}
+        ) : (
+          <FiltroEnfoque data={data} alcance={enfoque.alcance} onAlcance={enfoque.setAlcance} />
+        )}
       />
       {seccion === 'registro' ? (
         <div className="page-frame-body es-workbench bitacora-body">
@@ -383,7 +395,7 @@ export default function Bitacora({
         <div className="page-frame-body es-workbench bitacora-seguimiento-body">
           <SeguimientoBitacora
             data={data}
-            entradas={delProyecto}
+            entradas={delEnfoque}
             mutate={mutate}
             abrirProyecto={abrirProyecto}
             entradaSeleccionadaId={bitacoraEntradaId}

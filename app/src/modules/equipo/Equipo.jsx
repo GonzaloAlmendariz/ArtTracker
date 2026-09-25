@@ -20,6 +20,8 @@ import {
   referenciasHistoricasResponsable, referenciasOperativasResponsable, responsablesActivos,
 } from '../../lib/team-management.js';
 import { compromisosPorResponsable } from '../../lib/compromisos.js';
+import { miPerfil } from '../../lib/enfoque.js';
+import { useToast } from '@astryxdesign/core/Toast';
 import {
   IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver,
 } from '../../lib/icons.js';
@@ -203,7 +205,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   );
 }
 
-function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
+function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, onEliminar, nuevoGrupoRef }) {
   const grupos = data.gruposEquipo ?? [];
   return (
     <ViewRegion
@@ -218,11 +220,21 @@ function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrup
     >
       {grupos.map((grupo) => {
         const integrantes = activos.filter((persona) => persona.grupoId === grupo.id);
+        const esMiEquipo = perfil.grupo?.id === grupo.id;
         return (
-          <article className="equipo-grupo-config" key={grupo.id}>
+          <article className="equipo-grupo-config" data-mi-equipo={esMiEquipo ? '' : undefined} key={grupo.id}>
             <div className="equipo-grupo-copy">
               <strong>{grupo.nombre}</strong>
-              <span className="tnum">{integrantes.length} {integrantes.length === 1 ? 'integrante' : 'integrantes'}</span>
+              <span className="equipo-nombre-marca tnum">
+                {integrantes.length} {integrantes.length === 1 ? 'integrante' : 'integrantes'}
+                <button type="button" className={`equipo-mi-equipo ${esMiEquipo ? 'equipo-marca-tu' : ''}`.trim()}
+                  aria-pressed={esMiEquipo}
+                  aria-label={esMiEquipo ? `${grupo.nombre} es tu equipo. Quitar la marca` : `Marcar ${grupo.nombre} como mi equipo`}
+                  title={esMiEquipo ? 'Tu equipo: se usa en los filtros «Mi equipo». Clic para quitar la marca' : 'Usar este grupo en los filtros «Mi equipo»'}
+                  onClick={() => onMiEquipo(esMiEquipo ? null : grupo)}>
+                  {esMiEquipo ? 'Tu equipo' : 'Mi equipo'}
+                </button>
+              </span>
             </div>
             <div className="equipo-grupo-avatares" aria-label={`Integrantes de ${grupo.nombre}`}>
               {integrantes.slice(0, 5).map((persona) => <Avatar key={persona.id} resp={persona} />)}
@@ -247,7 +259,7 @@ function GestionGrupos({ data, activos, onNuevo, onEditar, onEliminar, nuevoGrup
   );
 }
 
-function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
+function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReactivar }) {
   const grupoPorId = new Map((data.gruposEquipo ?? []).map((grupo) => [grupo.id, grupo]));
   // Lo que cada persona asumió en reuniones. Es responsabilidad, no capacidad:
   // no entra en la métrica de carga, que mide días-persona con esfuerzo declarado.
@@ -305,12 +317,16 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
           ].filter(Boolean).join(' · ');
           const sePuedeRetirar = operativas.total === 0;
           const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
+          const esYo = perfil.yo?.id === persona.id;
           return (
-            <tr className="equipo-gestion-row" data-estado={retirada ? 'retirado' : 'activo'} key={persona.id}>
+            <tr className="equipo-gestion-row" data-estado={retirada ? 'retirado' : 'activo'} data-yo={esYo ? '' : undefined} key={persona.id}>
               <th scope="row" className="equipo-gestion-persona-cell">
                 <div className="equipo-gestion-persona">
                   <Avatar resp={persona} />
-                  <div><strong>{persona.nombre}</strong></div>
+                  <div className="equipo-nombre-marca">
+                    <strong>{persona.nombre}</strong>
+                    {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
+                  </div>
                 </div>
               </th>
               <td className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</td>
@@ -348,6 +364,14 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
               </td>
               <td className="equipo-gestion-actions-cell">
                 <div className="equipo-gestion-actions">
+                {!retirada && (
+                  <button type="button" className="equipo-perfil-btn"
+                    aria-label={esYo ? `${persona.nombre} deja de estar marcado como tú` : `Marcar a ${persona.nombre} como tú`}
+                    title={esYo ? 'Quitar la marca «Tú»' : 'Usar a este integrante en los filtros «Yo»'}
+                    onClick={() => onSoyYo(esYo ? null : persona)}>
+                    {esYo ? 'No soy yo' : 'Soy yo'}
+                  </button>
+                )}
                 {!retirada && <IconButton
                   label={`Editar a ${persona.nombre}`}
                   tooltip="Editar integrante"
@@ -385,6 +409,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
 
 export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', setEquipoSeccion }) {
   const { data, mutate } = useStore();
+  const toast = useToast();
   const [formPersona, setFormPersona] = useState(null);
   const [personaEliminar, setPersonaEliminar] = useState(null);
   const [formGrupo, setFormGrupo] = useState(null);
@@ -395,6 +420,31 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const seccionNormalizada = ALIASES_EQUIPO[equipoSeccion] ?? equipoSeccion;
   const vista = VISTAS_EQUIPO.has(seccionNormalizada) ? seccionNormalizada : 'integrantes';
   const activos = useMemo(() => responsablesActivos(data), [data]);
+  // «Mi perfil» (F5): se aplica directo y el aviso ofrece deshacer.
+  const perfil = useMemo(() => miPerfil(data), [data]);
+  const cambiarPerfil = (patch, mensaje) => {
+    const anterior = { responsableId: perfil.yo?.id ?? '', grupoId: perfil.grupo?.id ?? '' };
+    mutate(mut.actualizarMiPerfil(patch));
+    let cerrar = null;
+    cerrar = toast({
+      body: mensaje,
+      uniqueID: 'mi-perfil',
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          mutate(mut.actualizarMiPerfil(anterior));
+          cerrar?.();
+        }} />
+      ),
+    });
+  };
+  const elegirYo = (persona) => cambiarPerfil(
+    { responsableId: persona?.id ?? '' },
+    persona ? `Marcaste a ${persona.nombre} como tú. «Yo» ya filtra lo suyo.` : 'Ningún integrante está marcado como tú.',
+  );
+  const elegirMiEquipo = (grupo) => cambiarPerfil(
+    { grupoId: grupo?.id ?? '' },
+    grupo ? `${grupo.nombre} es ahora tu equipo.` : 'Ningún grupo está marcado como tu equipo.',
+  );
   const retirados = useMemo(() => data.responsables.filter((persona) => persona.estado === 'retirado'), [data.responsables]);
   const datosOperativos = useMemo(() => {
     const proyectos = data.proyectos.filter((proyecto) => !['cerrado', 'finalizado'].includes(proyecto.estado));
@@ -608,11 +658,13 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           />
         ) : (
         <ViewGrid template="cols-main-context" className="equipo-grid-integrantes">
-          <DirectorioEquipo data={data} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
+          <DirectorioEquipo data={data} perfil={perfil} onSoyYo={elegirYo} onEditar={abrirEdicion} onRetirar={setPersonaEliminar}
             onReactivar={(persona) => mutate(mut.reactivarResponsable(persona.id))} />
           <GestionGrupos
             data={data}
             activos={activos}
+            perfil={perfil}
+            onMiEquipo={elegirMiEquipo}
             onNuevo={() => setFormGrupo({ id: null, nombre: '' })}
             onEditar={(grupo) => setFormGrupo({ id: grupo.id, nombre: grupo.nombre })}
             onEliminar={setGrupoEliminar}

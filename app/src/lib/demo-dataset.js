@@ -18,6 +18,7 @@ import { GRUPO_EQUIPO_CUANTITATIVO_ID } from './domain.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
+  actualizarMiPerfil, updSub, updEntrada, setControlProyecto,
 } from './mutators.js';
 
 // Pipe simple de producers inmutables (data) => data.
@@ -45,6 +46,8 @@ export function demoDataset() {
   d = addResponsable({ nombre: 'Gonzalo', rol: 'coordinador', grupoId: cuant })(d);
   const gonzalo = ultimoResponsable(d);
   d = addResponsable({ nombre: 'Diana Rivas', rol: 'analista', grupoId: cuant })(d);
+  // «Mi perfil» (F5): el dueño es Gonzalo y su equipo, el cuantitativo.
+  d = actualizarMiPerfil({ responsableId: gonzalo, grupoId: cuant })(d);
 
   // --- Proyectos con identidad distinta, en diferentes etapas de estudio ---
   const proyectos = [
@@ -92,10 +95,19 @@ export function demoDataset() {
   d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', fecha: '2026-08-18', responsableIds: [renzo] })(d);
   d = addEntregable(pid['SOC-2026'], { nombre: 'Base de datos final', fecha: '2026-08-25', responsableIds: [kamila] })(d);
 
+  // --- Por revisar (F5): un entregable y un control Pulso en revisión ---
+  const informeCampo = d.proyectos.find((p) => p.id === pid['SAT-2026']).entregables.at(-1).id;
+  d = updSub(pid['SAT-2026'], 'entregables', informeCampo, { estado: 'en_revision' })(d);
+  d = setControlProyecto(pid['SOC-2026'], 'productos', {
+    estado: 'en_revision', responsableId: gonzalo, fechaObjetivo: '2026-09-29',
+  }, 'Productos enviados para revisión')(d);
+
   // --- Bitácora: entradas de distintos tipos y proyectos ---
   d = addEntrada({ proyectoId: pid['SAT-2026'], tipo: 'avance', texto: 'Piloto de campo completado en dos distritos; sin incidencias mayores.', autorId: renzo, fecha: '2026-07-21' })(d);
   d = addEntrada({ proyectoId: pid['SOC-2026'], tipo: 'dificultad', texto: 'Retraso en la entrega de la base administrativa por parte del cliente.', autorId: kamila, fecha: '2026-07-20' })(d);
   d = addEntrada({ proyectoId: pid['DIG-2026'], tipo: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.', autorId: gonzalo, fecha: '2026-07-18' })(d);
+  // La decisión queda en seguimiento de Gonzalo (Por revisar · Yo).
+  d = updEntrada(d.bitacora.at(-1).id, { seguimientoEstado: 'en_seguimiento', seguimientoResponsableId: gonzalo, seguimientoFecha: '2026-10-02' })(d);
   d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
 
   // --- Feriados: Fiestas Patrias (días hábiles que cruzan las macros) ---

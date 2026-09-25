@@ -1,14 +1,17 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Popover } from '@astryxdesign/core/Popover';
 import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL, resumirAlistamientoComites } from '../lib/attention.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
 import {
   IconAbrir, IconAlerta, IconBitacora, IconCarga, IconCompuerta,
-  IconCalendario, IconDeadline, IconEntregable, IconHistorial, IconOportunidades, IconRiesgo,
+  IconCalendario, IconDeadline, IconDesplegar, IconEntregable, IconHistorial, IconOportunidades, IconRiesgo,
 } from '../lib/icons.js';
+import { alcanceEfectivo, filtrarPorEnfoque, porRevisar } from '../lib/enfoque.js';
 import {
   Avatar, DetailPanel, EmptyState, FiltroProyecto, IconButton, MetadataList, ViewGrid, ViewRegion, ViewToolbar,
 } from './ui.jsx';
 import SaludCartera from './SaludCartera.jsx';
+import FiltroEnfoque, { useEnfoqueEnUrl } from './FiltroEnfoque.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './centro-atencion.css';
 
@@ -35,6 +38,37 @@ const GRUPOS = [
   { id: 'alta', titulo: 'Resolver esta semana', bajada: 'Vencen pronto o tienen riesgo alto' },
   { id: 'media', titulo: 'Prevenir', bajada: 'Conviene revisarlas antes de que se agraven' },
 ];
+
+// «Por revisar» (F5): lo que espera una mirada del dueño o de su equipo.
+const META_REVISAR = {
+  entregable: { label: 'Entregable en revisión', Icon: IconEntregable },
+  control: { label: 'Control en revisión', Icon: IconCompuerta },
+  compromiso: { label: 'Compromiso abierto', Icon: IconBitacora },
+  decision: { label: 'Decisión en seguimiento', Icon: IconHistorial },
+};
+
+// Ancho de barra desde el cual proyecto, fuente y búsqueda caben en la fila;
+// por debajo, proyecto y fuente van a «Más filtros» y, más angosto, también
+// la búsqueda (una fila; lo que no cabe va a un menú, nunca a otra fila).
+const BARRA_AMPLIA = 1560;
+const BARRA_MEDIA = 1320;
+
+function useAnchoDeBarra() {
+  const [ancho, setAncho] = useState(null);
+  const observador = useRef(null);
+  const medir = useCallback((nodo) => {
+    observador.current?.disconnect();
+    observador.current = null;
+    const barra = nodo?.closest('.view-bar');
+    if (!barra) return;
+    setAncho(barra.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    observador.current = new ResizeObserver(() => setAncho(barra.clientWidth));
+    observador.current.observe(barra);
+  }, []);
+  useEffect(() => () => observador.current?.disconnect(), []);
+  return [ancho, medir];
+}
 
 function textoFecha(item) {
   if (item.tipo === 'carga') return 'Semana actual';
@@ -73,6 +107,8 @@ export default function CentroAtencion({
   const [tipo, setTipo] = useState('todos');
   const [consulta, setConsulta] = useState('');
   const [seleccionId, setSeleccionId] = useState(null);
+  const enfoque = useEnfoqueEnUrl();
+  const [anchoBarra, medirBarra] = useAnchoDeBarra();
   // Al cerrar el detalle (botón o Escape), el foco vuelve a la alerta que lo abrió.
   const filasRef = useRef(new Map());
   const cerrarDetalle = () => {
@@ -80,7 +116,16 @@ export default function CentroAtencion({
     setSeleccionId(null);
     requestAnimationFrame(() => filasRef.current.get(id)?.focus());
   };
-  const items = useMemo(() => calcularAtenciones(data, hoy), [data, hoy]);
+  const todas = useMemo(() => calcularAtenciones(data, hoy), [data, hoy]);
+  // El enfoque recorta antes que los demás filtros: conteos y chips hablan
+  // de lo que le toca al dueño o a su equipo.
+  const alcance = alcanceEfectivo(data, enfoque.alcance);
+  const items = useMemo(() => filtrarPorEnfoque(todas, data, {
+    alcance, soloAprobados: enfoque.soloAprobados,
+  }), [todas, data, alcance, enfoque.soloAprobados]);
+  const revisar = useMemo(() => (alcance === 'todo' ? [] : porRevisar(data, {
+    alcance, proyectoId: proyectoFiltro === 'todos' ? null : proyectoFiltro, hoy,
+  })), [data, alcance, proyectoFiltro, hoy]);
   const comites = useMemo(() => resumirAlistamientoComites(data, hoy), [data, hoy]);
   const proximoComite = comites[0] ?? null;
   const comitesListos = comites.filter((item) => item.puntaje === 100).length;
@@ -100,6 +145,36 @@ export default function CentroAtencion({
     );
   }, [items, prioridad, tipo, consulta, proyectoFiltro]);
   const seleccionada = filtrados.find((item) => item.id === seleccionId) ?? null;
+  // Sin medir (primer render) se asume la barra angosta: nada se corta.
+  const filtrosEnLinea = {
+    proyecto: anchoBarra != null && anchoBarra >= BARRA_AMPLIA,
+    fuente: anchoBarra != null && anchoBarra >= BARRA_AMPLIA,
+    busqueda: anchoBarra != null && anchoBarra >= BARRA_MEDIA,
+  };
+  const filtrosExtraActivos = [
+    !filtrosEnLinea.proyecto && onFiltrarProyecto && proyectoFiltro !== 'todos',
+    !filtrosEnLinea.fuente && tipo !== 'todos',
+    !filtrosEnLinea.busqueda && consulta.trim(),
+  ].filter(Boolean).length;
+  const filtroProyecto = onFiltrarProyecto ? (
+    <FiltroProyecto
+      proyectos={data.proyectos.filter((proyecto) => todas.some((item) => item.proyectoId === proyecto.id))}
+      value={proyectoFiltro}
+      onChange={onFiltrarProyecto}
+    />
+  ) : null;
+  const filtroFuente = (
+    <label className={`view-filter ${tipo !== 'todos' ? 'is-active' : ''}`.trim()}>
+      <span className="sr-only">Filtrar por fuente</span>
+      <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por fuente">
+        <option value="todos">Todas las fuentes</option>
+        {tipos.map((id) => <option value={id} key={id}>{META_TIPO[id].label}</option>)}
+      </select>
+    </label>
+  );
+  const busqueda = (
+    <label className="atencion-busqueda"><span className="sr-only">Buscar alerta</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto o alerta…" /></label>
+  );
 
   const abrir = (item) => {
     if (item.target?.path && navegar) {
@@ -128,7 +203,7 @@ export default function CentroAtencion({
           modes={modos}
           filters={(
             <>
-              <span className="filter-chips" role="group" aria-label="Filtrar por prioridad">
+              <span className="filter-chips" role="group" aria-label="Filtrar por prioridad" ref={medirBarra}>
                 <button type="button" className="filter-chip" aria-pressed={prioridad === 'todas'}
                   onClick={() => setPrioridad('todas')}>Todas <b className="tnum">{items.length}</b></button>
                 {PRIORIDAD_ATENCION.map((p) => (
@@ -138,36 +213,54 @@ export default function CentroAtencion({
                   </button>
                 ))}
               </span>
-              {onFiltrarProyecto && (
-                <FiltroProyecto
-                  proyectos={data.proyectos.filter((proyecto) => items.some((item) => item.proyectoId === proyecto.id))}
-                  value={proyectoFiltro}
-                  onChange={onFiltrarProyecto}
-                />
+              <FiltroEnfoque
+                data={data}
+                alcance={enfoque.alcance}
+                onAlcance={enfoque.setAlcance}
+                soloAprobados={enfoque.soloAprobados}
+                onSoloAprobados={enfoque.setSoloAprobados}
+              />
+              {filtrosEnLinea.proyecto && filtroProyecto}
+              {filtrosEnLinea.fuente && filtroFuente}
+              {filtrosEnLinea.busqueda && busqueda}
+              {!(filtrosEnLinea.proyecto && filtrosEnLinea.fuente && filtrosEnLinea.busqueda) && (
+                <Popover
+                  placement="below"
+                  alignment="end"
+                  label="Más filtros de alertas"
+                  closeButtonLabel="Cerrar filtros"
+                  content={(
+                    <div className="filtros-extra">
+                      <span className="filtros-extra-titulo">Más filtros</span>
+                      {!filtrosEnLinea.proyecto && filtroProyecto}
+                      {!filtrosEnLinea.fuente && filtroFuente}
+                      {!filtrosEnLinea.busqueda && busqueda}
+                    </div>
+                  )}
+                >
+                  <button type="button" className="btn-ghost filtros-extra-disparador">
+                    Más filtros{filtrosExtraActivos > 0 && <b className="tnum">{filtrosExtraActivos}</b>} <IconDesplegar aria-hidden="true" />
+                  </button>
+                </Popover>
               )}
-              <label className="view-filter">
-                <span className="sr-only">Filtrar por fuente</span>
-                <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Filtrar por fuente">
-                  <option value="todos">Todas las fuentes</option>
-                  {tipos.map((id) => <option value={id} key={id}>{META_TIPO[id].label}</option>)}
-                </select>
-              </label>
-              <label className="atencion-busqueda"><span className="sr-only">Buscar alerta</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto o alerta…" /></label>
             </>
           )}
-          end={<span className="atencion-fecha" title="Alertas calculadas con los datos de hoy"><IconAlerta aria-hidden="true" />Datos al <strong className="tnum">{fmtCorto(hoy)}</strong></span>}
+          end={<span className="atencion-fecha" title={`Alertas calculadas con los datos al ${fmtCorto(hoy)}`}><IconAlerta aria-hidden="true" />{filtrosEnLinea.busqueda ? 'Datos al ' : <span className="sr-only">Datos al </span>}<strong className="tnum">{fmtCorto(hoy)}</strong></span>}
         />
 
         <ViewGrid template="cols-main-aside-wide" className="atencion-layout">
           <ViewRegion
             eyebrow="Por prioridad"
             title="Alertas"
-            meta={`${filtrados.length} de ${items.length} · ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'} · ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
+            meta={`${filtrados.length} de ${todas.length} · ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'} · ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
             flush
-            center={filtrados.length === 0}
+            center={filtrados.length === 0 && revisar.length === 0}
             bodyClassName="atencion-cola"
             label="Alertas por prioridad"
           >
+            {revisar.length > 0 && (
+              <PorRevisar items={revisar} data={data} alcance={alcance} navegar={navegar} abrirProyecto={abrirProyecto} />
+            )}
             {filtrados.length === 0 ? (
               <EmptyState
                 variant="compact"
@@ -347,5 +440,59 @@ export default function CentroAtencion({
         </div>
       </div>
     </div>
+  );
+}
+
+// Bloque «Por revisar» (F5): arriba de la cola cuando el alcance es «Mi equipo»
+// o «Yo». Cada fila abre su sección; sin datos, el bloque no aparece.
+function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
+  return (
+    <section className="atencion-grupo atencion-revisar" data-prioridad="revisar" aria-label="Por revisar">
+      <header>
+        <span>
+          <span className="micro-label">{alcance === 'yo' ? 'Te toca a ti' : 'Le toca a tu equipo'}</span>
+          <h4>Por revisar</h4>
+          <p>Entregables y controles en revisión, compromisos abiertos y decisiones en seguimiento de proyectos aprobados</p>
+        </span>
+        <b className="tnum">{items.length}</b>
+      </header>
+      <div className="atencion-lista">
+        {items.map((item) => {
+          const meta = META_REVISAR[item.tipo];
+          const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
+          const personas = item.responsableIds.map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
+          return (
+            <article className="atencion-card atencion-revisar-fila" key={item.id}>
+              <button
+                type="button"
+                className="atencion-card-hit"
+                onClick={() => (navegar ? navegar(item.destino) : abrirProyecto?.(item.proyectoId))}
+                aria-label={`Abrir ${meta.label.toLocaleLowerCase('es')}: ${item.titulo}`}
+              >
+                <span className="atencion-card-icon"><meta.Icon aria-hidden="true" /></span>
+                <span className="atencion-card-main">
+                  <span className="atencion-card-meta">
+                    <span className="atencion-origen">{meta.label}</span>
+                    {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="atencion-proyecto" />}
+                    <time dateTime={item.fecha ?? undefined}>{textoFecha(item)}</time>
+                  </span>
+                  <strong title={item.titulo}>{item.titulo}</strong>
+                </span>
+              </button>
+              <aside>
+                {personas.length > 1 ? (
+                  <span className="atencion-responsable is-shared" title={personas.map((persona) => persona.nombre).join(', ')}>
+                    <span className="atencion-responsable-avatares" aria-hidden="true">{personas.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
+                    <small>Compartido · {personas.length}</small>
+                  </span>
+                ) : personas.length === 1 ? (
+                  <span className="atencion-responsable" title={personas[0].nombre}><Avatar resp={personas[0]} /><small>{personas[0].nombre.split(' ')[0]}</small></span>
+                ) : <span className="atencion-sin-dueno">Sin responsable</span>}
+              </aside>
+            </article>
+          );
+        })}
+      </div>
+    </section>
   );
 }

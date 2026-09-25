@@ -1,0 +1,29 @@
+/* Filtro de enfoque (F5): segmentado de alcance + casilla «Solo aprobados».
+   No se encoge dentro de la barra: lo que no cabe va a «Más filtros». */
+.filtro-enfoque { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
+.view-bar-filters > .filtro-enfoque { flex: none; }
+.filtro-enfoque-alcance { display: inline-flex; }
+.filtro-enfoque-alcance .seg-switch { padding: 2px; }
+.filtro-enfoque-alcance .seg-switch button { padding: 0 var(--space-2); }
+.filtro-enfoque-alcance .seg-switch button:disabled { color: var(--text-faint); opacity: .6; cursor: not-allowed; }
+.filtro-enfoque-aprobados {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--h-control-compact); padding: 0 var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
+  cursor: pointer;
+}
+.filtro-enfoque-aprobados:hover { border-color: var(--brand-primary-border); color: var(--text); }
+.filtro-enfoque-aprobados.is-active { border-color: var(--brand-primary-border); background: var(--brand-primary-soft); color: var(--brand-primary); }
+.filtro-enfoque-aprobados input { width: var(--space-3); height: var(--space-3); margin: 0; accent-color: var(--brand-primary); }
+.filtro-enfoque-aprobados:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* «Más filtros»: proyecto, fuente y búsqueda cuando la barra no alcanza. */
+.filtros-extra-disparador { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; white-space: nowrap; }
+.filtros-extra-disparador b { min-width: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--brand-primary-soft); color: var(--brand-primary); font-size: var(--text-micro); text-align: center; }
+.filtros-extra-disparador svg { width: var(--icon-compact); height: var(--icon-compact); }
+.filtros-extra { width: calc(var(--column-project) * 2); display: grid; gap: var(--space-2); }
+.filtros-extra .view-filter, .filtros-extra .atencion-busqueda { display: grid; width: 100%; }
+.filtros-extra .view-filter select { max-width: none; }
+.filtros-extra-titulo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }

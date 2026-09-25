@@ -82,6 +82,17 @@ export function normalizarAjustesCarga(valor) {
   }
   return { margenAlto, margenCritico: Math.max(margenAlto + 1, criticoPref), toleranciaGrupoDias, capacidadSemanal };
 }
+
+// Ajustes generales. «Mi perfil» (F5, decisión «tú + un grupo»): quién es el
+// dueño entre los integrantes y cuál es su equipo. Vacíos por defecto; la app
+// funciona igual sin ellos. Los ids que ya no existan se ignoran al leerlos
+// (ver lib/enfoque.js) en lugar de borrarse aquí.
+export const AJUSTES_DEFAULT = Object.freeze({ miResponsableId: '', miGrupoId: '' });
+export function normalizarAjustes(valor) {
+  const origen = valor && typeof valor === 'object' ? valor : {};
+  const id = (v) => (typeof v === 'string' ? v.trim() : '');
+  return { ...origen, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId) };
+}
 export const esfuerzoDeActividad = (actividad) =>
   (ESFUERZO_ACTIVIDAD.includes(actividad?.esfuerzo) ? actividad.esfuerzo : 'moderado');
 // Esfuerzo declarado POR PERSONA. Cada responsable puede cargar una intensidad
@@ -530,6 +541,7 @@ export function migrarDatos(d) {
       .map((f) => ({ fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))
       .filter((f) => typeof f.fecha === 'string' && f.fecha),
     ajustesCarga: normalizarAjustesCarga(origen.ajustesCarga),
+    ajustes: normalizarAjustes(origen.ajustes),
     oportunidades: lista(origen.oportunidades).map((o) => ({
       estado: 'identificada',
       fechaIdentificada: hoyISO(),
