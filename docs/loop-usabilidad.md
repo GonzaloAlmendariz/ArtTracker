@@ -129,25 +129,25 @@ sobrecarga y estados vacíos; **agrega** lo siguiente:
 | U0 | Diagnóstico medido: recorrer las 34 rutas de `qa-rutas.mjs` y, por patrón, contar rutas donde falta (p. ej. filas seleccionables sin acción en lote, tablas sin filtro, módulos sin atajo). Actualizar la columna «Estado» con números y reordenar el tablero. | todos | P1 | hecho |
 | U0b | Contrastar el artículo de ONES con la tabla de patrones. | todos | P1 | hecho |
 | U21 | Gates en rojo heredados (no de este loop): `qa:estetica` «alto» 9 (botón de completar del Plan a 38 px) y `qa:choques` 6 (rótulo «COMPROMISOS» de la cinta del Gantt pisando filas en Línea de tiempo y Cronograma; «casi-cabe» de 17 px en el Plan). Confirmado con el árbol sin U5. | P18 | P1 | pendiente |
+| U18 | Inicio del dueño (decisión 2026-09-25): Vista general abre con, en este orden, **fechas clave** de los proyectos, **avance por proyecto** y **avance del equipo a mi cargo** (Mi perfil › Mi equipo); máximo cinco bloques, el resto contraído o más abajo. Medir: bloques y posición de cada uno antes/después. | P1 | P1 | pendiente |
+| U9 | Edición en el lugar explícita (decisión 2026-09-25): en las filas del plan, Enter, doble clic o el lápiz abren la edición del nombre, fechas y responsable en la misma fila; Escape cancela y Enter guarda; un clic sigue mostrando el detalle. | P8 | P1 | pendiente |
+| U23 | Proyectos fijados (decisión 2026-09-25: «abrir un proyecto» es acción diaria): fijar proyectos; salen primero en la paleta ⌘K y en la lista de proyectos; se recuerdan en los ajustes locales. | P4 | P1 | pendiente |
+| U1 | Paleta de comandos: además de navegar, ejecutar acciones frecuentes (Nuevo proyecto, Registrar reunión de estatus, Nueva entrada de bitácora, ir a «Por revisar») y buscar macros, micros y entregables por nombre. Medir: teclas hasta cada acción antes y después. | P4 | P1 | pendiente |
 | U0c | Contrastar el artículo de Ramotion con la tabla de patrones. | todos | P1 | hecho |
 | U5 | Estados consistentes: tabla única estado → color, forma y palabra; resolver V11 de `loop-pulido.md` y agregar regla de gate que detecte dos estados distintos con el mismo color en una leyenda. | P10 | P1 | hecho |
 | U15 | Indicadores sin palabra: censo de marcas de estado solo con color o ícono (puntos, rombos, anillos, chips sin texto) sin nombre accesible ni `title`/leyenda al pasar; dejarlo en cero y volverlo regla. | P10 | P1 | pendiente |
 | U16 | Microtexto en campos: censo de campos de diálogo sin ejemplo ni ayuda (fecha, monto, esfuerzo, código); cada uno con marcador «p. ej.» o una línea que diga la regla (días hábiles, formato, escala 1–10). | P14 | P1 | pendiente |
 | U17 | Una acción, una interacción: tabla de acciones (reordenar, mover de fase/macro, cambiar fechas, cambiar estado, asignar) × vistas (Plan, Cronograma, Kanban, Calendario); marcar dónde es arrastre y dónde varios clics y alinear lo que difiera. | P3 | P1 | pendiente |
-| U18 | Cinco bloques clave: contar las regiones de Vista general, Coordinación y Estado y alertas; si pasan de cinco, decidir con el dueño qué va arriba y qué se contrae. | P1 | P2 | pendiente |
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | pendiente |
 | U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | pendiente |
 | U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | pendiente |
-| U23 | Fijados: proyectos (y acciones) favoritos arriba en la paleta y en la lista de proyectos; se recuerdan en los ajustes locales. Según las respuestas del dueño. | P4 | P2 | pendiente |
 | U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | pendiente |
-| U1 | Paleta de comandos: además de navegar, ejecutar acciones frecuentes (Nuevo proyecto, Registrar reunión de estatus, Nueva entrada de bitácora, ir a «Por revisar») y buscar macros, micros y entregables por nombre. Medir: teclas hasta cada acción antes y después. | P4 | P2 | pendiente |
 | U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P2 | pendiente |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
-| U4 | Bandeja «Lo mío»: vencido, por revisar y próximo de la persona de «Mi perfil» en un solo lugar existente (sin navegación nueva: dentro de Estado y alertas o Coordinación). Decidir ubicación con el dueño si cambia la navegación. | P15 | P2 | pendiente |
+| U4 | Bandeja de pendientes **dentro de la app** (decisión 2026-09-25: sin notificaciones de macOS): vencido, por revisar y próximo de «Mi perfil» / «Mi equipo», con lo urgente destacado y lo rutinario discreto. Ubicación: Estado y alertas. | P15 | P2 | pendiente |
 | U6 | Recuperación uniforme: toda acción que cambia datos y no pide confirmación ofrece Deshacer (censo por mutador; empezar por cambios de estado, responsable y fechas). | P11 | P2 | pendiente |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | pendiente |
 | U8 | Acciones en lote en el plan: seleccionar varias micros o macros (casillas o Mayús+clic) y cambiar responsable, esfuerzo o mover fechas N días, con resumen y Deshacer. Requiere decisión del dueño sobre el modo de selección. | P6 | P2 | pendiente |
-| U9 | Edición en el lugar explícita en filas del plan (Enter o botón Editar abre la fila editable; Escape cancela) sin romper «seleccionar muestra detalle». | P8 | P2 | pendiente |
 | U10 | Vistas múltiples: medir si `KanbanBoard` y la Línea de tiempo muestran el mismo conjunto que el plan (conteos por proyecto) y alinear filtros entre vistas. | P2 | P2 | pendiente |
 | U11 | Colaboración en contexto: historial de cambios y menciones visibles en el inspector de macro, micro y entregable (desde la bitácora existente). | P16 | P3 | pendiente |
 | U12 | Primer uso: pistas descartables en el primer ingreso a Plan, Cronograma y Reuniones (una frase y un botón), recordadas en ajustes locales. | P14 | P3 | pendiente |
@@ -160,8 +160,18 @@ quede sin trabajo ni avance a ciegas.
 
 ## Decisiones abiertas
 
-- U4: ¿«Lo mío» vive dentro de Estado y alertas o en Coordinación?
 - U8: modo de selección múltiple (casillas visibles o Mayús/⌘+clic).
+
+Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
+
+- Acciones más frecuentes: **abrir un proyecto, tocar el plan y revisar
+  alertas** → U23 y U1 (abrir y buscar), U9 (plan), U4 (alertas) suben.
+- Inicio: **fechas clave, avance de los proyectos y avance del equipo a su
+  cargo** → U18.
+- Edición: **explícita pero en el lugar** (Enter, doble clic o lápiz; un clic
+  sigue mostrando el detalle) → U9. La regla de producto se mantiene.
+- Avisos: **solo dentro de la app**, sin notificaciones del sistema → U4 en
+  Estado y alertas.
 
 ## Registro
 
@@ -172,3 +182,4 @@ quede sin trabajo ni avance a ciegas.
 | 2026-09-25 | U0b | Artículo leído del PDF: 6 patrones y 5 trampas contrastados. Nuevas U15–U20; U5 sube a P1; U1, U2 y U4 bajan a P2 (no vienen del artículo). Orden siguiente: U5, U15, U16, U17. | fe1ca7b |
 | 2026-09-25 | U5 | Regla «leyenda» exigida en `qa:usabilidad` (ΔE76 < 10 entre partes; < 6 contra la pista; < 4 en rampas ordinales; forma o borde distintos cuentan): 23 pares en 9 rutas → 0 en 29 leyendas y anillos. Etapas en rampa seq-2→seq-4 (antes 6 colores ciclando: Inicio = Procesamiento); «Pendientes» con `--border-strong` como «Sin datos» (antes = pista, anillo de Carga «vacío»); Reunión de bitácora `--data-neutral` (= Observación); Proyección sin la serie accent (Renzo = Ulises); «Normal» de la escala con el borde de su celda. Mutante (Reunión = accent) en rojo con 2. Cierra V11 de `loop-pulido.md`. Hallada U21 (gates heredados en rojo). | fb057fa |
 | 2026-09-25 | U0c | Artículo de Ramotion leído del PDF: 5 principios, 5 patrones, 6 errores. Nuevos P19 (jerarquía de acciones) y U22–U24; U1/U2 ganan una segunda fuente. Preguntas al dueño sobre acciones frecuentes, pantalla de inicio, edición en línea y avisos. | 5dfc379 |
+| 2026-09-25 | Decisiones | Respuestas del dueño: frecuentes = abrir proyecto, tocar el plan, revisar alertas; inicio = fechas clave + avance de proyectos + avance de su equipo; edición explícita en el lugar; avisos solo en la app. Suben a P1 y al frente U18, U9, U23 y U1 (tras U21, gates en rojo). | (este commit) |
