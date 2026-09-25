@@ -137,7 +137,7 @@ lleva regla de gate o comprobación medible.
 | V8 | Nombres de proyecto en mayúsculas pierden la tilde (Decisiones y otros). | P1 | hecho |
 | V9 | Proyección de carga: la última fila del mapa se corta 14 px. | P1 | hecho |
 | V10 | Controles y riesgos / Presupuesto a 1180: frases cortadas a media altura por el borde de su tarjeta. | P1 | hecho |
-| V11 | Colores repetidos en leyendas: anillo de Etapas (Inicio = Procesamiento ≈ pista), Salud (En riesgo = Críticos), Proyección (Renzo = Ulises), Bitácora (Observación = Reunión); anillo de Carga que parece vacío. | P2 | pendiente |
+| V11 | Colores repetidos en leyendas: anillo de Etapas (Inicio = Procesamiento ≈ pista), Salud (En riesgo = Críticos), Proyección (Renzo = Ulises), Bitácora (Observación = Reunión); anillo de Carga que parece vacío. | P2 | hecho (U5 de `loop-usabilidad.md`) |
 | V12 | Línea de hoy sobre el rótulo del entregable; rótulo de semana cortado sin elipsis; nombres mutilados en Línea de tiempo. | P2 | en curso (los dos primeros hechos) |
 | V13 | Columnas que no alinean: Proyectos activos (Etapa), plazos en alertas, fechas del Plan, barras de «% completo», Ejecución 4 px más abajo en Insumos. | P2 | pendiente |
 | V14 | Truncados que esconden lo clave: filtros «Todos lo…», títulos «Fecha final …» en el calendario, proyecto en Carga, «Gonz…» en Proyección, elipsis de 1 px en Coordinación. | P2 | pendiente |

@@ -15,14 +15,13 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { BarrasApiladas, LeyendaDistribucion } from '../../components/graficos.jsx';
 import './capacity-diagnosis.css';
 
-const SERIES = ['primary', 'bright', 'accent', 'warning', 'success', 'neutral'];
+const SERIES = ['primary', 'bright', 'warning', 'success', 'neutral'];
 const serieDe = (index) => SERIES[index % SERIES.length];
 // Una dimensión de dato = una dimensión de color: cada integrante conserva su
 // serie categórica tanto en las columnas apiladas como en la leyenda.
 const SERIE_COLOR = {
   primary: 'var(--data-primary)',
   bright: 'var(--data-bright)',
-  accent: 'var(--module-accent)',
   warning: 'var(--warning)',
   success: 'var(--success)',
   neutral: 'var(--text-soft)',

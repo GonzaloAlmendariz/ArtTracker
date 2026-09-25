@@ -34,14 +34,12 @@ import CoordinacionCartera from './CoordinacionCartera.jsx';
 import Gantt from '../proyectos/Gantt.jsx';
 import './puerto.css';
 
-const SECUENCIAL = [
-  'var(--seq-1)',
-  'var(--seq-2)',
-  'var(--seq-3)',
-  'var(--seq-4)',
-  'var(--data-bright)',
-  'var(--data-neutral)',
-];
+// Etapas del estudio: son ordinales, así que van en una rampa secuencial de
+// seq-2 a seq-4, un peldaño por etapa. Antes seis colores ciclaban sobre diez
+// etapas (Inicio = Procesamiento) y seq-1 se confundía con la pista del anillo.
+const colorEtapa = (indice, total) => (
+  `color-mix(in srgb, var(--seq-4) ${Math.round((indice / Math.max(total - 1, 1)) * 100)}%, var(--seq-2))`
+);
 
 const SECCIONES_CARTERA = new Set([
   'linea-tiempo',
@@ -280,7 +278,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
   const porEtapa = ETAPAS_ESTUDIO.map((paso, i) => ({
     nombre: ETAPA_ESTUDIO_LABEL[paso],
     valor: vivos.filter((p) => p.etapaEstudio === paso).length,
-    color: SECUENCIAL[i % SECUENCIAL.length],
+    color: colorEtapa(i, ETAPAS_ESTUDIO.length),
   }));
   const salud = useMemo(() => evaluarSaludCartera(data, hoy), [data, hoy]);
   const tendenciaSalud = useMemo(() => analizarTendenciaSalud(data, salud, hoy), [data, salud, hoy]);
@@ -424,6 +422,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
             <div className="puerto-distribucion">
               <AnilloDistribucion
                 partes={porEtapa}
+                ordinal
                 centroEtiqueta={totalEnEtapas === 1 ? 'proyecto' : 'proyectos'}
                 titulo="Proyectos activos por etapa"
               />

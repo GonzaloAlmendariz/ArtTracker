@@ -18,6 +18,8 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
+// Regla exigida: leyenda (partes de una leyenda o anillo con el mismo color).
+//
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
 //   npm run qa:usabilidad -- [--url http://127.0.0.1:5199] [--ruta /proyectos] [--json salida.json]
 import process from 'node:process';
@@ -101,6 +103,82 @@ function medirRuta() {
   };
 }
 
+// Leyendas (U5, exigida): dos partes distintas de una misma leyenda o anillo
+// no pueden compartir color (ΔE76 < UMBRAL_DE en Lab) salvo que se distingan
+// por forma (trama o marca) o por borde; una parte del anillo no puede
+// confundirse con su pista (ΔE < UMBRAL_PISTA). Mide el color computado.
+const UMBRAL_DE = 10;
+const UMBRAL_PISTA = 6;
+// Rampas ordinales (etapas): el orden lo dice la claridad y el nombre la
+// leyenda; basta con que ningún peldaño repita a otro.
+const UMBRAL_ORDINAL = 4;
+function medirLeyendas([umbralCategorico, umbralPista, umbralOrdinal]) {
+  const main = document.querySelector('.app-main') ?? document.body;
+  const rgb = (c) => {
+    let m = c?.match(/rgba?\(([^)]+)\)/);
+    if (m) { const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return v[3] === 0 ? null : v.slice(0, 3); }
+    m = c?.match(/color\(srgb ([^)]+)\)/);
+    if (m) { const v = m[1].split(/[ /]+/).filter(Boolean).map(Number); return v[3] === 0 ? null : v.slice(0, 3).map((x) => x * 255); }
+    return null;
+  };
+  const lab = ([r, g, b]) => {
+    const f = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    const [R, G, B] = [f(r), f(g), f(b)];
+    const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+    const Y = R * 0.2126 + G * 0.7152 + B * 0.0722;
+    const Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+    const h = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    return [116 * h(Y) - 16, 500 * (h(X) - h(Y)), 200 * (h(Y) - h(Z))];
+  };
+  const dE = (a, b) => { const [x, y] = [lab(a), lab(b)]; return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const grupos = [];
+  // Anillos: segmentos entre sí y contra la pista.
+  for (const svg of main.querySelectorAll('svg')) {
+    const segs = [...svg.querySelectorAll('.anillo-segmento')];
+    if (!segs.length || !visible(svg)) continue;
+    const titulo = svg.closest('figure')?.querySelector('figcaption')?.textContent.trim() ?? 'anillo';
+    const partes = segs.map((s) => ({ nombre: s.querySelector('title')?.textContent.split(':')[0] ?? '?', color: rgb(getComputedStyle(s).stroke) }));
+    const pista = svg.querySelector('.anillo-track');
+    if (pista) partes.push({ nombre: '(pista)', pista: true, color: rgb(getComputedStyle(pista).stroke) });
+    grupos.push({ titulo: `Anillo «${titulo}»`, partes, ordinal: svg.closest('figure')?.dataset.escala === 'ordinal' });
+  }
+  // Leyendas: muestras pequeñas de color dentro de un contenedor de leyenda.
+  for (const c of main.querySelectorAll('[class*="leyenda"], [class*="legend"]')) {
+    if (!visible(c) || c.parentElement?.closest('[class*="leyenda"], [class*="legend"]')) continue;
+    const partes = [];
+    for (const el of c.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (!visible(el) || r.width > 24 || r.height > 24 || el.textContent.trim()) continue;
+      const cs = getComputedStyle(el);
+      const color = rgb(cs.backgroundColor);
+      if (!color) continue;
+      const marca = getComputedStyle(el, '::after').content;
+      const forma = `${cs.backgroundImage !== 'none' ? 'trama' : ''}${marca && marca !== 'none' && marca !== 'normal' ? `marca:${getComputedStyle(el, '::after').backgroundColor}` : ''}`;
+      const borde = parseFloat(cs.borderTopWidth) > 0 ? rgb(cs.borderTopColor) : null;
+      const item = el.closest('[role=listitem], li, [class*="item"]') ?? el.parentElement;
+      partes.push({ nombre: item.textContent.trim().replace(/\s+/g, ' ').replace(/\s*\d+$/, '').slice(0, 30), color, forma, borde });
+    }
+    const titulo = c.getAttribute('aria-label') || c.closest('section, article, [class*="card"]')?.querySelector('h2, h3, h4')?.textContent.trim() || c.className;
+    if (partes.length >= 2) grupos.push({ titulo: `Leyenda «${String(titulo).slice(0, 50)}»`, partes });
+  }
+  const hallazgos = [];
+  for (const g of grupos) {
+    const umbral = g.ordinal ? umbralOrdinal : umbralCategorico;
+    for (let i = 0; i < g.partes.length; i += 1) {
+      for (let j = i + 1; j < g.partes.length; j += 1) {
+        const [a, b] = [g.partes[i], g.partes[j]];
+        if (!a.color || !b.color || a.nombre === b.nombre) continue;
+        if ((a.forma ?? '') !== (b.forma ?? '')) continue;
+        if (a.borde && b.borde && dE(a.borde, b.borde) >= umbral) continue;
+        const d = dE(a.color, b.color);
+        if (d < (a.pista || b.pista ? umbralPista : umbral)) hallazgos.push(`${g.titulo}: «${a.nombre}» y «${b.nombre}» (ΔE ${d.toFixed(1)})`);
+      }
+    }
+  }
+  return { hallazgos, grupos: grupos.length };
+}
+
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 const errores = [];
@@ -117,6 +195,9 @@ const resultado = { rutas: [], sondas: {}, proyecto };
 let inicio = Date.now();
 for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
   const medida = await pagina.evaluate(medirRuta);
+  const leyendas = await pagina.evaluate(medirLeyendas, [UMBRAL_DE, UMBRAL_PISTA, UMBRAL_ORDINAL]);
+  medida.leyenda = leyendas.hallazgos;
+  medida.leyendasMedidas = leyendas.grupos;
   medida.carga = ruta.includes(' · ') ? null : Date.now() - inicio;
   const esDeProyecto = ruta.includes(proyectoId);
   medida.orientacion.falta = !medida.orientacion.h1
@@ -178,6 +259,7 @@ const resumen = {
   filtro: { rutas: cuenta('filtro'), listas: total('filtro') },
   vacio: { rutas: cuenta('vacio'), casos: total('vacio') },
   nombre: { rutas: cuenta('nombre'), botones: total('nombre') },
+  leyenda: { rutas: cuenta('leyenda'), pares: total('leyenda'), medidas: resultado.rutas.reduce((n, r) => n + r.leyendasMedidas, 0) },
   atajos: { rutas: cuenta('atajos'), anunciados: [...new Set(resultado.rutas.flatMap((r) => r.atajos))] },
   cargaMax: resultado.rutas.reduce((m, r) => ((r.carga ?? 0) > m.ms ? { ms: r.carga, ruta: r.ruta } : m), { ms: 0, ruta: null }),
   filasMedidas: resultado.rutas.reduce((n, r) => n + r.filasMedidas, 0),
@@ -187,9 +269,9 @@ resultado.resumen = resumen;
 for (const r of resultado.rutas) {
   const partes = [];
   if (r.orientacion.falta) partes.push('orientación');
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
   console.log(`${r.ruta.padEnd(48)} ${partes.join(' · ') || '—'}  (${r.carga ?? '—'} ms)`);
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
 }
 console.log('\nSondas:', JSON.stringify(sondas, null, 1));
 console.log('\nResumen:', JSON.stringify(resumen, null, 1));
@@ -200,4 +282,14 @@ if (resultado.rutas.length === 0) {
   console.error('Ninguna ruta medida.');
   process.exit(1);
 }
+// Reglas exigidas (las demás siguen como censo).
+if (resumen.leyenda.medidas < 20) {
+  console.error(`\nleyenda: solo ${resumen.leyenda.medidas} leyendas o anillos medidos (mín 20).`);
+  process.exit(1);
+}
+if (resumen.leyenda.pares > 0) {
+  console.error(`\nFALLA leyenda: ${resumen.leyenda.pares} pares de partes con el mismo color en ${resumen.leyenda.rutas} rutas.`);
+  process.exit(1);
+}
+console.log(`\nPASS leyenda: ${resumen.leyenda.medidas} leyendas y anillos sin colores repetidos.`);
 if (sinMedir.length) console.log(`\nRutas sin h1 ni contenido medible: ${sinMedir.map((r) => r.ruta).join(', ')}`);

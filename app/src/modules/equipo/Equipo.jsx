@@ -100,7 +100,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   const distribucion = [
     { nombre: 'Hechas', valor: conteo('hecha'), color: 'var(--success)' },
     { nombre: 'En curso', valor: conteo('en_curso'), color: 'var(--signal)' },
-    { nombre: 'Pendientes', valor: conteo('pendiente'), color: 'var(--surface-deep)' },
+    { nombre: 'Pendientes', valor: conteo('pendiente'), color: 'var(--border-strong)' },
   ];
 
   return (
@@ -535,7 +535,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const distribucionEquipo = [
     { nombre: 'Hechas', valor: statsMedibles.hechas, color: 'var(--success)' },
     { nombre: 'En curso', valor: statsMedibles.enCurso, color: 'var(--signal)' },
-    { nombre: 'Pendientes', valor: statsMedibles.pendientes, color: 'var(--surface-deep)' },
+    { nombre: 'Pendientes', valor: statsMedibles.pendientes, color: 'var(--border-strong)' },
   ];
 
   return (

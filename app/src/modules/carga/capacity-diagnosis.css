@@ -326,7 +326,7 @@
 
 .capacity-legend-scale > span:not(.micro-label) { display: inline-flex; align-items: center; gap: var(--space-1); }
 .capacity-legend-scale i { position: relative; width: var(--space-4); height: var(--space-3); border: 1px solid var(--border); border-radius: var(--space-1); background: var(--surface-ice); }
-.capacity-legend-scale i.nivel-2 { background: var(--seq-1); }
+.capacity-legend-scale i.nivel-2 { background: var(--seq-1); border-color: color-mix(in srgb, var(--seq-2) 55%, var(--border)); }
 .capacity-legend-scale i.nivel-3 { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 48%, var(--border)); }
 .capacity-legend-scale i.nivel-4 { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 52%, var(--border)); }
 .capacity-legend-scale i.is-feriado {

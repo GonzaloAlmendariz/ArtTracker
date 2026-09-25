@@ -214,7 +214,7 @@ export default function Bitacora({
   // Pulso de los últimos 14 días (apilado por tipo, colores semánticos)
   const COLOR_TIPO = {
     avance: 'var(--success)', dificultad: 'var(--warn)',
-    observacion: 'var(--primary)', decision: 'var(--signal)', reunion: 'var(--module-accent)',
+    observacion: 'var(--primary)', decision: 'var(--signal)', reunion: 'var(--data-neutral)',
   };
   const pulso = useMemo(() => {
     const hoy = hoyISO();
