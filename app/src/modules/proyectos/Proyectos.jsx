@@ -1411,7 +1411,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
       <header className="panel acts-overview">
         <div>
-          <p>Cada fase agrupa macros: actividades con inicio y fin. Una macro puede dividirse en micros, actividades de 1 o 2 días. Arrastra el asa para reordenar, llevar una macro a otra fase o una micro a otra macro. Los entregables se vinculan a una macro sin micros o a una micro.</p>
+          <p>Cada fase agrupa macros (actividades con inicio y fin), y una macro puede dividirse en micros (de 1 o 2 días). Para mover una fila, arrástrala desde el ícono ⠿ de su izquierda: sirve para ordenar, llevar una macro a otra fase o una micro a otra macro. Los entregables se vinculan a una macro sin micros o a una micro.</p>
           <div className="form-inline">
             <button className="btn-ghost" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
