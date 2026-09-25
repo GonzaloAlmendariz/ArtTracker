@@ -1196,7 +1196,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   // actividad la deja antes o después de ella, según la mitad bajo el mouse;
   // sobre el contenedor (fase o macro), al final de él.
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
-  const [sobre, setSobre] = useState(null); // { tipo, id, posicion }
+  const [sobre, setSobre] = useState(null); // { tipo, id, parentId, posicion }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
   const [colapsadas, setColapsadas] = useState(() => new Set());
   const macros = macrosDe(data, proyecto.id);
@@ -1253,13 +1253,40 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     // Antes o después según la mitad de la fila (su primera línea, no el
     // bloque con sus micros) en que está el mouse.
     const fila = event.currentTarget.firstElementChild ?? event.currentTarget;
-    const posicion = mitadDeFila(event.clientY, fila.getBoundingClientRect());
-    if (sobre?.id !== id || sobre?.tipo !== tipo || sobre?.posicion !== posicion) setSobre({ tipo, id, posicion });
+    const cabecera = fila.getBoundingClientRect();
+    let destino = { tipo, id, parentId, posicion: mitadDeFila(event.clientY, cabecera) };
+    // Sobre un contenedor pero por debajo de su encabezado (entre dos micros
+    // de la macro, o entre dos macros de la fase): cuenta la fila hija más
+    // cercana. Si no, el pequeño espacio entre filas la mandaba al final.
+    if (arrastre.tipo !== tipo && event.clientY > cabecera.bottom) {
+      const hijos = [...event.currentTarget.querySelectorAll(`[data-zona-tipo="${arrastre.tipo}"][data-zona-padre="${id}"]`)];
+      const cercano = hijos
+        .map((hijo) => {
+          const caja = (hijo.firstElementChild ?? hijo).getBoundingClientRect();
+          const distancia = event.clientY < caja.top ? caja.top - event.clientY : event.clientY > caja.bottom ? event.clientY - caja.bottom : 0;
+          return { hijo, caja, distancia };
+        })
+        .sort((a, b) => a.distancia - b.distancia)[0];
+      if (cercano) {
+        destino = {
+          tipo: arrastre.tipo, id: cercano.hijo.dataset.zonaId, parentId: id,
+          posicion: mitadDeFila(event.clientY, cercano.caja),
+        };
+      }
+    }
+    if (sobre?.id !== destino.id || sobre?.tipo !== destino.tipo || sobre?.posicion !== destino.posicion) setSobre(destino);
   };
   const soltar = (event, tipo, targetId, parentId) => {
     if (!permiteSoltar(tipo, parentId)) return;
     event.preventDefault();
     event.stopPropagation();
+    // Si la línea marcaba una fila hija del contenedor (se soltó entre dos
+    // filas), se suelta sobre esa fila: cae donde se vio la línea.
+    if (sobre && sobre.tipo !== tipo && sobre.parentId === targetId) {
+      tipo = sobre.tipo;
+      targetId = sobre.id;
+      parentId = sobre.parentId;
+    }
     const dragId = arrastre.id;
     if (dragId === targetId) { limpiarArrastre(); return; }
     // La posición es la que marcó la línea mientras se arrastraba.
@@ -1332,6 +1359,9 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     'data-drop-modo': sobre?.tipo === tipo && sobre?.id === id && arrastre?.id !== id
       ? (arrastre?.tipo === tipo ? sobre.posicion : 'final') : undefined,
     'data-arrastrando': arrastre?.tipo === tipo && arrastre?.id === id ? '' : undefined,
+    'data-zona-tipo': tipo,
+    'data-zona-id': id,
+    'data-zona-padre': parentId,
     'data-recien-movida': recienMovida === id ? '' : undefined,
   });
   const resp = (id) => data.responsables.find((r) => r.id === id);
