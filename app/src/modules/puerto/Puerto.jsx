@@ -9,7 +9,7 @@ import { useStore } from '../../lib/store.jsx';
 import { redactarSnapshot } from '../../lib/web-snapshot.js';
 import {
   hoyISO, lunesDe, matrizCarga,
-  progresoProyecto, macrosDe, fmtCorto, diffDays,
+  progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
@@ -142,6 +142,11 @@ export default function Puerto({
     const idsActivos = new Set(activos.map((proyecto) => proyecto.id));
     const enCurso = [...data.macros, ...data.micros]
       .filter((a) => idsActivos.has(a.proyectoId) && a.estado === 'en_curso').length;
+    // Abiertas cuyo fin ya pasó: sin esto, «0 en curso» parece «todo al día».
+    const atrasadas = [
+      ...data.macros,
+      ...data.micros.map((mi) => ({ ...mi, fin: rangoMicro(mi).fin })),
+    ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
       .filter((e) => e.estado !== 'entregado' && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
@@ -153,7 +158,7 @@ export default function Puerto({
       .filter((p) => p.deadline >= hoy)
       .sort((a, b) => (a.deadline < b.deadline ? -1 : 1))[0];
     const presupuesto = resumirPresupuestoCartera(activos);
-    return { activos: activos.length, enCurso, entregables30, sobrecargados, proximo, presupuesto };
+    return { activos: activos.length, enCurso, atrasadas, entregables30, sobrecargados, proximo, presupuesto };
   }, [data, hoy]);
 
   const proyectoFiltrado = panoramaProyecto !== 'todos'
@@ -337,7 +342,9 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
         </section>
         <section className="mod-kpi-band puerto-kpis" aria-label="Resumen de la cartera">
           <Kpi hero label="Proyectos activos" value={stats.activos} />
-          <Kpi label="Actividades en curso" value={stats.enCurso} />
+          <Kpi label="Actividades en curso" value={stats.enCurso}
+            detalle={stats.atrasadas > 0 ? `${stats.atrasadas} abiertas con la fecha de fin vencida` : null}
+            tone={stats.atrasadas > 0 ? 'mod-kpi--warn' : ''} />
           <Kpi label="Entregables en 30 días" value={stats.entregables30} />
           <Kpi label="Próxima fecha final" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />
           <Kpi label="Sobrecarga esta semana" value={stats.sobrecargados} tone={stats.sobrecargados > 0 ? 'mod-kpi--danger' : ''} />

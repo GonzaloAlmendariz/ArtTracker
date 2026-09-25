@@ -258,3 +258,11 @@
   .pipeline-toolbar { align-items: flex-start; flex-direction: column; gap: var(--space-2); }
   .pipeline-toolbar > p { justify-items: start; text-align: left; }
 }
+
+/* Detalle bajo la cifra de un indicador (p. ej. actividades vencidas). */
+.mod-kpi-detalle {
+  display: block;
+  margin-top: 2px;
+  color: color-mix(in srgb, var(--warn-fg) 82%, var(--text));
+  font-size: var(--text-micro); font-weight: 600; line-height: 1.3;
+}

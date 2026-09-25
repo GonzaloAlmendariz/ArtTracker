@@ -473,11 +473,12 @@ export function ChipCategoria({ proyecto, data }) {
   return <span className="chip" style={estiloAsignable(cat.color)} title="Categoría del estudio">{cat.nombre}</span>;
 }
 
-export function Kpi({ label, value, tone = '', hero = false }) {
+export function Kpi({ label, value, tone = '', hero = false, detalle = null }) {
   return (
     <div className={`mod-kpi ${tone} ${hero ? 'mod-kpi--hero' : ''}`}>
       <span>{label}</span>
       <strong className="tnum">{value}</strong>
+      {detalle && <small className="mod-kpi-detalle">{detalle}</small>}
     </div>
   );
 }
