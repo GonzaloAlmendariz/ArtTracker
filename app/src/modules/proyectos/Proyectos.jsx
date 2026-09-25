@@ -22,7 +22,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -397,6 +397,7 @@ export default function Proyectos({
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
                   onAbrirCronograma={() => navegar?.(`/proyectos/${proyecto.id}/cronograma`)}
+                  onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
                   onAbrirEntregables={(id) => navegar?.(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
               )}
               {seccionVisible === 'insumos-entregables' && (
@@ -1170,7 +1171,7 @@ function VincularEntregableMini({ nombre, onAbrir }) {
   );
 }
 
-function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma }) {
+function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
   const [inspeccion, setInspeccion] = useState(null);
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
@@ -1552,10 +1553,13 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
         <EmptyState
           Icon={IconActividades}
           title="Define la primera fase"
-          description="Las macros se agrupan en fases. Crea la primera para empezar el plan de trabajo."
-          actions={<button className="btn-cta" onClick={() => setFormEtapa({
-            id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
-          })}><IconAgregar aria-hidden="true" /> Nueva fase</button>}
+          description="Las macros se agrupan en fases. Crea la primera, o importa el cronograma de Excel y revisa sus fases, macros y fechas antes de aplicarlo."
+          actions={<>
+            <button className="btn-cta" onClick={() => setFormEtapa({
+              id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
+            })}><IconAgregar aria-hidden="true" /> Nueva fase</button>
+            {onImportarExcel && <button className="btn-ghost" onClick={onImportarExcel}><IconImportar aria-hidden="true" /> Importar cronograma Excel</button>}
+          </>}
         />
       )}
       </ViewRegion>

@@ -112,6 +112,14 @@ export default function Gantt({
   const [mensajeLineaBase, setMensajeLineaBase] = useState('');
   const [confirmarLineaBase, setConfirmarLineaBase] = useState(false);
   const [importarCronograma, setImportarCronograma] = useState(false);
+  // Atajo desde el Plan de trabajo vacío: `?importar=1` abre el importador al
+  // llegar y se retira de la URL para que recargar no lo reabra.
+  useEffect(() => {
+    if (readOnly || !window.location.hash.includes('importar=1')) return;
+    setImportarCronograma(true);
+    const limpio = window.location.hash.replace(/[?&]importar=1\b/, '').replace(/\?$/, '');
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${limpio}`);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirmarReversionImportacion, setConfirmarReversionImportacion] = useState(false);
   const [colapsadas, setColapsadas] = useState(() => colapsadasParaNivel(
     proyectosCronogramaVisibles(data.proyectos), nivelInicial
