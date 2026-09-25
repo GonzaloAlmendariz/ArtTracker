@@ -22,7 +22,7 @@ import {
   proyectoOperativo as esProyectoOperativo,
 } from './project-lifecycle.js';
 import {
-  ESFUERZO_ACTIVIDAD, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, macroTieneMicros, normalizarEtapaEstudio,
+  nivelDeEsfuerzo, ESTADO_ENTREGABLE, ETAPAS_ESTUDIO, macroTieneMicros, normalizarEtapaEstudio,
   bloqueoFinalizacionActividad, rangoMicro,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
@@ -885,8 +885,9 @@ const predecesoraSegura = (d, proyectoId, propiaClave, candidata) => {
 const limpiarPredecesoraEliminada = (lista, clave) => lista.map((item) =>
   item.predecesoraClave === clave ? { ...item, predecesoraClave: null } : item);
 
-// Esfuerzo declarado: sólo valores canónicos o ausencia.
-const esfuerzoSeguro = (valor) => (ESFUERZO_ACTIVIDAD.includes(valor) ? valor : null);
+// Esfuerzo declarado: un nivel del 1 al 10 o ausencia. Los nombres de la
+// escala anterior se guardan ya como número.
+const esfuerzoSeguro = (valor) => nivelDeEsfuerzo(valor);
 // Esfuerzo por persona: se conservan sólo entradas de responsables activos con
 // un nivel válido. Un mapa vacío colapsa a null (la actividad cae al fallback).
 const esfuerzoPorResponsableSeguro = (d, mapa) => {
@@ -896,7 +897,7 @@ const esfuerzoPorResponsableSeguro = (d, mapa) => {
     .map((responsable) => responsable.id));
   const salida = {};
   for (const [id, nivel] of Object.entries(mapa)) {
-    if (activos.has(id) && ESFUERZO_ACTIVIDAD.includes(nivel)) salida[id] = nivel;
+    if (activos.has(id) && nivelDeEsfuerzo(nivel) !== null) salida[id] = nivelDeEsfuerzo(nivel);
   }
   return Object.keys(salida).length ? salida : null;
 };

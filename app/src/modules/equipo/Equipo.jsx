@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
   hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
-  ROL_LABEL, ESTADO_LABEL, ESFUERZO_FACTOR,
+  ROL_LABEL, ESTADO_LABEL, factorDeEsfuerzo,
   esfuerzoDeActividadPersona, responsableMedible, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
@@ -35,8 +35,9 @@ import './equipo.css';
 
 const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
 
-// Días de carga con esfuerzo declarado: pueden ser fraccionarios (×0.5).
-const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
+// Días de carga con esfuerzo declarado (1 a 10): pueden ser fraccionarios.
+// Con coma decimal, como en el resto de la app.
+const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 const diasDeCarga = (valor) => `${fmtDias(valor)} ${valor === 1 ? 'día' : 'días'} de carga`;
 
 // Días ponderados de una tarea PARA UNA PERSONA: días laborables de su ventana
@@ -44,7 +45,7 @@ const diasDeCarga = (valor) => `${fmtDias(valor)} ${valor === 1 ? 'día' : 'día
 // dominio; cada asignado carga el total con su propia intensidad).
 const diasPonderados = (tarea, responsableId, feriados = null) => {
   const rango = tarea.kind === 'macro' ? { inicio: tarea.inicio, fin: tarea.fin } : rangoMicro(tarea);
-  return diasLaborables(rango.inicio, rango.fin, feriados).length * ESFUERZO_FACTOR[esfuerzoDeActividadPersona(tarea, responsableId)];
+  return diasLaborables(rango.inicio, rango.fin, feriados).length * factorDeEsfuerzo(esfuerzoDeActividadPersona(tarea, responsableId));
 };
 
 // Tareas por persona con responsables múltiples: la actividad compartida

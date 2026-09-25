@@ -655,12 +655,13 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 /* Esfuerzo declarado — indicador sobrio ● / ●● / ●●● (EsfuerzoNivel del kit).
    Monocromo: la intensidad la da el conteo, no el color. Lectura compartida por
    el Plan de trabajo (Proyectos) y Equipo › Carga actual. */
-.esfuerzo-nivel { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.esfuerzo-nivel { display: inline-flex; align-items: center; gap: 1px; flex: none; }
 .esfuerzo-nivel i {
-  width: var(--space-1); height: var(--space-1);
+  width: var(--active-rail-w); height: var(--space-2);
   border-radius: var(--radius-pill); background: var(--surface-deep);
 }
 .esfuerzo-nivel i[data-activo] { background: var(--text-soft); }
+.esfuerzo-nivel b { margin-right: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
 
 /* ---------- Barras de progreso discretas ---------- */
 .progress {

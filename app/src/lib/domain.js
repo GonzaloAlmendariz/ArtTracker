@@ -42,15 +42,34 @@ export const ESTADO_ENTREGABLE_LABEL = {
 };
 export const entregableCerrado = (entregable) => entregable?.estado === 'entregado';
 
-// Esfuerzo declarado de una actividad. La duración dice cuántos días ocupa la
-// ventana; el esfuerzo dice cuán pesada es cada jornada. El factor modula los
-// días-persona en la carga: cinco tareas ligeras ≠ una intensa. Sin declarar,
-// una actividad pesa 'moderado' (factor 1 — comportamiento histórico).
+// Esfuerzo declarado de una actividad, del 1 al 10. La duración dice cuántos
+// días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
+// una jornada normal (cada día cuenta ×1) y cada punto suma o resta una quinta
+// parte: 8 → ×1.6, 3 → ×0.6, 10 → ×2, 1 → ×0.2. Sin declarar, una actividad
+// pesa 5 (comportamiento histórico).
+// Los datos guardados con la escala anterior se leen así: ligero = 3,
+// moderado = 5, intenso = 8 (no se reescriben: se traducen al leer).
 // Regla estructural: la macro-hoja (sin micros) declara su esfuerzo; cuando
 // existen micros, el esfuerzo vive en cada micro y la macro no lo declara.
-export const ESFUERZO_ACTIVIDAD = ['ligero', 'moderado', 'intenso'];
-export const ESFUERZO_ACTIVIDAD_LABEL = { ligero: 'Ligero', moderado: 'Moderado', intenso: 'Intenso' };
-export const ESFUERZO_FACTOR = { ligero: 0.5, moderado: 1, intenso: 1.5 };
+export const ESFUERZO_MIN = 1;
+export const ESFUERZO_MAX = 10;
+export const ESFUERZO_NORMAL = 5;
+export const ESFUERZO_NIVELES = Array.from({ length: ESFUERZO_MAX }, (_, i) => i + 1);
+const ESFUERZO_ANTERIOR = { ligero: 3, moderado: 5, intenso: 8 };
+// Nivel 1–10 de un valor guardado (número o nombre de la escala anterior), o
+// null si no es válido.
+export const nivelDeEsfuerzo = (valor) => {
+  if (typeof valor === 'string' && Object.hasOwn(ESFUERZO_ANTERIOR, valor)) return ESFUERZO_ANTERIOR[valor];
+  if (valor === null || valor === undefined || valor === '') return null;
+  const n = Number(valor);
+  return Number.isInteger(n) && n >= ESFUERZO_MIN && n <= ESFUERZO_MAX ? n : null;
+};
+export const factorDeEsfuerzo = (valor) => (nivelDeEsfuerzo(valor) ?? ESFUERZO_NORMAL) / ESFUERZO_NORMAL;
+// Compatibilidad: los nombres anteriores y su peso actual.
+export const ESFUERZO_ACTIVIDAD = Object.keys(ESFUERZO_ANTERIOR);
+export const ESFUERZO_FACTOR = Object.fromEntries(
+  Object.entries(ESFUERZO_ANTERIOR).map(([nombre, nivel]) => [nombre, nivel / ESFUERZO_NORMAL]),
+);
 
 // Umbrales del nivel de esfuerzo diario, medidos como actividades por encima de
 // la capacidad diaria declarada de cada persona. `margenAlto` es la holgura que
@@ -93,16 +112,13 @@ export function normalizarAjustes(valor) {
   const id = (v) => (typeof v === 'string' ? v.trim() : '');
   return { ...origen, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId) };
 }
-export const esfuerzoDeActividad = (actividad) =>
-  (ESFUERZO_ACTIVIDAD.includes(actividad?.esfuerzo) ? actividad.esfuerzo : 'moderado');
+export const esfuerzoDeActividad = (actividad) => nivelDeEsfuerzo(actividad?.esfuerzo) ?? ESFUERZO_NORMAL;
 // Esfuerzo declarado POR PERSONA. Cada responsable puede cargar una intensidad
 // distinta en la misma actividad; el mapa `esfuerzoPorResponsable` es la fuente.
 // Si una persona no lo declara, cae al esfuerzo escalar legacy de la actividad
-// (o 'moderado'), preservando la carga histórica.
+// (o 5), preservando la carga histórica.
 export const esfuerzoDeActividadPersona = (actividad, responsableId) => {
-  const nivel = actividad?.esfuerzoPorResponsable?.[responsableId];
-  if (ESFUERZO_ACTIVIDAD.includes(nivel)) return nivel;
-  return esfuerzoDeActividad(actividad);
+  return nivelDeEsfuerzo(actividad?.esfuerzoPorResponsable?.[responsableId]) ?? esfuerzoDeActividad(actividad);
 };
 export const macroTieneMicros = (data, macroId) =>
   (data?.micros ?? []).some((micro) => micro.macroId === macroId);
@@ -1052,7 +1068,7 @@ export function matrizCarga(data, semanas) {
     if (!asignados.length) continue;
     for (const d of diasLaborables(m.inicio, m.fin, feriados)) {
       for (const respId of asignados) {
-        acumular(respId, d, m.proyectoId, ESFUERZO_FACTOR[esfuerzoDeActividadPersona(m, respId)]);
+        acumular(respId, d, m.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(m, respId)));
       }
     }
   }
@@ -1063,7 +1079,7 @@ export function matrizCarga(data, semanas) {
     const { inicio, fin } = rangoMicro(mi);
     for (const d of diasLaborables(inicio, fin, feriados)) {
       for (const respId of asignados) {
-        acumular(respId, d, mi.proyectoId, ESFUERZO_FACTOR[esfuerzoDeActividadPersona(mi, respId)]);
+        acumular(respId, d, mi.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(mi, respId)));
       }
     }
   }

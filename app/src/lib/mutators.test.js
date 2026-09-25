@@ -520,14 +520,15 @@ test('el esfuerzo vive en la macro-hoja y pasa a las micros cuando existen', () 
   const inicial = { ...base(), proyectos: [{ ...base().proyectos[0], estado: 'activo' }] };
   const conMacro = addMacro({ proyectoId: 'p-qa', etapaId: null, nombre: 'Campo', inicio: '2026-07-20', fin: '2026-07-24', esfuerzo: 'intenso' })(inicial);
   const macroId = conMacro.macros.at(-1).id;
-  assert.equal(conMacro.macros.at(-1).esfuerzo, 'intenso');
+  // Los nombres de la escala anterior se guardan como su nivel 1–10.
+  assert.equal(conMacro.macros.at(-1).esfuerzo, 8);
   // Esfuerzo no canónico no se persiste.
   const invalido = updMacro(macroId, { esfuerzo: 'brutal' })(conMacro);
   assert.equal(invalido.macros.at(-1).esfuerzo, null);
   // Al nacer la primera micro, la macro deja de declarar esfuerzo…
   const conMicro = addMicro({ proyectoId: 'p-qa', macroId, nombre: 'Encuestas zona A', fecha: '2026-07-21', dias: 2, esfuerzo: 'ligero' })(conMacro);
   assert.equal(Object.hasOwn(conMicro.macros.at(-1), 'esfuerzo'), false);
-  assert.equal(conMicro.micros.at(-1).esfuerzo, 'ligero');
+  assert.equal(conMicro.micros.at(-1).esfuerzo, 3);
   // …y ya no puede volver a declararlo mientras tenga micros.
   const reintento = updMacro(macroId, { esfuerzo: 'intenso' })(conMicro);
   assert.equal(Object.hasOwn(reintento.macros.at(-1), 'esfuerzo'), false);
@@ -1108,4 +1109,14 @@ test('la ficha registra la fecha de aprobación y rechaza fechas o referencias i
   assert.strictEqual(updProyecto(id, { fechaAprobacion: '2026-02-30' })(inicial), inicial);
   assert.strictEqual(updProyecto(id, { aprobacionReferencia: 'x'.repeat(81) })(inicial), inicial);
   assert.equal(updProyecto(id, { fechaAprobacion: '' })(aprobado).proyectos[0].fechaAprobacion, '');
+});
+
+test('el esfuerzo se guarda del 1 al 10 y fuera de rango no se persiste', () => {
+  const inicial = { ...base(), proyectos: [{ ...base().proyectos[0], estado: 'activo' }] };
+  const conMacro = addMacro({ proyectoId: 'p-qa', etapaId: null, nombre: 'Campo', inicio: '2026-07-20', fin: '2026-07-24', esfuerzo: 7 })(inicial);
+  assert.equal(conMacro.macros.at(-1).esfuerzo, 7);
+  const macroId = conMacro.macros.at(-1).id;
+  assert.equal(updMacro(macroId, { esfuerzo: 11 })(conMacro).macros.at(-1).esfuerzo, null);
+  assert.equal(updMacro(macroId, { esfuerzo: 0 })(conMacro).macros.at(-1).esfuerzo, null);
+  assert.equal(updMacro(macroId, { esfuerzo: '4' })(conMacro).macros.at(-1).esfuerzo, 4);
 });

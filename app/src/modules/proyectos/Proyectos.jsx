@@ -15,13 +15,13 @@ import {
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
   RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
-  ESFUERZO_ACTIVIDAD, ESFUERZO_ACTIVIDAD_LABEL, ESFUERZO_FACTOR,
+  ESFUERZO_NIVELES, ESFUERZO_NORMAL, nivelDeEsfuerzo,
   esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
   macroTieneMicros, responsablesDeActividad, entregablesDeMicro,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel,
+  ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
@@ -84,19 +84,22 @@ const siguienteEstadoEntregable = (estado) => {
 const opcionesResponsables = (data) =>
   responsablesActivos(data).map((r) => ({ value: r.id, label: `${r.nombre} — ${ROL_LABEL[r.rol]}` }));
 
-// Esfuerzo declarado de la actividad: la duración dice cuántos días ocupa la
-// ventana; el esfuerzo dice cuán pesada es cada jornada (×0.5 / ×1 / ×1.5).
-const OPCIONES_ESFUERZO = ESFUERZO_ACTIVIDAD.map((nivel) => ({
-  value: nivel,
-  label: `${ESFUERZO_ACTIVIDAD_LABEL[nivel]} · ×${ESFUERZO_FACTOR[nivel]}`,
+// Esfuerzo declarado de la actividad, del 1 al 10: la duración dice cuántos
+// días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
+// una jornada normal (cada día cuenta como un día de carga).
+const OPCIONES_ESFUERZO = ESFUERZO_NIVELES.map((nivel) => ({
+  value: String(nivel),
+  label: nivel === ESFUERZO_NORMAL
+    ? `${nivel} · normal`
+    : `${nivel} · ×${textoFactorEsfuerzo(nivel).split(' ')[0]}`,
 }));
 
 // Mantiene el mapa de esfuerzo por persona en sincronía con los responsables
-// elegidos: siembra 'moderado' a los nuevos y descarta a los que salieron.
+// elegidos: siembra 5 (jornada normal) a los nuevos y descarta a los que salieron.
 const reconciliarEsfuerzoPersona = (ids, previo = {}) =>
   Object.fromEntries((ids ?? []).map((id) => [
     id,
-    ESFUERZO_ACTIVIDAD.includes(previo?.[id]) ? previo[id] : 'moderado',
+    nivelDeEsfuerzo(previo?.[id]) ?? ESFUERZO_NORMAL,
   ]));
 
 // Semilla del esfuerzo por persona al abrir una actividad en edición: toma el
@@ -116,7 +119,7 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
         <p className="panel-hint">Asigna responsables para declarar cuánto pesa la actividad a cada uno.</p>
       ) : (
         <>
-          <p className="panel-hint">Elige cuánto cuenta cada día de la actividad en la carga de cada persona (×0.5 / ×1 / ×1.5).</p>
+          <p className="panel-hint">Del 1 al 10, cuánto pesa cada día de la actividad para cada persona. El 5 es una jornada normal; 8 pesa un poco más de día y medio, 3 algo más de medio día.</p>
           <ul className="form-esfuerzo-persona-lista">
             {responsableIds.map((rid) => (
               <li key={rid} className="form-esfuerzo-persona-fila">
@@ -126,8 +129,8 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
                   isLabelHidden
                   size="sm"
                   options={OPCIONES_ESFUERZO}
-                  value={valor?.[rid] ?? 'moderado'}
-                  onChange={(v) => onChange({ ...valor, [rid]: v })}
+                  value={String(nivelDeEsfuerzo(valor?.[rid]) ?? ESFUERZO_NORMAL)}
+                  onChange={(v) => onChange({ ...valor, [rid]: Number(v) })}
                 />
               </li>
             ))}
@@ -1636,7 +1639,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                   <MarcaFueraDeFase macro={m} fase={e} />
                 </button>
-                {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
+                {esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
@@ -1667,7 +1670,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
-                    <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
+                    <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
                     {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
                   </div>
@@ -1791,7 +1794,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                   <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>
-                <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
+                <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
                 {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
               </div>
             </div>
@@ -1872,7 +1875,9 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               {inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
                 {macroInspeccionConMicros > 0
                   ? `Se define en ${macroInspeccionConMicros === 1 ? 'su micro' : `sus ${macroInspeccionConMicros} micros`}`
-                  : `${ESFUERZO_ACTIVIDAD_LABEL[esfuerzoDeActividad(itemInspeccion)]} · cada día cuenta ×${ESFUERZO_FACTOR[esfuerzoDeActividad(itemInspeccion)]}`}
+                  : esfuerzoResumenActividad(itemInspeccion).mixto
+                    ? `Distinto por persona: ${responsablesDeActividad(itemInspeccion).map((id) => `${data.responsables.find((r) => r.id === id)?.nombre ?? 'Responsable'} ${esfuerzoDeActividadPersona(itemInspeccion, id)}`).join(', ')} (de 10)`
+                    : `${esfuerzoParaFila(itemInspeccion).esfuerzo} de 10 · cada día cuenta como ${textoFactorEsfuerzo(esfuerzoParaFila(itemInspeccion).esfuerzo)} de carga`}
               </dd></div>}
               {inspeccion.kind === 'etapa' && (
                 <div><dt>Contenido</dt><dd>
@@ -1996,4 +2001,11 @@ function vencidasOcultas(actividades) {
 function VencidasOcultas({ cantidad }) {
   if (!cantidad) return null;
   return <span className="acts-vencida acts-colapso-vencidas tnum">{cantidad} {cantidad === 1 ? 'vencida' : 'vencidas'}</span>;
+}
+
+// Lo que muestran la fila y el detalle: el nivel de sus responsables (que es
+// lo que pesa en la carga); si no coinciden, se dice que varía por persona.
+function esfuerzoParaFila(actividad) {
+  const { nivel, mixto } = esfuerzoResumenActividad(actividad);
+  return { esfuerzo: nivel ?? esfuerzoDeActividad(actividad), mixto };
 }

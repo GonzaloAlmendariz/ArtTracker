@@ -327,3 +327,17 @@ test('el calendario operativo excluye finalizados y no atribuye hitos a todo el 
   assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'deadline')?.responsableIds, []);
   assert.deepEqual(eventos.find((evento) => evento.sourceKind === 'macro')?.responsableIds, ['r-ejecuta']);
 });
+
+test('factorDeEsfuerzo: 5 es una jornada normal y cada punto es una quinta parte', async () => {
+  const { factorDeEsfuerzo, nivelDeEsfuerzo, esfuerzoDeActividad } = await import('./domain.js');
+  assert.equal(factorDeEsfuerzo(5), 1);
+  assert.equal(factorDeEsfuerzo(8), 1.6);
+  assert.equal(factorDeEsfuerzo(1), 0.2);
+  assert.equal(factorDeEsfuerzo(10), 2);
+  // Sin declarar o inválido: jornada normal.
+  assert.equal(factorDeEsfuerzo(undefined), 1);
+  assert.equal(factorDeEsfuerzo('brutal'), 1);
+  // La escala anterior se traduce al leer.
+  assert.deepEqual(['ligero', 'moderado', 'intenso'].map(nivelDeEsfuerzo), [3, 5, 8]);
+  assert.equal(esfuerzoDeActividad({}), 5);
+});

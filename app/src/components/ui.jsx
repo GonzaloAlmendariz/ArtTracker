@@ -9,7 +9,7 @@ import IconoProyecto from './IconoProyecto.jsx';
 import {
   ESTADO_LABEL, TIPO_LABEL, ROL_LABEL, fmtCorto, diasAlDeadline,
   ESTADO_PROYECTO_LABEL, ETAPA_ESTUDIO_LABEL,
-  ESFUERZO_ACTIVIDAD, ESFUERZO_ACTIVIDAD_LABEL, ESFUERZO_FACTOR,
+  ESFUERZO_NIVELES, factorDeEsfuerzo, nivelDeEsfuerzo,
 } from '../lib/domain.js';
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
 
@@ -491,21 +491,34 @@ export function Progress({ pct }) {
   );
 }
 
-// Indicador sobrio del esfuerzo declarado (● / ●● / ●●●). Monocromo: la
-// intensidad la da el conteo de puntos activos, no el color. Lectura compartida
-// por el Plan de trabajo (Proyectos) y Equipo › Carga actual.
-export function EsfuerzoNivel({ esfuerzo }) {
-  const etiqueta = `Esfuerzo ${ESFUERZO_ACTIVIDAD_LABEL[esfuerzo].toLowerCase()}`;
-  const activos = ESFUERZO_ACTIVIDAD.indexOf(esfuerzo) + 1;
+// Indicador sobrio del esfuerzo declarado: diez marcas finas, tantas llenas
+// como el nivel (1 a 10). Monocromo: la intensidad la da el conteo, no el
+// color. Lectura compartida por el Plan de trabajo y Equipo › Carga actual.
+export const textoFactorEsfuerzo = (nivel) => {
+  const factor = factorDeEsfuerzo(nivel);
+  return `${String(Math.round(factor * 10) / 10).replace('.', ',')} ${factor === 1 ? 'día' : 'días'}`;
+};
+export function EsfuerzoNivel({ esfuerzo, mixto = false }) {
+  const nivel = nivelDeEsfuerzo(esfuerzo) ?? 5;
+  const etiqueta = mixto ? 'Esfuerzo distinto por persona' : `Esfuerzo ${nivel} de 10`;
+  if (mixto) {
+    return (
+      <span className="esfuerzo-nivel" data-mixto="" role="img" aria-label={etiqueta}
+        title={`${etiqueta}: abre el detalle para ver el de cada uno`}>
+        <b aria-hidden="true">Varía</b>
+      </span>
+    );
+  }
   return (
     <span
       className="esfuerzo-nivel"
-      data-esfuerzo={esfuerzo}
+      data-esfuerzo={nivel}
       role="img"
       aria-label={etiqueta}
-      title={`${etiqueta}: cada día cuenta como ${ESFUERZO_FACTOR[esfuerzo]} ${ESFUERZO_FACTOR[esfuerzo] === 1 ? 'día' : 'días'} de carga`}
+      title={`${etiqueta}: cada día cuenta como ${textoFactorEsfuerzo(nivel)} de carga`}
     >
-      {ESFUERZO_ACTIVIDAD.map((nivel, indice) => <i key={nivel} data-activo={indice < activos || undefined} />)}
+      <b className="tnum" aria-hidden="true">{nivel}</b>
+      {ESFUERZO_NIVELES.map((paso) => <i key={paso} data-activo={paso <= nivel || undefined} />)}
     </span>
   );
 }
