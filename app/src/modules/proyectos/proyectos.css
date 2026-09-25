@@ -644,10 +644,24 @@
   animation: acts-drop-linea var(--dur-fast) var(--ease-out);
 }
 @keyframes acts-drop-linea { from { transform: scaleX(.6); opacity: 0; } }
+/* Recién movida: aparece en su nuevo lugar con un destello que se apaga. */
+.acts-etapa[data-recien-movida],
+.acts-macro[data-recien-movida],
+.acts-micro-grupo[data-recien-movida] {
+  border-radius: var(--radius-card);
+  animation: acts-recien-movida var(--dur-slow) var(--ease-out);
+}
+@keyframes acts-recien-movida {
+  from { transform: translateY(calc(-1 * var(--space-1))); background: var(--brand-primary-soft); box-shadow: 0 0 0 2px var(--primary-border); }
+  to { transform: none; box-shadow: 0 0 0 2px transparent; }
+}
 @media (prefers-reduced-motion: reduce) {
   .acts-etapa[data-drop-modo="antes"]::before,
   .acts-macro[data-drop-modo="antes"]::before,
-  .acts-micro-grupo[data-drop-modo="antes"]::before { animation: none; }
+  .acts-micro-grupo[data-drop-modo="antes"]::before,
+  .acts-etapa[data-recien-movida],
+  .acts-macro[data-recien-movida],
+  .acts-micro-grupo[data-recien-movida] { animation: none; }
 }
 /* Colapso de fases y macros */
 .acts-colapso {

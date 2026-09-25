@@ -1202,6 +1202,14 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     return micros.filter((mi) => mi.macroId === parentId).map((mi) => mi.id);
   };
   const limpiarArrastre = () => { setArrastre(null); setSobre(null); };
+  // Tras soltar, la actividad movida destella un instante en su nuevo lugar:
+  // confirma dónde quedó sin retrasar nada (la mutación ya se aplicó).
+  const [recienMovida, setRecienMovida] = useState(null);
+  useEffect(() => {
+    if (!recienMovida) return undefined;
+    const timer = window.setTimeout(() => setRecienMovida(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [recienMovida]);
   const iniciarArrastre = (event, tipo, id, parentId) => {
     event.dataTransfer.effectAllowed = 'move';
     // Firefox exige un payload para iniciar el arrastre.
@@ -1232,6 +1240,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
       const etapaDestino = tipo === 'etapa' ? targetId : parentId;
       if (etapaDestino !== arrastre.parentId || tipo === 'macro') {
         mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
+        setRecienMovida(dragId);
       }
       limpiarArrastre();
       return;
@@ -1241,6 +1250,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
       const macroDestino = tipo === 'macro' ? targetId : parentId;
       if (macroDestino !== arrastre.parentId || tipo === 'micro') {
         mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? targetId : null));
+        setRecienMovida(dragId);
       }
       limpiarArrastre();
       return;
@@ -1253,6 +1263,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
     else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
     else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
+    setRecienMovida(dragId);
     limpiarArrastre();
   };
   const propsArrastre = (tipo, id, parentId, etiqueta) => ({
@@ -1275,6 +1286,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     'data-drop-modo': sobre?.tipo === tipo && sobre?.id === id && arrastre?.id !== id
       ? (arrastre?.tipo === tipo ? 'antes' : 'final') : undefined,
     'data-arrastrando': arrastre?.tipo === tipo && arrastre?.id === id ? '' : undefined,
+    'data-recien-movida': recienMovida === id ? '' : undefined,
   });
   const resp = (id) => data.responsables.find((r) => r.id === id);
   const asignadosDe = (actividad) => responsablesDeActividad(actividad).map(resp).filter(Boolean);
