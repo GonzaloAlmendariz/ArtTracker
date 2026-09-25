@@ -268,19 +268,18 @@
   align-items: stretch;
 }
 
-/* Card de síntesis: acento por nivel (rail izquierdo), ocupación como número
-   héroe, medidor de capacidad y etiqueta textual del nivel. Sin filas 1fr:
-   la altura sigue al contenido, sin huecos muertos. */
+/* Síntesis por persona: una franja compacta (nombre y nivel; ocupación y
+   medidor) para que el mapa de esfuerzo conserve el alto. El detalle del
+   pico y de macros/micros está en su aria-label, en la tabla y en el
+   inspector. */
 .capacity-horizon-card {
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   padding-left: calc(var(--space-3) + var(--active-rail-w));
   display: grid;
-  /* Una sola columna que no crece con su contenido: el nombre se abrevia
-     antes que la tarjeta se salga del panel. */
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface-paper);
@@ -289,6 +288,10 @@
   --chz-bar: var(--border-strong);
   --chz-soft: var(--surface-mist);
 }
+.capacity-horizon-card > header { grid-column: 1 / -1; min-width: 0; }
+.capacity-horizon-card .chz-ocupacion small,
+.capacity-horizon-card .chz-meta,
+.capacity-horizon-card > footer { display: none; }
 .capacity-horizon-card.nivel-1,
 .capacity-horizon-card.nivel-2 { --chz-color: var(--primary); --chz-bar: var(--seq-2); --chz-soft: color-mix(in srgb, var(--seq-1) 45%, var(--surface)); }
 .capacity-horizon-card.nivel-3 { --chz-color: var(--warn-fg); --chz-bar: var(--warn); --chz-soft: color-mix(in srgb, var(--warn-bg) 70%, var(--surface)); }
@@ -306,7 +309,7 @@
   border: 1px solid color-mix(in srgb, var(--chz-color) 34%, transparent);
 }
 .chz-ocupacion { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
-.chz-ocupacion > strong { font-size: var(--text-kpi); letter-spacing: -.02em; line-height: 1; color: var(--chz-color); }
+.chz-ocupacion > strong { font-size: var(--text-section); letter-spacing: -.02em; line-height: 1; color: var(--chz-color); }
 .chz-ocupacion > strong span { font-size: var(--text-note); margin-left: 1px; }
 .chz-ocupacion small { color: var(--text-faint); font-size: var(--text-caption); }
 .chz-medidor {
@@ -320,8 +323,6 @@
 .chz-medidor-ref { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--text-soft); }
 .chz-meta { color: var(--text-soft); font-size: var(--text-caption); }
 .chz-meta strong { color: var(--text-body); }
-.capacity-horizon-card footer { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-micro); }
-.capacity-horizon-card footer b { color: var(--text-body); }
 
 .capacity-legend-scale > span:not(.micro-label) { display: inline-flex; align-items: center; gap: var(--space-1); }
 .capacity-legend-scale i { position: relative; width: var(--space-4); height: var(--space-3); border: 1px solid var(--border); border-radius: var(--space-1); background: var(--surface-ice); }
