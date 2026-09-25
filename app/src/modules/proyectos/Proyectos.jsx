@@ -1402,14 +1402,19 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const moverConTeclado = (event, tipo, id, parentId) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
-    const orden = ordenActual(tipo, parentId);
+    const actual = ordenActual(tipo, parentId);
+    const orden = [...actual];
     const desde = orden.indexOf(id);
     const hasta = desde + (event.key === 'ArrowUp' ? -1 : 1);
     if (desde < 0 || hasta < 0 || hasta >= orden.length) return;
     orden.splice(hasta, 0, orden.splice(desde, 1)[0]);
-    if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
-    else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
-    else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
+    const reordenarCon = (ids) => (tipo === 'etapa' ? mut.reordenarEtapas(proyecto.id, ids)
+      : tipo === 'macro' ? mut.reordenarMacros(proyecto.id, parentId, ids)
+        : mut.reordenarMicros(proyecto.id, parentId, ids));
+    // Sin aviso (la flecha contraria ya lo revierte), pero ⌘Z también lo deshace.
+    const deshacible = cambioDeshacible(reordenarCon(orden), { siCambioDespues: reordenarCon(actual) });
+    mutate(deshacible.aplicar);
+    ultimoMovimientoRef.current = { deshacible, movidaId: id };
     setRecienMovida(id);
     const etiqueta = event.currentTarget.getAttribute('aria-label');
     requestAnimationFrame(() => document.querySelector(`.acts-drag[aria-label="${CSS.escape(etiqueta)}"]`)?.focus());
