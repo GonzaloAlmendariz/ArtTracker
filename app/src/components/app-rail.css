@@ -87,8 +87,9 @@
   right: 100%; top: 0; bottom: 0;
   width: calc((var(--sidebar-w-collapsed) - var(--rail-boton)) / 2 + var(--space-3));
 }
+/* Solo el foco de teclado sostiene el panel; el que deja un clic no. */
 .rail-nodo.is-open > .rail-panel,
-.rail-panel:focus-within {
+.rail-panel:has(:focus-visible) {
   opacity: 1; visibility: visible; transform: none; pointer-events: auto;
   transition-delay: 0s;
 }
@@ -98,6 +99,8 @@
   font-size: var(--text-micro); font-weight: 750; letter-spacing: .06em; text-transform: uppercase;
 }
 .rail-panel-objeto { padding-bottom: var(--space-1); }
+/* Eligiendo proyecto: el buscador ocupa el lugar de las secciones. */
+.rail-panel.is-eligiendo .rail-secciones { display: none; }
 
 .rail-secciones { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .rail-grupo {

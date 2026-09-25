@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import IconoProyecto from './IconoProyecto.jsx';
 import { IconAgregar, IconBuscar, IconCambiarObjeto } from '../lib/icons.js';
@@ -10,15 +10,18 @@ import './selector-objeto.css';
 // sidebar, encima de las secciones del proyecto. Abre un buscador (combobox +
 // listbox) operable solo con teclado: escribir filtra, flechas recorren,
 // Intro elige, Escape cierra y devuelve el foco al disparador.
+// `enLinea`: el buscador se despliega bajo el disparador, dentro de la misma
+// superficie (panel del riel), en vez de abrir una segunda capa flotante.
 export default function SelectorDeObjeto({
   proyectos, proyecto, recientes = [], onSeleccionar, onNuevo, compacto = false,
-  onAbiertoCambia, placement = null,
+  onAbiertoCambia, placement = null, enLinea = false,
 }) {
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState('');
   const [activoId, setActivoId] = useState(null);
   const inputRef = useRef(null);
   const listaRef = useRef(null);
+  const disparadorRef = useRef(null);
   const baseId = useId();
 
   const grupos = useMemo(
@@ -37,6 +40,11 @@ export default function SelectorDeObjeto({
       return opciones.find((item) => item.id === proyecto?.id)?.id ?? opciones[0]?.id ?? null;
     });
   }, [abierto, opciones, proyecto?.id]);
+
+  // En línea no hay capa de Astryx que lleve el foco: se lleva al buscador.
+  useEffect(() => {
+    if (enLinea && abierto) inputRef.current?.focus();
+  }, [enLinea, abierto]);
 
   useEffect(() => {
     if (!abierto || !activoId) return;
@@ -75,6 +83,14 @@ export default function SelectorDeObjeto({
       case 'Home': if (!consulta) { event.preventDefault(); setActivoId(opciones[0]?.id ?? null); } break;
       case 'End': if (!consulta) { event.preventDefault(); setActivoId(opciones.at(-1)?.id ?? null); } break;
       case 'Enter': event.preventDefault(); elegir(activoId); break;
+      case 'Escape':
+        if (enLinea) {
+          event.preventDefault();
+          event.stopPropagation();
+          cambiarAbierto(false);
+          disparadorRef.current?.focus();
+        }
+        break;
       default: break;
     }
   };
@@ -85,7 +101,7 @@ export default function SelectorDeObjeto({
     : 'Elegir un proyecto';
 
   const contenido = (
-    <div className="selector-objeto-panel">
+    <div className={`selector-objeto-panel ${enLinea ? 'is-en-linea' : ''}`.trim()}>
       <label className="selector-objeto-busqueda">
         <IconBuscar aria-hidden="true" />
         <input
@@ -132,7 +148,9 @@ export default function SelectorDeObjeto({
           </li>
         ))}
         {opciones.length === 0 && (
-          <li role="none" className="selector-objeto-vacio">Ningún proyecto coincide con «{consulta}».</li>
+          <li role="none" className="selector-objeto-vacio">
+            {consulta.trim() ? `Ningún proyecto coincide con «${consulta.trim()}».` : 'Todavía no hay proyectos registrados.'}
+          </li>
         )}
       </ul>
       {onNuevo && (
@@ -140,11 +158,43 @@ export default function SelectorDeObjeto({
           <button type="button" className="btn-ghost" onClick={() => { cambiarAbierto(false); onNuevo(); }}>
             <IconAgregar aria-hidden="true" /> Nuevo proyecto
           </button>
-          <span className="selector-objeto-ayuda" aria-hidden="true">↑↓ recorrer · Intro abrir · Esc cerrar</span>
+          {!enLinea && <span className="selector-objeto-ayuda" aria-hidden="true">↑↓ recorrer · Intro abrir · Esc cerrar</span>}
         </footer>
       )}
     </div>
   );
+
+  const disparador = (
+    <button
+      ref={disparadorRef}
+      type="button"
+      className={`selector-objeto ${compacto ? 'is-compacto' : ''} ${proyecto ? '' : 'is-vacio'}`.trim()}
+      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      aria-label={etiquetaDisparador}
+      title={compacto && proyecto ? `${proyecto.codigo} · ${proyecto.nombre}` : undefined}
+    >
+      {proyecto ? <IconoProyecto proyecto={proyecto} size={compacto ? 'estandar' : 'compacto'} /> : <IconBuscar aria-hidden="true" />}
+      {!compacto && (
+        <span className="selector-objeto-copy">
+          <strong>{proyecto ? proyecto.nombre : 'Elige un proyecto'}</strong>
+          <small className="tnum">{proyecto ? `${proyecto.codigo} · ${estado}` : `${proyectos.length} disponibles`}</small>
+        </span>
+      )}
+      {!compacto && <IconCambiarObjeto aria-hidden="true" className="selector-objeto-chevron" />}
+    </button>
+  );
+
+  if (enLinea) {
+    return (
+      <div className="selector-objeto-en-linea">
+        {cloneElement(disparador, {
+          'aria-expanded': abierto,
+          onClick: () => cambiarAbierto(!abierto),
+        })}
+        {abierto && contenido}
+      </div>
+    );
+  }
 
   return (
     <Popover
@@ -157,22 +207,7 @@ export default function SelectorDeObjeto({
       content={contenido}
       className="selector-objeto-popover"
     >
-      <button
-        type="button"
-        className={`selector-objeto ${compacto ? 'is-compacto' : ''} ${proyecto ? '' : 'is-vacio'}`.trim()}
-        style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
-        aria-label={etiquetaDisparador}
-        title={compacto && proyecto ? `${proyecto.codigo} · ${proyecto.nombre}` : undefined}
-      >
-        {proyecto ? <IconoProyecto proyecto={proyecto} size={compacto ? 'estandar' : 'compacto'} /> : <IconBuscar aria-hidden="true" />}
-        {!compacto && (
-          <span className="selector-objeto-copy">
-            <strong>{proyecto ? proyecto.nombre : 'Elige un proyecto'}</strong>
-            <small className="tnum">{proyecto ? `${proyecto.codigo} · ${estado}` : `${proyectos.length} disponibles`}</small>
-          </span>
-        )}
-        {!compacto && <IconCambiarObjeto aria-hidden="true" className="selector-objeto-chevron" />}
-      </button>
+      {disparador}
     </Popover>
   );
 }

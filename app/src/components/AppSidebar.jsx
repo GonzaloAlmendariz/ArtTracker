@@ -10,9 +10,10 @@ import SelectorDeObjeto from './SelectorDeObjeto.jsx';
 import './app-rail.css';
 
 // Tiempos del panel: abrir con una intención breve evita parpadeos al cruzar
-// el riel; cerrar con gracia deja llegar el puntero al panel.
+// el riel; cerrar con gracia deja llegar el puntero al panel. 840 ms de espera
+// + 160 ms de desvanecido: el panel se va ~1 s después de retirar el puntero.
 const PANEL_ABRIR_MS = 90;
-const PANEL_CERRAR_MS = 380;
+const PANEL_CERRAR_MS = 840;
 
 function seccionPath(modulo, seccion, proyectoActivoId) {
   return navigationPath(modulo.id, seccion.id, { projectId: proyectoActivoId });
@@ -35,6 +36,8 @@ export function AppSidebar({
   // se cierra con Escape, un clic fuera o al elegir un destino.
   const [panel, setPanel] = useState(null);
   const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const panelRef = useRef(null);
+  useEffect(() => { panelRef.current = panel; }, [panel]);
 
   const limpiarTimers = () => {
     window.clearTimeout(abrirTimer.current);
@@ -44,6 +47,10 @@ export function AppSidebar({
 
   const cerrarPanel = useCallback((devolverFoco = false) => {
     limpiarTimers();
+    // Un foco que queda dentro del panel (tras un clic) no debe mantenerlo a
+    // la vista: se suelta al cerrar, salvo que el teclado lo devuelva al riel.
+    const activo = document.activeElement;
+    if (!devolverFoco && activo?.closest?.('.rail-panel') && railRef.current?.contains(activo)) activo.blur();
     setPanel((actual) => {
       if (actual && devolverFoco) {
         requestAnimationFrame(() => railRef.current?.querySelector(`[data-module-id="${actual.id}"]`)?.focus());
@@ -61,10 +68,14 @@ export function AppSidebar({
         : { id, fijado: Boolean(actual?.id === id && actual.fijado) }));
     }, panel ? 0 : PANEL_ABRIR_MS);
   };
+  // Retirar el puntero cierra el panel abierto por hover, también con el
+  // buscador de proyectos desplegado: vive dentro del panel, así que salir de
+  // él es terminar la consulta.
   const retirar = (id) => {
     limpiarTimers();
     cerrarTimer.current = window.setTimeout(() => {
-      setPanel((actual) => (actual?.id === id && !actual.fijado && !selectorAbierto ? null : actual));
+      const actual = panelRef.current;
+      if (actual?.id === id && !actual.fijado) cerrarPanel();
     }, PANEL_CERRAR_MS);
   };
   const fijar = (id) => {
@@ -76,15 +87,15 @@ export function AppSidebar({
     });
   };
 
-  // Un panel fijado se cierra al hacer clic fuera del riel.
+  // Cualquier panel abierto se cierra al hacer clic fuera del riel.
   useEffect(() => {
-    if (!panel?.fijado || selectorAbierto) return undefined;
+    if (!panel) return undefined;
     const alPulsar = (event) => {
       if (!railRef.current?.contains(event.target)) cerrarPanel();
     };
     document.addEventListener('pointerdown', alPulsar);
     return () => document.removeEventListener('pointerdown', alPulsar);
-  }, [cerrarPanel, panel?.fijado, selectorAbierto]);
+  }, [cerrarPanel, panel]);
 
   // Escape cierra el panel y devuelve el foco a su módulo.
   const alTeclearPanel = (event) => {
@@ -155,7 +166,7 @@ export function AppSidebar({
 
                 <div
                   id={panelId}
-                  className={`rail-panel ${esProyectos ? 'rail-panel--objeto' : ''}`}
+                  className={`rail-panel ${esProyectos ? 'rail-panel--objeto' : ''} ${esProyectos && selectorAbierto ? 'is-eligiendo' : ''}`}
                   role="group"
                   aria-label={m.titulo}
                   style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
@@ -165,13 +176,14 @@ export function AppSidebar({
                   {esProyectos && (
                     <div className="rail-panel-objeto">
                       <SelectorDeObjeto
+                        key={abierto ? 'abierto' : 'cerrado'}
                         proyectos={objeto.proyectos}
                         proyecto={objeto.proyecto}
                         recientes={objeto.recientes}
                         onSeleccionar={(id) => { cerrarPanel(); objeto.onSeleccionar(id); }}
                         onNuevo={() => { cerrarPanel(); objeto.onNuevo(); }}
                         onAbiertoCambia={setSelectorAbierto}
-                        placement="end"
+                        enLinea
                       />
                     </div>
                   )}

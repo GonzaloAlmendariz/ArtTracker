@@ -47,7 +47,12 @@
 }
 .selector-objeto-busqueda svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; }
 .selector-objeto-busqueda:focus-within { color: var(--brand-primary); box-shadow: inset 0 -2px 0 var(--brand-primary); }
-.selector-objeto-busqueda input:focus-visible { outline: none; }
+/* El foco del buscador lo marca la línea inferior de 2px en marca (≥3:1).
+   El anillo global vive en la layer `arttracker` con !important; solo otra
+   regla !important en esa misma layer y más específica lo puede ceder. */
+@layer arttracker {
+  .selector-objeto-busqueda input:focus-visible { outline: none !important; }
+}
 .selector-objeto-busqueda input {
   flex: 1; min-width: 0;
   border: 0; outline: 0; background: transparent;
@@ -83,3 +88,17 @@
   border-top: 1px solid var(--border);
 }
 .selector-objeto-ayuda { color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
+
+/* En línea (panel del riel): el buscador se despliega bajo el disparador,
+   al ancho del panel, sin segunda capa flotante. */
+.selector-objeto-en-linea { display: grid; gap: var(--space-2); }
+.selector-objeto-panel.is-en-linea {
+  width: auto; max-width: none; margin: 0;
+  max-height: min(60vh, calc(var(--space-9) * 7));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  overflow: hidden;
+}
+.selector-objeto-panel.is-en-linea .selector-objeto-pie { justify-content: flex-start; }
+.selector-objeto-panel.is-en-linea .selector-objeto-pie .btn-ghost { width: 100%; justify-content: flex-start; }
