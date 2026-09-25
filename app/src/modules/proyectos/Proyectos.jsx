@@ -1260,20 +1260,18 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     // Macro soltada en otra fase (sobre la fase o sobre una de sus macros).
     if (macroHaciaFase(tipo) || (arrastre.tipo === 'macro' && tipo === 'macro' && arrastre.parentId !== parentId)) {
       const etapaDestino = tipo === 'etapa' ? targetId : parentId;
-      if (etapaDestino !== arrastre.parentId || tipo === 'macro') {
-        mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
-        setRecienMovida(dragId);
-      }
+      // Sobre la propia fase también vale: la lleva al final de ella.
+      mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
+      setRecienMovida(dragId);
       limpiarArrastre();
       return;
     }
     // Micro soltada en otra macro (sobre la macro o sobre una de sus micros).
     if (microHaciaMacro(tipo) || (arrastre.tipo === 'micro' && tipo === 'micro' && arrastre.parentId !== parentId)) {
       const macroDestino = tipo === 'macro' ? targetId : parentId;
-      if (macroDestino !== arrastre.parentId || tipo === 'micro') {
-        mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? targetId : null));
-        setRecienMovida(dragId);
-      }
+      // Sobre la propia macro también vale: la lleva al final de ella.
+      mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? targetId : null));
+      setRecienMovida(dragId);
       limpiarArrastre();
       return;
     }

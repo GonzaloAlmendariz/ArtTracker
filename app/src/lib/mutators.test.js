@@ -1007,6 +1007,14 @@ test('moverMicroAMacro lleva la micro a otra macro, antes de una micro o al fina
   assert.strictEqual(moverMicroAMacro('p-qa', 'mi-1', 'm-x')(base), base, 'macro inexistente no muta');
 });
 
+test('moverMicroAMacro a su propia macro sin destino la lleva al final', () => {
+  const base = baseReorden();
+  const propia = base.micros.find((mi) => mi.id === 'mi-1').macroId;
+  const siguiente = moverMicroAMacro('p-qa', 'mi-1', propia)(base);
+  const ids = siguiente.micros.filter((mi) => mi.macroId === propia).map((mi) => mi.id);
+  assert.equal(ids.at(-1), 'mi-1');
+});
+
 test('moverMicroAMacro retira el esfuerzo de una macro hoja que recibe su primera micro', () => {
   const base = baseReorden();
   const hoja = base.macros.find((m) => !base.micros.some((mi) => mi.macroId === m.id));
