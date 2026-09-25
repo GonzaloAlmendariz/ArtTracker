@@ -37,6 +37,8 @@ const CASOS = [
   ['/proyectos?nuevo=1', null, 'campo'],
   // Confirmación sin campos: se abre y se cancela con Escape.
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
+  // Cambiar el estado desde la ficha pide confirmación (F8).
+  ['/proyectos', /^Pasar a Planificación/, 'titulo'],
 ];
 
 const navegador = await chromium.launch(process.env.RUMBO_QA_CHROME

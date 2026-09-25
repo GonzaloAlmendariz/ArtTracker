@@ -34,15 +34,13 @@ const textoPlazo = (item) => {
   return `En ${item.dias} d`;
 };
 
-// Campo de la ficha: se lleva a la vista y recibe el foco si es editable.
-function enfocarCampo(id) {
-  const campo = document.getElementById(id);
-  if (!campo) return;
-  campo.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  if (!campo.disabled) campo.focus({ preventScroll: true });
-}
-
-export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar }) {
+// Un campo de «Datos del proyecto»: la ficha abre su edición con el foco en
+// él. Sin permiso de edición (proyecto finalizado), solo se lleva a la vista.
+export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, onEditarCampo = null }) {
+  const enfocarCampo = (id) => {
+    if (onEditarCampo) { onEditarCampo(id); return; }
+    document.querySelector('.ficha-region-datos')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
   const hoy = hoyISO();
   const items = useMemo(() => fechasClaveDeProyecto(data, proyecto, hoy), [data, proyecto, hoy]);
   const personaDe = (id) => (data.responsables ?? []).find((persona) => persona.id === id);
@@ -56,7 +54,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar }
   const tituloFila = (item) => {
     const { seccion, campo } = item.destino;
     const tipo = TIPO_LABEL[item.tipo];
-    if (campo) return `${tipo} · ir al campo «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» de la ficha`;
+    if (campo) return `${tipo} · editar «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» en Datos del proyecto`;
     return `${tipo} · abrir ${item.titulo} en ${SECCION_LABEL[seccion] ?? 'su sección'}`;
   };
   const meta = vencidas > 0
@@ -70,7 +68,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar }
       meta={meta && <span className={`tnum ${vencidas > 0 ? 'ficha-fechas-meta-vencida' : ''}`}>{meta}</span>}
       className="ficha-resumen-card ficha-fechas-clave"
     >
-      {!aprobado && (
+      {!aprobado && onEditarCampo && (
         <p className="ficha-fechas-sin-aprobacion">
           Sin fecha de aprobación.{' '}
           <button type="button" className="ficha-fechas-enlace" onClick={() => enfocarCampo('f-aprobacion')}>Registrar en «Aprobado el»</button>

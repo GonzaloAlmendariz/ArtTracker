@@ -1,10 +1,12 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
-import { RESPONSABILIDAD_LABEL, ROL_LABEL } from '../lib/domain.js';
+import { RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL, ROL_LABEL } from '../lib/domain.js';
 import { IconAbrir, IconParticipantes } from '../lib/icons.js';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './matriz-responsabilidades.css';
 
-const SIGLA = { coordina: 'CO', ejecuta: 'EJ', campo: 'CA', cuali: 'CU', informa: 'IN', apoya: 'AP' };
+// Una sigla por cada función del proyecto; la leyenda se arma con la misma
+// lista para que ninguna quede sin explicar.
+const SIGLA = { coordina: 'CO', ejecuta: 'EJ', campo: 'CA', cuali: 'CU', informa: 'IN', recopilador: 'RE', procesamiento: 'PR' };
 const ESTADO = {
   concentrada: 'Concentración alta', vigilada: 'Muchas funciones', distribuida: 'Funciones repartidas',
 };
@@ -91,7 +93,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
         </table>
       </div>
       <footer className="matriz-leyenda">
-        <span><b>CO</b> Coordina</span><span><b>EJ</b> Ejecuta</span><span><b>CA</b> Campo</span><span><b>CU</b> Cualitativo</span><span><b>IN</b> Informa</span><span><b>AP</b> Apoya</span>
+        {RESPONSABILIDADES_PROYECTO.map((funcion) => <span key={funcion}><b>{SIGLA[funcion]}</b> {RESPONSABILIDAD_LABEL[funcion]}</span>)}
         <span className="is-historica"><IconParticipantes aria-hidden="true" /> Hist.: participó en el proyecto, sin función asignada</span>
         <strong id={overflowHintId}>{hasOverflow ? 'Usa ← → o desplázate horizontalmente para ver todos los proyectos.' : 'Selecciona una celda para abrir la ficha y ajustar sus funciones.'}</strong>
       </footer>

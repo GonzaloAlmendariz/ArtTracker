@@ -1,0 +1,143 @@
+// «Datos del proyecto» en la ficha: se leen como ficha y se editan solo tras
+// «Editar datos». La edición trabaja sobre un borrador y guarda todo junto;
+// «Cancelar» lo descarta. Antes cada campo guardaba al teclear.
+import { useEffect, useState } from 'react';
+import { ETAPA_ESTUDIO_LABEL, fmtCorto } from '../../lib/domain.js';
+import { validarIdentidadProyecto } from '../../lib/project-identity.js';
+import * as mut from '../../lib/mutators.js';
+import { ViewRegion } from '../../components/ui.jsx';
+import { IconEditar } from '../../lib/icons.js';
+
+const CAMPOS = [
+  'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin',
+  'fechaAprobacion', 'aprobacionReferencia', 'driveUrl', 'cronogramaUrl', 'gestionProyecto',
+];
+
+const borradorDe = (proyecto) => ({
+  nombre: proyecto.nombre ?? '',
+  codigo: proyecto.codigo ?? '',
+  cliente: proyecto.cliente ?? '',
+  tipoProyecto: proyecto.tipoProyecto ?? 'externo',
+  categoriaId: proyecto.categoriaId ?? '',
+  deadline: proyecto.deadline ?? '',
+  confianzaFin: proyecto.confianzaFin ?? 'estimada',
+  fechaAprobacion: proyecto.fechaAprobacion ?? '',
+  aprobacionReferencia: proyecto.aprobacionReferencia ?? '',
+  driveUrl: proyecto.driveUrl ?? '',
+  cronogramaUrl: proyecto.cronogramaUrl ?? '',
+  gestionProyecto: proyecto.gestionProyecto ?? '',
+});
+
+function Dato({ etiqueta, children, ancho = false, doble = false }) {
+  const vacio = children == null || children === '';
+  return (
+    <div className={`ficha-dato ${ancho ? 'ficha-grid-ancho' : ''} ${doble ? 'ficha-grid-doble' : ''}`.trim()}>
+      <dt>{etiqueta}</dt>
+      <dd data-vacio={vacio || undefined}>{vacio ? 'Sin registrar' : children}</dd>
+    </div>
+  );
+}
+
+// `edicion` la controla la ficha: «Fechas clave» puede abrirla con el foco en
+// un campo (por ejemplo, «Aprobado el»).
+export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, onNavegar, edicion, setEdicion }) {
+  const [borrador, setBorrador] = useState(() => borradorDe(proyecto));
+  const abierta = Boolean(edicion) && !esLectura;
+
+  useEffect(() => {
+    if (!abierta) return;
+    setBorrador(borradorDe(proyecto));
+    const campo = edicion?.foco ?? 'f-nombre';
+    requestAnimationFrame(() => {
+      const nodo = document.getElementById(campo);
+      nodo?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      nodo?.focus({ preventScroll: true });
+    });
+    // Se reinicia al abrir, no con cada cambio del proyecto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abierta, edicion?.foco, proyecto.id]);
+
+  const validacion = validarIdentidadProyecto(data, { ...proyecto, nombre: borrador.nombre, codigo: borrador.codigo });
+  const original = borradorDe(proyecto);
+  const cambios = Object.fromEntries(CAMPOS
+    .filter((campo) => borrador[campo] !== original[campo])
+    .map((campo) => [campo, campo === 'categoriaId' ? (borrador[campo] || null) : borrador[campo]]));
+  const hayCambios = Object.keys(cambios).length > 0;
+  const valido = validacion.valido && Boolean(borrador.deadline);
+  const cerrar = () => setEdicion(null);
+  const guardar = () => {
+    if (!hayCambios || !valido) return;
+    const siguiente = mut.actualizarFichaProyecto(proyecto.id, cambios)(data);
+    if (siguiente === data) return;
+    mutate(mut.actualizarFichaProyecto(proyecto.id, cambios));
+    cerrar();
+  };
+  const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
+  const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
+  const enlace = (url) => (url ? <a href={url} target="_blank" rel="noreferrer" className="ficha-dato-enlace">{url.replace(/^https?:\/\//, '')}</a> : null);
+  const etapa = (
+    <button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}>
+      <strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong>
+      <small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Etapa del estudio'}</small>
+    </button>
+  );
+
+  return (
+    <ViewRegion
+      eyebrow="Ficha"
+      title="Datos del proyecto"
+      className="ficha-region-datos"
+      actions={!esLectura && !abierta && (
+        <button type="button" className="btn-ghost" onClick={() => setEdicion({ foco: null })}>
+          <IconEditar aria-hidden="true" />Editar datos
+        </button>
+      )}
+    >
+      {!abierta ? (
+        <dl className="ficha-grid ficha-datos-lectura">
+          <Dato etiqueta="Nombre" doble>{proyecto.nombre}</Dato>
+          <Dato etiqueta="Código">{proyecto.codigo}</Dato>
+          <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
+          <Dato etiqueta="Tipo">{proyecto.tipoProyecto === 'interno' ? 'Interno' : 'Externo'}</Dato>
+          <Dato etiqueta="Categoría">{categoria?.nombre ?? null}</Dato>
+          <div className="ficha-dato"><dt>Etapa del estudio</dt><dd>{etapa}</dd></div>
+          <Dato etiqueta="Fecha final">
+            {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} · ${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'}` : null}
+          </Dato>
+          <Dato etiqueta="Aprobado el">
+            {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? ` · ${proyecto.aprobacionReferencia}` : ''}` : null}
+          </Dato>
+          <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
+          <Dato etiqueta="Carpeta en Drive" ancho>{enlace(proyecto.driveUrl)}</Dato>
+          <Dato etiqueta="Cronograma (enlace externo)" ancho>{enlace(proyecto.cronogramaUrl)}</Dato>
+        </dl>
+      ) : (
+        <form className="ficha-grid" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
+          <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={borrador.nombre} aria-invalid={!!validacion.errores.nombre} onChange={set('nombre')} />{validacion.errores.nombre && <small className="field-error" role="alert">{validacion.errores.nombre}</small>}</div>
+          <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={borrador.codigo} aria-invalid={!!validacion.errores.codigo} onChange={set('codigo')} />{validacion.errores.codigo && <small className="field-error" role="alert">{validacion.errores.codigo}</small>}</div>
+          <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" value={borrador.cliente} onChange={set('cliente')} /></div>
+          <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" value={borrador.tipoProyecto} onChange={set('tipoProyecto')}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
+          <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" value={borrador.categoriaId} onChange={set('categoriaId')}>
+            <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+          </select></div>
+          <div className="field"><label>Etapa del estudio</label>{etapa}</div>
+          <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" required value={borrador.deadline} aria-invalid={!borrador.deadline} onChange={set('deadline')} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
+          <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>
+            <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
+          </select></div>
+          {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
+              foco de seguimiento; el documento es opcional (OS, contrato). */}
+          <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><input id="f-aprobacion" type="date" className="input" value={borrador.fechaAprobacion} onChange={set('fechaAprobacion')} /></div>
+          <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" maxLength={80} placeholder="Ej.: OS 045-2026, contrato…" value={borrador.aprobacionReferencia} onChange={set('aprobacionReferencia')} /></div>
+          <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" placeholder="https://drive.google.com/…" value={borrador.driveUrl} onChange={set('driveUrl')} /></div>
+          <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" placeholder="https://drive.google.com/…" value={borrador.cronogramaUrl} onChange={set('cronogramaUrl')} /></div>
+          <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" placeholder="Ej.: orden de servicio, convenio…" value={borrador.gestionProyecto} onChange={set('gestionProyecto')} /></div>
+          <div className="ficha-identidad-actions ficha-grid-ancho">
+            <button type="button" className="btn-ghost" onClick={cerrar}>Cancelar</button>
+            <button type="submit" className="btn-cta" disabled={!hayCambios || !valido}>Guardar cambios</button>
+          </div>
+        </form>
+      )}
+    </ViewRegion>
+  );
+}

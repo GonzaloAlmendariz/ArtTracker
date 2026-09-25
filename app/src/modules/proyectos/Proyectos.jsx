@@ -10,7 +10,7 @@ import {
   hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
-  PROPUESTA_TIPOS, PROPUESTA_TIPO_LABEL, entregablesDeMacro,
+  entregablesDeMacro,
   RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
   ESFUERZO_ACTIVIDAD, ESFUERZO_ACTIVIDAD_LABEL, ESFUERZO_FACTOR,
   esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
@@ -24,7 +24,7 @@ import {
 import {
   IconActividades, IconAgregar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
-import { PillApilada } from '../../components/graficos.jsx';
+import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -55,6 +55,8 @@ import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
 import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
+import DatosProyectoFicha from './DatosProyectoFicha.jsx';
+import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
 import './proyectos.css';
 import './project-contracts.css';
 
@@ -716,20 +718,13 @@ export default function Proyectos({
 /* ---------- Datos y alcance ---------- */
 function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = null }) {
   const [personalizando, setPersonalizando] = useState(false);
-  const [identidad, setIdentidad] = useState({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' });
-  const upd = (patch) => mutate(mut.actualizarFichaProyecto(proyecto.id, patch));
+  // Edición de «Datos del proyecto»: null = lectura; { foco } = abierta.
+  const [edicionDatos, setEdicionDatos] = useState(null);
   const esLectura = proyectoFinalizado(proyecto);
   useEffect(() => {
-    setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' });
     setPersonalizando(false);
-  }, [proyecto.id, proyecto.nombre, proyecto.codigo]);
-  const validacionIdentidad = validarIdentidadProyecto(data, { ...proyecto, ...identidad });
-  const identidadCambio = identidad.nombre !== (proyecto.nombre ?? '') || identidad.codigo !== (proyecto.codigo ?? '');
-  const guardarIdentidad = () => {
-    if (esLectura || !identidadCambio || !validacionIdentidad.valido) return;
-    setIdentidad(validacionIdentidad.valor);
-    upd(validacionIdentidad.valor);
-  };
+    setEdicionDatos(null);
+  }, [proyecto.id]);
   const deteccion = detectarProyecto(data, proyecto);
   const hayDeteccion = Boolean(deteccion.estado);
   // Resúmenes con datos reales del expediente; los ceros se muestran, no se
@@ -742,6 +737,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const personas = new Set(asignaciones.map((item) => item.responsableId)).size;
   const funcionesCubiertas = new Set(asignaciones.map((item) => item.responsabilidad).filter(Boolean));
   const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
+  const partesFunciones = [
+    { nombre: 'Con responsable', valor: funcionesCubiertas.size, color: 'var(--success)' },
+    { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
+  ];
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
   const hoy = hoyISO();
@@ -778,12 +777,19 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const estadoCiclo = estadoCicloProyecto(proyecto.estado);
   const indiceCiclo = ESTADOS_CICLO_PROYECTO.findIndex((estado) => estado.id === estadoCiclo.id);
   const enPausa = proyectoEnPausa(proyecto);
+  // Las tarjetas de estado se leen como descripción: un clic propone el
+  // cambio y solo se guarda al confirmarlo. Finalizar va al acta de cierre.
+  const [estadoPropuesto, setEstadoPropuesto] = useState(null);
   const cambiarEstadoCiclo = (estado) => {
     if (estado === 'finalizado' || esLectura) {
       onNavegar('cierre');
       return;
     }
-    mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado, fecha: hoyISO() }));
+    setEstadoPropuesto(estado);
+  };
+  const confirmarEstado = () => {
+    mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: estadoPropuesto, fecha: hoyISO() }));
+    setEstadoPropuesto(null);
   };
   // La pausa es una condición ortogonal: no compite con el ciclo de cuatro
   // estados y se aplica o retira sin mover el estado vigente.
@@ -895,6 +901,22 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </button>
               </div>
             )}
+            {estadoPropuesto && (
+              <ConfirmActionDialog
+                title={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
+                subtitle="Cambia el estado del proyecto"
+                confirmLabel={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
+                onClose={() => setEstadoPropuesto(null)}
+                onConfirm={confirmarEstado}
+                details={[
+                  { label: 'Estado actual', value: estadoCiclo.label },
+                  { label: 'Nuevo estado', value: estadoCicloProyecto(estadoPropuesto).label },
+                ]}
+                note="Puedes volver al estado anterior desde estas mismas tarjetas."
+              >
+                {estadoCicloProyecto(estadoPropuesto).description}
+              </ConfirmActionDialog>
+            )}
             <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto deja de aparecer en las vistas diarias y solo se reabre desde Cierre.</small>
           </section>
 
@@ -902,21 +924,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {/* La última fila se reparte: el alcance que se pactó y lo que se
               viene conversando del proyecto, lado a lado. */}
           <div className="ficha-fila-final">
-            <ViewRegion
-              eyebrow="Alcance"
-              title="Propuesta técnica y alcance"
-              className="ficha-region-propuesta"
-              bodyClassName="ficha-propuesta-body"
-              actions={(
-                <select className="select ficha-tipo-select" disabled={esLectura} aria-label="Tipo de propuesta técnica" value={proyecto.propuestaTipo ?? ''} onChange={(event) => upd({ propuestaTipo: event.target.value || null })}>
-                  <option value="">Tipo de propuesta…</option>{PROPUESTA_TIPOS.map((item) => <option key={item} value={item}>{PROPUESTA_TIPO_LABEL[item]}</option>)}
-                </select>
-              )}
-            >
-              <textarea id="f-propuesta" className="textarea ficha-propuesta-area" disabled={esLectura} value={proyecto.propuesta ?? ''}
-                aria-label="Propuesta técnica y alcance" placeholder="Resumen del diseño metodológico, muestra y compromisos con el cliente"
-                onChange={(event) => upd({ propuesta: event.target.value })} />
-            </ViewRegion>
+            <PropuestaTecnicaFicha proyecto={proyecto} esLectura={esLectura} mutate={mutate} />
             <ViewRegion
               eyebrow="Lo conversado"
               title={conversado.estado ? 'Último estado' : 'Sin estado registrado'}
@@ -1021,34 +1029,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </ViewRegion>
           </div>
 
-          <ViewRegion eyebrow="Ficha" title="Datos del proyecto" className="ficha-region-datos">
-            <div className="ficha-grid">
-              <div className="field ficha-grid-doble"><label htmlFor="f-nombre">Nombre</label><input id="f-nombre" className="input" value={identidad.nombre} aria-invalid={!!validacionIdentidad.errores.nombre} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, nombre: event.target.value })} />{validacionIdentidad.errores.nombre && <small className="field-error" role="alert">{validacionIdentidad.errores.nombre}</small>}</div>
-              <div className="field"><label htmlFor="f-codigo">Código</label><input id="f-codigo" className="input" value={identidad.codigo} aria-invalid={!!validacionIdentidad.errores.codigo} disabled={esLectura} onChange={(event) => setIdentidad({ ...identidad, codigo: event.target.value })} />{validacionIdentidad.errores.codigo && <small className="field-error" role="alert">{validacionIdentidad.errores.codigo}</small>}</div>
-              <div className="field"><label htmlFor="f-cliente">Cliente</label><input id="f-cliente" className="input" disabled={esLectura} value={proyecto.cliente ?? ''} onChange={(event) => upd({ cliente: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-tipo">Tipo</label><select id="f-tipo" className="select" disabled={esLectura} value={proyecto.tipoProyecto ?? 'externo'} onChange={(event) => upd({ tipoProyecto: event.target.value })}><option value="interno">Interno</option><option value="externo">Externo</option></select></div>
-              <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" disabled={esLectura} value={proyecto.categoriaId ?? ''} onChange={(event) => upd({ categoriaId: event.target.value || null })}>
-                <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
-              </select></div>
-              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Etapa del estudio'}</small></button></div>
-              <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
-                <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
-              </select></div>
-              {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
-                  foco de seguimiento; el documento es opcional (OS, contrato). */}
-              <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><input id="f-aprobacion" type="date" className="input" disabled={esLectura} value={proyecto.fechaAprobacion ?? ''} onChange={(event) => upd({ fechaAprobacion: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" disabled={esLectura} maxLength={80} placeholder="Ej.: OS 045-2026, contrato…" value={proyecto.aprobacionReferencia ?? ''} onChange={(event) => upd({ aprobacionReferencia: event.target.value })} /></div>
-              <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
-              <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
-              <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Ej.: orden de servicio, convenio…" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>
-              {!esLectura && <div className="ficha-identidad-actions ficha-grid-ancho"><button className="btn-ghost" disabled={!identidadCambio} onClick={() => setIdentidad({ nombre: proyecto.nombre ?? '', codigo: proyecto.codigo ?? '' })}>Descartar cambios</button><button className="btn-cta" disabled={!identidadCambio || !validacionIdentidad.valido} onClick={guardarIdentidad}>Guardar cambios</button></div>}
-            </div>
-          </ViewRegion>
+          <DatosProyectoFicha data={data} proyecto={proyecto} esLectura={esLectura} mutate={mutate} onNavegar={onNavegar}
+            edicion={edicionDatos} setEdicion={setEdicionDatos} />
         </div>
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
-          <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar} />
+          <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
+            onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />
           <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />
           <ViewRegion
             eyebrow="Equipo y funciones"
@@ -1061,11 +1048,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <PillApilada
                 size="compact"
                 titulo="Funciones con responsable"
-                partes={[
-                  { nombre: 'Con responsable', valor: funcionesCubiertas.size, color: 'var(--success)' },
-                  { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
-                ]}
+                partes={partesFunciones}
               />
+              {/* Sin leyenda, una barra toda gris no decía qué medía. */}
+              <LeyendaDistribucion items={partesFunciones} label="Funciones del proyecto" />
             </div>
             {funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">

@@ -500,6 +500,23 @@
   gap: var(--space-3);
 }
 .ficha-propuesta { grid-column: 1 / -1; }
+/* Datos del proyecto en lectura: misma grilla y rótulos que el formulario,
+   valores como texto. El vacío se dice, no se deja en blanco. */
+.ficha-datos-lectura { margin: 0; }
+.ficha-dato { min-width: 0; display: grid; gap: var(--space-1); align-content: start; }
+.ficha-dato dt {
+  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-soft);
+}
+.ficha-dato dd { min-width: 0; margin: 0; color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
+.ficha-dato dd[data-vacio] { color: var(--text-faint); }
+.ficha-dato-enlace { color: var(--primary); text-decoration: none; }
+.ficha-dato-enlace:hover { text-decoration: underline; }
+/* Propuesta técnica en lectura: el resumen conserva sus saltos de línea. */
+.ficha-propuesta-texto { margin: 0; color: var(--text); font-size: var(--text-note); line-height: 1.5; white-space: pre-line; }
+.ficha-propuesta-vacia { margin: 0; color: var(--text-faint); font-size: var(--text-note); line-height: 1.45; }
+.ficha-propuesta-form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--space-2); }
+.ficha-propuesta-form .ficha-tipo-select { justify-self: start; }
 .ficha-responsables { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .resp-toggle {
   display: flex; align-items: center; gap: var(--space-2);
