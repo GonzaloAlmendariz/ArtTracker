@@ -3,7 +3,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtLargo } from '../../lib/domain.js';
-import { analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
 import { aplicarImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
@@ -154,7 +154,24 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const comparison = useMemo(() => reviewedPlan && projectId
     ? compararCronogramaImportado(data, projectId, { ...reviewedPlan, activities: selectedActivities })
     : null, [data, projectId, reviewedPlan, selectedActivities]);
-  const phaseOptions = [...new Set(plan?.activities.map((item) => item.phase).filter(Boolean) ?? [])];
+  // Primero las fases del libro, luego las estándar que falten: cualquier fila
+  // puede ir a cualquier fase, aunque el Excel no la nombre.
+  const phaseOptions = [...new Set([...(plan?.activities.map((item) => item.phase).filter(Boolean) ?? []), ...FASES_IMPORTACION])];
+  // Filas cuya fase cayó por defecto (sin pista en el nombre): se corrigen en lote.
+  const sinPista = plan?.activities.filter((item) => item.include !== false && item.phaseInferred && !item.phaseTerm && !item.phaseManual) ?? [];
+  const [faseLote, setFaseLote] = useState('');
+  const asignarFaseLote = () => {
+    if (!faseLote) return;
+    const claves = new Set(sinPista.map((item) => item.key));
+    setPlan((current) => ({
+      ...current,
+      activities: current.activities.map((item) => claves.has(item.key)
+        ? { ...item, phase: faseLote, phaseInferred: false, phaseManual: true }
+        : item),
+    }));
+    setConfirmed(false);
+    setFaseLote('');
+  };
   const responsibilityGroups = useMemo(() => {
     if (!plan) return [];
     const counts = new Map();
@@ -245,6 +262,16 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </section>
         <section className="schedule-activity-review">
           <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} entregables posibles</span></header>
+          {sinPista.length > 0 && (
+            <div className="schedule-phase-batch" role="group" aria-label="Asignar fase a las filas sin pista">
+              <span><strong>{sinPista.length} {sinPista.length === 1 ? 'fila' : 'filas'} sin pista de fase</strong> · {sinPista.length === 1 ? 'quedó' : 'quedaron'} en «{sinPista[0].phase}» por defecto</span>
+              <select aria-label="Fase para las filas sin pista" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
+                <option value="">Elegir fase…</option>
+                {phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}
+              </select>
+              <button type="button" className="btn-ghost" disabled={!faseLote} onClick={asignarFaseLote}>Asignar a {sinPista.length === 1 ? 'la fila' : `las ${sinPista.length}`}</button>
+            </div>
+          )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
               <thead><tr><th scope="col">Usar</th><th scope="col">Macro · actividad principal</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>

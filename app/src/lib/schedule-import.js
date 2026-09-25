@@ -42,6 +42,9 @@ const PHASES = [
   },
 ];
 
+// Fases estándar que la revisión ofrece siempre, aunque el libro no las use.
+export const FASES_IMPORTACION = PHASES.map((phase) => phase.name);
+
 const HEADER_ALIASES = {
   activity: ['actividad', 'actividades', 'subactividad', 'subactividades', 'fases y sub actividades', 'fases y subactividades'],
   responsible: ['responsable', 'responsables'],
