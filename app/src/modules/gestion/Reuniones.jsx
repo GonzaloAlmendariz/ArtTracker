@@ -199,24 +199,24 @@ export default function Reuniones({ abrirProyecto }) {
                     <span className="reuniones-paso-n tnum" aria-hidden="true">1</span>
                     <span>
                       <strong>Recorre los proyectos activos</strong>
-                      Marca los que se conversaron. Los que no tuvieron novedades quedan sin marcar
-                      y no generan registro.
+                      <span>Marca los que se conversaron. Los que no tuvieron novedades quedan sin marcar
+                      y no generan registro.</span>
                     </span>
                   </li>
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">2</span>
                     <span>
                       <strong>Escribe estado, acuerdos y próximos pasos</strong>
-                      El botón de casillas convierte una línea en compromiso. Escribe{' '}
-                      <strong>@</strong> para asignarlo a alguien del equipo o ponerle fecha.
+                      <span>El botón de casillas convierte una línea en compromiso. Escribe{' '}
+                      <code>@</code> para asignarlo a alguien del equipo o ponerle fecha.</span>
                     </span>
                   </li>
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">3</span>
                     <span>
                       <strong>La semana siguiente los revisas</strong>
-                      Al registrar la próxima reunión verás lo acordado hoy y podrás pasar a la nota
-                      nueva lo que siga abierto.
+                      <span>Al registrar la próxima reunión verás lo acordado hoy y podrás pasar a la nota
+                      nueva lo que siga abierto.</span>
                     </span>
                   </li>
                 </ol>

@@ -133,7 +133,7 @@ lleva regla de gate o comprobación medible.
 | V4 | Indicadores a 1180: la tabla muestra fila y media (130 px). | P1 | hecho |
 | V5 | Coordinación a 1180: seis tarjetas de 122 px cortan su texto. | P1 | hecho |
 | V6 | Disponibilidad: la tabla sale de su tarjeta y esconde Acciones, sin pista de scroll. | P1 | hecho |
-| V7 | Reuniones (vacío): la «@» cae sola en su línea. | P1 | pendiente |
+| V7 | Reuniones (vacío): la «@» cae sola en su línea. | P1 | hecho |
 | V8 | Nombres de proyecto en mayúsculas pierden la tilde (Decisiones y otros). | P1 | pendiente |
 | V9 | Proyección de carga: la última fila del mapa se corta 14 px. | P1 | pendiente |
 | V10 | Controles y riesgos / Presupuesto a 1180: frases cortadas a media altura por el borde de su tarjeta. | P1 | pendiente |
@@ -204,4 +204,5 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | V3 | Pie del radar fuera de la tarjeta (antes: anillo en y 773–785 sobre el texto; ahora 24 px de aire) y figura 20 px más angosta para no crear scroll (515/515 a 1180, como antes). Sin regla de gate: un anillo medido por su caja marcaría todo lo que contiene. | 4fdb47b |
 | 2026-09-25 | V4 | Ventana baja (≤ 800 px de alto): las familias pierden el anillo que repetía la barra y el % con datos, la leyenda va en línea y la nota se compacta. Tabla a 1180×720: 130 → 189 px (1,5 → 2,5 filas); familia 197 → 169 px. A 1440×900 no cambia. | 0d8c3e6 |
 | 2026-09-25 | V5 | Coordinación conserva la grilla 3×2 hasta 1000 px de marco (antes pasaba a 2×3 desde 1240). Cuerpos a 1180×720: 122 → 209 px; 4 de 6 regiones caben enteras (antes 0) y solo las dos listas largas desplazan. | da00159 |
-| 2026-09-25 | V6 | Causa: `proportional()` de Astryx pone 120 px de mínimo a cada columna y la tabla exige max(min × total ÷ peso) = 1154 px. Mínimos por contenido y pesos rebalanceados: mínimo 784 px; a 1180 la tabla mide 816/816 (antes 1154 en 816) y a 1440 1076/1076; cabecera «Horas», campos al cuerpo de la celda. `qa:choques` gana «tabla-ancha» (excepto grillas con primera columna fija, hechas para desplazarse): mutante 78/338 px. | (este commit) |
+| 2026-09-25 | V6 | Causa: `proportional()` de Astryx pone 120 px de mínimo a cada columna y la tabla exige max(min × total ÷ peso) = 1154 px. Mínimos por contenido y pesos rebalanceados: mínimo 784 px; a 1180 la tabla mide 816/816 (antes 1154 en 816) y a 1440 1076/1076; cabecera «Horas», campos al cuerpo de la celda. `qa:choques` gana «tabla-ancha» (excepto grillas con primera columna fija, hechas para desplazarse): mutante 78/338 px. | a3dc398 |
+| 2026-09-25 | V7 | El paso era una grilla y cada nodo de texto iba a su fila: el cuerpo de cada paso va en un solo `<span>` y la «@» en `<code>`, como preveía el CSS. Paso 2: la «@» vuelve a su frase (2 líneas de cuerpo en vez de 3 renglones partidos). | (este commit) |
