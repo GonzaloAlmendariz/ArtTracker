@@ -49,19 +49,38 @@ const ESCENARIOS = [
   },
 ];
 
+// Espera a que terminen las animaciones finitas (entrada de ruta, aparición
+// de paneles): medir a media opacidad da contrastes y posiciones que la
+// persona nunca ve en reposo. Una ruta pesada arranca su animación tarde, así
+// que esperar un tiempo fijo no basta. Las infinitas (indicadores de carga)
+// no se esperan; el tope evita colgarse.
+export async function esperarReposo(pagina, tope = 3000) {
+  await pagina.evaluate((ms) => Promise.race([
+    Promise.all(document.getAnimations()
+      .filter((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming?.().endTime))
+      .map((a) => a.finished.catch(() => {}))),
+    new Promise((listo) => { setTimeout(listo, ms); }),
+  ]), tope);
+}
+
 // Recorre las rutas (navegando por hash) y luego los escenarios; entrega el
 // nombre de lo que quedó en pantalla para que cada gate lo mida.
 export async function* recorrer(pagina, proyectoId, filtro = '') {
   for (const ruta of rutas(proyectoId, filtro)) {
     await pagina.evaluate((h) => { location.hash = h; }, ruta);
     await pagina.waitForTimeout(700);
+    await esperarReposo(pagina);
     yield ruta;
   }
   for (const escenario of ESCENARIOS) {
     if (filtro && !escenario.ruta.startsWith(filtro) && !filtro.startsWith('/calendario')) continue;
     await pagina.evaluate((h) => { location.hash = h; }, escenario.ruta);
     await pagina.waitForTimeout(700);
-    yield* escenario.pasos(pagina);
+    await esperarReposo(pagina);
+    for await (const paso of escenario.pasos(pagina)) {
+      await esperarReposo(pagina);
+      yield paso;
+    }
   }
 }
 
