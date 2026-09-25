@@ -3,7 +3,7 @@
    panel flotante. El módulo activo se lee por fondo, color e indicador,
    también en tema claro. */
 .app-rail {
-  --rail-boton: calc(var(--h-nav-item) + var(--space-2));
+  --rail-boton: var(--h-control-doble);
   --rail-panel-ancho: calc(var(--column-project) + var(--space-9) * 2 + var(--space-5));
   align-items: center;
   gap: var(--space-2);

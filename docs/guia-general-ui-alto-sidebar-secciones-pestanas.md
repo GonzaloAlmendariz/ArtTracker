@@ -398,7 +398,8 @@ porcentaje.
 
 Un anillo interior de 1 px (`inset 0 0 0 1px`) dibuja un borde o una
 selección y no cuenta como elevación. Una superficie anidada no suma borde y
-sombra: usa uno u otro. Las listas en filas no llevan sombra.
+sombra: usa uno u otro, salvo el hover de lo que se puede arrastrar o pulsar.
+Las listas en filas no llevan sombra.
 
 **Alto de control**:
 
@@ -408,7 +409,7 @@ sombra: usa uno u otro. Las listas en filas no llevan sombra.
 | Compacto | 28 px | `--h-control` | filtros, segmentados, campos densos |
 | Estándar | 32 px | `--h-control-standard` | campos y botones de formulario |
 | Prominente | 36 px | `--h-cta` | acción principal de la página o del diálogo |
-| Riel | 42 px | `--rail-boton` | módulos del riel |
+| Doble | 42 px | `--h-control-doble` | controles de dos líneas y módulos del riel |
 
 **MUST**
 

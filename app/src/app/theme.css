@@ -41,6 +41,9 @@
   --h-control-compact: var(--h-control);
   --h-control-standard: var(--space-7);
   --h-control-prominent: var(--h-cta);
+  /* Controles de dos líneas (enlace con subtítulo, conteo con rótulo) y
+     módulos del riel: 42 px. */
+  --h-control-doble: calc(var(--h-nav-item) + var(--space-2));
   --h-badge: var(--space-5);
   --h-chip: var(--space-6);
   --row-compact: var(--space-7);

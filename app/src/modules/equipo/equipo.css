@@ -308,7 +308,8 @@
 .equipo-tarea-proy {
   cursor: pointer;
   display: inline-flex; align-items: center; min-width: 0; max-width: 13rem;
-  padding: var(--space-1) var(--space-2);
+  height: var(--h-chip);
+  padding: 0 var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius-pill);
   background: var(--surface-paper);
   transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);

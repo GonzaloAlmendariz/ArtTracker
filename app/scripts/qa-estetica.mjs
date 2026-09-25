@@ -23,7 +23,7 @@ const EXIGIR = {
   radio: true, // C4 (hecha)
   sombra: true, // C3 (hecha)
   anidada: true, // C3 (hecha)
-  alto: false, // C3/C4 (botones de Astryx y controles sueltos)
+  alto: true, // C8 (hecha)
   contraste: false, // C5
 };
 
@@ -151,7 +151,10 @@ function medir() {
       }
     }
     // Alto de control (botones y campos de una línea; no casillas ni filas).
-    if (n.matches('button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, [role="tab"]')) {
+    // Las barras de las grillas temporales (calendario, cronograma) toman su
+    // alto de la grilla, no de la escala de controles.
+    const enGrillaTemporal = n.closest('.cal-month-event-layer, .cal-month-grid, .gantt');
+    if (!enGrillaTemporal && n.matches('button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, [role="tab"]')) {
       cuenta.controles += 1;
       const conCaja = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
       const alto = r.height;
