@@ -131,7 +131,7 @@ lleva regla de gate o comprobación medible.
 | V2 | Cronograma y Línea de tiempo: el rombo de fecha final tapa el «0%» de la barra de proyecto. | P1 | hecho |
 | V3 | Oportunidades: el pie del radar queda atravesado por el anillo exterior. | P1 | hecho |
 | V4 | Indicadores a 1180: la tabla muestra fila y media (130 px). | P1 | hecho |
-| V5 | Coordinación a 1180: seis tarjetas de 122 px cortan su texto. | P1 | pendiente |
+| V5 | Coordinación a 1180: seis tarjetas de 122 px cortan su texto. | P1 | hecho |
 | V6 | Disponibilidad: la tabla sale de su tarjeta y esconde Acciones, sin pista de scroll. | P1 | pendiente |
 | V7 | Reuniones (vacío): la «@» cae sola en su línea. | P1 | pendiente |
 | V8 | Nombres de proyecto en mayúsculas pierden la tilde (Decisiones y otros). | P1 | pendiente |
@@ -202,4 +202,5 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | V2 · V12 | Porcentaje de la barra de proyecto corrido media columna + rombo: pisados 5 → 0 (cronograma y 4 barras de Línea de tiempo, ambos anchos). `qa:choques` cuenta los rombos (`.gantt-deadline`, `.gantt-deliverable-node`) como piezas gráficas: mutante en rojo, y destapó el rombo de cabecera pisando 3 px el «30» (ahora centrado sobre el eje). Rótulo del entregable por encima de la línea de hoy con halo de superficie; semana con elipsis. | 223d97b |
 | 2026-09-25 | Reunión de estatus | Decisión del dueño: el «Comité de cartera» es su Reunión de estatus de proyectos de los lunes (Gestión › Reuniones son otras reuniones, particulares). Renombrado en interfaz, calendario, alertas, informes y nombre de archivo; la propuesta prueba los próximos 3 lunes (sin feriados) y solo después el primer horario libre. 3 tests nuevos; «comité» vetado en qa:jerga. Eventos ya guardados conservan su título. | ee013d1 |
 | 2026-09-25 | V3 | Pie del radar fuera de la tarjeta (antes: anillo en y 773–785 sobre el texto; ahora 24 px de aire) y figura 20 px más angosta para no crear scroll (515/515 a 1180, como antes). Sin regla de gate: un anillo medido por su caja marcaría todo lo que contiene. | 4fdb47b |
-| 2026-09-25 | V4 | Ventana baja (≤ 800 px de alto): las familias pierden el anillo que repetía la barra y el % con datos, la leyenda va en línea y la nota se compacta. Tabla a 1180×720: 130 → 189 px (1,5 → 2,5 filas); familia 197 → 169 px. A 1440×900 no cambia. | (este commit) |
+| 2026-09-25 | V4 | Ventana baja (≤ 800 px de alto): las familias pierden el anillo que repetía la barra y el % con datos, la leyenda va en línea y la nota se compacta. Tabla a 1180×720: 130 → 189 px (1,5 → 2,5 filas); familia 197 → 169 px. A 1440×900 no cambia. | 0d8c3e6 |
+| 2026-09-25 | V5 | Coordinación conserva la grilla 3×2 hasta 1000 px de marco (antes pasaba a 2×3 desde 1240). Cuerpos a 1180×720: 122 → 209 px; 4 de 6 regiones caben enteras (antes 0) y solo las dos listas largas desplazan. | (este commit) |

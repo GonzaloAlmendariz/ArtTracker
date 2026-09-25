@@ -213,9 +213,14 @@
 .coord-medira strong { font-size: var(--text-micro); }
 .coord-medira p { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
 
+/* Hasta 1000 px de marco se conservan las 3×2 de escritorio: en 2×3 las
+   seis regiones compartían el alto de una ventana baja y cada cuerpo
+   quedaba en ~120 px, con el contenido cortado. */
 @container page-frame (max-width: 1240px) {
-  .coordinacion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
   .coordinacion-metricas > div { min-width: 0; padding-inline: var(--space-2); }
+}
+@container page-frame (max-width: 1000px) {
+  .coordinacion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
 }
 
 @container page-frame (max-width: 900px) {
