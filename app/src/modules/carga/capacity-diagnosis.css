@@ -13,8 +13,8 @@
   min-height: 0;
   display: grid;
   grid-template-rows:
-    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), .66fr)
-    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), 1.34fr);
+    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), .6fr)
+    minmax(calc(var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-9) + var(--space-6)), 1.4fr);
   gap: var(--view-gap);
 }
 

@@ -16,6 +16,9 @@
 //                       columnas enteras tras un scroll lateral sin pista;
 //   tilde               una caja que recorta (elipsis) con interlineado tan
 //                       corto que corta la tilde de «Á», «Ó», «Ñ»…;
+//   casi-cabe           una región con scroll a la que le sobran menos de
+//                       24 px: la última línea queda cortada a media altura
+//                       y nada indica que se pueda desplazar;
 //   anillo              el texto del centro de un anillo a menos de 3 px del
 //                       trazo (el centro se excluye de «choque» a propósito,
 //                       así que se mide aparte contra el círculo interior);
@@ -273,6 +276,17 @@ function medir() {
     const espacio = base.fontBoundingBoxAscent + medioInterlineado;
     const sale = muestra.actualBoundingBoxAscent - espacio;
     if (sale > 0.5) hallazgos.push({ tipo: 'tilde', a: describir(n), px: `${sale.toFixed(1)}` });
+  }
+
+  // 1e. Regiones que casi caben: un scroll vertical de pocos píxeles corta
+  // la última línea a media altura y no se lee como desplazable.
+  const CASI = 24;
+  for (const n of raiz.querySelectorAll('*')) {
+    if (n.closest(EXCLUIR) || oculto(n)) continue;
+    const cs = getComputedStyle(n);
+    if (!/auto|scroll/.test(cs.overflowY) || n.clientHeight < 40) continue;
+    const sobra = n.scrollHeight - n.clientHeight;
+    if (sobra > TOL && sobra <= CASI) hallazgos.push({ tipo: 'casi-cabe', a: describir(n), px: `${sobra}` });
   }
 
   // 2. Texto cortado sin elipsis (la elipsis es truncado intencional).

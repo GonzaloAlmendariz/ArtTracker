@@ -94,3 +94,10 @@
     grid-template-rows: minmax(0, .9fr) minmax(0, 1.1fr);
   }
 }
+
+/* Ventana baja: las barras se juntan un peldaño para que la columna quepa
+   entera, sin un scroll de pocos píxeles que corte la nota final. */
+@media (max-height: 800px) {
+  .project-budget-visuales .view-region-body { gap: var(--space-2); }
+  .project-budget-bullet-grupo { gap: var(--space-1); }
+}
