@@ -448,7 +448,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
             subtitle={formMacro.editor === 'plan'
-              ? 'Nombre, fechas y responsables · dependencias en Cronograma'
+              ? 'Actividad con inicio y fin dentro de una fase · las dependencias se editan en Cronograma'
               : proyectoFormMacro ? `${proyectoFormMacro.nombre} · ${proyectoFormMacro.codigo}` : undefined}
             onClose={() => setFormMacro(null)}
           />
@@ -543,7 +543,13 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMicro.id ? 'Editar micro' : 'Nueva micro'}
             subtitle={formMicro.editor === 'plan'
-              ? 'Nombre, fecha y responsables · dependencias en Cronograma'
+              ? (() => {
+                // Dice qué es una micro y, sobre todo, de qué macro forma parte.
+                const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
+                return macroPadre
+                  ? `Actividad de 1 o 2 días dentro de «${macroPadre.nombre}»`
+                  : 'Actividad de 1 o 2 días · elige su macro abajo';
+              })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} · ${proyectoFormMicro.codigo}` : undefined}
             onClose={() => setFormMicro(null)}
           />
