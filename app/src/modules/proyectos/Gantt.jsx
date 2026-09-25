@@ -464,7 +464,11 @@ export default function Gantt({
       const macrosSueltas = macros.filter((m) => !p.etapas.some((e) => e.id === m.etapaId));
       const microsSueltas = micros.filter((mi) => !macrosTodas.some((m) => m.id === mi.macroId));
       if (macrosSueltas.length || microsSueltas.length) {
-        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: 'Sin fase asignada', inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
+        // El nombre dice qué hay dentro, con las mismas palabras que el plan
+        // de trabajo («Macros sin fase», «Micros sin macro»).
+        const nombreSueltas = macrosSueltas.length && microsSueltas.length ? 'Sin fase o sin macro'
+          : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
+        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
         if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
           for (const [mIndex, m] of macrosSueltas.entries()) {
             if (ocultarHechas && m.estado === 'hecha') continue;
