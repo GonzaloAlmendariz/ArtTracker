@@ -175,3 +175,11 @@ test('se proponen como participantes quienes coordinan proyectos aprobados y sig
   assert.deepEqual(participantesSugeridos(data), ['r-1']);
   assert.deepEqual(participantesSugeridos(datos([proyecto('a', { fechaAprobacion: '2026-06-01' })])), []);
 });
+
+test('resumenDeEjemplos nombra los primeros y cuenta el resto', async () => {
+  const { resumenDeEjemplos } = await import('./reunion-estatus.js');
+  assert.equal(resumenDeEjemplos([]), '');
+  assert.equal(resumenDeEjemplos(['A']), 'A');
+  assert.equal(resumenDeEjemplos(['A', 'B']), 'A y B');
+  assert.equal(resumenDeEjemplos(['A', 'B', 'C', 'D']), 'A, B y 2 más');
+});

@@ -105,10 +105,24 @@ export function temasSugeridosPorProyecto(data, hoy = hoyISO(), { limite = LIMIT
       linea: lineaDeTema(alerta.tipo),
       fecha: alerta.fecha ?? null,
       dias: Number.isFinite(alerta.dias) ? alerta.dias : null,
+      // Para mostrar debajo del tema cuáles son («Trabajo de campo, Piloto… y 3
+      // más»). No entra a la nota: el texto del tema sigue siendo el mismo.
+      ejemplos: Array.isArray(alerta.ejemplos) ? alerta.ejemplos : [],
     });
     porProyecto.set(alerta.proyectoId, lista);
   }
   return porProyecto;
+}
+
+// «Trabajo de campo, Piloto en Lima Norte y 7 más»: los primeros nombres de un
+// tema que agrupa varias cosas.
+export function resumenDeEjemplos(ejemplos = [], mostrar = 2) {
+  const lista = ejemplos.filter(Boolean);
+  if (lista.length === 0) return '';
+  const visibles = lista.slice(0, mostrar);
+  const resto = lista.length - visibles.length;
+  if (resto > 0) return `${visibles.join(', ')} y ${resto} más`;
+  return visibles.length > 1 ? `${visibles.slice(0, -1).join(', ')} y ${visibles.at(-1)}` : visibles[0];
 }
 
 // Un tema cuenta como añadido si su texto ya está en la nota, lo haya puesto

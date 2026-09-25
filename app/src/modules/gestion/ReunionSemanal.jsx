@@ -26,7 +26,7 @@ import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRell
 import { compromisosSueltos } from '../../lib/compromisos.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
-import { fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
+import { fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 
@@ -478,10 +478,13 @@ function ContextoDelProyecto({ proyecto, fechas, temas, texto, onAnadir }) {
             {temas.map((tema) => {
               const anadido = temaEnNota(texto, tema);
               return (
-                <li key={tema.id} data-prioridad={tema.prioridad}>
+                <li key={tema.id} data-prioridad={tema.prioridad} data-anadido={anadido ? '' : undefined}>
                   <span className="reunion-tema-texto">
                     <i aria-hidden="true" title={`Prioridad ${PRIORIDAD_LABEL[tema.prioridad]?.toLocaleLowerCase('es') ?? ''}`} />
-                    <span>{tema.texto}</span>
+                    <span>
+                      {tema.texto}
+                      {tema.ejemplos?.length > 0 && <small className="reunion-tema-ejemplos">{resumenDeEjemplos(tema.ejemplos)}</small>}
+                    </span>
                   </span>
                   <button
                     type="button"
@@ -490,11 +493,10 @@ function ContextoDelProyecto({ proyecto, fechas, temas, texto, onAnadir }) {
                     aria-label={anadido
                       ? `Añadido a la nota: ${tema.texto}`
                       : `Añadir a la nota ${tema.linea === 'pendiente' ? 'como pendiente' : 'en el estado'}: ${tema.texto}`}
-                    title={tema.linea === 'pendiente' ? 'Se añade como pendiente con casilla' : 'Se suma a la línea «Estado»'}
+                    title={anadido ? 'Ya está en la nota' : tema.linea === 'pendiente' ? 'Añadir a la nota como pendiente con casilla' : 'Añadir a la línea «Estado» de la nota'}
                     onClick={() => onAnadir(tema)}
                   >
                     {anadido ? <IconHecha aria-hidden="true" /> : <IconAgregar aria-hidden="true" />}
-                    {anadido ? 'Añadido' : 'Añadir a la nota'}
                   </button>
                 </li>
               );

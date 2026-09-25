@@ -670,12 +670,18 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .reunion-fecha-plazo { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
 .reunion-fechas li[data-estado='vencida'] .reunion-fecha-plazo { color: var(--danger-fg); font-weight: 700; }
+/* Una fila por tema: texto (y cuáles son) a la izquierda, «+» a la derecha. */
 .reunion-temas li {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--border);
 }
+.reunion-tema-texto > span { display: grid; gap: 1px; }
+.reunion-tema-ejemplos { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }
+.reunion-temas li[data-anadido] .reunion-tema-texto { color: var(--text-soft); }
 .reunion-temas li:last-child { padding-bottom: 0; border-bottom: 0; }
 .reunion-tema-texto {
   display: flex;
@@ -698,22 +704,17 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reunion-temas li[data-prioridad='alta'] .reunion-tema-texto i { background: var(--warn); }
 .reunion-temas li[data-prioridad='media'] .reunion-tema-texto i { background: var(--info); }
 .reunion-tema-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  justify-self: start;
-  min-height: var(--h-control);
-  margin-left: calc(var(--indicator-dot) + var(--space-2));
-  padding: 0 var(--space-2);
-  border: 1px solid var(--module-border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--module-accent);
-  font-size: var(--text-micro);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-std);
+  display: inline-grid;
+  place-items: center;
+  width: var(--size-control-compact);
+  height: var(--size-control-compact);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-paper);
+  color: var(--module-accent, var(--primary));
+  transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
+.reunion-tema-btn svg { width: var(--icon-compact); height: var(--icon-compact); }
 .reunion-tema-btn:hover:not(:disabled) { background: var(--module-soft); }
 .reunion-tema-btn:disabled {
   border-color: transparent;
@@ -721,7 +722,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--success-fg);
   cursor: default;
 }
-.reunion-tema-btn svg { width: var(--icon-micro); height: var(--icon-micro); }
 @container reunion-lista (max-width: 46rem) {
   .reunion-proyecto-nota { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); }
   .reunion-contexto-lateral {
