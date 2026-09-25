@@ -881,6 +881,14 @@
 .acts-inspector-results button { width: 100%; }
 .acts-inspector-results svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); }
 
+/* Cuando el marco de la página se estrecha (ventana angosta o barra lateral
+   abierta), los cuatro recuadros de números pasan debajo del texto en una
+   fila: antes le quitaban el ancho y los botones quedaban uno por línea. */
+@container page-frame (max-width: 960px) {
+  .acts-overview { grid-template-columns: 1fr; }
+  .acts-overview dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .acts-overview dl > div { min-width: 0; }
+}
 @media (max-width: 820px) {
   .acts-overview { grid-template-columns: 1fr; }
   .acts-overview dl { grid-template-columns: repeat(2, 1fr); }
