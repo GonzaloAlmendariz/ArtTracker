@@ -159,10 +159,14 @@ las piezas existen pero repartidas en 6–7 pantallas.
 
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
-| F1 | «Fechas clave» en la ficha (solo lectura): fecha final, entregables al cliente y controles Pulso con fecha límite (decisión: «cliente + controles»); «Próximo hito» dice «vencido» cuando lo está. | P1 | pendiente |
+| F1 | «Fechas clave» en la ficha (solo lectura): fecha final, entregables al cliente y controles Pulso con fecha límite (decisión: «cliente + controles»); «Próximo hito» dice «vencido» cuando lo está. | P1 | en curso |
 | F2 | «Qué se viene» (Coordinación) incluye fecha final y controles; hoy marca «0 en 30 d» con 4 proyectos que terminan el 30 set. | P1 | hecho |
-| F3 | Decisiones consultables: últimas decisiones en la ficha y registro histórico en Decisiones, filtrable por proyecto y responsable; `registradoPorId` aparte del autor. | P1 | pendiente |
-| F4 | Decisión: **fusionar** la reunión de estatus (Decisiones) con Reuniones en un solo lugar. Diseño previo para el dueño antes de implementar. | P1 | diseño |
+| F3 | Decisiones consultables: registro histórico (va en F4a) y últimas decisiones en la ficha (tras F1). | P1 | en curso |
+| F4 | Fusión aprobada: Reuniones es el único lugar de reuniones; evento semanal de los lunes con participantes; se retiran la agenda de 6 alertas, la preparación con puntaje y la conducción por tema; las actas cerradas siguen legibles. El dueño quiere definir personas, fechas y entregables tecleando con `@`, `$` y `/` (el editor ya lo hace; falta `/Decisión`). | P1 | en curso |
+| F4a | `/Decisión` en el editor + «Registro de decisiones» (líneas de notas, bitácora tipo decisión y actas antiguas) en lugar de la agenda (incluye F3). | P1 | en curso |
+| F4b | Reunión de estatus: solo proyectos aprobados; en cada proyecto sus fechas clave y sus alertas como temas sugeridos con botón «Añadir a la nota»; evento semanal los lunes. | P1 | pendiente |
+| F4c | Reunión particular: título, fecha y proyectos; pegar la transcripción de la IA; Rumbo ofrece acuerdos, compromisos y fechas línea por línea con botón. | P1 | pendiente |
+| F4d | Retirar programación, preparación y conducción del comité (lectura de actas antiguas intacta). | P2 | pendiente |
 | F5 | Decisión: **tú + un grupo**. Ajuste «Soy… / Mi equipo»; filtro «Mi equipo» en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | pendiente |
 | F6 | Propuesta económica: el monto ofertado y las fechas de propuesta pasan al proyecto; Ofertado → Asignado → Ejecutado → Facturado en una línea. | P2 | pendiente |
 | F7 | Decisión: **fecha de aprobación** («Aprobado el…», orden de servicio o contrato) en el proyecto; filtro «Solo aprobados». Base de F1, F2 y F5. | P1 | hecho (filtro «Solo aprobados» va con F5) |
@@ -229,4 +233,4 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | V9 · V10 | Regla «casi-cabe» en `qa:choques` (región con scroll a la que le sobran ≤ 24 px): detectó el mapa de Proyección (14 px a 1440) y los totales de Presupuesto (19 px a 1180). Mapa: reparto 0,66/1,34 → 0,6/1,4 (315/315). Presupuesto: barras un peldaño más juntas en ventana baja. Controles y riesgos desplaza 342 px: scroll legítimo. | 0bd624f |
 | 2026-09-25 | V17 | Rojo solo para un conductor asignado que no confirmó; sin conductor, «por definir» neutro (antes 6 alertas rojas por reunión en demo, ahora 0). Preparación: «Falta: conductores confirmados · …». | cec07d5 |
 | 2026-09-25 | F7 | `fechaAprobacion` y `aprobacionReferencia` en el proyecto (vacíos por defecto; Pulso intacto), validados en la ficha (ISO válida, ≤ 80 caracteres); `proyectoAprobado()`; campos «Aprobado el» y «Documento de aprobación» y «aprobado el … / sin aprobar» en el encabezado. 2 tests; ?demo con 3 aprobados y 1 sin aprobar. | 870e2fe |
-| 2026-09-25 | F2 | «Qué se viene» suma fecha final (con quien coordina) y fecha límite de controles Pulso abiertos; conmutador «Fechas clave / Todo» (por defecto clave), que también gobierna la banda superior. ?demo: «0 en 30 d» → «4 en 30 d»; fuera de fecha 11 → 2 en modo clave. En fecha final, el proyecto es el título. 1 test nuevo; teclado verificado. | (este commit) |
+| 2026-09-25 | F2 | «Qué se viene» suma fecha final (con quien coordina) y fecha límite de controles Pulso abiertos; conmutador «Fechas clave / Todo» (por defecto clave), que también gobierna la banda superior. ?demo: «0 en 30 d» → «4 en 30 d»; fuera de fecha 11 → 2 en modo clave. En fecha final, el proyecto es el título. 1 test nuevo; teclado verificado. | 686c756 |
