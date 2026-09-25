@@ -283,13 +283,25 @@ export default function Gantt({
   // curso. "Ajustar fechas" sigue admitiendo cualquier rango — más pasado, o
   // el año siguiente cuando se acerque el cierre. Si el plan real no toca esa
   // ventana, se conserva el horizonte completo para no publicar un vacío.
+  // Si hay macros o micros aún abiertas que empezaron antes de esa semana, la
+  // ventana arranca en el lunes de la primera: lo pendiente nunca queda fuera
+  // de vista (un cronograma que parece vacío con trabajo atrasado confunde).
+  const primeraAbierta = useMemo(() => {
+    const ids = new Set(proyectosVisibles.map((p) => p.id));
+    const inicios = [
+      ...data.macros.filter((m) => ids.has(m.proyectoId) && m.estado !== 'hecha').map((m) => m.inicio),
+      ...data.micros.filter((mi) => ids.has(mi.proyectoId) && mi.estado !== 'hecha').map((mi) => mi.fecha),
+    ].filter(Boolean).sort();
+    return inicios[0] ?? null;
+  }, [data.macros, data.micros, proyectosVisibles]);
   const ventanaPredeterminada = useMemo(() => {
     if (!rangoNatural) return null;
-    const inicio = addDays(hoy, -7);
+    const semanaPasada = addDays(hoy, -7);
+    const inicio = primeraAbierta && primeraAbierta < semanaPasada ? lunesDe(primeraAbierta) : semanaPasada;
     const fin = `${hoy.slice(0, 4)}-12-31`;
     if (inicio > rangoNatural.fin || fin < rangoNatural.inicio) return null;
     return { inicio, fin };
-  }, [hoy, rangoNatural]);
+  }, [hoy, rangoNatural, primeraAbierta]);
   const ventanaVigente = ventanaManual ?? ventanaPredeterminada;
 
   const claveAlcanceVentana = proyectosVisibles.map((item) => item.id).join('|');
@@ -646,15 +658,19 @@ export default function Gantt({
       .map((dia) => ({ fecha: dia, col: modelo.col(dia), nombre: feriadoDe(data, dia)?.nombre ?? '' }));
   }, [modelo, data]);
   const feriadosSetVisible = useMemo(() => new Set(feriadosVisibles.map((f) => f.fecha)), [feriadosVisibles]);
+  // Con trabajo abierto atrasado la ventana arranca en él (ver
+  // ventanaPredeterminada): se abre al comienzo para que lo pendiente sea lo
+  // primero que se ve; si no, se centra en hoy.
+  const abrirEnAtrasado = !ventanaManual && Boolean(primeraAbierta) && primeraAbierta < addDays(hoy, -7);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || idxHoy === null) return;
-    const destino = Math.max(0, idxHoy * diaW - el.clientWidth / 3);
+    const destino = abrirEnAtrasado ? 0 : Math.max(0, idxHoy * diaW - el.clientWidth / 3);
     el.scrollTo({
       left: Math.round(destino / diaW) * diaW,
       behavior: 'instant',
     });
-  }, [idxHoy, diaW, proyecto?.id, alcance]);
+  }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
   // ---------- drag & drop / resize ----------
   const seleccionarFila = (fila, trigger = document.activeElement) => {
