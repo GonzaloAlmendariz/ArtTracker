@@ -79,6 +79,16 @@ function etapaActual(proyecto, hoy) {
   );
 }
 
+// Rótulo de la fase en la tabla de cartera. «Sin fases definidas» solo cuando
+// de verdad no hay fases: si todas ya cerraron sus fechas, se nombra la última
+// para que el plan vencido no parezca vacío.
+function textoFase(proyecto, etapa, hoy) {
+  if (etapa) return etapa.inicio > hoy ? `Próxima: ${etapa.nombre}` : etapa.nombre;
+  if (proyecto.etapas.length === 0) return 'Sin fases definidas';
+  const ultima = proyecto.etapas.reduce((a, b) => (b.fin > a.fin ? b : a));
+  return `${ultima.nombre} · terminó ${fmtCorto(ultima.fin)}`;
+}
+
 export default function Puerto({
   abrirProyecto, abrirCalendario, navegar, panoramaSeccion, setPanoramaSeccion,
   panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
@@ -365,7 +375,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
                 </div>
                 <ChipEstadoProyecto proyecto={p} data={data} />
             </span>
-            <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong>{etapa ? etapa.nombre : 'Sin fases definidas'}</strong></span>
+            <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong title={textoFase(p, etapa, hoy)}>{textoFase(p, etapa, hoy)}</strong></span>
             <span className="puerto-row-deadline"><ChipDeadline proyecto={p} /></span>
             <span className="puerto-row-progress">
               <Progress pct={pct} />
