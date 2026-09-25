@@ -1363,7 +1363,7 @@ export default function Gantt({
                   <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
-                        label={`${plegado ? 'Expandir' : 'Contraer'} fase ${f.nombre}`} Icon={IconDesplegar}
+                        label={`${plegado ? 'Expandir' : 'Contraer'} ${f.agrupador ? 'el grupo' : 'fase'} ${f.nombre}`} Icon={IconDesplegar}
                         aria-expanded={!plegado} onClick={() => alternarFila(`e:${f.proyectoId}:${f.id}`)} />
                       <span className="gantt-wbs tnum">{f.wbs}</span>
                       {ejecutiva ? (
