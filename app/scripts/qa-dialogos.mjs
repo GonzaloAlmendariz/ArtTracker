@@ -31,7 +31,8 @@ const CASOS = [
   ['/equipo/integrantes', 'Agregar integrante', 'campo'],
   ['/equipo/integrantes', 'Nuevo grupo', 'campo'],
   ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo'],
-  ['/gestion-area/reuniones', 'Registrar reunión', 'campo'],
+  ['/gestion-area/reuniones', 'Registrar reunión de estatus', 'campo'],
+  ['/gestion-area/reuniones', 'Programar reunión de estatus semanal', 'campo'],
   ['/proyectos?nuevo=1', null, 'campo'],
   // Confirmación sin campos: se abre y se cancela con Escape.
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],

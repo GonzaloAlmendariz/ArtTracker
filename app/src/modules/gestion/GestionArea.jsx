@@ -284,7 +284,7 @@ export default function GestionArea({
     );
   }
 
-  if (seccion === 'reuniones') return <Reuniones abrirProyecto={abrirProyecto} />;
+  if (seccion === 'reuniones') return <Reuniones abrirProyecto={abrirProyecto} navegar={navegar} />;
 
   const destino = TITULOS[seccion] ? seccion : 'decisiones';
   // La reunión de estatus ya no se programa aquí: Decisiones es el registro de

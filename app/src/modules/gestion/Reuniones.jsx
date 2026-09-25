@@ -1,6 +1,7 @@
 // Reuniones — Contrato de Armonía v1.0.0 (arquetipo Workbench). Subtab propia
-// de la reunión semanal del área: banda de resumen sobre los proyectos
-// revisados en la última reunión y el historial como región principal.
+// de las reuniones del área. Hoy: la reunión de estatus de proyectos (semanal,
+// los lunes), con una banda de resumen sobre los proyectos aprobados revisados
+// en la última y el historial como región principal.
 //
 // La reunión no es una entrada de bitácora. Aquí se registra y se lee completa;
 // lo que queda en la bitácora de cada proyecto son sus notas.
@@ -18,10 +19,12 @@ import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
-import { IconAgregar, IconDesplegar, IconExportar, IconParticipantes } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes } from '../../lib/icons.js';
+import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
+import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 
-export default function Reuniones({ abrirProyecto }) {
+export default function Reuniones({ abrirProyecto, navegar }) {
   const { data, mutate } = useStore();
   const toast = useToast();
   const [registrando, setRegistrando] = useState(false);
@@ -29,6 +32,10 @@ export default function Reuniones({ abrirProyecto }) {
   const [completando, setCompletando] = useState(null);
   const [abierta, setAbierta] = useState(null);
   const registrarRef = useRef(null);
+  const programarRef = useRef(null);
+  const [programando, setProgramando] = useState(false);
+  const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
+  const sinAprobar = useMemo(() => proyectosDelRecorrido(data).sinAprobar.length, [data]);
 
   const resumen = useMemo(() => resumenReuniones(data), [data]);
   const pendientes = useMemo(() => proyectosSinCubrir(data), [data]);
@@ -57,7 +64,7 @@ export default function Reuniones({ abrirProyecto }) {
   const persona = (id) => data.responsables.find((item) => item.id === id);
 
   const cubiertos = resumen.cubiertosUltima;
-  const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosActivos - cubiertos, 0) : resumen.proyectosActivos;
+  const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosAprobados - cubiertos, 0) : resumen.proyectosAprobados;
   const reparto = [
     { nombre: 'Revisados', valor: cubiertos, color: 'var(--success)' },
     { nombre: 'No revisados', valor: sinCubrir, color: 'var(--border-strong)' },
@@ -69,9 +76,30 @@ export default function Reuniones({ abrirProyecto }) {
         eyebrow="Gestión del área"
         title="Reuniones"
         action={(
-          <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
-            <IconAgregar aria-hidden="true" /> Registrar reunión
-          </button>
+          <>
+            {/* La serie semanal se programa una vez; después se lee aquí y se
+                ajusta en el Calendario, nunca se duplica. */}
+            {serie ? (
+              <span className="reuniones-serie" role="status">
+                <IconCalendario aria-hidden="true" />
+                <span>{etiquetaProgramacion(serie)}</span>
+                <button
+                  type="button"
+                  className="reuniones-serie-abrir"
+                  onClick={() => navegar?.(`/calendario/calendario?evento=${encodeURIComponent(serie.id)}`)}
+                >
+                  Abrir en el calendario
+                </button>
+              </span>
+            ) : (
+              <button ref={programarRef} type="button" className="btn-ghost" onClick={() => setProgramando(true)}>
+                <IconCalendario aria-hidden="true" /> Programar reunión de estatus semanal
+              </button>
+            )}
+            <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
+              <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
+            </button>
+          </>
         )}
       />
 
@@ -80,22 +108,22 @@ export default function Reuniones({ abrirProyecto }) {
           <section
             className="gestion-band"
             aria-label={resumen.ultima
-              ? `Proyectos revisados en la última reunión: ${resumen.coberturaUltima ?? 0}%`
+              ? `Proyectos aprobados revisados en la última reunión de estatus: ${resumen.coberturaUltima ?? 0}%`
               : 'Todavía no hay reuniones registradas'}
           >
-            <section className="panel gestion-readout" aria-label="Resumen de la reunión semanal">
+            <section className="panel gestion-readout" aria-label="Resumen de la reunión de estatus">
               <div className="gestion-readout-ring">
                 <AnilloDistribucion
-                  titulo="Proyectos activos revisados en la última reunión"
+                  titulo="Proyectos aprobados revisados en la última reunión"
                   centro={cubiertos}
                   centroEtiqueta={cubiertos === 1 ? 'proyecto' : 'proyectos'}
                   partes={reparto}
                 />
-                <LeyendaDistribucion label="Proyectos activos revisados en la última reunión" items={reparto} />
+                <LeyendaDistribucion label="Proyectos aprobados revisados en la última reunión" items={reparto} />
               </div>
               <div className="gestion-readout-primary">
                 <span>
-                  <span className="micro-label">Última reunión</span>
+                  <span className="micro-label">Última reunión de estatus</span>
                   <strong>{resumen.ultima ? fmtLargo(resumen.ultima.fecha) : 'Sin registrar'}</strong>
                 </span>
                 {/* Sin sesiones todavía no hay medición: 0 % afirmaría que se
@@ -114,8 +142,9 @@ export default function Reuniones({ abrirProyecto }) {
                 </span>
                 <small>
                   {resumen.ultima
-                    ? `${cubiertos} de ${resumen.proyectosActivos} proyectos activos recibieron nota.`
-                    : 'Registra la primera reunión para empezar el seguimiento.'}
+                    ? `${cubiertos} de ${resumen.proyectosAprobados} proyectos aprobados recibieron nota.`
+                    : 'Registra la primera reunión de estatus para empezar el seguimiento.'}
+                  {sinAprobar > 0 && ` ${sinAprobar} sin aprobar no ${sinAprobar === 1 ? 'cuenta' : 'cuentan'}.`}
                 </small>
               </div>
               <div className="gestion-readout-distribution reuniones-pendientes">
@@ -125,7 +154,7 @@ export default function Reuniones({ abrirProyecto }) {
                 </span>
                 {pendientes.length === 0 ? (
                   <p className="reuniones-pendientes-vacio">
-                    Se revisaron todos los proyectos activos.
+                    Se revisaron todos los proyectos aprobados.
                   </p>
                 ) : (
                   <>
@@ -160,8 +189,8 @@ export default function Reuniones({ abrirProyecto }) {
                 )}
               </div>
             </section>
-            <dl className="gestion-kpi-band" aria-label="Totales de la reunión semanal">
-              <span><dt>Reuniones</dt><dd className="tnum">{resumen.total}</dd></span>
+            <dl className="gestion-kpi-band" aria-label="Totales de la reunión de estatus">
+              <span><dt>Reuniones de estatus</dt><dd className="tnum">{resumen.total}</dd></span>
               <span><dt>Notas registradas</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la
                   agenda de la próxima reunión, no una estadística. */}
@@ -181,9 +210,9 @@ export default function Reuniones({ abrirProyecto }) {
 
           <ViewRegion
             eyebrow="Historial del área"
-            title="Reuniones registradas"
+            title="Reuniones de estatus registradas"
             meta={`${resumen.total} ${resumen.total === 1 ? 'reunión' : 'reuniones'} · ${semanaCubierta ? 'esta semana registrada' : 'falta la de esta semana'}`}
-            label="Historial de reuniones del área"
+            label="Historial de reuniones de estatus"
             className="gestion-region"
             center={resumen.total === 0}
             bodyClassName="reuniones-historial"
@@ -193,30 +222,31 @@ export default function Reuniones({ abrirProyecto }) {
               // no hay datos: es la primera vez que alguien ve esta sección.
               <div className="reuniones-onboarding">
                 <IconParticipantes aria-hidden="true" />
-                <h3>Así funciona la reunión del área</h3>
+                <h3>Así funciona la reunión de estatus</h3>
                 <ol className="reuniones-pasos">
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">1</span>
                     <span>
-                      <strong>Recorre los proyectos activos</strong>
-                      <span>Marca los que se conversaron. Los que no tuvieron novedades quedan sin marcar
-                      y no generan registro.</span>
+                      <strong>Recorre los proyectos aprobados</strong>
+                      <span>Cada lunes, marca los que se conversaron. Los que no tuvieron novedades quedan sin
+                      marcar y no generan registro; los que aún no se aprueban esperan en un grupo aparte.</span>
                     </span>
                   </li>
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">2</span>
                     <span>
                       <strong>Escribe estado, acuerdos y próximos pasos</strong>
-                      <span>El botón de casillas convierte una línea en compromiso. Escribe{' '}
-                      <code>@</code> para asignarlo a alguien del equipo o ponerle fecha.</span>
+                      <span>Junto a cada nota ves sus fechas clave y sus alertas; «Añadir a la nota» las
+                      trae como tema. Escribe <code>/</code> para dar tipo a una línea (como Decisión) y{' '}
+                      <code>@</code> para nombrar a alguien o ponerle fecha.</span>
                     </span>
                   </li>
                   <li>
                     <span className="reuniones-paso-n tnum" aria-hidden="true">3</span>
                     <span>
                       <strong>La semana siguiente los revisas</strong>
-                      <span>Al registrar la próxima reunión verás lo acordado hoy y podrás pasar a la nota
-                      nueva lo que siga abierto.</span>
+                      <span>Al registrar la próxima reunión de estatus verás lo acordado hoy y podrás pasar a
+                      la nota nueva lo que siga abierto.</span>
                     </span>
                   </li>
                 </ol>
@@ -304,6 +334,14 @@ export default function Reuniones({ abrirProyecto }) {
         </ViewGrid>
       </section>
 
+      {programando && (
+        <ProgramarEstatusSemanal
+          data={data}
+          mutate={mutate}
+          restoreFocusRef={registrarRef}
+          onCerrar={() => setProgramando(false)}
+        />
+      )}
       {(registrando || completando) && (
         <ReunionSemanal
           data={data}

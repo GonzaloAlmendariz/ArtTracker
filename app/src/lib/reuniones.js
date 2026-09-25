@@ -1,13 +1,13 @@
-// Reuniones internas — lectura del ritual semanal del área.
+// Reunión de estatus — lectura de la reunión semanal (los lunes) del área.
 //
 // Una reunión no es una entrada de bitácora: es la sesión donde el equipo
-// recorre los proyectos activos. Lo que se persiste son las notas por proyecto
+// recorre los proyectos aprobados. Lo que se persiste son las notas por proyecto
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
 import { bloquesBitacora, fragmentosInline, textoPlano } from './bitacora-format.js';
 import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
-import { proyectosOperativos } from './project-lifecycle.js';
+import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
 
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
@@ -37,35 +37,40 @@ export function sesionesDeReunion(data) {
     .sort((a, b) => (a.fecha === b.fecha ? b.id.localeCompare(a.id) : b.fecha.localeCompare(a.fecha)));
 }
 
-// Lectura ejecutiva de la subtab: ritmo del ritual y qué tan completa fue la
-// última pasada por la cartera activa.
+// Lo que la reunión de estatus recorre: proyectos en curso con fecha de
+// aprobación. Los no aprobados pueden conversarse, pero no cuentan como
+// cartera por revisar.
+const proyectosAprobadosEnCurso = (data) => proyectosOperativos(data?.proyectos).filter(proyectoAprobado);
+
+// Lectura ejecutiva de la subtab: ritmo de la reunión y qué tan completa fue
+// la última pasada por los proyectos aprobados.
 export function resumenReuniones(data) {
   const sesiones = sesionesDeReunion(data);
-  const activos = proyectosOperativos(data?.proyectos);
+  const aprobados = proyectosAprobadosEnCurso(data);
   const ultima = sesiones[0] ?? null;
   const cubiertosUltima = ultima
-    ? ultima.proyectoIds.filter((id) => activos.some((proyecto) => proyecto.id === id)).length
+    ? ultima.proyectoIds.filter((id) => aprobados.some((proyecto) => proyecto.id === id)).length
     : 0;
   return {
     sesiones,
     total: sesiones.length,
     ultima,
-    proyectosActivos: activos.length,
+    proyectosAprobados: aprobados.length,
     cubiertosUltima,
-    // Sin proyectos activos no hay nada que cubrir; 0 % sería un dato falso.
-    coberturaUltima: activos.length ? Math.round((cubiertosUltima / activos.length) * 100) : null,
+    // Sin proyectos aprobados no hay nada que cubrir; 0 % sería un dato falso.
+    coberturaUltima: aprobados.length ? Math.round((cubiertosUltima / aprobados.length) * 100) : null,
     notasTotales: sesiones.reduce((suma, sesion) => suma + sesion.notas.length, 0),
   };
 }
 
-// Proyectos activos que la última sesión no tocó: el pendiente accionable de la
-// subtab, no un adorno del resumen.
+// Proyectos aprobados que la última sesión no tocó: el pendiente accionable de
+// la subtab, no un adorno del resumen.
 export function proyectosSinCubrir(data) {
   const sesiones = sesionesDeReunion(data);
   const ultima = sesiones[0] ?? null;
-  if (!ultima) return proyectosOperativos(data?.proyectos);
-  return proyectosOperativos(data?.proyectos)
-    .filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
+  const aprobados = proyectosAprobadosEnCurso(data);
+  if (!ultima) return aprobados;
+  return aprobados.filter((proyecto) => !ultima.proyectoIds.includes(proyecto.id));
 }
 
 // Lo último que se acordó de cada proyecto en una reunión anterior. Es el
@@ -130,7 +135,7 @@ export function actaComoTexto(sesion, data) {
   const proyectoDe = (id) => (data?.proyectos ?? []).find((item) => item.id === id);
   const autor = (data?.responsables ?? []).find((item) => item.id === sesion.autorId);
   const encabezado = [
-    `Reunión del área — ${fmtLargo(sesion.fecha)}`,
+    `Reunión de estatus — ${fmtLargo(sesion.fecha)}`,
     autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
     `${sesion.notas.length} ${sesion.notas.length === 1 ? 'proyecto' : 'proyectos'}`,
   ].filter(Boolean).join('\n');

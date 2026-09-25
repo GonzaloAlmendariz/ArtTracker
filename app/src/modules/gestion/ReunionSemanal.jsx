@@ -1,6 +1,11 @@
-// Reunión interna: una sola sesión recorre los proyectos activos y deja una
-// entrada de bitácora por cada uno que se conversó. Fecha y autor se fijan una
-// vez; los proyectos sin novedades no generan registro.
+// Reunión de estatus: una sola sesión recorre los proyectos aprobados y deja
+// una entrada de bitácora por cada uno que se conversó. Fecha y autor se fijan
+// una vez; los proyectos sin novedades no generan registro. Los que aún no se
+// aprueban quedan en un grupo plegado y también se pueden marcar.
+//
+// Junto a cada nota se leen las fechas clave del proyecto y sus alertas como
+// temas sugeridos. Nada de eso cambia datos: «Añadir a la nota» solo escribe
+// en la nota en edición, y todo se guarda al registrar la reunión.
 //
 // Con `sesion` el diálogo entra en modo completar: la sesión ya existe, su fecha
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
@@ -19,11 +24,11 @@ import EditorRico from '../../components/EditorRico.jsx';
 import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
-import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
+import { fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
-import { IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
+import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 
 const LIMITE_TEXTO = 3000;
 
@@ -42,10 +47,20 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
 
   // Al completar, los proyectos ya cubiertos salen de la lista: el diálogo solo
   // ofrece lo que de verdad falta.
-  const proyectosVivos = useMemo(() => {
-    const vivos = proyectosOperativos(data.proyectos);
-    return completando ? vivos.filter((proyecto) => !sesion.proyectoIds.includes(proyecto.id)) : vivos;
-  }, [data.proyectos, completando, sesion]);
+  const recorrido = useMemo(() => {
+    const { aprobados, sinAprobar } = proyectosDelRecorrido(data);
+    const faltan = (proyecto) => !completando || !sesion.proyectoIds.includes(proyecto.id);
+    return { aprobados: aprobados.filter(faltan), sinAprobar: sinAprobar.filter(faltan) };
+  }, [data, completando, sesion]);
+  const proyectosVivos = useMemo(
+    () => [...recorrido.aprobados, ...recorrido.sinAprobar],
+    [recorrido],
+  );
+  const [sinAprobarAbierto, setSinAprobarAbierto] = useState(false);
+  // Lo que acompaña a cada nota: fechas clave abiertas y alertas del proyecto
+  // como temas. Se calcula una vez por apertura del diálogo.
+  const hoy = useMemo(() => hoyISO(), []);
+  const temas = useMemo(() => temasSugeridosPorProyecto(data, hoy), [data, hoy]);
 
   // Lo acordado la vez anterior sobre cada proyecto: el insumo que convierte la
   // reunión en seguimiento y no en una hoja en blanco cada semana.
@@ -95,6 +110,23 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     [notas, fecha],
   );
   const nombreProyecto = (id) => proyectosVivos.find((proyecto) => proyecto.id === id)?.nombre ?? '';
+  const aprobadosConNota = notas.filter((nota) => recorrido.aprobados.some((proyecto) => proyecto.id === nota.proyectoId)).length;
+  const sinAprobarMarcados = recorrido.sinAprobar.filter((proyecto) => incluidos.has(proyecto.id)).length;
+  // Sin aprobados, el grupo es lo único que hay y se muestra abierto. Plegarlo
+  // no quita lo marcado: su nota se registra igual y el resumen lo dice.
+  const grupoAbierto = sinAprobarAbierto || recorrido.aprobados.length === 0;
+
+  const anadirTema = (proyectoId, tema) => {
+    setTextos((previos) => {
+      const actual = previos[proyectoId] ?? PLANTILLA_REUNION_PROYECTO;
+      const siguiente = anadirTemaANota(actual, tema);
+      if (siguiente.length > LIMITE_TEXTO) {
+        toast({ body: 'La nota ya está en su límite; acorta el texto para añadir el tema.', uniqueID: 'reunion-tema-limite' });
+        return previos;
+      }
+      return { ...previos, [proyectoId]: siguiente };
+    });
+  };
 
   const registrar = () => {
     mutate(mut.addEntradasReunion({
@@ -106,10 +138,162 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
     toast({
-      body: completando ? `Reunión completada: notas en ${cuantos}` : `Reunión registrada: notas en ${cuantos}`,
+      body: completando ? `Reunión de estatus completada: notas en ${cuantos}` : `Reunión de estatus registrada: notas en ${cuantos}`,
       uniqueID: 'reunion-semanal',
     });
     onCerrar();
+  };
+
+  // Una banda por proyecto del recorrido: marca, contexto de la vez anterior,
+  // nota y, al lado, lo que conviene conversar.
+  const renderProyecto = (proyecto) => {
+    const activo = incluidos.has(proyecto.id);
+    const texto = textos[proyecto.id] ?? '';
+    const vacio = activo && !texto.trim();
+    const previa = previas.get(proyecto.id);
+    const previaVisible = previaAbierta === proyecto.id;
+    // Los compromisos abiertos de la vez pasada son la agenda de
+    // este proyecto: se revisan antes de escribir lo nuevo.
+    const abiertosPrevios = previa ? pendientesDeNota(previa.texto) : [];
+    const pendientes = abiertosPrevios.map((item) => item.texto);
+    return (
+      <li
+        key={proyecto.id}
+        className={`reunion-proyecto ${activo ? 'is-activo' : ''}`.trim()}
+        // El color del proyecto tiñe la banda entera, no solo su
+        // chip: es lo que hace que al recorrer el acta se vea de un
+        // vistazo dónde termina un proyecto y empieza el siguiente.
+        style={proyecto.color ? { '--proyecto-color': proyecto.color } : undefined}
+      >
+        <div className="reunion-proyecto-head">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={activo}
+            aria-label={`Incluir ${proyecto.nombre} en la reunión`}
+            className="reunion-toggle"
+            onClick={() => alternar(proyecto.id)}
+          >
+            <span className="reunion-toggle-marca" aria-hidden="true">
+              {activo && <IconHecha />}
+            </span>
+            <span className="reunion-proyecto-nombre">{proyecto.nombre}</span>
+            <span
+              className="chip reunion-proyecto-codigo"
+              style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}
+            >
+              {proyecto.codigo}
+            </span>
+          </button>
+          {/* La continuidad es el punto de la reunión: antes de escribir
+              hay que poder ver qué se acordó la vez pasada. */}
+          {pendientes.length > 0 && (
+            <span
+              className="reunion-pendientes-marca"
+              title={`${pendientes.length} ${pendientes.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'} de la reunión anterior`}
+            >
+              {pendientes.length} {pendientes.length === 1 ? 'pendiente' : 'pendientes'}
+            </span>
+          )}
+          {previa && (
+            <button
+              type="button"
+              className="reunion-previa-btn"
+              aria-expanded={previaVisible}
+              aria-label={`Ver lo acordado sobre ${proyecto.nombre} el ${fmtLargo(previa.fecha)}`}
+              title={`Lo acordado el ${fmtLargo(previa.fecha)}`}
+              onClick={() => setPreviaAbierta(previaVisible ? null : proyecto.id)}
+            >
+              <IconDesplegar aria-hidden="true" />
+              {fmtCorto(previa.fecha)}
+            </button>
+          )}
+          {activo ? (
+            <span className="tnum reunion-proyecto-count">
+              {texto.length} / {LIMITE_TEXTO}
+            </span>
+          ) : (
+            <span className="reunion-proyecto-vacio">Sin novedades</span>
+          )}
+        </div>
+        {previa && previaVisible && (
+          <div className="reunion-previa" role="note">
+            <span className="micro-label">Acordado el {fmtLargo(previa.fecha)}</span>
+            <BitacoraFormattedContent texto={previa.texto} />
+            {pendientes.length > 0 && (
+              <button
+                type="button"
+                className="reunion-arrastrar"
+                onClick={() => {
+                  // Marca el proyecto si hacía falta y siembra los
+                  // pendientes: revisar un compromiso es motivo
+                  // suficiente para que el proyecto entre a la sesión.
+                  setIncluidos((actual) => new Set(actual).add(proyecto.id));
+                  setTextos((previos) => {
+                    const base = previos[proyecto.id] ?? PLANTILLA_REUNION_PROYECTO;
+                    // Compromisos reales sustituyen al placeholder
+                    // de la plantilla en vez de apilarse sobre él.
+                    const limpio = base.includes(PLACEHOLDER_COMPROMISO)
+                      ? base.replace(PLACEHOLDER_COMPROMISO, '').trimEnd()
+                      : base;
+                    return { ...previos, [proyecto.id]: arrastrarCompromisos(limpio, pendientes) };
+                  });
+                  // Se recuerda de dónde vino cada uno: al registrar, el
+                  // original queda «Arrastrado» y no se cuenta dos veces.
+                  setArrastres((previos) => ({
+                    ...previos,
+                    [proyecto.id]: abiertosPrevios.map((item) => ({ entradaId: previa.entradaId, ...item })),
+                  }));
+                  setPreviaAbierta(null);
+                }}
+              >
+                <IconHistorial aria-hidden="true" />
+                Pasar {pendientes.length === 1
+                  ? 'el pendiente'
+                  : `los ${pendientes.length} pendientes`} a la nota de hoy
+              </button>
+            )}
+          </div>
+        )}
+        {activo && (
+          <div className="reunion-proyecto-nota">
+            <div className="reunion-proyecto-editor">
+            {/* El botón de compromisos deja la casilla lista: ya no
+                hace falta saber que `- [ ]` es lo que convierte una
+                línea en compromiso revisable. */}
+            <EditorRico
+              value={texto}
+              onChange={(valor) => setTextos((previos) => ({
+                ...previos,
+                [proyecto.id]: valor,
+              }))}
+              limite={LIMITE_TEXTO}
+              compacto
+              // Escribir «@» durante la reunión ofrece al equipo
+              // activo y las fechas cercanas: es donde más se usa.
+              personas={autores}
+              entregables={proyecto.entregables ?? []}
+              actividades={actividadesDeProyecto(data, proyecto.id)}
+              etiqueta={`Nota de la reunión para ${proyecto.nombre}`}
+              placeholder="Estado, acuerdos y próximos pasos de este proyecto…"
+            />
+            {vacio && (
+              <p className="reunion-proyecto-aviso" role="note">
+                Sin texto este proyecto no se registrará.
+              </p>
+            )}
+            </div>
+            <ContextoDelProyecto
+              proyecto={proyecto}
+              fechas={fechasClaveDelRecorrido(data, proyecto, hoy)}
+              temas={temas.get(proyecto.id) ?? []}
+              texto={texto}
+              onAnadir={(tema) => anadirTema(proyecto.id, tema)}
+            />
+          </div>
+        )}
+      </li>
+    );
   };
 
   return (
@@ -121,10 +305,10 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       maxHeight="calc(100vh - var(--space-8))"
     >
       <AppDialogHeader
-        title={completando ? 'Completar la reunión' : 'Registrar reunión'}
+        title={completando ? 'Completar la reunión de estatus' : 'Registrar reunión de estatus'}
         subtitle={completando
           ? `Suma los proyectos que quedaron sin nota el ${fmtLargo(sesion.fecha)}`
-          : 'Cada proyecto que se conversó recibe una nota en su bitácora'}
+          : 'Recorre los proyectos aprobados; cada uno que se conversó recibe una nota en su bitácora'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -164,166 +348,55 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         {proyectosVivos.length === 0 ? (
           <EmptyState
             Icon={IconBitacora}
-            title={completando ? 'La reunión ya incluye todos los proyectos activos' : 'No hay proyectos activos'}
+            title={completando ? 'La reunión ya incluye todos los proyectos en curso' : 'No hay proyectos en curso'}
             description={completando
               ? 'Todos los proyectos en curso recibieron nota en esta reunión.'
-              : 'La reunión se registra sobre proyectos en curso; reactiva o crea uno primero.'}
+              : 'La reunión de estatus recorre los proyectos en curso; reactiva o crea uno primero.'}
           />
         ) : (
-          <section className="reunion-proyectos" aria-label="Proyectos activos de la reunión">
+          <section className="reunion-proyectos" aria-label="Proyectos de la reunión de estatus">
             <header className="reunion-proyectos-head">
               <div>
-                <span className="micro-label">{completando ? 'Proyectos sin nota' : 'Proyectos activos'}</span>
+                <span className="micro-label">{completando ? 'Proyectos aprobados sin nota' : 'Proyectos aprobados'}</span>
                 <p>
                   Marca cada proyecto que se conversó y escribe lo acordado. Los que quedan
                   sin marcar no generan entrada.
                 </p>
               </div>
-              <span className="tnum reunion-proyectos-n">
-                {notas.length} de {proyectosVivos.length}
+              <span
+                className="tnum reunion-proyectos-n"
+                title="Proyectos aprobados con nota en esta reunión"
+              >
+                {aprobadosConNota} de {recorrido.aprobados.length}
               </span>
             </header>
             <ul className="reunion-lista">
-              {proyectosVivos.map((proyecto) => {
-                const activo = incluidos.has(proyecto.id);
-                const texto = textos[proyecto.id] ?? '';
-                const vacio = activo && !texto.trim();
-                const previa = previas.get(proyecto.id);
-                const previaVisible = previaAbierta === proyecto.id;
-                // Los compromisos abiertos de la vez pasada son la agenda de
-                // este proyecto: se revisan antes de escribir lo nuevo.
-                const abiertosPrevios = previa ? pendientesDeNota(previa.texto) : [];
-                const pendientes = abiertosPrevios.map((item) => item.texto);
-                return (
-                  <li
-                    key={proyecto.id}
-                    className={`reunion-proyecto ${activo ? 'is-activo' : ''}`.trim()}
-                    // El color del proyecto tiñe la banda entera, no solo su
-                    // chip: es lo que hace que al recorrer el acta se vea de un
-                    // vistazo dónde termina un proyecto y empieza el siguiente.
-                    style={proyecto.color ? { '--proyecto-color': proyecto.color } : undefined}
+              {recorrido.aprobados.map(renderProyecto)}
+              {recorrido.sinAprobar.length > 0 && (
+                <li className="reunion-grupo">
+                  {/* Los no aprobados no se recorren, pero a veces se
+                      conversan: quedan a un clic y no se pierden. */}
+                  <button
+                    type="button"
+                    className="reunion-grupo-toggle"
+                    aria-expanded={grupoAbierto}
+                    onClick={() => setSinAprobarAbierto(!grupoAbierto)}
                   >
-                    <div className="reunion-proyecto-head">
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={activo}
-                        aria-label={`Incluir ${proyecto.nombre} en la reunión`}
-                        className="reunion-toggle"
-                        onClick={() => alternar(proyecto.id)}
-                      >
-                        <span className="reunion-toggle-marca" aria-hidden="true">
-                          {activo && <IconHecha />}
-                        </span>
-                        <span className="reunion-proyecto-nombre">{proyecto.nombre}</span>
-                        <span
-                          className="chip reunion-proyecto-codigo"
-                          style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}
-                        >
-                          {proyecto.codigo}
-                        </span>
-                      </button>
-                      {/* La continuidad es el punto de la reunión: antes de escribir
-                          hay que poder ver qué se acordó la vez pasada. */}
-                      {pendientes.length > 0 && (
-                        <span
-                          className="reunion-pendientes-marca"
-                          title={`${pendientes.length} ${pendientes.length === 1 ? 'compromiso abierto' : 'compromisos abiertos'} de la reunión anterior`}
-                        >
-                          {pendientes.length} {pendientes.length === 1 ? 'pendiente' : 'pendientes'}
-                        </span>
-                      )}
-                      {previa && (
-                        <button
-                          type="button"
-                          className="reunion-previa-btn"
-                          aria-expanded={previaVisible}
-                          aria-label={`Ver lo acordado sobre ${proyecto.nombre} el ${fmtLargo(previa.fecha)}`}
-                          title={`Lo acordado el ${fmtLargo(previa.fecha)}`}
-                          onClick={() => setPreviaAbierta(previaVisible ? null : proyecto.id)}
-                        >
-                          <IconDesplegar aria-hidden="true" />
-                          {fmtCorto(previa.fecha)}
-                        </button>
-                      )}
-                      {activo ? (
-                        <span className="tnum reunion-proyecto-count">
-                          {texto.length} / {LIMITE_TEXTO}
-                        </span>
-                      ) : (
-                        <span className="reunion-proyecto-vacio">Sin novedades</span>
-                      )}
-                    </div>
-                    {previa && previaVisible && (
-                      <div className="reunion-previa" role="note">
-                        <span className="micro-label">Acordado el {fmtLargo(previa.fecha)}</span>
-                        <BitacoraFormattedContent texto={previa.texto} />
-                        {pendientes.length > 0 && (
-                          <button
-                            type="button"
-                            className="reunion-arrastrar"
-                            onClick={() => {
-                              // Marca el proyecto si hacía falta y siembra los
-                              // pendientes: revisar un compromiso es motivo
-                              // suficiente para que el proyecto entre a la sesión.
-                              setIncluidos((actual) => new Set(actual).add(proyecto.id));
-                              setTextos((previos) => {
-                                const base = previos[proyecto.id] ?? PLANTILLA_REUNION_PROYECTO;
-                                // Compromisos reales sustituyen al placeholder
-                                // de la plantilla en vez de apilarse sobre él.
-                                const limpio = base.includes(PLACEHOLDER_COMPROMISO)
-                                  ? base.replace(PLACEHOLDER_COMPROMISO, '').trimEnd()
-                                  : base;
-                                return { ...previos, [proyecto.id]: arrastrarCompromisos(limpio, pendientes) };
-                              });
-                              // Se recuerda de dónde vino cada uno: al registrar, el
-                              // original queda «Arrastrado» y no se cuenta dos veces.
-                              setArrastres((previos) => ({
-                                ...previos,
-                                [proyecto.id]: abiertosPrevios.map((item) => ({ entradaId: previa.entradaId, ...item })),
-                              }));
-                              setPreviaAbierta(null);
-                            }}
-                          >
-                            <IconHistorial aria-hidden="true" />
-                            Pasar {pendientes.length === 1
-                              ? 'el pendiente'
-                              : `los ${pendientes.length} pendientes`} a la nota de hoy
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {activo && (
-                      <div className="reunion-proyecto-nota">
-                        {/* El botón de compromisos deja la casilla lista: ya no
-                            hace falta saber que `- [ ]` es lo que convierte una
-                            línea en compromiso revisable. */}
-                        <EditorRico
-                          value={texto}
-                          onChange={(valor) => setTextos((previos) => ({
-                            ...previos,
-                            [proyecto.id]: valor,
-                          }))}
-                          limite={LIMITE_TEXTO}
-                          compacto
-                          // Escribir «@» durante la reunión ofrece al equipo
-                          // activo y las fechas cercanas: es donde más se usa.
-                          personas={autores}
-                          entregables={proyecto.entregables ?? []}
-                          actividades={actividadesDeProyecto(data, proyecto.id)}
-                          etiqueta={`Nota de la reunión para ${proyecto.nombre}`}
-                          placeholder="Estado, acuerdos y próximos pasos de este proyecto…"
-                        />
-                        {vacio && (
-                          <p className="reunion-proyecto-aviso" role="note">
-                            Sin texto este proyecto no se registrará.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </li>
-                );
-              })}
+                    <IconDesplegar aria-hidden="true" />
+                    <span>Sin aprobar ({recorrido.sinAprobar.length})</span>
+                    <small>
+                      {sinAprobarMarcados > 0
+                        ? `${sinAprobarMarcados} ${sinAprobarMarcados === 1 ? 'marcado; se registra' : 'marcados; se registran'}`
+                        : 'Márcalos solo si se conversaron'}
+                    </small>
+                  </button>
+                  {grupoAbierto && (
+                    <ul className="reunion-lista-anidada">
+                      {recorrido.sinAprobar.map(renderProyecto)}
+                    </ul>
+                  )}
+                </li>
+              )}
             </ul>
           </section>
         )}
@@ -367,5 +440,68 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         </div>
       </div>
     </Dialog>
+  );
+}
+
+
+// Lo que acompaña a la nota de cada proyecto: sus fechas clave (solo lectura)
+// y sus alertas como temas sugeridos. Añadir un tema escribe en la nota en
+// edición; no se guarda hasta registrar la reunión.
+const PRIORIDAD_LABEL = { critica: 'Crítica', alta: 'Alta', media: 'Media', baja: 'Baja' };
+
+function ContextoDelProyecto({ proyecto, fechas, temas, texto, onAnadir }) {
+  return (
+    <aside className="reunion-contexto-lateral" aria-label={`Contexto de ${proyecto.nombre}`}>
+      <section>
+        <span className="micro-label">Fechas clave</span>
+        {fechas.length === 0 ? (
+          <p className="reunion-contexto-vacio">Sin fechas abiertas.</p>
+        ) : (
+          <ul className="reunion-fechas">
+            {fechas.map((item) => (
+              <li key={`${item.tipo}:${item.id}`} data-estado={item.estado}>
+                <span className="reunion-fecha-titulo" title={item.titulo}>{item.titulo}</span>
+                <span className="tnum reunion-fecha-plazo">
+                  {fmtCorto(item.fecha)} · {item.plazo}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <span className="micro-label">Temas sugeridos</span>
+        {temas.length === 0 ? (
+          <p className="reunion-contexto-vacio">Sin alertas en este proyecto.</p>
+        ) : (
+          <ul className="reunion-temas">
+            {temas.map((tema) => {
+              const anadido = temaEnNota(texto, tema);
+              return (
+                <li key={tema.id} data-prioridad={tema.prioridad}>
+                  <span className="reunion-tema-texto">
+                    <i aria-hidden="true" title={`Prioridad ${PRIORIDAD_LABEL[tema.prioridad]?.toLocaleLowerCase('es') ?? ''}`} />
+                    <span>{tema.texto}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="reunion-tema-btn"
+                    disabled={anadido}
+                    aria-label={anadido
+                      ? `Añadido a la nota: ${tema.texto}`
+                      : `Añadir a la nota ${tema.linea === 'pendiente' ? 'como pendiente' : 'en el estado'}: ${tema.texto}`}
+                    title={tema.linea === 'pendiente' ? 'Se añade como pendiente con casilla' : 'Se suma a la línea «Estado»'}
+                    onClick={() => onAnadir(tema)}
+                  >
+                    {anadido ? <IconHecha aria-hidden="true" /> : <IconAgregar aria-hidden="true" />}
+                    {anadido ? 'Añadido' : 'Añadir a la nota'}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </aside>
   );
 }
