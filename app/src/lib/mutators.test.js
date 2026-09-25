@@ -1017,6 +1017,15 @@ test('moverMicroAMacro retira el esfuerzo de una macro hoja que recibe su primer
   assert.equal(siguiente.micros.find((mi) => mi.id === 'mi-1').macroId, hoja.id);
 });
 
+test('updMicro que cambia de macro retira el esfuerzo de una macro hoja, como el arrastre', () => {
+  const base = baseReorden();
+  const hoja = base.macros.find((m) => !base.micros.some((mi) => mi.macroId === m.id));
+  const conEsfuerzo = { ...base, macros: base.macros.map((m) => (m.id === hoja.id ? { ...m, esfuerzo: 'alto' } : m)) };
+  const siguiente = updMicro('mi-1', { macroId: hoja.id })(conEsfuerzo);
+  assert.equal(siguiente.micros.find((mi) => mi.id === 'mi-1').macroId, hoja.id);
+  assert.equal(siguiente.macros.find((m) => m.id === hoja.id).esfuerzo, undefined);
+});
+
 test('el reordenamiento ignora órdenes inválidas o incompletas', () => {
   const inicial = baseReorden();
   assert.strictEqual(reordenarEtapas('p-qa', ['e-1', 'e-2'])(inicial), inicial, 'orden incompleto no muta');

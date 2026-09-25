@@ -1130,6 +1130,16 @@ export const updMicro = (id, patch) => (d) => {
     ),
   } : patchEstadoSeguro;
   const micros = patchList(d.micros, id, limpio);
+  // Cambiar de macro desde el formulario sigue la misma regla que addMicro y
+  // moverMicroAMacro: si la macro destino recibe su primera micro, su esfuerzo
+  // declarado se retira (pasa a vivir en las micros).
+  const macroDestinoId = Object.hasOwn(limpio, 'macroId') && limpio.macroId !== actual.macroId ? limpio.macroId : null;
+  const destinoEraHoja = macroDestinoId && !d.micros.some((mi) => mi.macroId === macroDestinoId);
+  const macros = destinoEraHoja
+    ? d.macros.map((m) => (m.id === macroDestinoId && (m.esfuerzo || m.esfuerzoPorResponsable)
+      ? (({ esfuerzo: _retirado, esfuerzoPorResponsable: _retiradoEpr, ...restoMacro }) => restoMacro)(m)
+      : m))
+    : d.macros;
   // Si la reprogramación mueve el fin de la micro, sus entregables siguen esa
   // fecha (espejo de la macro).
   const microActualizada = micros.find((mi) => mi.id === id);
@@ -1144,7 +1154,7 @@ export const updMicro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return { ...d, micros, proyectos };
+  return { ...d, macros, micros, proyectos };
 };
 
 export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d) => {

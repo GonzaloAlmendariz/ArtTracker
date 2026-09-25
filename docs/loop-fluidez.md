@@ -18,6 +18,7 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 | # | Mejora | Archivos | Evidencia |
 |---|--------|----------|-----------|
 | 0 | Macro arrastrable a otra fase (sobre una macro: antes de ella; sobre la fase: al final, también vacía). Asa visible aunque sea la única macro de su fase. | `mutators.js` (`moverMacroAFase`), `Proyectos.jsx` | commit `daf2126`; 2 pruebas nuevas; QA con fase vacía «Planificación e insumos» |
+| 5 | Mover sin arrastrar ya existía (Editar → «Fase» en la macro, «Macro asociada» en la micro). Se corrigió su consistencia: `updMicro` que cambia de macro ahora retira el esfuerzo de una macro destino que era hoja, igual que el arrastre y `addMicro`. | `mutators.js`, `mutators.test.js` | 1 prueba nueva (421/421) |
 | 4 | «Confirmar realizado» compacto en el Plan de trabajo: nuevo `mode="compacto"` del control compartido muestra solo la marca (e iniciales si ya se confirmó); estado completo en `title` y `aria-label`. El inspector del cronograma conserva el modo completo. | `ActivityCompletionControl.jsx`, `activity-completion.css`, `Proyectos.jsx` | 420/420; QA: disparador 42×38 px, abre el mismo diálogo |
 | 3 | Sin franja vacía de entregables: una micro o macro sin entregables ya no repite «Entregables · Sin entregable… · Vincular entregable»; la fila ofrece un ícono discreto (borde punteado) que abre Insumos y entregables. La franja queda solo cuando hay entregables (o para reasignar). La jerarquía de SAT-2026 entra completa en 1280×800. | `Proyectos.jsx`, `proyectos.css` | 420/420; QA: 5 acciones en fila, clic navega a Insumos y entregables |
 | 2 | Qué es cada cosa, dicho en la interfaz: la introducción del plan explica fase → macro (inicio y fin) → micro (1 o 2 días) y el arrastre; cada macro dice «Macro · 3 micros» o «Macro · sin micros»; la micro, solo «Micro» (la anidación ya muestra su macro); títulos en «+ Macro» y «+ Micro»; leyenda del cronograma alineada. Sin «tareas» (glosario). | `Proyectos.jsx`, `Gantt.jsx` | 420/420; QA a 1280×800 en SAT-2026 |
@@ -25,10 +26,8 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 
 ## Candidatos siguientes
 
-1. **Mover sin arrastrar.** Acción «Mover a…» (otra fase u otra macro) en
-   el menú «··» de la fila: teclado, listas largas y quien no descubre el asa.
-2. **Indicador de inserción.** Al arrastrar se resalta el bloque completo;
-   una línea entre filas mostraría dónde exactamente cae la actividad.
+1. **Indicador de inserción al arrastrar.** Hoy se resalta el bloque
+   completo; una línea entre filas mostraría dónde cae exactamente.
 4. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
    las fechas (una micro es de 1–2 días) y con las micros de una macro que se
    convierte. **Pendiente del dueño.**
