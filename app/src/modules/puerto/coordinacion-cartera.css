@@ -94,6 +94,11 @@
 
 /* 2 · Qué se viene */
 .coord-horizonte { display: grid; align-content: start; }
+/* Encabezado de «Qué se viene»: título y conmutador «Fechas clave / Todo» en
+   la primera fila; los contadores (que siguen al conmutador) debajo. */
+.coord-horizonte-region .view-region-head-copy { flex-basis: 8rem; }
+.coord-horizonte-region .view-region-actions { order: 1; }
+.coord-horizonte-region .view-region-head-meta { order: 2; flex-basis: 100%; }
 .coord-semana { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 .coord-semana > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1); }
 .coord-semana > header h4 {

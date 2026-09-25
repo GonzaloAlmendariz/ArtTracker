@@ -236,3 +236,59 @@ test('permanenciaPorFase agrega tramos cerrados y el tramo vigente hasta hoy', (
   // El orden respeta la secuencia canónica de etapas del estudio.
   assert.deepEqual(permanencia.etapas.map((e) => e.etapa), ['precampo', 'campo']);
 });
+
+test('compromisosHorizonte suma la fecha final y los controles Pulso como fechas clave', () => {
+  const data = baseData();
+  const alfa = data.proyectos[0];
+  alfa.deadline = '2026-08-10'; // 21 días desde HOY
+  alfa.asignaciones = [
+    { id: 'a1', responsableId: 'r-luis', responsabilidad: 'coordina' },
+    { id: 'a2', responsableId: 'r-ana', responsabilidad: 'ejecuta' },
+  ];
+  alfa.controles = [
+    { id: 'planificacion', estado: 'en_curso', fechaObjetivo: '2026-07-15', responsableId: 'r-ana' },
+    { id: 'transferencia', estado: 'aprobado', fechaObjetivo: '2026-07-01', responsableId: 'r-luis' },
+    { id: 'instrumentos', estado: 'no_aplica', fechaObjetivo: '2026-07-25' },
+    { id: 'campo', estado: 'pendiente', fechaObjetivo: '2026-07-27' },
+  ];
+  // El proyecto en pausa no aporta su fecha final.
+  data.proyectos[1].deadline = '2026-07-25';
+  const horizonte = compromisosHorizonte(data, HOY, 30);
+
+  // Fecha final dentro de 30 días: fecha clave con quien coordina.
+  const final = horizonte.proximos.find((i) => i.kind === 'fecha-final');
+  assert.equal(final.proyectoId, 'p1');
+  assert.equal(final.clave, true);
+  assert.equal(final.dias, 21);
+  assert.deepEqual(final.responsableIds, ['r-luis']);
+  assert.ok(!horizonte.proximos.some((i) => i.kind === 'fecha-final' && i.proyectoId === 'p2'));
+
+  // Control vencido y no cumplido: fuera de fecha, con su responsable.
+  const vencido = horizonte.vencidos.find((i) => i.kind === 'control');
+  assert.equal(vencido.id, 'planificacion');
+  assert.equal(vencido.clave, true);
+  assert.equal(vencido.responsableId, 'r-ana');
+  assert.equal(vencido.nombre, 'Control · Planificación inicial');
+  // Control abierto sin responsable: próximo, sin responsable inventado.
+  const campo = horizonte.proximos.find((i) => i.kind === 'control');
+  assert.equal(campo.id, 'campo');
+  assert.deepEqual(campo.responsableIds, []);
+  // Controles cumplidos (aprobado o no aplica) no aparecen.
+  const controles = [...horizonte.vencidos, ...horizonte.proximos].filter((i) => i.kind === 'control');
+  assert.deepEqual(controles.map((i) => i.id), ['planificacion', 'campo']);
+
+  // Macros y micros son operativas: siguen en «Todo» con clave: false.
+  const ma1 = horizonte.proximos.find((i) => i.id === 'ma1');
+  assert.equal(ma1.kind, 'macro');
+  assert.equal(ma1.clave, false);
+  assert.equal(horizonte.proximos.find((i) => i.id === 'mi1').clave, false);
+  assert.equal(horizonte.proximos.find((i) => i.id === 'd1').clave, true);
+
+  // La lectura «Fechas clave» deja fuera macros y micros y recuenta.
+  assert.ok(horizonte.clave.proximos.every((i) => i.clave));
+  assert.deepEqual(horizonte.clave.proximos.map((i) => i.id), ['d1', 'campo', 'd3', 'p1']);
+  assert.deepEqual(horizonte.clave.vencidos.map((i) => i.id), ['planificacion']);
+  assert.equal(horizonte.clave.en7, 2); // d1 (24) y campo (27)
+  assert.equal(horizonte.clave.en30, 4);
+  assert.equal(horizonte.en30, horizonte.proximos.length);
+});

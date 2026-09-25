@@ -25,6 +25,27 @@ function proyectosEnMarcha(data) {
     .map((proyecto) => [proyecto.id, proyecto]));
 }
 
+// Controles Pulso por etapa del proyecto (Controles y riesgos). Cumplido =
+// aprobado o no aplica; el resto sigue abierto contra su fecha objetivo.
+const CONTROLES_CUMPLIDOS = new Set(['aprobado', 'no_aplica']);
+export const CONTROL_PULSO_LABEL = {
+  transferencia: 'Transferencia y asignación',
+  planificacion: 'Planificación inicial',
+  instrumentos: 'Instrumentos y muestra',
+  campo: 'Piloto y trabajo de campo',
+  productos: 'Productos y observaciones',
+  cierre: 'Conformidad y cierre',
+};
+
+// Quien coordina el proyecto (funciones formales); sin ellas no se inventa
+// un responsable para la fecha final.
+function coordinadoresDeProyecto(proyecto) {
+  return [...new Set(lista(proyecto?.asignaciones)
+    .filter((item) => item?.responsabilidad === 'coordina')
+    .map((item) => item.responsableId)
+    .filter(Boolean))];
+}
+
 const fechaDeIso = (valor) => (typeof valor === 'string' ? valor.slice(0, 10) : null);
 
 // 1) Quién está haciendo qué: medición acotada al equipo cuantitativo. El
@@ -74,17 +95,22 @@ export function trabajoEnCursoPorPersona(data, hoy = hoyISO()) {
   return { personas, sinResponsable, fueraDeMedicion };
 }
 
-// 2) Qué se viene: macros/micros por terminar y entregables comprometidos en un
-// horizonte de días, agrupados por semana (lunes ISO). Lo vencido se separa.
+// 2) Qué se viene: macros/micros por terminar, entregables comprometidos,
+// fecha final de cada proyecto y fecha límite de cada control Pulso abierto,
+// en un horizonte de días agrupado por semana (lunes ISO). Lo vencido se
+// separa. `clave: true` marca las fechas que importan al dueño (fecha final,
+// entregables al cliente y controles); macros y micros son operativas.
 export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
   const activos = proyectosEnMarcha(data);
   const items = [];
-  const registrar = (item) => { if (activos.has(item.proyectoId)) items.push(item); };
+  const registrar = (item) => {
+    if (activos.has(item.proyectoId) && typeof item.fecha === 'string' && item.fecha) items.push(item);
+  };
   for (const macro of lista(data?.macros)) {
     if (macro.estado === 'hecha') continue;
     const asignados = responsablesDeActividad(macro);
     registrar({
-      tipo: 'actividad', kind: 'macro', id: macro.id, nombre: macro.nombre,
+      tipo: 'actividad', kind: 'macro', clave: false, id: macro.id, nombre: macro.nombre,
       proyectoId: macro.proyectoId, responsableId: asignados[0] ?? null,
       responsableIds: asignados,
       fecha: macro.fin, dias: diffDays(hoy, macro.fin),
@@ -95,17 +121,26 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
     const rango = rangoMicro(micro);
     const asignados = responsablesDeActividad(micro);
     registrar({
-      tipo: 'actividad', kind: 'micro', id: micro.id, nombre: micro.nombre,
+      tipo: 'actividad', kind: 'micro', clave: false, id: micro.id, nombre: micro.nombre,
       proyectoId: micro.proyectoId, responsableId: asignados[0] ?? null,
       responsableIds: asignados,
       fecha: rango.fin, dias: diffDays(hoy, rango.fin),
     });
   }
   for (const proyecto of activos.values()) {
+    if (proyecto.deadline) {
+      const coordinadores = coordinadoresDeProyecto(proyecto);
+      registrar({
+        tipo: 'fecha-final', kind: 'fecha-final', clave: true, id: proyecto.id, nombre: 'Fecha final',
+        proyectoId: proyecto.id, responsableId: coordinadores[0] ?? null,
+        responsableIds: coordinadores,
+        fecha: proyecto.deadline, dias: diffDays(hoy, proyecto.deadline),
+      });
+    }
     for (const entregable of lista(proyecto.entregables)) {
       if (entregable.estado === 'entregado') continue;
       registrar({
-        tipo: 'entregable', kind: 'entregable', id: entregable.id, nombre: entregable.nombre,
+        tipo: 'entregable', kind: 'entregable', clave: true, id: entregable.id, nombre: entregable.nombre,
         // Equipo actual del entregable (responsableIds + encargado de entrega);
         // el campo heredado responsableId solo cuenta si no hay equipo.
         proyectoId: proyecto.id, responsableId: responsablesDeEntregable(entregable)[0] ?? null,
@@ -113,9 +148,29 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
         fecha: entregable.fecha, dias: diffDays(hoy, entregable.fecha),
       });
     }
+    for (const control of lista(proyecto.controles)) {
+      if (!control?.fechaObjetivo || CONTROLES_CUMPLIDOS.has(control.estado)) continue;
+      registrar({
+        tipo: 'control', kind: 'control', clave: true, id: control.id,
+        nombre: `Control · ${CONTROL_PULSO_LABEL[control.id] ?? control.id}`,
+        proyectoId: proyecto.id, responsableId: control.responsableId ?? null,
+        responsableIds: control.responsableId ? [control.responsableId] : [],
+        fecha: control.fechaObjetivo, dias: diffDays(hoy, control.fechaObjetivo),
+      });
+    }
   }
 
-  const ordenar = (a, b) => a.fecha.localeCompare(b.fecha) || a.nombre.localeCompare(b.nombre, 'es');
+  return {
+    ...agruparHorizonte(items, horizonteDias),
+    // Misma lectura acotada a las fechas clave, para el conmutador de la vista.
+    clave: agruparHorizonte(items.filter((item) => item.clave), horizonteDias),
+  };
+}
+
+function agruparHorizonte(items, horizonteDias) {
+  const ordenar = (a, b) => a.fecha.localeCompare(b.fecha)
+    || a.nombre.localeCompare(b.nombre, 'es')
+    || a.proyectoId.localeCompare(b.proyectoId);
   const vencidos = items.filter((item) => item.dias < 0).sort(ordenar);
   const proximos = items.filter((item) => item.dias >= 0 && item.dias <= horizonteDias).sort(ordenar);
   const porSemana = new Map();
@@ -132,7 +187,7 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
       .map(([semana, delGrupo]) => ({ semana, items: delGrupo })),
     en7: proximos.filter((item) => item.dias <= 7).length,
     en14: proximos.filter((item) => item.dias <= 14).length,
-    en30: proximos.filter((item) => item.dias <= horizonteDias).length,
+    en30: proximos.length,
   };
 }
 

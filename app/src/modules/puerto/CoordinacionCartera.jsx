@@ -3,17 +3,19 @@
 // seis regiones hermanas de igual altura, cada una dueña de su propio scroll.
 // Todo dato proviene del dominio persistido; los vacíos declaran qué se
 // empezará a medir en lugar de fabricar historia.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ETAPA_ESTUDIO_LABEL, fmtCorto, hoyISO } from '../../lib/domain.js';
 import {
   cicloRevisionEntregables, compromisosHorizonte, desempenoRealizacion,
   flujoPlanPorProyecto, permanenciaPorFase, trabajoEnCursoPorPersona,
 } from '../../lib/coordination.js';
-import { Avatar, EmptyState, PeopleGroup, QuietAction, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import {
+  AppViewSwitcher, Avatar, EmptyState, PeopleGroup, QuietAction, ViewGrid, ViewRegion,
+} from '../../components/ui.jsx';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import {
-  IconActividades, IconCalendario, IconDeadline, IconEntregable, IconEquipo, IconHecha, IconHistorial,
+  IconActividades, IconCalendario, IconCompuerta, IconDeadline, IconEntregable, IconEquipo, IconHecha, IconHistorial,
 } from '../../lib/icons.js';
 import './coordinacion-cartera.css';
 
@@ -28,6 +30,21 @@ const textoVentana = (actividad) => {
   if (actividad.diasDesdeInicioPlan < 0) return `Inicia en ${-actividad.diasDesdeInicioPlan} d`;
   return `Día ${actividad.diasDesdeInicioPlan + 1} del plan`;
 };
+
+// «Qué se viene»: por defecto solo las fechas que importan al dueño (fecha
+// final, entregables al cliente y controles Pulso); «Todo» suma macros y micros.
+const ALCANCES_HORIZONTE = [
+  { id: 'clave', label: 'Fechas clave', title: 'Fecha final, entregables y controles Pulso' },
+  { id: 'todo', label: 'Todo', title: 'También macros y micros del plan de trabajo' },
+];
+
+const ICONO_COMPROMISO = {
+  'fecha-final': IconDeadline,
+  entregable: IconEntregable,
+  control: IconCompuerta,
+};
+
+const claveCompromiso = (item) => `${item.kind}:${item.proyectoId}:${item.id}`;
 
 const textoPlazo = (item) => {
   if (item.dias < 0) return `Hace ${Math.abs(item.dias)} d`;
@@ -44,7 +61,9 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
     revision: cicloRevisionEntregables(data, hoy),
     permanencia: permanenciaPorFase(data, hoy),
   }), [data, hoy]);
-  const { equipo, horizonte, flujo, desempeno, revision, permanencia } = lectura;
+  const [alcanceHorizonte, setAlcanceHorizonte] = useState('clave');
+  const { equipo, flujo, desempeno, revision, permanencia } = lectura;
+  const horizonte = alcanceHorizonte === 'clave' ? lectura.horizonte.clave : lectura.horizonte;
   const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
 
@@ -75,8 +94,12 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   );
   const abrirCompromiso = (item) => {
     if (item.tipo === 'entregable') abrirEntregable(item.proyectoId, item.id);
+    else if (item.tipo === 'control') {
+      navegar?.(`/proyectos/${encodeURIComponent(item.proyectoId)}/control-riesgos?control=${encodeURIComponent(item.id)}`);
+    } else if (item.tipo === 'fecha-final') abrirProyecto?.(item.proyectoId, 'ficha');
     else abrirProyecto?.(item.proyectoId, 'plan-trabajo');
   };
+  const soloClave = alcanceHorizonte === 'clave';
   const maxMedianaFase = Math.max(1, ...permanencia.etapas.map((etapa) => etapa.medianaDias ?? 0));
 
   return (
@@ -92,8 +115,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <dl className="coordinacion-metricas">
           <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
           <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
-          <div><dt>Vencen en 7 d</dt><dd className="tnum">{horizonte.en7}</dd></div>
-          <div data-tono={horizonte.vencidos.length ? 'danger' : undefined}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
+          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 d</dt><dd className="tnum">{horizonte.en7}</dd></div>
+          <div data-tono={horizonte.vencidos.length ? 'danger' : undefined} title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
           <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
         </dl>
         <div className="coordinacion-corte">
@@ -163,7 +186,17 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           eyebrow="Próximos 30 días"
           title="Qué se viene"
           meta={`${horizonte.en7} en 7 d · ${horizonte.en14} en 14 d · ${horizonte.en30} en 30 d`}
+          actions={(
+            <AppViewSwitcher
+              value={alcanceHorizonte}
+              onChange={setAlcanceHorizonte}
+              options={ALCANCES_HORIZONTE}
+              label="Qué fechas mostrar"
+              className="coord-horizonte-switch"
+            />
+          )}
           flush
+          className="coord-horizonte-region"
           bodyClassName="coord-horizonte"
           label="Vencimientos por semana"
         >
@@ -171,21 +204,23 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <EmptyState
               variant="compact"
               Icon={IconDeadline}
-              title="Nada vence en 30 días"
-              description="No hay macros, micros ni entregables abiertos con fecha en los próximos 30 días."
+              title={soloClave ? 'Ninguna fecha clave en 30 días' : 'Nada vence en 30 días'}
+              description={soloClave
+                ? 'No hay fechas finales, entregables ni controles abiertos en los próximos 30 días. Elige «Todo» para ver también macros y micros.'
+                : 'No hay fechas finales, controles, entregables, macros ni micros abiertos en los próximos 30 días.'}
             />
           ) : (
             <>
               {horizonte.vencidos.length > 0 && (
                 <section className="coord-semana is-vencidos">
                   <header><h4>Fuera de fecha</h4><b className="tnum">{horizonte.vencidos.length}</b></header>
-                  <ul>{horizonte.vencidos.map((item) => <CompromisoFila key={`${item.kind}:${item.id}`} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
+                  <ul>{horizonte.vencidos.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
                 </section>
               )}
               {horizonte.semanas.map(({ semana, items }) => (
                 <section className="coord-semana" key={semana}>
                   <header><h4>Semana del {fmtCorto(semana)}</h4><b className="tnum">{items.length}</b></header>
-                  <ul>{items.map((item) => <CompromisoFila key={`${item.kind}:${item.id}`} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
+                  <ul>{items.map((item) => <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)} personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrirCompromiso} />)}</ul>
                 </section>
               ))}
             </>
@@ -375,21 +410,22 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
 }
 
 function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
-  const Icono = item.tipo === 'entregable' ? IconEntregable : IconActividades;
+  const Icono = ICONO_COMPROMISO[item.tipo] ?? IconActividades;
   const asignados = personas.filter(Boolean);
+  const nombreProyecto = proyecto?.nombre ?? 'este proyecto';
+  const titulo = {
+    entregable: `Abrir ${item.nombre} en Insumos y entregables`,
+    control: `Abrir el control en Controles y riesgos de ${nombreProyecto}`,
+    'fecha-final': `Abrir la ficha de ${nombreProyecto}`,
+  }[item.tipo] ?? `Abrir el plan de trabajo de ${nombreProyecto}`;
   return (
-    <li>
-      <button
-        type="button"
-        onClick={() => onAbrir(item)}
-        title={item.tipo === 'entregable'
-          ? `Abrir ${item.nombre} en Insumos y entregables`
-          : `Abrir el plan de trabajo de ${proyecto?.nombre ?? 'este proyecto'}`}
-      >
+    <li data-clave={item.clave ? '' : undefined}>
+      <button type="button" onClick={() => onAbrir(item)} title={titulo}>
         <span className="coord-compromiso-icono"><Icono aria-hidden="true" /></span>
         <span className="coord-compromiso-detalle">
-          <span className="coord-actividad-nombre">{item.nombre}</span>
-          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · {fmtCorto(item.fecha)}</span>
+          {/* En la fecha final, lo que importa es qué proyecto termina. */}
+          <span className="coord-actividad-nombre">{item.tipo === 'fecha-final' ? nombreProyecto : item.nombre}</span>
+          <span className="coord-actividad-meta tnum">{item.tipo === 'fecha-final' ? 'Fecha final' : proyecto?.nombre ?? '—'} · {fmtCorto(item.fecha)}</span>
         </span>
         <span className="coord-compromiso-cierre">
           {asignados.length > 0
