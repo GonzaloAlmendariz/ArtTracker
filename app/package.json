@@ -16,6 +16,7 @@
     "qa:dialogos": "node scripts/qa-dialogos.mjs",
     "qa:jerga": "node scripts/qa-jerga.mjs",
     "qa:estetica": "node scripts/qa-estetica.mjs",
+    "qa:usabilidad": "node scripts/qa-usabilidad.mjs",
     "respaldar": "node scripts/respaldar-datos.mjs",
     "build": "vite build && node scripts/check-production-bundle.mjs",
     "build:web": "vite build --config vite.config.web.js",
