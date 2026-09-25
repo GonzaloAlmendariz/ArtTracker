@@ -186,7 +186,14 @@ function medir() {
       cuenta.controles += 1;
       const conCaja = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' || parseFloat(cs.borderTopWidth) > 0;
       const alto = r.height;
-      if (conCaja && alto <= 48 && !ESCALA_ALTO.some((v) => Math.abs(v - alto) <= TOL)) {
+      // Un botón con dos o más líneas de texto (título y detalle) es una fila
+      // o una tarjeta clicable: su alto sale de la escala de filas.
+      const lineas = new Set();
+      const rango = document.createRange();
+      rango.selectNodeContents(n);
+      for (const linea of rango.getClientRects()) if (linea.width > 0 && linea.height > 0) lineas.add(Math.round(linea.top / 4));
+      const esFila = lineas.size > 1 && n.matches('button, [role="tab"]');
+      if (conCaja && !esFila && alto <= 48 && !ESCALA_ALTO.some((v) => Math.abs(v - alto) <= TOL)) {
         hallazgos.push({ regla: 'alto', valor: `${Math.round(alto)}px`, a: describir(n) });
       }
     }

@@ -480,7 +480,9 @@
 .cal-agenda-row {
   --event-color: var(--text-soft);
   width: 100%; min-height: var(--row-relaxed);
-  display: grid; grid-template-columns: var(--space-1) var(--cal-agenda-time) var(--icon-prominent) minmax(0, 1fr) auto var(--icon-prominent);
+  /* Estado, avatares y flecha tienen columna propia: sin estado la columna
+     queda vacía y la flecha no salta a otra línea. */
+  display: grid; grid-template-columns: var(--space-1) var(--cal-agenda-time) var(--icon-prominent) minmax(0, 1fr) auto auto var(--icon-prominent);
   align-items: center; gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-small);
@@ -506,9 +508,10 @@
 .cal-agenda-row.is-cancelado .cal-agenda-copy strong { color: var(--text-faint); text-decoration: line-through; text-decoration-thickness: 1px; }
 .cal-agenda-row.is-cancelado .cal-agenda-state { background: var(--danger-bg); color: var(--danger-fg); }
 .cal-agenda-row.is-cerrado .cal-agenda-state { background: var(--success-bg); color: var(--success-fg); }
-.cal-agenda-row > svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); }
-.cal-agenda-avatars { display: flex; padding-left: var(--space-2); }
-.cal-agenda-avatars .avatar { margin-left: -var(--space-2); border: 2px solid var(--surface-paper); }
+.cal-agenda-row > svg { grid-column: 7; justify-self: center; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); }
+.cal-agenda-state { grid-column: 5; }
+.cal-agenda-avatars { grid-column: 6; display: flex; padding-left: var(--space-2); }
+.cal-agenda-avatars .avatar { margin-left: calc(-1 * var(--space-2)); border: 2px solid var(--surface-paper); }
 /* El vacío de agenda ocupa la celda completa de la región (H-5). */
 .cal-agenda:has(> .cal-no-results) { min-height: 100%; display: grid; }
 .cal-no-results { min-height: var(--column-inspector-max); display: grid; place-items: center; align-content: center; gap: var(--space-1); color: var(--text-soft); text-align: center; }

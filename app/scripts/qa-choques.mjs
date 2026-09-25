@@ -109,6 +109,17 @@ function medir() {
     }
     return null;
   };
+  // Tinta de un texto: la caja de sus letras, recortada por el propio
+  // elemento solo si recorta (elipsis).
+  const tintaDe = (n) => {
+    const rango = document.createRange();
+    rango.selectNodeContents(n);
+    const t = rango.getBoundingClientRect();
+    const propio = /hidden|clip/.test(getComputedStyle(n).overflowX) ? n.getBoundingClientRect() : null;
+    return propio
+      ? { left: Math.max(t.left, propio.left), top: Math.max(t.top, propio.top), right: Math.min(t.right, propio.right), bottom: Math.min(t.bottom, propio.bottom) }
+      : t;
+  };
   const piezas = [];
   const desbordes = [];
   for (const n of raiz.querySelectorAll('*')) {
@@ -127,24 +138,18 @@ function medir() {
     // se sale de su columna sí choca con lo que haya al lado. La tinta la
     // recortan los ancestros, y el propio elemento solo si recorta (elipsis).
     if (!esControl && !esIcono) {
-      const rango = document.createRange();
-      rango.selectNodeContents(n);
-      const csTexto = getComputedStyle(n);
-      const propio = /hidden|clip/.test(csTexto.overflowX) ? n.getBoundingClientRect() : null;
-      const t = rango.getBoundingClientRect();
-      const tinta = propio
-        ? { left: Math.max(t.left, propio.left), top: Math.max(t.top, propio.top), right: Math.min(t.right, propio.right), bottom: Math.min(t.bottom, propio.bottom) }
-        : t;
-      caja = recorte(n, tinta);
+      caja = recorte(n, tintaDe(n));
       if (!caja) continue;
-      // Dentro de una fila o botón compuesto, la tinta no debe salir de su
-      // caja: aunque no pise otra tinta, invade el relleno de la fila vecina.
-      const fila = n.parentElement?.closest(CONTROLES);
-      if (fila && raiz.contains(fila) && !/hidden|clip/.test(`${getComputedStyle(fila).overflowX}${getComputedStyle(fila).overflowY}`)) {
-        const rf = fila.getBoundingClientRect();
-        const sale = Math.max(rf.left - tinta.left, tinta.right - rf.right, rf.top - tinta.top, tinta.bottom - rf.bottom);
-        if (sale > TOL) desbordes.push({ tipo: 'desborda', a: describir(n), b: describir(fila), px: `${Math.round(sale)}` });
-      }
+    }
+    // Dentro de una fila o botón compuesto, ninguna pieza (la tinta de un
+    // texto, un avatar, un ícono) debe salir de su caja: aunque no pise a
+    // nadie, invade la fila vecina o queda cortada por el contenedor.
+    const fila = n.parentElement?.closest(CONTROLES);
+    if (fila && raiz.contains(fila) && !/hidden|clip/.test(`${getComputedStyle(fila).overflowX}${getComputedStyle(fila).overflowY}`)) {
+      const rf = fila.getBoundingClientRect();
+      const propia = esControl || esIcono ? n.getBoundingClientRect() : tintaDe(n);
+      const sale = Math.max(rf.left - propia.left, propia.right - rf.right, rf.top - propia.top, propia.bottom - rf.bottom);
+      if (sale > TOL) desbordes.push({ tipo: 'desborda', a: describir(n), b: describir(fila), px: `${Math.round(sale)}` });
     }
     piezas.push({ n, caja, alto: caja.bottom - caja.top, control: esControl });
   }
