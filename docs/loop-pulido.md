@@ -18,7 +18,7 @@ lo pide el usuario.
    no vuelve, el gate tiene un hueco y se corrige primero el gate.
 6. **Gates completos**: `npm run build`, tests de `lib` y de Electron, agentic
    `--check`, kit visual sin fallos nuevos (línea base: 41 heredados) y
-   `qa:choques`, `qa:dialogos`, `qa:jerga` (+ `qa:estetica` cuando exista).
+   `qa:choques`, `qa:dialogos`, `qa:jerga` y `qa:estetica`.
 7. **QA visual** en tema claro con `?demo`, a 1440×900 y 1180×720; nunca datos
    reales ni acciones destructivas confirmadas.
 8. **Commit** atómico en español y **registro** de una línea abajo.
@@ -99,7 +99,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
 | C1 | Contrato de geometría: fijar escaleras de radio, sombra y alto de control en `tokens.css`/`theme.css` y en la guía de UI. | P1 | hecho |
-| C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | pendiente |
+| C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | hecho |
 | C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | pendiente |
 | C4 | Migrar radios a la escalera. | P2 | pendiente |
 | C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | pendiente |
@@ -118,4 +118,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-24 | Plan | Tablero y reglas del loop declarados. | 6bb6dd2 |
 | 2026-09-24 | A1 | Foco en el primer campo: 0/6 → 6/6 diálogos; la confirmación queda en su título. Nuevo gate `qa:dialogos`; mutante en rojo (6 fallos). | ea0cc1b |
 | 2026-09-25 | B1 | Gate `qa:jerga`: 3254 textos en 31 rutas + navegación; censo de 15 términos (58 apariciones: «lectura» 13, «señal» 9, «compuerta» 6…). VETADAS arranca vacía y crece con B3–B8; mutante (vetar «radar») en rojo. Rutas y navegador compartidos en `qa-rutas.mjs`. | 8d4c54d |
-| 2026-09-25 | C1 | Escaleras en la guía §5.8 y tokens `--radius-inner`/`--radius-surface`. Medido en pantalla (31 rutas): 20 combinaciones de radio (fuera de escalera: 2, 3,5, 4, 8, 12, 14 px y 24/26 %), 42 sombras distintas (elevación negra de Astryx en 59 botones) y altos de control sueltos (21, 26, 34, 43, 53…). | (ver git log) |
+| 2026-09-25 | C1 | Escaleras en la guía §5.8 y tokens `--radius-inner`/`--radius-surface`. Medido en pantalla (31 rutas): 20 combinaciones de radio (fuera de escalera: 2, 3,5, 4, 8, 12, 14 px y 24/26 %), 42 sombras distintas (elevación negra de Astryx en 59 botones) y altos de control sueltos (21, 26, 34, 43, 53…). | 7b5648c |
+| 2026-09-25 | C2 | Gate `qa:estetica`: reglas en censo hasta migrar. Partida: contraste 434 (299 × 3,12:1 = `--text-faint` sobre blanco), radio 164 (8 px 49, 4 px 46, 24 % 31, 14 px 20), anidada 21, sombra 18, alto 10. Mutante (exigir contraste) en rojo con 45. | (ver git log) |
