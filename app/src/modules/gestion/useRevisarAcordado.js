@@ -1,0 +1,44 @@
+// El paso «Revisar lo acordado», compartido por la reunión de estatus y la
+// particular: propuestas desde las notas, lo que el dueño marca y ajusta, y
+// el registro que agrega al plan en el mismo cambio y se puede deshacer.
+import { useMemo, useState } from 'react';
+import { crearLoAcordado, propuestasDeLaReunion } from '../../lib/acordado.js';
+import { cambioDeshacible } from '../../lib/deshacer.js';
+
+export function useRevisarAcordado(data, notas, hoy) {
+  // Ninguna viene marcada; volver a la nota conserva lo marcado mientras la
+  // línea exista.
+  const [paso, setPaso] = useState('nota');
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  // Lo que el dueño corrige en cada fila (nombre, fase, responsable, fechas).
+  const [ajustes, setAjustes] = useState({});
+  const propuestas = useMemo(
+    () => propuestasDeLaReunion(data, notas, hoy)
+      .map((propuesta) => ({ ...propuesta, ...ajustes[propuesta.id] })),
+    [data, notas, hoy, ajustes],
+  );
+  const aCrear = propuestas
+    .filter((propuesta) => marcadas.has(propuesta.id) && propuesta.nombre.trim())
+    .map((propuesta) => ({ ...propuesta, nombre: propuesta.nombre.trim() }));
+  const alternar = (id) => setMarcadas((actual) => {
+    const siguiente = new Set(actual);
+    if (siguiente.has(id)) siguiente.delete(id);
+    else siguiente.add(id);
+    return siguiente;
+  });
+  const ajustar = (id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }));
+  // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
+  // «Deshacer» los retira juntos.
+  const cambioConPlan = (registro) => {
+    const creaciones = crearLoAcordado(aCrear);
+    return cambioDeshacible((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
+  };
+  const alPlan = aCrear.length === 0 ? ''
+    : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
+  return {
+    propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan,
+    enRevision: paso === 'revisar' && propuestas.length > 0,
+    irARevisar: () => setPaso('revisar'),
+    volverALaNota: () => setPaso('nota'),
+  };
+}

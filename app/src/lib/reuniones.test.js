@@ -530,3 +530,9 @@ test('propuestasDeAcuerdos: una fecha pasada no deja la macro al revés', async 
   assert.equal(propuesta.fin, '2026-09-01');
   assert.deepEqual(propuesta.faltan, ['responsable', 'fase']);
 });
+
+test('propuestasDeAcuerdos: el día dicho antes de la fecha no queda en el nombre', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const [propuesta] = propuestasDeAcuerdos('- [ ] Revisar instrumento el viernes @[2 oct 2026](fecha:2026-10-02)', {}, '2026-09-25');
+  assert.equal(propuesta.nombre, 'Revisar instrumento');
+});

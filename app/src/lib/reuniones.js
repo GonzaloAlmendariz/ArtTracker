@@ -444,8 +444,17 @@ export function actividadesDeProyecto(data, proyectoId) {
 // no. Solo propone: nada se crea hasta que el dueño la marque y confirme.
 const PIEZAS_QUE_NO_VAN_AL_NOMBRE = new Set(['persona', 'responsable', 'fecha', 'plazo', 'estado', 'macro', 'micro', 'entregable']);
 
+// «el viernes» antes de la fecha ya resuelta es cómo se dijo, no parte del
+// nombre: la fecha va en su propio campo.
+const DIA_DICHO = /\s*(?:(?:el|este|el próximo|el proximo)\s+)?(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo|hoy|pasado mañana|mañana|manana)\s*$/i;
+
 function nombreDeAcuerdo(fragmentos) {
   const texto = fragmentos
+    .map((fragmento, indice) => (
+      fragmento.tipo === 'texto' && fragmentos[indice + 1]?.clase === 'fecha'
+        ? { ...fragmento, texto: fragmento.texto.replace(DIA_DICHO, ' ') }
+        : fragmento
+    ))
     .filter((fragmento) => !(fragmento.tipo === 'referencia' && PIEZAS_QUE_NO_VAN_AL_NOMBRE.has(fragmento.clase)))
     // La etiqueta del tipo de línea («Acuerdo:») no es parte de lo acordado.
     .filter((fragmento, indice) => !(indice === 0 && fragmento.tipo === 'negrita' && /:\s*$/.test(fragmento.texto)))

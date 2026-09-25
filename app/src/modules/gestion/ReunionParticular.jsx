@@ -27,6 +27,8 @@ import {
   ETIQUETA_TIPO, lineasCandidatas, notasPorProyecto, proyectosParaReunionParticular, tipoDeLinea,
 } from '../../lib/transcripcion.js';
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes } from '../../lib/icons.js';
+import RevisarAcordado from './RevisarAcordado.jsx';
+import { useRevisarAcordado } from './useRevisarAcordado.js';
 
 const LIMITE_NOTA = 3000;
 const LIMITE_FUENTE = 60_000;
@@ -86,14 +88,30 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   const tituloValido = titulo.trim().length > 0;
   const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && Boolean(autorId) && sinDestino.length === 0;
 
+  // Paso final, como en la reunión de estatus: lo acordado como propuestas
+  // para el plan, nada marcado, y el registro se puede deshacer.
+  const hoy = useMemo(() => hoyISO(), []);
+  const acordado = useRevisarAcordado(data, notas, hoy);
+  const { propuestas, aCrear, enRevision } = acordado;
+
   const registrar = () => {
     if (!valido) return;
-    mutate(mut.addEntradasReunion({
+    const cambio = acordado.cambioConPlan(mut.addEntradasReunion({
       fecha, autorId, notas, titulo: titulo.trim(), fuente: texto.slice(0, LIMITE_FUENTE),
     }));
-    toast({
-      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora`,
+    mutate(cambio.aplicar);
+    let cerrarAviso = null;
+    cerrarAviso = toast({
+      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
       uniqueID: 'reunion-particular',
+      autoHideDuration: 10000,
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          mutate(cambio.deshacer);
+          cerrarAviso?.();
+          toast({ body: 'Se deshizo el registro de la reunión.', uniqueID: 'reunion-particular' });
+        }} />
+      ),
     });
     onCerrar();
   };
@@ -145,6 +163,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo particular-form">
+        {enRevision ? (
+          <RevisarAcordado
+            data={data}
+            propuestas={propuestas}
+            marcadas={acordado.marcadas}
+            onAlternar={acordado.alternar}
+            onAjustar={acordado.ajustar}
+          />
+        ) : (<>
         <div className="particular-meta">
           <div className="field">
             <label htmlFor="particular-titulo">Título de la reunión</label>
@@ -374,13 +401,31 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
           </section>
         )}
 
+        </>)}
+
         <div className="dialog-actions reunion-actions">
           <span className="reunion-resumen">
             <IconParticipantes aria-hidden="true" />
             {faltaParaRegistrar}
           </span>
-          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label="Registrar reunión particular" variant="primary" isDisabled={!valido} onClick={registrar} />
+          {enRevision
+            ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
+            : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
+          {propuestas.length > 0 && !enRevision ? (
+            <Button
+              label={`Revisar lo acordado (${propuestas.length})`}
+              variant="primary"
+              isDisabled={!valido}
+              onClick={acordado.irARevisar}
+            />
+          ) : (
+            <Button
+              label={aCrear.length > 0 ? `Registrar y agregar ${aCrear.length} al plan` : 'Registrar reunión particular'}
+              variant="primary"
+              isDisabled={!valido}
+              onClick={registrar}
+            />
+          )}
         </div>
       </div>
     </Dialog>

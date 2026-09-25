@@ -22,8 +22,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
 import RevisarAcordado from './RevisarAcordado.jsx';
-import { crearLoAcordado, propuestasDeLaReunion } from '../../lib/acordado.js';
-import { cambioDeshacible } from '../../lib/deshacer.js';
+import { useRevisarAcordado } from './useRevisarAcordado.js';
 import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
@@ -131,27 +130,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     });
   };
 
-  // Paso final: lo acordado como propuestas para el plan. Ninguna viene
-  // marcada; volver a la nota conserva lo marcado mientras la línea exista.
-  const [paso, setPaso] = useState('nota');
-  const [marcadas, setMarcadas] = useState(() => new Set());
-  // Lo que el dueño corrige en cada fila (nombre, fase, responsable, fechas).
-  const [ajustes, setAjustes] = useState({});
-  const propuestas = useMemo(
-    () => propuestasDeLaReunion(data, notas, hoy)
-      .map((propuesta) => ({ ...propuesta, ...ajustes[propuesta.id] })),
-    [data, notas, hoy, ajustes],
-  );
-  const aCrear = propuestas
-    .filter((propuesta) => marcadas.has(propuesta.id) && propuesta.nombre.trim())
-    .map((propuesta) => ({ ...propuesta, nombre: propuesta.nombre.trim() }));
-  const alternarPropuesta = (id) => setMarcadas((actual) => {
-    const siguiente = new Set(actual);
-    if (siguiente.has(id)) siguiente.delete(id);
-    else siguiente.add(id);
-    return siguiente;
-  });
-  const enRevision = paso === 'revisar' && propuestas.length > 0;
+  // Paso final: lo acordado como propuestas para el plan.
+  const acordado = useRevisarAcordado(data, notas, hoy);
+  const { propuestas, aCrear, enRevision } = acordado;
 
   const registrar = () => {
     const registro = mut.addEntradasReunion({
@@ -160,17 +141,13 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       // que cada pendiente siga escrito en la nota nueva.
       arrastres: notas.flatMap((nota) => arrastres[nota.proyectoId] ?? []),
     });
-    // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
-    // «Deshacer» los retira juntos.
-    const creaciones = crearLoAcordado(aCrear);
-    const cambio = cambioDeshacible((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
+    const cambio = acordado.cambioConPlan(registro);
     mutate(cambio.aplicar);
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
-    const alPlan = aCrear.length === 0 ? '' : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
     let cerrarAviso = null;
     cerrarAviso = toast({
-      body: `${completando ? 'Reunión de estatus completada' : 'Reunión de estatus registrada'}: notas en ${cuantos}${alPlan}`,
+      body: `${completando ? 'Reunión de estatus completada' : 'Reunión de estatus registrada'}: notas en ${cuantos}${acordado.alPlan}`,
       uniqueID: 'reunion-semanal',
       // Deshacer una reunión entera merece más tiempo que un aviso común.
       autoHideDuration: 10000,
@@ -358,9 +335,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           <RevisarAcordado
             data={data}
             propuestas={propuestas}
-            marcadas={marcadas}
-            onAlternar={alternarPropuesta}
-            onAjustar={(id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }))}
+            marcadas={acordado.marcadas}
+            onAlternar={acordado.alternar}
+            onAjustar={acordado.ajustar}
           />
         ) : (<>
         {completando ? (
@@ -481,14 +458,14 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                 : `Se crearán ${notas.length} entradas de tipo reunión`}
           </span>
           {enRevision
-            ? <Button label="Volver a la nota" variant="ghost" onClick={() => setPaso('nota')} />
+            ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
             : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
           {propuestas.length > 0 && !enRevision ? (
             <Button
               label={`Revisar lo acordado (${propuestas.length})`}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
-              onClick={() => setPaso('revisar')}
+              onClick={acordado.irARevisar}
             />
           ) : (
             <Button

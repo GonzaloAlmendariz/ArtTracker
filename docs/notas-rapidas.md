@@ -33,6 +33,7 @@ Ejemplo: `Estado: /revisar instrumento @Kamila $viernes #Trabajo de campo`.
    crea en el plan lo que el dueño marque. Al registrar, aviso con
    «Deshacer» unos segundos. Hecho: cada fila se ajusta (nombre,
    responsable, fase, fechas) antes de marcarla.
-4. **Reunión particular** — hecho (lectura del resumen). El texto pegado no siempre es transcripción: un
+4. **Reunión particular** — hecho: lee el resumen y ofrece el mismo
+   «Revisar lo acordado» con «Deshacer». El texto pegado no siempre es transcripción: un
    resumen escrito con `@`, `$`, `/` y `#` debe leerse igual y ofrecer las
    mismas piezas y propuestas.
