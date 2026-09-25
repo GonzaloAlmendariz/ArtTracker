@@ -3,7 +3,19 @@
 // marcada, y solo se crea lo que el dueño marque al registrar.
 export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo');
-  const macro = (id) => (data.macros ?? []).find((item) => item.id === id)?.nombre;
+  const macrosDe = (proyectoId) => (data.macros ?? []).filter((item) => item.proyectoId === proyectoId);
+  // Pasar de macro a micro la deja en un día (el último que tenía); de micro a
+  // macro conserva ese día como inicio y fin, para ampliarlo si hace falta.
+  const cambiarDestino = (propuesta, valor) => {
+    const [clase, id] = valor.split(':');
+    if (clase === 'macro') {
+      const destino = (data.macros ?? []).find((item) => item.id === id);
+      return onAjustar(propuesta.id, {
+        tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: propuesta.fin,
+      });
+    }
+    return onAjustar(propuesta.id, { tipo: 'macro', macroId: null, etapaId: id || null, dias: null });
+  };
   const etapasDe = (proyectoId) => (data.proyectos ?? []).find((item) => item.id === proyectoId)?.etapas ?? [];
   // Cambiar una fecha la da por decidida; en una macro, el fin nunca queda
   // antes del inicio.
@@ -50,25 +62,27 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
                 />
               </div>
               <span className="acordado-detalle">
-                <span>
-                  {propuesta.tipo === 'micro'
-                    ? <>Micro en <strong>{macro(propuesta.macroId)}</strong></>
-                    : (
-                      <>
-                        Macro en la fase{' '}
-                        <select
-                          className="acordado-campo"
-                          value={propuesta.etapaId ?? ''}
-                          onChange={(event) => onAjustar(propuesta.id, { etapaId: event.target.value })}
-                          aria-label={`Fase de ${propuesta.nombre}`}
-                        >
-                          {etapasDe(propuesta.proyectoId).map((etapa) => (
-                            <option key={etapa.id} value={etapa.id}>{etapa.nombre}</option>
-                          ))}
-                        </select>
-                      </>
-                    )}
-                </span>
+                {/* Dónde va: como macro en una fase, o como micro dentro de una
+                    macro. La nota sugiere uno; aquí se puede cambiar. */}
+                <select
+                  className="acordado-campo"
+                  value={propuesta.tipo === 'micro' ? `macro:${propuesta.macroId}` : `fase:${propuesta.etapaId ?? ''}`}
+                  onChange={(event) => cambiarDestino(propuesta, event.target.value)}
+                  aria-label={`Dónde va ${propuesta.nombre}`}
+                >
+                  <optgroup label="Como macro en la fase">
+                    {etapasDe(propuesta.proyectoId).map((etapa) => (
+                      <option key={etapa.id} value={`fase:${etapa.id}`}>Macro · {etapa.nombre}</option>
+                    ))}
+                  </optgroup>
+                  {macrosDe(propuesta.proyectoId).length > 0 && (
+                    <optgroup label="Como micro dentro de la macro">
+                      {macrosDe(propuesta.proyectoId).map((item) => (
+                        <option key={item.id} value={`macro:${item.id}`}>Micro · {item.nombre}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
                 <select
                   className="acordado-campo"
                   value={propuesta.responsableId ?? ''}
