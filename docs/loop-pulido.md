@@ -118,6 +118,36 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | C8 | Alto de control en la escala 24 · 28 · 32 · 36 · 42. | P2 | hecho |
 | C7 | Microinteracciones: hover, foco y presión coherentes en filas, tarjetas y botones (misma duración y curva). | P3 | hecho |
 
+## Arista V · Revisión visual a ojo (2026-09-25)
+
+El dueño vio en las capturas defectos que los gates no veían. Dos revisores
+recorrieron todas las rutas a 1440×900 y 1180×720 (DPR 2) y reportaron 51
+hallazgos con evidencia (`scratchpad/revision-a|b`). Cada arreglo de un P1
+lleva regla de gate o comprobación medible.
+
+| # | Hallazgo | Prioridad | Estado |
+|---|----------|-----------|--------|
+| V1 | Diálogos de formulario: en ventana baja el botón principal queda fuera de alcance (Nuevo evento a 1440 y 1180, Nuevo proyecto a 1180). | P1 | hecho |
+| V2 | Cronograma y Línea de tiempo: el rombo de fecha final tapa el «0%» de la barra de proyecto. | P1 | pendiente |
+| V3 | Oportunidades: el pie del radar queda atravesado por el anillo exterior. | P1 | pendiente |
+| V4 | Indicadores a 1180: la tabla muestra fila y media (130 px). | P1 | pendiente |
+| V5 | Coordinación a 1180: seis tarjetas de 122 px cortan su texto. | P1 | pendiente |
+| V6 | Disponibilidad: la tabla sale de su tarjeta y esconde Acciones, sin pista de scroll. | P1 | pendiente |
+| V7 | Reuniones (vacío): la «@» cae sola en su línea. | P1 | pendiente |
+| V8 | Nombres de proyecto en mayúsculas pierden la tilde (Decisiones y otros). | P1 | pendiente |
+| V9 | Proyección de carga: la última fila del mapa se corta 14 px. | P1 | pendiente |
+| V10 | Controles y riesgos / Presupuesto a 1180: frases cortadas a media altura por el borde de su tarjeta. | P1 | pendiente |
+| V11 | Colores repetidos en leyendas: anillo de Etapas (Inicio = Procesamiento ≈ pista), Salud (En riesgo = Críticos), Proyección (Renzo = Ulises), Bitácora (Observación = Reunión); anillo de Carga que parece vacío. | P2 | pendiente |
+| V12 | Línea de hoy sobre el rótulo del entregable; rótulo de semana cortado sin elipsis; nombres mutilados en Línea de tiempo. | P2 | pendiente |
+| V13 | Columnas que no alinean: Proyectos activos (Etapa), plazos en alertas, fechas del Plan, barras de «% completo», Ejecución 4 px más abajo en Insumos. | P2 | pendiente |
+| V14 | Truncados que esconden lo clave: filtros «Todos lo…», títulos «Fecha final …» en el calendario, proyecto en Carga, «Gonz…» en Proyección, elipsis de 1 px en Coordinación. | P2 | pendiente |
+| V15 | Saltos de línea torpes: antetítulo del inspector del Plan, ficha del proyecto, «Acta completa al», Próximos eventos a 1180, «Mostrar hechas». | P2 | pendiente |
+| V16 | Calendario: cabecera de hoy descuadrada en Semana, franja blanca bajo las 17:00, avatares sin «+N» en la Agenda. | P2 | pendiente |
+| V17 | Ficha de la reunión en Calendario: «Conduce · sin asignar…» en rojo seis veces; los faltantes de preparación se leen como logros. | P2 | pendiente |
+| V18 | Diálogos: rótulos con dos estilos en la misma fila (Registrar entrada y Registrar reunión). | P2 | pendiente |
+| V19 | Integrantes: iniciales repetidas bajo el nombre y avatares de bajo contraste; Seguimiento angosto y «1 abiertos». | P2 | pendiente |
+| V20 | Pulido: abreviaturas «est.» y «d», doble borde de los KPI, cifras en cursiva, huecos vacíos grandes, fechas en formatos distintos, íconos que no corresponden en la ficha de evento. | P3 | pendiente |
+
 ## Decisiones abiertas
 
 Resueltas por el dueño el 2026-09-25 («Aplica todos»):
@@ -167,4 +197,5 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | A15 | Fila de la Agenda: columnas propias para estado, avatares y flecha (1 línea, 48 px; antes flecha en 2.ª línea y avatares 8–36 px fuera) y `margin-left: -var(…)` → `calc(-1 * …)`. `qa:choques`: «desborda» mide también avatares e íconos (mutante: 8 hallazgos). `qa:estetica`: «alto» excluye de verdad las filas de dos líneas, como ya declaraba; mutante (botones de 30 px) sigue en rojo. | bbda768 |
 | 2026-09-25 | Glosario | Decisiones del dueño aplicadas: etapa (estudio) / fase (plan), funciones / cargo, control, «asignar/registrar», «Informe de cartera», respaldos; 6 secciones renombradas con alias. ~114 textos; 9 patrones más en VETADAS (mutante «Cobertura» en rojo). | 997b134 |
 | 2026-09-25 | A16 | Regla «anillo» en `qa:choques` (texto del centro a ≥ 3 px del trazo, midiendo las esquinas de cada línea contra el radio interior de los tres tipos de anillo). Antes: 6 anillos fuera — «indicadores» 11 px, «actividades» 10, «proyectos» 5 (×2), Salud «68/100» 4 px y «15%» 1 px sobre el trazo. Ahora: holgura 3–17 px. Rótulo del anillo en minúsculas al tamaño de rótulo de cifra; Salud con «/100» debajo; anillo de Indicadores 40 → 48 px con «%» pequeño. Mutante (CSS anterior) en rojo. | ac5ac82 |
-| 2026-09-25 | A2 | Salud por proyecto y Centro de atención: con selección, el detalle es el inspector de lectura común (título, «Cerrar detalle», Escape) y el foco vuelve a la fila; sin selección, la región con su vacío. Verificado a 1440 y 1180: abrir, Escape y botón cierran, foco en la fila, 0 errores. Antetítulo del detalle de salud = su estado. | (este commit) |
+| 2026-09-25 | A2 | Salud por proyecto y Centro de atención: con selección, el detalle es el inspector de lectura común (título, «Cerrar detalle», Escape) y el foco vuelve a la fila; sin selección, la región con su vacío. Verificado a 1440 y 1180: abrir, Escape y botón cierran, foco en la fila, 0 errores. Antetítulo del detalle de salud = su estado. | e8b29b4 |
+| 2026-09-25 | V1 | Cuerpo de los diálogos con `min-height: 0` y scroll propio; acciones pegadas al pie. Nuevo evento: botón en y=812/790 (fuera) → 734/576. `qa:dialogos` mide también el botón principal (clic en su centro) a 1440 y 1180; mutante: 3 fallos (Nuevo evento ×2, Nuevo proyecto a 1180). | (este commit) |

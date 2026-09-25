@@ -14,9 +14,24 @@
  * header propio; el contenido y las acciones llevan el ritmo de Rumbo. */
 .astryx-dialog-cuerpo {
   padding: var(--space-4) var(--space-5) var(--space-5);
+  /* El contenedor de Astryx es una columna flex que recorta: sin min-height
+     0 el cuerpo no encoge y, en una ventana baja, los botones quedan fuera
+     de alcance. Encoge y hace scroll propio. */
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .astryx-dialog-cuerpo .dialog-actions {
   display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1);
+}
+/* Las acciones del formulario siempre a la vista: se pegan al pie del
+   cuerpo mientras el contenido se desplaza por detrás. */
+.astryx-dialog-cuerpo .dialog-actions,
+.astryx-dialog-cuerpo .cal-form-actions {
+  position: sticky; bottom: calc(-1 * var(--space-5)); z-index: 1;
+  margin-bottom: calc(-1 * var(--space-5));
+  padding-block: var(--space-2) var(--space-5);
+  background: var(--surface);
 }
 
 /* Popover / action menu (Harmony Contract 1.2.1). La superficie manual del

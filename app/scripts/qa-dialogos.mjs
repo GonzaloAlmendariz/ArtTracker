@@ -1,5 +1,9 @@
 // Foco de entrada en los diálogos. Un diálogo de formulario empieza en su
-// primer campo; una confirmación sin campos deja el foco en su título. Abre
+// primer campo; una confirmación sin campos deja el foco en su título. En
+// los formularios, además, el botón principal (el último de sus acciones)
+// debe poder pulsarse sin desplazar nada: en una ventana baja el cuerpo
+// hace scroll y las acciones quedan a la vista. Se mide a 1440×900 y a
+// 1180×720. Abre
 // cada diálogo con datos de demostración (?demo) y lo cierra con Escape: no
 // guarda ni confirma nada.
 //
@@ -36,15 +40,15 @@ const CASOS = [
 const navegador = await chromium.launch(process.env.RUMBO_QA_CHROME
   ? { executablePath: process.env.RUMBO_QA_CHROME }
   : { channel: 'chrome' });
-const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 const errores = [];
+let fallos = 0;
+for (const [ancho, alto] of [[1440, 900], [1180, 720]]) {
+const pagina = await navegador.newPage({ viewport: { width: ancho, height: alto } });
 pagina.on('pageerror', (e) => errores.push(e.message));
 await pagina.goto(`${BASE}/?demo`);
 await pagina.evaluate(() => localStorage.setItem('rumbo:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/proyectos`);
 await pagina.waitForTimeout(1300);
-
-let fallos = 0;
 for (const [ruta, abrir, espera] of CASOS) {
   await pagina.evaluate((h) => { location.hash = h; }, ruta);
   await pagina.waitForTimeout(900);
@@ -64,13 +68,27 @@ for (const [ruta, abrir, espera] of CASOS) {
       texto: `${a?.tagName ?? '—'} «${(a?.getAttribute('aria-label') || a?.placeholder || a?.textContent || '').trim().slice(0, 40)}»`,
     };
   });
-  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo);
+  // Botón principal: su centro debe recibir el clic (no recortado ni tapado).
+  const principal = espera === 'campo' ? await pagina.evaluate(() => {
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    const botones = dialogo ? [...dialogo.querySelectorAll('.dialog-actions button, .cal-form-actions button')] : [];
+    const boton = botones.at(-1);
+    if (!boton) return { ok: false, texto: 'sin botón principal' };
+    const r = boton.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const encima = y >= 0 && y <= innerHeight ? document.elementFromPoint(x, y) : null;
+    return { ok: Boolean(encima && boton.contains(encima)), texto: `«${boton.textContent.trim()}» y=${Math.round(y)}` };
+  }) : { ok: true, texto: '' };
+  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo) && principal.ok;
   if (!ok) fallos += 1;
-  console.log(`${ok ? '✓' : '✗'} ${String(abrir ?? 'Nuevo proyecto').padEnd(22)} ${ruta}  → ${foco.texto} (se espera ${espera})`);
+  console.log(`${ok ? '✓' : '✗'} ${String(ancho).padEnd(5)} ${String(abrir ?? 'Nuevo proyecto').padEnd(22)} ${ruta}  → ${foco.texto} (se espera ${espera})${principal.texto ? ` · principal ${principal.texto}${principal.ok ? '' : ' FUERA DE ALCANCE'}` : ''}`);
   await pagina.keyboard.press('Escape');
   await pagina.waitForTimeout(500);
 }
+await pagina.close();
+}
 await navegador.close();
 if (errores.length) console.log('Errores de página:', [...new Set(errores)]);
-console.log(fallos ? `\n${fallos} diálogos sin el foco esperado.` : '\nFoco de diálogos correcto.');
+console.log(fallos ? `\n${fallos} diálogos con foco o botón principal fuera de lo esperado.` : '\nDiálogos: foco y botón principal correctos.');
 process.exit(fallos || errores.length ? 1 : 0);
