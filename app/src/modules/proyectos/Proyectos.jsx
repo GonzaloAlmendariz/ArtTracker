@@ -1611,6 +1611,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                      <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
                     <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
@@ -1818,6 +1819,19 @@ function MarcaVencida({ estado, fin }) {
   return (
     <span className="acts-vencida tnum" title={`Terminaba el ${fmtLargo(fin)} y sigue abierta`}>
       Vencida · {dias} {dias === 1 ? 'día' : 'días'}
+    </span>
+  );
+}
+
+// Una micro vive dentro de las fechas de su macro. Si queda fuera (por
+// ejemplo, tras arrastrarla a otra macro), la fila lo dice y el detalle de
+// la macro queda a un clic.
+function MarcaFueraDeMacro({ micro, macro }) {
+  const { inicio, fin } = rangoMicro(micro);
+  if (!macro?.inicio || !macro?.fin || (inicio >= macro.inicio && fin <= macro.fin)) return null;
+  return (
+    <span className="acts-fuera-macro" title={`La macro «${macro.nombre}» va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
+      Fuera de su macro
     </span>
   );
 }

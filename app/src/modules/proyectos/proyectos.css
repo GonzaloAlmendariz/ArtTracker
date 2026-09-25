@@ -737,6 +737,15 @@
   font-size: var(--text-micro);
   font-weight: 700;
 }
+.acts-fila-info .acts-fuera-macro {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px dashed color-mix(in srgb, var(--warn) 55%, var(--border));
+  border-radius: var(--radius-compact);
+  color: var(--warn-fg);
+  font-size: var(--text-micro);
+  font-weight: 700;
+}
 .acts-fila-copy { min-width: 0; display: grid; gap: 1px; }
 .acts-fila-copy > small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 720; letter-spacing: .025em; }
 .acts-fila-copy > strong,
