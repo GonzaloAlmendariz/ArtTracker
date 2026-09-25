@@ -18,7 +18,7 @@ lo pide el usuario.
    no vuelve, el gate tiene un hueco y se corrige primero el gate.
 6. **Gates completos**: `npm run build`, tests de `lib` y de Electron, agentic
    `--check`, kit visual sin fallos nuevos (línea base: 41 heredados) y
-   `qa:choques`, `qa:dialogos` (+ `qa:jerga` y `qa:estetica` cuando existan).
+   `qa:choques`, `qa:dialogos`, `qa:jerga` (+ `qa:estetica` cuando exista).
 7. **QA visual** en tema claro con `?demo`, a 1440×900 y 1180×720; nunca datos
    reales ni acciones destructivas confirmadas.
 8. **Commit** atómico en español y **registro** de una línea abajo.
@@ -58,7 +58,7 @@ Criterios:
 
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
-| B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | pendiente |
+| B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | hecho |
 | B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (tabla en este archivo) antes de tocar código. | P1 | pendiente |
 | B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | pendiente |
 | B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | pendiente |
@@ -116,4 +116,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | Fecha | Unidad | Resultado | Commit |
 |-------|--------|-----------|--------|
 | 2026-09-24 | Plan | Tablero y reglas del loop declarados. | 6bb6dd2 |
-| 2026-09-24 | A1 | Foco en el primer campo: 0/6 → 6/6 diálogos; la confirmación queda en su título. Nuevo gate `qa:dialogos`; mutante en rojo (6 fallos). | bb3f017 |
+| 2026-09-24 | A1 | Foco en el primer campo: 0/6 → 6/6 diálogos; la confirmación queda en su título. Nuevo gate `qa:dialogos`; mutante en rojo (6 fallos). | ea0cc1b |
+| 2026-09-25 | B1 | Gate `qa:jerga`: 3254 textos en 31 rutas + navegación; censo de 15 términos (58 apariciones: «lectura» 13, «señal» 9, «compuerta» 6…). VETADAS arranca vacía y crece con B3–B8; mutante (vetar «radar») en rojo. Rutas y navegador compartidos en `qa-rutas.mjs`. | (ver git log) |

@@ -22,49 +22,17 @@
 // Chromium: RUMBO_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
 import fs from 'node:fs';
-import { NAVIGATION_MODULES } from '../src/app/navigation.js';
+import { abrirNavegador, opcion as leerOpcion, prepararPagina, rutas as rutasDe } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
-const opcion = (nombre, defecto) => {
-  const i = args.indexOf(nombre);
-  return i >= 0 && args[i + 1] ? args[i + 1] : defecto;
-};
+const opcion = (nombre, defecto) => leerOpcion(args, nombre, defecto);
 const BASE = opcion('--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
 const FILTRO = opcion('--ruta', '');
 const VISTAS = [
   { nombre: 'escritorio', width: 1440, height: 900 },
   { nombre: 'compacta', width: 1180, height: 720 },
 ];
-
-let chromium;
-try {
-  ({ chromium } = await import('playwright-core'));
-} catch {
-  console.error('Falta playwright-core: ejecuta npm ci en app/.');
-  process.exit(2);
-}
-
-// Modos de vista que viven en la URL: cada uno es otra composición.
-const MODOS = {
-  '/panorama/vista-general': ['?enfoque=etapas'],
-  '/panorama/indicadores': ['?panel=oportunidades'],
-  '/panorama/estado-alertas': ['?modo=proyecto'],
-  '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=pendientes'],
-};
-
-function rutas(proyectoId) {
-  const lista = [];
-  for (const modulo of NAVIGATION_MODULES) {
-    const secciones = modulo.items.flatMap((item) => (item.kind === 'group' ? item.items : [item]));
-    for (const seccion of secciones) {
-      const ruta = seccion.pathTemplate.replace(':projectId', proyectoId);
-      lista.push(ruta);
-      for (const modo of MODOS[ruta] ?? []) lista.push(`${ruta}${modo}`);
-    }
-  }
-  return lista.filter((ruta) => !FILTRO || ruta.startsWith(FILTRO));
-}
+const rutas = (proyectoId) => rutasDe(proyectoId, FILTRO);
 
 // Se ejecuta dentro de la página. Devuelve hallazgos con selector legible y
 // cuántas piezas midió: un verde sobre cero mediciones no es un verde.
@@ -280,20 +248,14 @@ function medir() {
   return { hallazgos, piezas: piezas.length, regiones };
 }
 
-const navegador = await chromium.launch(process.env.RUMBO_QA_CHROME
-  ? { executablePath: process.env.RUMBO_QA_CHROME }
-  : { channel: 'chrome' });
+const navegador = await abrirNavegador();
 let total = 0;
 const informe = [];
 for (const vista of VISTAS) {
   const pagina = await navegador.newPage({ viewport: { width: vista.width, height: vista.height } });
   const errores = [];
   pagina.on('pageerror', (e) => errores.push(e.message));
-  await pagina.goto(`${BASE}/?demo`);
-  await pagina.evaluate(() => localStorage.setItem('rumbo:tema', 'light'));
-  await pagina.goto(`${BASE}/?demo#/proyectos`);
-  await pagina.waitForTimeout(1500);
-  const proyectoId = await pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1]);
+  const proyectoId = await prepararPagina(pagina, BASE);
   for (const ruta of rutas(proyectoId)) {
     await pagina.evaluate((h) => { location.hash = h; }, ruta);
     await pagina.waitForTimeout(700);
