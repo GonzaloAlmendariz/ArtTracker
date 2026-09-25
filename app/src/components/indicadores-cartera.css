@@ -147,3 +147,14 @@
   .indicador-col-valor { width: 22%; }
   .indicadores-preparacion { min-width: 0; }
 }
+
+/* Ventana baja (portátil de 720 px): la tabla es lo principal. Cada familia
+   pierde su anillo, que repetía la barra y el % con datos, y la leyenda va
+   en una línea; la nota de desgloses se compacta. */
+@media (max-height: 800px) {
+  .indicador-familia .anillo-distribucion { display: none; }
+  .indicador-familia-reparto { grid-template-columns: minmax(0, 1fr); }
+  .indicador-familia-leyenda { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); }
+  .indicadores-nota { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); padding-block: var(--space-2); }
+  .indicadores-nota p { flex-basis: 100%; }
+}
