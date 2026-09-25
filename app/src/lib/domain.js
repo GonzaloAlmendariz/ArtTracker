@@ -110,7 +110,14 @@ export const AJUSTES_DEFAULT = Object.freeze({ miResponsableId: '', miGrupoId: '
 export function normalizarAjustes(valor) {
   const origen = valor && typeof valor === 'object' ? valor : {};
   const id = (v) => (typeof v === 'string' ? v.trim() : '');
-  return { ...origen, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId) };
+  // Proyectos fijados (U23): ids únicos, en el orden en que se fijaron; el
+  // campo solo existe si hay alguno.
+  const { proyectosFijados: fijadosRaw, ...resto } = origen;
+  const fijados = [...new Set((Array.isArray(fijadosRaw) ? fijadosRaw : []).map(id).filter(Boolean))];
+  return {
+    ...resto, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId),
+    ...(fijados.length ? { proyectosFijados: fijados } : {}),
+  };
 }
 export const esfuerzoDeActividad = (actividad) => nivelDeEsfuerzo(actividad?.esfuerzo) ?? ESFUERZO_NORMAL;
 // Esfuerzo declarado POR PERSONA. Cada responsable puede cargar una intensidad

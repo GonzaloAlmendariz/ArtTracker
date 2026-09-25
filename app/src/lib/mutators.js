@@ -91,6 +91,15 @@ export const actualizarAjustesCarga = (parcial) => (d) => ({
 // «Mi perfil»: quién eres (un integrante activo) y cuál es tu equipo (un grupo
 // del Equipo). `undefined` deja el valor como está; '' o null lo quita. Un id
 // que no existe (o un integrante retirado) no cambia nada.
+// Fijar o soltar un proyecto (U23): sale primero en el selector y en ⌘K.
+export const alternarProyectoFijado = (proyectoId) => (d) => {
+  if (!(d.proyectos ?? []).some((proyecto) => proyecto.id === proyectoId)) return d;
+  const actual = normalizarAjustes(d.ajustes);
+  const previos = actual.proyectosFijados ?? [];
+  const fijados = previos.includes(proyectoId) ? previos.filter((id) => id !== proyectoId) : [...previos, proyectoId];
+  return { ...d, ajustes: normalizarAjustes({ ...actual, proyectosFijados: fijados }) };
+};
+
 export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const siguiente = { ...actual };

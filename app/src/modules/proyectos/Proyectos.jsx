@@ -26,7 +26,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconEditar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconEditar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -355,11 +355,17 @@ export default function Proyectos({
         eyebrow="Proyectos"
         title={proyecto ? tituloSeccion : 'Proyectos'}
         meta={estadoProyecto}
-        action={proyecto && seccionVisible === 'cronograma' && !estaFinalizado ? (
-          <button className="btn-ghost" onClick={() => navegar?.(`/proyectos/${proyecto.id}/plan-trabajo`)}
-            title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
-            <IconEditar aria-hidden="true" /> Editar plan
-          </button>
+        action={proyecto ? (
+          <>
+            {seccionVisible === 'cronograma' && !estaFinalizado && (
+              <button className="btn-ghost" onClick={() => navegar?.(`/proyectos/${proyecto.id}/plan-trabajo`)}
+                title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
+                <IconEditar aria-hidden="true" /> Editar plan
+              </button>
+            )}
+            <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
+              onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
+          </>
         ) : null}
       />
       {/* Contrato de Armonía v1.0.0 §4: Workbench por defecto; Cierre declara
@@ -1195,6 +1201,17 @@ function EquipoRoles({ data, proyecto, mutate }) {
 
 // Un botón apagado sin motivo confunde: junto a las acciones del diálogo se
 // dice qué falta. Sin faltantes ocupa el hueco que empuja los botones.
+// Fijar un proyecto (U23): sale primero en el selector de proyectos y en ⌘K.
+function BotonFijarProyecto({ proyecto, fijado, onAlternar }) {
+  return (
+    <button type="button" className={`btn-ghost proy-fijar ${fijado ? 'is-fijado' : ''}`.trim()} aria-pressed={fijado}
+      onClick={onAlternar}
+      title={fijado ? `Quitar ${proyecto.nombre} de los fijados` : `Fijar ${proyecto.nombre}: sale primero al cambiar de proyecto y en ⌘K`}>
+      <IconFijar aria-hidden="true" /> {fijado ? 'Fijado' : 'Fijar'}
+    </button>
+  );
+}
+
 function AvisoFaltante({ accion, faltantes }) {
   const lista = faltantes.filter(Boolean);
   if (lista.length === 0) return <span style={{ flex: 1 }} />;

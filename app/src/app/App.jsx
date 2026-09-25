@@ -416,11 +416,12 @@ function Shell({ tema, onCambiarTema }) {
     proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
     proyectos: data?.proyectos ?? [],
     recientes,
+    fijados: data?.ajustes?.proyectosFijados ?? [],
     onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
     onNuevo: () => navigate(`${proyectoContextoId
       ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
       : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, navigate, proyectoContextoId, recientes, seccionProyectos]);
+  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos]);
 
   const hacerExport = async () => {
     const ok = await exportar();

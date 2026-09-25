@@ -180,6 +180,7 @@ export function AppSidebar({
                         proyectos={objeto.proyectos}
                         proyecto={objeto.proyecto}
                         recientes={objeto.recientes}
+                        fijados={objeto.fijados}
                         onSeleccionar={(id) => { cerrarPanel(); objeto.onSeleccionar(id); }}
                         onNuevo={() => { cerrarPanel(); objeto.onNuevo(); }}
                         onAbiertoCambia={setSelectorAbierto}

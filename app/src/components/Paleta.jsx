@@ -8,12 +8,13 @@ import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js'
 import './paleta.css';
 
 const DESCRIPCION_MODULO = {
-  cartera: 'mando, flujo y desempeño',
+  panorama: 'fechas clave, avance y alertas de la cartera',
   proyectos: 'alcance, equipo, plan y control',
   calendario: 'compromisos y conflictos',
   equipo: 'personas, funciones y directorio',
   capacidad: 'diagnóstico y ajustes',
   bitacora: 'registro y seguimiento',
+  'gestion-area': 'bitácora, reuniones y decisiones',
 };
 
 const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
@@ -22,7 +23,17 @@ const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
 
 export default function Paleta({ abierta, onOpenChange, data, acciones }) {
   const source = useMemo(() => {
+    const fijados = new Set(data.ajustes?.proyectosFijados ?? []);
     const items = [
+      // Fijados (U23): su grupo encabeza la paleta; el resto va en «Proyectos».
+      ...data.proyectos.filter((p) => fijados.has(p.id)).map((p) => ({
+        id: `proy:${p.id}`,
+        label: `${p.nombre} · ${p.codigo}`,
+        auxiliaryData: {
+          group: 'Proyectos fijados',
+          aliases: [p.codigo, p.cliente ?? '', ESTADO_PROYECTO_LABEL[p.estado] ?? ''],
+        },
+      })),
       ...NAVIGATION_MODULES.map((modulo) => ({
         id: `mod:${modulo.id}`,
         label: `${modulo.label} — ${DESCRIPCION_MODULO[modulo.id]}`,
@@ -36,7 +47,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           aliases: [...navigationSearchTerms(seccion), ...navigationSearchTerms(modulo)],
         },
       }))),
-      ...data.proyectos.map((p) => ({
+      ...data.proyectos.filter((p) => !fijados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
         label: `${p.nombre} · ${p.codigo}`,
         auxiliaryData: {
@@ -62,7 +73,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     return createStaticSource(items, {
       keywords: (item) => item.auxiliaryData?.aliases ?? [],
     });
-  }, [data.proyectos, data.oportunidades]);
+  }, [data.proyectos, data.oportunidades, data.ajustes?.proyectosFijados]);
 
   const ejecutar = (id) => {
     onOpenChange(false);

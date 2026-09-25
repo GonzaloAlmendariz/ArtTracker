@@ -1807,3 +1807,7 @@
 
 /* Qué falta para habilitar la acción principal de un diálogo. */
 .dialog-faltante { margin-right: auto; align-self: center; color: var(--text-soft); font-size: var(--text-micro); }
+
+/* Fijar proyecto (U23): el estado se lee en el texto y en el color. */
+.proy-fijar.is-fijado { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.proy-fijar.is-fijado svg { fill: currentColor; }

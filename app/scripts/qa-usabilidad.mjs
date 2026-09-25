@@ -18,7 +18,8 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Regla exigida: leyenda (partes de una leyenda o anillo con el mismo color).
+// Reglas exigidas: leyenda (partes de una leyenda o anillo con el mismo color)
+// y paleta (ninguna opción con un texto roto).
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
 //   npm run qa:usabilidad -- [--url http://127.0.0.1:5199] [--ruta /proyectos] [--json salida.json]
@@ -228,9 +229,9 @@ sondas.paletaVacia = await (async () => {
   const grupos = await pagina.evaluate(() => [...document.querySelectorAll('[role=group], [role=presentation]')]
     .map((g) => g.getAttribute('aria-label') || g.querySelector('[class*="group"], [class*="heading"]')?.textContent?.trim())
     .filter(Boolean));
-  const opciones = await pagina.evaluate(() => document.querySelectorAll('[role=option]').length);
+  const textos = await pagina.evaluate(() => [...document.querySelectorAll('[role=option]')].map((o) => o.textContent.trim()));
   await pagina.keyboard.press('Escape');
-  return { opciones, grupos: [...new Set(grupos)] };
+  return { opciones: textos.length, grupos: [...new Set(grupos)], rotas: textos.filter((t) => /undefined|null|NaN/.test(t)) };
 })();
 // Control: una acción que la paleta ya ofrece debe aparecer, o la sonda no mide.
 sondas.paletaControl = await buscarEnPaleta('Registrar entrada');
@@ -283,8 +284,13 @@ if (resultado.rutas.length === 0) {
   process.exit(1);
 }
 // Reglas exigidas (las demás siguen como censo).
-if (resumen.leyenda.medidas < 20) {
+if (!FILTRO && resumen.leyenda.medidas < 20) {
   console.error(`\nleyenda: solo ${resumen.leyenda.medidas} leyendas o anillos medidos (mín 20).`);
+  process.exit(1);
+}
+// Paleta (U23): ninguna opción con un texto roto («Panorama — undefined»).
+if (sondas.paletaVacia.opciones < 20 || sondas.paletaVacia.rotas.length) {
+  console.error(`\nFALLA paleta: ${sondas.paletaVacia.opciones} opciones medidas; rotas: ${sondas.paletaVacia.rotas.join(' | ') || 'ninguna'}.`);
   process.exit(1);
 }
 if (resumen.leyenda.pares > 0) {

@@ -13,7 +13,7 @@ import './selector-objeto.css';
 // `enLinea`: el buscador se despliega bajo el disparador, dentro de la misma
 // superficie (panel del riel), en vez de abrir una segunda capa flotante.
 export default function SelectorDeObjeto({
-  proyectos, proyecto, recientes = [], onSeleccionar, onNuevo, compacto = false,
+  proyectos, proyecto, recientes = [], fijados = [], onSeleccionar, onNuevo, compacto = false,
   onAbiertoCambia, placement = null, enLinea = false,
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -25,8 +25,8 @@ export default function SelectorDeObjeto({
   const baseId = useId();
 
   const grupos = useMemo(
-    () => gruposDelSelector(proyectos, { recientes, consulta }),
-    [consulta, proyectos, recientes],
+    () => gruposDelSelector(proyectos, { recientes, fijados, consulta }),
+    [consulta, fijados, proyectos, recientes],
   );
   const opciones = useMemo(() => opcionesEnOrden(grupos), [grupos]);
   const opcionId = (id) => `${baseId}-op-${id}`;
