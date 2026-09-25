@@ -121,6 +121,24 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
         <>
           <p className="panel-hint">Del 1 al 10, cuánto pesa cada día de la actividad para cada persona. El 5 es una jornada normal; 8 pesa un poco más de día y medio, 3 algo más de medio día.</p>
           <ul className="form-esfuerzo-persona-lista">
+            {/* Con varias personas, el mismo nivel para todas de una vez. */}
+            {responsableIds.length > 1 && (() => {
+              const niveles = new Set(responsableIds.map((rid) => nivelDeEsfuerzo(valor?.[rid]) ?? ESFUERZO_NORMAL));
+              return (
+                <li className="form-esfuerzo-persona-fila is-todos">
+                  <span className="form-esfuerzo-persona-nombre">Todos</span>
+                  <Selector
+                    label="Esfuerzo para todos los responsables"
+                    isLabelHidden
+                    size="sm"
+                    placeholder="Distinto por persona"
+                    options={OPCIONES_ESFUERZO}
+                    value={niveles.size === 1 ? String([...niveles][0]) : undefined}
+                    onChange={(v) => onChange(Object.fromEntries(responsableIds.map((rid) => [rid, Number(v)])))}
+                  />
+                </li>
+              );
+            })()}
             {responsableIds.map((rid) => (
               <li key={rid} className="form-esfuerzo-persona-fila">
                 <span className="form-esfuerzo-persona-nombre">{nombres.get(rid) ?? 'Responsable'}</span>
