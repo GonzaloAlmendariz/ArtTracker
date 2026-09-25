@@ -1450,6 +1450,25 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const macroInspeccion = inspeccion?.kind === 'micro'
     ? macros.find((item) => item.id === itemInspeccion?.macroId)
     : null;
+  // El detalle dice lo mismo que las marcas de la fila, en una frase.
+  const rangoInspeccion = itemInspeccion && inspeccion?.kind === 'micro'
+    ? rangoMicro(itemInspeccion)
+    : itemInspeccion ? { inicio: itemInspeccion.inicio, fin: itemInspeccion.fin } : null;
+  const hoyInspeccion = hoyISO();
+  const diasVencida = inspeccion?.kind !== 'etapa' && itemInspeccion?.estado !== 'hecha'
+    && rangoInspeccion?.fin && rangoInspeccion.fin < hoyInspeccion
+    ? diffDays(rangoInspeccion.fin, hoyInspeccion) : 0;
+  const avisoVencida = diasVencida
+    ? `Vencida hace ${diasVencida} ${diasVencida === 1 ? 'día' : 'días'} y sigue abierta`
+    : null;
+  const fuera = (dentroDe) => Boolean(rangoInspeccion?.inicio && dentroDe?.inicio && dentroDe?.fin
+    && (rangoInspeccion.inicio < dentroDe.inicio || rangoInspeccion.fin > dentroDe.fin));
+  const avisoFueraDeMacro = inspeccion?.kind === 'micro' && fuera(macroInspeccion)
+    ? `Sus días quedan fuera de la macro, que va del ${fmtCorto(macroInspeccion.inicio)} al ${fmtCorto(macroInspeccion.fin)}`
+    : null;
+  const avisoFueraDeFase = inspeccion?.kind === 'macro' && fuera(faseInspeccion)
+    ? `Sus fechas quedan fuera de la fase, que va del ${fmtCorto(faseInspeccion.inicio)} al ${fmtCorto(faseInspeccion.fin)}`
+    : null;
   const responsablesInspeccion = inspeccion && inspeccion.kind !== 'etapa' && itemInspeccion
     ? asignadosDe(itemInspeccion)
     : [];
@@ -1705,10 +1724,13 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 <dt>Fechas</dt>
                 <dd className="tnum">{inspeccion.kind === 'micro'
                   ? `${fmtLargo(itemInspeccion.fecha)} · ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
-                  : `${fmtLargo(itemInspeccion.inicio)} — ${fmtLargo(itemInspeccion.fin)}`}</dd>
+                  : `${fmtLargo(itemInspeccion.inicio)} — ${fmtLargo(itemInspeccion.fin)}`}
+                  {avisoVencida && <small className="acts-inspector-aviso">{avisoVencida}</small>}</dd>
               </div>
-              {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}</dd></div>}
-              {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}</dd></div>}
+              {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
+                {avisoFueraDeFase && <small className="acts-inspector-aviso">{avisoFueraDeFase}</small>}</dd></div>}
+              {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}
+                {avisoFueraDeMacro && <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small>}</dd></div>}
               {inspeccion.kind === 'macro' && <div><dt>Contiene</dt><dd>
                 {(() => {
                   // Qué contiene la macro, a la vista: sus micros por nombre y fecha.

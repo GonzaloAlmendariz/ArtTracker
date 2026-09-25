@@ -876,6 +876,7 @@
 .acts-inspector > dl > div { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
 .acts-inspector dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .acts-inspector dd { color: var(--text); font-size: var(--text-note); line-height: 1.4; }
+.acts-inspector-aviso { display: block; margin-top: 2px; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; }
 .acts-inspector-hint { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 .acts-inspector-results { display: grid; gap: var(--space-1); }
 .acts-inspector-results button { width: 100%; }
