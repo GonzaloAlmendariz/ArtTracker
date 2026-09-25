@@ -265,7 +265,7 @@ function CoberturaDatos({ data }) {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, registrarSolicitado = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -284,7 +284,13 @@ export default function GestionArea({
     );
   }
 
-  if (seccion === 'reuniones') return <Reuniones abrirProyecto={abrirProyecto} navegar={navegar} />;
+  if (seccion === 'reuniones') {
+    return (
+      <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
+        registrarSolicitado={registrarSolicitado === 'estatus'}
+        onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
+    );
+  }
 
   const destino = TITULOS[seccion] ? seccion : 'decisiones';
   // La reunión de estatus ya no se programa aquí: Decisiones es el registro de

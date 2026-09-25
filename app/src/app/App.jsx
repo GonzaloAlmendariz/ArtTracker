@@ -182,6 +182,12 @@ function ProyectosRoute() {
       abrirBitacora={A.abrirBitacora}
       nuevoSolicitado={sp.get('nuevo') === '1'}
       onNuevoAtendido={atenderNuevo}
+      actividadSolicitada={sp.get('actividad')}
+      onActividadAtendida={() => setSp((actual) => {
+        const siguiente = new URLSearchParams(actual);
+        siguiente.delete('actividad');
+        return siguiente;
+      }, { replace: true })}
     />
   );
 }
@@ -229,6 +235,7 @@ function GestionAreaRoute() {
     proyectoId={sp.get('proyecto')}
     entradaId={sp.get('entrada')}
     eventoId={sp.get('evento')}
+    registrarSolicitado={sp.get('registrar')}
     abrirProyecto={A.abrirProyecto}
     navegar={A.navigate}
   />;
@@ -537,6 +544,7 @@ function Shell({ tema, onCambiarTema }) {
               },
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
+              navegar: navigate,
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirCatalogos: () => setCatalogosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),

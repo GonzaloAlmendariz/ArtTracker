@@ -209,7 +209,7 @@ const normalizarSeccion = (valor) => ALIASES_SECCION[valor] ?? valor;
 
 export default function Proyectos({
   proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar,
-  nuevoSolicitado = false, onNuevoAtendido,
+  nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
   const { data, mutate } = useStore();
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
@@ -427,6 +427,7 @@ export default function Proyectos({
               )}
               {seccionVisible === 'plan-trabajo' && (
                 <PlanTrabajo data={data} proyecto={proyecto} mutate={mutate}
+                  actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
                   onAbrirCronograma={() => navegar?.(`/proyectos/${proyecto.id}/cronograma`)}
@@ -1230,7 +1231,7 @@ function VincularEntregableMini({ nombre, onAbrir }) {
   );
 }
 
-function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
+function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
   const [inspeccion, setInspeccion] = useState(null);
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
@@ -1560,6 +1561,29 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
       </button>
     </>
   ));
+  // ?actividad=macro:ID o micro:ID (paleta ⌘K, U1): abre su detalle, despliega
+  // lo que la contiene y lleva la fila a la vista con el foco.
+  useEffect(() => {
+    if (!actividadSolicitada) return;
+    const [kind, id] = actividadSolicitada.split(':');
+    const actividad = (kind === 'macro' ? macros : micros).find((item) => item.id === id);
+    onActividadAtendida?.();
+    if (!actividad || !['macro', 'micro'].includes(kind)) return;
+    const macroPadre = kind === 'micro' ? macros.find((m) => m.id === actividad.macroId) : actividad;
+    setColapsadas((previas) => {
+      const siguientes = new Set(previas);
+      siguientes.delete(macroPadre?.etapaId);
+      if (kind === 'micro') siguientes.delete(macroPadre?.id);
+      return siguientes;
+    });
+    setInspeccion({ kind, id });
+    requestAnimationFrame(() => {
+      const fila = document.querySelector(`[data-fila-id="${id}"]`);
+      fila?.scrollIntoView({ block: 'center' });
+      fila?.focus({ preventScroll: true });
+    });
+  }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const itemInspeccion = inspeccion?.kind === 'etapa'
     ? proyecto.etapas.find((item) => item.id === inspeccion.id)
     : inspeccion?.kind === 'macro'

@@ -19,7 +19,8 @@
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
 // Reglas exigidas: leyenda (partes de una leyenda o anillo con el mismo color)
-// y paleta (ninguna opción con un texto roto).
+// y paleta (ninguna opción con un texto roto; encuentra macro, micro,
+// entregable y las acciones frecuentes).
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
 //   npm run qa:usabilidad -- [--url http://127.0.0.1:5199] [--ruta /proyectos] [--json salida.json]
@@ -291,6 +292,19 @@ if (!FILTRO && resumen.leyenda.medidas < 20) {
 // Paleta (U23): ninguna opción con un texto roto («Panorama — undefined»).
 if (sondas.paletaVacia.opciones < 20 || sondas.paletaVacia.rotas.length) {
   console.error(`\nFALLA paleta: ${sondas.paletaVacia.opciones} opciones medidas; rotas: ${sondas.paletaVacia.rotas.join(' | ') || 'ninguna'}.`);
+  process.exit(1);
+}
+// Paleta (U1): encuentra una macro, una micro, un entregable y las acciones
+// frecuentes del dueño (en U0: 0 de 5).
+const busquedas = {
+  paletaMacro: '— macro de', paletaMicro: '— micro de', paletaEntregable: '— entregable de',
+  paletaAccion: 'Nuevo proyecto', paletaReunion: 'Registrar reunión de estatus',
+};
+const sinResultado = Object.entries(busquedas)
+  .filter(([clave, espera]) => !(sondas[clave]?.primeras ?? []).some((texto) => texto.includes(espera)))
+  .map(([clave]) => clave);
+if (sinResultado.length) {
+  console.error(`\nFALLA paleta: sin resultados en ${sinResultado.join(', ')}.`);
   process.exit(1);
 }
 if (resumen.leyenda.pares > 0) {
