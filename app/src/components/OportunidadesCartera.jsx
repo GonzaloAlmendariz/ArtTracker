@@ -131,7 +131,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
   return (
     <ViewGrid template="rows-band-main" className="oportunidades-page">
       <header className="view-toolbar oportunidades-toolbar">
-        <div className="oportunidades-context"><IconOportunidades aria-hidden="true" /><span><small>Radar comercial</small><strong>{oportunidades.length ? `${oportunidades.length} oportunidades registradas` : 'Sin oportunidades registradas'}</strong></span></div>
+        <div className="oportunidades-context"><IconOportunidades aria-hidden="true" /><span><small>Oportunidades comerciales</small><strong>{oportunidades.length ? `${oportunidades.length} oportunidades registradas` : 'Sin oportunidades registradas'}</strong></span></div>
         <div className="oportunidades-kpis">
           <span><small>Activas</small><strong className="tnum">{stats.activas}</strong></span>
           <span><small>Presentadas</small><strong className="tnum">{stats.presentadas}</strong></span>
@@ -144,7 +144,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
 
       {oportunidades.length > 0 && <ViewGrid template={seleccionada ? 'cols-main-aside-wide' : undefined} className="oportunidades-workbench">
         <ViewRegion
-          eyebrow="Radar comercial"
+          eyebrow="Oportunidades comerciales"
           title="Flujo de oportunidades"
           meta={`${estadosVisibles.length} de ${OPORTUNIDAD_ESTADOS.length} etapas visibles`}
           actions={(
@@ -210,13 +210,13 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
         {seleccionada && (
           <DetailPanel
             className="oportunidad-inspector"
-            eyebrow="Expediente comercial"
+            eyebrow="Oportunidad"
             title={seleccionada.nombre || 'Oportunidad sin nombre'}
-            closeLabel="Cerrar expediente"
+            closeLabel="Cerrar detalle"
             onClose={cerrarInspector}
             footer={<>
               {seleccionada.proyectoId
-                ? <span className="panel-hint">Vinculada a un proyecto: la traza comercial se conserva.</span>
+                ? <span className="panel-hint">Vinculada a un proyecto: su historial comercial se conserva.</span>
                 : <button className="btn-ghost oportunidad-eliminar" onClick={() => setOportunidadEliminar(seleccionada)}><IconEliminar aria-hidden="true" /> Eliminar</button>}
               <span className="oportunidad-edicion-acciones">
                 <button className="btn-ghost" onClick={abrirEdicion}><IconEditar aria-hidden="true" /> Editar</button>
@@ -254,15 +254,15 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
       {oportunidades.length === 0 && (
         <section className="panel oportunidades-empty">
           <article className="oportunidades-empty-copy">
-            <div className="oportunidades-empty-intro"><IconOportunidades aria-hidden="true" /><span><span className="micro-label">Flujo de decisión</span><h2>De solicitud a proyecto, con evidencia</h2><p>El radar conserva la evaluación técnica, el responsable, las fechas y el resultado antes de incorporar trabajo a la cartera.</p></span></div>
+            <div className="oportunidades-empty-intro"><IconOportunidades aria-hidden="true" /><span><span className="micro-label">Pasos</span><h2>De solicitud a proyecto</h2><p>Registra la evaluación, el responsable, las fechas y el resultado de cada oportunidad.</p></span></div>
             <ol className="oportunidades-empty-steps">
               <li><span>01</span><div><strong>Calificar</strong><p>Alcance, segmento, enfoque y valor estimado.</p></div></li>
               <li><span>02</span><div><strong>Decidir</strong><p>Viabilidad, equipo disponible, riesgos y plazo.</p></div></li>
-              <li><span>03</span><div><strong>Convertir</strong><p>Una oportunidad ganada abre su proyecto trazable.</p></div></li>
+              <li><span>03</span><div><strong>Convertir</strong><p>Una oportunidad ganada se convierte en proyecto.</p></div></li>
             </ol>
-            <p className="oportunidades-empty-note"><strong>El radar está listo.</strong><span>La primera solicitud abrirá una traza verificable, no un proyecto automático.</span></p>
+            <p className="oportunidades-empty-note"><strong>Empieza con «Nueva oportunidad».</strong><span>Registra la solicitud para evaluarla; el proyecto se crea solo si la ganas.</span></p>
           </article>
-          <figure className="oportunidades-radar" role="img" aria-label="Recorrido de una solicitud desde su evaluación hasta un proyecto trazable">
+          <figure className="oportunidades-radar" role="img" aria-label="Pasos de una oportunidad: solicitud, viabilidad, propuesta y proyecto">
             <i className="oportunidades-radar-ring radar-ring-outer" aria-hidden="true" />
             <i className="oportunidades-radar-ring radar-ring-middle" aria-hidden="true" />
             <i className="oportunidades-radar-ring radar-ring-inner" aria-hidden="true" />
@@ -271,15 +271,15 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <span className="oportunidades-radar-node radar-node-viabilidad" aria-hidden="true">Viabilidad</span>
             <span className="oportunidades-radar-node radar-node-propuesta" aria-hidden="true">Propuesta</span>
             <span className="oportunidades-radar-node radar-node-proyecto" aria-hidden="true">Proyecto</span>
-            <span className="oportunidades-radar-center" aria-hidden="true"><IconOportunidades /><small>Rumbo</small><strong>Radar</strong></span>
-            <figcaption>Una sola traza desde la señal inicial hasta la incorporación a cartera.</figcaption>
+            <span className="oportunidades-radar-center" aria-hidden="true"><IconOportunidades /><small>Rumbo</small><strong>Comercial</strong></span>
+            <figcaption>Cada oportunidad se sigue desde la solicitud hasta el proyecto.</figcaption>
           </figure>
         </section>
       )}
 
       {seleccionada && borradorEdicion && (
         <Dialog isOpen onOpenChange={(open) => !open && cerrarEdicion()} purpose="form" width="var(--dialog-width-opportunity)">
-          <AppDialogHeader title="Editar oportunidad" subtitle={seleccionada.nombre || 'Expediente comercial'} onClose={cerrarEdicion} />
+          <AppDialogHeader title="Editar oportunidad" subtitle={seleccionada.nombre || 'Oportunidad sin nombre'} onClose={cerrarEdicion} />
           <div className="astryx-dialog-cuerpo oportunidad-inspector-grid">
             <label className="ancho">Nombre<input autoFocus aria-invalid={!!erroresSeleccionada.nombre} aria-describedby={erroresSeleccionada.nombre ? 'op-error-nombre' : undefined} value={borradorEdicion.nombre} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, nombre: e.target.value })} /><ErrorCampo id="op-error-nombre">{erroresSeleccionada.nombre}</ErrorCampo></label>
             <label className="ancho">Cliente<input aria-invalid={!!erroresSeleccionada.cliente} aria-describedby={erroresSeleccionada.cliente ? 'op-error-cliente' : undefined} value={borradorEdicion.cliente} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, cliente: e.target.value })} /><ErrorCampo id="op-error-cliente">{erroresSeleccionada.cliente}</ErrorCampo></label>
@@ -317,14 +317,14 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
       {oportunidadEliminar && !oportunidadEliminar.proyectoId && (
         <ConfirmActionDialog
           title="Eliminar oportunidad"
-          subtitle="Radar comercial"
+          subtitle="Oportunidades comerciales"
           tone="destructive"
           confirmLabel="Eliminar oportunidad"
           details={[
             { label: 'Oportunidad', value: oportunidadEliminar.nombre },
             { label: 'Cliente', value: oportunidadEliminar.cliente },
           ]}
-          note="La eliminación retira la traza comercial y no se puede deshacer."
+          note="Se borra su historial comercial y no se puede deshacer."
           restoreFocusRef={nuevaOportunidadRef}
           onClose={() => setOportunidadEliminar(null)}
           onConfirm={() => {

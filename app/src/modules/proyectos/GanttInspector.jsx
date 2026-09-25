@@ -93,7 +93,7 @@ export default function GanttInspector({
             {!responsable && <strong>— · Sin responsable</strong>}
             <span className="gantt-inspector-connection">
               {responsable
-                ? 'Lectura del Plan de trabajo; allí se cambia la asignación.'
+                ? 'Viene del Plan de trabajo; allí se cambia la asignación.'
                 : 'Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.'}
             </span>
           </dd>

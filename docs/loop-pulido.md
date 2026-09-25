@@ -61,7 +61,7 @@ Criterios:
 |---|--------|-----------|--------|
 | B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | hecho |
 | B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (en `docs/censo-jerga.md`) antes de tocar código. | P1 | hecho |
-| B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | pendiente |
+| B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | hecho |
 | B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | pendiente |
 | B5 | Equipo y Proyección de carga. | P2 | pendiente |
 | B6 | Calendario y comités («Alistamiento gobernado», «Agenda congelada», «Decisión gobernada»…). | P2 | pendiente |
@@ -138,4 +138,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | C8 | Altos de control fuera de escala 10 → 0: chip de proyecto de Carga 26 → 24; enlaces de la ficha 46 y conteos de Seguimiento 40 → 42 (`--h-control-doble`, también el riel). Excepción con razón: barras de las grillas temporales. Regla exigida; mutante (padding del chip) en rojo con 4. | caaee64 |
 | 2026-09-25 | A4 | La causa era un token inexistente (`--text-small`). Barrido estático: 8 tokens usados sin definir (tamaño, color e interlineado heredados, el borde de «Recopilador», el degradado de brechas, el ícono de oportunidades, un fondo del cronograma); todos resueltos con tokens existentes. Nuevo `check:tokens` (389 usados, todos definidos); mutante en rojo. | 90c7dae |
 | 2026-09-25 | A7 | Roles: las tarjetas miden lo que contienen (≈230 → ≈125 px vacías) y el vacío pasa de fondo ámbar a borde discontinuo neutro; el aviso queda en el rótulo «Cobertura pendiente». | 6e7829d |
-| 2026-09-25 | A6 | Reproducido con un .xlsx mínimo sin estilos ni textos compartidos: «readFiles(...).then is not a function». Ahora: «No se pudo leer el archivo como un libro de Excel. Ábrelo en Excel y guárdalo de nuevo como .xlsx.» (la causa queda en `cause`). 3 tests nuevos. | (ver git log) |
+| 2026-09-25 | A6 | Reproducido con un .xlsx mínimo sin estilos ni textos compartidos: «readFiles(...).then is not a function». Ahora: «No se pudo leer el archivo como un libro de Excel. Ábrelo en Excel y guárdalo de nuevo como .xlsx.» (la causa queda en `cause`). 3 tests nuevos. | fe89b7c |
+| 2026-09-25 | B3 | Panorama en lenguaje llano (≈90 textos: alertas en vez de señales y cola, salud «Bien / En observación / En riesgo / Crítico», indicadores «Con datos / Parcial / Sin datos», «Oportunidades comerciales», «Resumen», «Fecha final»…). Censo app 57 → 34 apariciones; Panorama 26 → 2. 22 patrones pasan a VETADAS. Pendientes en estados ocultos de otros módulos (hogar, señales, traza, expediente en Calendario y Proyectos) quedan para B4–B6. | (ver git log) |

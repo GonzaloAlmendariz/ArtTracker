@@ -393,7 +393,7 @@ for (const inspectorBoundaryContract of [
 for (const inspectorContract of [
   'ariaLabel={`Detalle de ${detalle.nombre}`}',
   '<dt><IconParticipantes aria-hidden="true" />Responsable</dt>',
-  'Lectura del Plan de trabajo; allí se cambia la asignación.',
+  'Viene del Plan de trabajo; allí se cambia la asignación.',
   'gantt-inspector-margin',
   'Abrir plan de trabajo',
 ]) {
@@ -1192,7 +1192,7 @@ const iconActionConsumers = [
   ['components/CentroAtencion.jsx', ['tooltip={[\'agenda\', \'alistamiento\'].includes(item.tipo)']],
   ['components/ControlProyecto.jsx', ['tooltip="Eliminar riesgo"']],
   ['components/GobernanzaCartera.jsx', ['className="gobernanza-abrir"']],
-  ['components/OportunidadesCartera.jsx', ['closeLabel="Cerrar expediente"']],
+  ['components/OportunidadesCartera.jsx', ['closeLabel="Cerrar detalle"']],
   ['components/SaludCartera.jsx', ['className="salud-proyecto-abrir"']],
   ['modules/calendario/Calendario.jsx', ['label="Periodo anterior"', 'label="Periodo siguiente"', 'label="Limpiar búsqueda"']],
   ['modules/proyectos/Gantt.jsx', ['disabledReason="Ya estás en la escala más global"', 'className={`gantt-toggle']],
@@ -1385,7 +1385,7 @@ for (const productionContract of [
   "responsabilidad === 'coordina'",
   'Sin coordinación',
   '<ChipEstadoProyecto proyecto={p} data={data} siempre />',
-  '<strong>Etapas de cartera</strong>',
+  '<strong>Etapas del estudio</strong>',
 ]) {
   if (!puertoSource.includes(productionContract)) failures.push(`Cartera > Kanban no conserva ${productionContract}`);
 }

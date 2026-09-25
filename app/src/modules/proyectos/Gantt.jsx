@@ -50,9 +50,9 @@ const DIAS_POR_SEMANA = 7;
 const NIVEL_INFO = {
   resumen: { etiqueta: 'Proyectos', corta: 'Resumen', ayuda: 'Una línea por proyecto para comparar la cartera' },
   etapas: { etiqueta: 'Fases', corta: 'Fases', ayuda: 'Proyectos y fases de trabajo' },
-  detalle: { etiqueta: 'Macros, micros y entregables', corta: 'Detalle', ayuda: 'Trabajo principal, subactividades y resultados verificables' },
+  detalle: { etiqueta: 'Macros, micros y entregables', corta: 'Detalle', ayuda: 'Cada macro, micro y entregable en su fila' },
 };
-const ESCALA_LABEL = ['Panorámica', 'Compacta', 'Semanal', 'Ampliada', 'Diaria'];
+const ESCALA_LABEL = ['Alejada', 'Compacta', 'Semanal', 'Ampliada', 'Diaria'];
 
 const semanaISO = (iso) => {
   const d = parseISO(iso);
@@ -877,7 +877,7 @@ export default function Gantt({
       <EmptyState className="gantt-vacio" Icon={IconCronograma}
         title={sinCoincidencias ? 'No hay macros ni micros con este foco' : !modelo ? 'No hay estudios activos en la cartera' : 'El cronograma se dibuja solo'}
         description={sinCoincidencias
-          ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para recuperar la lectura completa de la cartera.'
+          ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para ver toda la cartera.'
           : !modelo
           ? 'Cuando un proyecto pase a Activo, su programación aparecerá automáticamente en esta comparación.'
           : 'Define las fases en Plan de trabajo y agrega macros y micros: cada elemento aparecerá aquí como una barra que puedes mover en el tiempo.'}
@@ -987,7 +987,7 @@ export default function Gantt({
         ok = true;
       }
       if (ok) {
-        setMensajeLineaBase('Cronograma ejecutivo exportado');
+        setMensajeLineaBase('Cronograma exportado a PDF');
         setTimeout(() => setMensajeLineaBase(''), 2400);
       }
     } catch (error) {
@@ -1121,10 +1121,10 @@ export default function Gantt({
             )}
           >
             <button ref={ventanaTriggerRef} type="button" className="btn-ghost gantt-ventana"
-              title={`${ventanaManual ? 'Ventana confirmada' : ventanaPredeterminada ? 'Ventana del año en curso' : 'Todo el plan'} · ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? ' · hoy queda fuera de esta ventana' : ''}`}>
+              title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'} · ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? ' · hoy queda fuera de estas fechas' : ''}`}>
               <IconCronograma aria-hidden="true" />
               <span className="tnum">{fmtCorto(modelo.desdeReal)} — {fmtCorto(modelo.hastaReal)}</span>
-              {hoyFueraDeVentana && <IconBandera aria-label="Hoy fuera de esta ventana" className="gantt-ventana-aviso" />}
+              {hoyFueraDeVentana && <IconBandera aria-label="Hoy queda fuera de las fechas visibles" className="gantt-ventana-aviso" />}
               <IconDesplegar aria-hidden="true" />
             </button>
           </Popover>
@@ -1174,16 +1174,16 @@ export default function Gantt({
               {!readOnly && (
                 <section aria-label="Importar y exportar cronograma">
                   <span className="gantt-opciones-titulo">Archivo</span>
-                  <button className="btn-ghost" onClick={() => setImportarCronograma(true)} title="Interpretar un cronograma Excel y revisar los cambios antes de aplicarlos">
+                  <button className="btn-ghost" onClick={() => setImportarCronograma(true)} title="Importar un cronograma de Excel y revisar los cambios antes de aplicarlos">
                     <IconImportar aria-hidden="true" /> Importar Excel
                   </button>
                   {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
                     <IconHistorial aria-hidden="true" /> Revertir última importación
                   </button>}
-                  <button className="btn-ghost" onClick={exportarCronograma} title="Exportar esta lectura del cronograma como PDF ejecutivo">
+                  <button className="btn-ghost" onClick={exportarCronograma} title="Exportar la vista actual a PDF">
                     <IconInforme aria-hidden="true" /> Exportar PDF
                   </button>
-                  <button className="btn-ghost" onClick={publicarCronograma} title="Publicar esta lectura como documento de solo lectura para el equipo, con agenda por persona">
+                  <button className="btn-ghost" onClick={publicarCronograma} title="Compartir la vista actual con el equipo (solo lectura, con agenda por persona)">
                     <IconExportar aria-hidden="true" /> Publicar cronograma
                   </button>
                 </section>
@@ -1271,13 +1271,13 @@ export default function Gantt({
                   <div key={`p-${f.id}`} className="gantt-row is-proyecto" style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
-                        label={`${plegado ? 'Desplegar' : 'Plegar'} ${f.p.nombre}`} Icon={IconDesplegar}
+                        label={`${plegado ? 'Expandir' : 'Contraer'} ${f.p.nombre}`} Icon={IconDesplegar}
                         aria-expanded={!plegado} onClick={() => alternarFila(`p:${f.id}`)} />
                       <span className="gantt-wbs tnum">{f.wbs}</span>
                       <IconoProyecto proyecto={f.p} size="estandar" />
                       <button className="gantt-label-proyecto" onClick={() => enfocarProyecto(f.id)}
                         title={`Abrir el cronograma detallado de ${f.p.nombre}`}>
-                        <strong>{f.p.nombre}</strong><small>{f.p.codigo} · {f.actividades} actividades · {f.p.entregables.length} resultados · abrir detalle</small>
+                        <strong>{f.p.nombre}</strong><small>{f.p.codigo} · {f.actividades} actividades · {f.p.entregables.length} entregables · ver detalle</small>
                       </button>
                       {cat && alcance === 'todos' && <span className="chip gantt-chip-mini" style={estiloAsignable(cat.color)}>{cat.nombre}</span>}
                     </div>
@@ -1319,7 +1319,7 @@ export default function Gantt({
                   <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
-                        label={`${plegado ? 'Desplegar' : 'Plegar'} etapa ${f.nombre}`} Icon={IconDesplegar}
+                        label={`${plegado ? 'Expandir' : 'Contraer'} etapa ${f.nombre}`} Icon={IconDesplegar}
                         aria-expanded={!plegado} onClick={() => alternarFila(`e:${f.proyectoId}:${f.id}`)} />
                       <span className="gantt-wbs tnum">{f.wbs}</span>
                       {ejecutiva ? (
@@ -1330,7 +1330,7 @@ export default function Gantt({
                       ) : (
                         <button className="gantt-label-text es-clic" data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`} onClick={(event) => seleccionarFila(f, event.currentTarget)} title={`Ver detalle de ${f.nombre}`}>{f.nombre}</button>
                       )}
-                      <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} macros/micros · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>
+                      <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'} · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>
                     </div>
                     <div className="gantt-track">
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"

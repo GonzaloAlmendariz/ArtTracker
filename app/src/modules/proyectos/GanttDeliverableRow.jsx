@@ -31,14 +31,14 @@ export default function GanttDeliverableRow({
         <button
           type="button"
           className="gantt-deliverable-action"
-          aria-label={`Abrir entregable ${fila.nombre}. ${estado}. Fecha ${fecha}${fila.esExterno ? '. Compromiso externo sin macro vinculada' : ''}`}
+          aria-label={`Abrir entregable ${fila.nombre}. ${estado}. Fecha ${fecha}${fila.esExterno ? '. Entregable sin macro vinculada' : ''}`}
           title={`Abrir entregable · ${fila.nombre} · ${fecha}`}
           onClick={onAbrir}
         >
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
           <span className="gantt-deliverable-label">
             <strong>{fila.nombre}</strong>
-            <small>{fila.esExterno ? 'Compromiso externo' : 'Entregable'} · {estado}</small>
+            <small>{fila.esExterno ? 'Entregable sin macro' : 'Entregable'} · {estado}</small>
           </span>
         </button>
       </span>

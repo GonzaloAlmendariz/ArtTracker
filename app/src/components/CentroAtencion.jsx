@@ -27,13 +27,13 @@ const META_TIPO = {
   agenda: { label: 'Agenda', Icon: IconCalendario },
   alistamiento: { label: 'Alistamiento', Icon: IconCompuerta },
   'linea-base': { label: 'Línea base', Icon: IconHistorial },
-  gobernanza: { label: 'Gobernanza', Icon: IconCompuerta },
+  gobernanza: { label: 'Responsabilidades', Icon: IconCompuerta },
 };
 
 const GRUPOS = [
-  { id: 'critica', titulo: 'Intervención inmediata', bajada: 'Bloqueos y compromisos ya incumplidos' },
-  { id: 'alta', titulo: 'Resolver esta semana', bajada: 'Decisiones con impacto próximo o exposición alta' },
-  { id: 'media', titulo: 'Planificar y anticipar', bajada: 'Señales que conviene absorber antes de que escalen' },
+  { id: 'critica', titulo: 'Atender hoy', bajada: 'Vencidos o bloqueados' },
+  { id: 'alta', titulo: 'Resolver esta semana', bajada: 'Vencen pronto o tienen riesgo alto' },
+  { id: 'media', titulo: 'Prevenir', bajada: 'Conviene revisarlas antes de que se agraven' },
 ];
 
 function textoFecha(item) {
@@ -50,7 +50,7 @@ function textoFecha(item) {
 function textoAbrir(item) {
   if (['agenda', 'alistamiento'].includes(item.tipo)) return 'Abrir calendario';
   if (item.proyectoId) return 'Abrir proyecto';
-  return 'Abrir radar';
+  return 'Abrir oportunidades';
 }
 
 export default function CentroAtencion({
@@ -117,7 +117,7 @@ export default function CentroAtencion({
             prioridad es un filtro: chips con marca, no pestañas. */}
         <ViewToolbar
           className="atencion-toolbar"
-          label="Modo y filtros de la cola de atención"
+          label="Filtros de alertas"
           modes={modos}
           filters={(
             <>
@@ -145,28 +145,28 @@ export default function CentroAtencion({
                   {tipos.map((id) => <option value={id} key={id}>{META_TIPO[id].label}</option>)}
                 </select>
               </label>
-              <label className="atencion-busqueda"><span className="sr-only">Buscar señal</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto, señal o asunto…" /></label>
+              <label className="atencion-busqueda"><span className="sr-only">Buscar alerta</span><input value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder="Proyecto o alerta…" /></label>
             </>
           )}
-          end={<span className="atencion-fecha" title="Corte operativo: la cola se calcula con los datos de hoy"><IconAlerta aria-hidden="true" />Corte <strong className="tnum">{fmtCorto(hoy)}</strong></span>}
+          end={<span className="atencion-fecha" title="Alertas calculadas con los datos de hoy"><IconAlerta aria-hidden="true" />Datos al <strong className="tnum">{fmtCorto(hoy)}</strong></span>}
         />
 
         <ViewGrid template="cols-main-aside-wide" className="atencion-layout">
           <ViewRegion
-            eyebrow="Cola priorizada"
-            title="Señales de coordinación"
+            eyebrow="Por prioridad"
+            title="Alertas"
             meta={`${filtrados.length} de ${items.length} · ${afectados} ${afectados === 1 ? 'proyecto' : 'proyectos'} · ${responsablesAfectados} ${responsablesAfectados === 1 ? 'responsable' : 'responsables'}`}
             flush
             center={filtrados.length === 0}
             bodyClassName="atencion-cola"
-            label="Cola priorizada de atención"
+            label="Alertas por prioridad"
           >
             {filtrados.length === 0 ? (
               <EmptyState
                 variant="compact"
                 Icon={IconAlerta}
-                title="Sin señales con estos filtros"
-                description="La cola se recalcula con cada cambio en cronograma, control, bitácora, oportunidades y carga."
+                title="Sin alertas con estos filtros"
+                description="Las alertas se recalculan con cada cambio en cronograma, control, bitácora, oportunidades y carga."
               />
             ) : GRUPOS.map((grupo) => {
               const delGrupo = filtrados.filter((i) => i.prioridad === grupo.id);
@@ -204,7 +204,7 @@ export default function CentroAtencion({
                               <span className="atencion-responsable-avatares" aria-hidden="true">{responsablesItem.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
                               <small>Compartido · {responsablesItem.length}</small>
                             </span> : responsable ? <span className="atencion-responsable" title={responsable.nombre}><Avatar resp={responsable} /><small>{responsable.nombre.split(' ')[0]}</small></span> : <span className="atencion-sin-dueno">Sin responsable</span>}
-                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda' || item.tipo === 'alistamiento') && <IconButton label={`Abrir ${item.titulo}`} tooltip={['agenda', 'alistamiento'].includes(item.tipo) ? 'Abrir calendario' : item.proyectoId ? 'Abrir proyecto' : 'Abrir radar'} Icon={IconAbrir} onClick={() => abrir(item)} />}
+                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda' || item.tipo === 'alistamiento') && <IconButton label={`Abrir ${item.titulo}`} tooltip={['agenda', 'alistamiento'].includes(item.tipo) ? 'Abrir calendario' : item.proyectoId ? 'Abrir proyecto' : 'Abrir oportunidades'} Icon={IconAbrir} onClick={() => abrir(item)} />}
                           </aside>
                         </article>
                       );
@@ -216,11 +216,11 @@ export default function CentroAtencion({
           </ViewRegion>
 
           <ViewRegion
-            eyebrow="Señal seleccionada"
+            eyebrow="Alerta seleccionada"
             title={metaSeleccion ? metaSeleccion.label : 'Detalle'}
             center={!seleccionada}
             className="atencion-detalle"
-            label="Detalle de la señal seleccionada"
+            label="Detalle de la alerta seleccionada"
           >
             {seleccionada ? (
               <div className="atencion-detalle-cuerpo" data-prioridad={seleccionada.prioridad}>
@@ -234,10 +234,10 @@ export default function CentroAtencion({
                     columna angosta. */}
                 <MetadataList
                   className="atencion-detalle-datos"
-                  label="Datos de la señal"
+                  label="Datos de la alerta"
                   items={[
                     { id: 'fuente', label: 'Fuente', value: metaSeleccion.label },
-                    { id: 'fecha', label: 'Horizonte', value: textoFecha(seleccionada) },
+                    { id: 'fecha', label: 'Plazo', value: textoFecha(seleccionada) },
                     proyectoSeleccion && { id: 'proyecto', label: 'Proyecto', value: `${proyectoSeleccion.nombre} · ${proyectoSeleccion.codigo}` },
                   ].filter(Boolean)}
                 />
@@ -261,8 +261,8 @@ export default function CentroAtencion({
               <EmptyState
                 variant="compact"
                 Icon={IconAlerta}
-                title="Selecciona una señal"
-                description="La cola explica cada señal aquí, sin salir de la vista; abrir su hogar sigue siendo una acción aparte."
+                title="Selecciona una alerta"
+                description="Aquí verás su detalle. Usa «Abrir» para ir a corregirla."
               />
             )}
           </ViewRegion>
@@ -313,7 +313,7 @@ export default function CentroAtencion({
               </div>
               <button className="btn-ghost" onClick={() => abrirCalendario(proximoComite.eventoId)}><IconAbrir aria-hidden="true" />Abrir comité</button>
             </> : <>
-              <div className="atencion-readiness-next"><span>Ciclo ejecutivo</span><strong>Sin comité programado</strong><small>La agenda de decisiones puede prepararse desde la lectura de salud de cartera.</small></div>
+              <div className="atencion-readiness-next"><span>Ciclo ejecutivo</span><strong>Sin comité programado</strong><small>La agenda de decisiones puede prepararse desde la salud de cartera.</small></div>
               <button className="btn-ghost" onClick={() => abrirCalendario()}><IconCalendario aria-hidden="true" />Abrir agenda</button>
             </>}
           </section>}

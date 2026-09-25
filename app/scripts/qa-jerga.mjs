@@ -25,12 +25,32 @@ const MIN_TEXTOS = 15;
 
 // Términos retirados de la interfaz. Se agregan a medida que cada módulo se
 // limpia (unidades B3–B8 de docs/loop-pulido.md).
-const VETADAS = [];
+const VETADAS = [
+  // B3 · Panorama
+  { patron: /\bradar\b/i, motivo: 'metáfora de producto', usar: 'Oportunidades' },
+  { patron: /\bhogar\b/i, motivo: 'metáfora', usar: 'donde se edita, Abrir' },
+  { patron: /\bse[ñn]al(es)?\b/i, motivo: 'abstracto', usar: 'alerta, aviso, dato' },
+  { patron: /\btraza(s|do|da|ble|bles)?\b/i, motivo: 'jerga de calidad', usar: 'historial, se sigue' },
+  { patron: /\bexpediente\b/i, motivo: 'jerga administrativa', usar: 'Oportunidad, detalle' },
+  { patron: /\bverificables?\b/i, motivo: 'relleno', usar: '(quitar)' },
+  { patron: /\bcola (priorizada|de atenci[oó]n|por proyecto)\b/i, motivo: 'jerga', usar: 'Alertas por prioridad' },
+  { patron: /\bcorte operativo\b|\b(guardar|primer|actualizar) corte\b/i, motivo: 'jerga', usar: 'Datos al [fecha], Guardar registro de hoy' },
+  { patron: /\blectura (transversal|esencial)\b/i, motivo: 'abstracto', usar: 'Solo lectura, Solo con datos' },
+  { patron: /\b(estado|pdf|cronograma) ejecutivo\b/i, motivo: 'relleno', usar: 'Resumen, PDF' },
+  { patron: /\bexplicable\b|\bsalud explicada\b/i, motivo: 'jerga', usar: 'Pronóstico, Salud por proyecto' },
+  { patron: /\bvigilad[oa]s?\b|\bcomprometidos\b/i, motivo: 'nivel de salud ambiguo', usar: 'Bien / En observación / En riesgo / Críticos' },
+  { patron: /\bdeadline\b/i, motivo: 'anglicismo', usar: 'Fecha final' },
+  { patron: /\bWBS\b/, motivo: 'anglicismo', usar: 'Fases, macros, micros y entregables' },
+  { patron: /\bpanor[aá]mica\b/i, motivo: 'choca con Panorama', usar: 'Alejada (escala), Línea de tiempo' },
+  { patron: /\bplegar\b/i, motivo: 'inconsistente', usar: 'Contraer / Expandir' },
+  { patron: /\bmacros\/micros\b/i, motivo: 'abreviatura con barra', usar: 'actividades, macros y micros' },
+  { patron: /\bproyectos (vivos|operativos)\b/i, motivo: 'inconsistente', usar: 'Proyectos activos' },
+  { patron: /\bmapa de (ejecuci[oó]n|etapas)\b/i, motivo: 'metáfora', usar: 'Proyectos por etapa' },
+  { patron: /\bmatriz completa\b|\bpreparaci[oó]n de datos\b|\bsegmentaci[oó]n prevista\b/i, motivo: 'abstracto', usar: 'Todos los indicadores, Datos completos, Desgloses previstos' },
+];
 
 // Censo: patrón, por qué suena a jerga y qué usar.
 const REVISAR = [
-  { patron: /\bradar\b/i, motivo: 'metáfora de producto', usar: 'Oportunidades' },
-  { patron: /\bhogar\b/i, motivo: 'metáfora', usar: 'donde se edita' },
   { patron: /\bsuperficie/i, motivo: 'jerga de diseño', usar: 'el nombre de la vista' },
   { patron: /\balistamiento/i, motivo: 'jerga administrativa', usar: 'preparación' },
   { patron: /\bgobernad[oa]s?\b/i, motivo: 'adjetivo de relleno', usar: '(quitar)' },
@@ -38,8 +58,6 @@ const REVISAR = [
   { patron: /\bcongelad[oa]s?\b/i, motivo: 'metáfora', usar: 'fija, cerrada' },
   { patron: /\bcan[oó]nic[oa]s?\b/i, motivo: 'jerga técnica', usar: '(quitar)' },
   { patron: /\blectura\b/i, motivo: 'abstracto como rótulo («Lectura seleccionada», «Lectura transversal»)', usar: 'Detalle, Resumen, Día seleccionado' },
-  { patron: /\bse[ñn]al(es)?\b/i, motivo: 'abstracto', usar: 'alerta, aviso, dato' },
-  { patron: /\bexpediente\b/i, motivo: 'jerga administrativa', usar: 'ficha' },
   { patron: /\btrazab/i, motivo: 'jerga de calidad', usar: 'historial, registro' },
   { patron: /\bmacroproceso/i, motivo: 'jerga de metodología', usar: 'proceso Pulso' },
   { patron: /\bmedible\b/i, motivo: 'abstracto', usar: 'con capacidad registrada' },

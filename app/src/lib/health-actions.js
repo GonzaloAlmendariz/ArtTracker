@@ -11,7 +11,7 @@ export const PLANES_RECUPERACION = Object.freeze({
   },
   plazo: {
     label: 'Plazo contractual', diasRevision: 2,
-    accion: 'Formalizar cierre, reprogramación contractual o alcance pendiente con el cliente.',
+    accion: 'Acordar con el cliente el cierre, la reprogramación del contrato o el alcance pendiente.',
   },
   riesgos: {
     label: 'Exposición de riesgos', diasRevision: 7,

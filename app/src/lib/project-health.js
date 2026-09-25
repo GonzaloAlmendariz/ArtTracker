@@ -7,9 +7,9 @@ import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 
 const ESTADOS = [
-  { min: 85, id: 'estable', label: 'Estable', descripcion: 'Plan bajo control' },
-  { min: 70, id: 'vigilado', label: 'Vigilado', descripcion: 'Requiere seguimiento' },
-  { min: 50, id: 'comprometido', label: 'Comprometido', descripcion: 'Necesita corrección' },
+  { min: 85, id: 'estable', label: 'Bien', descripcion: 'Plan bajo control' },
+  { min: 70, id: 'vigilado', label: 'En observación', descripcion: 'Requiere seguimiento' },
+  { min: 50, id: 'comprometido', label: 'En riesgo', descripcion: 'Necesita corrección' },
   { min: 0, id: 'critico', label: 'Crítico', descripcion: 'Exige intervención' },
 ];
 
@@ -188,7 +188,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     factores, principal,
     accionSiguiente: principal?.accion ?? 'Mantener el plan y revisar semanalmente avance, riesgos y capacidad.',
     avance, lineaBase, capacidad, cobertura,
-    resumen: principal ? principal.detalle : 'Sin señales materiales en la ventana evaluada.',
+    resumen: principal ? principal.detalle : 'Nada relevante que corregir por ahora.',
   };
 }
 

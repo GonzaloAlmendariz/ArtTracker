@@ -16,9 +16,9 @@ import IconoProyecto from './IconoProyecto.jsx';
 import './salud-cartera.css';
 
 const ESTADOS = [
-  { id: 'estable', label: 'Estables' },
-  { id: 'vigilado', label: 'Vigilados' },
-  { id: 'comprometido', label: 'Comprometidos' },
+  { id: 'estable', label: 'Bien' },
+  { id: 'vigilado', label: 'En observación' },
+  { id: 'comprometido', label: 'En riesgo' },
   { id: 'critico', label: 'Críticos' },
 ];
 
@@ -78,19 +78,19 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
   };
   const guardarCorte = () => {
     mutate(mut.registrarCorteSalud(crearCorteSalud(data, hoy)));
-    toast({ body: tendencia.corteHoy ? 'Corte de salud actualizado' : 'Corte de salud guardado', uniqueID: 'health-snapshot' });
+    toast({ body: tendencia.corteHoy ? 'Registro de salud actualizado' : 'Registro de salud guardado', uniqueID: 'health-snapshot' });
   };
 
   const dialogoPlan = planPendiente && (
     <ConfirmActionDialog
       title="Activar plan de recuperación"
-      subtitle="Convierte la señal prioritaria en seguimiento operativo"
+      subtitle="Crea un seguimiento para el factor principal"
       confirmLabel="Activar plan"
       onClose={() => setPlanPendiente(null)}
       onConfirm={confirmarPlan}
       details={[
         { label: 'Proyecto', value: planPendiente.proyecto.nombre },
-        { label: 'Señal principal', value: planPendiente.salud.principal.label },
+        { label: 'Factor principal', value: planPendiente.salud.principal.label },
         { label: 'Salud actual', value: `${planPendiente.salud.puntaje}/100` },
       ]}
       note="La coordinación recibirá el seguimiento; el calendario incorporará un control con aviso y la bitácora conservará la decisión."
@@ -109,7 +109,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
       <ViewGrid template="rows-band-main" className="salud-workbench">
         <section className="view-toolbar salud-banda" aria-label={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}>
           <div className="salud-banda-copy">
-            <span className="micro-label">Pronóstico explicable · próximas 4 semanas</span>
+            <span className="micro-label">Pronóstico · próximas 4 semanas</span>
             <strong>Salud de cartera</strong>
           </div>
           <div
@@ -131,8 +131,8 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
             ))}
           </div>
           <div className="salud-banda-stats" aria-label="Factores y capacidad">
-            <span><strong className="tnum">{cartera.factoresActivos}</strong><small>factores activos</small></span>
-            <span><strong className="tnum">{cartera.planCapacidad.excesoTotal}</strong><small>días-persona de exceso</small></span>
+            <span><strong className="tnum">{cartera.factoresActivos}</strong><small>factores en contra</small></span>
+            <span><strong className="tnum">{cartera.planCapacidad.excesoTotal}</strong><small>días sobre la capacidad</small></span>
           </div>
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
             <svg viewBox="0 0 94 22" role="img" aria-label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`}>
@@ -140,20 +140,20 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
             </svg>
             <span>
               <small>{tendencia.ultimo ? `Vs. ${fmtCorto(tendencia.ultimo.fecha)}` : 'Sin histórico'}</small>
-              <strong className="tnum">{tendencia.delta == null ? 'Primer corte' : tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
+              <strong className="tnum">{tendencia.delta == null ? 'Primer registro' : tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>
             </span>
-            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar corte' : 'Guardar corte'}</button>
+            <button type="button" onClick={guardarCorte}><IconHistorial aria-hidden="true" />{tendencia.corteHoy ? 'Actualizar registro de hoy' : 'Guardar registro de hoy'}</button>
           </div>
         </section>
 
         <ViewGrid template="cols-main-aside-wide" className="salud-layout">
           <ViewRegion
-            eyebrow="Cola por proyecto"
-            title="Salud explicada"
+            eyebrow="Menor puntaje primero"
+            title="Salud por proyecto"
             meta={`${cartera.proyectos.length} ${cartera.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
             flush
             bodyClassName="salud-proyectos-scroll"
-            label="Salud explicada por proyecto"
+            label="Salud por proyecto"
           >
             <div className="salud-proyectos" role="list">
               {cartera.proyectos.map((salud) => {
@@ -188,7 +188,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
           </ViewRegion>
 
           <ViewRegion
-            eyebrow="Señal seleccionada"
+            eyebrow="Proyecto seleccionado"
             title={proyectoSeleccion?.nombre ?? 'Detalle'}
             meta={seleccion ? seleccion.estadoLabel : undefined}
             center={!seleccion}
@@ -203,7 +203,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
                 </header>
                 <p className="salud-detalle-resumen">{seleccion.resumen}</p>
                 <div className="salud-detalle-factores">
-                  <span className="micro-label">Por qué</span>
+                  <span className="micro-label">Por qué este puntaje</span>
                   <div className="salud-factores">
                     {seleccion.factores.length ? seleccion.factores.map((factor) => (
                       <span key={factor.id} title={factor.detalle}><b>{factor.label}</b><small className="tnum">−{factor.penalizacion}</small></span>
@@ -217,7 +217,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
                     {planActivo ? 'Plan activo' : 'Activar plan'}
                   </button>}
                 </div>
-                <p className="salud-confianza">La confianza describe cobertura de evidencia; no altera el puntaje.</p>
+                <p className="salud-confianza">La confianza indica cuántos datos respaldan el puntaje; no lo cambia.</p>
                 <button className="btn-ghost salud-detalle-abrir" onClick={() => abrirProyecto(seleccion.proyectoId)}>
                   <IconAbrir aria-hidden="true" /> Abrir proyecto
                 </button>
@@ -227,7 +227,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
                 variant="compact"
                 Icon={IconExposicion}
                 title="Selecciona un proyecto"
-                description="Cada puntaje se explica con factores verificables y una acción siguiente; abrir el proyecto sigue siendo una acción aparte."
+                description="Verás qué afecta su puntaje y qué hacer."
               />
             )}
           </ViewRegion>
@@ -241,14 +241,14 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
     <section className="panel salud-cartera" aria-labelledby="salud-cartera-titulo">
       <header className={`salud-cartera-header is-${vista} ${ocultarTabs ? 'is-embedded' : ''}`}>
         <div className="salud-cartera-copy">
-          {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Lecturas de cartera">
+          {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Vistas de cartera">
             <button type="button" role="tab" data-vista="salud" tabIndex={vista === 'salud' ? 0 : -1} aria-selected={vista === 'salud'} className={vista === 'salud' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'salud')} onClick={() => setVistaInterna('salud')}>Salud</button>
             <button type="button" role="tab" data-vista="gobernanza" tabIndex={vista === 'gobernanza' ? 0 : -1} aria-selected={vista === 'gobernanza'} className={vista === 'gobernanza' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'gobernanza')} onClick={() => setVistaInterna('gobernanza')}>Responsabilidades</button>
             <button type="button" role="tab" data-vista="comite" tabIndex={vista === 'comite' ? 0 : -1} aria-selected={vista === 'comite'} className={vista === 'comite' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'comite')} onClick={() => setVistaInterna('comite')}>Comité</button>
           </div>}
           {!ocultarTabs && <span className="micro-label">{vista === 'gobernanza' ? 'Gobernanza · funciones esenciales' : 'Dirección · agenda resolutiva'}</span>}
           <h2 id="salud-cartera-titulo">{vista === 'gobernanza' ? 'Responsabilidades de cartera' : 'Comité de cartera'}</h2>
-          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones explícitas, asignaciones históricas por formalizar y brechas reales; las sugerencias permanecen dentro del equipo.' : 'Convierte las señales prioritarias en una agenda de decisiones y propone el primer bloque libre entre sus responsables.'}</p>}
+          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones explícitas, asignaciones históricas por formalizar y brechas reales; las sugerencias permanecen dentro del equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el primer bloque libre entre sus responsables.'}</p>}
         </div>
         {vista === 'gobernanza' ? <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
           <span><small>Explícitos</small><strong className="tnum">{gobernanza.explicitos}</strong></span>

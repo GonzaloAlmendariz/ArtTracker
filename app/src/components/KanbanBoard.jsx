@@ -19,11 +19,14 @@ export function KanbanLane({
   className = '',
   isDropTarget = false,
   empty = null,
+  itemLabel = ['elemento', 'elementos'],
   children,
   ...props
 }) {
   const headingId = `kanban-lane-${id}`;
   const isEmpty = count === 0;
+  const [singular, plural] = itemLabel;
+  const pluralTitle = plural.charAt(0).toLocaleUpperCase('es') + plural.slice(1);
 
   return (
     <section
@@ -36,12 +39,12 @@ export function KanbanLane({
     >
       <header className="kanban-lane-header">
         <h3 id={headingId} title={title}>{title}</h3>
-        <span className="kanban-lane-count tnum" aria-label={`${count} ${count === 1 ? 'elemento' : 'elementos'}`}>{count}</span>
+        <span className="kanban-lane-count tnum" aria-label={`${count} ${count === 1 ? singular : plural}`}>{count}</span>
       </header>
       <div
         className="kanban-lane-body"
         role={isEmpty ? undefined : 'list'}
-        aria-label={isEmpty ? undefined : `Elementos en ${title}`}
+        aria-label={isEmpty ? undefined : `${pluralTitle} en ${title}`}
       >
         {children}
         {isEmpty && empty}

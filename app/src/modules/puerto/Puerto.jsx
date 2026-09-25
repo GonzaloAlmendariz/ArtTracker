@@ -151,7 +151,7 @@ export default function Puerto({
     : null;
   const barraDeVista = {
     'vista-general': {
-      label: 'Modo de Vista general',
+      label: 'Opciones de Vista general',
       value: enfoqueGeneral,
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
       options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
@@ -163,7 +163,7 @@ export default function Puerto({
       options: [{ id: 'urgencia', label: 'Por urgencia' }, { id: 'proyecto', label: 'Por proyecto' }],
     },
     indicadores: {
-      label: 'Modo de Indicadores',
+      label: 'Opciones de Indicadores',
       value: panelIndicadores,
       onChange: (valor) => cambiarModo('panel', valor, 'indicadores'),
       options: [{ id: 'indicadores', label: 'Indicadores' }, { id: 'oportunidades', label: 'Oportunidades' }],
@@ -202,7 +202,7 @@ export default function Puerto({
       {barraDeVista && !barraEnSuperficie && (
         <ViewToolbar
           className="page-frame-toolbar"
-          label={`Vista de ${tituloSeccion}`}
+          label={tituloSeccion}
           modes={<ViewSwitch {...barraDeVista} />}
         />
       )}
@@ -292,9 +292,9 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
   return (
     <ViewGrid template="rows-band-main" className="puerto-resumen">
       <div className="puerto-executive">
-        <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel}`}>
+        <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel.toLocaleLowerCase('es')}`}>
           <header>
-            <span><span className="micro-label">Lectura ejecutiva</span><h3 className="section-title">Salud de cartera</h3></span>
+            <span><span className="micro-label">Resumen</span><h3 className="section-title">Salud de cartera</h3></span>
             <i>{salud.nivelSaludLabel}</i>
           </header>
           <div className="puerto-health-reading">
@@ -308,10 +308,10 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
               <div
                 className="puerto-health-first"
                 role="img"
-                aria-label={`Primera observación de salud de cartera: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
+                aria-label={`Primer registro de salud: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
               >
                 <span className="puerto-health-first-track" aria-hidden="true"><i className="puerto-health-first-dot" /></span>
-                <small>Primer corte{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
+                <small>Primer registro{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
               </div>
             )}
           </div>
@@ -320,16 +320,16 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
               delta={tendenciaSalud.delta}
               fechaAnterior={tendenciaSalud.ultimo ? fmtCorto(tendenciaSalud.ultimo.fecha) : null}
               formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
-              sinBaseTexto="Primera observación"
+              sinBaseTexto="Sin registro anterior"
             />
-            <span>{salud.factoresActivos} factores activos · {salud.planCapacidad.celdasSobrecargadas} celdas con sobrecarga</span>
+            <span>{salud.factoresActivos} factores en contra · {salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga</span>
           </footer>
         </section>
-        <section className="mod-kpi-band puerto-kpis" aria-label="Estado ejecutivo de la cartera">
+        <section className="mod-kpi-band puerto-kpis" aria-label="Resumen de la cartera">
           <Kpi hero label="Proyectos activos" value={stats.activos} />
-          <Kpi label="Macros/micros en curso" value={stats.enCurso} />
+          <Kpi label="Actividades en curso" value={stats.enCurso} />
           <Kpi label="Entregables en 30 días" value={stats.entregables30} />
-          <Kpi label="Deadline más próximo" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />
+          <Kpi label="Próxima fecha final" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />
           <Kpi label="Sobrecarga esta semana" value={stats.sobrecargados} tone={stats.sobrecargados > 0 ? 'mod-kpi--danger' : ''} />
           <Kpi label={`Presupuesto ejecutado · ${stats.presupuesto.moneda}`} value={FORMATO_MONEDA.format(stats.presupuesto.ejecutado)} />
         </section>
@@ -337,13 +337,13 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
       <ViewGrid template="cols-main-aside-wide" className="puerto-overview">
         <ViewRegion
           eyebrow="Cartera"
-          title="Proyectos operativos"
+          title="Proyectos activos"
           meta={`${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}
           flush
           bodyClassName="puerto-tabla"
           label="Cartera de proyectos"
         >
-          <header className="puerto-table-head" aria-hidden="true"><span>Proyecto</span><span>Etapa actual</span><span>Fecha objetivo</span><span>Avance</span><span>Equipo</span></header>
+          <header className="puerto-table-head" aria-hidden="true"><span>Proyecto</span><span>Etapa actual</span><span>Fecha final</span><span>Avance</span><span>Equipo</span></header>
       {proyectos.map((p) => {
         const etapa = etapaActual(p, hoy);
         const pct = progresoProyecto(data, p.id);
@@ -408,7 +408,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
               <AnilloDistribucion
                 partes={porEtapa}
                 centroEtiqueta={totalEnEtapas === 1 ? 'proyecto' : 'proyectos'}
-                titulo="Proyectos vivos por etapa del estudio"
+                titulo="Proyectos activos por etapa"
               />
               <div className="puerto-stage-summary">
                 {porEtapa.map((e) => <span key={e.nombre} data-empty={!e.valor ? '' : undefined}><i style={{ background: e.color }} /><small>{e.nombre}</small><strong className="tnum">{e.valor}</strong></span>)}
@@ -468,18 +468,19 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
     <div className="pipeline-workbench">
       <header className="puerto-section-dock pipeline-toolbar">
         <div>
-          <span className="micro-label">Mapa de ejecución</span>
-          <strong>{vivos.length} {vivos.length === 1 ? 'proyecto' : 'proyectos'} distribuidos en el flujo</strong>
+          <span className="micro-label">Proyectos por etapa</span>
+          <strong>{vivos.length} {vivos.length === 1 ? 'proyecto activo' : 'proyectos activos'}</strong>
         </div>
-        <p><strong>Etapas de cartera</strong><span>{readOnly ? 'Lectura transversal · abre un proyecto para cambiar su etapa' : 'Ordenadas por urgencia · arrastra o usa el menú para mover'}</span></p>
+        <p><strong>Etapas del estudio</strong><span>{readOnly ? 'Solo lectura. Abre un proyecto para cambiar su etapa.' : 'Ordenadas por urgencia · arrastra o usa el menú para mover'}</span></p>
       </header>
-      <KanbanBoard className="pipeline" label="Proyectos por etapa de cartera">
+      <KanbanBoard className="pipeline" label="Proyectos por etapa">
       {columnas.map((col) => (
         <KanbanLane
           key={col.id ?? 'sin-clasificar'}
           id={col.id ?? 'sin-clasificar'}
           title={col.titulo}
           count={col.items.length}
+          itemLabel={['proyecto', 'proyectos']}
           className="pipeline-col"
           isDropTarget={colDestino === (col.id ?? 'sin')}
           onDragOver={readOnly ? undefined : (e) => { e.preventDefault(); setColDestino(col.id ?? 'sin'); }}
@@ -489,8 +490,8 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
             <p className="pipeline-vacia">
               <span className="pipeline-vacia-icon" aria-hidden="true">↳</span>
               <span>
-                <strong>Etapa disponible</strong>
-                <small>Arrastra un estudio aquí para cambiar su etapa</small>
+                <strong>{readOnly ? 'Sin proyectos' : 'Etapa disponible'}</strong>
+                <small>{readOnly ? 'Ningún proyecto está en esta etapa' : 'Arrastra un estudio aquí para cambiar su etapa'}</small>
               </span>
             </p>
           )}

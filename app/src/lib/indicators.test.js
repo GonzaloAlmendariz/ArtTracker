@@ -38,7 +38,7 @@ test('mantiene visibles las métricas comerciales cuando aún no existe su fuent
   const indicadores = calcularIndicadores({ proyectos: [] });
   assert.equal(indicadores.length, 26);
   assert.equal(porId(indicadores, 1).estado, 'instrumentar');
-  assert.equal(porId(indicadores, 1).display, 'Por instrumentar');
+  assert.equal(porId(indicadores, 1).display, 'Sin datos');
 });
 
 test('mide el embudo comercial incluyendo decisiones de no continuar', () => {

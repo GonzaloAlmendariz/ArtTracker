@@ -41,7 +41,7 @@ function medicion(valor, formato, cobertura, universo, fuente) {
   const completitud = universo > 0 ? Math.round((cobertura / universo) * 100) : (cobertura > 0 ? 100 : 0);
   return {
     valor,
-    display: valor == null ? 'Por instrumentar' : formato(valor),
+    display: valor == null ? 'Sin datos' : formato(valor),
     cobertura,
     universo,
     completitud,
@@ -65,7 +65,7 @@ export function calcularIndicadores(data) {
       fmtPct, oportunidades?.length ?? 0, oportunidades?.length ?? 0, 'Evaluación de oportunidades'
     ));
   }
-  medidas.set(6, medicion(oportunidades ? presentadas.length : null, (v) => String(v), oportunidades ? 1 : 0, oportunidades ? 1 : 0, 'Expedientes presentados'));
+  medidas.set(6, medicion(oportunidades ? presentadas.length : null, (v) => String(v), oportunidades ? 1 : 0, oportunidades ? 1 : 0, 'Propuestas presentadas'));
   for (const [id, motivo] of [[7, 'presupuestal'], [8, 'tecnico']]) {
     medidas.set(id, medicion(
       oportunidades ? porcentaje(presentadas.filter((o) => o.resultado === 'no_ganada' && o.motivoResultado === motivo).length, presentadas.length) : null,
@@ -83,7 +83,7 @@ export function calcularIndicadores(data) {
 
   const conDato = (campo, predicado = (v) => v !== '' && v != null) => cerrados.filter((p) => predicado(p.desempeno?.[campo]));
   const cierreConFecha = conDato('fechaCierreReal');
-  medidas.set(14, medicion(porcentaje(cierreConFecha.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, cierreConFecha.length), fmtPct, cierreConFecha.length, cerrados.length, 'Cierre real vs. deadline contractual'));
+  medidas.set(14, medicion(porcentaje(cierreConFecha.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, cierreConFecha.length), fmtPct, cierreConFecha.length, cerrados.length, 'Fecha de cierre real vs. fecha final del contrato'));
   const imprevistos = conDato('usoImprevistos');
   medidas.set(15, medicion(porcentaje(imprevistos.filter((p) => p.desempeno.usoImprevistos === 'no').length, imprevistos.length), fmtPct, imprevistos.length, cerrados.length, 'Ficha contractual de cierre'));
   const presupuestados = cerrados.map((proyecto) => ({ proyecto, resumen: resumirPresupuestoProyecto(proyecto) }))

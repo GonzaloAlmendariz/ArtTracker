@@ -123,7 +123,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-medium)">
       <AppDialogHeader
         title={`Editar fase · ${form.nombre}`}
-        subtitle="Los cambios actualizan la lectura temporal sin modificar automáticamente sus macros y micros"
+        subtitle="Los cambios actualizan las fechas de la fase sin modificar automáticamente sus macros y micros"
         onClose={onClose}
       />
       <div className="astryx-dialog-cuerpo form-stack">

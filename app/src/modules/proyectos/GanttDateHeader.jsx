@@ -38,7 +38,7 @@ export default function GanttDateHeader({
 
       <div className="gantt-head-row is-dias">
         <div className="gantt-label gantt-corner">
-          <span className="micro-label">WBS · Fases, macros, micros y entregables</span>
+          <span className="micro-label">Fases, macros, micros y entregables</span>
         </div>
         <div className="gantt-track gantt-track-dias">
           {dias.map((dia) => (

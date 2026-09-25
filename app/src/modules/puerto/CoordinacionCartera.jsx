@@ -26,7 +26,7 @@ const formatoDesvio = (dias) => {
 const textoVentana = (actividad) => {
   if (actividad.vencida) return `Venció hace ${Math.abs(actividad.diasAlFinPlan)} d`;
   if (actividad.diasDesdeInicioPlan < 0) return `Inicia en ${-actividad.diasDesdeInicioPlan} d`;
-  return `Día ${actividad.diasDesdeInicioPlan + 1} de su ventana`;
+  return `Día ${actividad.diasDesdeInicioPlan + 1} del plan`;
 };
 
 const textoPlazo = (item) => {
@@ -81,7 +81,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
 
   return (
     <ViewGrid template="rows-band-main" className="coordinacion-page">
-      <div className="view-toolbar coordinacion-banda" aria-label="Lectura ejecutiva de coordinación">
+      <div className="view-toolbar coordinacion-banda" aria-label="Resumen de coordinación">
         <div className="coordinacion-banda-copy">
           <IconEquipo aria-hidden="true" />
           <span>
@@ -90,15 +90,15 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           </span>
         </div>
         <dl className="coordinacion-metricas">
-          <div title="El denominador es el equipo cuantitativo (medible)"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
+          <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
           <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
-          <div><dt>Compromisos en 7 d</dt><dd className="tnum">{horizonte.en7}</dd></div>
+          <div><dt>Vencen en 7 d</dt><dd className="tnum">{horizonte.en7}</dd></div>
           <div data-tono={horizonte.vencidos.length ? 'danger' : undefined}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
           <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
         </dl>
         <div className="coordinacion-corte">
           <IconCalendario aria-hidden="true" />
-          <span><small>Corte operativo</small><strong className="tnum">{fmtCorto(hoy)}</strong></span>
+          <span><small>Datos al</small><strong className="tnum">{fmtCorto(hoy)}</strong></span>
         </div>
       </div>
 
@@ -106,7 +106,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <ViewRegion
           eyebrow="Equipo cuantitativo"
           title="Quién está haciendo qué"
-          meta={`${conTrabajo} de ${equipo.personas.length} medibles en marcha`}
+          meta={`${conTrabajo} de ${equipo.personas.length} con actividades en curso`}
           flush
           bodyClassName="coord-personas"
           label="Trabajo en curso por persona"
@@ -165,14 +165,14 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           meta={`${horizonte.en7} en 7 d · ${horizonte.en14} en 14 d · ${horizonte.en30} en 30 d`}
           flush
           bodyClassName="coord-horizonte"
-          label="Compromisos por semana"
+          label="Vencimientos por semana"
         >
           {horizonte.vencidos.length === 0 && horizonte.semanas.length === 0 ? (
             <EmptyState
               variant="compact"
               Icon={IconDeadline}
-              title="Sin compromisos en 30 días"
-              description="No hay macros, micros ni entregables abiertos con fecha dentro de este horizonte."
+              title="Nada vence en 30 días"
+              description="No hay macros, micros ni entregables abiertos con fecha en los próximos 30 días."
             />
           ) : (
             <>
@@ -245,13 +245,13 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         </ViewRegion>
 
         <ViewRegion
-          eyebrow="Realización confirmada"
-          title="Cuánto demoran"
+          eyebrow="Hechas y confirmadas"
+          title="A tiempo o con atraso"
           meta={desempeno.confirmadas > 0
-            ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} · equipo medible`
+            ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} · equipo cuantitativo`
             : 'Se mide desde hoy'}
           bodyClassName="coord-desempeno"
-          label="Desvío entre el plan y la realización confirmada"
+          label="Desvío entre el plan y las actividades hechas"
         >
           {desempeno.confirmadas > 0 ? (
             <>
@@ -279,8 +279,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           ) : (
             <div className="coord-medira">
               <IconHecha aria-hidden="true" />
-              <strong>Aún sin realizaciones confirmadas</strong>
-              <p>Cuando el Plan de trabajo confirme una actividad como realizada, aquí se comparará su fecha de confirmación con el fin planificado: a tiempo, adelantada o con atraso, con la mediana del desvío. Solo se miden las actividades del equipo cuantitativo.</p>
+              <strong>Aún no hay actividades confirmadas como hechas</strong>
+              <p>Cuando confirmes actividades como hechas en el Plan de trabajo, verás aquí si terminaron a tiempo, antes o con atraso. Solo cuentan las actividades del equipo cuantitativo.</p>
             </div>
           )}
           {desempeno.items.length > 0 && (
@@ -316,7 +316,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                           title={`Abrir ${entregable.nombre} en Insumos y entregables`}
                         >
                           <span className="coord-actividad-nombre">{entregable.nombre}</span>
-                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · compromiso {fmtCorto(entregable.fecha)}</span>
+                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · vence {fmtCorto(entregable.fecha)}</span>
                           <span className={`coord-actividad-dias tnum ${entregable.diasEnRevision != null && entregable.diasEnRevision >= 7 ? 'is-vencida' : ''}`}>
                             {entregable.diasEnRevision != null
                               ? `${entregable.diasEnRevision} d esperando`
@@ -333,14 +333,14 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <div className="coord-medira">
               <IconEntregable aria-hidden="true" />
               <strong>El historial de revisiones se registra desde hoy</strong>
-              <p>Cada cambio de estado de un entregable queda trazado. Con esos registros se medirá cuántas veces vuelve a revisión y cuánto tarda cada aprobación; no se reconstruye historia previa.</p>
+              <p>Desde hoy se registra cada cambio de estado de los entregables para medir cuántas revisiones necesitan y cuánto tarda cada aprobación. Los cambios anteriores no se recuperan.</p>
             </div>
           )}
         </ViewRegion>
 
         <ViewRegion
           eyebrow="Fases del estudio"
-          title="Permanencia por fase"
+          title="Tiempo en cada fase"
           meta={permanencia.proyectosConHistorial > 0
             ? `${permanencia.proyectosConHistorial} ${permanencia.proyectosConHistorial === 1 ? 'proyecto' : 'proyectos'} con historial`
             : 'Se mide desde hoy'}
@@ -355,7 +355,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                   <span className="coord-fase-barra" aria-hidden="true"><i style={{ '--fase-share': Math.max(0.04, (etapa.medianaDias ?? 0) / maxMedianaFase) }} /></span>
                   <span className="coord-fase-datos">
                     <strong className="tnum">{etapa.medianaDias} d</strong>
-                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'tramo' : 'tramos'}{etapa.abiertas > 0 ? ` · ${etapa.abiertas} en curso` : ''}</small>
+                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'estadía' : 'estadías'}{etapa.abiertas > 0 ? ` · ${etapa.abiertas} en curso` : ''}</small>
                   </span>
                 </div>
               ))}
@@ -364,10 +364,10 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <div className="coord-medira">
               <IconHistorial aria-hidden="true" />
               <strong>El tiempo por fase se acumula desde los cambios registrados</strong>
-              <p>Cuando un proyecto cambie de etapa del estudio, el tramo queda fechado y aquí se verá la permanencia real agregada de la cartera, con la mediana de días por fase.</p>
+              <p>Cuando un proyecto cambie de etapa del estudio, se guardará la fecha y aquí verás cuántos días pasa la cartera en cada fase (mediana).</p>
             </div>
           )}
-          <QuietAction onClick={() => navegar?.('/panorama/vista-general?enfoque=etapas')}>Abrir mapa de etapas</QuietAction>
+          <QuietAction onClick={() => navegar?.('/panorama/vista-general?enfoque=etapas')}>Ver proyectos por etapa</QuietAction>
         </ViewRegion>
       </ViewGrid>
     </ViewGrid>

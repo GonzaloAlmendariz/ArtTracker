@@ -10,7 +10,7 @@ const GRUPOS = {
   calidad: 'Calidad', financiero: 'Financiero', eficiencia: 'Eficiencia',
 };
 
-const ESTADO_LABEL = { medido: 'Medido', parcial: 'Parcial', instrumentar: 'Por instrumentar' };
+const ESTADO_LABEL = { medido: 'Con datos', parcial: 'Parcial', instrumentar: 'Sin datos' };
 
 // Pantalla de captura por familia: comercial se registra en Oportunidades (un
 // solo destino); las de cierre se llenan por proyecto en Control y riesgos ›
@@ -88,41 +88,41 @@ export default function IndicadoresCartera({ data, navegar }) {
     <ViewGrid template="rows-band-main" className="indicadores-page">
       <div className="indicadores-banda">
         <header className="view-toolbar indicadores-summary">
-          <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">Contrato de medición</span><strong>26 indicadores trazables</strong></span></div>
-          <div className="indicadores-preparacion" aria-label={`Preparación de datos ${preparacion}%`}>
+          <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">Indicadores de Pulso</span><strong>{indicadores.length} indicadores</strong></span></div>
+          <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
             <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}%</strong></span>
-            <div><small>Preparación</small><span><i data-estado="medido" />{medidos} medidos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} por instrumentar</span></div>
+            <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} sin datos</span></div>
           </div>
         </header>
-        <section className="indicadores-familias" aria-label="Cobertura por familia de indicadores">
+        <section className="indicadores-familias" aria-label="Datos por grupo de indicadores">
           {familias.map((familia) => (
             <article className="panel indicador-familia" key={familia.id} data-grupo={familia.id}>
-              <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'}</span><strong>{familia.label}</strong></span><span className="indicador-familia-cobertura" title="Cobertura media de los indicadores de la familia"><b className="tnum">{familia.cobertura}%</b><small>cobertura</small></span></header>
+              <header><span><span className="micro-label">{familia.items.length} {familia.items.length === 1 ? 'indicador' : 'indicadores'}</span><strong>{familia.label}</strong></span><span className="indicador-familia-cobertura" title="Promedio de datos completos del grupo"><b className="tnum">{familia.cobertura}%</b><small>con datos</small></span></header>
               {/* Barra segmentada por estado de medición: no existe historia
                   temporal por familia, así que nada debe parecer una serie. */}
               <PillApilada
                 size="compact"
-                titulo={`Estado de medición de ${familia.label}: ${familia.medidos} medidos, ${familia.parciales} parciales, ${familia.instrumentar} por instrumentar`}
+                titulo={`Datos de ${familia.label}: ${familia.medidos} con datos, ${familia.parciales} parciales, ${familia.instrumentar} sin datos`}
                 partes={[
-                  { nombre: 'Medidos', valor: familia.medidos, color: 'var(--success)' },
+                  { nombre: 'Con datos', valor: familia.medidos, color: 'var(--success)' },
                   { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
-                  { nombre: 'Por instrumentar', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                  { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--border-strong)' },
                 ]}
               />
               <div className="indicador-familia-reparto">
                 <AnilloDistribucion
-                  titulo={`Estado de medición de ${familia.label}`}
+                  titulo={`Datos de ${familia.label}`}
                   centroEtiqueta={familia.items.length === 1 ? 'indicador' : 'indicadores'}
                   partes={[
-                    { nombre: 'Medidos', valor: familia.medidos, color: 'var(--success)' },
+                    { nombre: 'Con datos', valor: familia.medidos, color: 'var(--success)' },
                     { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
-                    { nombre: 'Por instrumentar', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                    { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--border-strong)' },
                   ]}
                 />
                 <div className="indicador-familia-leyenda" aria-hidden="true">
-                  <span><i data-estado="medido" />{familia.medidos} medidos</span>
+                  <span><i data-estado="medido" />{familia.medidos} con datos</span>
                   <span><i data-estado="parcial" />{familia.parciales} parciales</span>
-                  <span><i data-estado="instrumentar" />{familia.instrumentar} por instrumentar</span>
+                  <span><i data-estado="instrumentar" />{familia.instrumentar} sin datos</span>
                 </div>
               </div>
               <footer>
@@ -132,7 +132,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                     type="button"
                     className="indicador-familia-captura"
                     onClick={() => navegar(CAPTURA_POR_GRUPO[familia.id].path)}
-                    title={`${familia.instrumentar} sin dato · ${CAPTURA_POR_GRUPO[familia.id].label}`}
+                    title={`${familia.instrumentar} sin datos · ${CAPTURA_POR_GRUPO[familia.id].label}`}
                   >
                     {CAPTURA_POR_GRUPO[familia.id].label} →
                   </button>
@@ -145,25 +145,25 @@ export default function IndicadoresCartera({ data, navegar }) {
 
       <ViewGrid template={mostrarTodos ? undefined : 'cols-main-context'} className="indicadores-main">
         <ViewRegion
-          eyebrow={mostrarTodos ? 'Matriz completa' : 'Lectura esencial'}
+          eyebrow={mostrarTodos ? 'Todos los indicadores' : 'Solo con datos'}
           title={`${visibles.length} ${visibles.length === 1 ? 'indicador' : 'indicadores'}`}
           actions={controlesMatriz}
           flush
           className="indicadores-matriz"
           bodyClassName="indicadores-columnas"
-          label="Indicadores del macroproceso"
+          label="Indicadores de Pulso"
         >
           {/* La región conserva su composición aun con filtro vacío: la grilla
               mantiene el alto, el vacío se centra en la celda de datos y la
               nota de segmentación queda como pie fijo de la región. */}
           <div className="indicadores-tabla-scroll">
-            <AppDataTable density="comfortable" caption="Indicadores del macroproceso" className="indicadores-tabla">
+            <AppDataTable density="comfortable" caption="Indicadores de Pulso" className="indicadores-tabla">
               <thead>
                 <tr>
                   <th scope="col" className="indicador-col-id">N.º</th>
                   <th scope="col">Indicador</th>
-                  <th scope="col" className="indicador-col-valor">Medición</th>
-                  <th scope="col" className="indicador-col-cobertura">Cobertura</th>
+                  <th scope="col" className="indicador-col-valor">Valor</th>
+                  <th scope="col" className="indicador-col-cobertura">Datos</th>
                   <th scope="col" className="indicador-col-fuente">Fuente</th>
                 </tr>
               </thead>
@@ -185,25 +185,25 @@ export default function IndicadoresCartera({ data, navegar }) {
                   variant="compact"
                   Icon={IconBuscar}
                   title="Sin indicadores con este filtro"
-                  description="Ajusta el grupo o la búsqueda; los indicadores sin fuente siguen visibles como «Por instrumentar»."
+                  description="Ajusta el grupo o la búsqueda; los indicadores sin fuente siguen visibles como «Sin datos»."
                 />
               </div>
             )}
           </div>
           {mostrarTodos && <footer className="indicadores-nota">
-            <strong>Segmentación prevista por la referencia</strong>
+            <strong>Desgloses previstos</strong>
             <span>Interno / externo · sector público / privado / otros · cualitativo / cuantitativo / mixto.</span>
-            <p>Las métricas sin datos permanecen visibles para orientar la captura futura; nunca se sustituyen con estimaciones silenciosas.</p>
+            <p>Los indicadores sin datos siguen a la vista para que sepas qué falta registrar; nunca se rellenan con estimaciones.</p>
           </footer>}
         </ViewRegion>
 
         {!mostrarTodos && (
           <ViewRegion
-            eyebrow="Cobertura pendiente"
-            title="Brechas por grupo"
-            meta={`${instrumentar} por instrumentar`}
+            eyebrow="Por grupo"
+            title="Faltan datos"
+            meta={`${instrumentar} sin datos`}
             className="indicadores-brechas"
-            label={`${instrumentar} ${instrumentar === 1 ? 'indicador' : 'indicadores'} por instrumentar, desglosados por grupo`}
+            label={`${instrumentar} ${instrumentar === 1 ? 'indicador' : 'indicadores'} sin datos, por grupo`}
           >
             <div className="indicadores-brechas-lista" role="list">
               {brechasPorGrupo.map((brecha) => <span className="indicadores-brecha" role="listitem" key={brecha.id}>
@@ -211,14 +211,14 @@ export default function IndicadoresCartera({ data, navegar }) {
                 <span
                   className="indicadores-brecha-barra"
                   role="meter"
-                  aria-label={`${brecha.label}: ${brecha.valor} por instrumentar`}
+                  aria-label={`${brecha.label}: ${brecha.valor} sin datos`}
                   aria-valuenow={brecha.valor}
                   aria-valuemin="0"
                   aria-valuemax={instrumentar}
                 ><i style={{ '--brecha-share': brecha.valor / mayorBrecha }} /></span>
               </span>)}
             </div>
-            <footer className="indicadores-brechas-nota"><strong>Lectura, no prioridad.</strong><span>El equipo decide qué instrumentar primero; Rumbo muestra dónde falta evidencia.</span></footer>
+            <footer className="indicadores-brechas-nota"><strong>Solo informa, no prioriza.</strong><span>El equipo decide qué registrar primero; Rumbo muestra dónde faltan datos.</span></footer>
           </ViewRegion>
         )}
       </ViewGrid>
