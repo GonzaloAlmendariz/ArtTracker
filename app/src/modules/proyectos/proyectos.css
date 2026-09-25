@@ -1719,3 +1719,14 @@
 .acts-inspector-micros li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .acts-inspector-micros li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acts-inspector-micros small { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
+
+/* Fase sin macros: zona que invita a crear o a soltar una macro. */
+.acts-fase-vacia {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-card);
+  text-align: center;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.acts-fase-vacia.is-receptora { border-color: var(--primary-border); background: var(--brand-primary-soft); color: var(--primary); }

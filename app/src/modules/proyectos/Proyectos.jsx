@@ -1540,7 +1540,11 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
             </div>
           })}
           {!estaColapsada(e.id) && macros.filter((m) => m.etapaId === e.id).length === 0 && (
-            <p className="celda-vacia">Sin macros en esta fase.</p>
+            <p className={`celda-vacia acts-fase-vacia ${arrastre?.tipo === 'macro' ? 'is-receptora' : ''}`}>
+              {arrastre?.tipo === 'macro'
+                ? 'Suelta aquí para llevar la macro a esta fase'
+                : 'Sin macros en esta fase · arrastra una aquí o usa «+ Macro»'}
+            </p>
           )}
         </section>
       ))}
