@@ -165,7 +165,7 @@ las piezas existen pero repartidas en 6–7 pantallas.
 | F4 | Decisión: **fusionar** la reunión de estatus (Decisiones) con Reuniones en un solo lugar. Diseño previo para el dueño antes de implementar. | P1 | diseño |
 | F5 | Decisión: **tú + un grupo**. Ajuste «Soy… / Mi equipo»; filtro «Mi equipo» en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | pendiente |
 | F6 | Propuesta económica: el monto ofertado y las fechas de propuesta pasan al proyecto; Ofertado → Asignado → Ejecutado → Facturado en una línea. | P2 | pendiente |
-| F7 | Decisión: **fecha de aprobación** («Aprobado el…», orden de servicio o contrato) en el proyecto; filtro «Solo aprobados». Base de F1, F2 y F5. | P1 | en curso |
+| F7 | Decisión: **fecha de aprobación** («Aprobado el…», orden de servicio o contrato) en el proyecto; filtro «Solo aprobados». Base de F1, F2 y F5. | P1 | hecho (filtro «Solo aprobados» va con F5) |
 | F8 | Ficha: lectura y edición separadas (hoy es un formulario; un clic cambia el estado sin confirmar); leyenda de funciones incompleta. | P2 | pendiente |
 
 ## Decisiones abiertas
@@ -228,3 +228,4 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | C5 | D21 en `identity.json`, identidad recompilada, `validate-identity` exige ink-tertiary ≥ 4,5:1 (mutante: 3,12:1 INVÁLIDO), Harmony 1.2.19 (hash). Contraste en claro 466 → 50 con el color y → 0 con: iniciales de avatar hacia la tinta, colores de prioridad/estado mezclados con tinta (número de tema, «Alta», controles, id de indicador, plazos), tenue → secundario sobre fondos teñidos, y un selector de Integrantes que pintaba el avatar de gris. `qa:estetica` exige contraste en claro (mutante con el Vaho anterior: 122 en Panorama). Oscuro sigue en 0. | 7f3a8fc |
 | 2026-09-25 | V9 · V10 | Regla «casi-cabe» en `qa:choques` (región con scroll a la que le sobran ≤ 24 px): detectó el mapa de Proyección (14 px a 1440) y los totales de Presupuesto (19 px a 1180). Mapa: reparto 0,66/1,34 → 0,6/1,4 (315/315). Presupuesto: barras un peldaño más juntas en ventana baja. Controles y riesgos desplaza 342 px: scroll legítimo. | 0bd624f |
 | 2026-09-25 | V17 | Rojo solo para un conductor asignado que no confirmó; sin conductor, «por definir» neutro (antes 6 alertas rojas por reunión en demo, ahora 0). Preparación: «Falta: conductores confirmados · …». | cec07d5 |
+| 2026-09-25 | F7 | `fechaAprobacion` y `aprobacionReferencia` en el proyecto (vacíos por defecto; Pulso intacto), validados en la ficha (ISO válida, ≤ 80 caracteres); `proyectoAprobado()`; campos «Aprobado el» y «Documento de aprobación» y «aprobado el … / sin aprobar» en el encabezado. 2 tests; ?demo con 3 aprobados y 1 sin aprobar. | (este commit) |

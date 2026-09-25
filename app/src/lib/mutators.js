@@ -57,6 +57,7 @@ const CAMPOS_FICHA_PROYECTO = new Set([
   'nombre', 'codigo', 'cliente', 'deadline', 'confianzaFin', 'categoriaId',
   'icono', 'color', 'propuestaTipo', 'propuesta', 'tipoProyecto',
   'gestionProyecto', 'driveUrl', 'cronogramaUrl', 'avanceManual',
+  'fechaAprobacion', 'aprobacionReferencia',
 ]);
 
 export const actualizarFichaProyecto = (id, patch) => (d) => {
@@ -64,6 +65,8 @@ export const actualizarFichaProyecto = (id, patch) => (d) => {
   if (!actual || proyectoFinalizado(actual) || !patch || typeof patch !== 'object') return d;
   const claves = Object.keys(patch);
   if (!claves.length || claves.some((clave) => !CAMPOS_FICHA_PROYECTO.has(clave))) return d;
+  if (Object.hasOwn(patch, 'fechaAprobacion') && patch.fechaAprobacion !== '' && !fechaIsoValida(patch.fechaAprobacion)) return d;
+  if (Object.hasOwn(patch, 'aprobacionReferencia') && (typeof patch.aprobacionReferencia !== 'string' || patch.aprobacionReferencia.length > 80)) return d;
   const siguiente = { ...actual, ...patch };
   let patchSeguro = patch;
   if (claves.some((clave) => ['nombre', 'codigo'].includes(clave))) {

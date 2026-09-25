@@ -372,6 +372,10 @@ const normalizarProyecto = (p, i = 0) => {
     icono: 'FolderKanban',
     color: PALETA_ASIGNABLE[(i + 2) % (PALETA_ASIGNABLE.length - 2)].hex,
     confianzaFin: 'estimada',
+    // Aprobación (orden de servicio o contrato): desde esta fecha el proyecto
+    // entra en el foco de seguimiento. Vacía = aún no aprobado.
+    fechaAprobacion: '',
+    aprobacionReferencia: '',
     propuestaTipo: 'otro',
     propuesta: '',
     tipoProyecto: 'externo',

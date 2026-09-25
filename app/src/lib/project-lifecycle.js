@@ -41,6 +41,11 @@ export function estadoCicloProyecto(estadoId) {
   return ESTADO_POR_ID.get(normalizarEstadoProyecto(estadoId));
 }
 
+// Aprobado = tiene fecha de aprobación (decisión del dueño, 2026-09-25).
+export function proyectoAprobado(proyecto) {
+  return Boolean(proyecto?.fechaAprobacion);
+}
+
 export function proyectoFinalizado(proyecto) {
   return normalizarEstadoProyecto(proyecto?.estado) === 'finalizado';
 }

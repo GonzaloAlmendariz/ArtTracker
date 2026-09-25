@@ -17,7 +17,7 @@ import { seedData } from './seed.js';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID } from './domain.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
-  addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada,
+  addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
 } from './mutators.js';
 
 // Pipe simple de producers inmutables (data) => data.
@@ -58,6 +58,8 @@ export function demoDataset() {
     d = addProyecto({ nombre: p.nombre, codigo: p.codigo, cliente: p.cliente, deadline: '2026-09-30', icono: p.icono })(d);
     pid[p.codigo] = ultimoProyecto(d);
     d = cambiarEtapaEstudio({ proyectoId: pid[p.codigo], etapaEstudio: p.etapa, fecha: '2026-07-01' })(d);
+    // Tres aprobados y el de «inicio» sin aprobar: el foco distingue ambos.
+    if (p.etapa !== 'inicio') d = updProyecto(pid[p.codigo], { fechaAprobacion: '2026-06-24', aprobacionReferencia: `OS ${p.codigo}` })(d);
     d = addEtapa(pid[p.codigo], { nombre: 'Ejecución', inicio: '2026-07-20', fin: '2026-09-11' })(d);
   }
 

@@ -311,7 +311,7 @@ export default function Proyectos({
 
   const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
   const estadoProyecto = proyecto
-    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''} · ${progresoProyecto(data, proyecto.id)}% · fecha final ${fmtCorto(proyecto.deadline)}`
+    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''}${proyecto.fechaAprobacion ? ` · aprobado el ${fmtCorto(proyecto.fechaAprobacion)}` : ' · sin aprobar'} · ${progresoProyecto(data, proyecto.id)}% · fecha final ${fmtCorto(proyecto.deadline)}`
     : null;
 
   return (
@@ -1031,6 +1031,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
                 <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
               </select></div>
+              {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
+                  foco de seguimiento; el documento es opcional (OS, contrato). */}
+              <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><input id="f-aprobacion" type="date" className="input" disabled={esLectura} value={proyecto.fechaAprobacion ?? ''} onChange={(event) => upd({ fechaAprobacion: event.target.value })} /></div>
+              <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" disabled={esLectura} maxLength={80} placeholder="Ej.: OS 045-2026, contrato…" value={proyecto.aprobacionReferencia ?? ''} onChange={(event) => upd({ aprobacionReferencia: event.target.value })} /></div>
               <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.driveUrl ?? ''} onChange={(event) => upd({ driveUrl: event.target.value })} /></div>
               <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" disabled={esLectura} placeholder="https://drive.google.com/…" value={proyecto.cronogramaUrl ?? ''} onChange={(event) => upd({ cronogramaUrl: event.target.value })} /></div>
               <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" disabled={esLectura} placeholder="Ej.: orden de servicio, convenio…" value={proyecto.gestionProyecto ?? ''} onChange={(event) => upd({ gestionProyecto: event.target.value })} /></div>

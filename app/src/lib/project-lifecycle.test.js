@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  proyectoAprobado,
   ESTADOS_CICLO_PROYECTO,
   estadoCicloProyecto,
   proyectoFinalizado,
@@ -38,4 +39,11 @@ test('la lista operativa oculta finalizados sin mutar la colección original', (
   assert.deepEqual(proyectosOperativos(proyectos).map((proyecto) => proyecto.id), ['p-inicio', 'p-plan', 'p-activo']);
   assert.deepEqual(proyectos, original);
   assert.deepEqual(proyectosOperativos(null), []);
+});
+
+test('un proyecto cuenta como aprobado solo con fecha de aprobación', () => {
+  assert.equal(proyectoAprobado({ fechaAprobacion: '2026-08-12' }), true);
+  assert.equal(proyectoAprobado({ fechaAprobacion: '' }), false);
+  assert.equal(proyectoAprobado({}), false);
+  assert.equal(proyectoAprobado(null), false);
 });

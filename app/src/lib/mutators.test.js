@@ -1211,3 +1211,16 @@ test('confirmar un envío dicho en reunión cierra el entregable con la fecha de
   assert.strictEqual(marcarEntregadoSegunNota({ proyectoId: 'p-qa', entregableId: 'en-1', entradaId: 'b-x' })(inicial), inicial);
   assert.strictEqual(marcarEntregadoSegunNota({ proyectoId: 'p-qa', entregableId: 'en-1', entradaId: 'b-1' })(hecho), hecho);
 });
+
+test('la ficha registra la fecha de aprobación y rechaza fechas o referencias inválidas', () => {
+  const inicial = migrarDatos(base());
+  const id = inicial.proyectos[0].id;
+  assert.equal(inicial.proyectos[0].fechaAprobacion, '');
+  const aprobado = updProyecto(id, { fechaAprobacion: '2026-08-12', aprobacionReferencia: 'OS 045-2026' })(inicial);
+  assert.equal(aprobado.proyectos[0].fechaAprobacion, '2026-08-12');
+  assert.equal(aprobado.proyectos[0].aprobacionReferencia, 'OS 045-2026');
+  assert.strictEqual(updProyecto(id, { fechaAprobacion: '12/08/2026' })(inicial), inicial);
+  assert.strictEqual(updProyecto(id, { fechaAprobacion: '2026-02-30' })(inicial), inicial);
+  assert.strictEqual(updProyecto(id, { aprobacionReferencia: 'x'.repeat(81) })(inicial), inicial);
+  assert.equal(updProyecto(id, { fechaAprobacion: '' })(aprobado).proyectos[0].fechaAprobacion, '');
+});
