@@ -1,6 +1,9 @@
 // «Revisar lo acordado»: el paso final de la reunión. Lo que se escribió
 // rápido con / @ $ # se lee como propuestas para el plan; ninguna viene
 // marcada, y solo se crea lo que el dueño marque al registrar.
+import { fmtCorto } from '../../lib/domain.js';
+import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
+
 export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo');
   const macrosDe = (proyectoId) => (data.macros ?? []).filter((item) => item.proyectoId === proyectoId);
@@ -10,8 +13,12 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
     const [clase, id] = valor.split(':');
     if (clase === 'macro') {
       const destino = (data.macros ?? []).find((item) => item.id === id);
+      // Sin fecha dicha, el mismo día que propondría «+ Micro» en esa macro.
+      const dia = propuesta.sinFecha
+        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id)) ?? propuesta.fin
+        : propuesta.fin;
       return onAjustar(propuesta.id, {
-        tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: propuesta.fin,
+        tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia,
       });
     }
     return onAjustar(propuesta.id, { tipo: 'macro', macroId: null, etapaId: id || null, dias: null });
@@ -124,6 +131,14 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
                     </>
                   )}
                 </span>
+                {(() => {
+                  // Una micro fuera de las fechas de su macro: se avisa aquí, antes
+                  // de crearla, igual que lo marcaría el plan.
+                  if (propuesta.tipo !== 'micro') return null;
+                  const destino = (data.macros ?? []).find((item) => item.id === propuesta.macroId);
+                  if (!destino?.inicio || (propuesta.fin >= destino.inicio && propuesta.fin <= destino.fin)) return null;
+                  return <span data-aviso="">Fuera de su macro ({fmtCorto(destino.inicio)} al {fmtCorto(destino.fin)})</span>;
+                })()}
                 <span className="acordado-proyecto">{propuesta.proyectoNombre}</span>
               </span>
             </li>
