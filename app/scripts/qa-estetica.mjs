@@ -20,7 +20,7 @@ const SALIDA = opcion(args, '--json', '');
 
 // true = exigida. Se activan a medida que cada migración queda hecha.
 const EXIGIR = {
-  radio: false, // C4
+  radio: true, // C4 (hecha)
   sombra: true, // C3 (hecha)
   anidada: true, // C3 (hecha)
   alto: false, // C3/C4 (botones de Astryx y controles sueltos)
@@ -29,7 +29,7 @@ const EXIGIR = {
 
 // Se ejecuta dentro de la página.
 function medir() {
-  const ESCALA_RADIO = [0, 6, 10, 16, 20];
+  const ESCALA_RADIO = [0, 6, 10, 14, 16, 20];
   const ESCALA_ALTO = [24, 28, 32, 36, 42];
   const TOL = 1;
   const describir = (n) => {
@@ -116,7 +116,12 @@ function medir() {
     const r = n.getBoundingClientRect();
     // Radio.
     const radio = cs.borderTopLeftRadius;
-    if (radio !== '0px') {
+    // Fuera de la regla: glifos de menos de 16 px (rombos, muestras de
+    // leyenda), donde el radio es óptico, y los íconos cuadrados con radio en
+    // porcentaje (isotipo e ícono de proyecto: su forma es de identidad).
+    const glifo = Math.min(r.width, r.height) < 16;
+    const iconoIdentidad = radio.endsWith('%') && Math.abs(r.width - r.height) <= 2 && r.width <= 48;
+    if (radio !== '0px' && !glifo && !iconoIdentidad) {
       const px = parseFloat(radio);
       const circulo = radio.endsWith('%') ? px >= 50 : px >= Math.min(r.width, r.height) / 2 - TOL;
       const pildora = px >= 999;

@@ -27,7 +27,10 @@
 .es-documento .proy-contenido { overflow: visible; }
 /* El vacío de módulo (sin proyectos) ocupa la celda completa, centrado (H-5). */
 .es-workbench .proy-contenido > .empty-state { align-content: center; }
+/* El botón es el propio ícono: cuadrado, para que el 26 % sea el mismo
+   redondeo del ícono y no una elipse. */
 .ficha-identidad-btn {
+  display: inline-grid; place-items: center; line-height: 0;
   border-radius: 26%;
   transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }

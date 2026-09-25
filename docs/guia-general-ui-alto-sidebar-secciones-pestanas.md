@@ -375,13 +375,16 @@ que su contenedor):
 | --- | --- | --- | --- |
 | Interior | 6 px | `--radius-inner` | chips rectangulares, etiquetas, casillas, celdas del mapa |
 | Control | 10 px | `--radius-control` | botones, campos, filas seleccionables, ítems de menú |
-| Superficie | 16 px | `--radius-surface` | regiones, paneles, inspectores, tarjetas |
+| Tarjeta | 14 px | `--radius-card` | tarjetas y bloques dentro de una región (KPI, carriles, avisos) |
+| Superficie | 16 px | `--radius-surface` | regiones, paneles, inspectores |
 | Capa | 20 px | `--radius-overlay` | diálogos, popovers, paneles flotantes |
 | Píldora | 999 px | `--radius-pill` | chips de estado, conmutadores, contadores |
 | Círculo | 50 % | — | avatares, puntos de estado |
 
-Quedan fuera de la escalera los peldaños intermedios (2, 4, 8, 12 y 14 px) y
-los radios en porcentaje de los íconos de proyecto.
+Quedan fuera de la escalera 2, 4, 8 y 12 px. Excepciones: los glifos de
+menos de 16 px (rombos, muestras de leyenda), cuyo radio es óptico, y los
+íconos cuadrados de identidad (isotipo, ícono de proyecto), que redondean en
+porcentaje.
 
 **Elevación** (una sola tinta para todas las sombras, la del tema):
 
