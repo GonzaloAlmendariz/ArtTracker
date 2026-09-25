@@ -23,10 +23,10 @@ const CONFIDENCE_LABEL = { high: 'Confianza alta', medium: 'Confianza media', lo
 // del nombre la sugirió, nada la sugirió (va a la primera fase: conviene
 // revisarla) o la persona la eligió aquí.
 function PhaseOrigin({ activity }) {
-  if (activity.phaseManual) return <small>Elegida en la revisión</small>;
-  if (!activity.phaseInferred) return <small>Declarada en el libro</small>;
-  if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Deducida por «{activity.phaseTerm}»</small>;
-  return <small className="schedule-phase-sin-pista">Sin pista en el nombre · revísala</small>;
+  if (activity.phaseManual) return <small>Elegida por ti</small>;
+  if (!activity.phaseInferred) return <small>Venía en el Excel</small>;
+  if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Por la palabra «{activity.phaseTerm}»</small>;
+  return <small className="schedule-phase-sin-pista">Fase por defecto · revísala</small>;
 }
 
 function fileSize(bytes) {
@@ -263,18 +263,18 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <section className="schedule-activity-review">
           <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} entregables posibles</span></header>
           {sinPista.length > 0 && (
-            <div className="schedule-phase-batch" role="group" aria-label="Asignar fase a las filas sin pista">
-              <span><strong>{sinPista.length} {sinPista.length === 1 ? 'fila' : 'filas'} sin pista de fase</strong> · {sinPista.length === 1 ? 'quedó' : 'quedaron'} en «{sinPista[0].phase}» por defecto</span>
-              <select aria-label="Fase para las filas sin pista" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
+            <div className="schedule-phase-batch" role="group" aria-label="Cambiar la fase de las actividades en fase por defecto">
+              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en «{sinPista[0].phase}» por defecto</strong> · su nombre no indica la fase</span>
+              <select aria-label="Nueva fase para esas actividades" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
                 <option value="">Elegir fase…</option>
                 {phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}
               </select>
-              <button type="button" className="btn-ghost" disabled={!faseLote} onClick={asignarFaseLote}>Asignar a {sinPista.length === 1 ? 'la fila' : `las ${sinPista.length}`}</button>
+              <button type="button" className="btn-ghost" disabled={!faseLote} onClick={asignarFaseLote}>{sinPista.length === 1 ? 'Cambiar su fase' : `Cambiar la fase de las ${sinPista.length}`}</button>
             </div>
           )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col">Actividad · entra como macro</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
+              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada actividad del Excel se crea como una macro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
                 return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>

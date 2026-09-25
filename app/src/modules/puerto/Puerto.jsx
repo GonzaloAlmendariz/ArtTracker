@@ -343,7 +343,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
         <section className="mod-kpi-band puerto-kpis" aria-label="Resumen de la cartera">
           <Kpi hero label="Proyectos activos" value={stats.activos} />
           <Kpi label="Actividades en curso" value={stats.enCurso}
-            detalle={stats.atrasadas > 0 ? `${stats.atrasadas} abiertas con la fecha de fin vencida` : null}
+            detalle={stats.atrasadas > 0 ? `${stats.atrasadas} ${stats.atrasadas === 1 ? 'pendiente ya vencida' : 'pendientes ya vencidas'}` : null}
             tone={stats.atrasadas > 0 ? 'mod-kpi--warn' : ''} />
           <Kpi label="Entregables en 30 días" value={stats.entregables30} />
           <Kpi label="Próxima fecha final" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />

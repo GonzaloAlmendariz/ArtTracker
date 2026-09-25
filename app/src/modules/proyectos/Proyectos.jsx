@@ -674,7 +674,7 @@ export default function Proyectos({
               )}
               <AvisoFaltante accion={formEtapaCronograma.id ? 'guardar' : 'crear la fase'} faltantes={[
                 !formEtapaCronograma.nombre.trim() && 'nombre', !formEtapaCronograma.inicio && 'inicio', !formEtapaCronograma.fin && 'fin',
-                formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'un fin posterior al inicio',
+                formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
               ]} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormEtapaCronograma(null)} />
               <Button label={formEtapaCronograma.id ? 'Guardar cambios' : 'Crear fase'} variant="primary"
@@ -1610,7 +1610,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 {(() => {
                   // Qué contiene la macro, a la vista: sus micros por nombre y fecha.
                   const propias = micros.filter((mi) => mi.macroId === itemInspeccion.id);
-                  if (propias.length === 0) return 'Sin micros · la macro se sigue como una sola actividad';
+                  if (propias.length === 0) return 'Sin micros: se avanza como una sola actividad';
                   return (
                     <ul className="acts-inspector-micros">
                       {propias.map((mi) => (
