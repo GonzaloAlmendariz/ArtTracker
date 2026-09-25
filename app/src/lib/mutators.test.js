@@ -7,7 +7,7 @@ import {
   cambiarEstadoActividadAbierta, confirmarActividadRealizada, reabrirActividadRealizada,
   actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
-  reordenarEtapas, reordenarMacros, reordenarMicros,
+  reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase,
   marcarFeriado, quitarFeriado,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
@@ -979,6 +979,21 @@ test('reordenarMacros reordena solo las macros de la fase y conserva las ajenas'
 test('reordenarMicros reordena solo las micros de la macro', () => {
   const siguiente = reordenarMicros('p-qa', 'm-1', ['mi-2', 'mi-1'])(baseReorden());
   assert.deepEqual(siguiente.micros.map((mi) => mi.id), ['mi-2', 'mi-1', 'mi-3']);
+});
+
+test('moverMacroAFase lleva la macro a otra fase, antes de una macro o al final', () => {
+  const antes = moverMacroAFase('p-qa', 'm-1', 'e-2', 'm-3')(baseReorden());
+  assert.deepEqual(antes.macros.map((m) => [m.id, m.etapaId]), [['m-2', 'e-1'], ['m-1', 'e-2'], ['m-3', 'e-2']]);
+  const alFinal = moverMacroAFase('p-qa', 'm-1', 'e-2')(baseReorden());
+  assert.deepEqual(alFinal.macros.map((m) => [m.id, m.etapaId]), [['m-2', 'e-1'], ['m-3', 'e-2'], ['m-1', 'e-2']]);
+  // Sus micros la siguen porque cuelgan de la macro.
+  assert.ok(alFinal.micros.filter((mi) => mi.macroId === 'm-1').length > 0);
+});
+
+test('moverMacroAFase ignora fases ajenas y macros inexistentes', () => {
+  const inicial = baseReorden();
+  assert.strictEqual(moverMacroAFase('p-qa', 'm-1', 'e-x')(inicial), inicial);
+  assert.strictEqual(moverMacroAFase('p-qa', 'm-x', 'e-2')(inicial), inicial);
 });
 
 test('el reordenamiento ignora órdenes inválidas o incompletas', () => {

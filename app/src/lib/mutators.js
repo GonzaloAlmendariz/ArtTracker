@@ -1030,6 +1030,26 @@ export const reordenarMacros = (pid, etapaId, ordenIds) => (d) => {
   return macros === d.macros ? d : { ...d, macros };
 };
 
+// Lleva una macro (con sus micros, que cuelgan de ella) a otra fase del mismo
+// proyecto. Queda antes de `antesDeId` si es una macro de la fase destino; si
+// no, al final de esa fase. Fechas, responsables y avance no cambian.
+export const moverMacroAFase = (pid, macroId, etapaDestinoId, antesDeId = null) => (d) => {
+  const proyecto = proyectoOperativo(d, pid);
+  if (!proyecto || !(proyecto.etapas ?? []).some((e) => e.id === etapaDestinoId)) return d;
+  const macro = d.macros.find((m) => m.id === macroId && m.proyectoId === pid);
+  if (!macro || macroId === antesDeId) return d;
+  const movida = { ...macro, etapaId: etapaDestinoId };
+  const resto = d.macros.filter((m) => m.id !== macroId);
+  const esDestino = (m) => m.proyectoId === pid && m.etapaId === etapaDestinoId;
+  let indice = antesDeId ? resto.findIndex((m) => m.id === antesDeId && esDestino(m)) : -1;
+  if (indice < 0) {
+    const ultimo = resto.reduce((acc, m, i) => (esDestino(m) ? i : acc), -1);
+    indice = ultimo >= 0 ? ultimo + 1 : resto.length;
+  }
+  if (macro.etapaId === etapaDestinoId && d.macros.indexOf(macro) === indice) return d;
+  return { ...d, macros: [...resto.slice(0, indice), movida, ...resto.slice(indice)] };
+};
+
 export const reordenarMicros = (pid, macroId, ordenIds) => (d) => {
   if (!proyectoOperativo(d, pid)) return d;
   const micros = reordenarSubconjunto(d.micros, (mi) => mi.proyectoId === pid && mi.macroId === macroId, ordenIds);

@@ -1157,8 +1157,9 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const [inspeccion, setInspeccion] = useState(null);
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
-  // Reordenamiento por arrastre: solo entre pares del mismo tipo y mismo padre
-  // (fases entre sí, macros dentro de su fase, micros dentro de su macro).
+  // Reordenamiento por arrastre entre pares del mismo tipo: fases entre sí,
+  // micros dentro de su macro y macros en cualquier fase (soltar sobre otra
+  // macro la deja antes de ella; sobre la fase, al final de esa fase).
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
   const [sobre, setSobre] = useState(null); // { tipo, id }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
@@ -1195,8 +1196,11 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     try { event.dataTransfer.setData('text/plain', id); } catch { /* noop */ }
     setArrastre({ tipo, id, parentId });
   };
-  const permiteSoltar = (tipo, parentId) =>
-    Boolean(arrastre) && arrastre.tipo === tipo && arrastre.parentId === parentId;
+  const macroHaciaFase = (tipo) => arrastre?.tipo === 'macro' && tipo === 'etapa';
+  const permiteSoltar = (tipo, parentId) => Boolean(arrastre) && (
+    macroHaciaFase(tipo)
+    || (arrastre.tipo === tipo && (tipo === 'macro' || arrastre.parentId === parentId))
+  );
   const arrastrarSobre = (event, tipo, id, parentId) => {
     if (!permiteSoltar(tipo, parentId)) return;
     event.preventDefault();
@@ -1210,6 +1214,15 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     event.stopPropagation();
     const dragId = arrastre.id;
     if (dragId === targetId) { limpiarArrastre(); return; }
+    // Macro soltada en otra fase (sobre la fase o sobre una de sus macros).
+    if (macroHaciaFase(tipo) || (tipo === 'macro' && arrastre.parentId !== parentId)) {
+      const etapaDestino = tipo === 'etapa' ? targetId : parentId;
+      if (etapaDestino !== arrastre.parentId || tipo === 'macro') {
+        mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
+      }
+      limpiarArrastre();
+      return;
+    }
     const orden = ordenActual(tipo, parentId);
     const desde = orden.indexOf(dragId);
     const hasta = orden.indexOf(targetId);
@@ -1225,7 +1238,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     role: 'button',
     tabIndex: 0,
     'aria-label': etiqueta,
-    title: 'Arrastra para reordenar',
+    title: tipo === 'macro' ? 'Arrastra para reordenar o llevar a otra fase' : 'Arrastra para reordenar',
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
@@ -1376,7 +1389,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               : undefined;
             return <div key={m.id} className="acts-macro" {...propsZona('macro', m.id, e.id)}>
               <div className="acts-fila">
-                {macros.filter((x) => x.etapaId === e.id).length > 1 && <span {...propsArrastre('macro', m.id, e.id, `Reordenar la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                {(macros.filter((x) => x.etapaId === e.id).length > 1 || proyecto.etapas.length > 1) && <span {...propsArrastre('macro', m.id, e.id, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 {!esHoja && <button {...propsColapso(m.id, `la macro ${m.nombre}`)}><IconAbrir aria-hidden="true" /></button>}
                 <ActivityCompletionControl
                   actividad={m}
