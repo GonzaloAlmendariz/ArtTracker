@@ -39,7 +39,8 @@ pasada completa de los tres gates sale limpia.
 | A8 | Calendario: los diálogos de comité (reprogramar, reconvocar, cancelar, lugar y enlace) y el dossier no se pueden abrir: sus manejadores no llegan al inspector. | P1 | hecho |
 | A9 | Decisiones: «Programar comité» falla en silencio (el mutador rechaza ítems sin un responsable único) y aun así muestra el aviso de éxito. | P1 | hecho |
 | A11 | Calendario: confirmar asistencia y elegir quién conduce no tienen control en la interfaz (la CSS los prevé; Decisiones no los ofrece). | P1 | hecho (con A8) |
-| A10 | Calendario a 1180 px: la segunda línea de «Próximos eventos» queda recortada. | P2 | pendiente |
+| A10 | Calendario a 1180 px: la segunda línea de «Próximos eventos» queda recortada. | P2 | hecho |
+| A12 | `qa:choques` no vio A10: el texto salía de su fila hacia el relleno de la siguiente sin pisar otra tinta. Regla nueva «desborda». | P1 | hecho |
 | A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | hecho |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | hecho |
 
@@ -156,3 +157,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | A9 | En `?demo` 4 de 6 decisiones no tenían conductor único y una ninguno: el mutador rechazaba la agenda entera y la pantalla anunciaba éxito. Ahora entran sin conductor (la preparación ya lo marca y `reasignarConductorComite` lo resuelve) y un rechazo por horario muestra error. Test nuevo; mutante (volver a exigir conductor) en rojo. | 7203198 |
 | 2026-09-25 | A8 · A11 | Ficha del comité en Calendario: Reprogramar, Lugar y enlace, Cancelar reunión, Convocar nueva reunión / Ver nueva reunión, Exportar dossier (0 → 7 acciones alcanzables), más los selectores de asistencia (4) y conducción (6) que su CSS preveía. Foco al campo y retorno al disparador con Escape; dossier descargado; 0 errores. Hallado y corregido: «Abrir en calendario» pasaba el clic como id (`?evento=[object Object]`). | 81bd9da |
 | 2026-09-25 | B7 | Gestión, Bitácora y Reuniones en lenguaje llano («Agenda fija», «Actas de cierre», «Sin datos», «Preparación», «reunión», «Resumen»). Censo de Gestión 7 → 0; 13 patrones más en VETADAS (mutante «ritual» en rojo). Fuera: textos de ComiteCartera/committee-planning («Resolución requerida», «Conduce») y GobernanzaCartera («formalizar»), para B8 o decisión. | ef9d60d |
+| 2026-09-25 | A10 | «Próximos eventos» a 1180 px: la línea «proyecto · fecha» se partía y salía 10 px de su fila, tapando la fecha. Fecha primero y sin corte; el proyecto cede con elipsis. Recortes 4 → 0. | 56ef015 |
+| 2026-09-25 | A12 | `qa:choques` gana la regla «desborda» (tinta de texto fuera de la fila o botón compuesto que no la recorta). Mutante (revertir A10) en rojo con 3 hallazgos; pasada completa en 31 rutas × 2 anchos sin hallazgos. | (este commit) |

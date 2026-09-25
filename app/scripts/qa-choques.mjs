@@ -5,6 +5,8 @@
 //   choque              dos piezas (controles, chips, barras, iconos o la
 //                       tinta de un texto) que se pisan;
 //   pegados             dos piezas de una misma fila a menos de 4 px;
+//   desborda            la tinta de un texto sale de la fila o el botón que
+//                       la contiene (sin recortarla) e invade al vecino;
 //   texto-cortado       texto recortado sin elipsis;
 //   estrujado           una frase que cae palabra por palabra (≥3 líneas de
 //                       menos de 14 caracteres);
@@ -109,6 +111,7 @@ function medir() {
     return null;
   };
   const piezas = [];
+  const desbordes = [];
   for (const n of raiz.querySelectorAll('*')) {
     if (n.closest(EXCLUIR)) continue;
     const esControl = n.matches(CONTROLES) && !compuesto(n);
@@ -135,6 +138,14 @@ function medir() {
         : t;
       caja = recorte(n, tinta);
       if (!caja) continue;
+      // Dentro de una fila o botón compuesto, la tinta no debe salir de su
+      // caja: aunque no pise otra tinta, invade el relleno de la fila vecina.
+      const fila = n.parentElement?.closest(CONTROLES);
+      if (fila && raiz.contains(fila) && !/hidden|clip/.test(`${getComputedStyle(fila).overflowX}${getComputedStyle(fila).overflowY}`)) {
+        const rf = fila.getBoundingClientRect();
+        const sale = Math.max(rf.left - tinta.left, tinta.right - rf.right, rf.top - tinta.top, tinta.bottom - rf.bottom);
+        if (sale > TOL) desbordes.push({ tipo: 'desborda', a: describir(n), b: describir(fila), px: `${Math.round(sale)}` });
+      }
     }
     piezas.push({ n, caja, alto: caja.bottom - caja.top, control: esControl });
   }
@@ -143,7 +154,7 @@ function medir() {
     if (/^(inline|block)$/.test(cs.display)) return true;
     return /flex|grid/.test(cs.display) && (cs.columnGap === 'normal' || parseFloat(cs.columnGap) === 0);
   };
-  const hallazgos = [];
+  const hallazgos = [...desbordes];
   for (let i = 0; i < piezas.length; i += 1) {
     const a = piezas[i];
     for (let j = i + 1; j < piezas.length; j += 1) {
