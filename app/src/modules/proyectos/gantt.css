@@ -487,7 +487,7 @@
   transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
 .gantt-deliverable-action:hover { background: color-mix(in srgb, var(--primary-soft) 68%, transparent); }
-.gantt-deliverable-action:active { transform: scale(.985); }
+.gantt-deliverable-action:active { transform: scale(var(--press-control)); }
 .gantt-deliverable-action:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .gantt-deliverable-icon {
   width: var(--space-5); height: var(--space-5); flex: none;

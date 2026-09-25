@@ -19,7 +19,7 @@
   background: color-mix(in srgb, var(--primary-soft) 62%, var(--surface-paper));
   box-shadow: var(--shadow-low);
 }
-.activity-completion-trigger:active { transform: scale(.985); }
+.activity-completion-trigger:active { transform: scale(var(--press-control)); }
 .activity-completion-trigger.is-done {
   border-color: color-mix(in srgb, var(--success) 34%, var(--border));
   background: color-mix(in srgb, var(--success-bg) 66%, var(--surface-paper));

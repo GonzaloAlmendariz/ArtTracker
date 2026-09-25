@@ -95,7 +95,7 @@
   box-shadow: var(--shadow-low);
 }
 
-.kanban-card:active { transform: scale(.99); }
+.kanban-card:active { transform: scale(var(--press-tarjeta)); }
 
 @media (prefers-reduced-motion: reduce) {
   .kanban-lane,

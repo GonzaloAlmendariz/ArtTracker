@@ -46,7 +46,7 @@
 .registro-tipo[data-tipo="decision"].is-activo { background: color-mix(in srgb, var(--signal) 10%, var(--surface-paper)); border-color: var(--signal); color: var(--signal); }
 .registro-tipo[data-tipo="reunion"].is-activo { background: var(--module-soft); border-color: var(--module-border); color: var(--module-accent); }
 .registro-tipo:active,
-.bitacora-template-btn:active { transform: scale(.97); }
+.bitacora-template-btn:active { transform: scale(var(--press-control)); }
 
 /* Plantilla de reunión visible: el flujo estructurado se ofrece antes de
    entrar al editor, sin fabricar contenido si ya existe un texto propio. */
@@ -300,7 +300,7 @@
   transition: transform var(--dur-fast) var(--ease-out);
 }
 .bitacora-item.is-expanded .bitacora-item-toggle svg { transform: rotate(180deg); }
-.bitacora-item-toggle:active { transform: scale(.97); }
+.bitacora-item-toggle:active { transform: scale(var(--press-control)); }
 .bitacora-item-acciones {
   position: absolute; right: var(--space-3); top: calc(var(--space-3) - 2px);
   display: flex; align-items: center; gap: var(--space-1);

@@ -44,6 +44,10 @@
   /* Controles de dos líneas (enlace con subtítulo, conteo con rótulo) y
      módulos del riel: 42 px. */
   --h-control-doble: calc(var(--h-nav-item) + var(--space-2));
+  /* Presión (:active) según tamaño: cuanto más grande, menos se hunde. */
+  --press-control: .97;
+  --press-tarjeta: .985;
+  --press-fila: .997;
   --h-badge: var(--space-5);
   --h-chip: var(--space-6);
   --row-compact: var(--space-7);
@@ -955,8 +959,8 @@ svg.lucide { stroke-width: 1.5; }
 @media (hover: hover) and (pointer: fine) {
   .btn-cta:active:not(:focus-visible),
   .btn-ghost:active:not(:focus-visible),
-  .seg-switch button:active:not(:focus-visible) { transform: scale(.98); }
-  .icon-btn:active:not(:focus-visible):not(:disabled):not([aria-disabled="true"]) { transform: scale(.96); }
+  .seg-switch button:active:not(:focus-visible) { transform: scale(var(--press-control)); }
+  .icon-btn:active:not(:focus-visible):not(:disabled):not([aria-disabled="true"]) { transform: scale(var(--press-control)); }
 }
 
 /* ---------- Marco accesible de gráficas ---------- */

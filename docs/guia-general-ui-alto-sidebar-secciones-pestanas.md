@@ -411,6 +411,16 @@ Las listas en filas no llevan sombra.
 | Prominente | 36 px | `--h-cta` | acción principal de la página o del diálogo |
 | Doble | 42 px | `--h-control-doble` | controles de dos líneas y módulos del riel |
 
+**Presión** (`:active`; cuanto más grande el elemento, menos se hunde):
+
+| Peldaño | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Control | 0,97 | `--press-control` | botones, íconos, celdas, segmentados |
+| Tarjeta | 0,985 | `--press-tarjeta` | tarjetas y elementos de lista pulsables |
+| Fila | 0,997 | `--press-fila` | filas de ancho completo |
+
+Duraciones y curvas salen de `--dur-*` y `--ease-*`.
+
 **MUST**
 
 - Radios, sombras y altos de control salen de estas escaleras.

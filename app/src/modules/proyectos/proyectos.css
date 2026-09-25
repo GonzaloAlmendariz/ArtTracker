@@ -628,7 +628,7 @@
 }
 .acts-result-open:hover strong { color: var(--primary); }
 .acts-result-open:active,
-.acts-inspector-results button:active { transform: scale(.98); }
+.acts-inspector-results button:active { transform: scale(var(--press-tarjeta)); }
 .acts-result-open > i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--text-faint); }
 .acts-result[data-estado="en_curso"] .acts-result-open > i { background: var(--primary); }
 .acts-result[data-estado="en_revision"] .acts-result-open > i { background: var(--warn-fg); }

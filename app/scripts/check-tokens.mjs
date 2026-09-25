@@ -43,7 +43,20 @@ for (const archivo of archivos) {
   }
 }
 
+// La presión (:active) usa la escala --press-control/-tarjeta/-fila, no un
+// número suelto: seis valores distintos para lo mismo no se leen como uno.
+const presionesSueltas = [];
+for (const archivo of archivos.filter((a) => a.endsWith('.css'))) {
+  const texto = fs.readFileSync(archivo, 'utf8');
+  for (const m of texto.matchAll(/:active[^{]*\{[^}]*scale\(\s*[\d.]+\s*\)/g)) {
+    const linea = texto.slice(0, m.index).split('\n').length;
+    presionesSueltas.push(`${path.relative(RAIZ, archivo)}:${linea}`);
+  }
+}
+for (const p of presionesSueltas) console.log(`✗ presión sin token · ${p}`);
+
 const faltan = [...usos].filter(([token]) => !definidos.has(token));
 for (const [token, donde] of faltan) console.log(`✗ ${token} sin definir · ${[...donde].slice(0, 4).join(', ')}`);
 console.log(faltan.length ? `\n${faltan.length} tokens usados sin definir.` : `Tokens: ${usos.size} usados, todos definidos.`);
-process.exit(faltan.length ? 1 : 0);
+if (presionesSueltas.length) console.log(`${presionesSueltas.length} presiones con escala suelta.`);
+process.exit(faltan.length || presionesSueltas.length ? 1 : 0);

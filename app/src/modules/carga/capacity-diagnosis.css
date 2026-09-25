@@ -173,7 +173,7 @@
   transition: transform var(--dur-press) var(--ease-out), border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out);
 }
 
-.capacity-heat:active { transform: scale(.97); }
+.capacity-heat:active { transform: scale(var(--press-control)); }
 /* Feriado: día no laborable. Gris con la misma trama diagonal que marca los
    feriados en calendario y cronograma; sin carga, no interactivo. */
 .capacity-heat.is-feriado {
@@ -373,7 +373,7 @@
 .capacity-activity-list { min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .capacity-activity-list li + li { border-top: 1px solid var(--border); }
 .capacity-activity-list button { width: 100%; padding: var(--space-3) var(--space-2); display: grid; gap: var(--space-2); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text); text-align: left; cursor: pointer; transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out); }
-.capacity-activity-list button:active { transform: scale(.98); }
+.capacity-activity-list button:active { transform: scale(var(--press-tarjeta)); }
 .capacity-activity-list button:hover { background: var(--module-soft); }
 .capacity-activity-list button > strong { font-size: var(--text-note); line-height: 1.35; }
 .capacity-activity-topline, .capacity-project-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
