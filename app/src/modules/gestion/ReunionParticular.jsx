@@ -1,6 +1,7 @@
 // Reunión particular (F4c): una reunión sobre un tema concreto, grabada y
-// resumida por una IA fuera de ArtTracker. El dueño pega aquí el texto que le
-// devolvió; ArtTracker lo lee con reglas locales (lib/transcripcion.js) y le ofrece
+// resumida por una IA fuera de ArtTracker, o anotada a mano con las mismas
+// teclas de las notas (@ $ / #). El dueño pega o escribe aquí el texto;
+// ArtTracker lo lee con reglas locales (lib/transcripcion.js) y le ofrece
 // los datos clave línea por línea —decisiones, compromisos, envíos, fechas,
 // reuniones acordadas— ya escritos en el formato de la nota.
 //
@@ -139,7 +140,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
     >
       <AppDialogHeader
         title="Registrar reunión particular"
-        subtitle="Pega lo que te devolvió la IA; ArtTracker te ofrece los datos clave y tú decides cuáles van a la nota"
+        subtitle="Pega la transcripción o escribe un resumen; ArtTracker te ofrece los datos clave y tú decides cuáles van a la nota"
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -185,14 +186,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
         </fieldset>
 
         <div className="field particular-fuente">
-          <label htmlFor="particular-texto">Pega la transcripción o el resumen</label>
+          <label htmlFor="particular-texto">Pega la transcripción o escribe el resumen</label>
           <textarea
             id="particular-texto"
             className="textarea"
             rows={candidatas === null ? 9 : 4}
             value={texto}
             maxLength={LIMITE_FUENTE}
-            placeholder={'Por ejemplo:\n[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.\n[00:04:02] Kamila: Yo me encargo del cuestionario para el viernes.'}
+            placeholder={'Una transcripción:\n[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.\n\nO un resumen con las mismas teclas de las notas (@ persona, $ fecha, / acción, # plan):\n/revisar cuestionario @Kamila $viernes #Trabajo de campo\n/decision ampliar la muestra a 1200 casos'}
             onChange={(evento) => setTexto(evento.target.value)}
           />
           <div className="particular-fuente-pie">

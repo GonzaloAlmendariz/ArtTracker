@@ -420,3 +420,13 @@ test('la decisión de una reunión particular llega al Registro con su origen', 
   const fmt = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
   assert.equal(origenDeDecision(decision, fmt), 'Reunión particular · Muestra con el cliente · 25/09');
 });
+
+test('leerMarcasDeResumen: las teclas del editor escritas a mano se leen como pistas', async () => {
+  const { leerMarcasDeResumen } = await import('./transcripcion.js');
+  assert.equal(leerMarcasDeResumen('/revisar instrumento @Kamila $viernes #Trabajo de campo'), 'Pendiente: revisar instrumento Kamila viernes Trabajo de campo');
+  assert.equal(leerMarcasDeResumen('/decision se amplía la muestra'), 'Decisión: se amplía la muestra');
+  // Sin marcas, la línea no cambia: una transcripción se lee como siempre.
+  assert.equal(leerMarcasDeResumen('Kamila: el 30/09 vemos https://x.org/a'), 'Kamila: el 30/09 vemos https://x.org/a');
+  // Una barra que no es acción ni tipo se queda.
+  assert.equal(leerMarcasDeResumen('ver /otracosa @Ana'), 'ver /otracosa Ana');
+});

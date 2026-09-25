@@ -12,7 +12,7 @@
 //
 // Lectura pura: no muta datos y no llama a `Date.now()`; la fecha de la
 // reunión entra como argumento para resolver «el lunes» o «fin de mes».
-import { referenciaComoTexto, TIPOS_DE_LINEA } from './bitacora-format.js';
+import { ACCIONES_EN_LINEA, referenciaComoTexto, TIPOS_DE_LINEA } from './bitacora-format.js';
 import { addDays, fmtLargo } from './domain.js';
 import { sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
@@ -531,6 +531,46 @@ function partir(linea) {
     .filter(Boolean);
 }
 
+// Un resumen escrito a mano usa las mismas teclas que el editor: @persona,
+// $fecha, /acción o /tipo y #algo del plan. Aquí esas marcas se leen como
+// pistas y se retiran, para que lo demás lo reconozca el mismo lector de
+// transcripciones: «/revisar instrumento @Kamila $viernes» se lee como un
+// pendiente de Kamila para el viernes. Solo cambian las líneas con marcas.
+const MARCA_SIMPLE = /(^|[\s(«"])[@$#](?=[\p{L}\d])/gu;
+const MARCA_BARRA = /(^|[\s(«"])\/(\p{L}+)/gu;
+const ACCION_POR_PALABRA = new Map(ACCIONES_EN_LINEA.map((accion) => [accion.valor, accion.valor]));
+const TIPO_POR_PALABRA = new Map(TIPOS_DE_LINEA.flatMap((tipo) => [
+  [normalizar(tipo.tipo), tipo],
+  [normalizar(tipo.etiqueta), tipo],
+]));
+
+export function leerMarcasDeResumen(texto = '') {
+  return String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map((linea) => {
+    let tipo = null;
+    let conAccion = false;
+    const sinBarra = linea.replace(MARCA_BARRA, (entera, antes, palabra) => {
+      const clave = normalizar(palabra);
+      if (TIPO_POR_PALABRA.has(clave)) {
+        tipo ??= TIPO_POR_PALABRA.get(clave);
+        return antes;
+      }
+      if (ACCION_POR_PALABRA.has(clave)) {
+        conAccion = true;
+        return `${antes}${palabra}`;
+      }
+      return entera;
+    });
+    const limpia = sinBarra.replace(MARCA_SIMPLE, '$1').replace(/\s{2,}/g, ' ').trim();
+    if (limpia === linea.trim()) return linea;
+    // El tipo va al inicio, como «Decisión: …», que el lector ya reconoce.
+    // Una acción sin tipo es un compromiso: alguien quedó en hacer algo.
+    const encabezado = tipo && tipoDeSeccion(tipo.etiqueta) ? tipo.etiqueta
+      : !tipo && conAccion ? 'Pendiente'
+        : null;
+    return encabezado ? `${encabezado}: ${limpia}` : limpia;
+  }).join('\n');
+}
+
 /**
  * Líneas candidatas a partir de una transcripción o un resumen pegado.
  *
@@ -554,7 +594,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
   const vistas = new Set();
   let proyectoEnContexto = null;
 
-  for (const oracion of oraciones(texto, personas)) {
+  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas)) {
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
     const n = normalizar(original);
     const palabras = n.split(/\s+/).filter(Boolean);
