@@ -274,7 +274,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col">Macro · actividad principal</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
+              <thead><tr><th scope="col">Usar</th><th scope="col">Actividad · entra como macro</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
                 return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>

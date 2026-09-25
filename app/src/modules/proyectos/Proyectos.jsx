@@ -1581,7 +1581,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
 
       {mostrarInspector && (
         <DetailPanel
-          eyebrow={`${inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · actividad principal' : 'Micro · subactividad'} · ${proyecto.codigo}`}
+          eyebrow={`${inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · con inicio y fin' : 'Micro · de 1 o 2 días'} · ${proyecto.codigo}`}
           title={itemInspeccion.nombre}
           onClose={() => setInspeccion(null)}
           returnFocusRef={disparadorInspeccionRef}

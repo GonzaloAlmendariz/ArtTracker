@@ -105,8 +105,8 @@ const tipoEventoLabel = (evento) => {
   if (evento.sourceKind === 'etapa') return 'Fase';
   if (evento.sourceKind === 'macro') return evento.entregablesCount
     ? `Macro · ${evento.entregablesCount} ${evento.entregablesCount === 1 ? 'entregable' : 'entregables'}`
-    : 'Macro · actividad principal';
-  if (evento.sourceKind === 'micro') return 'Micro · subactividad';
+    : 'Macro · con inicio y fin';
+  if (evento.sourceKind === 'micro') return 'Micro · de 1 o 2 días';
   if (evento.sourceKind === 'compromiso') return 'Compromiso de bitácora';
   if (evento.sourceKind === 'deadline') return 'Fecha final';
   return TIPO_EVENTO_LABEL[evento.tipo] ?? evento.tipo;
