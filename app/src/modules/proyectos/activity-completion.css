@@ -32,9 +32,19 @@
 /* Compacto: solo la marca (y las iniciales si ya se confirmó). */
 .activity-completion-trigger.is-compacto {
   min-width: 0; max-width: none; min-height: 0;
-  grid-template-columns: var(--size-control-standard) auto;
+  /* Una columna por lo que hay: sin iniciales no queda un hueco a la derecha
+     que corra la marca hacia la izquierda. */
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
   gap: var(--space-1);
   padding: 2px;
+}
+/* Un solo marco: el del botón. El borde interior de la marca, sumado al del
+   botón, se veía como dos cuadros desalineados. */
+.activity-completion-trigger.is-compacto .activity-completion-mark {
+  background: transparent;
+  box-shadow: none;
 }
 .activity-completion-trigger.is-compacto:not(.is-done):not(.is-blocked) { background: transparent; border-color: var(--border); }
 .activity-completion-mark {
