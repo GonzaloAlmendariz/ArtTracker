@@ -118,4 +118,4 @@ quede sin trabajo ni avance a ciegas.
 | Fecha | Unidad | Resultado | Commit |
 |-------|--------|-----------|--------|
 | 2026-09-25 | Plan | Loop declarado: 18 patrones, 15 unidades, reglas y límites de producto. | 13f75bf |
-| 2026-09-25 | U0 | Censo `qa:usabilidad` (37 rutas, 92 filas de objetos). Orientación 0 faltas (U3 descartada); nombres accesibles 0; paleta: 0/5 búsquedas de macro, micro, entregable y acciones de crear (control «Registrar entrada»: 1); atajos anunciados 1 ruta, «?» sin ayuda; lote: 10 listas en 9 rutas sin selección múltiple; filtro: 2 listas; vacíos a revisar: 2 (U14). Siguen U1 y U2. | (este commit) |
+| 2026-09-25 | U0 | Censo `qa:usabilidad` (37 rutas, 92 filas de objetos). Orientación 0 faltas (U3 descartada); nombres accesibles 0; paleta: 0/5 búsquedas de macro, micro, entregable y acciones de crear (control «Registrar entrada»: 1); atajos anunciados 1 ruta, «?» sin ayuda; lote: 10 listas en 9 rutas sin selección múltiple; filtro: 2 listas; vacíos a revisar: 2 (U14). Siguen U1 y U2. | b7b17d8 |
