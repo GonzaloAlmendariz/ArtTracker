@@ -171,7 +171,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     }
   };
 
-  return <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-import)">
+  return <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="min(calc(var(--dialog-width-import) + var(--column-label)), calc(100vw - var(--space-9)))">
     <AppDialogHeader title="Importar cronograma Excel" onClose={onClose} />
     <div className="schedule-import-dialog">
       <StepRail step={step} />
