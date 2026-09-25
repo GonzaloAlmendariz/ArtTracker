@@ -4,8 +4,8 @@
 
 | Campo | Valor |
 | --- | --- |
-| Versión | 1.1.0 |
-| Fecha | 23 de julio de 2026 · §3.8–3.10 y §5.5–5.7 añadidos el 24 de septiembre de 2026 |
+| Versión | 1.2.0 |
+| Fecha | 23 de julio de 2026 · §3.8–3.10 y §5.5–5.7 añadidos el 24 de septiembre de 2026 · §5.8 el 25 de septiembre de 2026 |
 | Tipo | Guía general e independiente de producto |
 | Aplicación | Electron, Tauri, React, Vue, Svelte y aplicaciones web de escritorio |
 | Audiencia | Diseño de producto, UX, frontend, QA y arquitectura |
@@ -361,6 +361,58 @@ y devuelve el foco al módulo.
   objeto es un enlace explícito («Abrir proyecto»), no el selector.
 
 ---
+
+### 5.8 Escaleras de forma: radio, elevación y alto
+
+La armonía se consigue con pocas medidas repetidas. Cada superficie usa el
+peldaño de su nivel; un valor fuera de la escalera es un defecto, no una
+variante.
+
+**Radio** (del más interior al más exterior; un hijo nunca tiene más radio
+que su contenedor):
+
+| Peldaño | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Interior | 6 px | `--radius-inner` | chips rectangulares, etiquetas, casillas, celdas del mapa |
+| Control | 10 px | `--radius-control` | botones, campos, filas seleccionables, ítems de menú |
+| Superficie | 16 px | `--radius-surface` | regiones, paneles, inspectores, tarjetas |
+| Capa | 20 px | `--radius-overlay` | diálogos, popovers, paneles flotantes |
+| Píldora | 999 px | `--radius-pill` | chips de estado, conmutadores, contadores |
+| Círculo | 50 % | — | avatares, puntos de estado |
+
+Quedan fuera de la escalera los peldaños intermedios (2, 4, 8, 12 y 14 px) y
+los radios en porcentaje de los íconos de proyecto.
+
+**Elevación** (una sola tinta para todas las sombras, la del tema):
+
+| Nivel | Token | Uso |
+| --- | --- | --- |
+| 0 · plano | — | filas, listas, celdas, contenido dentro de una región |
+| 1 · apoyado | `--shadow-low` | controles que se pueden pulsar sobre una superficie |
+| 2 · región | `--shadow-raised` | regiones y paneles del workbench |
+| 3 · flotante | `--shadow-popover` | popovers, menús, paneles del riel, inspector flotante |
+| 4 · diálogo | `--shadow-high` | diálogos modales |
+
+Un anillo interior de 1 px (`inset 0 0 0 1px`) dibuja un borde o una
+selección y no cuenta como elevación. Una superficie anidada no suma borde y
+sombra: usa uno u otro. Las listas en filas no llevan sombra.
+
+**Alto de control**:
+
+| Peldaño | Valor | Token | Uso |
+| --- | --- | --- | --- |
+| Micro | 24 px | `--h-chip` | chips, botones de icono dentro de una fila |
+| Compacto | 28 px | `--h-control` | filtros, segmentados, campos densos |
+| Estándar | 32 px | `--h-control-standard` | campos y botones de formulario |
+| Prominente | 36 px | `--h-cta` | acción principal de la página o del diálogo |
+| Riel | 42 px | `--rail-boton` | módulos del riel |
+
+**MUST**
+
+- Radios, sombras y altos de control salen de estas escaleras.
+- Todas las sombras de elevación usan la tinta del tema, también las de los
+  componentes de Astryx.
+- El gate `qa:estetica` mide estas escaleras en todas las rutas.
 
 ## 6. Cómo usar el alto completo
 

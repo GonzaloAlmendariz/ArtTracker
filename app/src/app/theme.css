@@ -31,6 +31,13 @@
   --radius-compact: calc(var(--space-1) + 2px);
   --radius-small: var(--space-2);
   --radius-medium: var(--space-3);
+  /* Escaleras de forma (guía §5.8). Radio: interior 6 · control 10 ·
+     superficie 16 · capa 20 · píldora; elevación: low · raised · popover ·
+     high, todas con la tinta del tema; alto de control: 24 · 28 · 32 · 36 ·
+     42 (riel). Los peldaños small, medium y card quedan fuera de la escalera
+     y se retiran (unidad C4 de docs/loop-pulido.md). */
+  --radius-inner: var(--radius-compact);
+  --radius-surface: var(--radius-panel);
   --h-control-compact: var(--h-control);
   --h-control-standard: var(--space-7);
   --h-control-prominent: var(--h-cta);
