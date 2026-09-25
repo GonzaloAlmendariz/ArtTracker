@@ -13,7 +13,7 @@ import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
-import { CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LINEA } from '../lib/bitacora-format.js';
+import { ACCIONES_EN_LINEA, CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LINEA } from '../lib/bitacora-format.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
@@ -111,77 +111,101 @@ function construirAcciones(editor, compacto) {
   return grupos.filter((grupo) => grupo.length);
 }
 
-// Búsqueda del menú «@»: el mismo texto se ofrece a la vez como persona y como
-// fecha, y gana la que el usuario elija. Escribir «ma» puede ser Manuel o
-// mañana, y adivinar cuál sería peor que mostrar ambas. Con las personas van
-// los dueños colectivos («Equipo», «Sin asignar») y con las fechas, los plazos
-// que no son un día («Esta semana», «Tras la reunión», «Sin fecha»): así se
-// escribe media acta y no hay por qué forzarla a un nombre o a un día.
-const NORMALIZAR = (texto) => String(texto).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// Cada tecla abre su propio menú, para escribir rápido sin elegir entre
+// cosas que no tienen que ver: «@» personas, «$» fechas, «#» algo del plan y
+// «/» acciones, tipos de línea y cierres. Nada de esto toca el plan: son
+// piezas de la nota, que al cerrar la reunión se revisan con calma.
+const NORMALIZAR = (texto) => String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const LARGO_MAXIMO_CONSULTA = 28;
 
-function buscarReferencias(consulta, personas, entregables = [], actividades = []) {
+// Con el menú abierto y espacios permitidos, una frase larga ya no es una
+// búsqueda: es alguien escribiendo. Se cierra solo.
+const consultaUtil = (consulta) => {
   const texto = String(consulta ?? '').trim();
-  // Con el menú abierto y espacios permitidos, una frase larga ya no es una
-  // búsqueda: es alguien escribiendo. Se cierra solo.
-  if (texto.length > LARGO_MAXIMO_CONSULTA) return [];
+  return texto.length > LARGO_MAXIMO_CONSULTA ? null : texto;
+};
+
+// «@»: personas del equipo y los dueños colectivos («Equipo», «Sin asignar»).
+function buscarPersonas(consulta, personas) {
+  const texto = consultaUtil(consulta);
+  if (texto === null) return [];
   const aguja = NORMALIZAR(texto);
   const gente = personas
     .filter((persona) => !aguja || NORMALIZAR(persona.nombre).includes(aguja))
     .slice(0, 6)
     .map((persona) => ({
-      clase: 'persona',
-      valor: persona.id,
-      etiqueta: persona.nombre,
-      detalle: ROL_LABEL[persona.rol] ?? '',
-      grupo: 'Personas',
+      clase: 'persona', valor: persona.id, etiqueta: persona.nombre, detalle: ROL_LABEL[persona.rol] ?? '', grupo: 'Personas',
     }));
-  const coincide = (item) => !aguja || NORMALIZAR(item.etiqueta).includes(aguja);
-  const colectivos = RESPONSABLES_COLECTIVOS.filter(coincide).map((item) => ({
-    clase: 'responsable', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Personas',
-  }));
+  const colectivos = RESPONSABLES_COLECTIVOS
+    .filter((item) => !aguja || NORMALIZAR(item.etiqueta).includes(aguja))
+    .map((item) => ({ clase: 'responsable', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Personas' }));
+  return [...gente, ...colectivos];
+}
+
+// «$»: una fecha («30 set», «viernes», «en 3 días») o un plazo sin día
+// («Esta semana», «Tras la reunión», «Sin fecha»).
+function buscarFechas(consulta) {
+  const texto = consultaUtil(consulta);
+  if (texto === null) return [];
+  const aguja = NORMALIZAR(texto);
   const fechas = sugerenciasDeFecha(texto).slice(0, 5).map((fecha) => ({
-    clase: 'fecha',
-    valor: fecha.valor,
-    etiqueta: fecha.etiqueta,
-    detalle: fecha.detalle,
-    grupo: 'Fechas',
+    clase: 'fecha', valor: fecha.valor, etiqueta: fecha.etiqueta, detalle: fecha.detalle, grupo: 'Fechas',
   }));
-  const plazos = PLAZOS_SIN_DIA.filter(coincide).map((item) => ({
-    clase: 'plazo', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Fechas',
-  }));
-  // Los entregables del proyecto de la nota: nombrarlos como pieza es lo que
-  // permite que «Enviado: …» llegue a su ficha.
+  const plazos = PLAZOS_SIN_DIA
+    .filter((item) => !aguja || NORMALIZAR(item.etiqueta).includes(aguja))
+    .map((item) => ({ clase: 'plazo', valor: item.valor, etiqueta: item.etiqueta, detalle: item.detalle, grupo: 'Plazos' }));
+  return [...fechas, ...plazos];
+}
+
+// «#»: algo del plan del proyecto, un entregable o una macro o micro. Sube el
+// grupo que tenga algo que empiece exactamente como lo escrito: «trab» ofrece
+// primero la macro «Trabajo de campo» y no el entregable «Informe de trabajo…».
+function buscarEnElPlan(consulta, entregables = [], actividades = []) {
+  const texto = consultaUtil(consulta);
+  if (texto === null) return [];
+  const aguja = NORMALIZAR(texto);
   const piezasEntregables = entregables
     .filter((entregable) => !aguja || NORMALIZAR(entregable.nombre).includes(aguja))
     .slice(0, 5)
     .map((entregable) => ({
-      clase: 'entregable',
-      valor: entregable.id,
-      etiqueta: entregable.nombre,
-      detalle: ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? '',
-      grupo: 'Entregables',
+      clase: 'entregable', valor: entregable.id, etiqueta: entregable.nombre,
+      detalle: ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? '', grupo: 'Entregables',
     }));
-  // Macros y micros del proyecto: nombrarlas deja que un «Hito:» o una
-  // «Dependencia:» se comparen con el cronograma.
   const piezasCronograma = actividades
     .filter((actividad) => !aguja || NORMALIZAR(actividad.nombre).includes(aguja))
     .slice(0, 5)
     .map((actividad) => ({
-      clase: actividad.clase,
-      valor: actividad.id,
-      etiqueta: actividad.nombre,
-      detalle: actividad.clase === 'macro' ? 'Macro del cronograma' : 'Micro del cronograma',
-      grupo: 'Cronograma',
+      clase: actividad.clase, valor: actividad.id, etiqueta: actividad.nombre,
+      detalle: actividad.clase === 'macro' ? 'Macro del cronograma' : 'Micro del cronograma', grupo: 'Macros y micros',
     }));
-  // Los grupos van en su orden habitual, salvo que uno tenga algo que empiece
-  // exactamente como lo escrito: ese sube. «trab» debe ofrecer primero la macro
-  // «Trabajo de campo» y no el entregable «Informe de trabajo de campo».
-  const grupos = [
-    [...gente, ...colectivos], [...fechas, ...plazos], piezasEntregables, piezasCronograma,
-  ].filter((grupo) => grupo.length);
+  const grupos = [piezasCronograma, piezasEntregables].filter((grupo) => grupo.length);
   const empieza = (grupo) => grupo.some((item) => aguja && NORMALIZAR(item.etiqueta).startsWith(aguja));
   return [...grupos.filter(empieza), ...grupos.filter((grupo) => !empieza(grupo))].flat();
+}
+
+// «/»: en cualquier parte de la línea. Primero las acciones (lo que alguien
+// se compromete a hacer), luego el tipo de la línea y los cierres.
+function buscarBarra(consulta) {
+  const aguja = NORMALIZAR(String(consulta ?? '').trim());
+  const coincide = (etiqueta) => !aguja || NORMALIZAR(etiqueta).includes(aguja);
+  const acciones = ACCIONES_EN_LINEA.filter((accion) => coincide(accion.etiqueta)).map((accion) => ({
+    clase: 'accion', valor: accion.valor, etiqueta: accion.etiqueta, detalle: accion.detalle, grupo: 'Acciones',
+  }));
+  return [...acciones, ...buscarTiposDeLinea(consulta), ...buscarCierres(consulta)];
+}
+
+// Inserta la pieza elegida en el lugar de lo tecleado («$vier» → «viernes»).
+function insertarPieza({ editor, range, props }) {
+  editor.chain().focus().insertContentAt(range, [
+    { type: 'referencia', attrs: { clase: props.clase, valor: props.valor, etiqueta: props.etiqueta } },
+    { type: 'text', text: ' ' },
+  ]).run();
+}
+
+function elegirDeBarra({ editor, range, props }) {
+  if (props.clase === 'bloque') return darTipoALinea({ editor, range, props });
+  if (props.clase === 'estado') return anotarCierre({ editor, range, props });
+  return insertarPieza({ editor, range, props });
 }
 
 // «/» al inicio de una línea: le da tipo. No inventa formato: escribe la
@@ -209,7 +233,10 @@ function darTipoALinea({ editor, range, props }) {
   // separados: encadenado tras deleteRange, liftListItem no hace nada.
   cadena.run();
   if (editor.isActive('taskItem')) editor.commands.liftListItem('taskItem');
-  editor.chain().insertContent([
+  // «/» ya no exige estar al inicio de la línea: el tipo siempre se escribe
+  // al comienzo, que es donde lo leen la ficha y la reunión.
+  const inicio = editor.state.selection.$from.start();
+  editor.chain().insertContentAt(inicio, [
     { type: 'text', text: `${props.etiqueta}:`, marks: [{ type: 'bold' }] },
     { type: 'text', text: ' ' },
   ]).run();
@@ -353,18 +380,23 @@ export default function EditorRico({
       LimiteDeTexto.configure({ limite }),
       AtajosDeArtTracker,
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
-      TeclaDeMenu.extend({ name: 'teclaTipoDeLinea' }).configure({
-        char: '/', nombre: 'tipo-de-linea', soloInicioDeLinea: true,
-        buscar: buscarTiposDeLinea, elegir: darTipoALinea, render: puente,
+      TeclaDeMenu.extend({ name: 'teclaBarra' }).configure({
+        char: '/', nombre: 'barra',
+        buscar: buscarBarra, elegir: elegirDeBarra, render: puente,
       }),
-      TeclaDeMenu.extend({ name: 'teclaCierre' }).configure({
-        char: '$', nombre: 'cierre',
-        buscar: buscarCierres, elegir: anotarCierre, render: puente,
+      TeclaDeMenu.extend({ name: 'teclaFecha' }).configure({
+        char: '$', nombre: 'fecha', permitirEspacios: true,
+        buscar: buscarFechas, elegir: insertarPieza, render: puente,
+      }),
+      TeclaDeMenu.extend({ name: 'teclaPlan' }).configure({
+        char: '#', nombre: 'plan', permitirEspacios: true,
+        buscar: (consulta) => buscarEnElPlan(consulta, entregablesRef.current, actividadesRef.current),
+        elegir: insertarPieza, render: puente,
       }),
       HuecosDePendiente,
       CasillaDeEjemplo,
       Referencia.configure({
-        buscar: (consulta) => buscarReferencias(consulta, personasRef.current, entregablesRef.current, actividadesRef.current),
+        buscar: (consulta) => buscarPersonas(consulta, personasRef.current),
         render: puente,
       }),
     ],

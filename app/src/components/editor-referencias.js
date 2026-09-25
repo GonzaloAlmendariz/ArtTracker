@@ -1,5 +1,5 @@
-// Referencias dentro del texto: escribir «@» y elegir a alguien del equipo o
-// una fecha. Lo insertado no es una palabra, es una pieza —un nodo atómico— que
+// Referencias dentro del texto: escribir «@» y elegir a alguien del equipo
+// (las fechas van con «$» y el plan con «#», ver EditorRico). Lo insertado no es una palabra, es una pieza —un nodo atómico— que
 // se guarda con su ancla estable (`persona:r-3`, `fecha:2026-08-20`) y por eso
 // puede alimentar después al calendario, a la carga y al seguimiento.
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
@@ -90,10 +90,10 @@ export const Referencia = Node.create({
   },
 });
 
-// Otras teclas que abren el mismo menú: «/» al inicio de una línea para darle
-// tipo (Estado, Enviado, Pendiente…) y «$» para anotar un cierre («Listo ·
-// 24 set»). No crean nodos nuevos: escriben lo mismo que se escribiría a mano,
-// así que lo guardado no cambia y el resto de la app lo lee igual.
+// Otras teclas que abren el mismo menú: «/» (acciones, tipo de línea y
+// cierres), «$» (fechas) y «#» (algo del plan). Escriben lo mismo que se
+// escribiría a mano, así que lo guardado no cambia y el resto de la app lo lee
+// igual.
 export const TeclaDeMenu = Extension.create({
   name: 'teclaDeMenu',
   priority: 1100,
@@ -102,19 +102,21 @@ export const TeclaDeMenu = Extension.create({
       char: '/',
       nombre: 'tecla',
       soloInicioDeLinea: false,
+      // «$» y «#» buscan cosas con espacios («fin de mes», «Trabajo de campo»).
+      permitirEspacios: false,
       buscar: () => [],
       elegir: () => {},
       render: () => ({}),
     };
   },
   addProseMirrorPlugins() {
-    const { char, nombre, soloInicioDeLinea, buscar, elegir, render } = this.options;
+    const { char, nombre, soloInicioDeLinea, permitirEspacios, buscar, elegir, render } = this.options;
     return [Suggestion({
       editor: this.editor,
       char,
       pluginKey: new PluginKey(`tecla-${nombre}`),
       startOfLine: soloInicioDeLinea,
-      allowSpaces: false,
+      allowSpaces: permitirEspacios,
       items: ({ query }) => buscar(query),
       command: elegir,
       render,
@@ -162,13 +164,14 @@ function huecosDelDocumento(doc) {
         const hueco = document.createElement('span');
         hueco.className = `editor-hueco editor-hueco--${rol}`;
         hueco.textContent = rol;
-        hueco.title = rol === 'responsable' ? 'Falta quién: escribe @ y elige una persona, Equipo o Sin asignar' : 'Falta cuándo: escribe @ y elige una fecha o un plazo';
+        const tecla = rol === 'responsable' ? '@' : '$';
+        hueco.title = rol === 'responsable' ? 'Falta quién: escribe @ y elige una persona, Equipo o Sin asignar' : 'Falta cuándo: escribe $ y elige una fecha o un plazo';
         hueco.addEventListener('mousedown', (evento) => {
           evento.preventDefault();
           const { state } = vista;
           const posicionActual = Math.min(fin, state.doc.content.size);
           const antes = state.doc.textBetween(Math.max(posicionActual - 1, 0), posicionActual, '\n', ' ');
-          const texto = antes && antes !== ' ' ? ' @' : '@';
+          const texto = antes && antes !== ' ' ? ` ${tecla}` : tecla;
           vista.dispatch(state.tr.insertText(texto, posicionActual));
           vista.focus();
         });

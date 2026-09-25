@@ -248,8 +248,8 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                     <span>
                       <strong>Escribe estado, acuerdos y próximos pasos</strong>
                       <span>Junto a cada nota ves sus fechas clave y sus alertas; «Añadir a la nota» las
-                      trae como tema. Escribe <code>/</code> para dar tipo a una línea (como Decisión) y{' '}
-                      <code>@</code> para nombrar a alguien o ponerle fecha.</span>
+                      trae como tema. Escribe <code>@</code> para nombrar a alguien, <code>$</code> para una fecha,{' '}
+                      <code>/</code> para una acción o decisión y <code>#</code> para citar algo del plan.</span>
                     </span>
                   </li>
                   <li>

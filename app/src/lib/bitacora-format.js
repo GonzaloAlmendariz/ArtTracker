@@ -92,7 +92,19 @@ const esInicioBloque = (linea) => /^(#{1,3}\s+|>\s?|[-*]\s+(?:\[[ xX]\]\s+)?|\d+
 // en la reunión («Enviado: la base codificada») llegue a su ficha.
 // Y una macro o micro del cronograma, para que un hito o una dependencia
 // dichos en la reunión se comparen con el plan.
-export const CLASES_REFERENCIA = ['persona', 'fecha', 'responsable', 'plazo', 'estado', 'entregable', 'macro', 'micro'];
+// Una acción («Revisar», «Enviar»…) es lo que alguien se compromete a hacer:
+// con persona y fecha en la misma línea, al cerrar la reunión puede
+// proponerse como macro o micro del plan (nunca sin confirmación).
+export const CLASES_REFERENCIA = ['persona', 'fecha', 'responsable', 'plazo', 'estado', 'entregable', 'macro', 'micro', 'accion'];
+
+export const ACCIONES_EN_LINEA = [
+  { valor: 'revisar', etiqueta: 'Revisar', detalle: 'Revisar un documento, una base o un avance' },
+  { valor: 'preparar', etiqueta: 'Preparar', detalle: 'Elaborar algo nuevo' },
+  { valor: 'enviar', etiqueta: 'Enviar', detalle: 'Mandar algo al cliente o al equipo' },
+  { valor: 'aprobar', etiqueta: 'Aprobar', detalle: 'Dar el visto bueno' },
+  { valor: 'coordinar', etiqueta: 'Coordinar', detalle: 'Ponerse de acuerdo con alguien' },
+  { valor: 'finalizar', etiqueta: 'Finalizar', detalle: 'Cerrar una actividad o entrega' },
+];
 
 export const RESPONSABLES_COLECTIVOS = [
   { valor: 'equipo', etiqueta: 'Equipo', detalle: 'Lo asume el equipo del proyecto' },
@@ -123,8 +135,8 @@ export const CIERRES_EN_LINEA = [
 export const TIPOS_DE_LINEA = [
   { tipo: 'estado', etiqueta: 'Estado', detalle: 'En qué punto está el proyecto' },
   { tipo: 'pendiente', etiqueta: 'Pendiente', detalle: 'Casilla con responsable y plazo' },
-  { tipo: 'enviado', etiqueta: 'Enviado', detalle: 'Qué se entregó; nombra el entregable con @' },
-  { tipo: 'decision', etiqueta: 'Decisión', detalle: 'Qué se decidió; nombra con @ a quien la lleva y la fecha' },
+  { tipo: 'enviado', etiqueta: 'Enviado', detalle: 'Qué se entregó; cita el entregable con #' },
+  { tipo: 'decision', etiqueta: 'Decisión', detalle: 'Qué se decidió; @ para quién la lleva y $ para la fecha' },
   { tipo: 'acuerdo', etiqueta: 'Acuerdo', detalle: 'Cómo se trabajará de ahora en adelante' },
   { tipo: 'reunion', etiqueta: 'Reunión acordada', detalle: 'Otra reunión que sale de esta' },
   { tipo: 'coordinacion', etiqueta: 'Coordinación', detalle: 'Con alguien de fuera del equipo' },

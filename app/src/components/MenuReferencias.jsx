@@ -13,7 +13,10 @@ import { createPortal } from 'react-dom';
 // píxeles de más no cambian la decisión.
 const ALTO_FILA = 44;
 // La marca repite la tecla que abrió el menú, para que se aprenda sola.
-const MARCA_POR_CLASE = { persona: '@', responsable: '@', bloque: '/', estado: '$' };
+const MARCA_POR_CLASE = {
+  persona: '@', responsable: '@', fecha: '$', plazo: '$',
+  accion: '/', bloque: '/', estado: '/', entregable: '#', macro: '#', micro: '#',
+};
 const ALTO_GRUPO = 22;
 
 export default function MenuReferencias({ items = [], indice = 0, rect = null, onElegir, ancla = null }) {
