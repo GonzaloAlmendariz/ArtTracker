@@ -407,7 +407,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-low);
   transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-std);
 }
-.btn-cta:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-soft); }
+.btn-cta:hover { filter: brightness(1.06); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-low); }
 .btn-cta:active { box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), var(--shadow-low); }
 .btn-cta:disabled { opacity: .56; cursor: not-allowed; filter: saturate(.65); }
 .btn-cta svg { width: var(--space-4); height: var(--space-4); }

@@ -215,7 +215,7 @@
   color: var(--text-soft);
   font-size: var(--text-micro); font-weight: 720;
 }
-.cal-day.is-today > time { color: var(--on-primary); background: var(--primary); box-shadow: 0 2px var(--indicator-dot) color-mix(in srgb, var(--primary) 26%, transparent); }
+.cal-day.is-today > time { color: var(--on-primary); background: var(--primary); }
 /* Feriado: día sin trabajo. Trama diagonal tenue que lo lee como bloqueado sin
    ocultar los eventos que igual lo cruzan (la capa de eventos va por encima). */
 .cal-day.is-holiday {

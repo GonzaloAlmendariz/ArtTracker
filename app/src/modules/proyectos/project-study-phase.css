@@ -282,7 +282,6 @@
   border: 1px solid var(--primary-border);
   border-radius: var(--radius-control);
   background: var(--surface-paper);
-  box-shadow: var(--shadow-low);
 }
 .study-phase-marker[draggable="true"] { cursor: grab; }
 .study-phase-marker[draggable="true"]:active { cursor: grabbing; }

@@ -21,8 +21,8 @@ const SALIDA = opcion(args, '--json', '');
 // true = exigida. Se activan a medida que cada migración queda hecha.
 const EXIGIR = {
   radio: false, // C4
-  sombra: false, // C3
-  anidada: false, // C3
+  sombra: true, // C3 (hecha)
+  anidada: true, // C3 (hecha)
   alto: false, // C3/C4 (botones de Astryx y controles sueltos)
   contraste: false, // C5
 };
@@ -72,7 +72,9 @@ function medir() {
     if (/\binset\b/.test(capa)) return false;
     const px = [...capa.replace(/(rgba?|color)\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1]));
     const [x = 0, y = 0, blur = 0] = px;
-    return x !== 0 || y !== 0 || blur !== 0; // un anillo (solo spread) no eleva
+    // Un anillo (solo spread) o una línea de 1 px sin desenfoque (separador)
+    // no elevan.
+    return blur > 0 || Math.abs(x) > 1 || Math.abs(y) > 1;
   };
   // Contraste.
   const rgba = (c) => {

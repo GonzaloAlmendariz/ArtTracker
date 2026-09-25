@@ -84,13 +84,15 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-low);
+  /* Dentro de su carril la tarjeta se delimita con borde; la sombra aparece
+     solo al pasar el puntero, como invitación a arrastrar (guía §5.8). */
+  box-shadow: none;
   transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
 }
 
 .kanban-card:hover {
   border-color: var(--primary-border);
-  box-shadow: var(--shadow-soft);
+  box-shadow: var(--shadow-low);
 }
 
 .kanban-card:active { transform: scale(.99); }

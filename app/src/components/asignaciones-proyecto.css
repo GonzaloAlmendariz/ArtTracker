@@ -55,7 +55,6 @@
   border: 1px solid color-mix(in srgb, var(--role-color) 18%, var(--border));
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--role-color) 3%, var(--surface-paper));
-  box-shadow: var(--shadow-low);
 }
 .asignacion-fila:hover { border-color: color-mix(in srgb, var(--role-color) 38%, var(--border)); background: color-mix(in srgb, var(--role-color) 5%, var(--surface-paper)); }
 .asignacion-fila[data-empty] { border-color: color-mix(in srgb, var(--warn) 42%, var(--border)); background: color-mix(in srgb, var(--warn-bg) 34%, var(--surface-paper)); }

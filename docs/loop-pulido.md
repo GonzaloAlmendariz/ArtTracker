@@ -36,6 +36,7 @@ pasada completa de los tres gates sale limpia.
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | pendiente |
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | pendiente |
 | A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | pendiente |
+| A7 | Roles del proyecto: la tarjeta «Recopilador» pierde su borde y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | pendiente |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | pendiente |
 
 ## Arista B · Jerga
@@ -100,7 +101,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 |---|--------|-----------|--------|
 | C1 | Contrato de geometría: fijar escaleras de radio, sombra y alto de control en `tokens.css`/`theme.css` y en la guía de UI. | P1 | hecho |
 | C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | hecho |
-| C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | pendiente |
+| C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | hecho |
 | C4 | Migrar radios a la escalera. | P2 | pendiente |
 | C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | decisión |
 | C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | pendiente |
@@ -130,4 +131,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | B1 | Gate `qa:jerga`: 3254 textos en 31 rutas + navegación; censo de 15 términos (58 apariciones: «lectura» 13, «señal» 9, «compuerta» 6…). VETADAS arranca vacía y crece con B3–B8; mutante (vetar «radar») en rojo. Rutas y navegador compartidos en `qa-rutas.mjs`. | 8d4c54d |
 | 2026-09-25 | C1 | Escaleras en la guía §5.8 y tokens `--radius-inner`/`--radius-surface`. Medido en pantalla (31 rutas): 20 combinaciones de radio (fuera de escalera: 2, 3,5, 4, 8, 12, 14 px y 24/26 %), 42 sombras distintas (elevación negra de Astryx en 59 botones) y altos de control sueltos (21, 26, 34, 43, 53…). | 7b5648c |
 | 2026-09-25 | C2 | Gate `qa:estetica`: reglas en censo hasta migrar. Partida: contraste 434 (299 × 3,12:1 = `--text-faint` sobre blanco), radio 164 (8 px 49, 4 px 46, 24 % 31, 14 px 20), anidada 21, sombra 18, alto 10. Mutante (exigir contraste) en rojo con 45. | a52ab1c |
-| 2026-09-25 | B2 | Censo en `docs/censo-jerga.md`: glosario de 25 conceptos, 251 hallazgos por módulo y ~50 patrones a vetar. Cuatro puntos del glosario quedan como decisión. C5 pasa a decisión (color de marca). | (ver git log) |
+| 2026-09-25 | B2 | Censo en `docs/censo-jerga.md`: glosario de 25 conceptos, 251 hallazgos por módulo y ~50 patrones a vetar. Cuatro puntos del glosario quedan como decisión. C5 pasa a decisión (color de marca). | 2848bdc |
+| 2026-09-25 | C3 | Sombras en la escalera: fuera de escalera 5 → 0 y superficies anidadas con borde + sombra 15 → 0 (tarjetas de carril, filas de Roles, lista de alertas, marcador de etapa, radar de oportunidades). `--shadow-soft/med` sin usos en la app; el hover de lo arrastrable queda en `--shadow-low`. Reglas sombra y anidada exigidas; mutante (sombra en filas de Roles) en rojo con 6. | (ver git log) |
