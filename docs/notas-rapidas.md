@@ -31,8 +31,9 @@ Ejemplo: `Estado: /revisar instrumento @Kamila $viernes #Trabajo de campo`.
    persona o fecha; cada una propone micro (1–2 días) o macro (rango), macro
    o fase de destino y responsable, editable. Nada viene marcado: solo se
    crea en el plan lo que el dueño marque. Al registrar, aviso con
-   «Deshacer» unos segundos. Avance: la lectura de propuestas está hecha
-   (`propuestasDeAcuerdos`); falta la pantalla y el aviso con «Deshacer».
+   «Deshacer» unos segundos. Avance: lectura y pantalla hechas (marcar,
+   elegir fase); falta cambiar nombre, fechas y responsable en la fila, y el
+   aviso con «Deshacer».
 4. **Reunión particular** — el texto pegado no siempre es transcripción: un
    resumen escrito con `@`, `$`, `/` y `#` debe leerse igual y ofrecer las
    mismas piezas y propuestas.

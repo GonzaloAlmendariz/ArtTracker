@@ -21,6 +21,8 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
+import RevisarAcordado from './RevisarAcordado.jsx';
+import { crearLoAcordado, propuestasDeLaReunion } from '../../lib/acordado.js';
 import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
@@ -128,17 +130,40 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     });
   };
 
+  // Paso final: lo acordado como propuestas para el plan. Ninguna viene
+  // marcada; volver a la nota conserva lo marcado mientras la línea exista.
+  const [paso, setPaso] = useState('nota');
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [fases, setFases] = useState({});
+  const propuestas = useMemo(
+    () => propuestasDeLaReunion(data, notas, hoy)
+      .map((propuesta) => (fases[propuesta.id] ? { ...propuesta, etapaId: fases[propuesta.id] } : propuesta)),
+    [data, notas, hoy, fases],
+  );
+  const aCrear = propuestas.filter((propuesta) => marcadas.has(propuesta.id));
+  const alternarPropuesta = (id) => setMarcadas((actual) => {
+    const siguiente = new Set(actual);
+    if (siguiente.has(id)) siguiente.delete(id);
+    else siguiente.add(id);
+    return siguiente;
+  });
+  const enRevision = paso === 'revisar' && propuestas.length > 0;
+
   const registrar = () => {
-    mutate(mut.addEntradasReunion({
+    const registro = mut.addEntradasReunion({
       fecha, autorId, notas, reunionId: sesion?.id ?? null,
       // Solo de los proyectos que se registran; el mutador además comprueba
       // que cada pendiente siga escrito en la nota nueva.
       arrastres: notas.flatMap((nota) => arrastres[nota.proyectoId] ?? []),
-    }));
+    });
+    // Un solo cambio: la reunión y lo que se agrega al plan van juntos.
+    const creaciones = crearLoAcordado(aCrear);
+    mutate((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
+    const alPlan = aCrear.length === 0 ? '' : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
     toast({
-      body: completando ? `Reunión de estatus completada: notas en ${cuantos}` : `Reunión de estatus registrada: notas en ${cuantos}`,
+      body: `${completando ? 'Reunión de estatus completada' : 'Reunión de estatus registrada'}: notas en ${cuantos}${alPlan}`,
       uniqueID: 'reunion-semanal',
     });
     onCerrar();
@@ -313,6 +338,15 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo reunion-form">
+        {enRevision ? (
+          <RevisarAcordado
+            data={data}
+            propuestas={propuestas}
+            marcadas={marcadas}
+            onAlternar={alternarPropuesta}
+            onCambiarFase={(id, etapaId) => setFases((actual) => ({ ...actual, [id]: etapaId }))}
+          />
+        ) : (<>
         {completando ? (
           // Fecha y autor pertenecen a la sesión ya registrada: se muestran como
           // contexto, no como campos, para que completar no reescriba el pasado.
@@ -419,6 +453,8 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           </section>
         )}
 
+        </>)}
+
         <div className="dialog-actions reunion-actions">
           <span className="reunion-resumen">
             <IconParticipantes aria-hidden="true" />
@@ -428,15 +464,28 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                 ? 'Se creará 1 entrada de tipo reunión'
                 : `Se crearán ${notas.length} entradas de tipo reunión`}
           </span>
-          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button
-            label={completando
-              ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
-              : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
-            variant="primary"
-            isDisabled={notas.length === 0 || !autorId}
-            onClick={registrar}
-          />
+          {enRevision
+            ? <Button label="Volver a la nota" variant="ghost" onClick={() => setPaso('nota')} />
+            : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
+          {propuestas.length > 0 && !enRevision ? (
+            <Button
+              label={`Revisar lo acordado (${propuestas.length})`}
+              variant="primary"
+              isDisabled={notas.length === 0 || !autorId}
+              onClick={() => setPaso('revisar')}
+            />
+          ) : (
+            <Button
+              label={aCrear.length > 0
+                ? `Registrar y agregar ${aCrear.length} al plan`
+                : completando
+                  ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
+                  : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
+              variant="primary"
+              isDisabled={notas.length === 0 || !autorId}
+              onClick={registrar}
+            />
+          )}
         </div>
       </div>
     </Dialog>
