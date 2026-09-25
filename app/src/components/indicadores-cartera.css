@@ -99,7 +99,7 @@
 .indicador-row:hover > :is(th, td) { background: color-mix(in srgb, var(--primary) 2.5%, var(--surface-paper)); }
 .indicador-row[data-estado="medido"] { --estado-color: var(--success); }
 .indicador-row[data-estado="parcial"] { --estado-color: var(--warn); }
-.indicador-id { width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-small); background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 76%, var(--text-soft)); font-size: var(--text-micro); font-weight: 800; }
+.indicador-id { width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-small); background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 40%, var(--text)); font-size: var(--text-micro); font-weight: 800; }
 /* El nombre es la cabecera de fila: voz de celda, no micro en mayúsculas. */
 .indicadores-tabla .indicador-nombre {
   padding-right: var(--space-4);

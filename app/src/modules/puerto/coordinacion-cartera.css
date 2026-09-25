@@ -35,7 +35,7 @@
 }
 .coordinacion-corte > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--primary); }
 .coordinacion-corte > span { display: grid; }
-.coordinacion-corte small { color: var(--text-faint); font-size: var(--text-micro); }
+.coordinacion-corte small { color: var(--text-soft); font-size: var(--text-micro); }
 .coordinacion-corte strong { font-size: var(--text-micro); }
 
 /* Grilla de regiones: 3×2 de igual altura; el sobrante vive en cada body. */

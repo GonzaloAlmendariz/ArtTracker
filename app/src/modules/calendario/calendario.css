@@ -872,3 +872,5 @@
   .cal-toolbar .cal-search { display: none; }
   .cal-view-switch .seg-switch-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* Sobre la fila seleccionada (teñida) el texto tenue no llega a 4,5:1. */
+.cal-agenda-row.is-selected small { color: var(--text-soft); }

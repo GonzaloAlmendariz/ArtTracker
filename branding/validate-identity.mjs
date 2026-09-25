@@ -54,6 +54,8 @@ const checks = [
   ['signal sobre blanco ≥4.5:1', ratio(tokens.signal.value, '#FFFFFF'), 4.5],
   ['ink sobre surface-deep ≥7:1', ratio(tokens.ink.value, tokens['surface-deep'].value), 7],
   ['ink-secondary sobre blanco ≥4.5:1', ratio(tokens['ink-secondary'].value, '#FFFFFF'), 4.5],
+  // D21: el texto tenue (Vaho) también es texto: AA sobre blanco.
+  ['ink-tertiary sobre blanco ≥4.5:1', ratio(tokens['ink-tertiary'].value, '#FFFFFF'), 4.5],
   ['success fg/bg ≥4.5:1', ratio(tokens['status-success-fg'].value, tokens['status-success-bg'].value), 4.5],
   ['warn fg/bg ≥4.5:1', ratio(tokens['status-warn-fg'].value, tokens['status-warn-bg'].value), 4.5],
   ['danger fg/bg ≥4.5:1', ratio(tokens['status-danger-fg'].value, tokens['status-danger-bg'].value), 4.5],

@@ -24,13 +24,13 @@ const EXIGIR = {
   sombra: true, // C3 (hecha)
   anidada: true, // C3 (hecha)
   alto: true, // C8 (hecha)
-  contraste: false, // C5
+  contraste: true, // C5 (hecha: Vaho #637370, D21)
   grafico: true, // C9 (hecha): contraste no textual (≥ 3:1)
 };
 
 // En oscuro el contraste ya está migrado (C6) y se exige; en claro espera la
 // decisión sobre el color de marca del texto tenue (C5).
-const exigida = (regla) => EXIGIR[regla] || (TEMA === 'dark' && regla === 'contraste');
+const exigida = (regla) => EXIGIR[regla];
 
 // Se ejecuta dentro de la página.
 function medir() {

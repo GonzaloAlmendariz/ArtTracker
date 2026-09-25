@@ -9,9 +9,9 @@
 .comite-agenda article { --committee-color: var(--primary); min-width: 0; display: grid; grid-template-columns: calc(var(--space-6) + 1px) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--committee-color); border-radius: var(--radius-small); background: var(--surface); }
 .comite-agenda article[data-prioridad="critica"] { --committee-color: var(--danger); }
 .comite-agenda article[data-prioridad="alta"] { --committee-color: var(--warn); }
-.comite-numero { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 50%; background: color-mix(in srgb, var(--committee-color) 10%, var(--surface)); color: var(--committee-color); font-size: var(--text-micro); font-weight: 850; }
+.comite-numero { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border-radius: 50%; background: color-mix(in srgb, var(--committee-color) 10%, var(--surface)); color: color-mix(in srgb, var(--committee-color) 70%, var(--text)); font-size: var(--text-micro); font-weight: 850; }
 .comite-agenda article > div { min-width: 0; display: grid; gap: var(--space-1); }
-.comite-agenda article > div > header { display: flex; gap: var(--space-1); color: var(--committee-color); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; }
+.comite-agenda article > div > header { display: flex; gap: var(--space-1); color: color-mix(in srgb, var(--committee-color) 70%, var(--text)); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; }
 .comite-agenda article h4 { overflow: hidden; font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
 .comite-agenda article p { min-width: 0; display: flex; align-items: center; gap: var(--space-1); color: var(--text-faint); }
 .comite-agenda article p svg { flex: 0 0 auto; width: var(--icon-micro); height: var(--icon-micro); color: var(--committee-color); }

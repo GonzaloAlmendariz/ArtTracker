@@ -633,22 +633,24 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .avatar--rol-analista {
   border-color: var(--primary-border);
   background: var(--primary-soft);
-  color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 78%, var(--ink));
 }
 .avatar--rol-practicante {
   border-color: color-mix(in srgb, var(--signal) 28%, var(--border));
   background: color-mix(in srgb, var(--signal) 10%, var(--surface-paper));
-  color: color-mix(in srgb, var(--signal) 88%, var(--ink));
+  color: color-mix(in srgb, var(--signal) 68%, var(--ink));
 }
 .avatar--rol-consultor {
   border-color: color-mix(in srgb, var(--warn) 30%, var(--border));
   background: color-mix(in srgb, var(--warn-bg) 74%, var(--surface-paper));
   color: var(--warn-fg);
 }
+/* Las iniciales son texto: van hacia la tinta para cumplir 4,5:1 sobre el
+   fondo teñido del rol (el tono queda en el fondo y el borde). */
 .avatar--rol-sin_definir {
   border-color: var(--border);
   background: var(--surface-deep);
-  color: var(--text-faint);
+  color: var(--text-soft);
 }
 /* Esfuerzo declarado — indicador sobrio ● / ●● / ●●● (EsfuerzoNivel del kit).
    Monocromo: la intensidad la da el conteo, no el color. Lectura compartida por

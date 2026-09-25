@@ -434,6 +434,21 @@
         "docs/guia-general-ui-alto-sidebar-secciones-pestanas.md §5.5–5.7 y §8.1 son la referencia normativa del contrato",
         "Pendiente: un solo inspector de lectura y una sola tabla compartida; las tarjetas que son listas pasan a filas"
       ]
+    },
+    {
+      "id": "d21-vaho-legible",
+      "gate": "color",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-25T00:00:00-05:00",
+      "rationale": "Aprobación del dueño (loop de pulido, C5): Vaho (ink-tertiary) pasa de #879590 a #637370, mismo tono, para que el texto tenue sea legible. #879590 daba 3,12:1 sobre blanco (mínimo AA 4,5:1) y explicaba 326 de los 466 textos bajo contraste en tema claro. #637370 da 4,98:1 sobre blanco. data-neutral conserva #879590: es relleno de gráficos y cumple 3:1.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-09-25"
+      ],
+      "conditions": [
+        "validate-identity exige ink-tertiary sobre blanco ≥ 4,5:1",
+        "qa:estetica exige contraste de texto en tema claro"
+      ]
     }
   ],
   "territories": [
@@ -539,7 +554,7 @@
         },
         {
           "name": "ink-tertiary",
-          "value": "#879590",
+          "value": "#637370",
           "role": "structural"
         },
         {

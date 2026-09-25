@@ -6,6 +6,15 @@ humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
 
+## D21 — 2026-09-25 · Vaho legible
+
+Decisión del dueño. Vaho (`ink-tertiary`) pasa de `#879590` a `#637370`,
+mismo tono: el texto tenue daba 3,12:1 sobre blanco y ahora 4,98:1 (AA).
+`data-neutral` conserva `#879590` porque es relleno de gráficos (≥ 3:1).
+`validate-identity` exige ahora `ink-tertiary` ≥ 4,5:1 sobre blanco y
+`qa:estetica` exige contraste de texto también en tema claro. Harmony
+Contract 1.2.19 solo actualiza el hash de `tokens.css`.
+
 ## Compilador v1.2.1 — 2026-07-19 · Firmas de motion consumibles
 
 No cambia el significado ni la versión de la identidad frozen 1.2.0. El

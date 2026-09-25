@@ -74,7 +74,7 @@
 .compuerta-paso {
   position: relative; z-index: 1; align-self: start; width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center;
   border: 1px solid color-mix(in srgb, var(--estado-color) 45%, var(--border)); border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: var(--estado-color); font-size: var(--text-micro); font-weight: 800;
+  background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 800;
 }
 .compuerta-cuerpo { min-width: 0; display: grid; gap: var(--space-2); }
 .compuerta-cuerpo > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
@@ -121,7 +121,7 @@
 .riesgo-card input:focus, .riesgo-card select:focus, .riesgo-card textarea:focus,
 .riesgo-nuevo input:focus, .riesgo-nuevo select:focus, .riesgo-nuevo textarea:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
 .compuerta-estado { flex: none; display: grid; justify-items: end; gap: 2px; }
-.compuerta-estado > strong { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--estado-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.compuerta-estado > strong { display: inline-flex; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
 .compuerta-estado > strong > i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--estado-color); box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--estado-color) 10%, transparent); }
 .compuerta-estado > small { color: var(--text-faint); font-size: var(--text-micro); font-style: italic; white-space: nowrap; }
 

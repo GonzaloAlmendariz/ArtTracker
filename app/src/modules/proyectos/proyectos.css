@@ -170,6 +170,7 @@
 .ficha-ciclo-steps li[data-recorrido] button > span { color: var(--primary); }
 .ficha-ciclo-steps li[data-activo] button > span,
 .ficha-ciclo-steps li[data-activo] button strong { color: var(--primary); }
+.ficha-ciclo-steps li[data-activo] button small { color: var(--text-soft); }
 .ficha-ciclo-steps button strong { font-size: var(--text-note); font-weight: 650; }
 .ficha-ciclo-steps button small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
 .ficha-deteccion {

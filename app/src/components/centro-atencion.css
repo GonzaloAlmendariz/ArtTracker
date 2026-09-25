@@ -25,7 +25,7 @@
 .atencion-grupo > header > span { display: grid; gap: 1px; }
 .atencion-grupo > header h4 { font-size: var(--text-note); font-weight: 700; }
 .atencion-grupo > header p { color: var(--text-faint); font-size: var(--text-micro); }
-.atencion-grupo > header > b { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--atencion-color) 24%, var(--border)); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 8%, var(--surface)); color: color-mix(in srgb, var(--atencion-color) 78%, var(--text)); font-size: var(--text-micro); }
+.atencion-grupo > header > b { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--atencion-color) 24%, var(--border)); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 8%, var(--surface)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); }
 .atencion-lista { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
 .atencion-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--grid-module); padding-right: var(--space-3); border-bottom: 1px solid var(--border); }
 .atencion-card:last-child { border-bottom: 0; }
@@ -45,7 +45,7 @@
 .atencion-card-meta { display: flex; align-items: center; gap: var(--space-1); }
 .atencion-origen, .atencion-codigo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
 .atencion-codigo { padding-left: var(--space-1); border-left: 1px solid var(--border); }
-.atencion-card-meta time { margin-left: auto; padding: 2px var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 7%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 76%, var(--text)); font-size: var(--text-micro); font-weight: 750; }
+.atencion-card-meta time { margin-left: auto; padding: 2px var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 7%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); font-weight: 750; }
 .atencion-card-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); font-weight: 640; }
 .atencion-card-main small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .atencion-card > aside { min-width: calc(var(--grid-module) - 2px); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }

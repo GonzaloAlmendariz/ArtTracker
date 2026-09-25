@@ -500,7 +500,7 @@ export default function KitVisual() {
     <div className="page-frame kit-page has-toolbar">
       <header className="page-frame-header kit-header">
         <ModuleHeading
-          eyebrow="Identidad 1.2.0 · Harmony Contract 1.2.18"
+          eyebrow="Identidad 1.2.0 · Harmony Contract 1.2.19"
           title="Kit visual de Rumbo"
           description="Catálogo vivo de los componentes que gobiernan la aplicación."
           Icon={IconKit}

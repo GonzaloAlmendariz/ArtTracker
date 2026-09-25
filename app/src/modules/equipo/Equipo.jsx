@@ -310,7 +310,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
               <th scope="row" className="equipo-gestion-persona-cell">
                 <div className="equipo-gestion-persona">
                   <Avatar resp={persona} />
-                  <div><strong>{persona.nombre}</strong><span>{persona.iniciales}</span></div>
+                  <div><strong>{persona.nombre}</strong></div>
                 </div>
               </th>
               <td className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</td>

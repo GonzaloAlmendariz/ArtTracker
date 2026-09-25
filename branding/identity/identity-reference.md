@@ -18,7 +18,7 @@
 | border-strong | `#C3D4D1` | Borde Fuerte |
 | ink | `#162320` | Tinta de Bordo |
 | ink-secondary | `#5A6B67` | Sonda |
-| ink-tertiary | `#879590` | Vaho |
+| ink-tertiary | `#637370` | Vaho |
 | primary | `#134E4A` | Petróleo |
 | primary-deep | `#0F766E` | Petróleo Vivo |
 | signal | `#0E7490` | Marea |

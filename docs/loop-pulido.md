@@ -112,7 +112,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | hecho |
 | C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | hecho |
 | C4 | Migrar radios a la escalera. | P2 | hecho |
-| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | aprobada · bloqueada por permisos |
+| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | hecho |
 | C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | hecho |
 | C9 | Contraste no textual (≥ 3:1): íconos de proyecto, rombos y marcas de estado, sobre todo en oscuro. Medirlo en `qa:estetica`. | P2 | hecho |
 | C8 | Alto de control en la escala 24 · 28 · 32 · 36 · 42. | P2 | hecho |
@@ -156,10 +156,8 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
   región con su vacío. Hecho.
 - Glosario: etapa (estudio) / fase (plan), funciones / cargo, control,
   nombres de navegación, «asignar/registrar», «Informe de cartera». Hecho.
-- C5: aprobado Vaho `#637370`. El cambio en `branding/identity.json` quedó
-  bloqueado por el control de permisos (paleta aprobada = recurso
-  compartido); falta que el dueño lo aplique o habilite ese permiso. No se
-  aplica por otra vía (p. ej. redefinir `--text-faint` en CSS).
+- C5: aprobado Vaho `#637370`; el dueño habilitó el cambio de identidad
+  (D21). Hecho.
 
 ## Registro
 
@@ -206,4 +204,5 @@ Resueltas por el dueño el 2026-09-25 («Aplica todos»):
 | 2026-09-25 | V5 | Coordinación conserva la grilla 3×2 hasta 1000 px de marco (antes pasaba a 2×3 desde 1240). Cuerpos a 1180×720: 122 → 209 px; 4 de 6 regiones caben enteras (antes 0) y solo las dos listas largas desplazan. | da00159 |
 | 2026-09-25 | V6 | Causa: `proportional()` de Astryx pone 120 px de mínimo a cada columna y la tabla exige max(min × total ÷ peso) = 1154 px. Mínimos por contenido y pesos rebalanceados: mínimo 784 px; a 1180 la tabla mide 816/816 (antes 1154 en 816) y a 1440 1076/1076; cabecera «Horas», campos al cuerpo de la celda. `qa:choques` gana «tabla-ancha» (excepto grillas con primera columna fija, hechas para desplazarse): mutante 78/338 px. | a3dc398 |
 | 2026-09-25 | V7 | El paso era una grilla y cada nodo de texto iba a su fila: el cuerpo de cada paso va en un solo `<span>` y la «@» en `<code>`, como preveía el CSS. Paso 2: la «@» vuelve a su frase (2 líneas de cuerpo en vez de 3 renglones partidos). | e739011 |
-| 2026-09-25 | V8 | Regla «tilde» en `qa:choques`: en cajas que recortan, compara la altura real de las mayúsculas acentuadas (measureText) con el espacio sobre la línea base. Antes: 16 hallazgos (4 nombres × 2 rutas × 2 anchos, 1,1 px cortados). Nombre del proyecto a interlineado 1,3: 0. | (este commit) |
+| 2026-09-25 | V8 | Regla «tilde» en `qa:choques`: en cajas que recortan, compara la altura real de las mayúsculas acentuadas (measureText) con el espacio sobre la línea base. Antes: 16 hallazgos (4 nombres × 2 rutas × 2 anchos, 1,1 px cortados). Nombre del proyecto a interlineado 1,3: 0. | e3f13bb |
+| 2026-09-25 | C5 | D21 en `identity.json`, identidad recompilada, `validate-identity` exige ink-tertiary ≥ 4,5:1 (mutante: 3,12:1 INVÁLIDO), Harmony 1.2.19 (hash). Contraste en claro 466 → 50 con el color y → 0 con: iniciales de avatar hacia la tinta, colores de prioridad/estado mezclados con tinta (número de tema, «Alta», controles, id de indicador, plazos), tenue → secundario sobre fondos teñidos, y un selector de Integrantes que pintaba el avatar de gris. `qa:estetica` exige contraste en claro (mutante con el Vaho anterior: 122 en Panorama). Oscuro sigue en 0. | (este commit) |

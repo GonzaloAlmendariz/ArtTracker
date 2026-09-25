@@ -2,12 +2,12 @@
 
 ```text
 Contract: Rumbo Harmony Contract
-Version:  1.2.18           Supersedes: 1.2.17
+Version:  1.2.19           Supersedes: 1.2.18
 Owner:    govern-visual-harmony
 Ratified-by (tokens): create-app-identity + human gate
 Baseline: identity 1.2.0 · app/src/app/tokens.css @
-          sha256:410bda2380fa07234b10932eeae6dfe9f2945d1af04c086f15f2243cb1429661
-Target:   visual kit 1.2.18
+          sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf
+Target:   visual kit 1.2.19
 Status:   audited · PASS_WITH_EXCEPTIONS
 ```
 
@@ -778,8 +778,10 @@ reales con hash coincidente; libro maestro con SHA-256
 Shell de 208/56px, contenido fluido, margen y gutter de 12px, escala base 4px,
 controles 28/32/36px, inspectores 260/372px y geometría SVG centralizada en
 `CHART_GEOMETRY`. El hash vigente de `app/src/app/tokens.css` es
-`sha256:410bda2380fa07234b10932eeae6dfe9f2945d1af04c086f15f2243cb1429661`;
+`sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf`;
 `branding/identity/tokens.css` y el espejo de la app coinciden byte por byte.
+1.2.19 solo mueve el hash por la decisión D21 (Vaho `ink-tertiary`
+#879590 → #637370, texto tenue legible a 4,98:1); la geometría no cambia.
 
 ### Coverage matrix
 

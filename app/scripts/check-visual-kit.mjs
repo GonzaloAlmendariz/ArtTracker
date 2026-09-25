@@ -255,8 +255,8 @@ if (!fs.existsSync(path.join(SRC_ROOT, 'modules', 'kit', 'KitVisual.jsx'))) {
   failures.push('falta modules/kit/KitVisual.jsx');
 }
 const kitSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'kit', 'KitVisual.jsx'), 'utf8');
-if (!kitSource.includes('Harmony Contract 1.2.18')) {
-  failures.push('el catálogo vivo no declara Harmony Contract 1.2.18');
+if (!kitSource.includes('Harmony Contract 1.2.19')) {
+  failures.push('el catálogo vivo no declara Harmony Contract 1.2.19');
 }
 const projectsSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'Proyectos.jsx'), 'utf8');
 const panoramaSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'puerto', 'Puerto.jsx'), 'utf8');

@@ -1497,3 +1497,6 @@
   .gantt-barra .gantt-zoom span { display: none; }
   .gantt-ventana .tnum { display: none; }
 }
+/* Filas de proyecto (teñidas): WBS y resumen en tinta secundaria para 4,5:1. */
+.gantt-row.is-proyecto .gantt-wbs,
+.gantt-row.is-proyecto .gantt-label-proyecto small { color: var(--text-soft); }

@@ -11,7 +11,7 @@
   ],
   "invocation": "node branding/compile-identity.mjs [baseOutputRoot]",
   "runtime": {
-    "node": "25.9.0"
+    "node": "22.22.2"
   },
   "manifest": {
     "path": "branding/identity.json",
@@ -20,7 +20,7 @@
     "identity_version": "1.2.0",
     "identity_status": "frozen",
     "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
-    "input_digest": "sha256:ed6b37379d71e1f2cd30e7d2b5ff23f030f651a91455f8193ae55492fc28e675"
+    "input_digest": "sha256:e49ebcae47fdf3d9e006bc506cc37303e368121901d36e2a553e377e6e315f20"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -44,7 +44,7 @@
       "template_version": "1.2.1",
       "ownership": "generated",
       "bytes": 4948,
-      "digest": "sha256:410bda2380fa07234b10932eeae6dfe9f2945d1af04c086f15f2243cb1429661",
+      "digest": "sha256:b40518683f3bb1ecd35ad60dc1392483dfab3915406567e89c3c9d400dda53cf",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -129,7 +129,7 @@
       "template_version": "1.2.1",
       "ownership": "generated",
       "bytes": 2931,
-      "digest": "sha256:6b63d678429903b4edcdb5eda3c182984ef270370add3c3c4aee94e02f4e4a72",
+      "digest": "sha256:dd11e72c77fae617f9c219d9e1cfae9e8fadcac88f93862ef4f834056af20fd9",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -336,7 +336,7 @@
       "template_version": "1.2.1",
       "ownership": "generated",
       "bytes": 5081,
-      "digest": "sha256:78abe4b836fe1fcbc2bc364fa992f794a9b028a8239da381e6f5aabccc5fadad",
+      "digest": "sha256:5e56376c345da6fc92ed59dac74a39f632c7a631e5a6fcfed4f08e44e04fbb62",
       "validations": [
         "exists",
         "content-digest-recorded",
