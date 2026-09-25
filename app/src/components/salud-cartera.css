@@ -25,9 +25,11 @@
   background: conic-gradient(var(--salud-color, var(--primary)) var(--salud-puntaje), var(--surface-deep) 0);
 }
 .salud-cartera-score::after { content: ''; position: absolute; inset: calc(var(--space-1) + 1px); border-radius: inherit; background: var(--surface); }
-.salud-cartera-score > span { z-index: 1; display: flex; align-items: baseline; }
+/* Cifra arriba y escala debajo: en una línea, «68/100» montaba sobre el
+   trazo. qa:choques lo mide con la regla «anillo». */
+.salud-cartera-score > span { z-index: 1; display: grid; justify-items: center; }
 .salud-cartera-score strong { font-size: var(--text-section); line-height: 1; }
-.salud-cartera-score small { color: var(--text-faint); font-size: var(--text-micro); }
+.salud-cartera-score small { color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.1; }
 .salud-cartera-score[data-estado="vigilado"] { --salud-color: var(--warn); }
 .salud-cartera-score[data-estado="comprometido"],
 .salud-cartera-score[data-estado="critico"] { --salud-color: var(--danger); }

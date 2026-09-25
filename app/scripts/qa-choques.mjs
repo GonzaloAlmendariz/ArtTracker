@@ -12,6 +12,9 @@
 //                       menos de 14 caracteres);
 //   sin-respiro         texto a menos de 8 px del borde de su región;
 //   control-fuera       un control que sale de la ventana;
+//   anillo              el texto del centro de un anillo a menos de 3 px del
+//                       trazo (el centro se excluye de «choque» a propósito,
+//                       así que se mide aparte contra el círculo interior);
 //   scroll-horizontal   la página entera se desplaza de lado;
 //   sin-medicion        menos de 10 piezas medidas: un verde sobre nada no
 //                       es un verde.
@@ -179,6 +182,53 @@ function medir() {
         // Misma fila y casi tocándose: sin aire entre dos piezas distintas.
         hallazgos.push({ tipo: 'pegados', a: describir(a.n), b: describir(b.n), px: `${Math.round(-ancho)}` });
       }
+    }
+  }
+
+  // 1b. Anillos: la cifra y su rótulo deben caber en el hueco, con aire.
+  // Se mide cada esquina de cada línea contra el radio interior. Cada tipo
+  // de anillo calcula su hueco a su manera.
+  const HOLGURA_ANILLO = 3;
+  const ANILLOS = [
+    // Trazo SVG (AnilloDistribucion): radio del trazo menos medio grosor.
+    { sel: '.anillo-distribucion', hueco: (n) => {
+      const svg = n.querySelector('svg');
+      const pista = n.querySelector('.anillo-track');
+      if (!svg || !pista) return null;
+      const s = svg.getBoundingClientRect();
+      const escala = s.width / svg.viewBox.baseVal.width;
+      return { caja: s, radio: (Number(pista.getAttribute('r')) - Number(pista.getAttribute('stroke-width')) / 2) * escala };
+    }, texto: (n) => n.querySelector('.anillo-centro') },
+    // Degradado cónico tapado por un ::after con inset (salud de cartera).
+    { sel: '.salud-cartera-score', hueco: (n) => {
+      const s = n.getBoundingClientRect();
+      return { caja: s, radio: s.width / 2 - parseFloat(getComputedStyle(n, '::after').top) };
+    }, texto: (n) => n },
+    // Degradado cónico con un radial al 59 % del radio a la esquina.
+    { sel: '.indicadores-anillo', hueco: (n) => {
+      const s = n.getBoundingClientRect();
+      return { caja: s, radio: 0.59 * Math.hypot(s.width / 2, s.height / 2) };
+    }, texto: (n) => n },
+  ];
+  for (const { sel, hueco, texto } of ANILLOS) {
+    for (const figura of raiz.querySelectorAll(sel)) {
+      const medida = hueco(figura);
+      const centro = texto(figura);
+      if (!medida || !centro || oculto(centro)) continue;
+      const cx = medida.caja.left + medida.caja.width / 2;
+      const cy = medida.caja.top + medida.caja.height / 2;
+      let peor = -Infinity;
+      for (const pieza of centro.querySelectorAll('strong, span, small')) {
+        if (oculto(pieza) || !esHojaDeTexto(pieza)) continue;
+        const rango = document.createRange();
+        rango.selectNodeContents(pieza);
+        for (const q of rango.getClientRects()) {
+          for (const [x, y] of [[q.left, q.top], [q.right, q.top], [q.left, q.bottom], [q.right, q.bottom]]) {
+            peor = Math.max(peor, Math.hypot(x - cx, y - cy) - medida.radio);
+          }
+        }
+      }
+      if (peor > -HOLGURA_ANILLO) hallazgos.push({ tipo: 'anillo', a: describir(figura), px: `${Math.round(peor + HOLGURA_ANILLO)}` });
     }
   }
 

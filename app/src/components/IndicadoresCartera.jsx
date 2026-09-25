@@ -90,7 +90,7 @@ export default function IndicadoresCartera({ data, navegar }) {
         <header className="view-toolbar indicadores-summary">
           <div className="indicadores-summary-copy"><IconIndicadores aria-hidden="true" /><span><span className="micro-label">Indicadores de Pulso</span><strong>{indicadores.length} indicadores</strong></span></div>
           <div className="indicadores-preparacion" aria-label={`Datos completos: ${preparacion}% en promedio`}>
-            <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}%</strong></span>
+            <span className="indicadores-anillo" style={{ '--pct': preparacion }}><strong className="tnum">{preparacion}<small>%</small></strong></span>
             <div><small>Datos completos</small><span><i data-estado="medido" />{medidos} con datos</span><span><i data-estado="parcial" />{parciales} parciales</span><span><i data-estado="instrumentar" />{instrumentar} sin datos</span></div>
           </div>
         </header>

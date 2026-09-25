@@ -203,14 +203,16 @@
 .anillo-segmento:hover { opacity: .82; }
 .anillo-centro {
   position: absolute;
-  display: grid; justify-items: center; gap: 1px;
+  display: grid; justify-items: center; gap: 0;
   text-align: center;
   pointer-events: none;
 }
 .anillo-centro strong { font-size: var(--text-kpi); font-weight: 900; line-height: 1; color: var(--text); }
+/* El rótulo vive dentro del hueco (76 px en la receta de 96/10): en
+   minúsculas y sin espaciado cabe «indicadores» o «actividades» sin tocar
+   el trazo. qa:choques lo mide con la regla «anillo». */
 .anillo-centro span {
-  font-size: var(--text-micro); font-weight: 700;
-  letter-spacing: .05em; text-transform: uppercase;
+  font-size: var(--text-kpi-label); font-weight: 650; line-height: 1.15;
   color: var(--text-soft);
 }
 
