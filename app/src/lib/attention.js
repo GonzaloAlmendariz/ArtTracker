@@ -181,7 +181,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo || null, prioridad: 'critica', dias: control.fechaObjetivo ? diffDays(hoy, control.fechaObjetivo) : null,
-          titulo: `Compuerta bloqueada · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          titulo: `Control bloqueado · ${CONTROL_LABEL[control.id] ?? control.id}`,
           detalle: `${proyecto.nombre} requiere una decisión o evidencia para continuar.`,
         });
       } else if (control.fechaObjetivo && control.fechaObjetivo < hoy) {
@@ -190,7 +190,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo, prioridad: 'alta', dias: diffDays(hoy, control.fechaObjetivo),
-          titulo: `Compuerta fuera de fecha · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          titulo: `Control fuera de fecha · ${CONTROL_LABEL[control.id] ?? control.id}`,
           detalle: `${proyecto.nombre} aún figura como ${control.estado?.replace('_', ' ') ?? 'pendiente'}.`,
         });
       }

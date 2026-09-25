@@ -2,8 +2,8 @@ import { addDays, esFinDeSemana } from './domain.js';
 
 export const PLANES_RECUPERACION = Object.freeze({
   bloqueos: {
-    label: 'Compuertas bloqueadas', diasRevision: 2,
-    accion: 'Resolver la compuerta, registrar la decisión y confirmar el nuevo responsable o plazo.',
+    label: 'Controles bloqueados', diasRevision: 2,
+    accion: 'Resolver el control, registrar la decisión y confirmar el nuevo responsable o plazo.',
   },
   ejecucion: {
     label: 'Ejecución frente al plan', diasRevision: 7,
@@ -27,7 +27,7 @@ export const PLANES_RECUPERACION = Object.freeze({
   },
   control: {
     label: 'Control fuera de fecha', diasRevision: 5,
-    accion: 'Actualizar evidencia y fecha objetivo de las compuertas pendientes.',
+    accion: 'Actualizar la evidencia y la fecha límite de los controles pendientes.',
   },
   gobernanza: {
     label: 'Conducción sin asignar', diasRevision: 2,

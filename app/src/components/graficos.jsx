@@ -410,14 +410,14 @@ export function AnilloDistribucion({ partes = [], centro, centroEtiqueta, titulo
 
 // Delta entre cortes persistidos: dirección, magnitud y fecha del corte
 // anterior. Sin corte previo declara "primera observación" (QA §4.1).
-export function DeltaCorte({ delta, fechaAnterior, formato = (v) => `${v > 0 ? '+' : ''}${v}`, sinBaseTexto = 'Primera observación' }) {
+export function DeltaCorte({ delta, fechaAnterior, formato = (v) => `${v > 0 ? '+' : ''}${v}`, sinBaseTexto = 'Primer registro' }) {
   if (!Number.isFinite(delta) || !fechaAnterior) {
     return <span className="delta-corte es-base">{sinBaseTexto}</span>;
   }
   const tono = delta > 0 ? 'sube' : delta < 0 ? 'baja' : 'igual';
   const flecha = delta > 0 ? '▲' : delta < 0 ? '▼' : '■';
   return (
-    <span className={`delta-corte es-${tono} tnum`} title={`Variación frente al corte del ${fechaAnterior}`}>
+    <span className={`delta-corte es-${tono} tnum`} title={`Variación frente al registro del ${fechaAnterior}`}>
       <i aria-hidden="true">{flecha}</i>
       {formato(delta)}
       <span className="delta-corte-fecha">vs. {fechaAnterior}</span>

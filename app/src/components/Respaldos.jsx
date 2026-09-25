@@ -35,8 +35,8 @@ function formatDate(snapshot) {
 
 function kindCopy(kind) {
   if (kind === 'automatic') return { eyebrow: 'Respaldo inmediato', title: 'Último guardado anterior' };
-  if (kind === 'pre-restore') return { eyebrow: 'Punto de reversión', title: 'Antes de una restauración' };
-  return { eyebrow: 'Corte diario', title: 'Estado consolidado del día' };
+  if (kind === 'pre-restore') return { eyebrow: 'Copia antes de restaurar', title: 'Datos previos a una restauración' };
+  return { eyebrow: 'Respaldo diario', title: 'Datos al cierre del día' };
 }
 
 function formatBytes(bytes) {
@@ -118,15 +118,15 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
     <Dialog isOpen onOpenChange={(open) => !open && !restoring && onCerrar()} purpose="info" width="var(--dialog-width-wide)">
       <AppDialogHeader
         title="Historial de recuperación"
-        subtitle="Cortes automáticos verificados del archivo local de Rumbo"
+        subtitle="Respaldos automáticos del archivo local de Rumbo"
         onClose={onCerrar}
         closeDisabled={restoring}
       />
       <div className="astryx-dialog-cuerpo rec-dialog">
         <div className="rec-assurance" role="note">
           <IconControl aria-hidden="true" />
-          <span><strong>Recuperación protegida.</strong> Rumbo valida cada corte antes de mostrarlo y conserva el estado actual antes de restaurar.</span>
-          <span className="rec-retention tnum">14 cortes diarios · 5 reversiones</span>
+          <span><strong>Recuperación protegida.</strong> Rumbo revisa cada respaldo antes de mostrarlo y guarda los datos actuales antes de restaurar.</span>
+          <span className="rec-retention tnum">14 respaldos diarios · 5 copias previas</span>
         </div>
 
         {!recuperacionDisponible && (
@@ -150,7 +150,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
         {recuperacionDisponible && !loading && !loadError && snapshots.length === 0 && (
           <div className="rec-empty" role="status">
             <IconHistorial aria-hidden="true" />
-            <strong>El primer corte se está preparando</strong>
+            <strong>El primer respaldo se está preparando</strong>
             <p>El historial aparecerá después del siguiente guardado con cambios.</p>
           </div>
         )}
@@ -159,7 +159,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
           <div className="rec-layout">
             <section className="rec-list" aria-label="Respaldos disponibles">
               <div className="rec-list-heading">
-                <span className="micro-label">Cortes disponibles</span>
+                <span className="micro-label">Respaldos disponibles</span>
                 <span className="tnum">{snapshots.length}</span>
               </div>
               <div className="rec-list-scroll">
@@ -192,7 +192,7 @@ export default function Respaldos({ onCerrar, onRestaurado }) {
                 </dl>
                 <div className="rec-restore-note">
                   <IconControl aria-hidden="true" />
-                  <span>Antes de reemplazar el estado visible se creará un nuevo punto de reversión.</span>
+                  <span>Antes de restaurar, Rumbo guarda una copia de los datos actuales.</span>
                 </div>
                 <Button
                   label={restoring ? 'Restaurando…' : 'Restaurar este respaldo'}

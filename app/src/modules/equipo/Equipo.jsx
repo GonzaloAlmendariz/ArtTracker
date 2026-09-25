@@ -55,7 +55,7 @@ const tareasDePersona = (data, responsableId) => [
   .sort((a, b) => (a.fechaOrden < b.fechaOrden ? -1 : 1));
 
 const ROLES = [
-  { value: 'sin_definir', label: 'Rol por confirmar' },
+  { value: 'sin_definir', label: 'Cargo por confirmar' },
   { value: 'analista', label: 'Analista' },
   { value: 'practicante', label: 'Practicante' },
   { value: 'consultor', label: 'Consultor' },
@@ -275,7 +275,7 @@ function DirectorioEquipo({ data, onEditar, onRetirar, onReactivar }) {
         <thead>
           <tr>
             <th scope="col" className="equipo-col-persona">Integrante</th>
-            <th scope="col" className="equipo-col-rol">Rol</th>
+            <th scope="col" className="equipo-col-rol">Cargo</th>
             <th scope="col" className="equipo-col-grupo">Grupo</th>
             <th scope="col" className="equipo-col-metrica">Proyectos</th>
             <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Actividades</th>
@@ -483,7 +483,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           vive en la superficie (Distribución de estados, matriz, resumen). */}
       <PageHeader
         eyebrow="Equipo"
-        title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Cobertura' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
+        title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Funciones por proyecto' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
         meta={vista === 'carga-actual'
           ? `${stats.total} ${stats.total === 1 ? 'integrante' : 'integrantes'} · ${stats.abiertas} ${stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'} · ${stats.enCurso} en curso`
           : vista === 'cobertura'
@@ -525,7 +525,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <div className="empty-state empty-brand">
           <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
           <h3>Aún no hay integrantes</h3>
-          <p>Registra integrantes y confirma sus roles para repartir actividades y seguir su carga.</p>
+          <p>Registra integrantes y confirma sus cargos para repartir actividades y seguir su carga.</p>
           <div className="empty-actions">
             <button className="btn-cta" onClick={vista === 'integrantes' ? abrirNuevo : () => setEquipoSeccion?.('integrantes')}>
               <IconAgregar aria-hidden="true" /> {vista === 'integrantes' ? 'Agregar integrante' : 'Ir a Integrantes'}
@@ -584,12 +584,12 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         <ViewGrid className="equipo-grid-cobertura">
           <ViewRegion
             eyebrow="Proyectos activos"
-            title="Cobertura por proyecto"
-            meta="Se edita en Proyecto › Roles"
+            title="Quién cumple cada función"
+            meta="Se edita en Funciones del proyecto"
             className="equipo-region-cobertura"
             flush
             bodyClassName="equipo-cobertura-body"
-            label="Cobertura por proyecto"
+            label="Funciones asignadas en cada proyecto activo"
           >
             <MatrizResponsabilidades
               matriz={matriz}
@@ -634,7 +634,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
                 <TextInput label="Nombre" value={formPersona.nombre} placeholder="Nombre y apellido"
                   onChange={(v) => setFormPersona({ ...formPersona, nombre: v })} />
               </div>
-              <Selector label="Rol"
+              <Selector label="Cargo"
                 options={ROLES}
                 value={formPersona.rol}
                 onChange={(v) => setFormPersona({ ...formPersona, rol: v })} />
@@ -722,7 +722,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           confirmLabel="Retirar del equipo"
           details={[
             { label: 'Integrante', value: personaEliminar.persona.nombre },
-            { label: 'Rol', value: ROL_LABEL[personaEliminar.persona.rol] },
+            { label: 'Cargo', value: ROL_LABEL[personaEliminar.persona.rol] },
             { label: 'Asignaciones activas', value: personaEliminar.operativas.total },
             { label: 'Historial', value: `${personaEliminar.historicas.total} ${personaEliminar.historicas.total === 1 ? 'registro' : 'registros'}` },
           ]}

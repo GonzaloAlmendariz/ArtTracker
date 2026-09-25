@@ -106,9 +106,9 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   const capacidad = presionProyecto(planCapacidad, proyectoId);
 
   agregarFactor(factores, {
-    id: 'bloqueos', label: 'Compuertas bloqueadas', valor: bloqueos.length,
+    id: 'bloqueos', label: 'Controles bloqueados', valor: bloqueos.length,
     penalizacion: Math.min(28, bloqueos.length * 16),
-    detalle: `${bloqueos.length} ${bloqueos.length === 1 ? 'compuerta impide' : 'compuertas impiden'} continuar con normalidad.`,
+    detalle: `${bloqueos.length} ${bloqueos.length === 1 ? 'control impide' : 'controles impiden'} continuar con normalidad.`,
     accion: planRecuperacion('bloqueos').accion,
   });
 
@@ -159,7 +159,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   agregarFactor(factores, {
     id: 'control', label: 'Control fuera de fecha', valor: controlesFueraDeFecha.length,
     penalizacion: Math.min(10, controlesFueraDeFecha.length * 4),
-    detalle: `${controlesFueraDeFecha.length} ${controlesFueraDeFecha.length === 1 ? 'compuerta necesita' : 'compuertas necesitan'} actualización.`,
+    detalle: `${controlesFueraDeFecha.length} ${controlesFueraDeFecha.length === 1 ? 'control necesita' : 'controles necesitan'} actualización.`,
     accion: planRecuperacion('control').accion,
   });
 

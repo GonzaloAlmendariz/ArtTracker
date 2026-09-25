@@ -9,7 +9,7 @@ export const ESTADOS_CICLO_PROYECTO = Object.freeze([
   Object.freeze({
     id: 'planificacion',
     label: 'Planificación',
-    description: 'El alcance, las fechas, los roles y los insumos se están definiendo.',
+    description: 'El alcance, las fechas, las funciones y los insumos se están definiendo.',
   }),
   Object.freeze({
     id: 'ejecucion',

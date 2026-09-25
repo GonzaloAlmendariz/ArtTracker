@@ -223,7 +223,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
         <section className="schedule-mapping">
-          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel contiene roles y organizaciones; tú decides qué persona de Rumbo asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
+          <header><div><IconParticipantes aria-hidden="true" /><span><strong>Asignación de responsables</strong><small>El Excel nombra funciones y organizaciones; tú decides qué persona de Rumbo asume cada grupo.</small></span></div><b>{responsibilityGroups.length} grupos</b></header>
           <div className="schedule-mapping-list">
             {responsibilityGroups.map(([raw, count]) => <label key={raw}><span><strong>{raw}</strong><small>{count} {count === 1 ? 'macro o micro' : 'macros y micros'}</small></span>
               <select value={mappings[raw] ?? ''} onChange={(event) => { setMappings((current) => ({ ...current, [raw]: event.target.value })); setConfirmed(false); }}>

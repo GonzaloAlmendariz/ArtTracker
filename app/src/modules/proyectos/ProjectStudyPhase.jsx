@@ -105,7 +105,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
             </i>
-            <small className="tnum">Máximo previsto · {umbralPermanencia} d {actual === 'campo' ? '(Campo)' : '(resto de fases)'}</small>
+            <small className="tnum">Máximo previsto · {umbralPermanencia} d {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
             {etapaEstancada && <em>Supera lo previsto · más de {umbralPermanencia} días</em>}
             {proyecto.etapaEstudioRevisionPendiente && <em>Revisar etapa importada</em>}
           </span>
@@ -119,7 +119,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               <span className="micro-label">Etapas del estudio</span>
               <p>{lectura
                 ? 'Solo lectura · las etapas ya no se pueden cambiar.'
-                : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier fase.'}</p>
+                : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier etapa.'}</p>
             </div>
             <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>
           </header>

@@ -112,6 +112,16 @@ const VETADAS = [
   { patron: /\breferencia (normal|vigente)\b|\bnueva referencia\b/i, motivo: 'abstracto', usar: 'Fechas actuales como referencia' },
   { patron: /\bcentro de atenci[oó]n\b/i, motivo: 'nombre antiguo', usar: 'Estado y alertas' },
   { patron: /\biCalendar\b/, motivo: 'técnico', usar: 'archivo de calendario (.ics)' },
+  // Glosario aprobado por el dueño (etapa/fase, funciones/cargo, control, navegación)
+  { patron: /\bcompuertas?\b/i, motivo: 'metáfora de gestión', usar: 'Control, Controles por etapa, Requisitos para cerrar' },
+  { patron: /\bformaliz/i, motivo: 'jerga administrativa', usar: 'Registrar (actas), Asignar (funciones)' },
+  { patron: /\bfases? del estudio\b/i, motivo: 'se confunde con las fases del plan', usar: 'Etapa del estudio' },
+  { patron: /\broles\b/i, motivo: 'inconsistente', usar: 'Funciones del proyecto' },
+  { patron: /\brol por (confirmar|definir)\b/i, motivo: 'inconsistente', usar: 'Cargo por confirmar' },
+  { patron: /\bcobertura\b/i, motivo: 'abstracto', usar: 'Funciones por proyecto, Datos de indicadores, % con datos' },
+  { patron: /\bcortes?\b|\bpunto de reversi[oó]n\b/i, motivo: 'jerga', usar: 'Datos al [fecha], Informe de cartera, Respaldo, Copia antes de restaurar' },
+  { patron: /\bcontrol y riesgos\b|\bcierres del a[ñn]o\b/i, motivo: 'nombre anterior', usar: 'Controles y riesgos, Actas de cierre del año' },
+  { patron: /\bsin etapa asignada\b|\b(contraer|expandir) etapa\b/i, motivo: 'en el plan se dice fase', usar: 'Sin fase asignada, Contraer fase' },
 ];
 
 // Censo: patrón, por qué suena a jerga y qué usar.
@@ -123,7 +133,6 @@ const REVISAR = [
   { patron: /\bmedible\b/i, motivo: 'abstracto', usar: 'con capacidad registrada' },
   { patron: /\bauditor[ií]a\b/i, motivo: 'jerga de control', usar: 'Revisión, Historial' },
   { patron: /\bdominante\b/i, motivo: 'jerga de diseño', usar: '(quitar)' },
-  { patron: /\bcompuerta/i, motivo: 'metáfora de gestión (stage-gate)', usar: 'control, revisión' },
 ];
 
 // Se ejecuta dentro de la página: textos que la persona ve o escucha.

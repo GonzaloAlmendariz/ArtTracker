@@ -124,8 +124,8 @@ export function evaluarGobernanzaProyecto(data, proyectoId, opciones = {}) {
   return {
     proyectoId, modo, estado, cobertura, esperadas, faltantes,
     coordinadores, huerfanas, concentradas, alertas,
-    recomendacion: estado === 'completo' ? 'Funciones esenciales formalizadas.'
-      : estado === 'por_formalizar' ? 'Formalizar las funciones ya asumidas por el equipo histórico.'
+    recomendacion: estado === 'completo' ? 'Funciones esenciales asignadas.'
+      : estado === 'por_formalizar' ? 'Asignar las funciones que el equipo histórico ya cumple.'
         : estado === 'sin_conduccion' ? 'Asignar una coordinación antes de comprometer trabajo.'
           : alertas[0] ?? `Completar ${faltantes.map((item) => item.label.toLowerCase()).join(', ')}.`,
   };

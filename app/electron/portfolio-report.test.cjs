@@ -14,5 +14,5 @@ test('valida el HTML inerte del corte ejecutivo', () => {
 test('normaliza el nombre sugerido del PDF', () => {
   assert.equal(safeReportName(' Corte ejecutivo / julio '), 'Corte-ejecutivo-julio.pdf');
   assert.equal(safeReportName('rumbo.pdf'), 'rumbo.pdf');
-  assert.equal(safeReportName(null), 'rumbo-corte-ejecutivo.pdf');
+  assert.equal(safeReportName(null), 'rumbo-informe-de-cartera.pdf');
 });

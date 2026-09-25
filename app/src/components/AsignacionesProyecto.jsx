@@ -105,7 +105,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
         </div>
         {lectura && (
           <aside className="asignaciones-readonly" role="status">
-            Proyecto finalizado · los roles quedan en solo lectura. Reabre el proyecto desde Cierre para cambiarlos.
+            Proyecto finalizado · las funciones quedan en solo lectura. Reabre el proyecto desde Cierre para cambiarlas.
           </aside>
         )}
       </header>
@@ -191,7 +191,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     </section>
     {!lectura && confirmando && (
       <ConfirmActionDialog
-        title="Guardar responsabilidades"
+        title="Guardar funciones"
         subtitle={`${proyecto.codigo} · revisa los cambios antes de guardar`}
         confirmLabel="Confirmar y registrar"
         onClose={() => setConfirmando(false)}

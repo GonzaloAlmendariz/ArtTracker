@@ -362,7 +362,7 @@ for (const phaseContract of [
   'Supera lo previsto · más de',
 ]) {
   if (!projectStudyPhaseSource.includes(phaseContract)) {
-    failures.push(`Fase del estudio no conserva cambio directo y señal de permanencia ${phaseContract}`);
+    failures.push(`Etapa del estudio no conserva cambio directo y señal de permanencia ${phaseContract}`);
   }
 }
 for (const riskMatrixContract of [
@@ -371,7 +371,7 @@ for (const riskMatrixContract of [
   "if (puntaje >= 15) return 'alto';",
 ]) {
   if (!projectControlSource.includes(riskMatrixContract)) {
-    failures.push(`Control y riesgos no conserva la matriz 5×5 ${riskMatrixContract}`);
+    failures.push(`Controles y riesgos no conserva la matriz 5×5 ${riskMatrixContract}`);
   }
 }
 for (const dateHeaderBoundaryContract of [

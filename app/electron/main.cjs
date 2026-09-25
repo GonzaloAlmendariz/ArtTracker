@@ -135,7 +135,7 @@ async function exportPdfReport(content, suggestedName, title, { landscape = fals
 }
 
 async function exportPortfolio(_evt, content, suggestedName) {
-  return exportPdfReport(content, suggestedName, 'Exportar corte ejecutivo de Rumbo');
+  return exportPdfReport(content, suggestedName, 'Exportar informe de cartera de Rumbo');
 }
 
 async function exportCommittee(_evt, content, suggestedName) {

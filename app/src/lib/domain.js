@@ -14,7 +14,7 @@ export const TIPO_LABEL = {
   reunion: 'Reunión',
 };
 export const ROL_LABEL = {
-  sin_definir: 'Rol por confirmar',
+  sin_definir: 'Cargo por confirmar',
   analista: 'Analista',
   practicante: 'Practicante',
   consultor: 'Consultor',
@@ -218,7 +218,7 @@ export const TIPO_EVENTO_LABEL = {
   recordatorio: 'Recordatorio',
   hito: 'Hito',
   bloque_trabajo: 'Bloque de trabajo',
-  etapa: 'Etapa',
+  etapa: 'Fase',
   actividad: 'Actividad',
   entregable: 'Entregable',
   deadline: 'Fecha límite',
@@ -909,7 +909,7 @@ export function derivarEventosCalendario(data) {
         todoElDia: true,
         proyectoId: proyecto.id,
         responsableIds: [],
-        descripcion: `Etapa del proyecto ${proyecto.nombre}`,
+        descripcion: `Fase del proyecto ${proyecto.nombre}`,
         color: proyecto.color,
         estado: proyecto.estado,
       });

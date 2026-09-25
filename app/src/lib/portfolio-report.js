@@ -73,7 +73,7 @@ function filaProyecto(data, proyecto, hoy, salud, gobernanza, tendencia) {
   const asignaciones = asignacionesDe(data, proyecto.id);
   const personasEquipo = new Set(asignaciones.map((item) => item.responsableId)).size;
   const gobernanzaLabel = gobernanza?.estado === 'completo' ? 'Funciones completas'
-    : gobernanza?.estado === 'por_formalizar' ? 'Por formalizar'
+    : gobernanza?.estado === 'por_formalizar' ? 'Funciones por asignar'
       : gobernanza?.estado === 'incompleto' ? `${gobernanza.faltantes.length} funciones pendientes`
         : gobernanza?.estado === 'revisar' ? 'Gobernanza por revisar' : 'Sin conducción';
 
@@ -111,7 +111,7 @@ function tarjetaIndicador(indicador) {
       <strong>${texto(indicador.display)}</strong>
       <p>${texto(indicador.nombre)}</p>
       <footer><i style="width:${indicador.completitud}%"></i></footer>
-      <small>${indicador.completitud}% de cobertura · ${texto(indicador.fuente)}</small>
+      <small>${indicador.completitud}% con datos · ${texto(indicador.fuente)}</small>
     </article>`;
 }
 
@@ -147,7 +147,7 @@ function circuitosComite(data, hoy) {
 }
 
 export function nombreCorteEjecutivo(hoy = hoyISO()) {
-  return `rumbo-corte-ejecutivo-${/^\d{4}-\d{2}-\d{2}$/.test(hoy) ? hoy : hoyISO()}.pdf`;
+  return `rumbo-informe-de-cartera-${/^\d{4}-\d{2}-\d{2}$/.test(hoy) ? hoy : hoyISO()}.pdf`;
 }
 
 export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new Date() } = {}) {
@@ -208,7 +208,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Corte ejecutivo de cartera · Rumbo</title>
+  <title>Informe de cartera · Rumbo</title>
   <style>
     :root{${REPORT_VISUAL_TOKENS}--ink:var(--r-ink);--muted:var(--r-muted);--line:var(--r-line);--paper:var(--r-paper);--wash:var(--r-wash);--brand:var(--r-brand);--brand2:var(--r-brand-bright);--warn:var(--r-warn);--danger:var(--r-danger);--ok:var(--r-ok)}*{box-sizing:border-box}body{margin:0;background:var(--r-canvas);color:var(--ink);font:var(--r-text-note)/1.42 var(--r-font-ui)}main{width:var(--r-page-portrait-width);min-height:var(--r-page-portrait-height);margin:0 auto;background:var(--paper);padding:var(--r-page-padding-portfolio)}.eyebrow,.section-kicker{color:var(--brand);font-size:var(--r-text-micro);font-weight:800;letter-spacing:.13em;text-transform:uppercase}.masthead{display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:var(--r-print-gap-2xl)}.brand{display:flex;gap:var(--r-space-2);align-items:center}.mark{display:grid;place-items:center;width:var(--r-mark-size);height:var(--r-mark-size);border-radius:var(--r-radius-small);background:var(--brand);color: var(--r-paper);font-size:var(--r-text-title);font-weight:800}.brand h1{font-size:var(--r-text-display);line-height:1;margin:2px 0 var(--r-space-1)}.brand p,.metadata p{margin:0;color:var(--muted)}.metadata{text-align:right;max-width:var(--r-metadata-width-portfolio)}.metadata strong{display:block;font-size:var(--r-text-note)}.hero{display:grid;grid-template-columns:1.8fr repeat(4,1fr);gap:var(--r-space-1);margin:var(--r-print-gap-xl) 0}.hero-intro,.metric{border:1px solid var(--line);border-radius:var(--r-radius-small);padding:var(--r-space-3);background:var(--wash)}.hero-intro{background:var(--ink);color: var(--r-paper)}.hero-intro h2{margin:var(--r-space-1) 0 var(--r-space-1);font-size:var(--r-text-emphasis)}.hero-intro p{margin:0;color:var(--r-on-dark-muted)}.metric span{display:block;color:var(--muted);font-size:var(--r-text-micro);font-weight:700;text-transform:uppercase}.metric strong{display:block;margin-top:var(--r-space-2);font-size:var(--r-text-display);line-height:1}.metric small{display:block;margin-top:var(--r-space-1);color:var(--muted)}section{margin-top:var(--r-print-gap-xl);break-inside:avoid}.break-before{break-before:page}section>header{display:flex;justify-content:space-between;align-items:end;margin-bottom:var(--r-print-gap-sm)}section h2{font-size:var(--r-text-section);margin:2px 0 0}section>header p{margin:0;color:var(--muted)}table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;color:var(--muted);font-size:var(--r-text-micro);text-transform:uppercase;letter-spacing:.07em;padding:0 var(--r-space-2) var(--r-space-2);border-bottom:1px solid var(--ink)}td{padding:var(--r-space-2) var(--r-space-2);vertical-align:top;border-bottom:1px solid var(--line)}th:nth-child(1){width:22%}th:nth-child(2){width:12%}th:nth-child(3){width:10%}th:nth-child(4){width:14%}th:nth-child(5){width:15%}td strong,td span,td small{display:block}td small{margin-top:var(--r-space-1);color:var(--muted);font-size:var(--r-text-micro)}.number{font-size:var(--r-text-section)}.progress{height:var(--r-progress-height);margin-top:var(--r-space-2);border-radius:var(--r-radius-small);background:var(--r-line);overflow:hidden}.progress i{display:block;height:100%;background:var(--brand2)}.status{display:inline-block;width:max-content;border-radius:var(--r-radius-small);padding:2px var(--r-space-2);background:var(--r-status-bg);color:var(--ink);font-size:var(--r-text-micro);font-weight:800;text-transform:uppercase}.status.danger{background:var(--r-danger-bg);color:var(--danger)}.status.warn{background:var(--r-warning-bg);color:var(--warn)}.status.ok{background:var(--r-success-bg);color:var(--ok)}.trend{display:inline;color:var(--muted);font-weight:800}.trend.up{color:var(--ok)}.trend.down{color:var(--danger)}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--r-space-2)}.attention-card,.indicator-card,.agenda-item{border:1px solid var(--line);border-radius:var(--r-radius-small);padding:var(--r-space-2);break-inside:avoid}.attention-card{border-left:var(--r-accent-rail) solid var(--brand2)}.attention-card.critica{border-left-color:var(--danger)}.attention-card.alta{border-left-color:var(--warn)}.attention-card>div{display:flex;justify-content:space-between;color:var(--muted);font-size:var(--r-text-micro);font-weight:800;letter-spacing:.08em}.attention-card.critica>div b{color:var(--danger)}.attention-card.alta>div b{color:var(--warn)}.attention-card h3{font-size:var(--r-text-micro);margin:var(--r-space-1) 0 2px}.attention-card p,.indicator-card p{margin:0;color:var(--muted)}.attention-card .decision{margin:var(--r-space-1) 0;padding:var(--r-space-1) var(--r-space-2);border-radius:var(--r-radius-small);background:var(--wash);color:var(--ink);font-size:var(--r-text-micro)}.attention-card .decision strong{display:block;color:var(--brand);font-size:var(--r-text-micro);letter-spacing:.06em;text-transform:uppercase}.attention-card footer{margin-top:var(--r-space-2);font-size:var(--r-text-micro);font-weight:700}.indicator-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--r-space-2)}.indicator-card span{color:var(--brand);font-size:var(--r-text-micro);font-weight:800;letter-spacing:.06em}.indicator-card strong{display:block;font-size:var(--r-text-emphasis);margin:var(--r-space-1) 0}.indicator-card footer{height:var(--r-progress-height);margin-top:var(--r-space-2);background:var(--r-line);border-radius:var(--r-radius-small);overflow:hidden}.indicator-card footer i{display:block;height:100%;background:var(--brand2)}.indicator-card small{display:block;color:var(--muted);margin-top:var(--r-space-1);font-size:var(--r-text-micro)}.agenda{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--r-space-2)}.agenda-item time{display:block;color:var(--brand);font-size:var(--r-text-micro);font-weight:800}.agenda-item strong{display:block;margin-top:var(--r-space-1);font-size:var(--r-text-micro)}.agenda-item small{display:block;margin-top:var(--r-space-1);color:var(--muted)}.empty{grid-column:1/-1;border:1px dashed var(--line);padding:var(--r-space-3);color:var(--muted);text-align:center}.report-footer{display:flex;justify-content:space-between;gap:var(--r-space-3);border-top:1px solid var(--line);margin-top:var(--r-print-gap-sm);padding-top:var(--r-print-gap-xs);color:var(--muted);font-size:var(--r-text-micro)}.report-footer strong{color:var(--ink)}@page{size:A4;margin:0}@media print{body{background: var(--r-paper)}main{margin:0;box-shadow:none}section{break-inside:auto}.hero,.indicator-grid,.agenda,.attention-card,.indicator-card,.agenda-item{break-inside:avoid}}
     .committee-flow{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--r-space-2)}.committee-card{border:1px solid var(--line);border-left:var(--r-accent-rail) solid var(--brand);border-radius:var(--r-radius-small);padding:var(--r-space-2);background:var(--wash);break-inside:avoid}.committee-card.danger{border-left-color:var(--danger)}.committee-card.ok{border-left-color:var(--ok)}.committee-card>header{display:flex;align-items:center;justify-content:space-between;gap:var(--r-space-2)}.committee-card>header time{color:var(--muted);font-size:var(--r-text-micro)}.committee-card h3{margin:var(--r-space-2) 0 2px;font-size:var(--r-text-micro)}.committee-card p{margin:0;color:var(--muted);font-size:var(--r-text-micro)}.committee-card footer{margin-top:var(--r-space-2);color:var(--muted);font-size:var(--r-text-micro)}
@@ -218,13 +218,13 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
 <body>
 <main>
   <header class="masthead">
-    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">Rumbo · dirección de estudios</span><h1>Corte ejecutivo de cartera</h1><p>Proyectos, decisiones, capacidad y evidencia en un solo pulso.</p></div></div>
+    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">Rumbo · dirección de estudios</span><h1>Informe de cartera</h1><p>Proyectos, decisiones, capacidad e indicadores en un solo documento.</p></div></div>
     <div class="metadata"><strong>${texto(fechaLegible(hoy))}</strong><p>Generado ${texto(fechaGeneracion)}</p><p>Fuente: estado operativo persistido en Rumbo</p></div>
   </header>
 
   <div class="hero">
     <div class="hero-intro"><span class="eyebrow">Lectura inmediata</span><h2>${criticas.length ? `${criticas.length} frentes exigen decisión` : 'Cartera sin frentes críticos'}</h2><p>${criticas.length ? `${altas.length} alertas adicionales requieren seguimiento cercano.` : `${altas.length} alertas de prioridad alta permanecen en observación.`}</p></div>
-    <div class="metric"><span>Proyectos activos</span><strong>${activos.length}</strong><small>Salud ${saludCartera.puntaje}/100 · ${texto(saludCartera.estadoLabel)}${deltaSalud == null ? ' · primer corte' : ` · <b class="trend ${deltaSalud > 0 ? 'up' : deltaSalud < 0 ? 'down' : ''}">${deltaSalud > 0 ? '+' : ''}${deltaSalud} pts</b>`}</small></div>
+    <div class="metric"><span>Proyectos activos</span><strong>${activos.length}</strong><small>Salud ${saludCartera.puntaje}/100 · ${texto(saludCartera.estadoLabel)}${deltaSalud == null ? ' · primer registro' : ` · <b class="trend ${deltaSalud > 0 ? 'up' : deltaSalud < 0 ? 'down' : ''}">${deltaSalud > 0 ? '+' : ''}${deltaSalud} pts</b>`}</small></div>
     <div class="metric"><span>Atención</span><strong>${criticas.length + altas.length}</strong><small>${criticas.length} críticas · ${altas.length} altas · ${desviacionesLineaBase} ${desviacionesLineaBase === 1 ? 'desvío' : 'desvíos'} · ${matrizResponsabilidades.concentradas} ${matrizResponsabilidades.concentradas === 1 ? 'concentración' : 'concentraciones'}</small></div>
     <div class="metric"><span>Oportunidades</span><strong>${oportunidades.length}</strong><small>${dinero(valorOportunidades)} potencial</small></div>
     <div class="metric"><span>Evidencia</span><strong>${medidos}/26</strong><small>indicadores completos</small></div>
@@ -237,7 +237,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
         const anterior = anteriorPorProyecto.get(proyecto.id);
         const actual = saludPorProyecto.get(proyecto.id);
         return filaProyecto(data, proyecto, hoy, actual, gobernanzaPorProyecto.get(proyecto.id), anterior == null ? null : actual.puntaje - anterior);
-      }).join('') || '<tr><td colspan="6" class="empty">No hay proyectos activos en este corte.</td></tr>'}
+      }).join('') || '<tr><td colspan="6" class="empty">No hay proyectos activos en este informe.</td></tr>'}
     </tbody></table>
   </section>
 
@@ -247,7 +247,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
   </section>
 
   <section>
-    <header><div><span class="section-kicker">03 · Desempeño</span><h2>Indicadores ejecutivos Pulso</h2></div><p>Cobertura visible para distinguir evidencia de ausencia de dato</p></header>
+    <header><div><span class="section-kicker">03 · Desempeño</span><h2>Indicadores ejecutivos Pulso</h2></div><p>Cada indicador muestra qué parte tiene datos</p></header>
     <div class="indicator-grid">${indicadoresEjecutivos.map(tarjetaIndicador).join('')}</div>
   </section>
 
@@ -261,7 +261,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
     <div class="agenda">${agenda.map((evento) => `<article class="agenda-item"><time>${texto(fechaLegible(evento.fechaInicio))}${evento.horaInicio ? ` · ${texto(evento.horaInicio)}` : ''}</time><strong>${texto(evento.titulo)}</strong><small>${texto(proyectos.find((proyecto) => proyecto.id === evento.proyectoId)?.codigo, 'Cartera transversal')}${evento.esReconvocatoria ? ' · Reprogramado' : ''}</small></article>`).join('') || '<div class="empty">No hay compromisos programados en los próximos 14 días.</div>'}</div>
   </section>
 
-  <footer class="report-footer"><span><strong>Criterio:</strong> el corte reproduce el dato operativo disponible; “Sin datos” no equivale a cero.</span><span>${proyectos.length} proyectos · ${data.bitacora?.length ?? 0} entradas de bitácora · ${data.responsables?.length ?? 0} responsables</span></footer>
+  <footer class="report-footer"><span><strong>Criterio:</strong> el informe usa los datos registrados a la fecha; “Sin datos” no equivale a cero.</span><span>${proyectos.length} proyectos · ${data.bitacora?.length ?? 0} entradas de bitácora · ${data.responsables?.length ?? 0} responsables</span></footer>
 </main>
 </body>
 </html>`;

@@ -447,9 +447,9 @@ function Shell({ tema, onCambiarTema }) {
         setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
         ok = true;
       }
-      if (ok) toast({ body: 'Corte ejecutivo exportado', uniqueID: 'portfolio-report' });
+      if (ok) toast({ body: 'Informe de cartera exportado', uniqueID: 'portfolio-report' });
     } catch (e) {
-      setError(`No se pudo exportar el corte ejecutivo: ${e?.message ?? e}`);
+      setError(`No se pudo exportar el informe de cartera: ${e?.message ?? e}`);
     }
   };
 

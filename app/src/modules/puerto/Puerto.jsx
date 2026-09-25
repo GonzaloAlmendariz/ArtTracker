@@ -365,7 +365,7 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
                 </div>
                 <ChipEstadoProyecto proyecto={p} data={data} />
             </span>
-            <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong>{etapa ? etapa.nombre : 'Sin etapas definidas'}</strong></span>
+            <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong>{etapa ? etapa.nombre : 'Sin fases definidas'}</strong></span>
             <span className="puerto-row-deadline"><ChipDeadline proyecto={p} /></span>
             <span className="puerto-row-progress">
               <Progress pct={pct} />
@@ -513,7 +513,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                 data-estado={p.estado}
                 style={{ '--p-color': p.color }}
                 draggable={!readOnly}
-                ariaLabel={readOnly ? `${p.nombre} — abrir fase del estudio` : `${p.nombre} — arrastra a otra etapa`}
+                ariaLabel={readOnly ? `${p.nombre} — abrir etapa del estudio` : `${p.nombre} — arrastra a otra etapa`}
                 onDragStart={(e) => {
                   if (readOnly) return;
                   e.dataTransfer.setData('text/plain', p.id);
@@ -522,7 +522,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                 onDragEnd={() => setColDestino(null)}
               >
                 <button className="pipeline-card-main" onClick={() => abrirProyecto(p.id, 'fase-estudio')}
-                  title={readOnly ? `Abrir la fase de ${p.nombre}` : `Abrir ${p.nombre} — arrastra la tarjeta para cambiar de etapa`}>
+                  title={readOnly ? `Abrir la etapa de ${p.nombre}` : `Abrir ${p.nombre} — arrastra la tarjeta para cambiar de etapa`}>
                   <span className="pipeline-card-titulo">
                     <IconoProyecto proyecto={p} size="estandar" />
                     <strong>{p.nombre}</strong>

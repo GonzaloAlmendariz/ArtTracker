@@ -248,13 +248,13 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
           </div>}
           {!ocultarTabs && <span className="micro-label">{vista === 'gobernanza' ? 'Gobernanza · funciones esenciales' : 'Dirección · agenda resolutiva'}</span>}
           <h2 id="salud-cartera-titulo">{vista === 'gobernanza' ? 'Responsabilidades de cartera' : 'Comité de cartera'}</h2>
-          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones explícitas, asignaciones históricas por formalizar y brechas reales; las sugerencias permanecen dentro del equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el primer bloque libre entre sus responsables.'}</p>}
+          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el primer bloque libre entre sus responsables.'}</p>}
         </div>
         {vista === 'gobernanza' ? <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
           <span><small>Explícitos</small><strong className="tnum">{gobernanza.explicitos}</strong></span>
           <span><small>Completos</small><strong className="tnum">{gobernanza.completos}</strong></span>
           <span className={gobernanza.conBrechas ? 'is-alerta' : ''}><small>Con brechas</small><strong className="tnum">{gobernanza.conBrechas}</strong></span>
-          <span><small>Por formalizar</small><strong className="tnum">{gobernanza.porFormalizar}</strong></span>
+          <span><small>Por asignar</small><strong className="tnum">{gobernanza.porFormalizar}</strong></span>
         </div> : <div className="salud-gobernanza-metricas" aria-label="Resumen del comité de cartera">
           <span><small>Decisiones</small><strong className="tnum">{agendaComite.length}</strong></span>
           <span className={agendaComite.some((item) => item.prioridad === 'critica') ? 'is-alerta' : ''}><small>Críticas</small><strong className="tnum">{agendaComite.filter((item) => item.prioridad === 'critica').length}</strong></span>

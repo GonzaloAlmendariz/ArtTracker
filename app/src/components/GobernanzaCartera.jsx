@@ -13,7 +13,7 @@ import './gobernanza-cartera.css';
 
 const ESTADO_LABEL = {
   completo: 'Completo',
-  por_formalizar: 'Por formalizar',
+  por_formalizar: 'Por asignar',
   incompleto: 'Brecha',
   revisar: 'Revisar',
   sin_conduccion: 'Sin conducción',
@@ -41,7 +41,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
           <button type="button" aria-pressed={vista === 'proyectos'} className={vista === 'proyectos' ? 'is-active' : ''} onClick={() => setVista('proyectos')}>Por proyecto</button>
           <button type="button" aria-pressed={vista === 'matriz'} className={vista === 'matriz' ? 'is-active' : ''} onClick={() => setVista('matriz')}>Matriz transversal</button>
         </div>
-        <span>{vista === 'proyectos' ? 'Cobertura, brechas y formalización por estudio' : 'Funciones y concentración simultánea por persona'}</span>
+        <span>{vista === 'proyectos' ? 'Funciones asignadas y faltantes por estudio' : 'Funciones y concentración simultánea por persona'}</span>
       </nav>
       {vista === 'proyectos' ? <>
       <div className="gobernanza-cabecera" aria-hidden="true">
@@ -75,7 +75,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
                   return (
                     <span key={funcion.id} className={funcion.cubierta ? 'is-covered' : implicita ? 'is-implicit' : 'is-missing'} title={`${funcion.label}: ${textoPersona}`}>
                       <b>{funcion.label}</b>
-                      <small>{funcion.cubierta ? funcion.responsables.map((nombre) => nombre.split(' ')[0]).join(', ') : implicita ? 'Formalizar' : funcion.sugerido ? `Sug. ${funcion.sugerido.nombre.split(' ')[0]}` : 'Sin asignar'}</small>
+                      <small>{funcion.cubierta ? funcion.responsables.map((nombre) => nombre.split(' ')[0]).join(', ') : implicita ? 'Asignar' : funcion.sugerido ? `Sug. ${funcion.sugerido.nombre.split(' ')[0]}` : 'Sin asignar'}</small>
                     </span>
                   );
                 })}
@@ -84,7 +84,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
                 <IconControl aria-hidden="true" />
                 <span><strong>{lectura.recomendacion}</strong>{lectura.alertas[0] && <small>{lectura.alertas.join(' · ')}</small>}</span>
                 {propuestas.length > 0 && <button type="button" onClick={() => formalizar(lectura, proyecto, propuestas)}>
-                  {lectura.modo === 'implicito' ? `Formalizar ${propuestas.length}` : `Completar ${propuestas.length}`}
+                  {lectura.modo === 'implicito' ? `Asignar ${propuestas.length}` : `Completar ${propuestas.length}`}
                 </button>}
               </div>
               <IconButton className="gobernanza-abrir" label={`Abrir responsabilidades de ${proyecto?.nombre ?? 'proyecto'}`} tooltip="Abrir proyecto y editar responsabilidades" Icon={IconAbrir} onClick={() => abrirProyecto(lectura.proyectoId)} />
@@ -94,7 +94,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
       </div>
       <footer className="gobernanza-footer">
         <span><i className="is-covered" /> Cubierta y explícita</span>
-        <span><i className="is-implicit" /> Histórica por formalizar</span>
+        <span><i className="is-implicit" /> Histórica sin asignar</span>
         <span><i className="is-missing" /> Función faltante</span>
         <strong>Las sugerencias requieren confirmación y quedan en bitácora.</strong>
       </footer>

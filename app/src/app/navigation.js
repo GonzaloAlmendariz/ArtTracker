@@ -75,11 +75,11 @@ const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
     aliases: ['Ficha', 'Datos y alcance'],
     legacySectionIds: ['datos-alcance'],
   }),
-  section('fase-estudio', 'Fase del estudio', '/proyectos/:projectId/fase-estudio', {
-    aliases: ['Etapa del estudio', 'Pipeline del proyecto'],
+  section('fase-estudio', 'Etapa del estudio', '/proyectos/:projectId/fase-estudio', {
+    aliases: ['Fase del estudio', 'Etapas', 'Pipeline del proyecto'],
   }),
-  section('roles', 'Roles del proyecto', '/proyectos/:projectId/roles', {
-    aliases: ['Equipo y roles', 'Equipo del proyecto', 'Responsabilidades del proyecto'],
+  section('roles', 'Funciones del proyecto', '/proyectos/:projectId/roles', {
+    aliases: ['Roles del proyecto', 'Equipo y funciones', 'Equipo y roles', 'Equipo del proyecto', 'Responsabilidades del proyecto'],
     legacySectionIds: ['equipo-roles'],
   }),
   section('plan-trabajo', 'Plan de trabajo', '/proyectos/:projectId/plan-trabajo', {
@@ -94,8 +94,8 @@ const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
   section('presupuesto', 'Presupuesto', '/proyectos/:projectId/presupuesto', {
     aliases: ['Costos', 'Ejecución presupuestaria', 'Horas planificadas y reales'],
   }),
-  section('control-riesgos', 'Control y riesgos', '/proyectos/:projectId/control-riesgos', {
-    aliases: ['Control'],
+  section('control-riesgos', 'Controles y riesgos', '/proyectos/:projectId/control-riesgos', {
+    aliases: ['Control y riesgos', 'Control', 'Controles', 'Riesgos'],
     legacySectionIds: ['control'],
   }),
   section('cierre', 'Cierre', '/proyectos/:projectId/cierre', {
@@ -113,8 +113,8 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
     aliases: ['Personas y tareas', 'Carga'],
     legacyPaths: ['/equipo/personas'],
   }),
-  section('cobertura', 'Cobertura', '/equipo/cobertura', {
-    aliases: ['Responsabilidades'],
+  section('cobertura', 'Funciones por proyecto', '/equipo/cobertura', {
+    aliases: ['Cobertura', 'Funciones', 'Responsabilidades'],
     legacyPaths: ['/equipo/cobertura-roles', '/equipo/responsabilidades'],
   }),
   section('disponibilidad', 'Disponibilidad', '/equipo/disponibilidad', {
@@ -152,11 +152,11 @@ const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area'
     aliases: ['Comité de cartera', 'Comité', 'Puntos de decisión'],
     legacyPaths: ['/cartera/comite'],
   }),
-  section('cierres-anio', 'Cierres del año', '/gestion-area/cierres-anio', {
-    aliases: ['Libro de cierres', 'Actas del año'],
+  section('cierres-anio', 'Actas de cierre del año', '/gestion-area/cierres-anio', {
+    aliases: ['Cierres del año', 'Libro de cierres', 'Actas del año'],
   }),
-  section('cobertura-datos', 'Cobertura de datos', '/gestion-area/cobertura-datos', {
-    aliases: ['Madurez de datos', 'Calidad de datos', 'Completitud'],
+  section('cobertura-datos', 'Datos de indicadores', '/gestion-area/cobertura-datos', {
+    aliases: ['Cobertura de datos', 'Cobertura', 'Madurez de datos', 'Calidad de datos', 'Completitud'],
   }),
 ]);
 

@@ -63,7 +63,7 @@ export function fechaSeguimientoComite(fecha, dias = 2) {
 
 export function decisionRequerida(item) {
   const decisiones = {
-    control: 'Desbloquear la compuerta y validar su evidencia de salida.',
+    control: 'Desbloquear el control y validar su evidencia de salida.',
     proyecto: 'Aprobar cierre, ampliación o reprogramación contractual.',
     entregable: 'Acordar cómo recuperarlo, quién lo hace y la nueva fecha.',
     actividad: 'Priorizar el trabajo vencido y proteger el siguiente hito.',

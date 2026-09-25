@@ -234,7 +234,7 @@ export function generarCronogramaPublicado(data, {
   }).filter((item) => item.actividades.length || item.entregables.length);
 
   const tarjetaPersona = ({ persona, actividades, entregables }) => `<article class="persona">
-    <header><strong>${texto(persona.nombre, 'Persona sin nombre')}</strong><span>${texto(ROL_LABEL[persona.rol], 'Rol por confirmar')}</span></header>
+    <header><strong>${texto(persona.nombre, 'Persona sin nombre')}</strong><span>${texto(ROL_LABEL[persona.rol], 'Cargo por confirmar')}</span></header>
     ${actividades.length ? `<ul class="tareas">${actividades.map((item) => `<li>
       <span class="cuando">${item.finReal < hoy ? '<b class="fuera">Fuera de fecha</b>' : `<b>${texto(fmtCorto(item.inicioReal))}</b>`}</span>
       <span class="que"><strong>${texto(item.nombre, 'Actividad sin nombre')}</strong><small>${texto(item.proyectoCodigo)} · ${item.kind === 'macro' ? 'Macro' : 'Micro'} · ${texto(ESTADO_LABEL[item.estado], 'Estado por definir')}</small></span>

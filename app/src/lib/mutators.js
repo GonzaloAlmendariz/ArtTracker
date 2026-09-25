@@ -298,7 +298,7 @@ export const formalizarGobernanzaProyecto = ({ proyectoId, propuestas, fecha }) 
     proyectos: d.proyectos.map((item) => item.id === proyectoId ? { ...item, asignaciones, responsableIds } : item),
     bitacora: [...(d.bitacora ?? []), {
       id: uid('b'), proyectoId, tipo: 'decision', fecha, autorId,
-      texto: `Gobernanza de responsabilidades formalizada · ${detalle}.`,
+      texto: `Funciones del proyecto asignadas · ${detalle}.`,
       origenGobernanza: { tipo: 'formalizacion-asistida', funciones: limpias.map((item) => item.responsabilidad) },
     }],
   };

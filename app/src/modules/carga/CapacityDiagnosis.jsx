@@ -138,7 +138,7 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               <tr key={persona.id}>
                 <th scope="row" className="capacity-person-cell">
                   <Avatar resp={persona} />
-                  <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Rol por definir'}</small></span>
+                  <span><strong>{persona.nombre}</strong><small>{ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}</small></span>
                 </th>
                 {diagnostico.dias.map((dia) => {
                   if (diagnostico.feriados?.has(dia)) {

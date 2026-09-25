@@ -25,7 +25,7 @@ function normalizarCorte(corte) {
 }
 
 export function crearCorteSalud(data, fecha, creadoEn = new Date()) {
-  if (!fechaValida(fecha)) throw new TypeError('La fecha del corte de salud no es válida.');
+  if (!fechaValida(fecha)) throw new TypeError('La fecha del registro de salud no es válida.');
   const salud = evaluarSaludCartera(data, fecha);
   const gobernanza = evaluarGobernanzaCartera(data);
   const momento = creadoEn instanceof Date && !Number.isNaN(creadoEn.getTime())

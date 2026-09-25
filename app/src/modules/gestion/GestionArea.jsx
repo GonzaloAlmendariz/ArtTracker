@@ -22,10 +22,10 @@ const TITULOS = {
     title: 'Decisiones',
   },
   'cierres-anio': {
-    title: 'Cierres del año',
+    title: 'Actas de cierre del año',
   },
   'cobertura-datos': {
-    title: 'Cobertura de datos',
+    title: 'Datos de indicadores',
   },
 };
 

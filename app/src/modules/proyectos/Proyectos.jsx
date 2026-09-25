@@ -813,7 +813,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         </div>
         <div className="ficha-cabecera-chips">
           <ChipCategoria proyecto={proyecto} data={data} />
-          <button type="button" className="chip chip--accent" onClick={() => onNavegar('fase-estudio')} title="Abrir Fase del estudio">{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</button>
+          <button type="button" className="chip chip--accent" onClick={() => onNavegar('fase-estudio')} title="Abrir Etapa del estudio">{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</button>
           <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
@@ -936,12 +936,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </ul>
               )}
               {rolesDichos.length > 0 && (
-                <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Roles dichos en reuniones, sin asignar en el proyecto">
+                <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
                   {rolesDichos.map((rol) => (
                     <li key={rol.responsableId}>
                       <span><strong>Rol: {rol.nombre}</strong><small>{rol.texto ? `${rol.texto} · ` : ''}dicho el {fmtCorto(rol.fecha)} · sin asignar en el proyecto</small></span>
                       {!esLectura && (
-                        <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Roles</button>
+                        <button type="button" className="btn-quiet" onClick={() => onNavegar('roles')}>Asignar en Funciones</button>
                       )}
                     </li>
                   ))}
@@ -1026,7 +1026,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="field"><label htmlFor="f-categoria">Categoría</label><select id="f-categoria" className="select" disabled={esLectura} value={proyecto.categoriaId ?? ''} onChange={(event) => upd({ categoriaId: event.target.value || null })}>
                 <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
               </select></div>
-              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Fase del estudio'}</small></button></div>
+              <div className="field"><label>Etapa del estudio</label><button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}><strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong><small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Etapa del estudio'}</small></button></div>
               <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" disabled={esLectura} value={proyecto.deadline} onChange={(event) => event.target.value && upd({ deadline: event.target.value })} /></div>
               <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" disabled={esLectura} value={proyecto.confianzaFin ?? 'estimada'} onChange={(event) => upd({ confianzaFin: event.target.value })}>
                 <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
@@ -1041,7 +1041,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
           <ViewRegion
-            eyebrow="Equipo y roles"
+            eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
             meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}
             className="ficha-resumen-card"
@@ -1064,7 +1064,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             ) : (
               <p>Las siete funciones tienen responsable.</p>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir roles del proyecto</QuietAction>}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
           </ViewRegion>
           <ViewRegion
             eyebrow="Plan de trabajo"

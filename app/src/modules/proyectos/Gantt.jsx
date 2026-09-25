@@ -444,7 +444,7 @@ export default function Gantt({
       const macrosSueltas = macros.filter((m) => !p.etapas.some((e) => e.id === m.etapaId));
       const microsSueltas = micros.filter((mi) => !macrosTodas.some((m) => m.id === mi.macroId));
       if (macrosSueltas.length || microsSueltas.length) {
-        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: 'Sin etapa asignada', inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
+        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: 'Sin fase asignada', inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
         if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
           for (const [mIndex, m] of macrosSueltas.entries()) {
             if (ocultarHechas && m.estado === 'hecha') continue;
@@ -939,7 +939,7 @@ export default function Gantt({
   const resp = (id) => data.responsables.find((r) => r.id === id);
   const opcionesResponsables = responsablesActivos(data).map((persona) => ({
     value: persona.id,
-    label: `${persona.nombre} — ${ROL_LABEL[persona.rol] ?? 'Rol por confirmar'}`,
+    label: `${persona.nombre} — ${ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}`,
   }));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
@@ -1319,7 +1319,7 @@ export default function Gantt({
                   <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
-                        label={`${plegado ? 'Expandir' : 'Contraer'} etapa ${f.nombre}`} Icon={IconDesplegar}
+                        label={`${plegado ? 'Expandir' : 'Contraer'} fase ${f.nombre}`} Icon={IconDesplegar}
                         aria-expanded={!plegado} onClick={() => alternarFila(`e:${f.proyectoId}:${f.id}`)} />
                       <span className="gantt-wbs tnum">{f.wbs}</span>
                       {ejecutiva ? (

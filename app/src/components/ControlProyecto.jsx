@@ -47,7 +47,7 @@ const COMPUERTAS = [
 const ESTADOS = {
   pendiente: { label: 'Pendiente', clase: 'pendiente' },
   en_revision: { label: 'En revisión', clase: 'revision' },
-  aprobado: { label: 'Aprobado', clase: 'aprobado' },
+  aprobado: { label: 'Cumplido', clase: 'aprobado' },
   bloqueado: { label: 'Bloqueado', clase: 'bloqueado' },
   no_aplica: { label: 'No aplica', clase: 'no-aplica' },
 };
@@ -127,11 +127,11 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
     <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
       <header className="panel control-hero">
         <div className="control-hero-copy">
-          <p>Compuertas, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
+          <p>Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
         </div>
-        <div className="control-kpis" aria-label="Resumen del control del proyecto">
-          <div><span>Cumplidas</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
-          <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>compuertas</small></div>
+        <div className="control-kpis" aria-label="Resumen de controles y riesgos del proyecto">
+          <div><span>Cumplidos</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
+          <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>controles</small></div>
           <div className={exposicion >= 15 ? 'is-warn' : ''}><span title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">Riesgo</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
         </div>
       </header>
@@ -139,11 +139,11 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
       <div className="control-cuerpo">
         <ViewRegion
           eyebrow="Metodología Pulso"
-          title="Compuertas de control"
-          meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} cumplidas</span>}
+          title="Controles por etapa"
+          meta={<span className="chip chip--info tnum">{aprobadas}/{compuertas.length} cumplidos</span>}
           className="compuertas-panel"
           flush
-          label="Compuertas de control del proyecto"
+          label="Controles por etapa del proyecto"
         >
           <div className="compuertas-lista">
             {compuertas.map((control) => {
@@ -306,7 +306,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 const responsable = data.responsables.find((r) => r.id === item.responsableId);
                 return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId} · {FECHA_CORTA.format(new Date(item.fecha))}{responsable ? ` · ${responsable.nombre}` : ''}</small></span></li>;
               })}
-              {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de las compuertas.</li>}
+              {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de los controles.</li>}
             </ol>
             <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Basado en la metodología Pulso.</span></footer>
           </ViewRegion>

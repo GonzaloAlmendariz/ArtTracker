@@ -339,13 +339,13 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         </ViewRegion>
 
         <ViewRegion
-          eyebrow="Fases del estudio"
-          title="Tiempo en cada fase"
+          eyebrow="Etapas del estudio"
+          title="Tiempo en cada etapa"
           meta={permanencia.proyectosConHistorial > 0
             ? `${permanencia.proyectosConHistorial} ${permanencia.proyectosConHistorial === 1 ? 'proyecto' : 'proyectos'} con historial`
             : 'Se mide desde hoy'}
           bodyClassName="coord-permanencia"
-          label="Tiempo real por fase del estudio"
+          label="Tiempo real por etapa del estudio"
         >
           {permanencia.etapas.length > 0 ? (
             <div className="coord-permanencia-lista">
@@ -363,8 +363,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           ) : (
             <div className="coord-medira">
               <IconHistorial aria-hidden="true" />
-              <strong>El tiempo por fase se acumula desde los cambios registrados</strong>
-              <p>Cuando un proyecto cambie de etapa del estudio, se guardará la fecha y aquí verás cuántos días pasa la cartera en cada fase (mediana).</p>
+              <strong>El tiempo por etapa se acumula desde los cambios registrados</strong>
+              <p>Cuando un proyecto cambie de etapa del estudio, se guardará la fecha y aquí verás cuántos días pasa la cartera en cada etapa (mediana).</p>
             </div>
           )}
           <QuietAction onClick={() => navegar?.('/panorama/vista-general?enfoque=etapas')}>Ver proyectos por etapa</QuietAction>

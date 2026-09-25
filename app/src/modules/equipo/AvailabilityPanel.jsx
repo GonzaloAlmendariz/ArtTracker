@@ -76,7 +76,7 @@ export default function AvailabilityPanel({
       renderCell: (fila) => (
         <span className="availability-person">
           <Avatar resp={fila} />
-          <span><strong>{fila.nombre}</strong><small>{fila.rolLabel ?? ROL_LABEL[fila.rol] ?? 'Rol por confirmar'}</small></span>
+          <span><strong>{fila.nombre}</strong><small>{fila.rolLabel ?? ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}</small></span>
         </span>
       ),
     },

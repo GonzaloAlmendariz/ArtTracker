@@ -104,7 +104,7 @@ export function calcularIndicadores(data) {
     const inicios = p.etapas.map((e) => e.inicio).filter(Boolean).sort();
     return inicios.length ? diffDays(inicios[0], p.desempeno.fechaCierreReal) + 1 : null;
   }).filter((v) => v != null && v >= 0);
-  medidas.set(25, medicion(promedio(duraciones), fmtDias, duraciones.length, cerrados.length, 'Primera etapa vs. cierre real'));
+  medidas.set(25, medicion(promedio(duraciones), fmtDias, duraciones.length, cerrados.length, 'Primera fase vs. cierre real'));
   const usos = presupuestados.map(({ resumen }) => resumen.porcentajeEjecutado);
   medidas.set(26, medicion(promedio(usos), fmtPct, usos.length, cerrados.length, 'Presupuesto del proyecto'));
 

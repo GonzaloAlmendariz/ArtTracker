@@ -16,7 +16,7 @@ test('genera un corte ejecutivo autocontenido y trazable', () => {
   assert.match(html, /^<!doctype html>/);
   assert.match(html, /data-rumbo-report="v1"/);
   assert.match(html, /Content-Security-Policy/);
-  assert.match(html, /Corte ejecutivo de cartera/);
+  assert.match(html, /Informe de cartera/);
   assert.match(html, /Indicadores ejecutivos Pulso/);
   assert.match(html, /Próximos 14 días/);
   assert.doesNotMatch(html, /Capacidad futura/, 'no inventa capacidad sin responsables nominales por actividad');
@@ -53,7 +53,7 @@ test('escapa datos de proyecto y produce un nombre de archivo estable', () => {
 
   assert.doesNotMatch(html, /<img src=x/i);
   assert.match(html, /&lt;img src&#61;x onerror&#61;alert\(1\)&gt;/);
-  assert.equal(nombreCorteEjecutivo('2026-07-18'), 'rumbo-corte-ejecutivo-2026-07-18.pdf');
+  assert.equal(nombreCorteEjecutivo('2026-07-18'), 'rumbo-informe-de-cartera-2026-07-18.pdf');
 });
 
 test('incluye compromisos derivados del cronograma y excluye reuniones inventadas', () => {

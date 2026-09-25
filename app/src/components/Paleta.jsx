@@ -11,7 +11,7 @@ const DESCRIPCION_MODULO = {
   cartera: 'mando, flujo y desempeño',
   proyectos: 'alcance, equipo, plan y control',
   calendario: 'compromisos y conflictos',
-  equipo: 'personas, cobertura y directorio',
+  equipo: 'personas, funciones y directorio',
   capacidad: 'diagnóstico y ajustes',
   bitacora: 'registro y seguimiento',
 };
@@ -55,7 +55,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       { id: 'act:registrar', label: 'Registrar entrada de bitácora', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
-      { id: 'act:corte', label: 'Exportar corte ejecutivo de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección'] } },
+      { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
       { id: 'act:exportar', label: 'Exportar datos a JSON', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:importar', label: 'Importar datos desde JSON', auxiliaryData: { group: 'Acciones' } },
     ];

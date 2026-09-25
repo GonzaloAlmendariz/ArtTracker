@@ -232,7 +232,7 @@ export function AppSidebar({
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },
-            { label: 'Corte ejecutivo PDF…', icon: <IconInforme aria-hidden="true" />, onClick: onCorte },
+            { label: 'Informe de cartera PDF…', icon: <IconInforme aria-hidden="true" />, onClick: onCorte },
             { label: 'Importar datos…', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
             { label: 'Exportar datos…', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
           ]}
