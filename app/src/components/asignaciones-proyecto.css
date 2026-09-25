@@ -24,14 +24,16 @@
 }
 .asignaciones-stack > b { display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-soft); font-size: var(--text-micro); }
 
-/* Las 7 tarjetas funcionales igualan altura y llenan la fila flexible; si el
-   alto no alcanza, la matriz scrollea sin empujar el pie (H-3/H-4). La séptima
-   tarjeta cierra la retícula ocupando la fila completa: sin vacíos pasivos. */
+/* Las 7 tarjetas miden lo que contienen y se alinean arriba: una función sin
+   asignar no ocupa media pantalla. Si el alto no alcanza, la matriz scrollea
+   sin empujar el pie (H-3/H-4). La séptima tarjeta cierra la retícula
+   ocupando la fila completa. */
 .asignaciones-matriz {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: minmax(calc(var(--row-tall) * 2), 1fr);
+  grid-auto-rows: auto;
+  align-content: start;
   gap: var(--space-2);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -46,9 +48,9 @@
 }
 .asignacion-fila {
   --role-color: var(--p-color, var(--primary));
-  min-height: calc(var(--row-tall) * 2);
   display: grid;
-  grid-template-rows: auto minmax(var(--h-control), 1fr) auto;
+  grid-template-rows: auto auto auto;
+  align-content: start;
   align-items: start;
   gap: var(--space-3);
   padding: var(--space-3);
@@ -57,7 +59,9 @@
   background: color-mix(in srgb, var(--role-color) 3%, var(--surface-paper));
 }
 .asignacion-fila:hover { border-color: color-mix(in srgb, var(--role-color) 38%, var(--border)); background: color-mix(in srgb, var(--role-color) 5%, var(--surface-paper)); }
-.asignacion-fila[data-empty] { border-color: color-mix(in srgb, var(--warn) 42%, var(--border)); background: color-mix(in srgb, var(--warn-bg) 34%, var(--surface-paper)); }
+/* Sin asignar: borde discontinuo y fondo neutro; el aviso lo da el rótulo
+   «Cobertura pendiente», no siete tarjetas teñidas de ámbar. */
+.asignacion-fila[data-empty] { border-style: dashed; border-color: var(--border-strong); background: var(--surface-paper); }
 .asignacion-fila[data-responsabilidad="coordina"] { --role-color: var(--primary); }
 .asignacion-fila[data-responsabilidad="ejecuta"] { --role-color: var(--module-proyectos); }
 .asignacion-fila[data-responsabilidad="campo"] { --role-color: var(--module-carga); }
