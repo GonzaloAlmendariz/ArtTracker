@@ -40,6 +40,24 @@
   gap: var(--space-1);
   padding: 2px;
 }
+/* Quien la realizó va como insignia en la esquina de la marca: el botón mide
+   lo mismo hecho o pendiente y los nombres de las filas quedan alineados. El
+   nombre completo sigue en el título del botón. */
+.activity-completion-trigger.is-compacto { position: relative; }
+.activity-completion-trigger.is-compacto .activity-completion-people {
+  position: absolute;
+  right: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-1));
+  padding: 0;
+  pointer-events: none;
+}
+.activity-completion-trigger.is-compacto .activity-completion-people i {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  font-size: var(--text-micro);
+}
+.activity-completion-trigger.is-compacto .activity-completion-people i + i { display: none; }
 /* Un solo marco: el del botón. El borde interior de la marca, sumado al del
    botón, se veía como dos cuadros desalineados. */
 .activity-completion-trigger.is-compacto .activity-completion-mark {
