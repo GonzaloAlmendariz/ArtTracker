@@ -1582,6 +1582,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
+                  <MarcaFueraDeFase macro={m} fase={e} />
                 </button>
                 {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
@@ -1832,6 +1833,17 @@ function MarcaFueraDeMacro({ micro, macro }) {
   return (
     <span className="acts-fuera-macro" title={`La macro «${macro.nombre}» va del ${fmtCorto(macro.inicio)} al ${fmtCorto(macro.fin)}`}>
       Fuera de su macro
+    </span>
+  );
+}
+
+// Lo mismo un nivel arriba: una macro vive dentro de las fechas de su fase.
+function MarcaFueraDeFase({ macro, fase }) {
+  if (!fase?.inicio || !fase?.fin || !macro?.inicio || !macro?.fin) return null;
+  if (macro.inicio >= fase.inicio && macro.fin <= fase.fin) return null;
+  return (
+    <span className="acts-fuera-macro" title={`La fase «${fase.nombre}» va del ${fmtCorto(fase.inicio)} al ${fmtCorto(fase.fin)}`}>
+      Fuera de su fase
     </span>
   );
 }
