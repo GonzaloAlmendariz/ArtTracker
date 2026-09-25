@@ -1289,15 +1289,17 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   // Cada arrastre se puede deshacer desde el aviso: vuelve al orden exacto si
   // nada cambió después; si no, hace el movimiento inverso.
   const toast = useToast();
-  const moverConDeshacer = (cambio, inverso, movidaId) => {
+  const moverConDeshacer = (cambio, inverso, movidaId, mensaje = null) => {
     const deshacible = cambioDeshacible(cambio, { siCambioDespues: inverso });
     mutate(deshacible.aplicar);
     setRecienMovida(movidaId);
     const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
     let cerrar = null;
     cerrar = toast({
-      body: `Se movió «${nombre}»`,
+      body: mensaje ?? `Se movió «${nombre}»`,
       uniqueID: 'plan-movida',
+      // Tiempo para notar el error y deshacerlo (se pausa con el mouse encima).
+      autoHideDuration: 8000,
       endContent: (
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(deshacible.deshacer);
@@ -1307,6 +1309,19 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
       ),
     });
   };
+  // Las fases se muestran en el orden en que se crearon o se arrastraron. Si
+  // ese orden no sigue sus fechas, se ofrece ordenarlas (y deshacerlo).
+  const idsEtapas = proyecto.etapas.map((e) => e.id);
+  const idsPorFecha = [...proyecto.etapas]
+    .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? '') || (a.fin ?? '').localeCompare(b.fin ?? ''))
+    .map((e) => e.id);
+  const fasesDesordenadas = idsEtapas.join() !== idsPorFecha.join();
+  const ordenarFasesPorFecha = () => moverConDeshacer(
+    mut.reordenarEtapas(proyecto.id, idsPorFecha),
+    mut.reordenarEtapas(proyecto.id, idsEtapas),
+    idsPorFecha.find((id, i) => id !== idsEtapas[i]),
+    'Fases ordenadas por fecha de inicio',
+  );
   // El lugar de origen: su contenedor y la fila que la seguía.
   const origenDe = (tipo, id, parentId) => ({ parentId, siguiente: antesDeCual(ordenActual(tipo, parentId), id, 'despues') });
 
@@ -1500,6 +1515,11 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
             {proyecto.etapas.length > 0 && <button className="btn-ghost" onClick={alternarTodo} aria-pressed={todoColapsado}>
               <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Contraer todo'}
             </button>}
+            {fasesDesordenadas && (
+              <button className="btn-ghost" onClick={ordenarFasesPorFecha} title="Las fases no siguen el orden de sus fechas; se puede deshacer desde el aviso">
+                Ordenar fases por fecha
+              </button>
+            )}
             <button className="btn-ghost" onClick={onAbrirCronograma}>Programar fechas y dependencias</button>
           </div>
         </div>
