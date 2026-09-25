@@ -30,9 +30,9 @@ const MODOS = [
 ];
 const modoDesdeSeccion = (seccion) => ['ajustes', 'ajustes-propuestos', 'aliviar'].includes(seccion) ? 'aliviar' : 'carga';
 
-// Días de carga ponderados por esfuerzo (×0.5 / ×1 / ×1.5): pueden ser
+// Días de carga ponderados por esfuerzo (1 a 10; 5 = ×1): pueden ser
 // fraccionarios; se formatean con 1 decimal cuando no son enteros.
-const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
+const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 
 export default function Carga({
   abrirProyecto, capacidadSeccion = 'proyeccion-carga', modo: modoControlado = null, onCambiarModo = null,

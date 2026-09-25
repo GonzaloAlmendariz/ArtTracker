@@ -618,7 +618,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               </section>
             ))}
             <footer className="equipo-carga-pie">
-              Cada día cuenta según el esfuerzo de la actividad (ligero ×0.5, moderado ×1, intenso ×1.5). Solo se mide la carga del Equipo cuantitativo.
+              Cada día cuenta según el esfuerzo de la actividad, del 1 al 10: con 5 cuenta como un día; con 8, como 1,6; con 3, como 0,6. Solo se mide la carga del Equipo cuantitativo.
             </footer>
           </ViewRegion>
           <ViewRegion

@@ -40,8 +40,8 @@ const NIVEL_SIGNAL = ['Disponible', 'Carga normal', 'Carga normal', 'Carga alta'
 // Etiqueta corta para chips densos (la tarjeta ya implica "carga").
 const NIVEL_BADGE = ['Disponible', 'Normal', 'Normal', 'Alta', 'Crítica'];
 
-// Días ponderados por esfuerzo: pueden ser fraccionarios (×0.5 / ×1.5).
-const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1));
+// Días ponderados por esfuerzo (1 a 10; 5 = ×1): pueden ser fraccionarios.
+const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 // Unidad legible: "día" en singular, "días" en plural (evita la abreviatura "d").
 const unidadDias = (valor) => (valor === 1 ? 'día' : 'días');
 
