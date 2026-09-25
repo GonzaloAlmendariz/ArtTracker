@@ -597,7 +597,7 @@
 .acts-overview dd { color: var(--text); font-size: var(--text-section); font-weight: 760; }
 /* Las fases son grupos dentro de la región (sin tarjetas anidadas): filas con
    separador duro, no paneles dentro del panel. */
-.acts-etapa { padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
+.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .acts-region .acts-etapa:last-of-type { border-bottom: 0; }
 .acts-inspector .acts-inspector-results button { width: 100%; }
 .acts-etapa-head { display: flex; align-items: center; gap: var(--space-2); }
