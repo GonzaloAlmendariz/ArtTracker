@@ -529,7 +529,9 @@ export default function Proyectos({
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => setActividadEliminar({ kind: 'macro', id: formMacro.id, nombre: formMacro.nombre })} />
               )}
-              <span style={{ flex: 1 }} />
+              <AvisoFaltante accion={formMacro.id ? 'guardar' : 'crear la macro'} faltantes={[
+                !formMacro.nombre && 'nombre', !formMacro.inicio && 'inicio', !formMacro.fin && 'fin',
+              ]} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
               <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary"
                 isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin}
@@ -613,7 +615,9 @@ export default function Proyectos({
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => setActividadEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
               )}
-              <span style={{ flex: 1 }} />
+              <AvisoFaltante accion={formMicro.id ? 'guardar' : 'crear la micro'} faltantes={[
+                !formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha',
+              ]} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
               <Button label={formMicro.id ? 'Guardar cambios' : 'Crear micro'} variant="primary"
                 isDisabled={!formMicro.nombre || !formMicro.fecha}
@@ -668,7 +672,10 @@ export default function Proyectos({
                 <IconButton danger label="Eliminar fase" tooltip="Eliminar fase" Icon={IconEliminar}
                   onClick={() => setActividadEliminar({ kind: 'fase', id: formEtapaCronograma.id, proyectoId: formEtapaCronograma.proyectoId, nombre: formEtapaCronograma.nombre })} />
               )}
-              <span style={{ flex: 1 }} />
+              <AvisoFaltante accion={formEtapaCronograma.id ? 'guardar' : 'crear la fase'} faltantes={[
+                !formEtapaCronograma.nombre.trim() && 'nombre', !formEtapaCronograma.inicio && 'inicio', !formEtapaCronograma.fin && 'fin',
+                formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'un fin posterior al inicio',
+              ]} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormEtapaCronograma(null)} />
               <Button label={formEtapaCronograma.id ? 'Guardar cambios' : 'Crear fase'} variant="primary"
                 isDisabled={!formEtapaCronograma.nombre.trim() || !formEtapaCronograma.inicio || !formEtapaCronograma.fin || formEtapaCronograma.inicio > formEtapaCronograma.fin}
@@ -1157,6 +1164,14 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 /* ---------- Equipo y roles ---------- */
 function EquipoRoles({ data, proyecto, mutate }) {
   return <div className="equipo-roles"><AsignacionesProyecto data={data} proyecto={proyecto} mutate={mutate} /></div>;
+}
+
+// Un botón apagado sin motivo confunde: junto a las acciones del diálogo se
+// dice qué falta. Sin faltantes ocupa el hueco que empuja los botones.
+function AvisoFaltante({ accion, faltantes }) {
+  const lista = faltantes.filter(Boolean);
+  if (lista.length === 0) return <span style={{ flex: 1 }} />;
+  return <small className="dialog-faltante" role="status">Para {accion} falta: {lista.join(', ')}.</small>;
 }
 
 /* ---------- Plan de trabajo ---------- */
@@ -1686,9 +1701,7 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
         />
         <div className="dialog-actions">
           {/* Un botón apagado sin motivo confunde: se dice qué falta. */}
-          {!valido && faltantes.length > 0 && (
-            <small className="dialog-faltante" role="status">Para crear el proyecto falta: {faltantes.join(', ')}.</small>
-          )}
+          <AvisoFaltante accion="crear el proyecto" faltantes={faltantes} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label="Crear proyecto" variant="primary" isDisabled={!valido} onClick={() => onCrear({ ...form, ...validacion.valor })} />
         </div>
