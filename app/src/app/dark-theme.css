@@ -13,7 +13,7 @@
 
   --ink: #ECF5F3;
   --ink-secondary: #AABCB8;
-  --ink-tertiary: #758A85;
+  --ink-tertiary: #8A9D98; /* 5,2:1 sobre surface-deep; antes 4,06 */
 
   --primary: #5EEAD4;
   --primary-rgb: 94,234,212;
@@ -131,3 +131,24 @@
   color-scheme: dark;
 }
 :root[data-theme="dark"] img[src*="isotipo-mono"] { filter: invert(1) hue-rotate(145deg) brightness(1.35); }
+
+/* Contraste en oscuro (docs/loop-pulido.md, C6). Los textos que se tiñen con
+   el color de su proyecto, estado, evento o rol mezclan ese color con la
+   tinta clara, no con la oscura: un azul de proyecto sobre fondo oscuro no
+   se lee. Mínimo medido: 4,5:1 con qa:estetica --tema dark. */
+:root[data-theme="dark"] {
+  --asignable-tinta: 55%;
+}
+:root[data-theme="dark"] .gantt-row.is-etapa .gantt-label-text,
+:root[data-theme="dark"] .gantt-stage-meta,
+:root[data-theme="dark"] .gantt-project-range > span {
+  color: color-mix(in srgb, var(--p-color) 45%, var(--text));
+}
+:root[data-theme="dark"] .indicador-id {
+  color: color-mix(in srgb, var(--estado-color) 45%, var(--text));
+}
+:root[data-theme="dark"] .cal-event {
+  color: color-mix(in srgb, var(--event-color) 45%, var(--text));
+}
+:root[data-theme="dark"] .avatar--rol-analista { color: color-mix(in srgb, var(--primary) 70%, var(--ink)); }
+:root[data-theme="dark"] .avatar--rol-practicante { color: color-mix(in srgb, var(--signal) 55%, var(--ink)); }

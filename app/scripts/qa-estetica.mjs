@@ -27,6 +27,10 @@ const EXIGIR = {
   contraste: false, // C5
 };
 
+// En oscuro el contraste ya está migrado (C6) y se exige; en claro espera la
+// decisión sobre el color de marca del texto tenue (C5).
+const exigida = (regla) => EXIGIR[regla] || (TEMA === 'dark' && regla === 'contraste');
+
 // Se ejecuta dentro de la página.
 function medir() {
   const ESCALA_RADIO = [0, 6, 10, 14, 16, 20];
@@ -215,13 +219,13 @@ for (const regla of Object.keys(EXIGIR)) {
   const lista = porRegla[regla] ?? [];
   const valores = Object.entries(lista.reduce((m, h) => { m[h.valor] = (m[h.valor] ?? 0) + 1; return m; }, {}))
     .sort((a, b) => b[1] - a[1]);
-  const marca = lista.length === 0 ? '✓' : EXIGIR[regla] ? '✗' : '·';
-  console.log(`${marca} ${regla.padEnd(10)} ${String(lista.length).padStart(4)} ${EXIGIR[regla] ? '(exigida)' : '(censo)'}`);
+  const marca = lista.length === 0 ? '✓' : exigida(regla) ? '✗' : '·';
+  console.log(`${marca} ${regla.padEnd(10)} ${String(lista.length).padStart(4)} ${exigida(regla) ? '(exigida)' : '(censo)'}`);
   for (const [valor, n] of valores.slice(0, 6)) {
     const ejemplo = lista.find((h) => h.valor === valor);
     console.log(`      ${String(n).padStart(4)} × ${valor}   p. ej. ${ejemplo.a} (${ejemplo.ruta})`);
   }
-  if (EXIGIR[regla]) fallos += lista.length;
+  if (exigida(regla)) fallos += lista.length;
 }
 if (errores.length) console.log('Errores de página:', [...new Set(errores)]);
 if (SALIDA) fs.writeFileSync(SALIDA, JSON.stringify(informe, null, 2));

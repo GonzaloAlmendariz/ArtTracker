@@ -63,3 +63,11 @@
 .astryx-button {
   font-size: var(--text-note);
 }
+
+/* En oscuro el primario es un turquesa claro: su texto va en la tinta del
+ * fondo (--on-primary), como en .btn-cta. Astryx lo dejaba en blanco
+ * (1,48:1). */
+:root[data-theme="dark"] .astryx-button[data-variant="primary"],
+:root[data-theme="dark"] .astryx-button[data-variant="primary"] * {
+  color: var(--on-primary);
+}

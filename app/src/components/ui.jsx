@@ -442,10 +442,12 @@ export function ChipDeadline({ proyecto }) {
 }
 
 // Estilo de chip para colores asignables del catálogo (alphas de la identidad)
+// En oscuro, --asignable-tinta aclara el texto mezclándolo con la tinta del
+// tema; en claro vale 100 % y el color queda tal cual.
 export const estiloAsignable = (hex) => ({
   background: `color-mix(in srgb, ${hex} 12%, var(--surface-paper))`,
   borderColor: `color-mix(in srgb, ${hex} 30%, transparent)`,
-  color: hex,
+  color: `color-mix(in srgb, ${hex} var(--asignable-tinta, 100%), var(--text))`,
 });
 
 export function ChipEstadoProyecto({ proyecto, data, siempre = false }) {
