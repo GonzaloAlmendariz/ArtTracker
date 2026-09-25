@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import * as mut from '../../lib/mutators.js';
@@ -908,6 +908,36 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
   );
 }
 
+// Alto de una hora en Semana/Día: nunca menos que el del tema, y más si la
+// tarjeta tiene espacio, para que la cuadrícula la llene hasta abajo en
+// pantallas grandes en vez de cortarse a media altura. Todo lo que depende de
+// la hora (filas, bloques, línea de «ahora») usa este mismo valor.
+function useAltoHoraQueLlena(ref, horas, clave) {
+  const [alto, setAlto] = useState(null);
+  const base = useRef(null);
+  useLayoutEffect(() => {
+    const vista = ref.current;
+    const contenedor = vista?.parentElement;
+    if (!vista || !contenedor || !horas || typeof ResizeObserver === 'undefined') return undefined;
+    const medir = () => {
+      const zona = vista.querySelector('.cal-week-hours, .cal-dayview-hours');
+      const eje = zona?.querySelector('.cal-week-hour-gutter');
+      if (!zona || !eje) return;
+      if (base.current === null) base.current = eje.offsetHeight / horas;
+      const resto = vista.offsetHeight - zona.offsetHeight;
+      // Margen de 4px para bordes y redondeo: sin él quedaba un scroll de 2px.
+      const disponible = contenedor.clientHeight - resto - 4;
+      const px = Math.max(base.current, Math.floor(disponible / horas));
+      setAlto((actual) => (actual === px ? actual : px));
+    };
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(contenedor);
+    return () => observador.disconnect();
+  }, [ref, horas, clave]);
+  return alto;
+}
+
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   const { data, mutate, setError } = useStore();
   const toast = useToast();
@@ -1019,6 +1049,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const diaTodoDia = useMemo(() => eventosDia.filter(esEventoTodoDia), [eventosDia]);
   const bloquesDia = useMemo(() => apilarBloquesDia(eventosDia.filter(esEventoConHora)), [eventosDia]);
   const ejeDia = useMemo(() => ejeHorario([bloquesDia]), [bloquesDia]);
+  const vistaHorasRef = useRef(null);
+  const altoHora = useAltoHoraQueLlena(vistaHorasRef, vista === 'semana' ? ejeSemana.horas.length : vista === 'dia' ? ejeDia.horas.length : 0, vista);
+  const estiloAltoHora = altoHora ? { '--cal-hour-h': `${altoHora}px` } : null;
   const [ahoraMinutos, setAhoraMinutos] = useState(() => {
     const ahora = new Date();
     return ahora.getHours() * 60 + ahora.getMinutes();
@@ -1398,7 +1431,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             </div>
           </div>}
 
-          {vista === 'semana' && <div className="cal-week" style={{ '--week-lanes': Math.max(1, layoutSemana.carriles), '--hours-count': ejeSemana.horas.length }}>
+          {vista === 'semana' && <div ref={vistaHorasRef} className="cal-week" style={{ '--week-lanes': Math.max(1, layoutSemana.carriles), '--hours-count': ejeSemana.horas.length, ...estiloAltoHora }}>
             <div className="cal-week-topbar">
               <span className="cal-week-gutter-head" aria-hidden="true" />
               {rangoSemana.map((fecha, i) => (
@@ -1464,7 +1497,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             </div>
           </div>}
 
-          {vista === 'dia' && <div className="cal-dayview" style={{ '--hours-count': ejeDia.horas.length }}>
+          {vista === 'dia' && <div ref={vistaHorasRef} className="cal-dayview" style={{ '--hours-count': ejeDia.horas.length, ...estiloAltoHora }}>
             {eventosDia.length === 0
               ? <EmptyState className="cal-no-results" Icon={IconCalendario} title="Sin eventos este día" description="Ajusta los filtros o programa un nuevo evento." />
               : <>
