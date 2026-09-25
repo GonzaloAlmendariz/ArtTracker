@@ -44,7 +44,8 @@ export default function GanttDateHeader({
           {dias.map((dia) => (
             <div key={dia}
               className={`gantt-dia ${esFinDeSemana(dia) ? 'is-finde' : ''} ${feriados?.has(dia) ? 'is-feriado' : ''} ${dia === hoy ? 'is-hoy' : ''} ${parseISO(dia).getDate() === 1 ? 'is-mes-inicio' : ''} ${parseISO(dia).getDay() === 1 ? 'is-lunes' : ''}`}
-              aria-label={feriados?.has(dia) ? `${fmtLargo(dia)} · feriado` : fmtLargo(dia)}>
+              title={feriados?.has(dia) ? `Feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''} · no se avanza` : undefined}
+              aria-label={feriados?.has(dia) ? `${fmtLargo(dia)} · feriado${feriados.get?.(dia) ? `: ${feriados.get(dia)}` : ''}` : fmtLargo(dia)}>
               <span>{fmtDiaSemana(dia)}</span>
               <strong className="tnum">{parseISO(dia).getDate()}</strong>
             </div>

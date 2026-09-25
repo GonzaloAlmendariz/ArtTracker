@@ -665,7 +665,8 @@ export default function Gantt({
       .filter((dia) => set.has(dia) && !esFinDeSemana(dia))
       .map((dia) => ({ fecha: dia, col: modelo.col(dia), nombre: feriadoDe(data, dia)?.nombre ?? '' }));
   }, [modelo, data]);
-  const feriadosSetVisible = useMemo(() => new Set(feriadosVisibles.map((f) => f.fecha)), [feriadosVisibles]);
+  // Fecha → nombre: la cabecera lo muestra al pasar el mouse sobre el día.
+  const feriadosSetVisible = useMemo(() => new Map(feriadosVisibles.map((f) => [f.fecha, f.nombre])), [feriadosVisibles]);
   // Con trabajo abierto atrasado la ventana arranca en él (ver
   // ventanaPredeterminada): se abre al comienzo para que lo pendiente sea lo
   // primero que se ve; si no, se centra en hoy.
