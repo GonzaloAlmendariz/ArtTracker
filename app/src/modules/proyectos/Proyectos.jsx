@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
+import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
 import { fechaParaNuevaMicro, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
@@ -55,6 +56,7 @@ import Gantt from './Gantt.jsx';
 import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
+import EdicionEnFila from './EdicionEnFila.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -1488,6 +1490,59 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const editarEtapa = (etapa) => setFormEtapa({
     id: etapa.id, proyectoId: proyecto.id, nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin, editor: 'plan',
   });
+  // Edición en la fila (U9): F2, doble clic o el lápiz; guarda con Deshacer.
+  const [editandoFila, setEditandoFila] = useState(null);
+  const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
+  const empezarEdicion = (kind, actividad) => { setInspeccion(null); setEditandoFila({ kind, id: actividad.id }); };
+  const guardarEnFila = (kind, actividad, borrador) => {
+    const patch = cambiosDeFila(kind, actividad, borrador);
+    if (patch.responsableIds) {
+      // El nuevo responsable hereda el esfuerzo que tenía la actividad.
+      const previo = responsablesDeActividad(actividad)[0] ?? patch.responsableIds[0];
+      patch.esfuerzoPorResponsable = { [patch.responsableIds[0]]: esfuerzoDeActividadPersona(actividad, previo) };
+    }
+    setEditandoFila(null);
+    enfocarFila(actividad.id);
+    if (!Object.keys(patch).length) return;
+    const actualizar = kind === 'macro' ? mut.updMacro : mut.updMicro;
+    const deshacible = cambioDeshacible(actualizar(actividad.id, patch), {
+      siCambioDespues: actualizar(actividad.id, inversoDeFila(actividad, patch)),
+    });
+    mutate(deshacible.aplicar);
+    let cerrar = null;
+    cerrar = toast({
+      body: `Se guardó «${patch.nombre ?? actividad.nombre}»`,
+      uniqueID: 'plan-edicion-fila',
+      autoHideDuration: 8000,
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
+      ),
+    });
+  };
+  const propsEdicion = (kind, actividad) => ({
+    'data-fila-id': actividad.id,
+    'aria-keyshortcuts': 'F2',
+    onDoubleClick: () => empezarEdicion(kind, actividad),
+    onKeyDown: (event) => { if (event.key === 'F2') { event.preventDefault(); empezarEdicion(kind, actividad); } },
+  });
+  const infoOEdicion = (kind, actividad, boton) => (editandoFila?.id === actividad.id ? (
+    <EdicionEnFila
+      kind={kind}
+      actividad={actividad}
+      responsables={responsablesActivos(data)}
+      onGuardar={(borrador) => guardarEnFila(kind, actividad, borrador)}
+      onCancelar={() => { setEditandoFila(null); enfocarFila(actividad.id); }}
+      onMasOpciones={() => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)(actividad); }}
+    />
+  ) : (
+    <>
+      {boton}
+      <button type="button" className="icon-btn acts-editar" aria-label={`Editar ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre} en la fila`}
+        title="Editar aquí (F2 o doble clic)" onClick={() => empezarEdicion(kind, actividad)}>
+        <IconEditar aria-hidden="true" />
+      </button>
+    </>
+  ));
   const itemInspeccion = inspeccion?.kind === 'etapa'
     ? proyecto.etapas.find((item) => item.id === inspeccion.id)
     : inspeccion?.kind === 'macro'
@@ -1650,13 +1705,15 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                   completionBlockedReason={razonBloqueo}
                 />
-                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
-                  title="Ver detalle de la macro">
+                {infoOEdicion('macro', m, (
+<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
+                  title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                   <MarcaFueraDeFase macro={m} fase={e} />
                 </button>
+))}
                 {esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
@@ -1681,13 +1738,15 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                       onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
                       onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                     />
-                    <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
-                      title="Ver detalle de la micro">
+                    {infoOEdicion('micro', mi, (
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+                      title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
+))}
                     <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
                     {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
@@ -1760,23 +1819,27 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
                   onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                 />
-                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
-                  title="Ver detalle de la macro">
+                {infoOEdicion('macro', m, (
+<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
+                  title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro · sin fase</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                 </button>
+))}
                 {asignadosDe(m).length > 0 && <PeopleGroup people={asignadosDe(m)} limit={3} className="acts-personas" />}
               </div>
               {micros.filter((mi) => mi.macroId === m.id).map((mi) => (
                 <div key={mi.id} className="acts-micro-grupo">
                   <div className="acts-fila is-micro">
-                    <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
-                      title="Ver detalle de la micro">
+                    {infoOEdicion('micro', mi, (
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+                      title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                     </button>
+))}
                   </div>
                 </div>
               ))}
@@ -1806,12 +1869,14 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
                   onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
                 />
-                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
-                  title="Ver detalle de la micro">
+                {infoOEdicion('micro', mi, (
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+                  title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Micro · sin macro</small><span>{mi.nombre}</span></span>
                   <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                   <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>
+))}
                 <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
                 {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
               </div>

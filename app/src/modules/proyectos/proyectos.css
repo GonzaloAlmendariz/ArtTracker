@@ -720,6 +720,27 @@
   border-left: 2px solid var(--brand-primary-border);
 }
 .acts-fila-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-2); }
+/* Edición en la fila (U9): el lápiz aparece al pasar por la fila o con foco;
+   mientras se edita, la fila muestra solo el asa, la marca y los campos. */
+.acts-editar { flex: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
+.acts-fila:hover > .acts-editar,
+.acts-editar:focus-visible,
+.acts-fila:focus-within > .acts-editar { opacity: 1; }
+.acts-fila:has(> .acts-edicion) > :not(.acts-edicion, .acts-drag, .activity-completion-trigger, .activity-completion) { display: none; }
+.acts-edicion {
+  flex: 1; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--primary-soft) 40%, var(--surface-paper));
+}
+.acts-edicion .input { height: var(--h-control); font-size: var(--text-note); }
+.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: 0; }
+.acts-edicion-nombre .input { width: 100%; }
+.acts-edicion-flecha { color: var(--text-faint); }
+.acts-edicion-nota { color: var(--text-soft); font-size: var(--text-micro); }
+.acts-edicion-acciones { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-1); }
+.acts-edicion-falta { color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; }
 .acts-fila-info.es-clic {
   text-align: left;
   border-radius: var(--radius-control);
