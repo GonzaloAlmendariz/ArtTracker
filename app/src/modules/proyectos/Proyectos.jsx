@@ -3,6 +3,7 @@
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
+import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
@@ -1192,10 +1193,10 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const disparadorInspeccionRef = useRef(null);
   // Reordenamiento por arrastre entre pares del mismo tipo: fases entre sí,
   // macros en cualquier fase y micros en cualquier macro. Soltar sobre otra
-  // actividad la deja antes de ella; sobre el contenedor (fase o macro), al
-  // final de él.
+  // actividad la deja antes o después de ella, según la mitad bajo el mouse;
+  // sobre el contenedor (fase o macro), al final de él.
   const [arrastre, setArrastre] = useState(null); // { tipo, id, parentId }
-  const [sobre, setSobre] = useState(null); // { tipo, id }
+  const [sobre, setSobre] = useState(null); // { tipo, id, posicion }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
   const [colapsadas, setColapsadas] = useState(() => new Set());
   const macros = macrosDe(data, proyecto.id);
@@ -1249,7 +1250,11 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = 'move';
-    if (sobre?.id !== id || sobre?.tipo !== tipo) setSobre({ tipo, id });
+    // Antes o después según la mitad de la fila (su primera línea, no el
+    // bloque con sus micros) en que está el mouse.
+    const fila = event.currentTarget.firstElementChild ?? event.currentTarget;
+    const posicion = mitadDeFila(event.clientY, fila.getBoundingClientRect());
+    if (sobre?.id !== id || sobre?.tipo !== tipo || sobre?.posicion !== posicion) setSobre({ tipo, id, posicion });
   };
   const soltar = (event, tipo, targetId, parentId) => {
     if (!permiteSoltar(tipo, parentId)) return;
@@ -1257,11 +1262,13 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     event.stopPropagation();
     const dragId = arrastre.id;
     if (dragId === targetId) { limpiarArrastre(); return; }
+    // La posición es la que marcó la línea mientras se arrastraba.
+    const posicion = sobre?.tipo === tipo && sobre?.id === targetId ? sobre.posicion : 'antes';
     // Macro soltada en otra fase (sobre la fase o sobre una de sus macros).
     if (macroHaciaFase(tipo) || (arrastre.tipo === 'macro' && tipo === 'macro' && arrastre.parentId !== parentId)) {
       const etapaDestino = tipo === 'etapa' ? targetId : parentId;
       // Sobre la propia fase también vale: la lleva al final de ella.
-      mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? targetId : null));
+      mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? antesDeCual(ordenActual('macro', parentId), targetId, posicion) : null));
       setRecienMovida(dragId);
       limpiarArrastre();
       return;
@@ -1270,16 +1277,15 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     if (microHaciaMacro(tipo) || (arrastre.tipo === 'micro' && tipo === 'micro' && arrastre.parentId !== parentId)) {
       const macroDestino = tipo === 'macro' ? targetId : parentId;
       // Sobre la propia macro también vale: la lleva al final de ella.
-      mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? targetId : null));
+      mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? antesDeCual(ordenActual('micro', parentId), targetId, posicion) : null));
       setRecienMovida(dragId);
       limpiarArrastre();
       return;
     }
-    const orden = ordenActual(tipo, parentId);
-    const desde = orden.indexOf(dragId);
-    const hasta = orden.indexOf(targetId);
-    if (desde < 0 || hasta < 0) { limpiarArrastre(); return; }
-    orden.splice(hasta, 0, orden.splice(desde, 1)[0]);
+    const actual = ordenActual(tipo, parentId);
+    if (!actual.includes(dragId) || !actual.includes(targetId)) { limpiarArrastre(); return; }
+    const orden = reordenar(actual, dragId, targetId, posicion);
+    if (orden.join() === actual.join()) { limpiarArrastre(); return; }
     if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
     else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
     else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
@@ -1320,10 +1326,11 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     onDragOver: (event) => arrastrarSobre(event, tipo, id, parentId),
     onDrop: (event) => soltar(event, tipo, id, parentId),
     'data-drop-activa': sobre?.tipo === tipo && sobre?.id === id ? '' : undefined,
-    // «antes»: la actividad arrastrada caerá antes de esta; «final»: al final
+    // «antes»/«despues»: la actividad arrastrada caerá antes o después de
+    // esta, según la mitad bajo el mouse; «final»: al final
     // de este contenedor (fase que recibe una macro, macro que recibe una micro).
     'data-drop-modo': sobre?.tipo === tipo && sobre?.id === id && arrastre?.id !== id
-      ? (arrastre?.tipo === tipo ? 'antes' : 'final') : undefined,
+      ? (arrastre?.tipo === tipo ? sobre.posicion : 'final') : undefined,
     'data-arrastrando': arrastre?.tipo === tipo && arrastre?.id === id ? '' : undefined,
     'data-recien-movida': recienMovida === id ? '' : undefined,
   });

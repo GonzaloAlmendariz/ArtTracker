@@ -646,6 +646,22 @@
   box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--primary) 16%, transparent);
   animation: acts-drop-linea var(--dur-fast) var(--ease-out);
 }
+/* «despues»: la misma línea, en el borde de abajo. */
+.acts-etapa[data-drop-modo="despues"],
+.acts-macro[data-drop-modo="despues"],
+.acts-micro-grupo[data-drop-modo="despues"] { position: relative; }
+.acts-etapa[data-drop-modo="despues"]::after,
+.acts-macro[data-drop-modo="despues"]::after,
+.acts-micro-grupo[data-drop-modo="despues"]::after {
+  content: "";
+  position: absolute; z-index: 1;
+  left: 0; right: 0; bottom: calc(-1 * var(--space-1) / 2 - var(--active-rail-w) / 2);
+  height: var(--active-rail-w);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--primary) 16%, transparent);
+  animation: acts-drop-linea var(--dur-fast) var(--ease-out);
+}
 @keyframes acts-drop-linea { from { transform: scaleX(.6); opacity: 0; } }
 /* Recién movida: aparece en su nuevo lugar con un destello que se apaga. */
 .acts-etapa[data-recien-movida],
@@ -662,6 +678,9 @@
   .acts-etapa[data-drop-modo="antes"]::before,
   .acts-macro[data-drop-modo="antes"]::before,
   .acts-micro-grupo[data-drop-modo="antes"]::before,
+  .acts-etapa[data-drop-modo="despues"]::after,
+  .acts-macro[data-drop-modo="despues"]::after,
+  .acts-micro-grupo[data-drop-modo="despues"]::after,
   .acts-etapa[data-recien-movida],
   .acts-macro[data-recien-movida],
   .acts-micro-grupo[data-recien-movida] { animation: none; }
