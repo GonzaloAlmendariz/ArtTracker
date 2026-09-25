@@ -23,6 +23,7 @@ import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.
 import EditorRico from '../../components/EditorRico.jsx';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { crearLoAcordado, propuestasDeLaReunion } from '../../lib/acordado.js';
+import { cambioDeshacible } from '../../lib/deshacer.js';
 import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
@@ -156,15 +157,27 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       // que cada pendiente siga escrito en la nota nueva.
       arrastres: notas.flatMap((nota) => arrastres[nota.proyectoId] ?? []),
     });
-    // Un solo cambio: la reunión y lo que se agrega al plan van juntos.
+    // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
+    // «Deshacer» los retira juntos.
     const creaciones = crearLoAcordado(aCrear);
-    mutate((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
+    const cambio = cambioDeshacible((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
+    mutate(cambio.aplicar);
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
     const alPlan = aCrear.length === 0 ? '' : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
-    toast({
+    let cerrarAviso = null;
+    cerrarAviso = toast({
       body: `${completando ? 'Reunión de estatus completada' : 'Reunión de estatus registrada'}: notas en ${cuantos}${alPlan}`,
       uniqueID: 'reunion-semanal',
+      // Deshacer una reunión entera merece más tiempo que un aviso común.
+      autoHideDuration: 10000,
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          mutate(cambio.deshacer);
+          cerrarAviso?.();
+          toast({ body: 'Se deshizo el registro de la reunión.', uniqueID: 'reunion-semanal' });
+        }} />
+      ),
     });
     onCerrar();
   };
