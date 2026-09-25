@@ -46,7 +46,7 @@ const ICONO_COMPROMISO = {
   control: IconCompuerta,
 };
 
-const claveCompromiso = (item) => `${item.kind}:${item.proyectoId}:${item.id}`;
+export const claveCompromiso = (item) => `${item.kind}:${item.proyectoId}:${item.id}`;
 
 const textoPlazo = (item) => {
   if (item.dias < 0) return `Hace ${Math.abs(item.dias)} d`;
@@ -432,7 +432,8 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   );
 }
 
-function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
+// También la usa el inicio (Vista general › Fechas clave).
+export function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
   const Icono = ICONO_COMPROMISO[item.tipo] ?? IconActividades;
   const asignados = personas.filter(Boolean);
   const nombreProyecto = proyecto?.nombre ?? 'este proyecto';

@@ -21,7 +21,12 @@
    sobrante viva dentro de cada región y no desborde el workbench (H-2/H-4). */
 .puerto-overview { grid-auto-rows: minmax(0, 1fr); }
 .puerto-resumen-vacia { grid-auto-rows: minmax(0, 1fr); }
-.puerto-executive { display: grid; grid-template-columns: minmax(var(--column-context), .9fr) minmax(0, 2.1fr); gap: var(--view-gap); }
+/* Inicio (U18): dos filas casi iguales (la de proyectos un poco más alta,
+   cada fila de la tabla mide más que una del equipo); cada región scrollea
+   por dentro. */
+.puerto-resumen.view-grid--rows-split { grid-template-rows: minmax(0, .96fr) minmax(0, 1.04fr); }
+.puerto-hoy { grid-auto-rows: minmax(0, 1fr); }
+.puerto-lateral { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--view-gap); overflow: auto; }
 .puerto-health {
   --health-color: var(--success);
   min-width: 0;
@@ -82,8 +87,45 @@
 }
 .puerto-health > footer { min-width: 0; display: grid; gap: 1px; }
 .puerto-health > footer span { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
-.puerto-kpis.mod-kpi-band { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.puerto-kpis .mod-kpi { min-height: var(--row-tall); border-radius: var(--radius-medium); }
+.puerto-cifras { margin: 0; padding: var(--space-1) var(--space-4); display: grid; align-content: start; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-paper); }
+.puerto-cifras > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); }
+.puerto-cifras > div + div { border-top: 1px solid var(--border); }
+.puerto-cifras dt { min-width: 0; color: var(--text-soft); font-size: var(--text-micro); }
+.puerto-cifras dt small { display: block; color: var(--warn-fg); font-weight: 700; }
+.puerto-cifras dd { margin: 0; font-size: var(--text-note); font-weight: 700; white-space: nowrap; }
+.puerto-cifras [data-tono="danger"] dd { color: var(--danger-fg); }
+/* Avance de mi equipo: una fila por integrante (nombre, reparto, hechas/total
+   y vencidas); toda la fila abre la carga del equipo. */
+.puerto-equipo { display: grid; align-content: start; }
+.puerto-equipo > .btn-quiet:last-child { margin: var(--space-1) 0 0; }
+.puerto-equipo-aviso { margin: 0; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--border); color: var(--text-soft); font-size: var(--text-micro); }
+.puerto-equipo-lista { margin: 0; padding: 0; list-style: none; }
+.puerto-equipo-lista > li + li { border-top: 1px solid var(--border); }
+.puerto-equipo-lista button {
+  width: 100%; min-height: var(--row-standard);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "avatar nombre total" "avatar reparto vencidas";
+  align-items: center; column-gap: var(--space-2); row-gap: 2px;
+  padding: var(--space-1) var(--space-4);
+  border: 0; background: none; color: var(--text); text-align: left; cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.puerto-equipo-lista button > .avatar { grid-area: avatar; }
+.puerto-equipo-nombre { grid-area: nombre; }
+.puerto-equipo-lista button > b { grid-area: total; justify-self: end; }
+.puerto-equipo-lista button > .pill-apilada,
+.puerto-equipo-sin { grid-area: reparto; }
+.puerto-equipo-vencidas { grid-area: vencidas; }
+.puerto-equipo-lista button:hover { background: var(--surface-2); }
+.puerto-equipo-lista button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.puerto-equipo-nombre { overflow: hidden; font-size: var(--text-micro); font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+.puerto-equipo-sin { color: var(--text-faint); font-size: var(--text-micro); }
+.puerto-equipo-lista b { font-size: var(--text-micro); }
+.puerto-equipo-vencidas {
+  justify-self: end; padding: 1px var(--space-1); border-radius: var(--radius-pill);
+  background: var(--surface-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; white-space: nowrap;
+}
+.puerto-equipo-vencidas.is-vencida { background: var(--danger-bg); color: var(--danger-fg); }
 /* Región dominante: la tabla de proyectos scrollea dentro del view-region-body
    y la cabecera de columnas permanece sticky (kit §5, H-4). */
 /* Las columnas viven en la tabla y cada fila las hereda (subgrid): la fecha
@@ -152,35 +194,6 @@
 .proyecto-avatares { display: flex; }
 .proyecto-avatares .avatar:not(:first-child) { margin-left: calc(-1 * var(--space-1)); }
 .proyecto-abrir { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
-/* Avance comparado: etiqueta encima de la barra (dos líneas máximo) para que
-   los nombres de proyecto no se trunquen en la columna angosta del aside. */
-.puerto-avances { display: grid; gap: var(--space-3); }
-.puerto-avances .fila-avance {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  row-gap: var(--space-1);
-}
-.puerto-avances .fila-avance-nombre { grid-row: 1; grid-column: 1; align-items: flex-start; white-space: normal; }
-.puerto-avances .fila-avance-pct { grid-row: 1; grid-column: 2; align-self: start; }
-.puerto-avances .fila-avance .progress { grid-row: 2; grid-column: 1 / -1; }
-.puerto-avance-nombre {
-  min-width: 0;
-  overflow: hidden;
-  display: -webkit-box;
-  font-size: var(--text-micro);
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.puerto-distribucion { display: grid; justify-items: center; gap: var(--space-3); }
-.puerto-distribucion .puerto-stage-summary { justify-self: stretch; }
-.puerto-stage-summary { display: grid; }
-.puerto-stage-summary > span { display: grid; grid-template-columns: var(--space-2) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--h-subnav-item); border-bottom: 1px solid var(--border); }
-.puerto-stage-summary > span:last-child { border-bottom: 0; }
-.puerto-stage-summary > span[data-empty] { opacity: .48; }
-.puerto-stage-summary i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; }
-.puerto-stage-summary small { color: var(--text-soft); font-size: var(--text-micro); }
-.puerto-stage-summary strong { font-size: var(--text-micro); }
 
 /* Etapas: columnas continuas, tarjetas verticales y scroll horizontal propio. */
 .pipeline-workbench { height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--space-3); overflow: hidden; padding-bottom: var(--space-1); }
@@ -254,7 +267,6 @@
 }
 
 @container page-frame (max-width: 1000px) {
-  .puerto-executive { grid-template-columns: minmax(0, 1fr); }
   .pipeline-toolbar { align-items: flex-start; flex-direction: column; gap: var(--space-2); }
   .pipeline-toolbar > p { justify-items: start; text-align: left; }
 }
