@@ -1,7 +1,8 @@
 // «Revisar lo acordado»: el paso final de la reunión. Lo que se escribió
 // rápido con / @ $ # se lee como propuestas para el plan; ninguna viene
 // marcada, y solo se crea lo que el dueño marque al registrar.
-import { fmtCorto } from '../../lib/domain.js';
+import { ESFUERZO_NIVELES, ESFUERZO_NORMAL, fmtCorto } from '../../lib/domain.js';
+import { textoFactorEsfuerzo } from '../../components/ui.jsx';
 import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
 
 export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
@@ -99,6 +100,19 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
                   <option value="">Sin responsable</option>
                   {personas.map((persona) => (
                     <option key={persona.id} value={persona.id}>{persona.nombre}</option>
+                  ))}
+                </select>
+                <select
+                  className="acordado-campo"
+                  value={String(propuesta.esfuerzo ?? ESFUERZO_NORMAL)}
+                  onChange={(event) => onAjustar(propuesta.id, { esfuerzo: Number(event.target.value) })}
+                  aria-label={`Esfuerzo de ${propuesta.nombre}, del 1 al 10`}
+                  title="Esfuerzo del 1 al 10: cuánto pesa cada día en la carga"
+                >
+                  {ESFUERZO_NIVELES.map((nivel) => (
+                    <option key={nivel} value={nivel}>
+                      Esfuerzo {nivel}{nivel === ESFUERZO_NORMAL ? ' · normal' : ` · ×${textoFactorEsfuerzo(nivel).split(' ')[0]}`}
+                    </option>
                   ))}
                 </select>
                 <span className="acordado-fechas" data-aviso={propuesta.sinFecha || undefined}>

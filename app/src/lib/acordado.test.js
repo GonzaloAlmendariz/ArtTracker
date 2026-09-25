@@ -40,3 +40,11 @@ test('crearLoAcordado: crea la micro en su macro y la macro en su fase', () => {
   const nueva = final.macros.find((macro) => macro.nombre === 'Preparar informe');
   assert.deepEqual([nueva.etapaId, nueva.inicio, nueva.fin], ['et-1', '2026-09-03', '2026-09-03']);
 });
+
+test('crearLoAcordado: el esfuerzo elegido va a quien la hará', () => {
+  const data = base();
+  const [propuesta] = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[5 oct](fecha:2026-10-05)' }], '2026-09-25');
+  const final = crearLoAcordado([{ ...propuesta, esfuerzo: 7 }]).reduce((acc, crear) => crear(acc), data);
+  const nueva = final.macros.find((m) => m.nombre === 'Preparar guía');
+  assert.deepEqual(nueva.esfuerzoPorResponsable, { 'r-1': 7 });
+});

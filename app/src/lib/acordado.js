@@ -39,14 +39,23 @@ export function propuestasDeLaReunion(data, notas, hoy) {
 
 // Lo que se crea en el plan, en el mismo cambio que registra la reunión.
 export function crearLoAcordado(propuestas) {
-  return propuestas.map((propuesta) => (propuesta.tipo === 'micro'
-    ? mut.addMicro({
-      proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
-      fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId,
-    })
-    : mut.addMacro({
-      proyectoId: propuesta.proyectoId, etapaId: propuesta.etapaId, nombre: propuesta.nombre,
-      inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId,
-    })));
+  return propuestas.map((propuesta) => {
+    // El esfuerzo elegido (1 a 10) va a quien la hará; sin responsable, a la
+    // actividad. Sin elegir, la actividad pesa 5 como siempre.
+    const esfuerzo = propuesta.esfuerzo ?? null;
+    const conEsfuerzo = esfuerzo === null ? {}
+      : propuesta.responsableId
+        ? { esfuerzoPorResponsable: { [propuesta.responsableId]: esfuerzo } }
+        : { esfuerzo };
+    return propuesta.tipo === 'micro'
+      ? mut.addMicro({
+        proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
+        fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId, ...conEsfuerzo,
+      })
+      : mut.addMacro({
+        proyectoId: propuesta.proyectoId, etapaId: propuesta.etapaId, nombre: propuesta.nombre,
+        inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId, ...conEsfuerzo,
+      });
+  });
 }
 
