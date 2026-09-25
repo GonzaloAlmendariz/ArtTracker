@@ -1204,6 +1204,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
+  const macrosSinFase = macros.filter((m) => !proyecto.etapas.some((e) => e.id === m.etapaId));
 
   const estaColapsada = (id) => colapsadas.has(id);
   const alternarColapso = (id) => setColapsadas((prev) => {
@@ -1716,6 +1717,51 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
           )}
         </section>
       ))}
+      {/* Igual que las micros sin macro: una macro sin fase (o con una fase
+          que ya no existe) no se dibujaba, y con ella sus micros. */}
+      {macrosSinFase.length > 0 && (
+        <section className="acts-etapa acts-sin-macro" aria-label="Macros sin fase">
+          <div className="acts-etapa-head">
+            <span className="section-title">Macros sin fase</span>
+            <span className="acts-etapa-rango">Arrástralas a una fase para ubicarlas en el plan</span>
+          </div>
+          {macrosSinFase.map((m) => (
+            <div key={m.id} className="acts-macro" data-recien-movida={recienMovida === m.id ? '' : undefined}>
+              <div className="acts-fila">
+                {proyecto.etapas.length > 0 && <span {...propsArrastre('macro', m.id, null, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
+                <ActivityCompletionControl
+                  actividad={m}
+                  kind="macro"
+                  mode="compacto"
+                  responsables={data.responsables}
+                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
+                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
+                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                />
+                <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
+                  title="Ver detalle de la macro">
+                  <span className="acts-fila-copy"><small>Macro · sin fase</small><strong>{m.nombre}</strong></span>
+                  <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                  <MarcaVencida estado={m.estado} fin={m.fin} />
+                </button>
+                {asignadosDe(m).length > 0 && <PeopleGroup people={asignadosDe(m)} limit={3} className="acts-personas" />}
+              </div>
+              {micros.filter((mi) => mi.macroId === m.id).map((mi) => (
+                <div key={mi.id} className="acts-micro-grupo">
+                  <div className="acts-fila is-micro">
+                    <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+                      title="Ver detalle de la micro">
+                      <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
+                      <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                      <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
       {/* Una micro sin macro (creada o importada así) no cuelga de ninguna
           fila del plan y quedaba invisible, aunque se contaba arriba. Aquí se
           ve y se puede arrastrar a una macro. */}
