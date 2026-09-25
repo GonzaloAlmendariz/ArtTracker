@@ -30,6 +30,7 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 | 39 | Notas rápidas, fase 3 (ajustar): en «Revisar lo acordado» cada fila deja cambiar el nombre (texto en línea), el responsable, la fase (macros) y las fechas (un día para micros, inicio y fin para macros; el fin nunca queda antes del inicio). Elegir una fecha quita el aviso «Sin fecha dicha». Sin nombre no se puede marcar. **Fase 3 completa.** | `RevisarAcordado.jsx`, `ReunionSemanal.jsx` (`ajustes`), `gestion-area.css` | Captura de la fila editada y marcada; registrar crea la micro con lo ajustado (2 oct, Ulises, en Trabajo de campo) y Deshacer la retira; 430/430; visual-kit 41; qa:jerga limpio |
 | 40 | Notas rápidas, fase 4: la reunión particular lee un resumen escrito con las teclas de las notas. `leerMarcasDeResumen` convierte `/tipo` en encabezado («Decisión: …»), una `/acción` en pendiente, y retira `@ $ #` para que el lector reconozca persona, fecha y plan. Antes quedaban signos sueltos («@@Kamila»), las acciones salían como «Hito» y «/decision» se perdía. Textos del cuadro: «Pega la transcripción o escribe el resumen» con ejemplo de ambos. | `transcripcion.js` (+1 prueba), `ReunionParticular.jsx` | Resumen de 3 líneas → 2 pendientes con persona/fecha/plan + 1 decisión (captura a 1280 y 1800); transcripciones sin cambio (431/431); visual-kit 41; qa:jerga limpio. Cancelado sin registrar |
 | 41 | Notas rápidas, fase 4 (cierre): la reunión particular también ofrece «Revisar lo acordado» y «Deshacer» al registrar; la lógica del paso quedó en un solo lugar (`useRevisarAcordado`) para ambas reuniones. El día dicho antes de la fecha («el viernes») ya no queda en el nombre de la actividad. **Fases 2, 3 y 4 completas.** | `useRevisarAcordado.js` (nuevo), `ReunionParticular.jsx`, `ReunionSemanal.jsx`, `reuniones.js` (+1 prueba) | Resumen de 3 líneas → 2 propuestas; registrar crea la micro «Revisar instrumento» y la nota, Deshacer retira ambas; captura del paso; reunión de estatus sigue abriendo sin errores; 432/432; visual-kit 41; qa:jerga limpio |
+| 42 | Plan de trabajo: cada macro o micro abierta cuya fecha de fin ya pasó muestra «Vencida · N días» junto a sus fechas (con «Terminaba el … y sigue abierta» al pasar el mouse). Antes una actividad atrasada 42 días se veía igual que una al día. | `Proyectos.jsx` (`MarcaVencida`), `proyectos.css` | Captura del plan de SAT-2026 a 1440 y 1800; 432/432; visual-kit 41; qa:jerga limpio |
 | 33 | (Pedido del dueño) Notas rápidas, fase 1: cuatro teclas con un menú cada una — `@` personas, `$` fechas y plazos, `/` en cualquier parte de la línea (acciones nuevas Revisar/Preparar/Enviar/Aprobar/Coordinar/Finalizar, tipos de línea y cierres), `#` macros, micros y entregables. Nueva pieza `accion`. El hueco «plazo» de un compromiso abre `$`. Diseño completo en `docs/notas-rapidas.md`. | `EditorRico.jsx`, `editor-referencias.js`, `MenuReferencias.jsx`, `bitacora-format.js`, `editor-rico.css`, `Reuniones.jsx` | QA escribiendo en la reunión: «Estado: Revisar instrumento @Kamila 25 set 2026 Trabajo de campo»; captura; 423/423; qa:jerga limpio |
 | 32 | (Reporte del dueño: «muchas ediciones sin forma de volver atrás») Mientras se escribe, la reunión de estatus no toca datos (todo queda en borrador hasta «Registrar»). El editor compacto de reuniones ocultaba Deshacer/Rehacer: ahora siempre visibles; «Añadir a la nota» también se deshace. Panorama a 1800×1150 revisado sin cortes. | `EditorRico.jsx` | QA: tema añadido y deshecho con el botón; captura de la barra; reunión cancelada sin registrar |
 | 31 | (Reporte del dueño) En escritorio grande la cuadrícula de horas de Semana/Día se cortaba a las 17:00 dejando un bloque blanco. El alto de una hora ahora se ajusta al espacio: nunca menos que el del tema y más si la tarjeta lo permite (filas, bloques con hora y línea de «ahora» usan el mismo valor). | `Calendario.jsx` | 1800×1150: hora 90px, cuadrícula hasta el borde (captura); 1280×800 y 1079×987 sin scroll extra; Día igual |
@@ -66,13 +67,14 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 
 ## Candidatos siguientes
 
-1. **Indicador de inserción al arrastrar.** Hoy se resalta el bloque
-   completo; una línea entre filas mostraría dónde cae exactamente.
-4. **Importador → micros (pendiente del dueño, ligado al punto siguiente).**
+1. **Importador → micros (pendiente del dueño, ligado al punto siguiente).**
    Hoy toda fila del Excel entra como macro; marcar filas de 1–2 días como
    micro de una macro exige decidir cómo elegir la macro padre.
-5. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
+2. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
    las fechas (una micro es de 1–2 días) y con las micros de una macro que se
    convierte. **Pendiente del dueño.**
-6. Tabla de revisión del importador: a 1280px necesita scroll lateral y corta
-   la columna del nombre.
+3. **«Actividades en curso»:** ¿cuenta también las abiertas cuyo rango incluye
+   hoy? **Pendiente del dueño.**
+4. El orden de las fases en el plan es el que se dio al crearlas: en SAT-2026
+   «Ejecución» aparece antes que «Planificación e insumos». Se puede arrastrar;
+   evaluar si ofrecer «Ordenar por fecha».

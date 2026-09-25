@@ -1482,6 +1482,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                   title="Ver detalle de la macro">
                   <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                  <MarcaVencida estado={m.estado} fin={m.fin} />
                 </button>
                 {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
@@ -1510,6 +1511,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                       title="Ver detalle de la micro">
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                      <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                     </button>
                     <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
@@ -1705,5 +1707,18 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
         </div>
       </div>
     </Dialog>
+  );
+}
+
+// Una macro o micro abierta cuyo último día ya pasó se ve igual que una al
+// día si nada lo dice; la marca lo dice en la fila, sin abrir el detalle.
+function MarcaVencida({ estado, fin }) {
+  const hoy = hoyISO();
+  if (estado === 'hecha' || !fin || fin >= hoy) return null;
+  const dias = diffDays(fin, hoy);
+  return (
+    <span className="acts-vencida tnum" title={`Terminaba el ${fmtLargo(fin)} y sigue abierta`}>
+      Vencida · {dias} {dias === 1 ? 'día' : 'días'}
+    </span>
   );
 }
