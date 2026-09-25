@@ -7,7 +7,7 @@
 // leen exactamente lo que leían antes.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
@@ -52,6 +52,33 @@ const LimiteDeTexto = Extension.create({
 const negrita = (editor) => editor.chain().focus().unsetHighlight().toggleBold().run();
 const resaltar = (editor) => editor.chain().focus().unsetBold().toggleHighlight().run();
 
+// Una línea que empieza con su tipo en negrita («Estado:», «Acuerdos:»…) es
+// una sección de la nota. Borrar en el borde no la pega a la línea vecina:
+// «Acuerdos:» terminaba dentro del texto de «Estado» y ya no se leía.
+function empiezaConTipo(nodo) {
+  const primero = nodo?.firstChild;
+  return Boolean(primero?.isText
+    && primero.marks.some((m) => m.type.name === 'bold')
+    && /:\s*$/.test(primero.text));
+}
+
+function noPegarSecciones(editor, haciaAtras) {
+  const { selection, doc } = editor.state;
+  if (!selection.empty) return false;
+  const { $from } = selection;
+  if (!$from.parent.isTextblock) return false;
+  const enBorde = haciaAtras ? $from.parentOffset === 0 : $from.parentOffset === $from.parent.content.size;
+  if (!enBorde) return false;
+  const vecina = Selection.findFrom(doc.resolve(haciaAtras ? $from.before() : $from.after()), haciaAtras ? -1 : 1, true);
+  if (!vecina) return false;
+  const seccion = haciaAtras ? $from.parent : vecina.$from.parent;
+  const otra = haciaAtras ? vecina.$from.parent : $from.parent;
+  // Una línea vacía sí se puede absorber: es la forma normal de quitarla.
+  if (!empiezaConTipo(seccion) || otra.content.size === 0) return false;
+  editor.view.dispatch(editor.state.tr.setSelection(vecina).scrollIntoView());
+  return true;
+}
+
 const AtajosDeArtTracker = Extension.create({
   name: 'atajosDeArtTracker',
   // Por encima de Bold y Highlight: sus atajos nativos aplicarían la marca sin
@@ -73,9 +100,33 @@ const AtajosDeArtTracker = Extension.create({
         this.editor.commands.blur();
         return true;
       },
+      Backspace: () => noPegarSecciones(this.editor, true),
+      Delete: () => noPegarSecciones(this.editor, false),
       'Mod-b': () => negrita(this.editor),
       'Mod-Shift-h': () => resaltar(this.editor),
     };
+  },
+  // Lo que se escribe tras «Estado:» es el contenido, no la etiqueta: sin
+  // esto salía en negrita y pegado a los dos puntos. Si la persona activó la
+  // negrita a propósito (⌘B), se respeta.
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      key: new PluginKey('textoTrasTipo'),
+      props: {
+        handleTextInput(view, desde, hasta, texto) {
+          const { state } = view;
+          if (desde !== hasta || state.storedMarks) return false;
+          const $desde = state.doc.resolve(desde);
+          const etiqueta = $desde.parent.firstChild;
+          if (!empiezaConTipo($desde.parent) || $desde.parentOffset !== etiqueta.nodeSize) return false;
+          const escrito = /\s$/.test(etiqueta.text) || /^\s/.test(texto) ? texto : ` ${texto}`;
+          const tr = state.tr.insertText(escrito, desde)
+            .removeMark(desde, desde + escrito.length, state.schema.marks.bold);
+          view.dispatch(tr.scrollIntoView());
+          return true;
+        },
+      },
+    })];
   },
 });
 

@@ -24,9 +24,8 @@ Ejemplo: `Estado: /revisar instrumento @Kamila $viernes #Trabajo de campo`.
 1. **Teclas** — hecho: cada tecla abre solo su menú; «/» funciona a mitad de
    línea (antes solo al inicio, por eso «no funcionaba»); los huecos de un
    compromiso abren `@` (responsable) o `$` (plazo).
-2. **Plantilla y temas** — temas hechos (compactos, concretos, marcados);
-   falta la plantilla. «Estado» y «Acuerdos» como secciones que no se
-   rompen al borrar; temas sugeridos concretos (qué está vencido, por nombre),
+2. **Plantilla y temas** — hecho. «Estado» y «Acuerdos» no se pegan al
+   borrar en el borde y lo escrito tras la etiqueta sale en letra normal; temas sugeridos concretos (qué está vencido, por nombre),
    compactos (un «+» en la fila) y marcados cuando ya se agregaron.
 3. **Revisar lo acordado** — antes de registrar, lista de líneas con acción,
    persona o fecha; cada una propone micro (1–2 días) o macro (rango), macro
