@@ -113,7 +113,7 @@
   .oportunidades-kpis { display: none; }
   .oportunidades-empty { grid-template-columns: minmax(0, 1fr) minmax(var(--column-context), .72fr); gap: var(--space-5); padding: var(--space-5) var(--space-6); }
   .oportunidades-empty-copy { gap: var(--space-4); }
-  .oportunidades-empty-intro > svg { width: var(--size-mark); height: var(--size-mark); }
+  .oportunidades-empty-intro > svg { width: var(--size-mark-medium); height: var(--size-mark-medium); }
   .oportunidades-empty-intro h2 { font-size: var(--text-title); }
   .oportunidades-empty-note { display: grid; gap: var(--space-1); }
 }

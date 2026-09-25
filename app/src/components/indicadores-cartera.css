@@ -133,7 +133,7 @@
 .indicadores-brecha strong, .indicadores-brecha small { font-size: var(--text-micro); }
 .indicadores-brecha small { color: var(--text-faint); }
 .indicadores-brecha-barra { height: var(--space-1); overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-deep); }
-.indicadores-brecha-barra i { display: block; width: calc(var(--brecha-share) * 100%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-muted)); }
+.indicadores-brecha-barra i { display: block; width: calc(var(--brecha-share) * 100%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--seq-3)); }
 .indicadores-brechas-nota { display: grid; gap: var(--space-1); margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
 .indicadores-brechas-nota strong { color: var(--primary); font-size: var(--text-micro); }
 .indicadores-brechas-nota span { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }

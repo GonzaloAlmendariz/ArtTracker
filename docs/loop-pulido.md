@@ -18,7 +18,7 @@ lo pide el usuario.
    no vuelve, el gate tiene un hueco y se corrige primero el gate.
 6. **Gates completos**: `npm run build`, tests de `lib` y de Electron, agentic
    `--check`, kit visual sin fallos nuevos (línea base: 41 heredados) y
-   `qa:choques`, `qa:dialogos`, `qa:jerga` y `qa:estetica`.
+   `check:tokens`, `qa:choques`, `qa:dialogos`, `qa:jerga` y `qa:estetica`.
 7. **QA visual** en tema claro con `?demo`, a 1440×900 y 1180×720; nunca datos
    reales ni acciones destructivas confirmadas.
 8. **Commit** atómico en español y **registro** de una línea abajo.
@@ -34,9 +34,9 @@ pasada completa de los tres gates sale limpia.
 | A1 | Diálogos: el foco cae en el título, no en el primer campo. Llevarlo al primer campo editable en todos (AppDialogHeader / wrapper común). | P1 | hecho |
 | A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | decisión |
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | pendiente |
-| A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | pendiente |
+| A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | hecho |
 | A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | pendiente |
-| A7 | Roles del proyecto: la tarjeta «Recopilador» pierde su borde y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | pendiente |
+| A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | pendiente |
 | A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | pendiente |
 
 ## Arista B · Jerga
@@ -135,4 +135,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | B2 | Censo en `docs/censo-jerga.md`: glosario de 25 conceptos, 251 hallazgos por módulo y ~50 patrones a vetar. Cuatro puntos del glosario quedan como decisión. C5 pasa a decisión (color de marca). | 2848bdc |
 | 2026-09-25 | C3 | Sombras en la escalera: fuera de escalera 5 → 0 y superficies anidadas con borde + sombra 15 → 0 (tarjetas de carril, filas de Roles, lista de alertas, marcador de etapa, radar de oportunidades). `--shadow-soft/med` sin usos en la app; el hover de lo arrastrable queda en `--shadow-low`. Reglas sombra y anidada exigidas; mutante (sombra en filas de Roles) en rojo con 6. | b2356db |
 | 2026-09-25 | C4 | Radios en la escalera 6 · 10 · 14 · 16 · 20 (se suma la tarjeta de 14, que es de la marca): fuera de escalera 164 → 0. Tokens del tema 8 → 10 y 12 → 14; segmentados 4 → 6; el botón de ícono de la ficha, cuadrado. Excepciones con razón: glifos < 16 px e íconos de identidad en porcentaje. Regla exigida; mutante (token de 8 px) en rojo con 20. | 6e2f5ae |
-| 2026-09-25 | C8 | Altos de control fuera de escala 10 → 0: chip de proyecto de Carga 26 → 24; enlaces de la ficha 46 y conteos de Seguimiento 40 → 42 (`--h-control-doble`, también el riel). Excepción con razón: barras de las grillas temporales. Regla exigida; mutante (padding del chip) en rojo con 4. | (ver git log) |
+| 2026-09-25 | C8 | Altos de control fuera de escala 10 → 0: chip de proyecto de Carga 26 → 24; enlaces de la ficha 46 y conteos de Seguimiento 40 → 42 (`--h-control-doble`, también el riel). Excepción con razón: barras de las grillas temporales. Regla exigida; mutante (padding del chip) en rojo con 4. | caaee64 |
+| 2026-09-25 | A4 | La causa era un token inexistente (`--text-small`). Barrido estático: 8 tokens usados sin definir (tamaño, color e interlineado heredados, el borde de «Recopilador», el degradado de brechas, el ícono de oportunidades, un fondo del cronograma); todos resueltos con tokens existentes. Nuevo `check:tokens` (389 usados, todos definidos); mutante en rojo. | (ver git log) |

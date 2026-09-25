@@ -63,7 +63,7 @@
 .asignacion-fila[data-responsabilidad="campo"] { --role-color: var(--module-carga); }
 .asignacion-fila[data-responsabilidad="cuali"] { --role-color: var(--module-equipo); }
 .asignacion-fila[data-responsabilidad="informa"] { --role-color: var(--data-bright); }
-.asignacion-fila[data-responsabilidad="recopilador"] { --role-color: var(--module-calendario); }
+.asignacion-fila[data-responsabilidad="recopilador"] { --role-color: var(--module-bitacora); }
 .asignacion-fila[data-responsabilidad="procesamiento"] { --role-color: var(--text-soft); }
 .asignacion-rol { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
 .asignacion-rol > i { width: var(--indicator-dot); height: var(--indicator-dot); flex: none; border-radius: var(--radius-pill); background: var(--role-color); box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--role-color) 10%, transparent); }

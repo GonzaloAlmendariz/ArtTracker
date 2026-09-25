@@ -28,5 +28,5 @@
 }
 .chart-empty-state-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
 .chart-empty-state > div { min-width: 0; display: grid; gap: var(--space-1); }
-.chart-empty-state strong { font-size: var(--text-note); line-height: var(--line-tight); }
-.chart-empty-state p { color: var(--text-muted); font-size: var(--text-micro); line-height: var(--line-normal); }
+.chart-empty-state strong { font-size: var(--text-note); line-height: 1.25; }
+.chart-empty-state p { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.45; }

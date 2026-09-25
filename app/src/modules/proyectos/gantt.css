@@ -915,7 +915,7 @@
   font-weight: 700;
   outline: 0;
 }
-.gantt-owner-filter select:hover { background-color: var(--surface-soft); }
+.gantt-owner-filter select:hover { background-color: var(--surface-mist); }
 .gantt-owner-filter:focus-within {
   border-color: var(--primary-border);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 12%, transparent);

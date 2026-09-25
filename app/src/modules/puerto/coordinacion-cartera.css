@@ -211,7 +211,7 @@
 }
 .coord-medira > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--text-faint); }
 .coord-medira strong { font-size: var(--text-micro); }
-.coord-medira p { color: var(--text-faint); font-size: var(--text-micro); line-height: var(--line-normal); }
+.coord-medira p { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
 
 @container page-frame (max-width: 1240px) {
   .coordinacion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
