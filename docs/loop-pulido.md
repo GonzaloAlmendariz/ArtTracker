@@ -159,13 +159,13 @@ las piezas existen pero repartidas en 6–7 pantallas.
 
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
-| F1 | «Fechas clave» en la ficha (solo lectura): fecha final, entregables con responsable, controles con fecha límite, compromisos; «Próximo hito» dice «vencido» cuando lo está. | P1 | pendiente (pregunta 2) |
+| F1 | «Fechas clave» en la ficha (solo lectura): fecha final, entregables al cliente y controles Pulso con fecha límite (decisión: «cliente + controles»); «Próximo hito» dice «vencido» cuando lo está. | P1 | pendiente |
 | F2 | «Qué se viene» (Coordinación) incluye fecha final y controles; hoy marca «0 en 30 d» con 4 proyectos que terminan el 30 set. | P1 | pendiente |
 | F3 | Decisiones consultables: últimas decisiones en la ficha y registro histórico en Decisiones, filtrable por proyecto y responsable; `registradoPorId` aparte del autor. | P1 | pendiente |
-| F4 | Acta de la reunión de estatus proyecto por proyecto; las alertas como temas sugeridos con botón explícito. | P1 | decisión (pregunta 3) |
-| F5 | «Me toca / mi equipo»: filtro por persona o grupo en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | decisión (pregunta 4) |
+| F4 | Decisión: **fusionar** la reunión de estatus (Decisiones) con Reuniones en un solo lugar. Diseño previo para el dueño antes de implementar. | P1 | diseño |
+| F5 | Decisión: **tú + un grupo**. Ajuste «Soy… / Mi equipo»; filtro «Mi equipo» en alertas, seguimiento y coordinación; bloque «Por revisar». | P1 | pendiente |
 | F6 | Propuesta económica: el monto ofertado y las fechas de propuesta pasan al proyecto; Ofertado → Asignado → Ejecutado → Facturado en una línea. | P2 | pendiente |
-| F7 | «Aprobado»: fecha o criterio de aprobación y filtro «Solo aprobados». | P2 | decisión (pregunta 1) |
+| F7 | Decisión: **fecha de aprobación** («Aprobado el…», orden de servicio o contrato) en el proyecto; filtro «Solo aprobados». Base de F1, F2 y F5. | P1 | en curso |
 | F8 | Ficha: lectura y edición separadas (hoy es un formulario; un clic cambia el estado sin confirmar); leyenda de funciones incompleta. | P2 | pendiente |
 
 ## Decisiones abiertas
