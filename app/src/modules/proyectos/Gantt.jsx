@@ -1191,8 +1191,8 @@ export default function Gantt({
               <section className="gantt-legend" aria-label="Cómo leer el cronograma">
                 <span className="gantt-opciones-titulo">Leyenda</span>
                 <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
-                  <span><i className="estructura-macro" />Macro <em>actividad principal</em></span>
-                  <span><i className="estructura-micro" />Micro <em>subactividad</em></span>
+                  <span><i className="estructura-macro" />Macro <em>con inicio y fin</em></span>
+                  <span><i className="estructura-micro" />Micro <em>de 1 o 2 días</em></span>
                   <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno · tono por estado</em></span>
                   <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
                 </span>

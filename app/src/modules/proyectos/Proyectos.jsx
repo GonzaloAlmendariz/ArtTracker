@@ -1345,7 +1345,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
       <header className="panel acts-overview">
         <div>
-          <p>Macro: actividad principal. Micro: subactividad. Vincula cada entregable a una macro sin micros o a una micro; se editan en Insumos y entregables.</p>
+          <p>Cada fase agrupa macros: actividades con inicio y fin. Una macro puede dividirse en micros, actividades de 1 o 2 días. Arrastra el asa para reordenar, llevar una macro a otra fase o una micro a otra macro. Los entregables se vinculan a una macro sin micros o a una micro.</p>
           <div className="form-inline">
             <button className="btn-ghost" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
@@ -1386,7 +1386,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
             </button>
             {estaColapsada(e.id) && <span className="acts-colapso-count tnum">{macros.filter((m) => m.etapaId === e.id).length} {macros.filter((m) => m.etapaId === e.id).length === 1 ? 'macro' : 'macros'}</span>}
             <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} → {fmtCorto(e.fin)}</span>
-            <button className="btn-ghost" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', inicio: e.inicio, fin: e.fin, responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
+            <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', inicio: e.inicio, fin: e.fin, responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
             </button>
           </div>
@@ -1413,13 +1413,13 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 />
                 <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
                   title="Ver detalle de la macro">
-                  <span className="acts-fila-copy"><small>Macro · actividad principal</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                 </button>
                 {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} micros</span>}
-                <button className="btn-ghost acts-mini" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
+                <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 o 2 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
               </div>
@@ -1439,7 +1439,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                     />
                     <button className="acts-fila-info es-clic" onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
                       title="Ver detalle de la micro">
-                      <span className="acts-fila-copy"><small>Micro · subactividad</small><span>{mi.nombre}</span></span>
+                      <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                     </button>
                     <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(mi)} />
