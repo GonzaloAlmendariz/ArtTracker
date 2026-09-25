@@ -728,7 +728,8 @@
 .acts-fila-info strong { font-size: var(--text-body); font-weight: 600; }
 .acts-fila-info > span:first-child { font-size: var(--text-note); }
 .acts-fila-info .tnum { font-size: var(--text-caption); color: var(--text-faint); white-space: nowrap; }
-.acts-fila-info .acts-vencida {
+.acts-fila-info .acts-vencida,
+.acts-colapso-vencidas {
   flex: none;
   padding: 0 var(--space-1);
   border-radius: var(--radius-compact);

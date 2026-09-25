@@ -1569,6 +1569,10 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               <h2 className="section-title">{e.nombre}</h2>
             </button>
             {estaColapsada(e.id) && <span className="acts-colapso-count tnum">{macros.filter((m) => m.etapaId === e.id).length} {macros.filter((m) => m.etapaId === e.id).length === 1 ? 'macro' : 'macros'}</span>}
+            {estaColapsada(e.id) && <VencidasOcultas cantidad={vencidasOcultas([
+              ...macros.filter((m) => m.etapaId === e.id),
+              ...micros.filter((mi) => macros.some((m) => m.id === mi.macroId && m.etapaId === e.id)),
+            ])} />}
             <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} → {fmtCorto(e.fin)}</span>
             <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', inicio: e.inicio, fin: e.fin, responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
@@ -1606,7 +1610,8 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
                 {esHoja && <EsfuerzoNivel esfuerzo={esfuerzoDeActividad(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
-                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} micros</span>}
+                {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
+                {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
                 <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 o 2 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
@@ -1868,4 +1873,18 @@ function MarcaFueraDeFase({ macro, fase }) {
       Fuera de su fase
     </span>
   );
+}
+
+// Al contraer una fase o una macro, sus filas (y sus marcas «Vencida») se
+// ocultan: el resumen dice cuántas vencidas quedaron dentro.
+function vencidasOcultas(actividades) {
+  const hoy = hoyISO();
+  return actividades.filter((a) => {
+    const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
+    return a.estado !== 'hecha' && fin && fin < hoy;
+  }).length;
+}
+function VencidasOcultas({ cantidad }) {
+  if (!cantidad) return null;
+  return <span className="acts-vencida acts-colapso-vencidas tnum">{cantidad} {cantidad === 1 ? 'vencida' : 'vencidas'}</span>;
 }
