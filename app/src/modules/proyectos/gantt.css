@@ -1432,8 +1432,11 @@
 
 /* ---------- Barra única del cronograma (nivel 5 del contrato) ----------
    Una fila: nivel de detalle · filtros · (espacio) · confirmar cambios ·
-   ventana · escala · Opciones. Lo que no cabe vive en «Opciones». */
-.gantt-barra {
+   ventana · escala · Opciones. Lo que no cabe vive en «Opciones».
+   Se acota a .gantt-toolbar: .gantt-barra también nombra las barras de las
+   actividades y estas reglas no deben tocarlas (impedían que el rótulo de
+   una micro se encogiera y saliera al costado). */
+.gantt-toolbar.gantt-barra {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -1442,7 +1445,7 @@
   padding: var(--space-1) var(--space-2);
   overflow: hidden;
 }
-.gantt-barra > * { flex: none; }
+.gantt-toolbar.gantt-barra > * { flex: none; }
 .gantt-barra-sep { width: 1px; height: var(--space-5); background: var(--border); }
 .gantt-barra-espacio { flex: 1 1 0; min-width: 0; }
 .gantt-barra-filtros { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
