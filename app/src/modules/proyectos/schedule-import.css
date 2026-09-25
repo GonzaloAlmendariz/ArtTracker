@@ -1,3 +1,8 @@
+/* Receta de ancho del importador: la de importación más una columna, para
+   que la tabla de revisión quepa sin desplazamiento lateral; nunca más ancha
+   que la ventana. Vive aquí porque theme.css está congelado. */
+:root { --dialog-width-import-revision: min(calc(var(--dialog-width-import) + var(--column-label)), calc(100vw - var(--space-9))); }
+
 .schedule-import-dialog {
   width: min(100%, calc(var(--column-inspector-wide) + var(--column-context-wide) + var(--column-context-wide) + var(--column-context-wide) + var(--column-label)));
   max-height: min(78vh, calc(var(--column-inspector-wide) + var(--column-context-wide) + var(--column-context-wide)));
