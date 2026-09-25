@@ -145,7 +145,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                   onDrop={habilitarDrop ? (event) => soltarEn(event, etapa) : undefined}
                 >
                   <span className="study-phase-step-spine" aria-hidden="true">
-                    <i className="study-phase-step-dot">
+                    <i className="study-phase-step-dot" title={`${ETAPA_ESTUDIO_LABEL[etapa]}: ${estado === 'complete' ? 'completada' : estado === 'current' ? 'etapa actual' : 'siguiente'}`}>
                       {estado === 'complete'
                         ? <IconHecha />
                         : estado === 'current'

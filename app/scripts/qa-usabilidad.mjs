@@ -18,7 +18,7 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Reglas exigidas: leyenda (partes de una leyenda o anillo con el mismo color)
+// Reglas exigidas: marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
 // y paleta (ninguna opción con un texto roto; encuentra macro, micro,
 // entregable y las acciones frecuentes).
 //
@@ -181,6 +181,40 @@ function medirLeyendas([umbralCategorico, umbralPista, umbralOrdinal]) {
   return { hallazgos, grupos: grupos.length };
 }
 
+// Marcas de estado (U15): un punto, rombo, chip o ícono pequeño que tiñe con
+// color de estado y no lleva texto debe decir qué significa: nombre accesible,
+// `title` (propio o de su contenedor cercano), leyenda o una palabra al lado.
+function medirMarcas() {
+  const main = document.querySelector('.app-main') ?? document.body;
+  const rgb = (c) => { const m = c?.match(/[\d.]+/g)?.map(Number); return m && (m.length < 4 || m[3] > 0.2) ? m.slice(0, 3) : null; };
+  const neutro = ([r, g, b]) => Math.max(r, g, b) - Math.min(r, g, b) < 24; // grises y blancos
+  const hallazgos = [];
+  let medidas = 0;
+  for (const el of main.querySelectorAll('i, span, b, svg, div, em')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0 || r.width > 20 || r.height > 20) continue;
+    if (el.textContent.trim() || el.closest('svg') !== el && el.closest('svg')) continue;
+    if (el.closest('button svg, .btn-cta, .btn-ghost, [class*="leyenda"], [class*="legend"], .avatar, .sr-only, figure, [role=img]')) continue;
+    const cs = getComputedStyle(el);
+    const fondo = rgb(cs.backgroundColor);
+    const trazo = el.tagName === 'svg' ? rgb(cs.color) : null;
+    const color = (fondo && !neutro(fondo)) ? fondo : (trazo && !neutro(trazo) ? trazo : null);
+    if (!color) continue;
+    medidas += 1;
+    const nombrada = (n) => n && (n.getAttribute('aria-label') || n.getAttribute('title') || n.querySelector?.(':scope > title'));
+    let ok = nombrada(el);
+    // Contenedor inmediato (hasta 2 niveles: la pieza y su celda) con título,
+    // nombre o palabra visible; el texto de toda la fila no cuenta.
+    for (let a = el.parentElement, i = 0; !ok && a && i < 2; a = a.parentElement, i += 1) {
+      if (nombrada(a)) ok = true;
+      else if ((a.innerText ?? '').trim().length >= 2) ok = true;
+    }
+    const clase = String(el.className?.baseVal ?? el.className).split(' ')[0] || `(en ${String(el.parentElement?.className ?? '').split(' ')[0]})`;
+    if (!ok) hallazgos.push(`${el.tagName.toLowerCase()}.${clase} en «${(el.closest('section, [class*="region"], [class*="card"]')?.querySelector('h2,h3,h4')?.textContent ?? '').trim().slice(0, 40)}»`);
+  }
+  return { hallazgos, medidas };
+}
+
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: 1440, height: 900 } });
 const errores = [];
@@ -200,6 +234,9 @@ for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
   const leyendas = await pagina.evaluate(medirLeyendas, [UMBRAL_DE, UMBRAL_PISTA, UMBRAL_ORDINAL]);
   medida.leyenda = leyendas.hallazgos;
   medida.leyendasMedidas = leyendas.grupos;
+  const marcas = await pagina.evaluate(medirMarcas);
+  medida.marca = marcas.hallazgos;
+  medida.marcasMedidas = marcas.medidas;
   medida.carga = ruta.includes(' · ') ? null : Date.now() - inicio;
   const esDeProyecto = ruta.includes(proyectoId);
   medida.orientacion.falta = !medida.orientacion.h1
@@ -261,6 +298,7 @@ const resumen = {
   filtro: { rutas: cuenta('filtro'), listas: total('filtro') },
   vacio: { rutas: cuenta('vacio'), casos: total('vacio') },
   nombre: { rutas: cuenta('nombre'), botones: total('nombre') },
+  marca: { rutas: cuenta('marca'), sinNombre: total('marca'), medidas: resultado.rutas.reduce((n, r) => n + r.marcasMedidas, 0) },
   leyenda: { rutas: cuenta('leyenda'), pares: total('leyenda'), medidas: resultado.rutas.reduce((n, r) => n + r.leyendasMedidas, 0) },
   atajos: { rutas: cuenta('atajos'), anunciados: [...new Set(resultado.rutas.flatMap((r) => r.atajos))] },
   cargaMax: resultado.rutas.reduce((m, r) => ((r.carga ?? 0) > m.ms ? { ms: r.carga, ruta: r.ruta } : m), { ms: 0, ruta: null }),
@@ -271,9 +309,9 @@ resultado.resumen = resumen;
 for (const r of resultado.rutas) {
   const partes = [];
   if (r.orientacion.falta) partes.push('orientación');
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
   console.log(`${r.ruta.padEnd(48)} ${partes.join(' · ') || '—'}  (${r.carga ?? '—'} ms)`);
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
 }
 console.log('\nSondas:', JSON.stringify(sondas, null, 1));
 console.log('\nResumen:', JSON.stringify(resumen, null, 1));
@@ -287,6 +325,15 @@ if (resultado.rutas.length === 0) {
 // Reglas exigidas (las demás siguen como censo).
 if (!FILTRO && resumen.leyenda.medidas < 20) {
   console.error(`\nleyenda: solo ${resumen.leyenda.medidas} leyendas o anillos medidos (mín 20).`);
+  process.exit(1);
+}
+// Marcas (U15): ninguna marca de estado de solo color sin palabra o nombre.
+if (!FILTRO && resumen.marca.medidas < 60) {
+  console.error(`\nmarca: solo ${resumen.marca.medidas} marcas medidas (mín 60).`);
+  process.exit(1);
+}
+if (resumen.marca.sinNombre > 0) {
+  console.error(`\nFALLA marca: ${resumen.marca.sinNombre} marcas de estado sin palabra ni nombre en ${resumen.marca.rutas} rutas.`);
   process.exit(1);
 }
 // Paleta (U23): ninguna opción con un texto roto («Panorama — undefined»).
