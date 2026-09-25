@@ -619,13 +619,35 @@
 .acts-etapa[data-arrastrando],
 .acts-macro[data-arrastrando],
 .acts-micro-grupo[data-arrastrando] { opacity: .45; }
-.acts-etapa[data-drop-activa],
-.acts-macro[data-drop-activa],
-.acts-micro-grupo[data-drop-activa] {
+/* Destino de arrastre. «final»: el contenedor recibe la actividad al final
+   (contorno y fondo). «antes»: una línea marca el hueco donde caerá. */
+.acts-etapa[data-drop-modo="final"],
+.acts-macro[data-drop-modo="final"] {
   outline: 2px dashed var(--primary-border);
   outline-offset: -2px;
   border-radius: var(--radius-card);
   background: var(--brand-primary-soft);
+}
+.acts-etapa[data-drop-modo="antes"],
+.acts-macro[data-drop-modo="antes"],
+.acts-micro-grupo[data-drop-modo="antes"] { position: relative; }
+.acts-etapa[data-drop-modo="antes"]::before,
+.acts-macro[data-drop-modo="antes"]::before,
+.acts-micro-grupo[data-drop-modo="antes"]::before {
+  content: "";
+  position: absolute; z-index: 1;
+  left: 0; right: 0; top: calc(-1 * var(--space-1) / 2 - var(--active-rail-w) / 2);
+  height: var(--active-rail-w);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--primary) 16%, transparent);
+  animation: acts-drop-linea var(--dur-fast) var(--ease-out);
+}
+@keyframes acts-drop-linea { from { transform: scaleX(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .acts-etapa[data-drop-modo="antes"]::before,
+  .acts-macro[data-drop-modo="antes"]::before,
+  .acts-micro-grupo[data-drop-modo="antes"]::before { animation: none; }
 }
 /* Colapso de fases y macros */
 .acts-colapso {

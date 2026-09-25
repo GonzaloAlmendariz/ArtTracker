@@ -1270,6 +1270,10 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     onDragOver: (event) => arrastrarSobre(event, tipo, id, parentId),
     onDrop: (event) => soltar(event, tipo, id, parentId),
     'data-drop-activa': sobre?.tipo === tipo && sobre?.id === id ? '' : undefined,
+    // «antes»: la actividad arrastrada caerá antes de esta; «final»: al final
+    // de este contenedor (fase que recibe una macro, macro que recibe una micro).
+    'data-drop-modo': sobre?.tipo === tipo && sobre?.id === id && arrastre?.id !== id
+      ? (arrastre?.tipo === tipo ? 'antes' : 'final') : undefined,
     'data-arrastrando': arrastre?.tipo === tipo && arrastre?.id === id ? '' : undefined,
   });
   const resp = (id) => data.responsables.find((r) => r.id === id);
