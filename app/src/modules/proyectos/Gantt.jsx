@@ -468,7 +468,7 @@ export default function Gantt({
         // de trabajo («Macros sin fase», «Micros sin macro»).
         const nombreSueltas = macrosSueltas.length && microsSueltas.length ? 'Sin fase o sin macro'
           : macrosSueltas.length ? 'Macros sin fase' : 'Micros sin macro';
-        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length });
+        filas.push({ kind: 'etapa', id: `_sueltas-${p.id}`, proyectoId: p.id, nombre: nombreSueltas, inicio: null, fin: null, pColor: pc, wbs: '—', actividades: macrosSueltas.length + microsSueltas.length, agrupador: true });
         if (!colapsadas.has(`e:${p.id}:_sueltas-${p.id}`)) {
           for (const [mIndex, m] of macrosSueltas.entries()) {
             if (ocultarHechas && m.estado === 'hecha') continue;
@@ -509,8 +509,16 @@ export default function Gantt({
           }
         }
       }
-      if (nivel === 'detalle' && !filtrosActivos) {
-        for (const [entregableIndex, entregable] of (p.entregables ?? []).filter((item) => !item.macroId && !item.microId).entries()) {
+      const entregablesSueltos = nivel === 'detalle' && !filtrosActivos
+        ? (p.entregables ?? []).filter((item) => !item.macroId && !item.microId)
+        : [];
+      if (entregablesSueltos.length) {
+        // Encabezado propio: sin él, estas filas parecían parte del grupo
+        // anterior («Micros sin macro»).
+        filas.push({ kind: 'etapa', id: `_entregables-${p.id}`, proyectoId: p.id, nombre: 'Entregables sin macro', inicio: null, fin: null, pColor: pc, wbs: '—', actividades: entregablesSueltos.length, agrupador: true });
+      }
+      if (entregablesSueltos.length && !colapsadas.has(`e:${p.id}:_entregables-${p.id}`)) {
+        for (const [entregableIndex, entregable] of entregablesSueltos.entries()) {
           if (ocultarHechas && entregable.estado === 'entregado') continue;
           filas.push({
             kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
@@ -1363,10 +1371,16 @@ export default function Gantt({
                           <strong>{f.nombre}</strong>
                           <small className="tnum">{conteoFase}</small>
                         </button>
+                      ) : f.agrupador ? (
+                        // Grupo para ordenar lo que no tiene lugar: no es una
+                        // fase, así que no abre detalle ni muestra avance.
+                        <span className="gantt-label-text">{f.nombre}</span>
                       ) : (
                         <button className="gantt-label-text es-clic" data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:label`} onClick={(event) => seleccionarFila(f, event.currentTarget)} title={`Ver detalle de ${f.nombre}`}>{f.nombre}</button>
                       )}
-                      <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'} · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>
+                      {f.agrupador
+                        ? <span className="gantt-stage-meta tnum">{f.actividades} {f.actividades === 1 ? 'fila' : 'filas'}</span>
+                        : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'} · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>}
                     </div>
                     <div className="gantt-track">
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"
