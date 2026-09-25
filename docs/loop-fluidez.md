@@ -22,6 +22,7 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 | # | Mejora | Archivos | Evidencia |
 |---|--------|----------|-----------|
 | 0 | Macro arrastrable a otra fase (sobre una macro: antes de ella; sobre la fase: al final, también vacía). Asa visible aunque sea la única macro de su fase. | `mutators.js` (`moverMacroAFase`), `Proyectos.jsx` | commit `daf2126`; 2 pruebas nuevas; QA con fase vacía «Planificación e insumos» |
+| 17 | El detalle de una macro dice qué contiene: nueva fila «Contiene» con sus micros por nombre, fecha y duración, o «Sin micros · la macro se sigue como una sola actividad». | `Proyectos.jsx`, `proyectos.css` | QA: «Trabajo de campo» lista sus 3 micros |
 | 16 | Importador: fase en lote y lista completa. Si hay filas «sin pista», una barra en tono de aviso las cuenta y permite asignarles una fase de una vez («Asignar a las N»); quedan como «Elegidas en la revisión». El selector de fase ofrece siempre las 6 fases estándar además de las del libro (antes solo las presentes: no se podía elegir «Cierre y conformidad»). | `ScheduleImportDialog.jsx`, `schedule-import.js` (`FASES_IMPORTACION`), `schedule-import.css` | QA con el Excel UNSA: 1 fila sin pista asignada en lote, barra desaparece; 6 opciones de fase |
 | 15 | Importador: la revisión explica cada fase. «Deducida por «levantamiento»» (palabra del nombre, con sus tildes originales), «Sin pista en el nombre · revísala» en tono de aviso cuando cae por defecto en la primera fase, «Declarada en el libro» o «Elegida en la revisión» (antes, corregir a mano la marcaba como «Declarada en el libro»). Reglas: «capacitacion» → Trabajo de campo y «bases de datos» → Planificación. | `schedule-import.js`, `ScheduleImportDialog.jsx`, `schedule-import.css`, prueba nueva | QA con el Excel UNSA: 26 filas con su motivo; capacitaciones de campo pasan de Planificación a Trabajo de campo |
 | 14 | Importador de cronograma: la tabla de revisión ya no pide desplazamiento lateral a 1280px. La columna del nombre es flexible (mínimo `--column-label`, se lleva el sobrante); el diálogo se ensancha hasta +`--column-label` cuando la ventana lo permite (sin tocar el `theme.css` congelado); la columna «Entregable» cabe su encabezado (sobraban 9px). Calendario y Gestión del área revisados sin fricción evidente. | `schedule-import.css`, `ScheduleImportDialog.jsx` | QA con el Excel UNSA: desborde lateral 9px → 0; nombre 202px con scroll → 241px sin scroll; diálogo sin desborde |
@@ -43,7 +44,10 @@ contra la base (41 fallas previas conocidas) y QA en el navegador con `?demo`.
 
 1. **Indicador de inserción al arrastrar.** Hoy se resalta el bloque
    completo; una línea entre filas mostraría dónde cae exactamente.
-4. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
+4. **Importador → micros (pendiente del dueño, ligado al punto siguiente).**
+   Hoy toda fila del Excel entra como macro; marcar filas de 1–2 días como
+   micro de una macro exige decidir cómo elegir la macro padre.
+5. **Convertir micro ↔ macro.** Requiere decisión de producto: qué pasa con
    las fechas (una micro es de 1–2 días) y con las micros de una macro que se
    convierte. **Pendiente del dueño.**
 6. Tabla de revisión del importador: a 1280px necesita scroll lateral y corta

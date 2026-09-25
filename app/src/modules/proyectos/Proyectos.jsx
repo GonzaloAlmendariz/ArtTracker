@@ -1579,6 +1579,20 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
               </div>
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}</dd></div>}
               {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}</dd></div>}
+              {inspeccion.kind === 'macro' && <div><dt>Contiene</dt><dd>
+                {(() => {
+                  // Qué contiene la macro, a la vista: sus micros por nombre y fecha.
+                  const propias = micros.filter((mi) => mi.macroId === itemInspeccion.id);
+                  if (propias.length === 0) return 'Sin micros · la macro se sigue como una sola actividad';
+                  return (
+                    <ul className="acts-inspector-micros">
+                      {propias.map((mi) => (
+                        <li key={mi.id}><span>{mi.nombre}</span><small className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</small></li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+              </dd></div>}
               {inspeccion.kind === 'macro' && <div><dt>Entregables</dt><dd>
                 {entregablesInspeccion.length
                   ? `${entregablesInspeccion.length} ${entregablesInspeccion.length === 1 ? 'entregable' : 'entregables'} · ${pendientesInspeccion.length ? `${pendientesInspeccion.length} por entregar` : 'todos entregados'}`
