@@ -10,7 +10,7 @@ import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import {
-  actaComoTexto, haySesionEnLaSemana, proyectosSinCubrir, resumenReuniones,
+  actaComoTexto, haySesionEnLaSemana, nombreDeSesion, proyectosSinCubrir, resumenReuniones,
 } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
@@ -19,10 +19,11 @@ import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
-import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
+import ReunionParticular from './ReunionParticular.jsx';
 
 export default function Reuniones({ abrirProyecto, navegar }) {
   const { data, mutate } = useStore();
@@ -34,6 +35,9 @@ export default function Reuniones({ abrirProyecto, navegar }) {
   const registrarRef = useRef(null);
   const programarRef = useRef(null);
   const [programando, setProgramando] = useState(false);
+  // Reunión particular (F4c): un tema concreto, desde una transcripción.
+  const [particular, setParticular] = useState(false);
+  const particularRef = useRef(null);
   const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
   const sinAprobar = useMemo(() => proyectosDelRecorrido(data).sinAprobar.length, [data]);
 
@@ -96,6 +100,9 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                 <IconCalendario aria-hidden="true" /> Programar reunión de estatus semanal
               </button>
             )}
+            <button ref={particularRef} type="button" className="btn-ghost" onClick={() => setParticular(true)}>
+              <IconVideollamada aria-hidden="true" /> Registrar reunión particular
+            </button>
             <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
               <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
             </button>
@@ -210,14 +217,18 @@ export default function Reuniones({ abrirProyecto, navegar }) {
 
           <ViewRegion
             eyebrow="Historial del área"
-            title="Reuniones de estatus registradas"
-            meta={`${resumen.total} ${resumen.total === 1 ? 'reunión' : 'reuniones'} · ${semanaCubierta ? 'esta semana registrada' : 'falta la de esta semana'}`}
+            // Mientras no haya reuniones particulares, el historial se lee igual
+            // que siempre; con ellas, junta ambas clases y lo dice.
+            title={resumen.particulares ? 'Reuniones registradas' : 'Reuniones de estatus registradas'}
+            meta={`${resumen.total} ${resumen.total === 1 ? 'reunión' : 'reuniones'}${resumen.particulares
+              ? ` de estatus · ${resumen.particulares} ${resumen.particulares === 1 ? 'particular' : 'particulares'}`
+              : ''} · ${semanaCubierta ? 'esta semana registrada' : 'falta la de esta semana'}`}
             label="Historial de reuniones de estatus"
             className="gestion-region"
-            center={resumen.total === 0}
+            center={resumen.historial.length === 0}
             bodyClassName="reuniones-historial"
           >
-            {resumen.total === 0 ? (
+            {resumen.historial.length === 0 ? (
               // El estado vacío enseña la reunión en vez de solo constatar que
               // no hay datos: es la primera vez que alguien ve esta sección.
               <div className="reuniones-onboarding">
@@ -254,7 +265,7 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                   Cada nota se guarda en la bitácora de su proyecto; aquí ves la reunión completa.
                 </p>
               </div>
-            ) : resumen.sesiones.map((sesion) => {
+            ) : resumen.historial.map((sesion) => {
               const expandida = abierta === sesion.id;
               const autor = persona(sesion.autorId);
               return (
@@ -270,6 +281,9 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                       <span className="reuniones-sesion-fecha">
                         <strong>{fmtLargo(sesion.fecha)}</strong>
                         <small>{autor ? `${autor.nombre} — ${ROL_LABEL[autor.rol] ?? 'equipo'}` : 'Autor no registrado'}</small>
+                      </span>
+                      <span className="reuniones-sesion-clase" data-clase={sesion.tipo} title={nombreDeSesion(sesion)}>
+                        {nombreDeSesion(sesion)}
                       </span>
                       <span className="reuniones-sesion-proyectos" aria-hidden="true">
                         {sesion.proyectoIds.map((id) => {
@@ -325,6 +339,14 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                           </section>
                         );
                       })}
+                      {/* La fuente se guarda para poder volver a lo que se dijo;
+                          plegada, porque la nota es lo que vale. */}
+                      {sesion.fuente && (
+                        <details className="reuniones-fuente">
+                          <summary>Texto original pegado</summary>
+                          <pre>{sesion.fuente}</pre>
+                        </details>
+                      )}
                     </div>
                   )}
                 </article>
@@ -340,6 +362,14 @@ export default function Reuniones({ abrirProyecto, navegar }) {
           mutate={mutate}
           restoreFocusRef={registrarRef}
           onCerrar={() => setProgramando(false)}
+        />
+      )}
+      {particular && (
+        <ReunionParticular
+          data={data}
+          mutate={mutate}
+          restoreFocusRef={particularRef}
+          onCerrar={() => setParticular(false)}
         />
       )}
       {(registrando || completando) && (

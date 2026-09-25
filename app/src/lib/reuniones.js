@@ -13,6 +13,10 @@ import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernes
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
 // una desde la bitácora no tienen `reunionId` y quedan fuera a propósito: no
 // nacieron de una sesión del área.
+//
+// Dos clases de sesión: la reunión de estatus (la de los lunes) y la reunión
+// particular (F4c), que se reconoce porque sus notas llevan `titulo`. Las
+// sesiones registradas antes no lo tienen y siguen siendo de estatus.
 export function sesionesDeReunion(data) {
   const porSesion = new Map();
   for (const entrada of data?.bitacora ?? []) {
@@ -21,9 +25,18 @@ export function sesionesDeReunion(data) {
       id: entrada.reunionId,
       fecha: entrada.fecha,
       autorId: entrada.autorId ?? null,
+      tipo: 'estatus',
+      titulo: null,
+      fuente: null,
       notas: [],
     };
     sesion.notas.push(entrada);
+    const titulo = String(entrada.titulo ?? '').trim();
+    if (titulo && !sesion.titulo) {
+      sesion.tipo = 'particular';
+      sesion.titulo = titulo;
+    }
+    if (entrada.fuente && !sesion.fuente) sesion.fuente = String(entrada.fuente);
     // La fecha de la sesión es la más temprana de sus notas: editar una nota
     // suelta a otro día no debe mover la reunión entera.
     if (entrada.fecha < sesion.fecha) sesion.fecha = entrada.fecha;
@@ -37,6 +50,16 @@ export function sesionesDeReunion(data) {
     .sort((a, b) => (a.fecha === b.fecha ? b.id.localeCompare(a.id) : b.fecha.localeCompare(a.fecha)));
 }
 
+// Cómo se nombra una sesión en el historial y en el acta.
+export const nombreDeSesion = (sesion) => (sesion?.tipo === 'particular'
+  ? `Reunión particular · ${sesion.titulo}`
+  : 'Reunión de estatus');
+
+// Solo las reuniones de estatus: son las que miden la cobertura de la cartera
+// y las que la reunión siguiente retoma. Una reunión particular trata un tema
+// y no dice nada de los proyectos que no tocó.
+export const sesionesDeEstatus = (data) => sesionesDeReunion(data).filter((sesion) => sesion.tipo === 'estatus');
+
 // Lo que la reunión de estatus recorre: proyectos en curso con fecha de
 // aprobación. Los no aprobados pueden conversarse, pero no cuentan como
 // cartera por revisar.
@@ -44,8 +67,11 @@ const proyectosAprobadosEnCurso = (data) => proyectosOperativos(data?.proyectos)
 
 // Lectura ejecutiva de la subtab: ritmo de la reunión y qué tan completa fue
 // la última pasada por los proyectos aprobados.
+// `sesiones` y los totales son de estatus; `historial` junta ambas clases,
+// de la más reciente a la más antigua, para la lista de la subtab.
 export function resumenReuniones(data) {
-  const sesiones = sesionesDeReunion(data);
+  const historial = sesionesDeReunion(data);
+  const sesiones = historial.filter((sesion) => sesion.tipo === 'estatus');
   const aprobados = proyectosAprobadosEnCurso(data);
   const ultima = sesiones[0] ?? null;
   const cubiertosUltima = ultima
@@ -53,6 +79,8 @@ export function resumenReuniones(data) {
     : 0;
   return {
     sesiones,
+    historial,
+    particulares: historial.length - sesiones.length,
     total: sesiones.length,
     ultima,
     proyectosAprobados: aprobados.length,
@@ -66,7 +94,7 @@ export function resumenReuniones(data) {
 // Proyectos aprobados que la última sesión no tocó: el pendiente accionable de
 // la subtab, no un adorno del resumen.
 export function proyectosSinCubrir(data) {
-  const sesiones = sesionesDeReunion(data);
+  const sesiones = sesionesDeEstatus(data);
   const ultima = sesiones[0] ?? null;
   const aprobados = proyectosAprobadosEnCurso(data);
   if (!ultima) return aprobados;
@@ -81,7 +109,7 @@ export function notasPreviasPorProyecto(data, { excluyendo = null } = {}) {
   const previas = new Map();
   // Las sesiones vienen de la más reciente a la más antigua: la primera que
   // toca un proyecto es la que vale.
-  for (const sesion of sesionesDeReunion(data)) {
+  for (const sesion of sesionesDeEstatus(data)) {
     if (sesion.id === excluyendo) continue;
     for (const nota of sesion.notas) {
       if (previas.has(nota.proyectoId)) continue;
@@ -123,7 +151,7 @@ export function arrastrarCompromisos(texto = '', items = []) {
 // vale más que el total histórico.
 export function haySesionEnLaSemana(data, hoyIso) {
   const lunes = lunesDe(hoyIso);
-  return sesionesDeReunion(data).some((sesion) => lunesDe(sesion.fecha) === lunes);
+  return sesionesDeEstatus(data).some((sesion) => lunesDe(sesion.fecha) === lunes);
 }
 
 // El acta en texto plano, para pegarla en un correo sin pasar por un exportador.
@@ -135,7 +163,7 @@ export function actaComoTexto(sesion, data) {
   const proyectoDe = (id) => (data?.proyectos ?? []).find((item) => item.id === id);
   const autor = (data?.responsables ?? []).find((item) => item.id === sesion.autorId);
   const encabezado = [
-    `Reunión de estatus — ${fmtLargo(sesion.fecha)}`,
+    `${nombreDeSesion(sesion)} — ${fmtLargo(sesion.fecha)}`,
     autor ? `Registró: ${autor.nombre}${ROL_LABEL[autor.rol] ? ` (${ROL_LABEL[autor.rol]})` : ''}` : null,
     `${sesion.notas.length} ${sesion.notas.length === 1 ? 'proyecto' : 'proyectos'}`,
   ].filter(Boolean).join('\n');

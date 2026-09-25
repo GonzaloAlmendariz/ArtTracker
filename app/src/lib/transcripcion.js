@@ -1,0 +1,783 @@
+// Reunión particular — de una transcripción (o de su resumen) a líneas de
+// nota. El dueño graba la reunión, la pasa por una IA y pega aquí el texto que
+// le devuelve. Esta capa lo lee con reglas simples y locales —sin red ni IA— y
+// propone, oración por oración, la línea que se escribiría a mano con el «/» y
+// el «@» del editor: «**Decisión:** …», «- [ ] … @persona @fecha», etc.
+//
+// Proponer no es guardar. Cada línea se ofrece para que el dueño la añada, la
+// corrija o la descarte; lo que se guarda es la nota, que sigue siendo la
+// única fuente de verdad. Por eso, ante la duda, la regla es no adivinar: dos
+// personas con el mismo nombre no se asignan, y una fecha dicha de forma
+// relativa se deja escrita tal cual, con el día que se entendió al lado.
+//
+// Lectura pura: no muta datos y no llama a `Date.now()`; la fecha de la
+// reunión entra como argumento para resolver «el lunes» o «fin de mes».
+import { referenciaComoTexto, TIPOS_DE_LINEA } from './bitacora-format.js';
+import { addDays, fmtLargo } from './domain.js';
+import { sugerenciasDeFecha } from './fechas-naturales.js';
+import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+
+// Sin tildes y en minúsculas, conservando el largo del texto (entrada en NFC):
+// así una coincidencia en el texto normalizado señala el mismo tramo del
+// original y se puede reemplazar sin perder las tildes de lo que se dijo.
+const normalizar = (texto) => String(texto ?? '').normalize('NFC').toLowerCase()
+  .normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const ETIQUETA_TIPO = Object.fromEntries(TIPOS_DE_LINEA.map((tipo) => [tipo.tipo, tipo.etiqueta]));
+
+// ---------------------------------------------------------------------------
+// Limpieza: marcas de tiempo, hablantes y viñetas de la transcripción.
+// ---------------------------------------------------------------------------
+
+// Con segundos («00:12:03») es siempre una marca de la grabación; sin ellos
+// («10:30») puede ser una hora dicha, y solo se quita al inicio o entre
+// corchetes.
+const MARCA_DE_TIEMPO = /[[(]\s*\d{1,2}:\d{2}(?::\d{2})?\s*[\])]|\b\d{1,2}:\d{2}:\d{2}\b|^\s*\d{1,2}:\d{2}\b\s*[-–—]?/g;
+const HABLANTE_GENERICO = /^(?:hablante|speaker|participante|interlocutor|persona|voz|orador(?:a)?)\s*[a-z0-9]{0,3}$/;
+
+// Encabezados que anuncian el tipo de lo que sigue («Acuerdos:», «Próximos
+// pasos»). En los resúmenes que devuelve una IA son la pista más fiable.
+const SECCIONES = [
+  { tipo: 'decision', patron: /^(?:decision(?:es)?|acuerdos?|acuerdos? (?:tomados|principales)|lo (?:decidido|acordado)|conclusion(?:es)?)$/ },
+  { tipo: 'pendiente', patron: /^(?:pendientes?|tareas?|compromisos?|accion(?:es)?|proximos? pasos|siguientes? pasos|accion(?:es)? a seguir|responsables?|to ?do|action items?)$/ },
+  { tipo: 'enviado', patron: /^(?:enviados?|entregados?|entregas? realizadas?|envios?)$/ },
+  { tipo: 'reunion', patron: /^(?:proximas? reunion(?:es)?|reunion(?:es)? acordadas?|siguiente reunion)$/ },
+  { tipo: 'estado', patron: /^(?:estado|avances?|situacion|estado actual|puntos tratados|temas tratados|resumen|contexto)$/ },
+  { tipo: 'hito', patron: /^(?:hitos?|fechas?(?: clave| importantes)?|cronograma|calendario)$/ },
+];
+const tipoDeSeccion = (texto) => {
+  const limpio = normalizar(texto).replace(/[#*_:>]/g, ' ').replace(/\s+/g, ' ').trim();
+  return SECCIONES.find((seccion) => seccion.patron.test(limpio))?.tipo ?? null;
+};
+
+// Lo que no dice nada que valga una línea de nota.
+const RUIDO = /^(?:ok(?:ay)?|ya|si|no|claro|listo|perfecto|genial|gracias|muchas gracias|bueno|buenas?|buenos dias|buenas tardes|buenas noches|hola|a ver|ajá|aja|mmm+|eh+|este|entonces|exacto|correcto|de acuerdo|me escuchan|se escucha|se me congelo|un momento|chau|hasta luego|nos vemos)\b/;
+const PALABRAS_MINIMAS = 4;
+
+// ---------------------------------------------------------------------------
+// Fechas dichas en una reunión.
+// ---------------------------------------------------------------------------
+
+const MESES = [
+  ['enero', 'ene'], ['febrero', 'feb'], ['marzo', 'mar'], ['abril', 'abr'], ['mayo', 'may'], ['junio', 'jun'],
+  ['julio', 'jul'], ['agosto', 'ago'], ['septiembre', 'setiembre', 'sept', 'set', 'sep'], ['octubre', 'oct'],
+  ['noviembre', 'nov'], ['diciembre', 'dic'],
+];
+const MES_DE = new Map(MESES.flatMap((nombres, indice) => nombres.map((nombre) => [nombre, indice + 1])));
+const MES_PATRON = [...MES_DE.keys()].sort((a, b) => b.length - a.length).join('|');
+const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15 };
+
+const iso = (anio, mes, dia) => `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+const fechaValida = (anio, mes, dia) => {
+  if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return false;
+  return new Date(anio, mes - 1, dia).getDate() === dia;
+};
+const diaDeSemana = (valor) => {
+  const [a, m, d] = valor.split('-').map(Number);
+  return new Date(a, m - 1, d).getDay();
+};
+const ultimoDiaDelMes = (anio, mes) => new Date(anio, mes, 0).getDate();
+
+// Un día con mes pero sin año es del año de la reunión; si así quedaría más de
+// medio año atrás, lo más probable es que se hable del año siguiente
+// («el 10 de enero», dicho en noviembre).
+function conAnio(fechaReunion, mes, dia, anioDicho) {
+  let anio = anioDicho ? Number(anioDicho) : Number(fechaReunion.slice(0, 4));
+  if (anioDicho && String(anioDicho).length === 2) anio = 2000 + Number(anioDicho);
+  if (!fechaValida(anio, mes, dia)) return null;
+  let valor = iso(anio, mes, dia);
+  if (!anioDicho && valor < addDays(fechaReunion, -183) && fechaValida(anio + 1, mes, dia)) valor = iso(anio + 1, mes, dia);
+  return valor;
+}
+
+// Próxima vez que cae ese día, sin contar el de la reunión: si el lunes alguien
+// dice «el lunes», habla del siguiente. `semanaSiguiente` («el martes de la
+// próxima semana») lo busca en la semana que empieza el lunes siguiente.
+function proximoDiaDeSemana(fechaReunion, indice, { semanaSiguiente = false } = {}) {
+  if (semanaSiguiente) {
+    const lunes = addDays(fechaReunion, ((1 - diaDeSemana(fechaReunion) + 7) % 7) || 7);
+    return addDays(lunes, (indice + 6) % 7);
+  }
+  const avance = ((indice - diaDeSemana(fechaReunion) + 7) % 7) || 7;
+  return addDays(fechaReunion, avance);
+}
+
+// Cada patrón devuelve { inicio, fin, valor, clase, modo }. `modo`:
+// - 'reemplazar': la fecha se dijo con todas sus letras («25 de setiembre»,
+//   «30/09») y la pieza ocupa su lugar;
+// - 'anotar': se dijo de forma relativa («el viernes», «en 3 días») y se deja
+//   escrita tal cual, con la pieza al lado, para que el dueño vea qué se
+//   entendió y pueda corregirlo.
+const PATRONES_FECHA = [
+  {
+    patron: new RegExp(String.raw`\b(\d{1,2})\s+de\s+(${MES_PATRON})\.?(?:\s+(?:de|del)\s+(\d{4}))?\b`, 'g'),
+    resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
+    modo: 'reemplazar',
+  },
+  {
+    patron: new RegExp(String.raw`\b(\d{1,2})\s+(${MES_PATRON})\.?(?:\s+(\d{4}))?\b`, 'g'),
+    resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
+    modo: 'reemplazar',
+  },
+  {
+    // Cifras con barra: «30/09», «30/09/2026». La barra evita confundirlas con
+    // marcas de tiempo o con porcentajes.
+    patron: /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/g,
+    resolver: (m, fecha) => conAnio(fecha, Number(m[2]), Number(m[1]), m[3]),
+    modo: 'reemplazar',
+  },
+  {
+    patron: new RegExp(String.raw`\bfin(?:es)?\s+de\s+(${MES_PATRON})\b`, 'g'),
+    resolver: (m, fecha) => {
+      const mes = MES_DE.get(m[1]);
+      const anio = Number(fecha.slice(0, 4));
+      return conAnio(fecha, mes, ultimoDiaDelMes(anio, mes));
+    },
+    modo: 'anotar',
+  },
+  {
+    patron: /\bfin(?:es)?\s+de(?:l)?\s+mes\b/g,
+    resolver: (_m, fecha) => sugerenciasDeFecha('fin de mes', fecha)[0]?.valor ?? null,
+    modo: 'anotar',
+  },
+  {
+    patron: /\ben\s+(\d{1,3}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince)\s+(dias?|semanas?)\b/g,
+    resolver: (m, fecha) => {
+      const cantidad = NUMEROS[m[1]] ?? Number(m[1]);
+      return sugerenciasDeFecha(`en ${cantidad} ${m[2]}`, fecha)[0]?.valor ?? null;
+    },
+    modo: 'anotar',
+  },
+  {
+    patron: /\bpasado\s+manana\b/g,
+    resolver: (_m, fecha) => addDays(fecha, 2),
+    modo: 'anotar',
+  },
+  {
+    // «Mañana», pero no «en la mañana» ni «por la mañana», que son una hora.
+    patron: /(?<!\bla\s)\bmanana\b/g,
+    resolver: (_m, fecha) => addDays(fecha, 1),
+    modo: 'anotar',
+  },
+  {
+    patron: new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})(?:\s+(\d{1,2}))?(\s+de\s+la\s+(?:proxima|siguiente)\s+semana|\s+(?:proximo|que\s+viene))?\b`, 'g'),
+    resolver: (m, fecha, texto) => {
+      // «Los lunes» es una costumbre, no una fecha.
+      if (/\blos\s+$/.test(texto.slice(Math.max(0, m.index - 5), m.index))) return null;
+      const indice = DIAS_SEMANA.indexOf(m[1]);
+      if (m[2]) {
+        // «el viernes 2»: el primer viernes 2 desde la reunión.
+        for (let salto = 0; salto < 120; salto += 1) {
+          const candidato = addDays(fecha, salto);
+          if (diaDeSemana(candidato) === indice && Number(candidato.slice(8)) === Number(m[2])) return candidato;
+        }
+        return null;
+      }
+      return proximoDiaDeSemana(fecha, indice, { semanaSiguiente: /semana/.test(m[3] ?? '') });
+    },
+    modo: 'anotar',
+    dia: true,
+  },
+  {
+    patron: /\b(?:la\s+)?(?:proxima|siguiente|otra)\s+semana\b|\bsemana\s+que\s+viene\b/g,
+    resolver: (_m, fecha) => sugerenciasDeFecha('proxima semana', fecha)[0]?.valor ?? null,
+    modo: 'anotar',
+  },
+];
+
+// Las fechas de una oración, en orden y sin solaparse. «Esta semana» no es un
+// día: se anota como el plazo que ya entiende la nota.
+export function fechasDeTexto(texto, fechaReunion) {
+  const n = normalizar(texto);
+  const halladas = [];
+  const libre = (inicio, fin) => halladas.every((h) => fin <= h.inicio || inicio >= h.fin);
+  for (const { patron, resolver, modo, dia = false } of PATRONES_FECHA) {
+    for (const m of n.matchAll(patron)) {
+      const inicio = m.index;
+      const fin = m.index + m[0].length;
+      if (!libre(inicio, fin)) continue;
+      const valor = resolver(m, fechaReunion, n);
+      if (!valor) continue;
+      // «el martes de la próxima semana» sin número: la pieza va al final
+      // del tramo y se lee como una aclaración.
+      halladas.push({
+        inicio, fin, clase: 'fecha', valor, etiqueta: fmtLargo(valor), dicho: texto.slice(inicio, fin), modo,
+        dia: dia && !/semana|proximo|que viene/.test(m[0]),
+      });
+    }
+  }
+  for (const m of n.matchAll(/\besta\s+semana\b/g)) {
+    if (!libre(m.index, m.index + m[0].length)) continue;
+    halladas.push({
+      inicio: m.index, fin: m.index + m[0].length, clase: 'plazo', valor: 'esta-semana',
+      etiqueta: 'Esta semana', dicho: texto.slice(m.index, m.index + m[0].length), modo: 'reemplazar',
+    });
+  }
+  return halladas.sort((a, b) => a.inicio - b.inicio);
+}
+
+// ---------------------------------------------------------------------------
+// Personas, entregables, actividades y proyectos.
+// ---------------------------------------------------------------------------
+
+// Una persona se reconoce por su nombre completo o por su primer nombre, y
+// solo si en el texto va con mayúscula: «Rosa» es alguien, «rosa» un color.
+// Si dos personas comparten el nombre dicho, no se asigna ninguna.
+function indicePersonas(data) {
+  const activas = lista(data?.responsables).filter((persona) => persona?.id && persona.nombre && persona.estado !== 'retirado');
+  const porNombre = new Map();
+  const sumar = (clave, persona) => {
+    if (!clave || clave.length < 3) return;
+    if (!porNombre.has(clave)) porNombre.set(clave, []);
+    if (!porNombre.get(clave).includes(persona)) porNombre.get(clave).push(persona);
+  };
+  for (const persona of activas) {
+    const completo = normalizar(persona.nombre).trim();
+    sumar(completo, persona);
+    sumar(completo.split(/\s+/)[0], persona);
+  }
+  // Primero lo más largo: «Ana Pérez» antes que «Ana».
+  return [...porNombre.entries()].sort((a, b) => b[0].length - a[0].length);
+}
+
+function personasDeTexto(texto, indice) {
+  const n = normalizar(texto);
+  const halladas = [];
+  const ambiguas = [];
+  const ocupado = [];
+  const libre = (inicio, fin) => ocupado.every((h) => fin <= h.inicio || inicio >= h.fin);
+  for (const [clave, personas] of indice) {
+    const patron = new RegExp(String.raw`(?<![\p{L}\d])${escaparRegex(clave)}(?![\p{L}\d])`, 'gu');
+    for (const m of n.matchAll(patron)) {
+      const inicio = m.index;
+      const fin = inicio + m[0].length;
+      if (!libre(inicio, fin)) continue;
+      const original = texto.slice(inicio, fin);
+      if (original[0] !== original[0].toLocaleUpperCase('es')) continue;
+      ocupado.push({ inicio, fin });
+      if (personas.length > 1) {
+        if (!ambiguas.some((item) => item.dicho === original)) ambiguas.push({ dicho: original, personas });
+        continue;
+      }
+      halladas.push({ inicio, fin, clase: 'persona', valor: personas[0].id, etiqueta: personas[0].nombre, modo: 'reemplazar' });
+    }
+  }
+  return { halladas: halladas.sort((a, b) => a.inicio - b.inicio), ambiguas };
+}
+
+// Palabras que no distinguen un proyecto o un entregable de otro.
+const GENERICAS = new Set([
+  'para', 'como', 'sobre', 'entre', 'desde', 'hasta', 'estudio', 'encuesta', 'evaluacion', 'diagnostico', 'proyecto',
+  'informe', 'reporte', 'final', 'base', 'datos', 'version', 'documento', 'analisis', 'del', 'los', 'las', 'una',
+]);
+const palabrasClave = (texto) => normalizar(texto).split(/[^\p{L}\d]+/u)
+  .filter((palabra) => palabra.length >= 4 && !GENERICAS.has(palabra));
+const contieneFrase = (n, frase) => frase.length >= 4
+  && new RegExp(String.raw`(?<![\p{L}\d])${escaparRegex(frase)}(?![\p{L}\d])`, 'u').test(n);
+
+// Un entregable se nombra entero («la base de datos final») o por sus
+// palabras propias («el informe de campo» por «Informe de trabajo de campo»).
+// Lo segundo vale menos y queda como «revisar».
+function entregablesDeTexto(texto, proyectos) {
+  const n = normalizar(texto);
+  const halladas = [];
+  for (const proyecto of proyectos) {
+    for (const entregable of lista(proyecto.entregables)) {
+      if (!entregable?.id || !entregable.nombre) continue;
+      const frase = normalizar(entregable.nombre).trim();
+      const posicion = contieneFrase(n, frase) ? n.search(new RegExp(String.raw`(?<![\p{L}\d])${escaparRegex(frase)}(?![\p{L}\d])`, 'u')) : -1;
+      if (posicion >= 0) {
+        halladas.push({
+          inicio: posicion, fin: posicion + frase.length, clase: 'entregable', valor: entregable.id,
+          etiqueta: entregable.nombre, proyectoId: proyecto.id, exacto: true, modo: 'reemplazar',
+        });
+        continue;
+      }
+      const propias = palabrasClave(entregable.nombre);
+      const dichas = propias.filter((palabra) => contieneFrase(n, palabra));
+      const nombraTipo = /\b(?:informe|reporte|base|entregable|documento|producto)\b/.test(n);
+      if (propias.length && nombraTipo && dichas.length >= Math.max(1, Math.ceil(propias.length * 0.6))) {
+        halladas.push({
+          inicio: -1, fin: -1, clase: 'entregable', valor: entregable.id, etiqueta: entregable.nombre,
+          proyectoId: proyecto.id, exacto: false, modo: 'anotar-final',
+        });
+      }
+    }
+  }
+  return halladas;
+}
+
+// Macros y micros por su nombre completo: así un «Hito:» dicho en la reunión
+// se compara con el cronograma, igual que si se hubiese escrito con «@».
+function actividadesDeTexto(texto, data, proyectoIds) {
+  const n = normalizar(texto);
+  const halladas = [];
+  const candidatas = [
+    ...lista(data?.macros).map((item) => ({ ...item, clase: 'macro' })),
+    ...lista(data?.micros).map((item) => ({ ...item, clase: 'micro' })),
+  ].filter((item) => item?.id && item.nombre && proyectoIds.includes(item.proyectoId));
+  for (const actividad of candidatas) {
+    const frase = normalizar(actividad.nombre).trim();
+    if (frase.length < 6) continue;
+    const posicion = n.search(new RegExp(String.raw`(?<![\p{L}\d])${escaparRegex(frase)}(?![\p{L}\d])`, 'u'));
+    if (posicion < 0) continue;
+    halladas.push({
+      inicio: posicion, fin: posicion + frase.length, clase: actividad.clase, valor: actividad.id,
+      etiqueta: actividad.nombre, proyectoId: actividad.proyectoId, modo: 'reemplazar',
+    });
+  }
+  return halladas;
+}
+
+// ¿La oración nombra un proyecto? Por su código («SAT-2026» o «SAT»), por su
+// nombre completo o por dos palabras propias («clima laboral»).
+function proyectosNombrados(texto, proyectos) {
+  const n = normalizar(texto);
+  return proyectos.filter((proyecto) => {
+    const codigo = String(proyecto.codigo ?? '').trim();
+    if (codigo) {
+      const raiz = codigo.split(/[-\s]/)[0];
+      const patronCodigo = new RegExp(String.raw`(?<![\p{L}\d])(?:${escaparRegex(codigo)}|${escaparRegex(raiz)})(?![\p{L}\d])`, 'u');
+      if (raiz.length >= 3 && patronCodigo.test(texto)) return true;
+    }
+    const nombre = normalizar(proyecto.nombre).trim();
+    if (contieneFrase(n, nombre)) return true;
+    return frasesPropias(proyecto.nombre).some((frase) => contieneFrase(n, frase));
+  });
+}
+
+// Tramos del nombre que bastan para reconocerlo: dos palabras seguidas con
+// contenido y al menos una propia («clima laboral», «encuesta de
+// satisfacción»), nunca una sola palabra suelta ni solo palabras genéricas.
+const CONECTORES = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'e', 'en', 'para', 'a']);
+function frasesPropias(nombre) {
+  const palabras = normalizar(nombre).split(/[^\p{L}\d]+/u).filter(Boolean);
+  const frases = [];
+  for (let inicio = 0; inicio < palabras.length; inicio += 1) {
+    for (let fin = inicio + 2; fin <= palabras.length; fin += 1) {
+      const tramo = palabras.slice(inicio, fin);
+      if (CONECTORES.has(tramo[0]) || CONECTORES.has(tramo[tramo.length - 1])) continue;
+      const contenido = tramo.filter((palabra) => !CONECTORES.has(palabra) && palabra.length >= 3);
+      const propias = contenido.filter((palabra) => palabra.length >= 4 && !GENERICAS.has(palabra));
+      if (contenido.length >= 2 && propias.length >= 1) frases.push(tramo.join(' '));
+    }
+  }
+  return frases;
+}
+
+// ---------------------------------------------------------------------------
+// Tipo de la línea.
+// ---------------------------------------------------------------------------
+
+const DECISION_FUERTE = /\b(?:se decid(?:e|io|ieron)|decidimos|decidieron|se aprueb(?:a|an)|se aprob(?:o|aron)|aprobamos|aprobaron|queda(?:n|ron)? (?:definid|decidid|aprobad|establecid)[oa]s?|quedo (?:definid|decidid|aprobad|establecid)[oa]s?|se defin(?:e|io) que|definimos que|optamos por|se opto por|nos quedamos con|la decision (?:es|fue)|se descart(?:a|o)|descartamos)\b/;
+const DECISION_SUAVE = /\b(?:acordamos|se acord(?:o|aron)|acordaron|quedamos en que|se acuerda)\b/;
+// Lo que convierte una decisión de trámite en otra cosa: se quita el disparador
+// del inicio para que la línea diga lo decidido.
+const PREFIJO_DECISION = /^\s*(?:(?:finalmente|entonces|bueno|ok|y|al final),?\s+)?(?:se decid(?:e|io|ieron)|decidimos|decidieron|acordamos|se acord(?:o|aron)|acordaron|quedamos en|se acuerda|se defin(?:e|io)|definimos|queda(?:n)? (?:definido|decidido|establecido|aprobado)|quedo (?:definido|decidido|establecido|aprobado))\s+(?:que\s+)?/;
+
+const ENVIADO = /\b(?:se envi(?:o|aron)|enviamos|envie|ya (?:se )?(?:envi|mand|entreg|remiti)\w*|se mand(?:o|aron)|mandamos|se entreg(?:o|aron)|entregamos|entregue|se remiti(?:o|eron)|remitimos|hemos (?:enviado|entregado|mandado|remitido)|(?:fue|fueron) (?:enviad|entregad|remitid)[oa]s?|se subi(?:o|eron) (?:a|al)|se compartio)\b/;
+
+const REUNION = /\b(?:nos (?:volvemos a )?reuni(?:mos|remos)|volver a reunirnos|reunirnos|nos vemos (?:el|la|en|de nuevo)|nos juntamos|proxima reunion|siguiente reunion|nueva reunion|otra reunion|agendar (?:una )?reunion|programar (?:una )?reunion|convocar (?:a )?(?:una )?reunion|reunion de seguimiento|(?:tendremos|haremos|hacemos|habra|queda) (?:una )?reunion|coordinamos una reunion)\b/;
+
+const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos encargamos|va a|van a|voy a|vamos a|vas a|debe|deben|debemos|deberia|deberian|tiene que|tienen que|tengo que|tenemos que|hay que|queda(?:n)? pendiente|pendiente|se compromete|me comprometo|se comprometio|queda(?:n)? a cargo|a cargo de|quedo en|(?<!sin )falta(?:n)? (?:que|por|definir|enviar|revisar|cerrar|confirmar|el|la|los|las)|le toca|me toca|necesitamos que)\b/;
+// El futuro simple es la forma más común de comprometerse en voz alta
+// («Kamila enviará…»). Se lee sobre el texto con tildes: sin ellas
+// «enviara» también es un subjuntivo.
+const FUTURO = /(?<![\p{L}])\p{L}{2,}(?:ará|erá|irá|arán|erán|irán)(?![\p{L}])/u;
+
+const HITO = /\b(?:entrega|cierre|cierra|inicio|inicia|arranca|arranque|empieza|comienza|lanzamiento|fecha limite|plazo|vence|vencimiento|hito|presentacion|termina|culmina|sale a campo|campo)\b/;
+const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|al dia|en)|estamos|esta (?:listo|lista|atrasad|al dia|en|bien|casi)|en curso|terminamos|termino|terminado|completamos|completado|culminamos|llevamos|retraso|atraso|atrasad|demora|demorad|ya tenemos|ya esta|\d+\s*%|por ciento|sin novedad|problema|dificultad|riesgo|bloquead|se complico|se logro|logramos|seguimos|continua)\b/;
+const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/;
+const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
+
+function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, primeraPersona = false }) {
+  const pendiente = PENDIENTE.test(n) || FUTURO.test(original) || primeraPersona;
+  if (DECISION_FUERTE.test(n)) return { tipo: 'decision', fuerte: true };
+  if (DECISION_SUAVE.test(n)) {
+    // «Acordamos que Kamila envía el informe el viernes» es un compromiso: tiene
+    // quién, qué y cuándo. Sin eso, lo acordado es una decisión.
+    if (pendiente && tienePersona && tieneFecha) return { tipo: 'pendiente', fuerte: true };
+    return { tipo: 'decision', fuerte: true };
+  }
+  if (REUNION.test(n) && (fechaFutura || !tieneFecha)) return { tipo: 'reunion', fuerte: tieneFecha };
+  if (ENVIADO.test(n) && !pendiente) return { tipo: 'enviado', fuerte: true };
+  if (pendiente) return { tipo: 'pendiente', fuerte: true };
+  if (tieneFecha && HITO.test(n)) return { tipo: 'hito', fuerte: true };
+  if (ESTADO.test(n)) return { tipo: 'estado', fuerte: false };
+  if (tieneFecha) return { tipo: 'hito', fuerte: false };
+  return null;
+}
+
+// El tipo de una línea ya escrita en formato de nota: sirve para que el chip
+// siga a la línea cuando el dueño la corrige.
+export function tipoDeLinea(linea = '') {
+  const texto = String(linea).trim();
+  if (/^[-*]\s+\[[ xX]\]/.test(texto)) return 'pendiente';
+  const etiqueta = texto.match(/^(?:[-*]\s+)?\*\*([^*:\n]+?)(?:\s*\([^)]*\))?:\*\*/)?.[1];
+  if (!etiqueta) return null;
+  const n = normalizar(etiqueta).trim();
+  const tipo = TIPOS_DE_LINEA.find((item) => normalizar(item.etiqueta) === n);
+  if (tipo) return tipo.tipo;
+  if (n === 'reunion') return 'reunion';
+  if (n === 'acuerdos') return 'acuerdo';
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// De la oración a la línea de nota.
+// ---------------------------------------------------------------------------
+
+// El texto de la oración no puede traer marcas que el formato interpretaría:
+// negritas, resaltados, casillas o referencias a medias.
+const sinMarcas = (texto) => String(texto)
+  .replace(/\*\*|==|__/g, '')
+  // Sin «@[» no hay referencia: lo pegado nunca se lee como una pieza.
+  .replace(/@\s*(?=\[)/g, '')
+  .replace(/^[\s>#*+-]+/, '')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+function aplicarPiezas(texto, piezas) {
+  const ordenadas = piezas.filter((p) => p.inicio >= 0).sort((a, b) => b.inicio - a.inicio);
+  let salida = texto;
+  for (const pieza of ordenadas) {
+    const token = referenciaComoTexto(pieza.clase, pieza.valor, pieza.etiqueta);
+    // «el viernes» + pieza se lee «el viernes 2 oct 2026», como se diría;
+    // lo demás lleva «al»: «en 5 días, al 30 set 2026».
+    const nota = pieza.dia ? ` ${token}` : `, al ${token}`;
+    salida = pieza.modo === 'anotar'
+      ? `${salida.slice(0, pieza.fin)}${nota}${salida.slice(pieza.fin)}`
+      : `${salida.slice(0, pieza.inicio)}${token}${salida.slice(pieza.fin)}`;
+  }
+  return salida;
+}
+
+const PREFIJO_TIPO = {
+  decision: '**Decisión:** ',
+  pendiente: '- [ ] ',
+  enviado: '**Enviado:** ',
+  reunion: '**Reunión acordada:** ',
+  hito: '**Hito:** ',
+  estado: '**Estado:** ',
+};
+
+// Parte el texto pegado en oraciones, recordando el hablante y la sección en
+// que aparece cada una.
+function oraciones(texto, indicePersona) {
+  const salida = [];
+  let seccion = null;
+  let hablante = null;
+  let proyectoDeEncabezado = null;
+  const lineas = String(texto ?? '').normalize('NFC').replace(/\r\n?/g, '\n').split('\n');
+  for (const cruda of lineas) {
+    let linea = cruda.replace(MARCA_DE_TIEMPO, ' ').replace(/\s+/g, ' ').trim();
+    if (!linea) continue;
+    // Encabezado de sección: «## Acuerdos», «**Próximos pasos:**», «Pendientes:».
+    const encabezado = linea.match(/^(?:#{1,6}\s*)?(?:\*\*)?([^:*#]{2,60}?)(?:\*\*)?\s*:?\s*(?:\*\*)?$/);
+    if (encabezado && (/^#/.test(linea) || /:\s*(?:\*\*)?$/.test(linea) || /^\*\*/.test(linea))) {
+      const tipo = tipoDeSeccion(encabezado[1]);
+      if (tipo || /^#/.test(linea)) {
+        seccion = tipo;
+        proyectoDeEncabezado = { texto: encabezado[1] };
+        hablante = null;
+        continue;
+      }
+    }
+    // Hablante al inicio: «Kamila: …», «Hablante 2: …», «Diana Rivas (00:12): …»;
+    // o solo, en su propia línea, antes de lo que dice.
+    const conHablante = linea.match(/^(?:[-*•]\s+)?([^:]{1,40}?)\s*:(?:\s+(.+))?$/);
+    if (conHablante) {
+      const quien = normalizar(conHablante[1]).replace(/[*_]/g, '').trim();
+      const persona = indicePersona.find(([clave]) => clave === quien)?.[1];
+      const seccionEnLinea = tipoDeSeccion(conHablante[1]);
+      const resto = conHablante[2] ?? '';
+      if (HABLANTE_GENERICO.test(quien)) {
+        hablante = null;
+        linea = resto;
+      } else if (persona) {
+        hablante = persona.length === 1 ? persona[0] : null;
+        linea = resto;
+      } else if (seccionEnLinea) {
+        if (!resto) {
+          seccion = seccionEnLinea;
+          continue;
+        }
+        // «Decisión: …» o «Pendiente: …» en la misma línea.
+        salida.push(...partir(resto).map((o) => ({ texto: o, seccion: seccionEnLinea, hablante: null, explicito: true, proyectoDeEncabezado })));
+        continue;
+      } else if (resto && /^\p{Lu}/u.test(conHablante[1].trim()) && quien.split(/\s+/).length <= 3) {
+        // Alguien de fuera del equipo («Cliente:», «Juan (MINSA):»).
+        hablante = null;
+        linea = resto;
+      }
+      if (!linea) continue;
+    }
+    linea = linea.replace(/^(?:[-*•+]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s+/, '');
+    for (const texto of partir(linea)) salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado });
+  }
+  return salida;
+}
+
+// Por oración: punto, cierre de pregunta o exclamación seguidos de mayúscula.
+function partir(linea) {
+  return linea
+    .split(/(?<=[.!?…])\s+(?=[¿¡"«(]?[A-ZÁÉÍÓÚÑ0-9])/u)
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Líneas candidatas a partir de una transcripción o un resumen pegado.
+ *
+ * @param {string} texto - lo que devolvió la IA (o se escribió a mano).
+ * @param {object} data - el estado de la app (responsables, proyectos, macros, micros).
+ * @param {{ proyectoIds?: string[], fechaReunion: string }} opciones
+ * @returns {Array<{
+ *   id: string, tipo: string, etiquetaTipo: string, original: string, linea: string,
+ *   proyectoId: string|null, revisarProyecto: boolean, confianza: 'alta'|'media',
+ *   personas: string[], fechas: string[], entregables: string[], motivos: string[],
+ * }>}
+ */
+export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fechaReunion ?? ''))) throw new Error('fechaReunion es obligatoria (YYYY-MM-DD)');
+  const proyectos = proyectoIds
+    .map((id) => lista(data?.proyectos).find((proyecto) => proyecto.id === id))
+    .filter(Boolean);
+  const idsValidos = proyectos.map((proyecto) => proyecto.id);
+  const personas = indicePersonas(data);
+  const salida = [];
+  const vistas = new Set();
+  let proyectoEnContexto = null;
+
+  for (const oracion of oraciones(texto, personas)) {
+    const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
+    const n = normalizar(original);
+    const palabras = n.split(/\s+/).filter(Boolean);
+    const esRuido = palabras.length < (oracion.explicito ? 2 : PALABRAS_MINIMAS)
+      || (RUIDO.test(n) && palabras.length < 8)
+      || (/\?$/.test(original) && !oracion.explicito);
+
+    // Proyecto: el que la oración nombra; si no, el del encabezado o el de la
+    // oración anterior; si no, el primero (y se pide revisarlo).
+    const nombrados = proyectosNombrados(original, proyectos);
+    // Una oración de trámite («Bueno, empecemos con clima laboral») no es
+    // línea de nota, pero sí dice de qué proyecto se habla desde ahí.
+    if (nombrados.length === 1) proyectoEnContexto = nombrados[0].id;
+    const delEncabezado = oracion.proyectoDeEncabezado
+      ? proyectosNombrados(oracion.proyectoDeEncabezado.texto, proyectos)
+      : [];
+    if (esRuido) continue;
+    const entregables = entregablesDeTexto(original, nombrados.length ? nombrados : proyectos);
+    const actividadesDichas = actividadesDeTexto(original, data, nombrados.length ? nombrados.map((p) => p.id) : idsValidos);
+    const porActividad = [...new Set(actividadesDichas.map((a) => a.proyectoId))];
+    const porEntregable = [...new Set(entregables.map((e) => e.proyectoId))];
+    let proyectoId = null;
+    let revisarProyecto = false;
+    if (nombrados.length === 1) proyectoId = nombrados[0].id;
+    else if (nombrados.length > 1) { proyectoId = nombrados[0].id; revisarProyecto = true; }
+    else if (porEntregable.length === 1) proyectoId = porEntregable[0];
+    else if (porActividad.length === 1) proyectoId = porActividad[0];
+    else if (delEncabezado.length === 1) proyectoId = delEncabezado[0].id;
+    else if (idsValidos.length === 1) proyectoId = idsValidos[0];
+    // En una conversación el tema sigue hasta que alguien nombra otro: la
+    // oración va al último proyecto nombrado, y el motivo lo dice.
+    else if (proyectoEnContexto) proyectoId = proyectoEnContexto;
+    else if (idsValidos.length) { proyectoId = idsValidos[0]; revisarProyecto = idsValidos.length > 1; }
+    if (!revisarProyecto && proyectoId) proyectoEnContexto = proyectoId;
+
+    const fechas = fechasDeTexto(original, fechaReunion);
+    const { halladas: gente, ambiguas } = personasDeTexto(original, personas);
+    const actividades = actividadesDichas.filter((a) => a.proyectoId === proyectoId);
+    const fechaPrincipal = fechas.find((f) => f.clase === 'fecha')?.valor ?? null;
+
+    const porContenido = tipoPorContenido(n, original, {
+      tieneFecha: fechas.length > 0,
+      fechaFutura: Boolean(fechaPrincipal && fechaPrincipal >= fechaReunion) || fechas.some((f) => f.clase === 'plazo'),
+      tienePersona: gente.length > 0 || Boolean(oracion.hablante && PRIMERA_PERSONA.test(n)),
+      primeraPersona: Boolean(oracion.hablante) && PRIMERA_PERSONA.test(n) && /\b(?:yo|me encargo|me comprometo|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/.test(n),
+    });
+    // La sección manda cuando la oración no dice otra cosa con fuerza: bajo
+    // «Próximos pasos», «Revisar la base con Kamila» es un pendiente aunque no
+    // tenga verbo en futuro.
+    let tipo = porContenido?.tipo ?? null;
+    let fuerte = porContenido?.fuerte ?? false;
+    if (oracion.seccion && (!porContenido || !porContenido.fuerte || oracion.explicito)) {
+      tipo = oracion.seccion;
+      fuerte = true;
+    }
+    if (!tipo || !PREFIJO_TIPO[tipo]) continue;
+
+    const motivos = [];
+    // Piezas que se escriben en la línea. Un token por cosa: la primera
+    // mención de cada persona o fecha es la que se convierte.
+    const piezas = [];
+    const usadas = new Set();
+    const ocupa = (pieza) => pieza.inicio < 0 || piezas.every((p) => p.inicio < 0 || pieza.fin <= p.inicio || pieza.inicio >= p.fin);
+    const sumarPieza = (pieza) => {
+      const clave = `${pieza.clase}:${pieza.valor}`;
+      if (usadas.has(clave) || !ocupa(pieza)) return false;
+      usadas.add(clave);
+      piezas.push(pieza);
+      return true;
+    };
+    entregables.filter((e) => e.exacto && (!proyectoId || e.proyectoId === proyectoId)).forEach(sumarPieza);
+    actividades.forEach(sumarPieza);
+    fechas.forEach(sumarPieza);
+    gente.forEach(sumarPieza);
+
+    const personaIds = gente.map((g) => g.valor).filter((valor, i, arr) => arr.indexOf(valor) === i);
+    let cuerpo = aplicarPiezas(original, piezas);
+    const alFinal = [];
+    // «Yo me encargo» dicho por alguien reconocido: el compromiso es suyo.
+    if (!personaIds.length && oracion.hablante && PRIMERA_PERSONA.test(n) && tipo === 'pendiente') {
+      const token = referenciaComoTexto('persona', oracion.hablante.id, oracion.hablante.nombre);
+      // «Yo me encargo de…» dicho por Kamila se escribe «@Kamila se encarga
+      // de…»: fuera de la reunión (calendario, carga) la primera persona no
+      // dice de quién es.
+      const inicio = normalizar(cuerpo).match(/^(?:yo\s+)?me (encargo|comprometo)\b/);
+      if (inicio) cuerpo = `${token} se ${inicio[1] === 'encargo' ? 'encarga' : 'compromete'}${cuerpo.slice(inicio[0].length)}`;
+      else alFinal.push(token);
+      personaIds.push(oracion.hablante.id);
+      motivos.push(`Lo dijo ${oracion.hablante.nombre} en primera persona`);
+    }
+    // En un resumen, «Kamila: enviar la base limpia» bajo «Próximos pasos»
+    // dice de quién es la tarea. En una conversación sin primera persona
+    // puede ser solo quien habla, así que se ofrece pero queda por revisar.
+    let duenoPorHablante = false;
+    if (!personaIds.length && oracion.hablante && tipo === 'pendiente') {
+      alFinal.push(referenciaComoTexto('persona', oracion.hablante.id, oracion.hablante.nombre));
+      personaIds.push(oracion.hablante.id);
+      duenoPorHablante = !oracion.seccion;
+      motivos.push(`${oracion.hablante.nombre} figura al inicio de la línea`);
+    }
+    if (!personaIds.length && tipo === 'pendiente' && COLECTIVO.test(n)) {
+      alFinal.push(referenciaComoTexto('responsable', 'equipo', 'Equipo'));
+      motivos.push('Lo asume el equipo');
+    }
+    const parciales = entregables.filter((e) => !e.exacto && (!proyectoId || e.proyectoId === proyectoId));
+    for (const parcial of parciales) {
+      if (usadas.has(`entregable:${parcial.valor}`)) continue;
+      usadas.add(`entregable:${parcial.valor}`);
+      alFinal.push(referenciaComoTexto('entregable', parcial.valor, parcial.etiqueta));
+      motivos.push(`«${parcial.etiqueta}» se reconoció por algunas palabras`);
+    }
+    if (alFinal.length) cuerpo = `${cuerpo} — ${alFinal.join(' ')}`;
+
+    if (tipo === 'decision') {
+      // Se busca en el texto normalizado y se corta el original por el mismo
+      // largo: así «se decidió que» se quita sin perder las tildes del resto.
+      const prefijo = normalizar(cuerpo).match(PREFIJO_DECISION)?.[0];
+      const recortado = prefijo ? cuerpo.slice(prefijo.length) : cuerpo;
+      if (recortado.trim().split(/\s+/).length >= 3) cuerpo = recortado;
+    }
+    cuerpo = cuerpo.trim().replace(/^[,;:\s]+/, '');
+    if (!cuerpo) continue;
+    // Las líneas tipadas empiezan en minúscula, como se escriben con el «/»;
+    // un nombre propio convertido en pieza se queda como está.
+    if (tipo !== 'pendiente' && /^\p{Lu}\p{Ll}/u.test(cuerpo) && !gente.some((g) => g.inicio === 0)) {
+      const primera = cuerpo.split(/\s+/)[0];
+      if (!personas.some(([clave]) => clave === normalizar(primera))) cuerpo = cuerpo[0].toLocaleLowerCase('es') + cuerpo.slice(1);
+    }
+    if (tipo === 'pendiente') cuerpo = cuerpo[0].toLocaleUpperCase('es') + cuerpo.slice(1);
+    const linea = `${PREFIJO_TIPO[tipo]}${cuerpo}`.slice(0, 600);
+    if (vistas.has(normalizar(linea))) continue;
+    vistas.add(normalizar(linea));
+
+    // Por qué se propone así, en palabras: el dueño decide con esto a la vista.
+    const fechasIso = fechas.filter((f) => f.clase === 'fecha').map((f) => f.valor);
+    for (const f of fechas) {
+      if (f.clase === 'plazo') motivos.push('Plazo: esta semana');
+      else if (f.modo === 'anotar') motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}`);
+    }
+    for (const ambigua of ambiguas) {
+      motivos.push(`«${ambigua.dicho}» puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
+    }
+    if (revisarProyecto) motivos.push(nombrados.length > 1 ? 'Nombra más de un proyecto: revisa el destino' : 'No nombra el proyecto: revisa el destino');
+    else if (idsValidos.length > 1 && !nombrados.length && !porEntregable.length && !porActividad.length && !delEncabezado.length) {
+      const codigo = proyectos.find((p) => p.id === proyectoId)?.codigo;
+      motivos.push(`Sigue el tema anterior${codigo ? ` (${codigo})` : ''}`);
+    }
+
+    let confianza = fuerte ? 'alta' : 'media';
+    if (tipo === 'pendiente' && (!(personaIds.length || /responsable:equipo/.test(cuerpo)) || !(fechasIso.length || fechas.some((f) => f.clase === 'plazo')))) {
+      confianza = 'media';
+      if (!personaIds.length && !/responsable:equipo/.test(cuerpo)) motivos.push('Falta quién');
+      if (!fechas.length) motivos.push('Falta cuándo');
+    }
+    if (tipo === 'reunion' && !fechas.length) confianza = 'media';
+    if (tipo === 'estado') confianza = 'media';
+    if (ambiguas.length || revisarProyecto || parciales.length || duenoPorHablante) confianza = 'media';
+
+    salida.push({
+      id: `cand-${salida.length + 1}`,
+      tipo,
+      etiquetaTipo: ETIQUETA_TIPO[tipo] ?? tipo,
+      original,
+      linea,
+      proyectoId,
+      revisarProyecto,
+      confianza,
+      personas: personaIds,
+      fechas: fechasIso,
+      entregables: [...new Set([...entregables.filter((e) => e.exacto && (!proyectoId || e.proyectoId === proyectoId)), ...parciales].map((e) => e.valor))],
+      motivos,
+    });
+  }
+  return salida;
+}
+
+// ---------------------------------------------------------------------------
+// La nota que se guarda.
+// ---------------------------------------------------------------------------
+
+const ORDEN_TIPO = ['estado', 'decision', 'acuerdo', 'enviado', 'hito', 'dependencia', 'coordinacion', 'rol', 'reunion'];
+
+// La nota de un proyecto con las líneas aceptadas: el título de la reunión
+// como encabezado (la bitácora la muestra sin saber de reuniones), luego las
+// líneas con etiqueta en el orden de la nota de estatus y al final los
+// compromisos, juntos, que es como se leen en la nota semanal.
+export function notaDeReunionParticular(titulo, lineas = []) {
+  const limpias = lista(lineas).map((linea) => String(linea ?? '').trim()).filter(Boolean);
+  if (!limpias.length) return '';
+  const tipadas = limpias
+    .filter((linea) => tipoDeLinea(linea) !== 'pendiente')
+    .map((linea, indice) => ({ linea, indice, orden: ORDEN_TIPO.indexOf(tipoDeLinea(linea)) }))
+    .sort((a, b) => (a.orden === b.orden ? a.indice - b.indice : (a.orden < 0 ? 99 : a.orden) - (b.orden < 0 ? 99 : b.orden)))
+    .map((item) => item.linea);
+  const casillas = limpias.filter((linea) => tipoDeLinea(linea) === 'pendiente');
+  const partes = [];
+  const encabezado = String(titulo ?? '').replace(/\s+/g, ' ').trim();
+  if (encabezado) partes.push(`### ${encabezado}`);
+  partes.push(...tipadas);
+  if (casillas.length) partes.push(casillas.join('\n'));
+  return partes.join('\n\n');
+}
+
+// Las notas por proyecto a partir de las candidatas aceptadas.
+export function notasPorProyecto(titulo, aceptadas = []) {
+  const porProyecto = new Map();
+  for (const item of lista(aceptadas)) {
+    if (!item?.proyectoId || !String(item.linea ?? '').trim()) continue;
+    if (!porProyecto.has(item.proyectoId)) porProyecto.set(item.proyectoId, []);
+    porProyecto.get(item.proyectoId).push(item.linea);
+  }
+  return [...porProyecto.entries()].map(([proyectoId, lineas]) => ({
+    proyectoId, texto: notaDeReunionParticular(titulo, lineas),
+  }));
+}
+
+// Proyectos que se pueden relacionar con la reunión: los operativos, primero
+// los aprobados y luego por código.
+export function proyectosParaReunionParticular(data) {
+  return proyectosOperativos(lista(data?.proyectos))
+    .map((proyecto) => ({ proyecto, aprobado: proyectoAprobado(proyecto) }))
+    .sort((a, b) => (a.aprobado === b.aprobado
+      ? String(a.proyecto.codigo ?? a.proyecto.nombre).localeCompare(String(b.proyecto.codigo ?? b.proyecto.nombre), 'es')
+      : a.aprobado ? -1 : 1))
+    .map(({ proyecto, aprobado }) => ({ ...proyecto, aprobado }));
+}

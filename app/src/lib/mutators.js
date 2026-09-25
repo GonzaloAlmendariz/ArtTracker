@@ -1466,6 +1466,12 @@ const normalizarEntradaManual = (d, entrada, { autorSinCambios = false } = {}) =
     // El vínculo con la sesión de reunión es metadata: no se edita desde la
     // bitácora, pero editar la nota no debe desprenderla de su reunión.
     ...(entrada.reunionId ? { reunionId: entrada.reunionId } : {}),
+    // Reunión particular: su título y el texto pegado del que salió la nota
+    // (transcripción o resumen). También son metadata de la sesión.
+    ...(entrada.reunionId && String(entrada.titulo ?? '').trim()
+      ? { titulo: String(entrada.titulo).replace(/\s+/g, ' ').trim().slice(0, 160) } : {}),
+    ...(entrada.reunionId && String(entrada.fuente ?? '').trim()
+      ? { fuente: String(entrada.fuente).trim().slice(0, 60_000) } : {}),
   };
 };
 
@@ -1485,7 +1491,10 @@ export const addEntrada = ({ proyectoId, tipo, texto, autorId, fecha }) => (d) =
 // ({ entradaId, indice, texto }). El original queda «Arrastrado · fecha» para
 // que no se cuente dos veces, pero solo si su texto sigue en la nota nueva del
 // mismo proyecto: si se borró al redactar, el pendiente sigue donde estaba.
-export const addEntradasReunion = ({ fecha, autorId, notas, reunionId = null, arrastres = [] }) => (d) => {
+// `titulo` y `fuente` solo los trae una reunión particular (F4c): con título,
+// la sesión se lee como «Reunión particular · <título>» y no cuenta como
+// reunión de estatus.
+export const addEntradasReunion = ({ fecha, autorId, notas, reunionId = null, arrastres = [], titulo = '', fuente = '' }) => (d) => {
   if (!Array.isArray(notas)) return d;
   const sesionId = reunionId ?? uid('reu');
   const yaCubiertos = new Set(reunionId
@@ -1501,6 +1510,8 @@ export const addEntradasReunion = ({ fecha, autorId, notas, reunionId = null, ar
       autorId,
       fecha,
       reunionId: sesionId,
+      titulo,
+      fuente,
     }))
     .filter(Boolean);
   if (!entradas.length) return d;

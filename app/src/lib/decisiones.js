@@ -41,15 +41,19 @@ export function lineasDeDecision(texto = '') {
 }
 
 // Fecha de cada sesión de reunión: la más temprana de sus notas, como la lee
-// Reuniones, para que el origen diga el mismo día en los dos lugares.
+// Reuniones, para que el origen diga el mismo día en los dos lugares. Una
+// reunión particular también trae su título.
 function fechasDeSesion(bitacora) {
   const fechas = new Map();
+  const titulos = new Map();
   for (const entrada of bitacora) {
     if (!entrada?.reunionId || !entrada.fecha) continue;
     const actual = fechas.get(entrada.reunionId);
     if (!actual || entrada.fecha < actual) fechas.set(entrada.reunionId, entrada.fecha);
+    const titulo = String(entrada.titulo ?? '').trim();
+    if (titulo && !titulos.has(entrada.reunionId)) titulos.set(entrada.reunionId, titulo);
   }
-  return fechas;
+  return { fechas, titulos };
 }
 
 const clave = (eventoId, itemId) => `${eventoId}::${itemId}`;
@@ -59,7 +63,7 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
     .filter((entrada) => entrada && typeof entrada === 'object' && entrada.fecha)
     .slice()
     .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
-  const sesiones = fechasDeSesion(bitacora);
+  const { fechas: sesiones, titulos } = fechasDeSesion(bitacora);
   const items = [];
 
   // Entradas que el cierre de un acta proyectó a la bitácora: se leen junto a
@@ -114,7 +118,12 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
     // también las tiene, cuentan las líneas y no la entrada entera.
     const lineas = lineasDeDecision(entrada.texto);
     const reunion = entrada.reunionId
-      ? { tipo: 'sesion', id: entrada.reunionId, fecha: sesiones.get(entrada.reunionId) ?? entrada.fecha }
+      ? {
+        tipo: 'sesion',
+        id: entrada.reunionId,
+        fecha: sesiones.get(entrada.reunionId) ?? entrada.fecha,
+        ...(titulos.has(entrada.reunionId) ? { titulo: titulos.get(entrada.reunionId) } : {}),
+      }
       : null;
     for (const linea of lineas) {
       items.push({
@@ -179,9 +188,13 @@ export function ultimasDecisionesDeProyecto(data, proyectoId, { limite = 3 } = {
 }
 
 // Cómo se nombra el origen en pantalla: «Reunión de estatus · 28 set»,
-// «Acta del 3 set», «Nota del 12 ago». `fmt` formatea una fecha ISO.
+// «Reunión particular · Muestra con el cliente · 25 set», «Acta del 3 set»,
+// «Nota del 12 ago». `fmt` formatea una fecha ISO.
 export function origenDeDecision(item, fmt = (fecha) => fecha) {
   if (item?.origen === 'acta') return `Acta del ${fmt(item.fecha)}`;
+  if (item?.reunion?.tipo === 'sesion' && item.reunion.titulo) {
+    return `Reunión particular · ${item.reunion.titulo} · ${fmt(item.reunion.fecha ?? item.fecha)}`;
+  }
   if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
   if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
   return `Nota del ${fmt(item?.fecha)}`;

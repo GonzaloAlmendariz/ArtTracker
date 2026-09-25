@@ -1,0 +1,422 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  fechasDeTexto, lineasCandidatas, notaDeReunionParticular, notasPorProyecto,
+  proyectosParaReunionParticular, tipoDeLinea,
+} from './transcripcion.js';
+import { lineasDeDecision, origenDeDecision, registroDeDecisiones } from './decisiones.js';
+import { compromisosDeEntrada } from './compromisos.js';
+import {
+  actaComoTexto, haySesionEnLaSemana, nombreDeSesion, notasPreviasPorProyecto, proyectosSinCubrir,
+  resumenReuniones, sesionesDeReunion,
+} from './reuniones.js';
+import { addEntradasReunion, updEntrada } from './mutators.js';
+import { bloquesBitacora, referenciasDeTexto } from './bitacora-format.js';
+
+// Viernes 25 de setiembre de 2026.
+const FECHA = '2026-09-25';
+
+const base = () => ({
+  responsables: [
+    { id: 'r-kam', nombre: 'Kamila Ruiz', estado: 'activo' },
+    { id: 'r-ren', nombre: 'Renzo', estado: 'activo' },
+    { id: 'r-ana1', nombre: 'Ana Pérez', estado: 'activo' },
+    { id: 'r-ana2', nombre: 'Ana Soto', estado: 'activo' },
+    { id: 'r-dia', nombre: 'Diana Rivas', estado: 'activo' },
+    { id: 'r-rosa', nombre: 'Rosa', estado: 'activo' },
+    { id: 'r-ret', nombre: 'Ulises', estado: 'retirado' },
+  ],
+  proyectos: [
+    {
+      id: 'p-sat', codigo: 'SAT-2026', nombre: 'Encuesta de satisfacción ciudadana', estado: 'iniciado',
+      fechaAprobacion: '2026-06-01', riesgos: [], controles: [], controlHistorial: [],
+      entregables: [{ id: 'e-campo', nombre: 'Informe de trabajo de campo', estado: 'pendiente' }],
+    },
+    {
+      id: 'p-cli', codigo: 'CLI-2026', nombre: 'Diagnóstico de clima laboral', estado: 'iniciado',
+      riesgos: [], controles: [], controlHistorial: [],
+      entregables: [{ id: 'e-base', nombre: 'Base de datos final', estado: 'pendiente' }],
+    },
+    { id: 'p-fin', codigo: 'FIN-2025', nombre: 'Estudio cerrado', estado: 'finalizado', entregables: [] },
+  ],
+  macros: [{ id: 'm-campo', proyectoId: 'p-sat', nombre: 'Trabajo de campo' }],
+  micros: [],
+  bitacora: [],
+  eventos: [],
+});
+
+const candidatas = (texto, { proyectoIds = ['p-sat'], fechaReunion = FECHA, data = base() } = {}) =>
+  lineasCandidatas(texto, data, { proyectoIds, fechaReunion });
+
+// ---------------------------------------------------------------------------
+// Fechas
+// ---------------------------------------------------------------------------
+
+test('lee fechas dichas en español contra el día de la reunión', () => {
+  const valores = (texto) => fechasDeTexto(texto, FECHA).map((f) => f.valor);
+  assert.deepEqual(valores('lo vemos el lunes'), ['2026-09-28']);
+  // El día de la reunión no cuenta: el viernes dicho un viernes es el siguiente.
+  assert.deepEqual(valores('para el viernes'), ['2026-10-02']);
+  assert.deepEqual(valores('antes del 30/09'), ['2026-09-30']);
+  assert.deepEqual(valores('el 25 de setiembre'), ['2026-09-25']);
+  assert.deepEqual(valores('el 2 de octubre del 2026'), ['2026-10-02']);
+  assert.deepEqual(valores('el 15 oct'), ['2026-10-15']);
+  assert.deepEqual(valores('a fin de mes'), ['2026-09-30']);
+  assert.deepEqual(valores('a fines de octubre'), ['2026-10-31']);
+  assert.deepEqual(valores('en 3 días'), ['2026-09-28']);
+  assert.deepEqual(valores('en dos semanas'), ['2026-10-09']);
+  assert.deepEqual(valores('pasado mañana'), ['2026-09-27']);
+  assert.deepEqual(valores('mañana temprano'), ['2026-09-26']);
+  assert.deepEqual(valores('el martes de la próxima semana'), ['2026-09-29']);
+  assert.deepEqual(valores('la próxima semana'), ['2026-09-28']);
+  // Un día de enero dicho en setiembre es del año siguiente.
+  assert.deepEqual(valores('el 10 de enero'), ['2027-01-10']);
+});
+
+test('no confunde horas, costumbres ni mañanas con fechas', () => {
+  assert.deepEqual(fechasDeTexto('nos vemos a las 10:30 en la mañana', FECHA), []);
+  assert.deepEqual(fechasDeTexto('los lunes hacemos la reunión de estatus', FECHA), []);
+  assert.deepEqual(fechasDeTexto('el 31/02 no existe', FECHA), []);
+  const plazo = fechasDeTexto('lo cerramos esta semana', FECHA);
+  assert.equal(plazo.length, 1);
+  assert.equal(plazo[0].clase, 'plazo');
+  assert.equal(plazo[0].valor, 'esta-semana');
+});
+
+// ---------------------------------------------------------------------------
+// Transcripción realista
+// ---------------------------------------------------------------------------
+
+const TRANSCRIPCION = `Transcripción — Reunión con el cliente (MINSA)
+[00:00:05] Hablante 1: Buenos días, ¿me escuchan bien?
+[00:00:09] Kamila Ruiz: Sí, perfecto.
+[00:01:12] Hablante 1: Bueno, empecemos con la encuesta de satisfacción. Llevamos 60% de la muestra en campo.
+[00:03:40] Renzo: Se decidió que la muestra se amplía a 1200 casos en Lima Norte.
+[00:04:02] Kamila Ruiz: Yo me encargo de actualizar el cuestionario para el viernes.
+[00:05:15] Hablante 1: Renzo enviará la base de datos final de clima laboral antes del 30/09.
+[00:06:00] Diana Rivas: Ya se envió el informe de trabajo de campo al cliente el 22 de setiembre.
+[00:07:30] Hablante 1: Ana debe revisar las tablas en 3 días.
+[00:08:10] Hablante 2: Queda aprobado que el trabajo de campo cierra el 15 de octubre.
+[00:09:00] Hablante 1: Nos reunimos de nuevo el lunes con el cliente para ver avances.
+[00:09:45] Hablante 2: Eh, ¿alguien tiene la clave del drive?
+[00:10:00] Hablante 1: Ok, gracias a todos.`;
+
+test('una transcripción con ruido deja solo las líneas con datos clave', () => {
+  const lista = candidatas(TRANSCRIPCION, { proyectoIds: ['p-sat', 'p-cli'] });
+  const tipos = lista.map((c) => c.tipo);
+  assert.deepEqual(tipos, ['estado', 'decision', 'pendiente', 'pendiente', 'enviado', 'pendiente', 'decision', 'reunion']);
+  // Nada del ruido: saludos, preguntas, marcas de tiempo ni hablantes.
+  for (const c of lista) {
+    assert.doesNotMatch(c.linea, /\d{2}:\d{2}:\d{2}|Hablante|\?|gracias/i);
+  }
+});
+
+test('la decisión se escribe como la escribe el «/» del editor y sin el disparador', () => {
+  const [decision] = candidatas('Renzo: Se decidió que la muestra se amplía a 1200 casos en Lima Norte.')
+    .filter((c) => c.tipo === 'decision');
+  assert.equal(decision.linea, '**Decisión:** la muestra se amplía a 1200 casos en Lima Norte');
+  assert.equal(decision.confianza, 'alta');
+  // Y la lee el Registro de decisiones.
+  assert.equal(lineasDeDecision(decision.linea)[0].texto, 'la muestra se amplía a 1200 casos en Lima Norte');
+});
+
+test('un compromiso con responsable y fecha sale como casilla con sus piezas', () => {
+  const [c] = candidatas('Renzo enviará la base de datos final antes del 30/09.', { proyectoIds: ['p-cli'] });
+  assert.equal(c.tipo, 'pendiente');
+  assert.equal(c.confianza, 'alta');
+  assert.equal(
+    c.linea,
+    '- [ ] @[Renzo](persona:r-ren) enviará la @[Base de datos final](entregable:e-base) antes del @[30 set 2026](fecha:2026-09-30)',
+  );
+  assert.deepEqual(c.personas, ['r-ren']);
+  assert.deepEqual(c.fechas, ['2026-09-30']);
+  assert.deepEqual(c.entregables, ['e-base']);
+  // El calendario y la carga lo leen igual que un compromiso escrito a mano.
+  const [compromiso] = compromisosDeEntrada({ id: 'b', proyectoId: 'p-cli', fecha: FECHA, texto: c.linea });
+  assert.equal(compromiso.fecha, '2026-09-30');
+  assert.deepEqual(compromiso.responsableIds, ['r-ren']);
+});
+
+test('«yo me encargo» se asigna a quien habla, en tercera persona, y la fecha relativa queda anotada', () => {
+  const [c] = candidatas('Kamila Ruiz: Yo me encargo de actualizar el cuestionario para el viernes.');
+  assert.equal(c.tipo, 'pendiente');
+  assert.equal(
+    c.linea,
+    '- [ ] @[Kamila Ruiz](persona:r-kam) se encarga de actualizar el cuestionario para el viernes @[2 oct 2026](fecha:2026-10-02)',
+  );
+  assert.ok(c.motivos.some((m) => /Kamila Ruiz en primera persona/.test(m)));
+  assert.ok(c.motivos.some((m) => /«viernes» se leyó como 2 oct 2026/.test(m)));
+  // Otra forma en primera persona: la pieza va al final.
+  const [otra] = candidatas('Renzo: Yo lo mando el lunes sin falta.');
+  assert.equal(otra.linea, '- [ ] Yo lo mando el lunes @[28 set 2026](fecha:2026-09-28) sin falta — @[Renzo](persona:r-ren)');
+});
+
+test('dos personas con el mismo nombre no se asignan y la línea queda en media', () => {
+  const [c] = candidatas('Ana debe revisar las tablas en 3 días.');
+  assert.equal(c.tipo, 'pendiente');
+  assert.deepEqual(c.personas, []);
+  assert.doesNotMatch(c.linea, /persona:/);
+  assert.equal(c.confianza, 'media');
+  assert.ok(c.motivos.some((m) => m.includes('Ana Pérez o Ana Soto')));
+  // Con el apellido ya no hay duda.
+  const [conApellido] = candidatas('Ana Soto debe revisar las tablas en 3 días.');
+  assert.deepEqual(conApellido.personas, ['r-ana2']);
+});
+
+test('un nombre en minúscula es una palabra, y una persona retirada no se asigna', () => {
+  const [color] = candidatas('Hay que pintar la portada de color rosa para el lunes.');
+  assert.deepEqual(color.personas, []);
+  const [retirado] = candidatas('Ulises va a revisar el informe para el lunes.');
+  assert.deepEqual(retirado.personas, []);
+});
+
+test('un envío pasado nombra el entregable del proyecto', () => {
+  const [c] = candidatas('Ya se envió el informe de trabajo de campo al cliente el 22 de setiembre.');
+  assert.equal(c.tipo, 'enviado');
+  assert.equal(c.confianza, 'alta');
+  assert.equal(c.linea, '**Enviado:** ya se envió el @[Informe de trabajo de campo](entregable:e-campo) al cliente el @[22 set 2026](fecha:2026-09-22)');
+});
+
+test('un envío futuro es un compromiso, no un envío', () => {
+  const [c] = candidatas('Diana va a enviar el informe de trabajo de campo el lunes.');
+  assert.equal(c.tipo, 'pendiente');
+});
+
+test('la reunión acordada lleva su fecha y la lee «Reuniones por agendar»', () => {
+  const [c] = candidatas('Nos reunimos de nuevo el lunes con el cliente para ver avances.');
+  assert.equal(c.tipo, 'reunion');
+  assert.equal(c.confianza, 'alta');
+  assert.equal(c.linea, '**Reunión acordada:** nos reunimos de nuevo el lunes @[28 set 2026](fecha:2026-09-28) con el cliente para ver avances');
+});
+
+test('un hito nombra la macro del cronograma cuando se dice con su nombre', () => {
+  const [c] = candidatas('El trabajo de campo termina el 15 de octubre.');
+  assert.equal(c.tipo, 'hito');
+  assert.equal(c.linea, '**Hito:** el @[Trabajo de campo](macro:m-campo) termina el @[15 oct 2026](fecha:2026-10-15)');
+});
+
+test('«acordamos que» con quién, qué y cuándo es un compromiso; sin eso, una decisión', () => {
+  const [compromiso] = candidatas('Acordamos que Renzo enviará la propuesta el 2 de octubre.');
+  assert.equal(compromiso.tipo, 'pendiente');
+  const [decision] = candidatas('Acordamos que la muestra final será de 1200 casos.');
+  assert.equal(decision.tipo, 'decision');
+  assert.equal(decision.linea, '**Decisión:** la muestra final será de 1200 casos');
+});
+
+test('el estado de avance se propone con confianza media', () => {
+  const [c] = candidatas('Llevamos 60% de la muestra en campo y vamos bien.');
+  assert.equal(c.tipo, 'estado');
+  assert.equal(c.confianza, 'media');
+  assert.equal(c.linea, '**Estado:** llevamos 60% de la muestra en campo y vamos bien');
+});
+
+test('un compromiso sin dueño o sin fecha se ofrece, pero en media y diciendo qué falta', () => {
+  const [c] = candidatas('Hay que actualizar el cuestionario con los cambios del cliente.');
+  assert.equal(c.tipo, 'pendiente');
+  assert.equal(c.confianza, 'media');
+  assert.ok(c.motivos.includes('Falta quién'));
+  assert.ok(c.motivos.includes('Falta cuándo'));
+  const [equipo] = candidatas('El equipo va a preparar la presentación para mañana.');
+  assert.match(equipo.linea, /@\[Equipo\]\(responsable:equipo\)/);
+});
+
+test('un resumen con secciones usa la sección como tipo', () => {
+  const resumen = `## Resumen de la reunión con MINSA
+**Acuerdos:**
+- Se aprueba el cuestionario v3.
+- Ampliar la muestra a 1200 casos.
+**Próximos pasos:**
+- Kamila: enviar la base limpia (30/09)
+- Ana Pérez revisará las tablas esta semana.
+- Próxima reunión: jueves 8 de octubre.`;
+  const lista = candidatas(resumen);
+  assert.deepEqual(lista.map((c) => c.tipo), ['decision', 'decision', 'pendiente', 'pendiente', 'reunion']);
+  assert.equal(lista[1].linea, '**Decisión:** ampliar la muestra a 1200 casos');
+  assert.equal(lista[2].linea, '- [ ] Enviar la base limpia (@[30 set 2026](fecha:2026-09-30)) — @[Kamila Ruiz](persona:r-kam)');
+  // Lo relativo que no es un día se aclara con «al».
+  const [relativa] = candidatas('Ana Soto debe revisar las tablas en 3 días.');
+  assert.equal(relativa.linea, '- [ ] @[Ana Soto](persona:r-ana2) debe revisar las tablas en 3 días, al @[28 set 2026](fecha:2026-09-28)');
+  assert.equal(lista[3].linea, '- [ ] @[Ana Pérez](persona:r-ana1) revisará las tablas @[Esta semana](plazo:esta-semana)');
+  assert.equal(lista[4].linea, '**Reunión acordada:** jueves @[8 oct 2026](fecha:2026-10-08)');
+});
+
+// ---------------------------------------------------------------------------
+// Proyecto destino
+// ---------------------------------------------------------------------------
+
+test('con un solo proyecto no se pide revisar el destino', () => {
+  const lista = candidatas(TRANSCRIPCION, { proyectoIds: ['p-sat'] });
+  assert.ok(lista.every((c) => c.proyectoId === 'p-sat' && !c.revisarProyecto));
+});
+
+test('con varios proyectos, el que se nombra; si no, el del contexto o el primero, por revisar', () => {
+  const lista = candidatas([
+    'Renzo enviará la base de datos final de clima laboral antes del 30/09.',
+    'Sobre la encuesta de satisfacción: Diana va a coordinar con el cliente a fin de mes.',
+    'Kamila va a revisar la bitácora el lunes.',
+  ].join('\n'), { proyectoIds: ['p-sat', 'p-cli'] });
+  assert.equal(lista[0].proyectoId, 'p-cli');
+  assert.equal(lista[0].revisarProyecto, false);
+  assert.equal(lista[1].proyectoId, 'p-sat');
+  assert.equal(lista[1].revisarProyecto, false);
+  // Sin nombrarlo, sigue el tema anterior y el motivo lo dice.
+  assert.equal(lista[2].proyectoId, 'p-sat');
+  assert.equal(lista[2].revisarProyecto, false);
+  assert.ok(lista[2].motivos.includes('Sigue el tema anterior (SAT-2026)'));
+});
+
+test('sin pista, el primero de los seleccionados y marcado para revisar', () => {
+  const [c] = candidatas('Kamila va a revisar la bitácora el lunes.', { proyectoIds: ['p-cli', 'p-sat'] });
+  assert.equal(c.proyectoId, 'p-cli');
+  assert.equal(c.revisarProyecto, true);
+});
+
+test('el código del proyecto también lo nombra', () => {
+  const [c] = candidatas('Para CLI, Renzo va a cerrar la base el lunes.', { proyectoIds: ['p-sat', 'p-cli'] });
+  assert.equal(c.proyectoId, 'p-cli');
+  assert.equal(c.revisarProyecto, false);
+});
+
+test('texto vacío, solo ruido o sin fecha de reunión', () => {
+  assert.deepEqual(candidatas(''), []);
+  assert.deepEqual(candidatas('[00:00:01] Hablante 1: Hola.\n[00:00:03] Hablante 2: ¿Me escuchan?\nOk.'), []);
+  assert.throws(() => lineasCandidatas('algo', base(), { proyectoIds: ['p-sat'] }), /fechaReunion/);
+});
+
+test('el texto pegado no puede inyectar marcas del formato', () => {
+  const [c] = candidatas('Renzo va a enviar **todo** el @[informe](persona:r-kam) el lunes.');
+  assert.doesNotMatch(c.linea, /\*\*todo\*\*/);
+  assert.deepEqual(referenciasDeTexto(c.linea).map((r) => r.valor), ['r-ren', '2026-09-28']);
+});
+
+// ---------------------------------------------------------------------------
+// Tipo de una línea editada y nota final
+// ---------------------------------------------------------------------------
+
+test('el tipo de una línea ya escrita sigue a su etiqueta', () => {
+  assert.equal(tipoDeLinea('**Decisión:** algo'), 'decision');
+  assert.equal(tipoDeLinea('- [ ] algo'), 'pendiente');
+  assert.equal(tipoDeLinea('**Reunión acordada:** algo'), 'reunion');
+  assert.equal(tipoDeLinea('**Enviado (viernes 14):** algo'), 'enviado');
+  assert.equal(tipoDeLinea('**Estado:** algo'), 'estado');
+  assert.equal(tipoDeLinea('texto suelto'), null);
+});
+
+test('la nota lleva el título, las líneas tipadas y los compromisos juntos al final', () => {
+  const texto = notaDeReunionParticular('Muestra con el cliente', [
+    '- [ ] Kamila revisa el cuestionario',
+    '**Decisión:** ampliar la muestra',
+    '**Estado:** en campo',
+    '- [ ] Renzo envía la base',
+  ]);
+  assert.equal(texto, [
+    '### Muestra con el cliente',
+    '**Estado:** en campo',
+    '**Decisión:** ampliar la muestra',
+    '- [ ] Kamila revisa el cuestionario\n- [ ] Renzo envía la base',
+  ].join('\n\n'));
+  const bloques = bloquesBitacora(texto);
+  assert.equal(bloques[0].tipo, 'titulo');
+  assert.equal(bloques.at(-1).tipo, 'tareas');
+  assert.equal(bloques.at(-1).items.length, 2);
+  assert.equal(notaDeReunionParticular('Algo', []), '');
+});
+
+test('las notas se agrupan por proyecto destino', () => {
+  const notas = notasPorProyecto('Reunión', [
+    { proyectoId: 'p-sat', linea: '**Decisión:** uno' },
+    { proyectoId: 'p-cli', linea: '- [ ] dos' },
+    { proyectoId: 'p-sat', linea: '- [ ] tres' },
+    { proyectoId: null, linea: '**Estado:** sin destino' },
+  ]);
+  assert.deepEqual(notas.map((n) => n.proyectoId), ['p-sat', 'p-cli']);
+  assert.match(notas[0].texto, /uno[\s\S]*tres/);
+});
+
+test('los proyectos para relacionar son los operativos, aprobados primero', () => {
+  const lista = proyectosParaReunionParticular(base());
+  assert.deepEqual(lista.map((p) => p.id), ['p-sat', 'p-cli']);
+  assert.equal(lista[0].aprobado, true);
+  assert.equal(lista[1].aprobado, false);
+});
+
+// ---------------------------------------------------------------------------
+// Guardado y lectura: bitácora, Reuniones y Registro de decisiones
+// ---------------------------------------------------------------------------
+
+const registrarParticular = (data) => addEntradasReunion({
+  fecha: FECHA,
+  autorId: 'r-kam',
+  titulo: '  Muestra   con el cliente ',
+  fuente: TRANSCRIPCION,
+  notas: notasPorProyecto('Muestra con el cliente', [
+    { proyectoId: 'p-sat', linea: '**Decisión:** ampliar la muestra a 1200 casos' },
+    { proyectoId: 'p-sat', linea: '- [ ] @[Renzo](persona:r-ren) envía la base @[30 set 2026](fecha:2026-09-30)' },
+    { proyectoId: 'p-cli', linea: '**Estado:** en análisis' },
+  ]),
+})(data);
+
+test('registrar crea una entrada tipo reunión por proyecto con título y fuente compartidos', () => {
+  const estado = registrarParticular(base());
+  assert.equal(estado.bitacora.length, 2);
+  const [a, b] = estado.bitacora;
+  assert.equal(a.tipo, 'reunion');
+  assert.equal(a.reunionId, b.reunionId);
+  assert.equal(a.titulo, 'Muestra con el cliente');
+  assert.equal(a.fuente, TRANSCRIPCION.trim());
+  assert.match(a.texto, /^### Muestra con el cliente/);
+  // Sin título es una reunión de estatus como siempre: nada nuevo se guarda.
+  const estatus = addEntradasReunion({ fecha: FECHA, autorId: 'r-kam', notas: [{ proyectoId: 'p-sat', texto: 'Nota' }] })(base());
+  assert.equal(Object.hasOwn(estatus.bitacora[0], 'titulo'), false);
+  assert.equal(Object.hasOwn(estatus.bitacora[0], 'fuente'), false);
+});
+
+test('editar la nota desde la bitácora conserva el título y la fuente', () => {
+  const estado = registrarParticular(base());
+  const nota = estado.bitacora[0];
+  const editado = updEntrada(nota.id, { texto: `${nota.texto}\n\n**Estado:** corregido` })(estado);
+  const despues = editado.bitacora.find((e) => e.id === nota.id);
+  assert.equal(despues.titulo, 'Muestra con el cliente');
+  assert.equal(despues.fuente, nota.fuente);
+  // El título no se cambia editando la nota.
+  assert.equal(updEntrada(nota.id, { titulo: 'Otro' })(estado), estado);
+});
+
+test('Reuniones distingue la reunión particular y no la cuenta como de estatus', () => {
+  let estado = addEntradasReunion({
+    fecha: '2026-09-21', autorId: 'r-kam', notas: [{ proyectoId: 'p-sat', texto: 'Nota de estatus' }],
+  })(base());
+  estado = registrarParticular(estado);
+  const sesiones = sesionesDeReunion(estado);
+  assert.deepEqual(sesiones.map((s) => s.tipo), ['particular', 'estatus']);
+  assert.equal(sesiones[0].titulo, 'Muestra con el cliente');
+  assert.equal(sesiones[0].fuente, TRANSCRIPCION.trim());
+  assert.equal(nombreDeSesion(sesiones[0]), 'Reunión particular · Muestra con el cliente');
+  assert.equal(nombreDeSesion(sesiones[1]), 'Reunión de estatus');
+
+  const resumen = resumenReuniones(estado);
+  assert.equal(resumen.total, 1);
+  assert.equal(resumen.particulares, 1);
+  assert.equal(resumen.ultima.tipo, 'estatus');
+  assert.equal(resumen.historial.length, 2);
+  // La particular no cambia la cobertura: la cuenta la de estatus del lunes.
+  assert.deepEqual(proyectosSinCubrir(estado).map((p) => p.id), []);
+  assert.equal(haySesionEnLaSemana(estado, FECHA), true);
+  const soloParticular = registrarParticular(base());
+  assert.equal(haySesionEnLaSemana(soloParticular, FECHA), false);
+  assert.equal(resumenReuniones(soloParticular).total, 0);
+  // La reunión siguiente retoma lo último de estatus, no la particular.
+  assert.equal(notasPreviasPorProyecto(estado).get('p-sat').texto, 'Nota de estatus');
+  assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular · Muestra con el cliente — 25 set 2026/);
+});
+
+test('la decisión de una reunión particular llega al Registro con su origen', () => {
+  const estado = registrarParticular(base());
+  const [decision] = registroDeDecisiones(estado);
+  assert.equal(decision.texto, 'ampliar la muestra a 1200 casos');
+  assert.equal(decision.reunion.tipo, 'sesion');
+  assert.equal(decision.reunion.titulo, 'Muestra con el cliente');
+  assert.equal(origenDeDecision(decision), 'Reunión particular · Muestra con el cliente · 2026-09-25');
+  const fmt = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+  assert.equal(origenDeDecision(decision, fmt), 'Reunión particular · Muestra con el cliente · 25/09');
+});
