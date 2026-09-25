@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
 import * as mut from '../lib/mutators.js';
@@ -11,7 +11,7 @@ import { IconAbrir, IconCalendario, IconExposicion, IconHistorial } from '../lib
 import ComiteCartera from './ComiteCartera.jsx';
 import GobernanzaCartera from './GobernanzaCartera.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
-import { EmptyState, IconButton, ViewGrid, ViewRegion } from './ui.jsx';
+import { DetailPanel, EmptyState, IconButton, ViewGrid, ViewRegion } from './ui.jsx';
 import IconoProyecto from './IconoProyecto.jsx';
 import './salud-cartera.css';
 
@@ -40,6 +40,13 @@ function puntosTendencia(serie) {
 
 export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario, vista: vistaControlada, ocultarTabs = false }) {
   const [detalleId, setDetalleId] = useState(null);
+  // Al cerrar el detalle (botón o Escape), el foco vuelve a la fila que lo abrió.
+  const filasRef = useRef(new Map());
+  const cerrarDetalle = () => {
+    const id = detalleId;
+    setDetalleId(null);
+    requestAnimationFrame(() => filasRef.current.get(id)?.focus());
+  };
   const [vistaInterna, setVistaInterna] = useState('salud');
   const vista = vistaControlada ?? vistaInterna;
   const moverTab = (event, actual) => {
@@ -162,6 +169,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
                 return (
                   <article className={`salud-proyecto ${abierto ? 'is-selected' : ''}`} data-estado={salud.estado} key={salud.proyectoId} role="listitem">
                     <button
+                      ref={(elemento) => { if (elemento) filasRef.current.set(salud.proyectoId, elemento); else filasRef.current.delete(salud.proyectoId); }}
                       className="salud-proyecto-resumen"
                       type="button"
                       aria-pressed={abierto}
@@ -187,15 +195,17 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
             </div>
           </ViewRegion>
 
-          <ViewRegion
-            eyebrow="Proyecto seleccionado"
-            title={proyectoSeleccion?.nombre ?? 'Detalle'}
-            meta={seleccion ? seleccion.estadoLabel : undefined}
-            center={!seleccion}
-            className="salud-detalle"
-            label="Detalle de salud del proyecto seleccionado"
-          >
-            {seleccion ? (
+          {/* Seleccionar muestra el detalle en el inspector de lectura común
+              (cerrar y Escape); sin selección queda la región con su vacío. */}
+          {seleccion ? (
+            <DetailPanel
+              className="salud-detalle"
+              eyebrow={seleccion.estadoLabel}
+              title={proyectoSeleccion?.nombre ?? 'Proyecto'}
+              closeLabel="Cerrar detalle"
+              onClose={cerrarDetalle}
+              ariaLabel="Detalle de salud del proyecto seleccionado"
+            >
               <div className="salud-detalle-cuerpo" data-estado={seleccion.estado}>
                 <header className="salud-detalle-puntaje">
                   <span><small>Salud</small><strong className="tnum">{seleccion.puntaje}</strong><small>/100</small></span>
@@ -222,15 +232,23 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
                   <IconAbrir aria-hidden="true" /> Abrir proyecto
                 </button>
               </div>
-            ) : (
+            </DetailPanel>
+          ) : (
+            <ViewRegion
+              eyebrow="Proyecto seleccionado"
+              title="Detalle"
+              center
+              className="salud-detalle"
+              label="Detalle de salud del proyecto seleccionado"
+            >
               <EmptyState
                 variant="compact"
                 Icon={IconExposicion}
                 title="Selecciona un proyecto"
                 description="Verás qué afecta su puntaje y qué hacer."
               />
-            )}
-          </ViewRegion>
+            </ViewRegion>
+          )}
         </ViewGrid>
         {dialogoPlan}
       </ViewGrid>

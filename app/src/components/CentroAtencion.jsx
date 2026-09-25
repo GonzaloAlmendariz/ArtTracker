@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL, resumirAlistamientoComites } from '../lib/attention.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
 import {
@@ -6,7 +6,7 @@ import {
   IconCalendario, IconDeadline, IconEntregable, IconHistorial, IconOportunidades, IconRiesgo,
 } from '../lib/icons.js';
 import {
-  Avatar, EmptyState, FiltroProyecto, IconButton, MetadataList, ViewGrid, ViewRegion, ViewToolbar,
+  Avatar, DetailPanel, EmptyState, FiltroProyecto, IconButton, MetadataList, ViewGrid, ViewRegion, ViewToolbar,
 } from './ui.jsx';
 import SaludCartera from './SaludCartera.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
@@ -73,6 +73,13 @@ export default function CentroAtencion({
   const [tipo, setTipo] = useState('todos');
   const [consulta, setConsulta] = useState('');
   const [seleccionId, setSeleccionId] = useState(null);
+  // Al cerrar el detalle (botón o Escape), el foco vuelve a la alerta que lo abrió.
+  const filasRef = useRef(new Map());
+  const cerrarDetalle = () => {
+    const id = seleccionId;
+    setSeleccionId(null);
+    requestAnimationFrame(() => filasRef.current.get(id)?.focus());
+  };
   const items = useMemo(() => calcularAtenciones(data, hoy), [data, hoy]);
   const comites = useMemo(() => resumirAlistamientoComites(data, hoy), [data, hoy]);
   const proximoComite = comites[0] ?? null;
@@ -186,6 +193,7 @@ export default function CentroAtencion({
                       return (
                         <article className={`atencion-card ${activa ? 'is-selected' : ''}`} key={item.id}>
                           <button
+                            ref={(elemento) => { if (elemento) filasRef.current.set(item.id, elemento); else filasRef.current.delete(item.id); }}
                             type="button"
                             className="atencion-card-hit"
                             aria-pressed={activa}
@@ -215,14 +223,17 @@ export default function CentroAtencion({
             })}
           </ViewRegion>
 
-          <ViewRegion
-            eyebrow="Alerta seleccionada"
-            title={metaSeleccion ? metaSeleccion.label : 'Detalle'}
-            center={!seleccionada}
-            className="atencion-detalle"
-            label="Detalle de la alerta seleccionada"
-          >
-            {seleccionada ? (
+          {/* Seleccionar muestra el detalle en el inspector de lectura común
+              (cerrar y Escape); sin selección queda la región con su vacío. */}
+          {seleccionada ? (
+            <DetailPanel
+              className="atencion-detalle"
+              eyebrow="Alerta seleccionada"
+              title={metaSeleccion.label}
+              closeLabel="Cerrar detalle"
+              onClose={cerrarDetalle}
+              ariaLabel="Detalle de la alerta seleccionada"
+            >
               <div className="atencion-detalle-cuerpo" data-prioridad={seleccionada.prioridad}>
                 <header className="atencion-detalle-encabezado">
                   <span className="atencion-detalle-chip">{PRIORIDAD_ATENCION_LABEL[seleccionada.prioridad]}</span>
@@ -257,15 +268,23 @@ export default function CentroAtencion({
                   </button>
                 )}
               </div>
-            ) : (
+            </DetailPanel>
+          ) : (
+            <ViewRegion
+              eyebrow="Alerta seleccionada"
+              title="Detalle"
+              center
+              className="atencion-detalle"
+              label="Detalle de la alerta seleccionada"
+            >
               <EmptyState
                 variant="compact"
                 Icon={IconAlerta}
                 title="Selecciona una alerta"
                 description="Aquí verás su detalle. Usa «Abrir» para ir a corregirla."
               />
-            )}
-          </ViewRegion>
+            </ViewRegion>
+          )}
         </ViewGrid>
       </ViewGrid>
     );

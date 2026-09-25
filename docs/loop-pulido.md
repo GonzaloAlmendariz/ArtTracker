@@ -32,7 +32,7 @@ pasada completa de los tres gates sale limpia.
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
 | A1 | Diálogos: el foco cae en el título, no en el primer campo. Llevarlo al primer campo editable en todos (AppDialogHeader / wrapper común). | P1 | hecho |
-| A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | decisión |
+| A2 | Salud de cartera y Centro de atención: sus detalles son regiones, no inspector. Decidir y, si procede, pasar a ReadInspector con cerrar y Escape. | P2 | hecho |
 | A3 | Proyección de carga: el mapa de esfuerzo muestra 3 personas antes de hacer scroll; revisar el reparto de alto entre mapa y tarjetas. | P2 | hecho |
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | hecho |
 | A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | hecho |
@@ -112,7 +112,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | hecho |
 | C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | hecho |
 | C4 | Migrar radios a la escalera. | P2 | hecho |
-| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | decisión |
+| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | aprobada · bloqueada por permisos |
 | C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | hecho |
 | C9 | Contraste no textual (≥ 3:1): íconos de proyecto, rombos y marcas de estado, sobre todo en oscuro. Medirlo en `qa:estetica`. | P2 | hecho |
 | C8 | Alto de control en la escala 24 · 28 · 32 · 36 · 42. | P2 | hecho |
@@ -120,18 +120,16 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 
 ## Decisiones abiertas
 
-- A2: ¿Salud de cartera y Centro de atención pasan al inspector con cerrar y
-  Escape, o se quedan como región fija con vacío explícito?
-- C5: el texto tenue es el color de marca «Vaho» `#879590`, que da 3,12:1
-  sobre blanco (mínimo 4,5:1) y explica 299 de los 434 hallazgos de
-  contraste. Propuesta: `#637370`, mismo tono, 4,98:1 sobre blanco y 4,61:1
-  sobre la superficie tintada. Cambia la paleta aprobada, así que necesita tu
-  «sí»; con él se registra como decisión en `branding/identity.json`, se
-  recompila la identidad y se añade el contraste a `validate-identity`.
-- B (glosario): «etapa» o «fase» para los diez pasos del estudio; «Roles» o
-  «Funciones» (y «Cargo» para el rol de la persona); «compuerta» o
-  «control»; nombres de secciones de la navegación. Detalle en
-  `docs/censo-jerga.md`.
+Resueltas por el dueño el 2026-09-25 («Aplica todos»):
+
+- A2: detalle en el inspector común con cerrar y Escape; sin selección, la
+  región con su vacío. Hecho.
+- Glosario: etapa (estudio) / fase (plan), funciones / cargo, control,
+  nombres de navegación, «asignar/registrar», «Informe de cartera». Hecho.
+- C5: aprobado Vaho `#637370`. El cambio en `branding/identity.json` quedó
+  bloqueado por el control de permisos (paleta aprobada = recurso
+  compartido); falta que el dueño lo aplique o habilite ese permiso. No se
+  aplica por otra vía (p. ej. redefinir `--text-faint` en CSS).
 
 ## Registro
 
@@ -168,4 +166,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | A14 | Causa: los gates medían a los 700 ms fijos y una ruta pesada arranca tarde su animación de entrada (`route-back` seguía en curso en Línea de tiempo). Con la CPU ralentizada 6× por CDP: 22 animaciones en curso al medir y páginas a opacidad 0; con `esperarReposo()` (espera animaciones finitas, tope 3 s) en `recorrer()`: 0. Choques 57 s, jerga, estética clara y oscura ~28 s, todos limpios. | aca4656 |
 | 2026-09-25 | A15 | Fila de la Agenda: columnas propias para estado, avatares y flecha (1 línea, 48 px; antes flecha en 2.ª línea y avatares 8–36 px fuera) y `margin-left: -var(…)` → `calc(-1 * …)`. `qa:choques`: «desborda» mide también avatares e íconos (mutante: 8 hallazgos). `qa:estetica`: «alto» excluye de verdad las filas de dos líneas, como ya declaraba; mutante (botones de 30 px) sigue en rojo. | bbda768 |
 | 2026-09-25 | Glosario | Decisiones del dueño aplicadas: etapa (estudio) / fase (plan), funciones / cargo, control, «asignar/registrar», «Informe de cartera», respaldos; 6 secciones renombradas con alias. ~114 textos; 9 patrones más en VETADAS (mutante «Cobertura» en rojo). | 997b134 |
-| 2026-09-25 | A16 | Regla «anillo» en `qa:choques` (texto del centro a ≥ 3 px del trazo, midiendo las esquinas de cada línea contra el radio interior de los tres tipos de anillo). Antes: 6 anillos fuera — «indicadores» 11 px, «actividades» 10, «proyectos» 5 (×2), Salud «68/100» 4 px y «15%» 1 px sobre el trazo. Ahora: holgura 3–17 px. Rótulo del anillo en minúsculas al tamaño de rótulo de cifra; Salud con «/100» debajo; anillo de Indicadores 40 → 48 px con «%» pequeño. Mutante (CSS anterior) en rojo. | (este commit) |
+| 2026-09-25 | A16 | Regla «anillo» en `qa:choques` (texto del centro a ≥ 3 px del trazo, midiendo las esquinas de cada línea contra el radio interior de los tres tipos de anillo). Antes: 6 anillos fuera — «indicadores» 11 px, «actividades» 10, «proyectos» 5 (×2), Salud «68/100» 4 px y «15%» 1 px sobre el trazo. Ahora: holgura 3–17 px. Rótulo del anillo en minúsculas al tamaño de rótulo de cifra; Salud con «/100» debajo; anillo de Indicadores 40 → 48 px con «%» pequeño. Mutante (CSS anterior) en rojo. | ac5ac82 |
+| 2026-09-25 | A2 | Salud por proyecto y Centro de atención: con selección, el detalle es el inspector de lectura común (título, «Cerrar detalle», Escape) y el foco vuelve a la fila; sin selección, la región con su vacío. Verificado a 1440 y 1180: abrir, Escape y botón cierran, foco en la fila, 0 errores. Antetítulo del detalle de salud = su estado. | (este commit) |
