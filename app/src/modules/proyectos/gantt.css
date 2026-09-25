@@ -748,7 +748,7 @@
   position: absolute;
   top: 0; bottom: 0;
   left: calc(var(--label-w) + var(--col) * var(--day-w));
-  width: var(--day-w);
+  width: calc(var(--span, 1) * var(--day-w));
   background: var(--surface-mist);
   box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border);
   pointer-events: none;

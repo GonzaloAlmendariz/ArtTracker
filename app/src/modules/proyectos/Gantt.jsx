@@ -667,6 +667,13 @@ export default function Gantt({
   }, [modelo, data]);
   // Fecha → nombre: la cabecera lo muestra al pasar el mouse sobre el día.
   const feriadosSetVisible = useMemo(() => new Map(feriadosVisibles.map((f) => [f.fecha, f.nombre])), [feriadosVisibles]);
+  // Días feriados seguidos (28 y 29 de julio) se dibujan como una sola franja.
+  const franjasFeriado = useMemo(() => feriadosVisibles.reduce((franjas, feriado) => {
+    const ultima = franjas[franjas.length - 1];
+    if (ultima && ultima.col + ultima.span === feriado.col) ultima.span += 1;
+    else franjas.push({ fecha: feriado.fecha, col: feriado.col, span: 1 });
+    return franjas;
+  }, []), [feriadosVisibles]);
   // Con trabajo abierto atrasado la ventana arranca en él (ver
   // ventanaPredeterminada): se abre al comienzo para que lo pendiente sea lo
   // primero que se ve; si no, se centra en hoy.
@@ -1528,9 +1535,8 @@ export default function Gantt({
               <div className="gantt-label" />
               <div className="gantt-track" />
             </div>
-            {feriadosVisibles.map((feriado) => (
-              <div key={feriado.fecha} className="gantt-feriado-col" style={{ '--col': feriado.col }}
-                title={feriado.nombre ? `Feriado: ${feriado.nombre}` : 'Feriado'} aria-hidden="true" />
+            {franjasFeriado.map((franja) => (
+              <div key={franja.fecha} className="gantt-feriado-col" style={{ '--col': franja.col, '--span': franja.span }} aria-hidden="true" />
             ))}
             {idxHoy !== null && (
               <div className="gantt-hoy-linea" style={{ '--col': idxHoy }} aria-hidden="true" />
