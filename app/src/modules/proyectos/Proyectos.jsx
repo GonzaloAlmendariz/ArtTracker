@@ -1289,10 +1289,30 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
   // Cada arrastre se puede deshacer desde el aviso: vuelve al orden exacto si
   // nada cambió después; si no, hace el movimiento inverso.
   const toast = useToast();
+  // El último movimiento también se deshace con ⌘Z (Ctrl+Z), aunque el aviso
+  // ya se haya cerrado; solo una vez, y nunca mientras se escribe en un campo.
+  const ultimoMovimientoRef = useRef(null);
+  useEffect(() => {
+    const alTeclear = (event) => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== 'z') return;
+      const destino = event.target;
+      if (destino?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"]')) return;
+      const ultimo = ultimoMovimientoRef.current;
+      if (!ultimo) return;
+      event.preventDefault();
+      ultimoMovimientoRef.current = null;
+      mutate(ultimo.deshacible.deshacer);
+      setRecienMovida(ultimo.movidaId);
+      toast({ body: 'Se deshizo el último movimiento', uniqueID: 'plan-movida' });
+    };
+    window.addEventListener('keydown', alTeclear);
+    return () => window.removeEventListener('keydown', alTeclear);
+  }, [mutate, toast]);
   const moverConDeshacer = (cambio, inverso, movidaId, mensaje = null) => {
     const deshacible = cambioDeshacible(cambio, { siCambioDespues: inverso });
     mutate(deshacible.aplicar);
     setRecienMovida(movidaId);
+    ultimoMovimientoRef.current = { deshacible, movidaId };
     const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
     let cerrar = null;
     cerrar = toast({
@@ -1304,6 +1324,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(deshacible.deshacer);
           setRecienMovida(movidaId);
+          if (ultimoMovimientoRef.current?.deshacible === deshacible) ultimoMovimientoRef.current = null;
           cerrar?.();
         }} />
       ),
@@ -1399,7 +1420,7 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     tabIndex: 0,
     'aria-label': etiqueta,
     'aria-keyshortcuts': 'ArrowUp ArrowDown',
-    title: `${{ macro: 'Arrástrala para cambiar su orden o llevarla a otra fase', micro: 'Arrástrala para cambiar su orden o llevarla a otra macro' }[tipo] ?? 'Arrástrala para cambiar el orden de las fases'} · con el teclado: flechas ↑ ↓`,
+    title: `${{ macro: 'Arrástrala para cambiar su orden o llevarla a otra fase', micro: 'Arrástrala para cambiar su orden o llevarla a otra macro' }[tipo] ?? 'Arrástrala para cambiar el orden de las fases'} · con el teclado: flechas ↑ ↓ · ⌘Z deshace el último movimiento`,
     draggable: true,
     onDragStart: (event) => iniciarArrastre(event, tipo, id, parentId),
     onDragEnd: limpiarArrastre,
