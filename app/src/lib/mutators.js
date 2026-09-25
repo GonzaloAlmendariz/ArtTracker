@@ -6,7 +6,6 @@ import {
 import { anotarEnCompromiso, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
 import { migrarIcono } from './iconos-proyecto.js';
-import { ESTADOS_RESOLUCION_COMITE, ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
 import { fechaRevisionPlan, planRecuperacion } from './health-actions.js';
 import {
   inicialesDe, referenciasOperativasResponsable, responsablesActivos,
@@ -376,60 +375,6 @@ export const registrarCorteSalud = (corte) => (d) => {
   return { ...d, cortesSalud };
 };
 
-// Congela la agenda que motivó el comité y vuelve a comprobar disponibilidad
-// al persistirla. Así una recomendación obsoleta nunca crea un cruce silencioso.
-export const programarComiteCartera = (plan) => (d) => {
-  const agendaValida = Array.isArray(plan?.agenda) && plan.agenda.length > 0 && plan.agenda.length <= 6;
-  const participantes = [...new Set(Array.isArray(plan?.participantes) ? plan.participantes : [])]
-    .filter((id) => typeof id === 'string' && (d.responsables ?? []).some((responsable) => responsable.id === id));
-  const horarioValido = /^\d{2}:\d{2}$/.test(plan?.recomendado?.horaInicio ?? '')
-    && /^\d{2}:\d{2}$/.test(plan?.recomendado?.horaFin ?? '')
-    && plan.recomendado.horaInicio < plan.recomendado.horaFin;
-  if (
-    !agendaValida || !participantes.length || participantes.length > 20
-    || !fechaIsoValida(plan?.preparadoEn) || !fechaIsoValida(plan?.recomendado?.fecha)
-    || !horarioValido || typeof plan?.clave !== 'string' || plan.clave.length > 2_000
-  ) return d;
-  const prioridades = new Set(['critica', 'alta', 'media']);
-  const agenda = plan.agenda.map((item) => ({
-    itemId: String(item?.itemId ?? '').slice(0, 180),
-    tipo: String(item?.tipo ?? '').slice(0, 32),
-    prioridad: item?.prioridad,
-    proyectoId: item?.proyectoId ? String(item.proyectoId).slice(0, 80) : null,
-    responsableIds: [...new Set(Array.isArray(item?.responsableIds) ? item.responsableIds : [])]
-      .filter((id) => participantes.includes(id)),
-    responsableId: participantes.includes(item?.responsableId) ? item.responsableId : null,
-    titulo: String(item?.titulo ?? '').trim().slice(0, 240),
-    decision: String(item?.decision ?? '').trim().slice(0, 360),
-  }));
-  // Una decisión compartida o sin dueño entra sin conductor: la preparación
-  // del comité lo marca y se asigna después entre quienes confirmen asistencia.
-  if (agenda.some((item) =>
-    !item.itemId || !item.titulo || !item.decision || !prioridades.has(item.prioridad)
-  )) return d;
-  const duplicado = (d.eventos ?? []).some((evento) =>
-    evento.estado !== 'cancelado'
-    && evento.fecha >= plan.preparadoEn
-    && evento.origenComite?.clave === plan.clave);
-  if (duplicado) return d;
-
-  const evento = {
-    id: uid('ev'), titulo: `Reunión de estatus · ${agenda.length} ${agenda.length === 1 ? 'decisión' : 'decisiones'}`,
-    tipo: 'reunion', fecha: plan.recomendado.fecha,
-    horaInicio: plan.recomendado.horaInicio, horaFin: plan.recomendado.horaFin,
-    proyectoId: null, responsableIds: participantes,
-    descripcion: agenda.map((item, indice) => `${indice + 1}. [${item.prioridad.toUpperCase()}] ${item.titulo} — ${item.decision}`).join('\n').slice(0, 3_000),
-    ubicacion: '', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '',
-    recordatorioMinutos: 30, estado: 'pendiente',
-    origenComite: {
-      tipo: 'cartera', clave: plan.clave, preparadoEn: plan.preparadoEn, agenda,
-      confirmaciones: participantes.map((responsableId) => ({ responsableId, estado: 'pendiente', actualizadoEn: plan.preparadoEn })),
-    },
-  };
-  if (calcularConflictosParaEvento(d, evento).length) return d;
-  return { ...d, eventos: [...(d.eventos ?? []), evento] };
-};
-
 // Reprogramar no descongela la sesión: agenda, participantes y recordatorio se
 // conservan, y cada movimiento queda en un historial acotado dentro del evento.
 export const reprogramarComiteCartera = ({ eventoId, fecha, horaInicio, horaFin, fechaCambio }) => (d) => {
@@ -503,76 +448,6 @@ export const completarLogisticaComite = ({ eventoId, ubicacion, enlace, fechaCam
   };
 };
 
-export const actualizarConfirmacionComite = ({ eventoId, responsableId, estado, fechaCambio }) => (d) => {
-  const evento = (d.eventos ?? []).find((item) => item.id === eventoId);
-  const participantes = [...new Set(evento?.responsableIds ?? [])]
-    .filter((id) => typeof id === 'string' && (d.responsables ?? []).some((persona) => persona.id === id));
-  const estados = new Set(['pendiente', 'confirmada', 'declinada']);
-  if (
-    evento?.origenComite?.tipo !== 'cartera' || evento.estado !== 'pendiente'
-    || evento.origenComite?.acta || !participantes.includes(responsableId)
-    || !estados.has(estado) || !fechaIsoValida(fechaCambio)
-  ) return d;
-  const anteriores = new Map((evento.origenComite.confirmaciones ?? [])
-    .filter((item) => participantes.includes(item?.responsableId) && estados.has(item?.estado))
-    .map((item) => [item.responsableId, item]));
-  const desde = anteriores.get(responsableId)?.estado ?? 'pendiente';
-  if (desde === estado) return d;
-  const confirmaciones = participantes.map((id) => id === responsableId
-    ? { responsableId: id, estado, actualizadoEn: fechaCambio }
-    : anteriores.get(id) ?? { responsableId: id, estado: 'pendiente', actualizadoEn: fechaCambio });
-  const cambio = { responsableId, desde, hasta: estado, fechaCambio };
-  return {
-    ...d,
-    eventos: d.eventos.map((item) => item.id === eventoId ? {
-      ...item,
-      origenComite: {
-        ...item.origenComite,
-        confirmaciones,
-        confirmacionesHistorial: [...(item.origenComite.confirmacionesHistorial ?? []), cambio].slice(-80),
-      },
-    } : item),
-  };
-};
-
-// La decisión y su contexto permanecen congelados, pero su conducción puede
-// transferirse a otra persona que ya confirmó asistencia. El movimiento queda
-// separado de la agenda para distinguir gobierno operativo de contenido.
-export const reasignarConductorComite = ({ eventoId, itemId, responsableId, fechaCambio }) => (d) => {
-  const evento = (d.eventos ?? []).find((item) => item.id === eventoId);
-  const agenda = evento?.origenComite?.agenda;
-  const participantes = new Set((evento?.responsableIds ?? []).filter((id) =>
-    typeof id === 'string' && (d.responsables ?? []).some((persona) => persona.id === id)));
-  const confirmadas = new Set((evento?.origenComite?.confirmaciones ?? [])
-    .filter((item) => participantes.has(item?.responsableId) && item?.estado === 'confirmada')
-    .map((item) => item.responsableId));
-  const indice = Array.isArray(agenda) ? agenda.findIndex((item) => item?.itemId === itemId) : -1;
-  const actual = indice >= 0 ? agenda[indice] : null;
-  if (
-    evento?.origenComite?.tipo !== 'cartera' || evento.estado !== 'pendiente'
-    || evento.origenComite?.acta || indice < 0 || !confirmadas.has(responsableId)
-    || !fechaIsoValida(fechaCambio) || actual?.responsableId === responsableId
-  ) return d;
-  const cambio = {
-    itemId,
-    desdeResponsableId: actual?.responsableId ?? null,
-    hastaResponsableId: responsableId,
-    fechaCambio,
-  };
-  return {
-    ...d,
-    eventos: d.eventos.map((item) => item.id === eventoId ? {
-      ...item,
-      origenComite: {
-        ...item.origenComite,
-        agenda: item.origenComite.agenda.map((decision, posicion) =>
-          posicion === indice ? { ...decision, responsableId } : decision),
-        conduccionHistorial: [...(item.origenComite.conduccionHistorial ?? []), cambio].slice(-80),
-      },
-    } : item),
-  };
-};
-
 // Cancelar archiva la convocatoria sin borrar la agenda que explica por qué se
 // creó. El motivo permite distinguir una decisión de gobernanza de un borrado.
 export const cancelarComiteCartera = ({ eventoId, fecha, motivo }) => (d) => {
@@ -589,117 +464,6 @@ export const cancelarComiteCartera = ({ eventoId, fecha, motivo }) => (d) => {
       estado: 'cancelado',
       origenComite: { ...item.origenComite, cancelacion: { fecha, motivo: motivoLimpio } },
     } : item),
-  };
-};
-
-// Reconvocar crea otra sesión y mantiene la cancelada como evidencia histórica.
-// La relación bidireccional permite recorrer la cadena sin inferirla por título.
-export const reconvocarComiteCartera = ({ eventoId, fecha, horaInicio, horaFin, fechaCambio }) => (d) => {
-  const evento = (d.eventos ?? []).find((item) => item.id === eventoId);
-  const agenda = evento?.origenComite?.agenda;
-  const participantes = [...new Set(evento?.responsableIds ?? [])]
-    .filter((id) => typeof id === 'string' && (d.responsables ?? []).some((persona) => persona.id === id));
-  const horarioValido = /^\d{2}:\d{2}$/.test(horaInicio ?? '')
-    && /^\d{2}:\d{2}$/.test(horaFin ?? '') && horaInicio < horaFin;
-  const existeSucesora = (d.eventos ?? []).some((item) =>
-    item.estado !== 'cancelado' && item.origenComite?.reconvocadaDe === eventoId);
-  if (
-    evento?.origenComite?.tipo !== 'cartera' || evento.estado !== 'cancelado'
-    || !evento.origenComite?.cancelacion || evento.origenComite?.acta
-    || evento.origenComite?.reconvocadaComo || existeSucesora
-    || !Array.isArray(agenda) || !agenda.length || agenda.length > 6
-    || !participantes.length || participantes.length > 20
-    || !fechaIsoValida(fecha) || !fechaIsoValida(fechaCambio) || fecha < fechaCambio || !horarioValido
-  ) return d;
-  const nuevoId = uid('ev');
-  const nueva = {
-    ...evento,
-    id: nuevoId,
-    fecha,
-    horaInicio,
-    horaFin,
-    estado: 'pendiente',
-    responsableIds: participantes,
-    origenComite: {
-      tipo: 'cartera',
-      clave: evento.origenComite.clave,
-      preparadoEn: fechaCambio,
-      agenda: agenda.map((item) => ({ ...item })),
-      confirmaciones: participantes.map((responsableId) => ({ responsableId, estado: 'pendiente', actualizadoEn: fechaCambio })),
-      reconvocadaDe: evento.id,
-      raizConvocatoriaId: evento.origenComite.raizConvocatoriaId ?? evento.id,
-    },
-  };
-  if (calcularConflictosParaEvento(d, nueva).length) return d;
-  return {
-    ...d,
-    eventos: [
-      ...d.eventos.map((item) => item.id === eventoId ? {
-        ...item,
-        origenComite: { ...item.origenComite, reconvocadaComo: nuevoId },
-      } : item),
-      nueva,
-    ],
-  };
-};
-
-// El acta permanece en el evento que originó la sesión. Los acuerdos vinculados
-// a un proyecto también se proyectan a su bitácora para que el seguimiento no
-// dependa de volver a abrir el calendario.
-export const cerrarComiteCartera = ({ eventoId, fecha, resoluciones }) => (d) => {
-  const evento = (d.eventos ?? []).find((item) => item.id === eventoId);
-  const agenda = evento?.origenComite?.agenda;
-  if (
-    !evento || evento.estado !== 'pendiente' || evento.origenComite?.tipo !== 'cartera'
-    || !fechaIsoValida(fecha) || fecha < evento.fecha
-    || !Array.isArray(agenda) || !Array.isArray(resoluciones)
-    || resoluciones.length !== agenda.length || resoluciones.length > 6
-  ) return d;
-  const permitidos = new Set(ESTADOS_RESOLUCION_COMITE);
-  const agendaPorId = new Map(agenda.map((item) => [item.itemId, item]));
-  const vistos = new Set();
-  const limpias = resoluciones.map((resolucion) => {
-    const item = agendaPorId.get(resolucion?.itemId);
-    const estado = resolucion?.estado;
-    const acuerdo = String(resolucion?.acuerdo ?? '').trim().slice(0, 500);
-    const responsableId = (d.responsables ?? []).some((persona) => persona.id === resolucion?.responsableId)
-      ? resolucion.responsableId : item?.responsableId ?? null;
-    const requiereSeguimiento = ['diferida', 'escalada'].includes(estado);
-    const seguimientoFecha = requiereSeguimiento ? resolucion?.seguimientoFecha : null;
-    if (
-      !item || vistos.has(resolucion.itemId) || !permitidos.has(estado) || !acuerdo
-      || !responsableId
-      || (requiereSeguimiento && (!fechaIsoValida(seguimientoFecha) || seguimientoFecha < fecha))
-    ) return null;
-    vistos.add(resolucion.itemId);
-    return {
-      itemId: item.itemId, estado, acuerdo, responsableId,
-      seguimientoFecha: requiereSeguimiento ? seguimientoFecha : null,
-    };
-  });
-  if (limpias.some((resolucion) => !resolucion) || vistos.size !== agenda.length) return d;
-
-  const acta = { version: 1, cerradaEn: fecha, resoluciones: limpias };
-  const entradas = limpias.flatMap((resolucion) => {
-    const item = agendaPorId.get(resolucion.itemId);
-    if (!item.proyectoId || !(d.proyectos ?? []).some((proyecto) => proyecto.id === item.proyectoId)) return [];
-    const requiereSeguimiento = resolucion.estado !== 'aprobada';
-    return [{
-      id: uid('b'), proyectoId: item.proyectoId, tipo: 'decision', fecha,
-      autorId: resolucion.responsableId,
-      texto: `Reunión de estatus · ${ESTADO_RESOLUCION_LABEL[resolucion.estado]} · ${item.titulo}. Acuerdo: ${resolucion.acuerdo}`,
-      seguimientoEstado: requiereSeguimiento ? 'en_seguimiento' : 'registrado',
-      seguimientoFecha: resolucion.seguimientoFecha,
-      seguimientoResponsableId: requiereSeguimiento ? resolucion.responsableId : null,
-      origenComite: { eventoId, itemId: item.itemId, estado: resolucion.estado },
-    }];
-  });
-  return {
-    ...d,
-    eventos: d.eventos.map((item) => item.id === eventoId
-      ? { ...item, estado: 'completado', origenComite: { ...item.origenComite, acta } }
-      : item),
-    bitacora: [...(d.bitacora ?? []), ...entradas],
   };
 };
 

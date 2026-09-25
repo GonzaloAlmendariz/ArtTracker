@@ -2,7 +2,6 @@ import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe } from './
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { construirMatrizResponsabilidades, evaluarGobernanzaCartera } from './responsibility-governance.js';
-import { evaluarPreparacionComite } from './committee-readiness.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosVencidos } from './compromisos.js';
 import { cronogramaDicho } from './reuniones.js';
@@ -83,37 +82,8 @@ function referenciaYDestinoAtencion(item) {
     return { sourceRef: { kind: 'oportunidad', id: oportunidadId }, target: { path: `/panorama/indicadores?panel=oportunidades&oportunidad=${encodeURIComponent(oportunidadId)}` } };
   }
   if (['carga', 'capacidad-futura'].includes(item.tipo)) return { sourceRef: { kind: 'capacidad', id: item.responsableId }, target: { path: '/equipo/proyeccion-carga?modo=aliviar' } };
-  if (['agenda', 'alistamiento'].includes(item.tipo)) return { sourceRef: { kind: 'evento', id: item.eventoId }, target: { path: `/calendario/calendario?evento=${encodeURIComponent(item.eventoId)}` } };
+  if (item.tipo === 'agenda') return { sourceRef: { kind: 'evento', id: item.eventoId }, target: { path: `/calendario/calendario?evento=${encodeURIComponent(item.eventoId)}` } };
   return { sourceRef: { kind: item.tipo, id: item.id }, target: null };
-}
-
-export function resumirAlistamientoComites(data, hoy = hoyISO(), horizonteDias = 14) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(hoy ?? '')) return [];
-  return (Array.isArray(data?.eventos) ? data.eventos : [])
-    .filter((evento) => evento.estado === 'pendiente' && evento.origenComite?.tipo === 'cartera')
-    .map((evento) => {
-      const dias = diffDays(hoy, evento.fecha);
-      const preparacion = evaluarPreparacionComite(data, evento.id);
-      if (!preparacion || dias < 0 || dias > horizonteDias) return null;
-      const responsableIds = [...new Set([
-        ...evento.origenComite.agenda.flatMap((item) => item.responsableIds ?? []),
-        ...evento.origenComite.agenda.map((item) => item.responsableId),
-        ...(evento.responsableIds ?? []),
-      ].filter(Boolean))];
-      return {
-        eventoId: evento.id,
-        titulo: evento.titulo,
-        fecha: evento.fecha,
-        horaInicio: evento.horaInicio ?? '',
-        dias,
-        decisiones: evento.origenComite.agenda.length,
-        responsableIds,
-        responsableId: responsableIds.length === 1 ? responsableIds[0] : null,
-        ...preparacion,
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.horaInicio.localeCompare(b.horaInicio));
 }
 
 export function calcularAtenciones(data, hoy = hoyISO()) {
@@ -302,26 +272,11 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     });
   }
 
-  const alistamientos = resumirAlistamientoComites(data, hoy);
-  const comitesConBrecha = new Set();
-  for (const comite of alistamientos.filter((item) => item.puntaje < 100)) {
-    comitesConBrecha.add(comite.eventoId);
-    agregar({
-      id: `alistamiento:${comite.eventoId}`, tipo: 'alistamiento', origen: 'Reunión de estatus de proyectos',
-      eventoId: comite.eventoId, responsableId: comite.responsableId,
-      responsableIds: comite.responsableIds, fecha: comite.fecha, dias: comite.dias,
-      prioridad: comite.estado === 'incompleto' || comite.dias <= 1 ? 'critica' : comite.dias <= 7 ? 'alta' : 'media',
-      titulo: `Reunión de estatus por preparar · ${comite.puntaje}%`,
-      detalle: `${comite.decisiones} decisiones · completar ${comite.faltantes.map((item) => item.label.toLocaleLowerCase('es')).join(', ')}.`,
-    });
-  }
-
   // La agenda editable entra en la cola solo dentro de una ventana accionable.
   // Las series se proyectan desde un único registro persistido para no crear
   // duplicados ni perder la trazabilidad al editar la reunión completa.
   for (const evento of data.eventos ?? []) {
     if (['cancelado', 'completado'].includes(evento.estado) || evento.origenSalud?.bitacoraId) continue;
-    if (comitesConBrecha.has(evento.id)) continue;
     for (const fecha of fechasDeEvento(evento)) {
       const dias = diffDays(hoy, fecha);
       if (dias < 0 || dias > 7) continue;

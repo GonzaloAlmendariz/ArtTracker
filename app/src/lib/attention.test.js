@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularAtenciones, resumirAlistamientoComites } from './attention.js';
+import { calcularAtenciones } from './attention.js';
 import { capturarLineaBaseCronograma } from './schedule-baseline.js';
 
 const base = () => ({
@@ -39,52 +39,18 @@ test('un compromiso compartido conserva todas las personas sin elegir la primera
   assert.deepEqual(new Set(invertido.responsableIds), new Set(['r-1', 'r-2']));
 });
 
-test('consolida el alistamiento del próximo comité sin duplicarlo como agenda', () => {
-  const data = {
-    ...base(),
-    proyectos: [{ id: 'p-1' }],
-    responsables: [{ id: 'r-1', nombre: 'Ana' }],
-    eventos: [{
-      id: 'ev-comite', titulo: 'Comité de cartera', fecha: '2026-07-20', horaInicio: '11:00', horaFin: '12:00',
-      estado: 'pendiente', responsableIds: ['r-1'], recordatorioMinutos: 30,
-      origenComite: { tipo: 'cartera', confirmaciones: [{ responsableId: 'r-1', estado: 'confirmada' }], agenda: [{ itemId: 'a', proyectoId: 'p-1', responsableId: 'r-1' }] },
-    }],
-  };
-  const resumen = resumirAlistamientoComites(data, '2026-07-18');
-  assert.equal(resumen.length, 1);
-  assert.equal(resumen[0].puntaje, 90);
-  assert.equal(resumen[0].decisiones, 1);
-  const items = calcularAtenciones(data, '2026-07-18');
-  assert.ok(items.some((item) => item.id === 'alistamiento:ev-comite' && item.prioridad === 'alta'));
-  assert.ok(!items.some((item) => item.tipo === 'agenda' && item.titulo.includes('Comité de cartera')));
-});
-
-test('mantiene un comité listo como compromiso y no como brecha', () => {
+test('una reunión de estatus antigua ya no pide preparación: se lee como agenda', () => {
   const data = {
     ...base(), proyectos: [{ id: 'p-1' }], responsables: [{ id: 'r-1', nombre: 'Ana' }],
     eventos: [{
-      id: 'ev-comite', titulo: 'Comité de cartera', fecha: '2026-07-20', horaInicio: '11:00', horaFin: '12:00',
-      estado: 'pendiente', responsableIds: ['r-1'], recordatorioMinutos: 30, enlace: 'https://meet.example.com/comite',
-      origenComite: { tipo: 'cartera', confirmaciones: [{ responsableId: 'r-1', estado: 'confirmada' }], agenda: [{ itemId: 'a', proyectoId: 'p-1', responsableId: 'r-1' }] },
+      id: 'ev-comite', titulo: 'Reunión de estatus de proyectos', fecha: '2026-07-20', horaInicio: '11:00', horaFin: '12:00',
+      estado: 'pendiente', responsableIds: ['r-1'], recordatorioMinutos: 30,
+      origenComite: { tipo: 'cartera', confirmaciones: [{ responsableId: 'r-1', estado: 'declinada' }], agenda: [{ itemId: 'a', proyectoId: 'p-1', responsableId: 'r-1' }] },
     }],
   };
   const items = calcularAtenciones(data, '2026-07-18');
   assert.ok(!items.some((item) => item.tipo === 'alistamiento'));
-  assert.ok(items.some((item) => item.tipo === 'agenda' && item.titulo.includes('Comité de cartera')));
-});
-
-test('escala a crítica una declinación que deja la agenda sin conductor', () => {
-  const data = {
-    ...base(), proyectos: [{ id: 'p-1' }], responsables: [{ id: 'r-1', nombre: 'Ana' }],
-    eventos: [{
-      id: 'ev-comite', titulo: 'Comité de cartera', fecha: '2026-07-22', horaInicio: '11:00', horaFin: '12:00',
-      estado: 'pendiente', responsableIds: ['r-1'], recordatorioMinutos: 30, enlace: 'https://meet.example.com/comite',
-      origenComite: { tipo: 'cartera', confirmaciones: [{ responsableId: 'r-1', estado: 'declinada' }], agenda: [{ itemId: 'a', proyectoId: 'p-1', responsableId: 'r-1' }] },
-    }],
-  };
-  const item = calcularAtenciones(data, '2026-07-18').find((actual) => actual.tipo === 'alistamiento');
-  assert.equal(item?.prioridad, 'critica');
-  assert.match(item?.detalle ?? '', /conductores confirmados/);
+  assert.ok(items.some((item) => item.tipo === 'agenda' && item.titulo.includes('Reunión de estatus de proyectos')));
 });
 
 test('prioriza vencimientos, bloqueos y riesgos sin duplicar actividades por proyecto', () => {

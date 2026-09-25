@@ -6,9 +6,7 @@ import { fmtCorto } from '../lib/domain.js';
 import { evaluarSaludCartera } from '../lib/project-health.js';
 import { evaluarGobernanzaCartera } from '../lib/responsibility-governance.js';
 import { analizarTendenciaSalud, crearCorteSalud } from '../lib/health-history.js';
-import { prepararComiteCartera } from '../lib/committee-planning.js';
 import { IconAbrir, IconCalendario, IconExposicion, IconHistorial } from '../lib/icons.js';
-import ComiteCartera from './ComiteCartera.jsx';
 import GobernanzaCartera from './GobernanzaCartera.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { DetailPanel, EmptyState, IconButton, ViewGrid, ViewRegion } from './ui.jsx';
@@ -23,7 +21,7 @@ const ESTADOS = [
 ];
 
 const COBERTURA = { alta: 'Confianza alta', media: 'Confianza media', basica: 'Confianza básica' };
-const VISTAS = ['salud', 'gobernanza', 'comite'];
+const VISTAS = ['salud', 'gobernanza'];
 
 function puntosTendencia(serie) {
   if (serie.length < 2) return '3,11 91,11';
@@ -38,7 +36,7 @@ function puntosTendencia(serie) {
   }).join(' ');
 }
 
-export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario, vista: vistaControlada, ocultarTabs = false }) {
+export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaControlada, ocultarTabs = false }) {
   const [detalleId, setDetalleId] = useState(null);
   // Al cerrar el detalle (botón o Escape), el foco vuelve a la fila que lo abrió.
   const filasRef = useRef(new Map());
@@ -65,9 +63,6 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
   const cartera = useMemo(() => evaluarSaludCartera(data, hoy), [data, hoy]);
   const gobernanza = useMemo(() => evaluarGobernanzaCartera(data), [data]);
   const tendencia = useMemo(() => analizarTendenciaSalud(data, cartera, hoy), [data, cartera, hoy]);
-  const comite = useMemo(() => prepararComiteCartera(data, hoy), [data, hoy]);
-  const agendaComite = comite.programado?.origenComite?.agenda ?? comite.agenda;
-  const participantesComite = comite.programado?.responsableIds ?? comite.participantes;
   const proyectoPorId = useMemo(() => new Map(data.proyectos.map((proyecto) => [proyecto.id, proyecto])), [data.proyectos]);
   const activar = (salud, proyecto) => salud.principal && setPlanPendiente({ salud, proyecto });
   const confirmarPlan = () => {
@@ -262,27 +257,20 @@ export default function SaludCartera({ data, hoy, abrirProyecto, abrirCalendario
           {!ocultarTabs && <div className="salud-cartera-tabs seg-switch" role="tablist" aria-label="Vistas de cartera">
             <button type="button" role="tab" data-vista="salud" tabIndex={vista === 'salud' ? 0 : -1} aria-selected={vista === 'salud'} className={vista === 'salud' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'salud')} onClick={() => setVistaInterna('salud')}>Salud</button>
             <button type="button" role="tab" data-vista="gobernanza" tabIndex={vista === 'gobernanza' ? 0 : -1} aria-selected={vista === 'gobernanza'} className={vista === 'gobernanza' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'gobernanza')} onClick={() => setVistaInterna('gobernanza')}>Responsabilidades</button>
-            <button type="button" role="tab" data-vista="comite" tabIndex={vista === 'comite' ? 0 : -1} aria-selected={vista === 'comite'} className={vista === 'comite' ? 'is-active' : ''} onKeyDown={(event) => moverTab(event, 'comite')} onClick={() => setVistaInterna('comite')}>Reunión de estatus</button>
           </div>}
-          {!ocultarTabs && <span className="micro-label">{vista === 'gobernanza' ? 'Gobernanza · funciones esenciales' : 'Dirección · agenda resolutiva'}</span>}
-          <h2 id="salud-cartera-titulo">{vista === 'gobernanza' ? 'Responsabilidades de cartera' : 'Reunión de estatus de proyectos'}</h2>
-          {!ocultarTabs && <p>{vista === 'gobernanza' ? 'Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.' : 'Convierte las alertas prioritarias en una agenda de decisiones y propone el próximo lunes libre entre sus responsables.'}</p>}
+          {!ocultarTabs && <span className="micro-label">Gobernanza · funciones esenciales</span>}
+          <h2 id="salud-cartera-titulo">Responsabilidades de cartera</h2>
+          {!ocultarTabs && <p>Distingue funciones asignadas, participación histórica sin función asignada y funciones faltantes; las sugerencias vienen del mismo equipo.</p>}
         </div>
-        {vista === 'gobernanza' ? <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
+        <div className="salud-gobernanza-metricas" aria-label="Resumen de responsabilidades">
           <span><small>Explícitos</small><strong className="tnum">{gobernanza.explicitos}</strong></span>
           <span><small>Completos</small><strong className="tnum">{gobernanza.completos}</strong></span>
           <span className={gobernanza.conBrechas ? 'is-alerta' : ''}><small>Con brechas</small><strong className="tnum">{gobernanza.conBrechas}</strong></span>
           <span><small>Por asignar</small><strong className="tnum">{gobernanza.porFormalizar}</strong></span>
-        </div> : <div className="salud-gobernanza-metricas" aria-label="Resumen de la reunión de estatus de proyectos">
-          <span><small>Decisiones</small><strong className="tnum">{agendaComite.length}</strong></span>
-          <span className={agendaComite.some((item) => item.prioridad === 'critica') ? 'is-alerta' : ''}><small>Críticas</small><strong className="tnum">{agendaComite.filter((item) => item.prioridad === 'critica').length}</strong></span>
-          <span><small>Participantes</small><strong className="tnum">{participantesComite.length}</strong></span>
-          <span className={comite.nuevas.length ? 'is-alerta' : ''}><small>Nuevas</small><strong className="tnum">{comite.nuevas.length}</strong></span>
-        </div>}
+        </div>
       </header>
 
-      {vista === 'gobernanza' ? <GobernanzaCartera data={data} gobernanza={gobernanza} abrirProyecto={abrirProyecto} />
-        : <ComiteCartera data={data} hoy={hoy} abrirCalendario={abrirCalendario} />}
+      <GobernanzaCartera data={data} gobernanza={gobernanza} abrirProyecto={abrirProyecto} />
       {dialogoPlan}
     </section>
   );

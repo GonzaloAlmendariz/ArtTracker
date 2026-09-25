@@ -31,8 +31,7 @@ test('genera un dossier inerte con agenda, conductor y metadatos', () => {
   assert.match(html, /Ana Coordinadora/);
   assert.match(html, /Ana Coordinadora \(confirmada\)/);
   assert.match(html, /QA-01/);
-  assert.match(html, /Preparación/);
-  assert.match(html, /100%/);
+  assert.doesNotMatch(html, /Preparación/);
   assert.match(html, /Lugar y enlace actuales/);
   assert.match(html, /Cambio de lugar o enlace/);
   assert.match(html, /meet\.example\.com\/comite/);

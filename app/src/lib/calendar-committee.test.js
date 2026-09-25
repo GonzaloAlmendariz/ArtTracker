@@ -40,10 +40,9 @@ test('proyecta una agenda congelada desde el evento fuente', () => {
   assert.equal(resumen.ultimaReprogramacion.hasta.horaInicio, '11:00');
   assert.equal(resumen.logisticaHistorial.length, 1);
   assert.equal(resumen.ultimaLogistica.hasta.ubicacion, 'Sala Directorio');
-  assert.deepEqual(resumen.confirmaciones.map((item) => [item.nombre, item.estado]), [['Ana Coordinadora', 'pendiente']]);
-  assert.equal(resumen.confirmadas, 0);
-  assert.equal(resumen.preparacion.estado, 'incompleto');
-  assert.ok(resumen.preparacion.faltantes.some((item) => item.id === 'logistica'));
+  // Formato anterior: se lee; la preparación y la asistencia ya no se calculan.
+  assert.equal('preparacion' in resumen, false);
+  assert.equal('confirmaciones' in resumen, false);
 });
 
 test('une cada resolución del acta con su decisión de agenda', () => {
@@ -64,7 +63,7 @@ test('une cada resolución del acta con su decisión de agenda', () => {
   });
 });
 
-test('expone conductores confirmados y el historial de transferencias', () => {
+test('conserva quién conducía cada tema y el historial de transferencias', () => {
   const reasignado = structuredClone(data);
   reasignado.eventos[0].responsableIds = ['r-1', 'r-2'];
   reasignado.eventos[0].origenComite.confirmaciones = [
@@ -76,9 +75,8 @@ test('expone conductores confirmados y el historial de transferencias', () => {
     itemId: 'riesgo:1', desdeResponsableId: 'r-1', hastaResponsableId: 'r-2', fechaCambio: '2026-07-19',
   }];
   const resumen = leerComiteCalendario(reasignado, { sourceKind: 'evento', sourceId: 'ev-1' });
-  assert.deepEqual(resumen.conductoresConfirmados, [{ responsableId: 'r-2', nombre: 'Luis Responsable' }]);
   assert.equal(resumen.agenda[0].conductorId, 'r-2');
-  assert.equal(resumen.agenda[0].conductorEstado, 'confirmada');
+  assert.equal(resumen.agenda[0].conductorNombre, 'Luis Responsable');
   assert.deepEqual(resumen.ultimaReasignacion, {
     itemId: 'riesgo:1', titulo: 'Riesgo sin mitigación',
     desdeResponsableId: 'r-1', desdeNombre: 'Ana Coordinadora',

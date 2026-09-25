@@ -1,12 +1,11 @@
 import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
-import { evaluarPreparacionComite } from './committee-readiness.js';
 
 const lista = (valor) => Array.isArray(valor) ? valor : [];
-export const ESTADO_CONFIRMACION_LABEL = { pendiente: 'Pendiente', confirmada: 'Confirmada', declinada: 'No asistirá' };
 
 // El calendario trabaja con ocurrencias derivadas. Esta proyección vuelve al
 // evento fuente para leer la agenda congelada y el acta sin duplicar esos datos
-// ni permitir que una edición de calendario los desincronice.
+// ni permitir que una edición de calendario los desincronice. Es el formato
+// anterior de la reunión de estatus: se lee, ya no se prepara ni se conduce.
 export function leerComiteCalendario(data, ocurrencia) {
   if (!ocurrencia || ocurrencia.sourceKind !== 'evento') return null;
   const evento = lista(data?.eventos).find((item) => item.id === ocurrencia.sourceId);
@@ -34,18 +33,6 @@ export function leerComiteCalendario(data, ocurrencia) {
   const participantes = lista(evento.responsableIds)
     .map((id) => personas.get(id))
     .filter(Boolean);
-  const respuestaPorPersona = new Map(lista(origen.confirmaciones).map((item) => [item.responsableId, item]));
-  const confirmaciones = participantes.map((persona) => {
-    const respuesta = respuestaPorPersona.get(persona.id);
-    const estado = ESTADO_CONFIRMACION_LABEL[respuesta?.estado] ? respuesta.estado : 'pendiente';
-    return {
-      responsableId: persona.id, nombre: persona.nombre, estado,
-      estadoLabel: ESTADO_CONFIRMACION_LABEL[estado], actualizadoEn: respuesta?.actualizadoEn ?? null,
-    };
-  });
-  const conductoresConfirmados = confirmaciones
-    .filter((item) => item.estado === 'confirmada')
-    .map(({ responsableId, nombre }) => ({ responsableId, nombre }));
   const agendaPorId = new Map(origen.agenda.map((item) => [item.itemId, item]));
   const conduccionHistorial = lista(origen.conduccionHistorial)
     .filter((item) => item?.itemId && item?.fechaCambio && typeof item?.hastaResponsableId === 'string')
@@ -66,7 +53,6 @@ export function leerComiteCalendario(data, ocurrencia) {
     cerradaEn: acta?.cerradaEn ?? null,
     canceladaEn: cancelacion?.fecha ?? null,
     motivoCancelacion: cancelacion?.motivo ?? null,
-    preparacion: evaluarPreparacionComite(data, evento.id),
     reconvocadaComo: sucesora ? {
       eventoId: sucesora.id, fecha: sucesora.fecha, horaInicio: sucesora.horaInicio, horaFin: sucesora.horaFin,
     } : null,
@@ -74,9 +60,6 @@ export function leerComiteCalendario(data, ocurrencia) {
       eventoId: predecesora.id, fecha: predecesora.fecha, canceladaEn: predecesora.origenComite?.cancelacion?.fecha ?? null,
     } : null,
     participantes,
-    confirmaciones,
-    confirmadas: confirmaciones.filter((item) => item.estado === 'confirmada').length,
-    conductoresConfirmados,
     conduccionHistorial,
     ultimaReasignacion: conduccionHistorial.at(-1) ?? null,
     reprogramaciones,
@@ -97,7 +80,6 @@ export function leerComiteCalendario(data, ocurrencia) {
         proyectoCodigo: proyecto?.codigo ?? null,
         conductorId: item.responsableId ?? null,
         conductorNombre: conductor?.nombre ?? null,
-        conductorEstado: respuestaPorPersona.get(item.responsableId)?.estado ?? 'pendiente',
         resolucion: resolucion ? {
           estado: resolucion.estado,
           estadoLabel: ESTADO_RESOLUCION_LABEL[resolucion.estado] ?? 'Registrada',

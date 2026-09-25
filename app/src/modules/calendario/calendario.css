@@ -22,7 +22,6 @@
   --cal-small-count: calc(var(--h-badge) - var(--active-rail-w));
   --cal-agenda-time: calc(var(--row-tall) + var(--space-1));
   /* El estado más largo («No asistirá») decide el ancho, no un número fijo. */
-  --cal-attendance-select: max-content;
   --cal-detail-label: calc(var(--column-label) - var(--h-chip));
   --cal-participants-max: calc(var(--column-label) + var(--space-4));
 }
@@ -637,33 +636,6 @@
 .cal-committee > header h3 { font-size: var(--text-caption); line-height: 1.3; }
 .cal-committee.is-cerrado .cal-committee-mark { background: var(--success); }
 .cal-committee.is-cancelado .cal-committee-mark { background: var(--danger); }
-.cal-readiness { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); background: rgb(255 255 255 / 64%); }
-.cal-readiness > div { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.cal-readiness > div span { display: flex; align-items: baseline; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); }
-.cal-readiness > div b { color: var(--text-soft); font-size: var(--text-micro); letter-spacing: .055em; text-transform: uppercase; }
-.cal-readiness > div strong { color: var(--primary); font-size: var(--text-micro); }
-.cal-readiness-track { height: var(--space-1); overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-2); }
-.cal-readiness-track i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
-.cal-readiness p { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
-.cal-readiness[data-estado="por_completar"] .cal-readiness-track i { background: var(--warn); }
-.cal-readiness[data-estado="por_completar"] > div strong { color: var(--warn-fg); }
-.cal-readiness[data-estado="incompleto"] .cal-readiness-track i { background: var(--danger); }
-.cal-readiness[data-estado="incompleto"] > div strong { color: var(--danger-fg); }
-.cal-attendance { border-bottom: 1px solid var(--border); background: rgb(255 255 255 / 46%); }
-.cal-attendance summary { min-height: var(--space-7); display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--text-soft); cursor: pointer; list-style: none; }
-.cal-attendance summary::-webkit-details-marker { display: none; }
-.cal-attendance summary > span { display: flex; align-items: baseline; gap: var(--space-1); font-size: var(--text-micro); }
-.cal-attendance summary b { color: var(--text-faint); font-size: var(--text-micro); letter-spacing: .055em; text-transform: uppercase; }
-.cal-attendance > div { display: grid; padding: 0 var(--space-3) var(--space-2); }
-.cal-attendance label { min-width: 0; min-height: var(--h-nav-item); display: grid; grid-template-columns: minmax(0, 1fr) var(--cal-attendance-select); align-items: center; gap: var(--space-2); border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
-.cal-attendance label > span { min-width: 0; display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr); align-items: center; column-gap: var(--space-1); }
-.cal-attendance label i { width: var(--indicator-dot); height: var(--indicator-dot); grid-row: 1 / 3; border-radius: 50%; background: var(--warn); }
-.cal-attendance label[data-estado="confirmada"] i { background: var(--success); }
-.cal-attendance label[data-estado="declinada"] i { background: var(--danger); }
-.cal-attendance label b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); }
-.cal-attendance label small { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-attendance select { width: 100%; height: var(--h-control); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface-paper); color: var(--text-soft); font-size: var(--text-micro); }
-.cal-attendance select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
 .cal-committee ol { display: grid; list-style: none; }
 .cal-committee li { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: 1px solid color-mix(in srgb, var(--border) 75%, transparent); }
 .cal-committee li:last-child { border-bottom: 0; }
@@ -677,13 +649,6 @@
 .cal-committee-copy > p { display: grid; gap: 2px; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.4; }
 .cal-committee-copy > p small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .cal-committee-owner { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-committee-owner.is-alert { color: var(--danger-fg); font-weight: 750; }
-.cal-committee-owner.is-governed { min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.cal-committee-owner.is-governed > span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
-.cal-committee-owner.is-governed select { min-width: 0; height: var(--h-control); padding: 0 var(--space-6) 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); outline: 0; background: var(--surface-paper); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
-.cal-committee-owner.is-governed select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
-.cal-committee-owner.is-governed[data-estado="requiere-relevo"] > span { color: var(--danger-fg); }
-.cal-committee-owner.is-governed[data-estado="requiere-relevo"] select { border-color: color-mix(in srgb, var(--danger) 34%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 42%, var(--surface-paper)); color: var(--danger-fg); }
 .cal-committee-resolution { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-2); border-left: 2px solid var(--success); border-radius: 0 var(--radius-small) var(--radius-small) 0; background: rgb(255 255 255 / 72%); }
 .cal-committee-resolution[data-estado="diferida"] { border-left-color: var(--warn); }
 .cal-committee-resolution[data-estado="escalada"] { border-left-color: var(--danger); }
@@ -833,25 +798,15 @@
   .cal-pulse-next > header span,
   .cal-pulse-next > header small,
   .cal-pulse-next button small,
-  .cal-readiness > div span,
-  .cal-readiness > div b,
-  .cal-readiness p,
-  .cal-attendance summary > span,
-  .cal-attendance summary b,
-  .cal-attendance label small,
-  .cal-attendance select,
   .cal-committee-number,
   .cal-committee-copy > header,
   .cal-committee-copy > p small,
   .cal-committee-owner,
-  .cal-committee-owner.is-governed > span,
-  .cal-committee-owner.is-governed select,
   .cal-committee-resolution strong,
   .cal-committee-resolution span,
   .cal-committee > footer,
   .cal-committee > footer span { font-size: var(--text-micro); }
   .cal-pulse-next button strong,
-  .cal-attendance label b,
   .cal-committee-copy h4,
   .cal-committee-copy > p,
   .cal-committee-resolution p { font-size: var(--text-micro); }

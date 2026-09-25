@@ -5,13 +5,12 @@ import {
   addEntregable, addEntrada, addEntradasReunion, addEvento, addInsumo, addMacro, addMicro, addOportunidad, addProyecto, addRiesgo,
   convertirOportunidadEnProyecto, delEntrada, delEvento, delMacro, delMicro, delOportunidad, delProyecto, delSub,
   cambiarEstadoActividadAbierta, confirmarActividadRealizada, reabrirActividadRealizada,
-  actualizarAsignacionesProyecto, actualizarConfirmacionComite, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, cerrarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, programarComiteCartera, reasignarConductorComite, reconvocarComiteCartera, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
+  actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
   reordenarEtapas, reordenarMacros, reordenarMicros,
   marcarFeriado, quitarFeriado,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
-import { prepararComiteCartera } from './committee-planning.js';
 import { derivarEventosCalendario, esFeriado, feriadoDe, matrizCarga, migrarDatos } from './domain.js';
 
 const base = () => ({
@@ -838,58 +837,6 @@ test('rechaza cortes de salud con puntajes o proyectos inválidos', () => {
   assert.strictEqual(registrarCorteSalud({ fecha: '2026-07-18', puntaje: 80, estado: 'vigilado', proyectos: [{ proyectoId: 'p-qa', puntaje: -1 }] })(inicial), inicial);
 });
 
-test('programa un comité con agenda congelada, aviso y disponibilidad vigente', () => {
-  const inicial = base();
-  Object.assign(inicial.proyectos[0], {
-    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
-    responsableIds: ['r-1'], asignaciones: [{ responsableId: 'r-1', responsabilidad: 'coordina' }],
-    etapas: [], entregables: [],
-  });
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' });
-  const plan = prepararComiteCartera(inicial, '2026-07-18');
-  const programado = programarComiteCartera(plan)(inicial);
-  assert.equal(programado.eventos.length, 1);
-  assert.equal(programado.eventos[0].recordatorioMinutos, 30);
-  assert.equal(programado.eventos[0].origenComite.agenda.length, 1);
-  assert.match(programado.eventos[0].descripcion, /DECISIÓN|CRITICA|reprogramación/i);
-  assert.strictEqual(programarComiteCartera(plan)(programado), programado);
-});
-
-test('programa un comité aunque una decisión sea compartida o no tenga dueño', () => {
-  const inicial = base();
-  Object.assign(inicial.proyectos[0], {
-    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
-    responsableIds: ['r-1', 'r-2'], asignaciones: [
-      { responsableId: 'r-1', responsabilidad: 'coordina' }, { responsableId: 'r-2', responsabilidad: 'coordina' },
-    ],
-    etapas: [], entregables: [],
-  });
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' }, { id: 'r-2', nombre: 'Luis', rol: 'analista' });
-  const plan = prepararComiteCartera(inicial, '2026-07-18');
-  plan.agenda.push({ ...plan.agenda[0], itemId: 'sin-dueno', responsableIds: [], responsableId: null });
-  const programado = programarComiteCartera(plan)(inicial);
-  assert.equal(programado.eventos.length, 1);
-  assert.deepEqual(programado.eventos[0].origenComite.agenda.map((item) => item.responsableId), [null, null]);
-  assert.deepEqual(programado.eventos[0].origenComite.agenda[0].responsableIds, ['r-1', 'r-2']);
-});
-
-test('rechaza un comité si el bloque recomendado dejó de estar libre', () => {
-  const inicial = base();
-  Object.assign(inicial.proyectos[0], {
-    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
-    responsableIds: ['r-1'], asignaciones: [{ responsableId: 'r-1', responsabilidad: 'coordina' }],
-    etapas: [], entregables: [],
-  });
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' });
-  const plan = prepararComiteCartera(inicial, '2026-07-18');
-  inicial.eventos.push({
-    id: 'ev-nuevo', titulo: 'Cruce nuevo', fecha: plan.recomendado.fecha,
-    horaInicio: plan.recomendado.horaInicio, horaFin: plan.recomendado.horaFin,
-    responsableIds: ['r-1'], recurrencia: 'ninguna', estado: 'pendiente',
-  });
-  assert.strictEqual(programarComiteCartera(plan)(inicial), inicial);
-});
-
 test('reprograma un comité libre sin alterar su agenda y conserva el historial', () => {
   const inicial = base();
   inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' });
@@ -961,65 +908,6 @@ test('rechaza logística insegura, vacía o para una sesión no vigente', () => 
   assert.strictEqual(completarLogisticaComite({ eventoId: 'ev-comite', fechaCambio: '2026-07-18', ubicacion: 'Sala A' })(cancelado), cancelado);
 });
 
-test('registra confirmaciones de participantes con historial acotado', () => {
-  const inicial = base();
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana' }, { id: 'r-2', nombre: 'Luis' });
-  inicial.eventos.push({
-    id: 'ev-comite', estado: 'pendiente', responsableIds: ['r-1', 'r-2'],
-    origenComite: { tipo: 'cartera', agenda: [{ itemId: 'a' }] },
-  });
-  const confirmado = actualizarConfirmacionComite({
-    eventoId: 'ev-comite', responsableId: 'r-1', estado: 'confirmada', fechaCambio: '2026-07-18',
-  })(inicial);
-  assert.deepEqual(confirmado.eventos[0].origenComite.confirmaciones.map((item) => [item.responsableId, item.estado]), [
-    ['r-1', 'confirmada'], ['r-2', 'pendiente'],
-  ]);
-  assert.deepEqual(confirmado.eventos[0].origenComite.confirmacionesHistorial[0], {
-    responsableId: 'r-1', desde: 'pendiente', hasta: 'confirmada', fechaCambio: '2026-07-18',
-  });
-});
-
-test('rechaza respuestas ajenas, inválidas o de sesiones cerradas', () => {
-  const inicial = base();
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana' });
-  inicial.eventos.push({ id: 'ev-comite', estado: 'pendiente', responsableIds: ['r-1'], origenComite: { tipo: 'cartera', agenda: [{ itemId: 'a' }] } });
-  const responder = (patch) => actualizarConfirmacionComite({ eventoId: 'ev-comite', responsableId: 'r-1', estado: 'confirmada', fechaCambio: '2026-07-18', ...patch })(inicial);
-  assert.strictEqual(responder({ responsableId: 'fantasma' }), inicial);
-  assert.strictEqual(responder({ estado: 'tal_vez' }), inicial);
-  const cerrado = structuredClone(inicial);
-  cerrado.eventos[0].estado = 'completado';
-  assert.strictEqual(actualizarConfirmacionComite({ eventoId: 'ev-comite', responsableId: 'r-1', estado: 'confirmada', fechaCambio: '2026-07-18' })(cerrado), cerrado);
-});
-
-test('reasigna una decisión solo a un participante confirmado y conserva el movimiento', () => {
-  const inicial = base();
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana' }, { id: 'r-2', nombre: 'Luis' });
-  inicial.eventos.push({
-    id: 'ev-comite', estado: 'pendiente', responsableIds: ['r-1', 'r-2'],
-    origenComite: {
-      tipo: 'cartera',
-      confirmaciones: [
-        { responsableId: 'r-1', estado: 'declinada' },
-        { responsableId: 'r-2', estado: 'confirmada' },
-      ],
-      agenda: [{ itemId: 'a', titulo: 'Aprobar mitigación', responsableId: 'r-1' }],
-    },
-  });
-  const reasignado = reasignarConductorComite({
-    eventoId: 'ev-comite', itemId: 'a', responsableId: 'r-2', fechaCambio: '2026-07-18',
-  })(inicial);
-  assert.equal(reasignado.eventos[0].origenComite.agenda[0].responsableId, 'r-2');
-  assert.deepEqual(reasignado.eventos[0].origenComite.conduccionHistorial[0], {
-    itemId: 'a', desdeResponsableId: 'r-1', hastaResponsableId: 'r-2', fechaCambio: '2026-07-18',
-  });
-  assert.strictEqual(reasignarConductorComite({
-    eventoId: 'ev-comite', itemId: 'a', responsableId: 'r-1', fechaCambio: '2026-07-18',
-  })(inicial), inicial);
-  assert.strictEqual(reasignarConductorComite({
-    eventoId: 'ev-comite', itemId: 'fantasma', responsableId: 'r-2', fechaCambio: '2026-07-18',
-  })(inicial), inicial);
-});
-
 test('cancela una sesión con motivo sin borrar su agenda congelada', () => {
   const inicial = base();
   inicial.eventos.push({
@@ -1034,80 +922,6 @@ test('cancela una sesión con motivo sin borrar su agenda congelada', () => {
   assert.equal(cancelado.eventos[0].origenComite.agenda[0].titulo, 'Decisión pendiente');
   assert.match(cancelado.eventos[0].origenComite.cancelacion.motivo, /cliente solicitó/);
   assert.strictEqual(cancelarComiteCartera({ eventoId: 'ev-comite', fecha: '2026-07-18', motivo: 'breve' })(inicial), inicial);
-});
-
-test('reconvoca una sesión cancelada como un nuevo evento enlazado', () => {
-  const inicial = base();
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana Coordinadora' });
-  inicial.eventos.push({
-    id: 'ev-cancelado', titulo: 'Comité de cartera · 1 decisión', tipo: 'reunion',
-    fecha: '2026-07-20', horaInicio: '11:00', horaFin: '12:00', responsableIds: ['r-1'],
-    recurrencia: 'ninguna', recordatorioMinutos: 30, estado: 'cancelado',
-    origenComite: {
-      tipo: 'cartera', clave: 'comite:a', cancelacion: { fecha: '2026-07-18', motivo: 'Cambio solicitado por el cliente.' },
-      agenda: [{ itemId: 'a', prioridad: 'alta', titulo: 'Decisión pendiente', decision: 'Aprobar el siguiente paso.' }],
-    },
-  });
-  const reconvocado = reconvocarComiteCartera({
-    eventoId: 'ev-cancelado', fechaCambio: '2026-07-18', fecha: '2026-07-21', horaInicio: '11:00', horaFin: '12:00',
-  })(inicial);
-  const cancelado = reconvocado.eventos.find((item) => item.id === 'ev-cancelado');
-  const nueva = reconvocado.eventos.find((item) => item.id === cancelado.origenComite.reconvocadaComo);
-  assert.equal(reconvocado.eventos.length, 2);
-  assert.equal(nueva.estado, 'pendiente');
-  assert.equal(nueva.origenComite.reconvocadaDe, 'ev-cancelado');
-  assert.equal(nueva.origenComite.agenda[0].titulo, 'Decisión pendiente');
-  assert.equal(nueva.recordatorioMinutos, 30);
-  assert.deepEqual(nueva.origenComite.confirmaciones, [{ responsableId: 'r-1', estado: 'pendiente', actualizadoEn: '2026-07-18' }]);
-  assert.strictEqual(reconvocarComiteCartera({
-    eventoId: 'ev-cancelado', fechaCambio: '2026-07-18', fecha: '2026-07-22', horaInicio: '11:00', horaFin: '12:00',
-  })(reconvocado), reconvocado);
-});
-
-test('cierra el comité con acta, proyecta acuerdos y pausa señales resueltas', () => {
-  const inicial = base();
-  Object.assign(inicial.proyectos[0], {
-    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
-    responsableIds: ['r-1'], asignaciones: [{ responsableId: 'r-1', responsabilidad: 'coordina' }],
-    etapas: [], entregables: [],
-  });
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' });
-  const plan = prepararComiteCartera(inicial, '2026-07-18');
-  const programado = programarComiteCartera(plan)(inicial);
-  const evento = programado.eventos[0];
-  const cerrado = cerrarComiteCartera({
-    eventoId: evento.id, fecha: evento.fecha,
-    resoluciones: evento.origenComite.agenda.map((item) => ({
-      itemId: item.itemId, estado: 'aprobada', acuerdo: 'Se aprueba reprogramar y comunicar el nuevo cierre.',
-      responsableId: 'r-1', seguimientoFecha: null,
-    })),
-  })(programado);
-  assert.equal(cerrado.eventos[0].estado, 'completado');
-  assert.equal(cerrado.eventos[0].origenComite.acta.resoluciones[0].estado, 'aprobada');
-  assert.equal(cerrado.bitacora.length, 1);
-  assert.equal(cerrado.bitacora[0].seguimientoEstado, 'registrado');
-  const siguiente = prepararComiteCartera(cerrado, evento.fecha);
-  assert.equal(siguiente.agenda.length, 0, 'el mismo frente queda pausado durante la ventana del acuerdo');
-  assert.equal(siguiente.ultimoCerrado.id, evento.id);
-});
-
-test('rechaza actas incompletas o seguimientos diferidos sin fecha', () => {
-  const inicial = base();
-  Object.assign(inicial.proyectos[0], {
-    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
-    responsableIds: ['r-1'], asignaciones: [{ responsableId: 'r-1', responsabilidad: 'coordina' }],
-    etapas: [], entregables: [],
-  });
-  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' });
-  const programado = programarComiteCartera(prepararComiteCartera(inicial, '2026-07-18'))(inicial);
-  const evento = programado.eventos[0];
-  assert.strictEqual(cerrarComiteCartera({ eventoId: evento.id, fecha: evento.fecha, resoluciones: [] })(programado), programado);
-  assert.strictEqual(cerrarComiteCartera({
-    eventoId: evento.id, fecha: evento.fecha,
-    resoluciones: evento.origenComite.agenda.map((item) => ({
-      itemId: item.itemId, estado: 'diferida', acuerdo: 'Revisar alcance.', responsableId: 'r-1', seguimientoFecha: null,
-    })),
-  })(programado), programado);
 });
 
 // ---- reordenamiento por arrastre (Plan de trabajo) ----

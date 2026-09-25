@@ -8,13 +8,13 @@ import {
   fmtCorto, fmtLargo, hoyISO, lunesDe, parseISO, toISO,
 } from '../../lib/domain.js';
 import { generarCalendarioICS, nombreArchivoCalendario } from '../../lib/calendar-export.js';
-import { ESTADO_CONFIRMACION_LABEL, leerComiteCalendario } from '../../lib/calendar-committee.js';
+import { leerComiteCalendario } from '../../lib/calendar-committee.js';
 import { calcularConflictosCalendario, calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
 import { carrilesQueCaben, construirLayoutMes } from '../../lib/calendar-month-layout.js';
 import {
   ordenarEventosCalendario, priorizarLayoutCalendario, resumirPeriodoCalendario,
 } from '../../lib/calendar-period-summary.js';
-import { alternativasReconvocacionComite, alternativasReprogramacionComite } from '../../lib/committee-planning.js';
+import { alternativasReprogramacionComite } from '../../lib/committee-planning.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import {
@@ -411,36 +411,31 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   );
 }
 
-function FormularioBloqueComite({ data, evento, modo = 'reprogramar', onCancelar, onGuardar }) {
+function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
   const hoy = hoyISO();
-  const reconvocar = modo === 'reconvocar';
   const agenda = evento.origenComite?.agenda ?? [];
   const alternativas = useMemo(
-    () => reconvocar
-      ? alternativasReconvocacionComite(data, evento.id, hoy)
-      : alternativasReprogramacionComite(data, evento.id, hoy),
-    [data, evento.id, hoy, reconvocar]
+    () => alternativasReprogramacionComite(data, evento.id, hoy),
+    [data, evento.id, hoy]
   );
-  const [form, setForm] = useState(() => reconvocar
-    ? (alternativas[0] ?? { fecha: evento.fecha >= hoy ? evento.fecha : hoy, horaInicio: evento.horaInicio, horaFin: evento.horaFin })
-    : { fecha: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin });
-  const candidato = useMemo(() => ({ ...evento, id: reconvocar ? '__reconvocacion_comite__' : evento.id, estado: 'pendiente', ...form }), [evento, form, reconvocar]);
+  const [form, setForm] = useState(() => ({ fecha: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin }));
+  const candidato = useMemo(() => ({ ...evento, estado: 'pendiente', ...form }), [evento, form]);
   const conflictosPrevistos = useMemo(
     () => calcularConflictosParaEvento(data, candidato),
     [data, candidato]
   );
   const horarioValido = form.horaInicio && form.horaFin && form.horaFin > form.horaInicio;
-  const cambio = reconvocar || form.fecha !== evento.fecha || form.horaInicio !== evento.horaInicio || form.horaFin !== evento.horaFin;
+  const cambio = form.fecha !== evento.fecha || form.horaInicio !== evento.horaInicio || form.horaFin !== evento.horaFin;
   const valido = form.fecha >= hoy && horarioValido && cambio && conflictosPrevistos.length === 0;
 
   return (
-    <form className={`cal-form cal-reschedule-form ${reconvocar ? 'is-reconvene' : ''}`} onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(form); }}>
+    <form className="cal-form cal-reschedule-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(form); }}>
       <div className="cal-reschedule-context">
         <span className="cal-committee-mark"><IconCompuerta aria-hidden="true" /></span>
         <div><strong>{evento.titulo}</strong><span>{agenda.length} decisiones · {evento.responsableIds?.length ?? 0} participantes · aviso de {recordatorioLabel(evento.recordatorioMinutos).toLocaleLowerCase('es')}</span></div>
       </div>
       {alternativas.length > 0 && <fieldset className="cal-slot-options">
-        <legend>{reconvocar ? 'Horarios libres para la nueva reunión' : 'Próximos horarios libres'}</legend>
+        <legend>Próximos horarios libres</legend>
         <div>
           {alternativas.map((opcion) => {
             const activo = opcion.fecha === form.fecha && opcion.horaInicio === form.horaInicio && opcion.horaFin === form.horaFin;
@@ -473,12 +468,10 @@ function FormularioBloqueComite({ data, evento, modo = 'reprogramar', onCancelar
         <IconAlerta aria-hidden="true" />
         <div><strong>El horario ya no está libre</strong><span>{conflictosPrevistos.length === 1 ? 'Un participante ya tiene otro evento a esa hora.' : `Hay ${conflictosPrevistos.length} cruces con otros eventos de los participantes.`}</span></div>
       </div>}
-      <p className="cal-reschedule-note"><IconRecordatorio aria-hidden="true" />{reconvocar
-        ? 'Se creará una reunión nueva enlazada a la cancelada, con la misma agenda, participantes y aviso.'
-        : 'La agenda, los participantes y el aviso no cambian. El cambio queda en el historial de la reunión.'}</p>
+      <p className="cal-reschedule-note"><IconRecordatorio aria-hidden="true" />La agenda, los participantes y el aviso no cambian. El cambio queda en el historial de la reunión.</p>
       <div className="cal-form-actions">
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="btn-cta" disabled={!valido}>{reconvocar ? 'Crear nueva reunión' : 'Confirmar nuevo horario'}</button>
+        <button type="submit" className="btn-cta" disabled={!valido}>Confirmar nuevo horario</button>
       </div>
     </form>
   );
@@ -546,10 +539,12 @@ function FormularioLogisticaComite({ evento, onCancelar, onGuardar }) {
   );
 }
 
-function AgendaComite({ comite, onConfirmar, onConductor }) {
+// Reunión de estatus del formato anterior (agenda de alertas). Solo se lee:
+// la preparación con puntaje, la asistencia y la conducción por tema se
+// retiraron; las reuniones nuevas son eventos con su nota en Reuniones.
+function AgendaComite({ comite }) {
   const cerrado = comite.estado === 'cerrado';
   const cancelado = comite.estado === 'cancelado';
-  const programado = !cerrado && !cancelado;
   return (
     <section className={`cal-committee is-${comite.estado}`} aria-labelledby="cal-committee-title">
       <header>
@@ -559,27 +554,8 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
           <h3 id="cal-committee-title">{cerrado ? `${comite.agenda.length} acuerdos registrados` : cancelado ? 'Reunión cancelada' : `${comite.agenda.length} decisiones para la reunión`}</h3>
         </span>
       </header>
-      {!cerrado && !cancelado && comite.preparacion && <div className="cal-readiness" data-estado={comite.preparacion.estado} role="status">
-        <div><span><b>Preparación</b>{comite.preparacion.estadoLabel}</span><strong className="tnum">{comite.preparacion.puntaje}%</strong></div>
-        <span className="cal-readiness-track" aria-hidden="true"><i style={{ width: `${comite.preparacion.puntaje}%` }} /></span>
-        {comite.preparacion.faltantes.length > 0 && <p><b>Falta:</b> {comite.preparacion.faltantes.slice(0, 3).map((item) => item.label.toLocaleLowerCase('es')).join(' · ')}</p>}
-      </div>}
-      {!cerrado && !cancelado && comite.confirmaciones.length > 0 && <details className="cal-attendance" open={comite.confirmadas < comite.confirmaciones.length}>
-        <summary><span><b>Participación</b>{comite.confirmadas}/{comite.confirmaciones.length} confirmadas</span></summary>
-        <div>
-          {comite.confirmaciones.map((item) => <label key={item.responsableId} data-estado={item.estado}>
-            <span><i aria-hidden="true" /><b>{item.nombre}</b><small>{item.estado === 'pendiente' || !item.actualizadoEn ? 'Sin respuesta' : `Respondió el ${fmtCorto(item.actualizadoEn)}`}</small></span>
-            <select value={item.estado} onChange={(event) => onConfirmar(item.responsableId, event.target.value)} aria-label={`Participación de ${item.nombre}`}>
-              {Object.entries(ESTADO_CONFIRMACION_LABEL).map(([estado, label]) => <option value={estado} key={estado}>{label}</option>)}
-            </select>
-          </label>)}
-        </div>
-      </details>}
       <ol aria-label={cerrado ? 'Acuerdos de la reunión de estatus' : 'Agenda de la reunión de estatus'}>
-        {comite.agenda.map((item) => {
-          const conductorConfirmado = item.conductorEstado === 'confirmada';
-          const conductorEnOpciones = comite.conductoresConfirmados.some((persona) => persona.responsableId === item.conductorId);
-          return <li key={item.itemId} data-prioridad={item.prioridad}>
+        {comite.agenda.map((item) => <li key={item.itemId} data-prioridad={item.prioridad}>
           <span className="cal-committee-number tnum">{String(item.indice).padStart(2, '0')}</span>
           <div className="cal-committee-copy">
             <header>
@@ -595,23 +571,9 @@ function AgendaComite({ comite, onConfirmar, onConductor }) {
                 {item.resolucion.seguimientoFecha ? ` · seguimiento ${fmtCorto(item.resolucion.seguimientoFecha)}` : ''}
               </span>
             </div>}
-            {/* La conducción solo pasa a quien confirmó asistencia; sin nadie
-                confirmado todavía, se lee y la preparación marca el faltante. El
-                rojo queda para un conductor asignado que no confirmó: sin
-                conductor, «por definir» en neutro (repetir la alerta en cada
-                tema tapaba lo que hay que decidir). */}
-            {!item.resolucion && programado && comite.conductoresConfirmados.length > 0 ? <label className="cal-committee-owner is-governed" data-estado={conductorConfirmado ? 'confirmado' : item.conductorNombre ? 'requiere-relevo' : 'por-definir'} title={conductorConfirmado ? undefined : item.conductorNombre ? `${item.conductorNombre} no ha confirmado asistencia` : 'Elige quién conduce entre quienes confirmaron'}>
-              <span>Conduce</span>
-              <select value={conductorEnOpciones ? item.conductorId : ''} onChange={(event) => onConductor(item.itemId, event.target.value)} aria-label={`Quién conduce ${item.titulo}`}>
-                {!conductorEnOpciones && <option value="" disabled>{item.conductorNombre ?? 'Por definir'}</option>}
-                {comite.conductoresConfirmados.map((persona) => <option value={persona.responsableId} key={persona.responsableId}>{persona.nombre}</option>)}
-              </select>
-            </label> : !item.resolucion && <span className={`cal-committee-owner ${item.conductorNombre && !conductorConfirmado && programado ? 'is-alert' : ''}`}>
-                Conduce · {item.conductorNombre ?? 'por definir'}{item.conductorNombre && !conductorConfirmado && programado ? ' · sin confirmar asistencia' : ''}
-              </span>}
+            {!item.resolucion && item.conductorNombre && <span className="cal-committee-owner">Conduce · {item.conductorNombre}</span>}
           </div>
-        </li>;
-        })}
+        </li>)}
       </ol>
       {cerrado && <footer>Acta cerrada el <time dateTime={comite.cerradaEn}>{fmtLargo(comite.cerradaEn)}</time></footer>}
       {cancelado && <footer>Reunión cancelada el <time dateTime={comite.canceladaEn}>{fmtLargo(comite.canceladaEn)}</time><span>{comite.motivoCancelacion}</span></footer>}
@@ -794,7 +756,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         </div>
       </div>}
 
-      {comite && <AgendaComite comite={comite} onConfirmar={(responsableId, estado) => accionesComite.confirmar(comite.eventoId, responsableId, estado)} onConductor={(itemId, responsableId) => accionesComite.conductor(comite.eventoId, itemId, responsableId)} />}
+      {comite && <AgendaComite comite={comite} />}
 
       <dl className="cal-detail-list">
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
@@ -850,9 +812,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             </div>
             <button className="cal-danger-btn" onClick={() => accionesComite.cancelar(comite.eventoId)}><IconCerrar aria-hidden="true" />Cancelar reunión</button>
           </>}
-          {comite.estado === 'cancelado' && (comite.reconvocadaComo
-            ? <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión · {fmtCorto(comite.reconvocadaComo.fecha)}</button>
-            : <button className="btn-ghost" onClick={() => accionesComite.reconvocar(comite.eventoId)}><IconCalendario aria-hidden="true" />Convocar nueva reunión</button>)}
+          {comite.estado === 'cancelado' && comite.reconvocadaComo && <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión · {fmtCorto(comite.reconvocadaComo.fecha)}</button>}
           <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
         </> : accionHogar ? <>
           <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
@@ -967,7 +927,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const [formulario, setFormulario] = useState(null);
   const [reprogramacion, setReprogramacion] = useState(null);
   const [cancelacion, setCancelacion] = useState(null);
-  const [reconvocacion, setReconvocacion] = useState(null);
   const [logistica, setLogistica] = useState(null);
   const [eventoEliminar, setEventoEliminar] = useState(null);
   const inspectorTriggerRef = useRef(null);
@@ -1121,7 +1080,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     });
   };
   const cerrarInspectorLectura = () => cancelarInspector(setSeleccionId);
-  const cerrarFormulariosComite = () => { setReprogramacion(null); setCancelacion(null); setReconvocacion(null); setLogistica(null); };
+  const cerrarFormulariosComite = () => { setReprogramacion(null); setCancelacion(null); setLogistica(null); };
   const limpiarContexto = () => { setSeleccionId(null); setFormulario(null); cerrarFormulariosComite(); };
   const mover = (n) => {
     limpiarContexto();
@@ -1206,15 +1165,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setSeleccionId(`evento:${logistica.id}`);
     toast({ body: 'Lugar y enlace guardados.', uniqueID: 'portfolio-committee-logistics' });
   };
-  const confirmarParticipacion = (eventoId, responsableId, estado) => {
-    mutate(mut.actualizarConfirmacionComite({ eventoId, responsableId, estado, fechaCambio: hoyISO() }));
-    const etiqueta = { pendiente: 'pendiente', confirmada: 'confirmada', declinada: 'declinada' }[estado] ?? 'actualizada';
-    toast({ body: `Asistencia ${etiqueta}`, uniqueID: `committee-attendance-${responsableId}` });
-  };
-  const reasignarConductor = (eventoId, itemId, responsableId) => {
-    mutate(mut.reasignarConductorComite({ eventoId, itemId, responsableId, fechaCambio: hoyISO() }));
-    toast({ body: 'Cambió quién conduce este tema', uniqueID: 'committee-conductor' });
-  };
   const abrirCancelacion = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
     if (original?.estado === 'pendiente') { recordarDisparadorInspector(); setFormulario(null); cerrarFormulariosComite(); setCancelacion(original); }
@@ -1224,18 +1174,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setCancelacion(null);
     setSeleccionId(`evento:${cancelacion.id}`);
     toast({ body: 'Reunión cancelada. La agenda y el motivo quedan en el historial.', uniqueID: 'portfolio-committee-cancelled' });
-  };
-  const abrirReconvocacion = (eventoId) => {
-    const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
-    if (original?.estado === 'cancelado' && !original.origenComite?.reconvocadaComo) {
-      recordarDisparadorInspector(); setFormulario(null); cerrarFormulariosComite(); setReconvocacion(original);
-    }
-  };
-  const guardarReconvocacion = (campos) => {
-    mutate(mut.reconvocarComiteCartera({ eventoId: reconvocacion.id, ...campos, fechaCambio: hoyISO() }));
-    setReconvocacion(null);
-    setSeleccionId(`evento:${reconvocacion.id}`);
-    toast({ body: 'Nueva reunión creada con la misma agenda', uniqueID: 'portfolio-committee-reconvened' });
   };
   const abrirComiteVinculado = ({ eventoId, fecha }) => {
     setSeleccionId(`evento:${eventoId}`);
@@ -1600,9 +1538,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {reprogramacion && <DialogoEditor titulo="Reprogramar reunión de estatus" subtitulo="La agenda no cambia" onCancelar={() => cancelarInspector(setReprogramacion)}>
           <FormularioBloqueComite key={reprogramacion.id} data={data} evento={reprogramacion} onCancelar={() => cancelarInspector(setReprogramacion)} onGuardar={guardarReprogramacion} />
         </DialogoEditor>}
-        {reconvocacion && <DialogoEditor titulo="Nueva reunión de estatus" subtitulo="Retoma la agenda de la reunión cancelada" onCancelar={() => cancelarInspector(setReconvocacion)}>
-          <FormularioBloqueComite key={reconvocacion.id} modo="reconvocar" data={data} evento={reconvocacion} onCancelar={() => cancelarInspector(setReconvocacion)} onGuardar={guardarReconvocacion} />
-        </DialogoEditor>}
         {cancelacion && <DialogoEditor titulo="Cancelar reunión" subtitulo="Queda registrada con su motivo" onCancelar={() => cancelarInspector(setCancelacion)}>
           <FormularioCancelacionComite key={cancelacion.id} evento={cancelacion} onCancelar={() => cancelarInspector(setCancelacion)} onGuardar={guardarCancelacion} />
         </DialogoEditor>}
@@ -1620,8 +1555,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
                     }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={(fecha) => mutate(mut.quitarFeriado(fecha))} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
-                      reconvocar: abrirReconvocacion, verVinculado: abrirComiteVinculado, exportar: exportarComite,
-                      confirmar: confirmarParticipacion, conductor: reasignarConductor,
+                      verVinculado: abrirComiteVinculado, exportar: exportarComite,
                     }} />
       </ViewGrid>
       </div>

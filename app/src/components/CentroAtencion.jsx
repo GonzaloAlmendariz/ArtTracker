@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
-import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL, resumirAlistamientoComites } from '../lib/attention.js';
+import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL } from '../lib/attention.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
 import {
   IconAbrir, IconAlerta, IconBitacora, IconCarga, IconCompuerta,
@@ -28,7 +28,6 @@ const META_TIPO = {
   carga: { label: 'Capacidad', Icon: IconCarga },
   'capacidad-futura': { label: 'Capacidad futura', Icon: IconCarga },
   agenda: { label: 'Agenda', Icon: IconCalendario },
-  alistamiento: { label: 'Preparación de la reunión de estatus', Icon: IconCompuerta },
   'linea-base': { label: 'Línea base', Icon: IconHistorial },
   gobernanza: { label: 'Responsabilidades', Icon: IconCompuerta },
 };
@@ -82,7 +81,7 @@ function textoFecha(item) {
 }
 
 function textoAbrir(item) {
-  if (['agenda', 'alistamiento'].includes(item.tipo)) return 'Abrir calendario';
+  if (item.tipo === 'agenda') return 'Abrir calendario';
   if (item.proyectoId) return 'Abrir proyecto';
   return 'Abrir oportunidades';
 }
@@ -126,9 +125,6 @@ export default function CentroAtencion({
   const revisar = useMemo(() => (alcance === 'todo' ? [] : porRevisar(data, {
     alcance, proyectoId: proyectoFiltro === 'todos' ? null : proyectoFiltro, hoy,
   })), [data, alcance, proyectoFiltro, hoy]);
-  const comites = useMemo(() => resumirAlistamientoComites(data, hoy), [data, hoy]);
-  const proximoComite = comites[0] ?? null;
-  const comitesListos = comites.filter((item) => item.puntaje === 100).length;
   const tipos = useMemo(() => Object.keys(META_TIPO).filter((id) => items.some((i) => i.tipo === id)), [items]);
   const conteo = useMemo(() => Object.fromEntries(PRIORIDAD_ATENCION.map((p) => [p, items.filter((i) => i.prioridad === p).length])), [items]);
   const afectados = new Set(items.map((i) => i.proyectoId).filter(Boolean)).size;
@@ -181,7 +177,7 @@ export default function CentroAtencion({
       navegar(item.target.path);
       return;
     }
-    if (item.tipo === 'agenda' || item.tipo === 'alistamiento') abrirCalendario(item.eventoId ?? null);
+    if (item.tipo === 'agenda') abrirCalendario(item.eventoId ?? null);
     else if (item.proyectoId) abrirProyecto(item.proyectoId);
     else if (item.tipo === 'oportunidad') abrirOportunidades();
   };
@@ -305,7 +301,7 @@ export default function CentroAtencion({
                               <span className="atencion-responsable-avatares" aria-hidden="true">{responsablesItem.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
                               <small>Compartido · {responsablesItem.length}</small>
                             </span> : responsable ? <span className="atencion-responsable" title={responsable.nombre}><Avatar resp={responsable} /><small>{responsable.nombre.split(' ')[0]}</small></span> : <span className="atencion-sin-dueno">Sin responsable</span>}
-                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda' || item.tipo === 'alistamiento') && <IconButton label={`Abrir ${item.titulo}`} tooltip={['agenda', 'alistamiento'].includes(item.tipo) ? 'Abrir calendario' : item.proyectoId ? 'Abrir proyecto' : 'Abrir oportunidades'} Icon={IconAbrir} onClick={() => abrir(item)} />}
+                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda') && <IconButton label={`Abrir ${item.titulo}`} tooltip={item.tipo === 'agenda' ? 'Abrir calendario' : item.proyectoId ? 'Abrir proyecto' : 'Abrir oportunidades'} Icon={IconAbrir} onClick={() => abrir(item)} />}
                           </aside>
                         </article>
                       );
@@ -355,7 +351,7 @@ export default function CentroAtencion({
                     </ul>
                   ) : <p className="atencion-sin-dueno">Sin responsable asignado</p>}
                 </div>
-                {(seleccionada.proyectoId || ['oportunidad', 'agenda', 'alistamiento'].includes(seleccionada.tipo)) && (
+                {(seleccionada.proyectoId || ['oportunidad', 'agenda'].includes(seleccionada.tipo)) && (
                   <button className="btn-ghost atencion-detalle-abrir" onClick={() => abrir(seleccionada)}>
                     <IconAbrir aria-hidden="true" /> {textoAbrir(seleccionada)}
                   </button>
@@ -391,7 +387,6 @@ export default function CentroAtencion({
             { id: 'pendientes', label: 'Pendientes', total: items.length },
             { id: 'salud', label: 'Salud' },
             { id: 'gobernanza', label: 'Responsabilidades' },
-            { id: 'comite', label: 'Reunión de estatus' },
           ].map((opcion) => (
             <button type="button" key={opcion.id} className={vista === opcion.id ? 'is-active' : ''} aria-pressed={vista === opcion.id} aria-controls="atencion-contenido" onClick={() => setVista(opcion.id)}>
               <strong>{opcion.label}</strong>{opcion.total != null && <b className="tnum">{opcion.total}</b>}
@@ -401,39 +396,10 @@ export default function CentroAtencion({
       </header>}
       <div id="atencion-contenido" className="atencion-contenido">
         <div className="atencion-herramienta">
-          {vista === 'comite' && <section className="panel atencion-readiness" data-estado={proximoComite?.estado ?? 'sin_sesion'} aria-labelledby="atencion-readiness-title">
-            <div className="atencion-readiness-heading">
-              <span className="atencion-readiness-icon"><IconCompuerta aria-hidden="true" /></span>
-              <div><span className="micro-label">Reunión de estatus · próximos 14 días</span><h2 id="atencion-readiness-title">Preparación de la reunión de estatus de proyectos</h2></div>
-            </div>
-            {proximoComite ? <>
-              <div className="atencion-readiness-next">
-                <span>Próxima reunión</span>
-                <strong>{proximoComite.decisiones} {proximoComite.decisiones === 1 ? 'decisión' : 'decisiones'} · {fmtCorto(proximoComite.fecha)}{proximoComite.horaInicio ? `, ${proximoComite.horaInicio}` : ''}</strong>
-                <small>{proximoComite.faltantes.length
-                  ? `Completar ${proximoComite.faltantes.slice(0, 2).map((item) => item.label.toLocaleLowerCase('es')).join(' y ')}.`
-                  : 'Agenda, coordinación, asistentes, lugar y enlace confirmados.'}</small>
-              </div>
-              <div className="atencion-readiness-score">
-                <span><small>{proximoComite.estadoLabel}</small><strong className="tnum">{proximoComite.puntaje}%</strong></span>
-                <span className="atencion-readiness-track" role="progressbar" aria-label="Preparación de la próxima reunión de estatus" aria-valuemin="0" aria-valuemax="100" aria-valuenow={proximoComite.puntaje}><i style={{ width: `${proximoComite.puntaje}%` }} /></span>
-              </div>
-              <div className="atencion-readiness-metrics" aria-label="Resumen de las próximas reuniones de estatus">
-                <span><small>Programados</small><strong className="tnum">{comites.length}</strong></span>
-                <span><small>Listos</small><strong className="tnum">{comitesListos}</strong></span>
-                <span><small>Por completar</small><strong className="tnum">{comites.length - comitesListos}</strong></span>
-              </div>
-              <button className="btn-ghost" onClick={() => abrirCalendario(proximoComite.eventoId)}><IconAbrir aria-hidden="true" />Abrir reunión de estatus</button>
-            </> : <>
-              <div className="atencion-readiness-next"><span>Reunión de estatus</span><strong>Sin reunión de estatus programada</strong><small>Puedes preparar la agenda de decisiones desde la salud de la cartera.</small></div>
-              <button className="btn-ghost" onClick={() => abrirCalendario()}><IconCalendario aria-hidden="true" />Abrir agenda</button>
-            </>}
-          </section>}
           <SaludCartera
             data={data}
             hoy={hoy}
             abrirProyecto={abrirProyecto}
-            abrirCalendario={abrirCalendario}
             vista={vista}
             ocultarTabs
           />
