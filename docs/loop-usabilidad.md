@@ -5,11 +5,13 @@ tomando como referencia el artículo de ONES «UI patterns that improve project
 management web app usability»
 (<https://ones.com/blog/ui-patterns-that-improve-project-management-web-app-usability/>).
 
-> Nota de fuente: el proxy de red del entorno donde se declaró el loop bloquea
-> `ones.com`, así que el tablero parte de los patrones que ese tipo de guía
-> recomienda para aplicaciones de gestión de proyectos. Si el dueño pega el
-> texto del artículo, la primera vuelta disponible lo contrasta con la tabla
-> «Patrones» y agrega o corrige filas (unidad U0b).
+> Fuente: artículo de Evan Brooks (ONES, 21 set 2026), leído del PDF que
+> entregó el dueño. Propone **seis patrones** (divulgación progresiva,
+> arrastrar y soltar, edición en línea y acciones rápidas, indicadores de
+> estado, paneles y vistas personalizables, ayuda contextual y microtexto) y
+> advierte contra cinco trampas. La sección «Contraste con el artículo» dice
+> dónde cae cada uno en este tablero; los patrones que no vienen del artículo
+> (paleta, atajos, lote, bandeja) se conservan como complemento, detrás.
 
 Este loop no reemplaza a `loop-pulido.md` (geometría, jerga, contraste) ni a
 `loop-fluidez.md` (macros, micros, arrastre): mide si ArtTracker ofrece los
@@ -20,7 +22,7 @@ una herramienta de proyectos, y los adapta a sus reglas de producto.
 
 1. **Leer** este archivo y `git status --short`; preservar cambios ajenos.
 2. **Elegir** la primera unidad `pendiente` del tablero en orden de prioridad
-   (P1 antes que P2). Si depende de una decisión del dueño, moverla a
+   (P1 antes que P2; dentro de cada prioridad, en el orden de la tabla). Si depende de una decisión del dueño, moverla a
    «Decisiones abiertas» y tomar la siguiente.
 3. **Acotar** con `scope-lock` breve: archivos, fuera de alcance, medida.
 4. **Medir antes** en `?demo` con un número: clics o teclas hasta la tarea,
@@ -77,23 +79,48 @@ Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900,
 | P11 | Retorno inmediato y recuperación | Toast con Deshacer, carga visible, errores que dicen qué hacer | Deshacer en plan y reuniones; ⌘Z en plan (fluidez 38, 47, 55) | parcial |
 | P12 | Atajos de teclado descubribles | Atajos coherentes y una hoja de ayuda | Atajos reales: ⌘K (global), ⌘Z y ↑↓ (Plan), Escape; anunciados con `aria-keyshortcuts` solo ↑↓ en 1 de 37 rutas; «?» no abre nada | parcial |
 | P13 | Estados vacíos que guían | Qué falta y el siguiente paso con botón | 11 vacíos sin botón en 10 rutas: 8 son pistas de selección o buenas noticias («Sin cruces de agenda»); a revisar 2 en Control y riesgos («No hay riesgos registrados. Registra el primero…» y el historial de controles) | presente |
-| P14 | Primer uso y ayuda contextual | Recorrido breve o pistas en el primer ingreso | Textos de introducción del plan; sin primer uso | por medir |
+| P14 | Ayuda contextual, microtexto y primer uso | Ayuda junto al campo, ejemplos en el marcador, pistas en el primer ingreso | Textos de introducción del plan; sin primer uso | por medir |
 | P15 | Avisos y bandeja de pendientes | Lo que me toca, vencido o por revisar, en un solo lugar | «Por revisar», alertas con filtro «Yo» | parcial |
 | P16 | Colaboración en contexto | Menciones, comentarios e historial junto al objeto | `@` en notas, bitácora, historial de entregables | por medir |
 | P17 | Densidad y ventana | Densidad ajustable; nada se corta a 1180×720 | `Personalizar`, ventana baja en varias vistas; cambio de ruta ≤ 854 ms hasta el reposo (piso: 700 ms de espera fija) | parcial |
 | P18 | Accesibilidad | Foco visible, nombres accesibles, contraste, reduced-motion | 0 botones sin nombre accesible en 37 rutas; gates `qa:estetica`, `qa:dialogos` | presente |
+
+## Contraste con el artículo
+
+| Artículo | Qué pide, en concreto | Patrón | Unidad |
+|----------|----------------------|--------|--------|
+| 1. Divulgación progresiva | Una lista muestra por defecto nombre, responsable y fecha; lo demás, en un panel que se abre con un clic. Un campo que no usa ≥ 80 % del equipo se oculta por defecto. | P7 | U19 |
+| 2. Arrastrar y soltar | Cambiar de estado, reordenar y asignar arrastrando, sin diálogos. | P3 | U17 |
+| 3. Edición en línea y acciones rápidas | Cambiar un nombre, fecha, prioridad o responsable sin abrir un diálogo; acciones de contexto (duplicar) donde está el cursor. | P8 | U9, U20 |
+| 4. Indicadores de estado | Color, anillos e íconos de salud; **el mismo color significa lo mismo en toda la app**; los íconos van con texto o leyenda al pasar el mouse. | P10 | U5, U15 |
+| 5. Paneles y vistas personalizables | Poner arriba lo crítico; **máximo cinco bloques clave**; «valores por defecto adaptables»: plantillas que dejan el 80 % hecho y se ajustan. | P1, P5 | U18, U7 |
+| 6. Ayuda contextual y microtexto | Ayuda junto al campo confuso, ejemplos en el marcador de posición («p. ej., 15 may, sin fines de semana»), una línea sobre el botón. | P14 | U16, U12 |
+| Trampa: interacciones mezcladas | La misma acción no puede ser arrastre en una vista y varios clics en otra. | P3 | U17 |
+| Trampa: indicadores sin texto | Todo ícono o color de estado lleva palabra o leyenda. | P10 | U15 |
+| Trampa: vocabulario desalineado | Una acción, una palabra («Cerrar» o «Resolver», no ambas). | — | cubierto por `qa:jerga` (loop de pulido) |
+| Trampa: pantallas pequeñas | Diseño que se reacomoda. ArtTracker es de escritorio: se aplica a ventanas angostas y bajas (1180×720). | P17 | gates de pulido |
+| Trampa: sobrecarga de campos | Regla del 80 % de uso. | P7 | U19 |
+
+El artículo no trata paleta de comandos, atajos, acciones en lote, bandeja de
+pendientes ni vistas guardadas; esas unidades bajan a P2 detrás de las suyas.
 
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
 |---|--------|--------|-----------|--------|
 | U0 | Diagnóstico medido: recorrer las 34 rutas de `qa-rutas.mjs` y, por patrón, contar rutas donde falta (p. ej. filas seleccionables sin acción en lote, tablas sin filtro, módulos sin atajo). Actualizar la columna «Estado» con números y reordenar el tablero. | todos | P1 | hecho |
-| U0b | Contrastar el artículo de ONES (cuando el dueño pegue su texto) con la tabla de patrones. | todos | P2 | bloqueada (fuente) |
-| U1 | Paleta de comandos: además de navegar, ejecutar acciones frecuentes (Nuevo proyecto, Registrar reunión de estatus, Nueva entrada de bitácora, ir a «Por revisar») y buscar macros, micros y entregables por nombre. Medir: teclas hasta cada acción antes y después. | P4 | P1 | pendiente |
-| U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P1 | pendiente |
+| U0b | Contrastar el artículo de ONES con la tabla de patrones. | todos | P1 | hecho |
+| U5 | Estados consistentes: tabla única estado → color, forma y palabra; resolver V11 de `loop-pulido.md` y agregar regla de gate que detecte dos estados distintos con el mismo color en una leyenda. | P10 | P1 | pendiente |
+| U15 | Indicadores sin palabra: censo de marcas de estado solo con color o ícono (puntos, rombos, anillos, chips sin texto) sin nombre accesible ni `title`/leyenda al pasar; dejarlo en cero y volverlo regla. | P10 | P1 | pendiente |
+| U16 | Microtexto en campos: censo de campos de diálogo sin ejemplo ni ayuda (fecha, monto, esfuerzo, código); cada uno con marcador «p. ej.» o una línea que diga la regla (días hábiles, formato, escala 1–10). | P14 | P1 | pendiente |
+| U17 | Una acción, una interacción: tabla de acciones (reordenar, mover de fase/macro, cambiar fechas, cambiar estado, asignar) × vistas (Plan, Cronograma, Kanban, Calendario); marcar dónde es arrastre y dónde varios clics y alinear lo que difiera. | P3 | P1 | pendiente |
+| U18 | Cinco bloques clave: contar las regiones de Vista general, Coordinación y Estado y alertas; si pasan de cinco, decidir con el dueño qué va arriba y qué se contrae. | P1 | P2 | pendiente |
+| U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | pendiente |
+| U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | pendiente |
+| U1 | Paleta de comandos: además de navegar, ejecutar acciones frecuentes (Nuevo proyecto, Registrar reunión de estatus, Nueva entrada de bitácora, ir a «Por revisar») y buscar macros, micros y entregables por nombre. Medir: teclas hasta cada acción antes y después. | P4 | P2 | pendiente |
+| U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P2 | pendiente |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
-| U4 | Bandeja «Lo mío»: vencido, por revisar y próximo de la persona de «Mi perfil» en un solo lugar existente (sin navegación nueva: dentro de Estado y alertas o Coordinación). Decidir ubicación con el dueño si cambia la navegación. | P15 | P1 | pendiente |
-| U5 | Estados consistentes: tabla única estado → color, forma y palabra; resolver V11 de `loop-pulido.md` y agregar regla de gate que detecte dos estados distintos con el mismo color en una leyenda. | P10 | P2 | pendiente |
+| U4 | Bandeja «Lo mío»: vencido, por revisar y próximo de la persona de «Mi perfil» en un solo lugar existente (sin navegación nueva: dentro de Estado y alertas o Coordinación). Decidir ubicación con el dueño si cambia la navegación. | P15 | P2 | pendiente |
 | U6 | Recuperación uniforme: toda acción que cambia datos y no pide confirmación ofrece Deshacer (censo por mutador; empezar por cambios de estado, responsable y fechas). | P11 | P2 | pendiente |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | pendiente |
 | U8 | Acciones en lote en el plan: seleccionar varias micros o macros (casillas o Mayús+clic) y cambiar responsable, esfuerzo o mover fechas N días, con resumen y Deshacer. Requiere decisión del dueño sobre el modo de selección. | P6 | P2 | pendiente |
@@ -119,3 +146,4 @@ quede sin trabajo ni avance a ciegas.
 |-------|--------|-----------|--------|
 | 2026-09-25 | Plan | Loop declarado: 18 patrones, 15 unidades, reglas y límites de producto. | 13f75bf |
 | 2026-09-25 | U0 | Censo `qa:usabilidad` (37 rutas, 92 filas de objetos). Orientación 0 faltas (U3 descartada); nombres accesibles 0; paleta: 0/5 búsquedas de macro, micro, entregable y acciones de crear (control «Registrar entrada»: 1); atajos anunciados 1 ruta, «?» sin ayuda; lote: 10 listas en 9 rutas sin selección múltiple; filtro: 2 listas; vacíos a revisar: 2 (U14). Siguen U1 y U2. | b7b17d8 |
+| 2026-09-25 | U0b | Artículo leído del PDF: 6 patrones y 5 trampas contrastados. Nuevas U15–U20; U5 sube a P1; U1, U2 y U4 bajan a P2 (no vienen del artículo). Orden siguiente: U5, U15, U16, U17. | (este commit) |
