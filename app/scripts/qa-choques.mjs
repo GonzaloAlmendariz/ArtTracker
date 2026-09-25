@@ -128,7 +128,9 @@ function medir() {
   for (const n of raiz.querySelectorAll('*')) {
     if (n.closest(EXCLUIR)) continue;
     const esControl = n.matches(CONTROLES) && !compuesto(n);
-    const esIcono = n.matches('svg, img');
+    // Marcas gráficas sin texto (rombos de fecha final y de entregable)
+    // cuentan como íconos: también pueden tapar un rótulo.
+    const esIcono = n.matches('svg, img, .gantt-deadline, .gantt-deliverable-node');
     if (!(esControl || esIcono || esHojaDeTexto(n))) continue;
     // Lo que va dentro de un control simple es parte del control.
     if (controlAtomicoDe(n)) continue;

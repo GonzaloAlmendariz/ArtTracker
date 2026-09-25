@@ -286,7 +286,7 @@
 }
 .gantt-semana:first-child { border-left: 0; }
 .gantt-semana strong { color: var(--text-soft); font-size: var(--text-micro); }
-.gantt-semana span { color: var(--text-faint); font-size: var(--text-micro); }
+.gantt-semana span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-track-dias { display: flex; }
 .gantt-dia {
   width: var(--day-w); min-width: var(--day-w);
@@ -504,9 +504,11 @@
 .gantt-deliverable-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 700; }
 .gantt-deliverable-label small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+/* Por encima de la línea de hoy (z 2): la línea discontinua no debe tachar
+   el rótulo del entregable. */
 .gantt-deliverable-event {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: 0;
   bottom: 0;
   left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
@@ -542,7 +544,7 @@
   text-align: right;
 }
 .gantt-deliverable-event-copy strong,
-.gantt-deliverable-event-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gantt-deliverable-event-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 var(--active-rail-w) var(--surface), 0 0 var(--active-rail-w) var(--surface); }
 .gantt-deliverable-event-copy strong { color: var(--text); font-size: var(--text-caption); font-weight: 720; }
 .gantt-deliverable-event-copy small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
 .gantt-row.is-entregado .gantt-deliverable-event-copy strong { color: var(--success-fg); }
@@ -651,7 +653,10 @@
   width: var(--avance);
   background: color-mix(in srgb, var(--p-color) 46%, transparent);
 }
-.gantt-project-range > span { position: absolute; right: var(--space-1); top: 1px; color: color-mix(in srgb, var(--p-color) 78%, var(--text)); font-size: var(--text-micro); font-weight: 800; }
+/* El rombo de fecha final va centrado en la última columna del día, que
+   suele ser el extremo de la barra: el porcentaje deja libre esa media
+   columna y el rombo. */
+.gantt-project-range > span { position: absolute; right: calc(var(--day-w) / 2 + var(--indicator-node)); top: 1px; color: color-mix(in srgb, var(--p-color) 78%, var(--text)); font-size: var(--text-micro); font-weight: 800; }
 
 .gantt-avatar {
   flex-shrink: 0;
@@ -762,9 +767,11 @@
   pointer-events: none;
   z-index: 2;
 }
+/* En la cabecera el rombo se centra sobre la línea del eje, sin subir
+   hasta el número del día. */
 .gantt-deadline {
   position: absolute;
-  bottom: calc(-1 * var(--space-1));
+  bottom: calc(-1 * var(--space-2));
   left: calc(var(--col) * var(--day-w) + var(--day-w) / 2 - var(--space-1));
   width: var(--indicator-node); height: var(--indicator-node);
   transform: rotate(45deg);
