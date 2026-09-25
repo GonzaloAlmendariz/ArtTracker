@@ -25,3 +25,17 @@ test('cambioDeshacible: una nota editada después del cambio no se revierte', ()
   const editado = { ...d1, bitacora: [{ id: 'b-1', texto: 'editada' }, d1.bitacora[1]] };
   assert.deepEqual(cambio.deshacer(editado).bitacora, [{ id: 'b-1', texto: 'editada' }]);
 });
+
+test('cambioDeshacible: sin cambios posteriores vuelve al estado exacto, orden incluido', () => {
+  const d0 = { bitacora: [], macros: [{ id: 'a' }, { id: 'b' }], micros: [] };
+  const cambio = cambioDeshacible((d) => ({ ...d, macros: [d.macros[1], d.macros[0]] }));
+  const d1 = cambio.aplicar(d0);
+  assert.equal(cambio.deshacer(d1), d0);
+  // Con un cambio posterior se usa la vía indicada.
+  const otro = { ...d1, micros: [{ id: 'x' }] };
+  const inverso = cambioDeshacible((d) => ({ ...d, macros: [...d.macros].reverse() }), {
+    siCambioDespues: (d) => ({ ...d, macros: [...d.macros].reverse() }),
+  });
+  const e1 = inverso.aplicar(d0);
+  assert.deepEqual(inverso.deshacer({ ...e1, micros: otro.micros }).macros.map((m) => m.id), ['a', 'b']);
+});

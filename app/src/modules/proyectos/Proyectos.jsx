@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
+import { cambioDeshacible } from '../../lib/deshacer.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
@@ -28,6 +29,7 @@ import {
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
+import { useToast } from '@astryxdesign/core/Toast';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
@@ -1276,6 +1278,30 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     }
     if (sobre?.id !== destino.id || sobre?.tipo !== destino.tipo || sobre?.posicion !== destino.posicion) setSobre(destino);
   };
+  // Cada arrastre se puede deshacer desde el aviso: vuelve al orden exacto si
+  // nada cambió después; si no, hace el movimiento inverso.
+  const toast = useToast();
+  const moverConDeshacer = (cambio, inverso, movidaId) => {
+    const deshacible = cambioDeshacible(cambio, { siCambioDespues: inverso });
+    mutate(deshacible.aplicar);
+    setRecienMovida(movidaId);
+    const nombre = [...proyecto.etapas, ...macros, ...micros].find((item) => item.id === movidaId)?.nombre ?? '';
+    let cerrar = null;
+    cerrar = toast({
+      body: `Se movió «${nombre}»`,
+      uniqueID: 'plan-movida',
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          mutate(deshacible.deshacer);
+          setRecienMovida(movidaId);
+          cerrar?.();
+        }} />
+      ),
+    });
+  };
+  // El lugar de origen: su contenedor y la fila que la seguía.
+  const origenDe = (tipo, id, parentId) => ({ parentId, siguiente: antesDeCual(ordenActual(tipo, parentId), id, 'despues') });
+
   const soltar = (event, tipo, targetId, parentId) => {
     if (!permiteSoltar(tipo, parentId)) return;
     event.preventDefault();
@@ -1295,8 +1321,12 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     if (macroHaciaFase(tipo) || (arrastre.tipo === 'macro' && tipo === 'macro' && arrastre.parentId !== parentId)) {
       const etapaDestino = tipo === 'etapa' ? targetId : parentId;
       // Sobre la propia fase también vale: la lleva al final de ella.
-      mutate(mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? antesDeCual(ordenActual('macro', parentId), targetId, posicion) : null));
-      setRecienMovida(dragId);
+      const origen = origenDe('macro', dragId, arrastre.parentId);
+      moverConDeshacer(
+        mut.moverMacroAFase(proyecto.id, dragId, etapaDestino, tipo === 'macro' ? antesDeCual(ordenActual('macro', parentId), targetId, posicion) : null),
+        mut.moverMacroAFase(proyecto.id, dragId, origen.parentId, origen.siguiente),
+        dragId,
+      );
       limpiarArrastre();
       return;
     }
@@ -1304,8 +1334,12 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     if (microHaciaMacro(tipo) || (arrastre.tipo === 'micro' && tipo === 'micro' && arrastre.parentId !== parentId)) {
       const macroDestino = tipo === 'macro' ? targetId : parentId;
       // Sobre la propia macro también vale: la lleva al final de ella.
-      mutate(mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? antesDeCual(ordenActual('micro', parentId), targetId, posicion) : null));
-      setRecienMovida(dragId);
+      const origen = origenDe('micro', dragId, arrastre.parentId);
+      moverConDeshacer(
+        mut.moverMicroAMacro(proyecto.id, dragId, macroDestino, tipo === 'micro' ? antesDeCual(ordenActual('micro', parentId), targetId, posicion) : null),
+        mut.moverMicroAMacro(proyecto.id, dragId, origen.parentId, origen.siguiente),
+        dragId,
+      );
       limpiarArrastre();
       return;
     }
@@ -1313,10 +1347,10 @@ function PlanTrabajo({ data, proyecto, mutate, setFormMacro, setFormMicro, setFo
     if (!actual.includes(dragId) || !actual.includes(targetId)) { limpiarArrastre(); return; }
     const orden = reordenar(actual, dragId, targetId, posicion);
     if (orden.join() === actual.join()) { limpiarArrastre(); return; }
-    if (tipo === 'etapa') mutate(mut.reordenarEtapas(proyecto.id, orden));
-    else if (tipo === 'macro') mutate(mut.reordenarMacros(proyecto.id, parentId, orden));
-    else mutate(mut.reordenarMicros(proyecto.id, parentId, orden));
-    setRecienMovida(dragId);
+    const reordenarCon = (ids) => (tipo === 'etapa' ? mut.reordenarEtapas(proyecto.id, ids)
+      : tipo === 'macro' ? mut.reordenarMacros(proyecto.id, parentId, ids)
+        : mut.reordenarMicros(proyecto.id, parentId, ids));
+    moverConDeshacer(reordenarCon(orden), reordenarCon(actual), dragId);
     limpiarArrastre();
   };
   // Con el teclado, ↑/↓ en el asa mueven la actividad un lugar entre sus pares

@@ -23,13 +23,20 @@ export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES
 // `aplicar` se memoriza por estado de entrada: React puede llamarlo dos veces
 // con el mismo estado y ambas deben dar el mismo resultado, o deshacer
 // buscaría ids que nunca se guardaron.
-export function cambioDeshacible(cambio) {
+// Si nada cambió desde entonces, deshacer vuelve exactamente al estado
+// anterior (también el orden de las filas). Si algo cambió, se usa
+// `siCambioDespues` (por defecto, revertir solo lo que este cambio tocó).
+export function cambioDeshacible(cambio, { siCambioDespues = null } = {}) {
   let memo = null;
   return {
     aplicar: (d) => {
       if (memo?.antes !== d) memo = { antes: d, despues: cambio(d) };
       return memo.despues;
     },
-    deshacer: (d) => (memo ? revertirCambio(d, memo.antes, memo.despues) : d),
+    deshacer: (d) => {
+      if (!memo) return d;
+      if (d === memo.despues) return memo.antes;
+      return siCambioDespues ? siCambioDespues(d) : revertirCambio(d, memo.antes, memo.despues);
+    },
   };
 }
