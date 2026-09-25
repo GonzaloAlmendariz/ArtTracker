@@ -224,6 +224,12 @@
   box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
   transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
+/* Entrada a la que se llegó desde otra vista (Registro de decisiones). */
+.bitacora-item[aria-current="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft);
+}
+.bitacora-item[aria-current="true"]:focus { outline: none; }
 .bitacora-item[data-tipo="reunion"] {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--module-accent) 5%, transparent), transparent 38%),

@@ -28,23 +28,44 @@ export function rutas(proyectoId, filtro = '') {
 
 // Estados que ninguna ruta muestra con el ?demo recién cargado: se arman
 // desde la interfaz al final del barrido (los datos viven en memoria y se
-// descartan al cerrar la página). Hoy: un comité programado, su ficha en
-// Calendario y las acciones al pie de esa ficha.
+// descartan al cerrar la página). Hoy: una nota con una línea «Decisión:»
+// escrita con el «/» del editor (se guarda sin medir el diálogo), el Registro de decisiones que la recoge y la
+// nota abierta desde el registro. (Antes se programaba la reunión de estatus
+// desde Decisiones; ese botón ya no existe en ninguna vista.)
+// `toca`: rutas que el escenario recorre, para que un filtro lo alcance.
 const ESCENARIOS = [
   {
-    ruta: '/gestion-area/decisiones',
+    ruta: '/gestion-area/bitacora',
+    toca: ['/gestion-area/bitacora', '/gestion-area/decisiones'],
     async *pasos(pagina) {
-      await pagina.getByRole('button', { name: 'Programar reunión de estatus' }).first().click({ timeout: 5000 });
-      await pagina.locator('dialog[open]').getByRole('button', { name: /Programar/ }).last().click({ timeout: 5000 });
-      await pagina.waitForTimeout(500);
-      yield '/gestion-area/decisiones · comité programado';
-      await pagina.getByRole('button', { name: 'Abrir en calendario' }).first().click({ timeout: 5000 });
-      await pagina.locator('.cal-committee').waitFor({ timeout: 5000 });
-      await pagina.waitForTimeout(500);
-      yield '/calendario/calendario · ficha del comité';
-      await pagina.locator('.cal-inspector-actions').scrollIntoViewIfNeeded();
+      await pagina.getByRole('button', { name: /Registrar entrada/ }).first().click({ timeout: 5000 });
+      const editor = pagina.locator('.ProseMirror').first();
+      await editor.click({ timeout: 5000 });
+      // Una nota de reunión real: el estado y, en otra línea, lo decidido.
+      await pagina.keyboard.type('/Estado', { delay: 20 });
       await pagina.waitForTimeout(300);
-      yield '/calendario/calendario · acciones del comité';
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('piloto cerrado en dos distritos, sin incidencias mayores.', { delay: 5 });
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('/Decisi', { delay: 20 });
+      await pagina.waitForTimeout(300);
+      await pagina.keyboard.press('Enter');
+      await pagina.keyboard.type('ampliar el piloto a tres distritos; la lleva ', { delay: 5 });
+      await pagina.keyboard.type('@Kam', { delay: 20 });
+      await pagina.waitForTimeout(300);
+      await pagina.keyboard.press('Enter');
+      await pagina.waitForTimeout(300);
+      // El diálogo abierto lo mide qa:dialogos; aquí se mide lo que queda.
+      await pagina.locator('dialog[open], [role=dialog]').getByRole('button', { name: 'Registrar entrada' }).last().click({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      await pagina.evaluate((h) => { location.hash = h; }, '/gestion-area/decisiones');
+      await pagina.locator('.decisiones-tabla').waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      yield '/gestion-area/decisiones · registro con la decisión nueva';
+      await pagina.getByRole('button', { name: /Abrir la nota de la decisión: ampliar/ }).first().click({ timeout: 5000 });
+      await pagina.locator('.bitacora-item[aria-current="true"]').waitFor({ timeout: 5000 });
+      await pagina.waitForTimeout(500);
+      yield '/gestion-area/bitacora · nota abierta desde el registro';
     },
   },
 ];
@@ -73,7 +94,8 @@ export async function* recorrer(pagina, proyectoId, filtro = '') {
     yield ruta;
   }
   for (const escenario of ESCENARIOS) {
-    if (filtro && !escenario.ruta.startsWith(filtro) && !filtro.startsWith('/calendario')) continue;
+    const rutasDelEscenario = escenario.toca ?? [escenario.ruta];
+    if (filtro && !rutasDelEscenario.some((ruta) => ruta.startsWith(filtro) || filtro.startsWith(ruta))) continue;
     await pagina.evaluate((h) => { location.hash = h; }, escenario.ruta);
     await pagina.waitForTimeout(700);
     await esperarReposo(pagina);

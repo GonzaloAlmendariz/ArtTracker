@@ -118,7 +118,7 @@ const fuenteEventoLabel = (evento) => {
   return 'Proyecto';
 };
 const hogarEdicionLabel = (evento) => {
-  if (evento.esComite) return 'Decisiones';
+  if (evento.esComite) return 'Registro de decisiones';
   if (evento.sourceKind === 'evento') return 'Calendario';
   // El compromiso se corrige donde se escribió: en su nota.
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
@@ -767,7 +767,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
   // Navegación bidireccional cronograma ↔ calendario: los derivados no se
   // editan aquí; la acción prominente abre el hogar que gobierna el dato.
   const accionHogar = comite
-    ? { label: 'Abrir en Decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; la agenda y el acta, en Decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
+    ? { label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
       ? { label: 'Abrir en Cronograma', nota: 'Fases, macros y micros se editan en Cronograma. El calendario muestra el mismo elemento.', onClick: () => onEditarCronograma(evento) }
       : evento.sourceKind === 'entregable'

@@ -1,0 +1,188 @@
+// Registro de decisiones — lectura pura de todo lo que se decidió en la
+// cartera. La fuente de verdad es la nota: una línea «**Decisión:** …» escrita
+// en cualquier nota de bitácora (con el «/» del editor), las entradas antiguas
+// de tipo decisión y las resoluciones de las actas de la reunión de estatus que
+// quedaron en sus eventos. Este módulo solo las junta y las ordena; no crea,
+// corrige ni completa nada.
+import { fragmentosInline, textoPlano } from './bitacora-format.js';
+import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+
+// La línea puede escribirse suelta o como viñeta; lo que cuenta es la etiqueta
+// en negrita al inicio, igual que las demás líneas tipadas del acta.
+const LINEA_DECISION = /^\s*(?:[-*]\s+|\d+[.)]\s+)?\*\*Decisi[oó]n:\*\*(.*)$/;
+
+// Lo que dice una línea sin su etiqueta ni separadores sueltos al borde.
+const limpiar = (texto) => textoPlano(texto, { unaLinea: true })
+  .trim()
+  .replace(/^[\s—–,;:-]+|[\s—–,;:-]+$/g, '');
+
+const referencias = (texto, clase) => [...new Set(fragmentosInline(texto)
+  .filter((f) => f.tipo === 'referencia' && f.clase === clase)
+  .map((f) => f.valor))];
+
+// Líneas «Decisión:» de una nota, en el orden en que se escribieron.
+export function lineasDeDecision(texto = '') {
+  const salida = [];
+  String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').forEach((linea, indice) => {
+    const resto = linea.match(LINEA_DECISION)?.[1];
+    if (!resto?.trim()) return;
+    const textoLinea = limpiar(resto);
+    if (!textoLinea) return;
+    salida.push({
+      indice,
+      texto: textoLinea,
+      responsableIds: referencias(resto, 'persona'),
+      fechas: referencias(resto, 'fecha'),
+    });
+  });
+  return salida;
+}
+
+// Fecha de cada sesión de reunión: la más temprana de sus notas, como la lee
+// Reuniones, para que el origen diga el mismo día en los dos lugares.
+function fechasDeSesion(bitacora) {
+  const fechas = new Map();
+  for (const entrada of bitacora) {
+    if (!entrada?.reunionId || !entrada.fecha) continue;
+    const actual = fechas.get(entrada.reunionId);
+    if (!actual || entrada.fecha < actual) fechas.set(entrada.reunionId, entrada.fecha);
+  }
+  return fechas;
+}
+
+const clave = (eventoId, itemId) => `${eventoId}::${itemId}`;
+
+export function registroDeDecisiones(data, { proyectoId = null, responsableId = null, desde = null } = {}) {
+  const bitacora = lista(data?.bitacora)
+    .filter((entrada) => entrada && typeof entrada === 'object' && entrada.fecha)
+    .slice()
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.id).localeCompare(String(a.id)));
+  const sesiones = fechasDeSesion(bitacora);
+  const items = [];
+
+  // Entradas que el cierre de un acta proyectó a la bitácora: se leen junto a
+  // su resolución para contarlas una sola vez y poder abrir la nota.
+  const entradaDeResolucion = new Map();
+  for (const entrada of bitacora) {
+    const origen = entrada.origenComite;
+    if (entrada.tipo === 'decision' && origen?.eventoId && origen?.itemId) {
+      entradaDeResolucion.set(clave(origen.eventoId, origen.itemId), entrada);
+    }
+  }
+
+  // 1. Actas cerradas de la reunión de estatus.
+  const resolucionesLeidas = new Set();
+  for (const evento of lista(data?.eventos)) {
+    const origen = evento?.origenComite;
+    const acta = origen?.acta;
+    if (!acta?.cerradaEn) continue;
+    const agenda = new Map(lista(origen.agenda).map((item) => [item.itemId, item]));
+    for (const resolucion of lista(acta.resoluciones)) {
+      const tema = agenda.get(resolucion?.itemId);
+      const acuerdo = String(resolucion?.acuerdo ?? '').trim();
+      if (!resolucion?.itemId || !acuerdo) continue;
+      const k = clave(evento.id, resolucion.itemId);
+      resolucionesLeidas.add(k);
+      const entrada = entradaDeResolucion.get(k) ?? null;
+      items.push({
+        id: `acta:${evento.id}:${resolucion.itemId}`,
+        fecha: acta.cerradaEn,
+        proyectoId: tema?.proyectoId ?? entrada?.proyectoId ?? null,
+        texto: acuerdo,
+        tema: tema?.titulo ?? null,
+        responsableIds: resolucion.responsableId ? [resolucion.responsableId] : [],
+        autorId: null,
+        fechas: resolucion.seguimientoFecha ? [resolucion.seguimientoFecha] : [],
+        origen: 'acta',
+        reunion: { tipo: 'estatus', id: evento.id, fecha: evento.fecha ?? acta.cerradaEn },
+        entradaId: entrada?.id ?? null,
+        seguimiento: {
+          estado: resolucion.estado ?? null,
+          estadoLabel: ESTADO_RESOLUCION_LABEL[resolucion.estado] ?? null,
+          fecha: resolucion.seguimientoFecha ?? null,
+          responsableId: resolucion.responsableId ?? null,
+        },
+      });
+    }
+  }
+
+  for (const entrada of bitacora) {
+    if (!entrada.texto) continue;
+    // 2. Líneas «Decisión:» de cualquier nota. Si una entrada de tipo decisión
+    // también las tiene, cuentan las líneas y no la entrada entera.
+    const lineas = lineasDeDecision(entrada.texto);
+    const reunion = entrada.reunionId
+      ? { tipo: 'sesion', id: entrada.reunionId, fecha: sesiones.get(entrada.reunionId) ?? entrada.fecha }
+      : null;
+    for (const linea of lineas) {
+      items.push({
+        id: `nota:${entrada.id}:${linea.indice}`,
+        fecha: entrada.fecha,
+        proyectoId: entrada.proyectoId ?? null,
+        texto: linea.texto,
+        tema: null,
+        responsableIds: linea.responsableIds,
+        autorId: entrada.autorId ?? null,
+        fechas: linea.fechas,
+        origen: 'nota',
+        reunion,
+        entradaId: entrada.id,
+        seguimiento: null,
+      });
+    }
+    if (lineas.length || entrada.tipo !== 'decision') continue;
+
+    // 3. Entradas de tipo decisión. Las que vienen de un acta ya leída se
+    // cuentan en su resolución.
+    const origen = entrada.origenComite;
+    if (origen?.eventoId && resolucionesLeidas.has(clave(origen.eventoId, origen.itemId))) continue;
+    const nombrados = referencias(entrada.texto, 'persona');
+    const responsableIds = nombrados.length
+      ? nombrados
+      : entrada.seguimientoResponsableId ? [entrada.seguimientoResponsableId] : [];
+    items.push({
+      id: `bitacora:${entrada.id}`,
+      fecha: entrada.fecha,
+      proyectoId: entrada.proyectoId ?? null,
+      texto: limpiar(entrada.texto),
+      tema: null,
+      responsableIds,
+      autorId: entrada.autorId ?? null,
+      fechas: referencias(entrada.texto, 'fecha'),
+      origen: 'bitacora',
+      reunion: origen?.eventoId ? { tipo: 'estatus', id: origen.eventoId, fecha: null } : reunion,
+      entradaId: entrada.id,
+      seguimiento: entrada.seguimientoEstado || entrada.seguimientoFecha ? {
+        estado: origen?.estado ?? entrada.seguimientoEstado ?? null,
+        estadoLabel: ESTADO_RESOLUCION_LABEL[origen?.estado] ?? null,
+        fecha: entrada.seguimientoFecha ?? null,
+        responsableId: entrada.seguimientoResponsableId ?? null,
+      } : null,
+    });
+  }
+
+  // Orden estable: por fecha descendente; dentro del mismo día se conserva el
+  // orden de lectura (actas, luego notas, en el orden en que se escribieron).
+  return items
+    .filter((item) => !proyectoId || item.proyectoId === proyectoId)
+    .filter((item) => !responsableId || item.responsableIds.includes(responsableId))
+    .filter((item) => !desde || String(item.fecha) >= desde)
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+
+// Para la ficha del proyecto: lo último que se decidió, ya ordenado.
+export function ultimasDecisionesDeProyecto(data, proyectoId, { limite = 3 } = {}) {
+  if (!proyectoId) return [];
+  return registroDeDecisiones(data, { proyectoId }).slice(0, Math.max(0, limite));
+}
+
+// Cómo se nombra el origen en pantalla: «Reunión de estatus · 28 set»,
+// «Acta del 3 set», «Nota del 12 ago». `fmt` formatea una fecha ISO.
+export function origenDeDecision(item, fmt = (fecha) => fecha) {
+  if (item?.origen === 'acta') return `Acta del ${fmt(item.fecha)}`;
+  if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
+  if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
+  return `Nota del ${fmt(item?.fecha)}`;
+}

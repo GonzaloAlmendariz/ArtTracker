@@ -1,6 +1,6 @@
 // Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
-// tres subtabs (Decisiones, Cierres del año, Cobertura de datos). Banda de
-// resumen en fila auto y región principal con scroll interno.
+// subtabs (Registro de decisiones, Cierres del año, Cobertura de datos). Banda
+// de resumen en fila auto y región principal con scroll interno.
 import { useMemo } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
@@ -11,15 +11,14 @@ import {
 } from '../../components/ui.jsx';
 import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
-import { prepararComiteCartera } from '../../lib/committee-planning.js';
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
-import CentroAtencion from '../puerto/CentroAtencion.jsx';
+import RegistroDecisiones from './RegistroDecisiones.jsx';
 import './gestion-area.css';
 
 const TITULOS = {
   decisiones: {
-    title: 'Decisiones',
+    title: 'Registro de decisiones',
   },
   'cierres-anio': {
     title: 'Actas de cierre del año',
@@ -265,73 +264,11 @@ function CoberturaDatos({ data }) {
   );
 }
 
-// Pasos del comité leídos de datos existentes (temas propuestos → agenda fija
-// → reunión → acta); presentación pura, sin mutar dominio.
-function pasosFlujoComite(plan) {
-  const programado = plan.programado ?? null;
-  const comite = programado?.origenComite ?? null;
-  const agendaFija = comite?.agenda?.length ?? 0;
-  const participantes = (programado?.responsableIds ?? []).length;
-  const confirmadas = (comite?.confirmaciones ?? [])
-    .filter((confirmacion) => confirmacion?.estado === 'confirmada').length;
-  const logistica = Boolean((programado?.ubicacion ?? '').trim() || (programado?.enlace ?? '').trim());
-  const acta = plan.ultimoCerrado?.origenComite?.acta ?? null;
-  const nuevas = plan.nuevas?.length ?? 0;
-  return [
-    {
-      id: 'candidatos',
-      nombre: 'Temas propuestos',
-      estado: plan.agenda.length ? 'activo' : 'pendiente',
-      valor: `${plan.agenda.length} ${plan.agenda.length === 1 ? 'punto' : 'puntos'}`,
-      detalle: plan.agenda.length
-        ? `${plan.criticas} ${plan.criticas === 1 ? 'crítica' : 'críticas'} · ${plan.altas} altas`
-        : 'Sin alertas que pidan una decisión',
-    },
-    {
-      id: 'agenda',
-      nombre: 'Agenda fija',
-      estado: programado ? (nuevas ? 'atencion' : 'listo') : 'pendiente',
-      valor: programado
-        ? `${agendaFija} ${agendaFija === 1 ? 'punto' : 'puntos'}`
-        : 'Por fijar',
-      detalle: programado
-        ? (nuevas ? `${nuevas} ${nuevas === 1 ? 'alerta nueva fuera' : 'alertas nuevas fuera'} de la agenda` : 'No cambia hasta la reunión')
-        : 'Se fija al programar la reunión',
-    },
-    {
-      id: 'sesion',
-      nombre: 'Reunión',
-      estado: programado
-        ? (participantes > 0 && confirmadas === participantes && logistica ? 'listo' : 'atencion')
-        : 'pendiente',
-      valor: programado ? fmtCorto(programado.fecha) : 'Sin fecha',
-      detalle: programado
-        ? `${confirmadas} de ${participantes} confirmados · lugar y enlace ${logistica ? 'definidos' : 'pendientes'}`
-        : 'Falta programar la reunión',
-    },
-    {
-      id: 'acta',
-      nombre: 'Acta',
-      estado: acta ? 'listo' : 'pendiente',
-      valor: acta ? fmtCorto(acta.cerradaEn) : 'Sin acta',
-      detalle: acta
-        ? `${(acta.resoluciones ?? []).length} decisiones de la última reunión`
-        : 'Se completa al terminar la reunión',
-    },
-  ];
-}
-
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId,
-  abrirProyecto, abrirCalendario, navegar, cambiarParametro,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null,
+  abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
-  const destinoDecisiones = seccion !== 'bitacora' && seccion !== 'reuniones'
-    && (TITULOS[seccion] ? seccion : 'decisiones') === 'decisiones';
-  const planComite = useMemo(
-    () => (destinoDecisiones ? prepararComiteCartera(data, hoyISO()) : null),
-    [data, destinoDecisiones],
-  );
 
   if (seccion === 'bitacora') {
     return (
@@ -350,38 +287,24 @@ export default function GestionArea({
   if (seccion === 'reuniones') return <Reuniones abrirProyecto={abrirProyecto} />;
 
   const destino = TITULOS[seccion] ? seccion : 'decisiones';
+  // La reunión de estatus ya no se programa aquí: Decisiones es el registro de
+  // lo decidido en todos los proyectos (la lógica del comité sigue en su
+  // componente hasta que se retire en otra unidad).
+  if (destino === 'decisiones') {
+    return (
+      <RegistroDecisiones
+        data={data}
+        eventoId={eventoId}
+        quitarEvento={() => cambiarParametro?.('evento', null)}
+        abrirNota={(item) => navegar?.(`/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(item.proyectoId)}&entrada=${encodeURIComponent(item.entradaId)}`)}
+      />
+    );
+  }
   const titulo = TITULOS[destino];
   return (
     <div className="page-frame gestion-frame">
       <PageHeader eyebrow="Gestión del área" title={titulo.title} />
       <section className="page-frame-body es-workbench gestion-body">
-        {destino === 'decisiones' && (
-          <div className="gestion-decisiones-flow">
-            {planComite && (
-              <ol className="gestion-flujo" aria-label="Pasos de la reunión de estatus de proyectos: temas propuestos, agenda, reunión y acta">
-                {pasosFlujoComite(planComite).map((paso, indice) => (
-                  <li className="gestion-flujo-paso" data-estado={paso.estado} key={paso.id}>
-                    <span className="gestion-flujo-indice tnum" aria-hidden="true">{indice + 1}</span>
-                    <span className="gestion-flujo-copy">
-                      <span className="micro-label">{paso.nombre}</span>
-                      <strong>{paso.valor}</strong>
-                      <small>{paso.detalle}</small>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-            <div className="gestion-decisiones">
-              <CentroAtencion
-                vista="comite"
-                data={data}
-                abrirProyecto={abrirProyecto}
-                abrirCalendario={abrirCalendario}
-                navegar={navegar}
-              />
-            </div>
-          </div>
-        )}
         {destino === 'cierres-anio' && <CierresAnio data={data} abrirProyecto={abrirProyecto} />}
         {destino === 'cobertura-datos' && <CoberturaDatos data={data} />}
       </section>

@@ -760,3 +760,38 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   .gestion-flujo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gestion-flujo-paso:nth-child(odd) { border-left: 0; padding-left: 0; }
 }
+
+/* Registro de decisiones: barra de filtros + tabla de lectura. */
+.decisiones-body { min-height: 0; }
+.decisiones-busqueda {
+  height: var(--h-control-standard);
+  min-width: var(--column-project);
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text-soft);
+}
+/* El anillo de foco lo pone el input (regla global de accesibilidad). */
+.decisiones-busqueda:focus-within { border-color: var(--primary); }
+.decisiones-busqueda > svg { width: var(--icon-standard); height: var(--icon-standard); flex: none; }
+.decisiones-busqueda input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--text); font-size: var(--text-note); }
+.decisiones-busqueda button { display: grid; place-items: center; }
+.decisiones-frame .filter-chip svg { width: var(--icon-micro); height: var(--icon-micro); }
+
+.decisiones-tabla td { vertical-align: top; }
+.decisiones-col-fecha { width: calc(var(--space-9) + var(--space-5)); }
+.decisiones-col-proyecto { width: 22%; }
+.decisiones-col-responsable { width: 18%; }
+.decisiones-col-origen { width: 15%; }
+.decisiones-cell-fecha { color: var(--text-soft); white-space: nowrap; }
+.decisiones-cell-origen { color: var(--text-soft); }
+.decisiones-cell-texto { display: grid; gap: 2px; min-width: 0; }
+.decisiones-cell-texto strong { font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
+.decisiones-cell-texto small { color: var(--text-soft); }
+.decisiones-cell-personas { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.decisiones-cell-personas > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.decisiones-sin-dato { display: grid; color: var(--text-soft); }
+.decisiones-sin-dato small { color: var(--text-soft); font-size: var(--text-caption); }
+.decisiones-tabla .proyecto-identidad { max-width: 100%; }

@@ -119,11 +119,13 @@ export const CIERRES_EN_LINEA = [
 // Tipos de línea que el acta entiende. Cada uno se escribe como su etiqueta en
 // negrita al inicio («**Estado:** …»), que es lo que leen la ficha y la
 // reunión; Pendiente es la casilla de siempre. El «/» del editor los ofrece.
+// «Decisión» es lo que junta el Registro de decisiones (lib/decisiones.js).
 export const TIPOS_DE_LINEA = [
   { tipo: 'estado', etiqueta: 'Estado', detalle: 'En qué punto está el proyecto' },
   { tipo: 'pendiente', etiqueta: 'Pendiente', detalle: 'Casilla con responsable y plazo' },
   { tipo: 'enviado', etiqueta: 'Enviado', detalle: 'Qué se entregó; nombra el entregable con @' },
-  { tipo: 'acuerdo', etiqueta: 'Acuerdo', detalle: 'Decisión sobre la forma de trabajo' },
+  { tipo: 'decision', etiqueta: 'Decisión', detalle: 'Qué se decidió; nombra con @ a quien la lleva y la fecha' },
+  { tipo: 'acuerdo', etiqueta: 'Acuerdo', detalle: 'Cómo se trabajará de ahora en adelante' },
   { tipo: 'reunion', etiqueta: 'Reunión acordada', detalle: 'Otra reunión que sale de esta' },
   { tipo: 'coordinacion', etiqueta: 'Coordinación', detalle: 'Con alguien de fuera del equipo' },
   { tipo: 'dependencia', etiqueta: 'Dependencia', detalle: 'Algo externo que condiciona una fecha' },

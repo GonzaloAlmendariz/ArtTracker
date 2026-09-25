@@ -26,6 +26,8 @@ test('cada bloque del vocabulario vuelve idéntico', () => {
     '> Una cita del acta',
     '---',
     'Texto con **negrita** y con ==resaltado== en la misma línea.',
+    '**Decisión:** ampliar la muestra, la lleva @[Kamila Ruiz](persona:r-3) al @[20 ago 2026](fecha:2026-08-20)',
+    '- **Decisión:** como viñeta',
   ];
   for (const caso of casos) assert.equal(ida(caso), caso, `no sobrevivió: ${caso}`);
 });

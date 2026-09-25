@@ -228,8 +228,8 @@ function GestionAreaRoute() {
     modo={sp.get('modo')}
     proyectoId={sp.get('proyecto')}
     entradaId={sp.get('entrada')}
+    eventoId={sp.get('evento')}
     abrirProyecto={A.abrirProyecto}
-    abrirCalendario={A.abrirCalendario}
     navegar={A.navigate}
   />;
 }

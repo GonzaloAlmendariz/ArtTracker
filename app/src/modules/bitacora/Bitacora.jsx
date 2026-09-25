@@ -185,6 +185,19 @@ export default function Bitacora({
   }, [delProyecto, filtroTipo]);
 
   const nEntradas = porDia.reduce((s, g) => s + g.entradas.length, 0);
+
+  // Al llegar con una entrada en la URL (p. ej. «Abrir la nota» del Registro
+  // de decisiones), se lleva la vista hasta ella y se le da el foco.
+  useEffect(() => {
+    if (seccion !== 'registro' || !bitacoraEntradaId) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const objetivo = [...(document.querySelectorAll('.bitacora-diario [data-entrada-id]'))]
+        .find((elemento) => elemento.dataset.entradaId === bitacoraEntradaId);
+      objetivo?.scrollIntoView({ block: 'center' });
+      objetivo?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [seccion, bitacoraEntradaId, porDia]);
   const entradaEditable = (entrada) => mut.entradaBitacoraEditable(entrada)
     && data.proyectos.some((proyecto) => proyecto.id === entrada.proyectoId && proyectoOperativo(proyecto));
 
@@ -326,6 +339,7 @@ export default function Bitacora({
                           entrada={e}
                           resp={data.responsables.find((r) => r.id === e.autorId)}
                           proyecto={p}
+                          resaltada={e.id === bitacoraEntradaId}
                           acciones={<div className="bitacora-item-acciones">
                             {!entradaEditable(e) ? (
                               <span className="chip bitacora-origen" title="Esta entrada la creó otra sección de Rumbo, como la reunión de estatus de proyectos, y no se puede editar.">Entrada automática</span>

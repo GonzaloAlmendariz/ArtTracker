@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   alternarCompromiso, bloquesBitacora, fragmentosInline, PLANTILLA_REUNION,
-  referenciasDeTexto, textoPlano, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno,
+  referenciasDeTexto, textoPlano, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno, TIPOS_DE_LINEA,
 } from './bitacora-format.js';
 
 test('alternarCompromiso invierte solo el compromiso indicado y respeta el resto del texto', () => {
@@ -64,4 +64,17 @@ test('la línea de ejemplo de la plantilla no se guarda como compromiso', () => 
     sinCompromisoDeRelleno(escrito),
     '**Estado:**\n\n**Acuerdos:**\n\n- [ ] Enviar la base @[Kamila](persona:r-2)',
   );
+});
+
+test('«Decisión» es un tipo de línea y se lee como las demás líneas tipadas', () => {
+  const decision = TIPOS_DE_LINEA.find((tipo) => tipo.tipo === 'decision');
+  assert.equal(decision?.etiqueta, 'Decisión');
+  // «Acuerdo» deja de describirse como decisión para no confundir los dos.
+  assert.doesNotMatch(TIPOS_DE_LINEA.find((tipo) => tipo.tipo === 'acuerdo').detalle, /decisi/i);
+  const linea = '**Decisión:** ampliar la muestra, la lleva @[Kamila Ruiz](persona:r-3) al @[20 ago 2026](fecha:2026-08-20)';
+  assert.deepEqual(bloquesBitacora(linea).map((bloque) => bloque.tipo), ['parrafo']);
+  assert.deepEqual(fragmentosInline(linea).slice(0, 2).map((f) => [f.tipo, f.texto]), [
+    ['negrita', 'Decisión:'], ['texto', ' ampliar la muestra, la lleva '],
+  ]);
+  assert.equal(textoPlano(linea), 'Decisión: ampliar la muestra, la lleva Kamila Ruiz al 20 ago 2026');
 });
