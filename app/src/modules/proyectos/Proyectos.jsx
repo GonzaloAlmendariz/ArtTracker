@@ -2141,6 +2141,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               </div>
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
                 {avisoFueraDeFase && <small className="acts-inspector-aviso">{avisoFueraDeFase}</small>}</dd></div>}
+              {inspeccion.kind === 'micro' && !macroInspeccion && <div><dt>Macro asociada</dt><dd>Sin macro
+                <small className="acts-inspector-aviso">Arrástrala a una macro en el plan para ubicarla en una fase y en el cronograma</small></dd></div>}
               {macroInspeccion && <div><dt>Macro asociada</dt><dd>{macroInspeccion.nombre}
                 {avisoFueraDeMacro && <small className="acts-inspector-aviso">{avisoFueraDeMacro}</small>}</dd></div>}
               {inspeccion.kind === 'macro' && <div><dt>Contiene</dt><dd>
