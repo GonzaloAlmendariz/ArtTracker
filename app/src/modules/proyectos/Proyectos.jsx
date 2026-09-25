@@ -1652,6 +1652,11 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
   const [form, setForm] = useState({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: '' });
   const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });
   const valido = validacion.valido && form.deadline;
+  const faltantes = [
+    !validacion.valor.nombre && 'nombre',
+    !validacion.valor.codigo && 'código',
+    !form.deadline && 'fecha final',
+  ].filter(Boolean);
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title="Nuevo proyecto" onClose={onCerrar} />
@@ -1680,6 +1685,10 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
           onCambiar={(cambio) => setForm((prev) => ({ ...prev, ...cambio }))}
         />
         <div className="dialog-actions">
+          {/* Un botón apagado sin motivo confunde: se dice qué falta. */}
+          {!valido && faltantes.length > 0 && (
+            <small className="dialog-faltante" role="status">Para crear el proyecto falta: {faltantes.join(', ')}.</small>
+          )}
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label="Crear proyecto" variant="primary" isDisabled={!valido} onClick={() => onCrear({ ...form, ...validacion.valor })} />
         </div>

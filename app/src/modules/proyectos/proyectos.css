@@ -1730,3 +1730,6 @@
   transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 .acts-fase-vacia.is-receptora { border-color: var(--primary-border); background: var(--brand-primary-soft); color: var(--primary); }
+
+/* Qué falta para habilitar la acción principal de un diálogo. */
+.dialog-faltante { margin-right: auto; align-self: center; color: var(--text-soft); font-size: var(--text-micro); }
