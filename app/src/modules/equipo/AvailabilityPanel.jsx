@@ -68,11 +68,14 @@ export default function AvailabilityPanel({
     const registro = normalizarDisponibilidadSemanal({ ...fila.disponibilidad, ...campos });
     if (registro) onDisponibilidadChange?.(registro);
   };
+  // Mínimos por contenido: con el de Astryx (120 px en cada columna), la de
+  // capacidad (peso 0,6) exigía una tabla de 1154 px y la columna Acciones
+  // quedaba fuera de la tarjeta.
   const columns = useMemo(() => [
     {
       key: 'persona',
       header: 'Integrante',
-      width: proportional(1.15),
+      width: proportional(1.1, { minWidth: 150 }),
       renderCell: (fila) => (
         <span className="availability-person">
           <Avatar resp={fila} />
@@ -82,8 +85,8 @@ export default function AvailabilityPanel({
     },
     {
       key: 'horas',
-      header: 'Horas semanales',
-      width: proportional(0.7),
+      header: 'Horas',
+      width: proportional(0.8, { minWidth: 104 }),
       align: 'right',
       renderCell: (fila) => (
         <label className="availability-hours">
@@ -105,7 +108,7 @@ export default function AvailabilityPanel({
     {
       key: 'capacidad',
       header: 'Capacidad',
-      width: proportional(0.6),
+      width: proportional(0.8, { minWidth: 104 }),
       align: 'right',
       renderCell: (fila) => (
         <output className="availability-days tnum" aria-label={`${formatoDias.format(fila.diasDisponibles)} días disponibles`}>
@@ -116,7 +119,7 @@ export default function AvailabilityPanel({
     {
       key: 'motivo',
       header: 'Motivo',
-      width: proportional(1.15),
+      width: proportional(1, { minWidth: 120 }),
       renderCell: (fila) => (
         <span className="availability-text-field">
           <TextInput
@@ -134,7 +137,7 @@ export default function AvailabilityPanel({
     {
       key: 'nota',
       header: 'Nota',
-      width: proportional(1.45),
+      width: proportional(1.2, { minWidth: 120 }),
       renderCell: (fila) => (
         <span className="availability-text-field">
           <TextInput
@@ -152,7 +155,7 @@ export default function AvailabilityPanel({
     ...(onDisponibilidadReset ? [{
       key: 'acciones',
       header: 'Acciones',
-      width: proportional(0.72),
+      width: proportional(0.85, { minWidth: 112 }),
       align: 'right',
       renderCell: (fila) => (
         <Button

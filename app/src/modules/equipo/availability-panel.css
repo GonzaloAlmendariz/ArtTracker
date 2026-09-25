@@ -25,7 +25,9 @@
 .availability-days { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--space-1); }
 .availability-days strong { font-size: var(--text-note); }
 .availability-days span { color: var(--text-faint); font-size: var(--text-micro); }
-.availability-text-field { display: block; min-width: var(--column-label); }
+.availability-text-field { display: block; min-width: 0; }
+/* Los campos de texto de la tabla usan el cuerpo de sus celdas vecinas. */
+.availability-text-field input { font-size: var(--text-note); }
 .availability-region .astryx-table-scroll-wrapper { border: 0; border-radius: 0; }
 .availability-region .astryx-table-header-cell { color: var(--text-faint); font-size: var(--text-kpi-label); letter-spacing: .08em; text-transform: uppercase; }
 

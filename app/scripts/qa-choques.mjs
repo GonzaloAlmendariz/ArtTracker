@@ -12,6 +12,8 @@
 //                       menos de 14 caracteres);
 //   sin-respiro         texto a menos de 8 px del borde de su región;
 //   control-fuera       un control que sale de la ventana;
+//   tabla-ancha         una tabla más ancha que su contenedor: esconde
+//                       columnas enteras tras un scroll lateral sin pista;
 //   anillo              el texto del centro de un anillo a menos de 3 px del
 //                       trazo (el centro se excluye de «choque» a propósito,
 //                       así que se mide aparte contra el círculo interior);
@@ -232,6 +234,19 @@ function medir() {
       }
       if (peor > -HOLGURA_ANILLO) hallazgos.push({ tipo: 'anillo', a: describir(figura), px: `${Math.round(peor + HOLGURA_ANILLO)}` });
     }
+  }
+
+  // 1c. Tablas más anchas que su contenedor: la columna final (a menudo la
+  // de acciones) queda fuera de la tarjeta sin que nada lo indique.
+  for (const tabla of raiz.querySelectorAll('table')) {
+    if (oculto(tabla)) continue;
+    // Una grilla con la primera columna fija (semanas, proyectos) está
+    // hecha para desplazarse de lado: ahí el scroll es el diseño.
+    const primera = tabla.querySelector('th, td');
+    if (primera && getComputedStyle(primera).position === 'sticky') continue;
+    const contenedor = tabla.parentElement;
+    const sobra = tabla.getBoundingClientRect().width - contenedor.clientWidth;
+    if (sobra > TOL) hallazgos.push({ tipo: 'tabla-ancha', a: describir(contenedor), px: `${Math.round(sobra)}` });
   }
 
   // 2. Texto cortado sin elipsis (la elipsis es truncado intencional).
