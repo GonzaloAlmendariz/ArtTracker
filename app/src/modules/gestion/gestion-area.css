@@ -888,8 +888,22 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .acordado-item + .acordado-item { border-top: 1px solid var(--border); }
 .acordado-item[data-marcada] { border-left-color: var(--brand-primary); background: var(--brand-primary-soft); }
-.acordado-marca { display: flex; align-items: center; gap: var(--space-2); min-width: 0; cursor: pointer; }
-.acordado-nombre { color: var(--text); font-size: var(--text-body); font-weight: 600; }
+.acordado-marca { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.acordado-nombre {
+  flex: 1;
+  min-width: 0;
+  padding: 2px var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-compact);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: 600;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+}
+.acordado-nombre:hover { border-color: var(--border); }
+.acordado-nombre:focus-visible { border-color: var(--brand-primary-border); background: var(--surface); outline: none; }
 .acordado-detalle {
   display: flex;
   flex-wrap: wrap;
@@ -901,7 +915,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .acordado-detalle [data-aviso] { color: var(--warn-fg); }
 .acordado-proyecto { color: var(--text-faint); }
-.acordado-fase {
+.acordado-fechas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.acordado-campo {
   padding: 0 var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-compact);
@@ -910,7 +925,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   font: inherit;
 }
 @media (prefers-reduced-motion: reduce) {
-  .acordado-item { transition: none; }
+  .acordado-item, .acordado-nombre { transition: none; }
 }
 
 /* ---------- Reunión particular: de la transcripción a la nota ---------- */

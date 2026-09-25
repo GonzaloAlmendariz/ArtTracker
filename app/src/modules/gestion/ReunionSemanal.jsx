@@ -135,13 +135,16 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   // marcada; volver a la nota conserva lo marcado mientras la línea exista.
   const [paso, setPaso] = useState('nota');
   const [marcadas, setMarcadas] = useState(() => new Set());
-  const [fases, setFases] = useState({});
+  // Lo que el dueño corrige en cada fila (nombre, fase, responsable, fechas).
+  const [ajustes, setAjustes] = useState({});
   const propuestas = useMemo(
     () => propuestasDeLaReunion(data, notas, hoy)
-      .map((propuesta) => (fases[propuesta.id] ? { ...propuesta, etapaId: fases[propuesta.id] } : propuesta)),
-    [data, notas, hoy, fases],
+      .map((propuesta) => ({ ...propuesta, ...ajustes[propuesta.id] })),
+    [data, notas, hoy, ajustes],
   );
-  const aCrear = propuestas.filter((propuesta) => marcadas.has(propuesta.id));
+  const aCrear = propuestas
+    .filter((propuesta) => marcadas.has(propuesta.id) && propuesta.nombre.trim())
+    .map((propuesta) => ({ ...propuesta, nombre: propuesta.nombre.trim() }));
   const alternarPropuesta = (id) => setMarcadas((actual) => {
     const siguiente = new Set(actual);
     if (siguiente.has(id)) siguiente.delete(id);
@@ -357,7 +360,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             propuestas={propuestas}
             marcadas={marcadas}
             onAlternar={alternarPropuesta}
-            onCambiarFase={(id, etapaId) => setFases((actual) => ({ ...actual, [id]: etapaId }))}
+            onAjustar={(id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }))}
           />
         ) : (<>
         {completando ? (
