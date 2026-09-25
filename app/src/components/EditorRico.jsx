@@ -17,7 +17,7 @@ import { CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LIN
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
-import { HuecosDePendiente, Referencia, TeclaDeMenu } from './editor-referencias.js';
+import { CasillaDeEjemplo, HuecosDePendiente, Referencia, TeclaDeMenu } from './editor-referencias.js';
 import MenuReferencias from './MenuReferencias.jsx';
 import {
   IconCita, IconDeshacer, IconLimpiarFormato, IconLista, IconListaOrdenada, IconListaTareas,
@@ -360,6 +360,7 @@ export default function EditorRico({
         buscar: buscarCierres, elegir: anotarCierre, render: puente,
       }),
       HuecosDePendiente,
+      CasillaDeEjemplo,
       Referencia.configure({
         buscar: (consulta) => buscarReferencias(consulta, personasRef.current, entregablesRef.current, actividadesRef.current),
         render: puente,

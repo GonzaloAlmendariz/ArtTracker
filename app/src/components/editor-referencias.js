@@ -3,10 +3,15 @@
 // se guarda con su ancla estable (`persona:r-3`, `fecha:2026-08-20`) y por eso
 // puede alimentar después al calendario, a la carga y al seguimiento.
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import Suggestion from '@tiptap/suggestion';
-import { leerCierre } from '../lib/bitacora-format.js';
+import { leerCierre, PLACEHOLDER_COMPROMISO } from '../lib/bitacora-format.js';
+
+// El texto de la casilla de ejemplo de la plantilla («Próximo paso — …»).
+const TEXTO_DE_EJEMPLO = PLACEHOLDER_COMPROMISO.replace(/^- \[ \] /, '');
+const esCasillaDeEjemplo = (nodo) => nodo.type.name === 'taskItem'
+  && nodo.childCount === 1 && nodo.textContent === TEXTO_DE_EJEMPLO;
 
 // Un atributo que viaja en el DOM como `data-*`: así copiar y pegar dentro del
 // editor conserva el ancla en vez de degradar la pieza a texto suelto.
@@ -129,6 +134,8 @@ function huecosDelDocumento(doc) {
   doc.descendants((nodo, posicion) => {
     if (nodo.type.name !== 'taskItem') return true;
     if (nodo.attrs.checked) return false;
+    // La casilla de ejemplo ya dice qué falta; los huecos la repetirían.
+    if (esCasillaDeEjemplo(nodo)) return false;
     let conDueno = false;
     let conCuando = false;
     let cumplido = false;
@@ -187,6 +194,32 @@ export const HuecosDePendiente = Extension.create({
         decorations(estado) {
           return CLAVE_HUECOS.getState(estado);
         },
+      },
+    })];
+  },
+});
+
+// La casilla de ejemplo es un campo de plantilla, no texto: al entrar en ella
+// queda seleccionada entera y lo que se escribe la reemplaza. Antes, un clic y
+// unas palabras dejaban «Decisión: …Próximo paso — responsable — fecha», y eso
+// se guardaba. Al guardar, la que nadie tocó se retira (sinCompromisoDeRelleno).
+export const CasillaDeEjemplo = Extension.create({
+  name: 'casillaDeEjemplo',
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      appendTransaction(_, __, estado) {
+        const { selection } = estado;
+        if (!selection.empty) return null;
+        const { $from } = selection;
+        for (let nivel = $from.depth; nivel > 0; nivel -= 1) {
+          const nodo = $from.node(nivel);
+          if (nodo.type.name !== 'taskItem') continue;
+          if (!esCasillaDeEjemplo(nodo)) return null;
+          const inicio = $from.start(nivel + 1);
+          const fin = inicio + TEXTO_DE_EJEMPLO.length;
+          return estado.tr.setSelection(TextSelection.create(estado.doc, inicio, fin));
+        }
+        return null;
       },
     })];
   },

@@ -64,6 +64,8 @@ test('la línea de ejemplo de la plantilla no se guarda como compromiso', () => 
     sinCompromisoDeRelleno(escrito),
     '**Estado:**\n\n**Acuerdos:**\n\n- [ ] Enviar la base @[Kamila](persona:r-2)',
   );
+  // Una casilla que quedó vacía tampoco es un compromiso.
+  assert.equal(sinCompromisoDeRelleno('**Decisión:** ampliar\n\n- [ ]\n- [ ] Enviar'), '**Decisión:** ampliar\n\n- [ ] Enviar');
 });
 
 test('«Decisión» es un tipo de línea y se lee como las demás líneas tipadas', () => {

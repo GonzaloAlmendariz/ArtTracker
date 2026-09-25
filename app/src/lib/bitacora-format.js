@@ -24,11 +24,11 @@ Describe brevemente para qué se convocó la reunión.
 export const PLACEHOLDER_COMPROMISO = '- [ ] Próximo paso — responsable — fecha';
 // La línea de ejemplo de la plantilla es una casilla real: si nadie la borra,
 // se guardaría como un compromiso sin dueño ni fecha que nadie asumió. Se
-// retira al guardar.
+// retira al guardar, igual que una casilla que quedó vacía.
 export function sinCompromisoDeRelleno(texto = '') {
   return String(texto)
     .split('\n')
-    .filter((linea) => linea.trim() !== PLACEHOLDER_COMPROMISO)
+    .filter((linea) => linea.trim() !== PLACEHOLDER_COMPROMISO && !/^[-*]\s+\[ \]$/.test(linea.trim()))
     .join('\n')
     .trimEnd();
 }
