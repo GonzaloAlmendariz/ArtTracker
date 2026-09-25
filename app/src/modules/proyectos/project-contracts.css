@@ -34,7 +34,14 @@
   font-size: var(--text-caption);
 }
 
+.project-budget-propuesta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
 .project-budget-summary select,
+.project-budget-summary input,
 .project-budget-tabla input,
 .project-budget-tabla select {
   min-height: var(--h-control-standard);
@@ -44,6 +51,7 @@
   border-radius: var(--radius-compact);
   background: var(--surface-paper);
 }
+.project-budget-propuesta input { width: 9.5rem; }
 
 /* Presupuesto — grilla de vista: banda KPI (auto) + fila flexible con la
    región de bullets y las dos tablas editables de igual altura (H-3). */

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { CATEGORIAS_PARTIDA, MONEDAS_PRESUPUESTO, normalizarPresupuestoProyecto, resumirPresupuestoProyecto } from '../../lib/project-budget.js';
 import { macrosDe, microsDe, uid } from '../../lib/domain.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { propuestaEconomicaDeProyecto } from '../../lib/propuesta-economica.js';
 import * as mut from '../../lib/mutators.js';
 import { AppDataTable, IconButton, Kpi, ViewRegion } from '../../components/ui.jsx';
 import { BulletChart } from '../../components/graficos.jsx';
@@ -14,6 +15,11 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   const presupuesto = normalizarPresupuestoProyecto(proyecto.presupuesto, proyecto.desempeno);
   const resumen = resumirPresupuestoProyecto({ ...proyecto, presupuesto });
   const lectura = proyectoFinalizado(proyecto);
+  // Lo propio del proyecto en el campo; lo heredado de la oportunidad como
+  // sugerencia gris: borrar el campo vuelve a leer la oportunidad.
+  const propuestaPropia = proyecto.propuestaEconomica ?? {};
+  const propuesta = propuestaEconomicaDeProyecto(data, proyecto);
+  const guardarPropuesta = (patch) => mutate(mut.actualizarPropuestaEconomica({ proyectoId: proyecto.id, patch }));
   const actividades = useMemo(() => [
     ...macrosDe(data, proyecto.id).map((item) => ({ value: `macro:${item.id}`, label: item.nombre })),
     ...microsDe(data, proyecto.id).map((item) => ({ value: `micro:${item.id}`, label: item.nombre })),
@@ -38,7 +44,16 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
     <section className="project-budget" aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
         <span><p>{lectura ? 'Proyecto finalizado · presupuesto en solo lectura' : 'El detalle se edita aquí; Panorama solo muestra los totales.'}</p></span>
-        <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
+        <div className="project-budget-propuesta" role="group" aria-label="Propuesta económica">
+          <label>Monto ofertado<input type="number" min="0" step="0.01" inputMode="decimal" disabled={lectura}
+            value={propuestaPropia.montoOfertado ?? ''}
+            placeholder={propuesta.desdeOportunidad && propuesta.montoOfertado != null ? String(propuesta.montoOfertado) : 'Sin registrar'}
+            onChange={(event) => guardarPropuesta({ montoOfertado: event.target.value })} /></label>
+          <label>Presentada el<input type="date" disabled={lectura}
+            value={propuestaPropia.fechaPresentacion || (propuesta.desdeOportunidad ? propuesta.fechaPresentacion : '')}
+            onChange={(event) => guardarPropuesta({ fechaPresentacion: event.target.value })} /></label>
+          <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
+        </div>
       </header>
 
       <div className="mod-kpi-band project-budget-kpis" aria-label="Indicadores del presupuesto">

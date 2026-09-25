@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  activarPlanRecuperacion,
+  activarPlanRecuperacion, actualizarPropuestaEconomica,
   addEntregable, addEntrada, addEntradasReunion, addEvento, addInsumo, addMacro, addMicro, addOportunidad, addProyecto, addRiesgo,
   convertirOportunidadEnProyecto, delEntrada, delEvento, delMacro, delMicro, delOportunidad, delProyecto, delSub,
   cambiarEstadoActividadAbierta, confirmarActividadRealizada, reabrirActividadRealizada,
@@ -278,6 +278,7 @@ test('una oportunidad conserva resultados negativos y solo se convierte de forma
   assert.equal(convertida.proyectos.length, 2);
   assert.equal(convertida.proyectos[1].oportunidadId, 'op-qa');
   assert.equal(convertida.proyectos[1].deadline, '2026-10-30');
+  assert.deepEqual(convertida.proyectos[1].propuestaEconomica, { montoOfertado: null, fechaPresentacion: '', fechaLimitePropuesta: '' });
   assert.equal(convertida.oportunidades[0].proyectoId, 'p-desde-op');
   assert.equal(convertida.oportunidades[0].estado, 'ganada');
 
@@ -288,6 +289,23 @@ test('una oportunidad conserva resultados negativos y solo se convierte de forma
   assert.equal(sinProyecto.oportunidades[0].proyectoId, null);
   assert.equal(sinProyecto.proyectos.some((proyecto) => proyecto.id === 'p-desde-op'), false);
   assert.deepEqual(delOportunidad('op-qa')(sinProyecto).oportunidades, []);
+});
+
+test('la propuesta económica pasa al proyecto y se corrige con validación', () => {
+  const inicial = { ...base(), oportunidades: [], catalogos: { categorias: [{ id: 'c-1' }] } };
+  const creada = addOportunidad({
+    id: 'op-eco', nombre: 'Estudio de marca', cliente: 'Cliente QA', estado: 'ganada',
+    fechaEntregaEstimada: '2026-11-30', valorEstimado: '120000', fechaPresentacion: '2026-06-05', fechaLimitePropuesta: '2026-06-04',
+  })(inicial);
+  const convertida = convertirOportunidadEnProyecto('op-eco', 'p-eco')(updOportunidad('op-eco', { estado: 'ganada' })(creada));
+  const proyecto = convertida.proyectos.find((item) => item.id === 'p-eco');
+  assert.deepEqual(proyecto.propuestaEconomica, { montoOfertado: 120000, fechaPresentacion: '2026-06-05', fechaLimitePropuesta: '2026-06-04' });
+  const corregida = actualizarPropuestaEconomica({ proyectoId: 'p-eco', patch: { montoOfertado: '115000' } })(convertida);
+  assert.equal(corregida.proyectos.find((item) => item.id === 'p-eco').propuestaEconomica.montoOfertado, 115000);
+  assert.strictEqual(actualizarPropuestaEconomica({ proyectoId: 'p-eco', patch: { montoOfertado: '-1' } })(corregida), corregida);
+  assert.strictEqual(actualizarPropuestaEconomica({ proyectoId: 'p-eco', patch: { fechaPresentacion: '5 de junio' } })(corregida), corregida);
+  const vaciada = actualizarPropuestaEconomica({ proyectoId: 'p-eco', patch: { montoOfertado: '' } })(corregida);
+  assert.equal(vaciada.proyectos.find((item) => item.id === 'p-eco').propuestaEconomica.montoOfertado, null);
 });
 
 test('proyectos y oportunidades aplican identidad y validación antes de persistir', () => {

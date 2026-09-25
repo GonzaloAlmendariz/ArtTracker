@@ -26,6 +26,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
+import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
@@ -165,6 +166,20 @@ export const actualizarPresupuestoProyecto = ({ proyectoId, presupuesto }) => (d
   if (!proyecto) return d;
   const normalizado = normalizarPresupuestoProyecto(presupuesto, proyecto.desempeno);
   return { ...d, proyectos: patchList(d.proyectos, proyectoId, { presupuesto: normalizado }) };
+};
+
+// Monto ofertado y fechas de la propuesta. Un campo vacío vuelve a leerse de
+// la oportunidad enlazada; un valor inválido no se guarda.
+export const actualizarPropuestaEconomica = ({ proyectoId, patch }) => (d) => {
+  const proyecto = proyectoOperativo(d, proyectoId);
+  if (!proyecto || !patch || typeof patch !== 'object') return d;
+  const actual = normalizarPropuestaEconomica(proyecto.propuestaEconomica);
+  const campos = ['montoOfertado', 'fechaPresentacion', 'fechaLimitePropuesta'].filter((campo) => campo in patch);
+  if (!campos.length) return d;
+  const siguiente = normalizarPropuestaEconomica({ ...actual, ...patch });
+  const invalido = campos.some((campo) => patch[campo] !== '' && patch[campo] != null && siguiente[campo] === (campo === 'montoOfertado' ? null : ''));
+  if (invalido) return d;
+  return { ...d, proyectos: patchList(d.proyectos, proyectoId, { propuestaEconomica: siguiente }) };
 };
 
 export const guardarLineaBaseProyecto = ({ proyectoId, cronogramaBaseline }) => (d) => {
@@ -646,6 +661,7 @@ export const convertirOportunidadEnProyecto = (oportunidadId, proyectoId) => (d)
     asignaciones: oportunidad.responsableId ? [{ responsableId: oportunidad.responsableId, responsabilidad: 'coordina' }] : [],
     etapas: [], insumos: [], entregables: [], riesgos: [], controles: [], controlHistorial: [], desempeno: {},
     presupuesto: normalizarPresupuestoProyecto(),
+    propuestaEconomica: propuestaDesdeOportunidad(oportunidad),
     oportunidadId,
   };
   return {

@@ -54,6 +54,7 @@ import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
+import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
 import './proyectos.css';
 import './project-contracts.css';
 
@@ -1048,6 +1049,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
           <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar} />
+          <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />
           <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
