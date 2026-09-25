@@ -201,7 +201,13 @@ function darTipoALinea({ editor, range, props }) {
     cadena.run();
     return;
   }
-  cadena.insertContent([
+  // Una casilla es un compromiso: si se le da otro tipo (Decisión, Estado…),
+  // la línea sale de la lista. Si no, quedaba «- [ ] **Decisión:** …», una
+  // casilla con cara de decisión que nadie leía como tal. Va en pasos
+  // separados: encadenado tras deleteRange, liftListItem no hace nada.
+  cadena.run();
+  if (editor.isActive('taskItem')) editor.commands.liftListItem('taskItem');
+  editor.chain().insertContent([
     { type: 'text', text: `${props.etiqueta}:`, marks: [{ type: 'bold' }] },
     { type: 'text', text: ' ' },
   ]).run();
