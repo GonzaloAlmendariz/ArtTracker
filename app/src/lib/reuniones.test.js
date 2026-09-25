@@ -497,3 +497,36 @@ test('los acuerdos y las coordinaciones del acta se leen tal cual, del más reci
   assert.equal(coordinacion.fechaDicha, '2026-08-21');
   assert.deepEqual(lineasDelActa(data, 'p-1', 'otro'), []);
 });
+
+test('propuestasDeAcuerdos: micro si nombra el plan, macro si no, y dice qué falta', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const data = {
+    macros: [{ id: 'ma-1', nombre: 'Trabajo de campo', etapaId: 'et-2' }],
+    micros: [{ id: 'mi-1', nombre: 'Piloto', macroId: 'ma-1' }],
+  };
+  const texto = [
+    '**Estado:** campo al 60%',
+    '**Acuerdos:**',
+    '- [ ] @[Revisar](accion:revisar) instrumento @[Kamila](persona:r-2) @[viernes 2 oct](fecha:2026-10-02) @[Piloto](micro:mi-1)',
+    '@[Preparar](accion:preparar) informe final — @[Ulises](persona:r-3)',
+    '**Decisión:** se amplía la muestra',
+  ].join('\n');
+  const propuestas = propuestasDeAcuerdos(texto, data, '2026-09-25');
+  assert.equal(propuestas.length, 2);
+  assert.deepEqual(propuestas[0], {
+    id: 'linea-2', linea: 2, nombre: 'Revisar instrumento', tipo: 'micro', macroId: 'ma-1', etapaId: 'et-2',
+    responsableId: 'r-2', inicio: '2026-10-02', fin: '2026-10-02', dias: 1, faltan: [],
+  });
+  assert.equal(propuestas[1].nombre, 'Preparar informe final');
+  assert.equal(propuestas[1].tipo, 'macro');
+  assert.equal(propuestas[1].inicio, '2026-09-25');
+  assert.deepEqual(propuestas[1].faltan, ['fecha', 'fase']);
+});
+
+test('propuestasDeAcuerdos: una fecha pasada no deja la macro al revés', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const [propuesta] = propuestasDeAcuerdos('Enviar base @[1 set](fecha:2026-09-01)', {}, '2026-09-25');
+  assert.equal(propuesta.inicio, '2026-09-01');
+  assert.equal(propuesta.fin, '2026-09-01');
+  assert.deepEqual(propuesta.faltan, ['responsable', 'fase']);
+});

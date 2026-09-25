@@ -437,3 +437,65 @@ export function actividadesDeProyecto(data, proyectoId) {
       .map((item) => ({ clase: 'micro', id: item.id, nombre: item.nombre })),
   ];
 }
+
+// «Revisar lo acordado»: lo que se escribió rápido durante la reunión, leído
+// como propuestas para el plan. Cada línea con una acción (/), una persona (@)
+// o una fecha ($) propone una micro si nombra algo del plan (#) y una macro si
+// no. Solo propone: nada se crea hasta que el dueño la marque y confirme.
+const PIEZAS_QUE_NO_VAN_AL_NOMBRE = new Set(['persona', 'responsable', 'fecha', 'plazo', 'estado', 'macro', 'micro', 'entregable']);
+
+function nombreDeAcuerdo(fragmentos) {
+  const texto = fragmentos
+    .filter((fragmento) => !(fragmento.tipo === 'referencia' && PIEZAS_QUE_NO_VAN_AL_NOMBRE.has(fragmento.clase)))
+    // La etiqueta del tipo de línea («Acuerdo:») no es parte de lo acordado.
+    .filter((fragmento, indice) => !(indice === 0 && fragmento.tipo === 'negrita' && /:\s*$/.test(fragmento.texto)))
+    .map((fragmento) => fragmento.texto)
+    .join('')
+    .replace(/^\s*-\s*\[[ xX]\]\s*/, '')
+    .replace(/^\s*[-*]\s+/, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, '');
+  return texto ? texto[0].toUpperCase() + texto.slice(1) : '';
+}
+
+export function propuestasDeAcuerdos(texto = '', data = {}, hoy) {
+  const macros = new Map((data.macros ?? []).map((macro) => [macro.id, macro]));
+  const micros = new Map((data.micros ?? []).map((micro) => [micro.id, micro]));
+  return String(texto).replace(/\r\n?/g, '\n').split('\n').flatMap((linea, indice) => {
+    const fragmentos = fragmentosInline(linea);
+    const piezas = fragmentos.filter((fragmento) => fragmento.tipo === 'referencia');
+    const primera = (clase) => piezas.find((pieza) => pieza.clase === clase) ?? null;
+    const accion = primera('accion');
+    const persona = primera('persona');
+    const fecha = primera('fecha');
+    if (!accion && !persona && !fecha) return [];
+    const nombre = nombreDeAcuerdo(fragmentos);
+    if (!nombre) return [];
+    const micro = primera('micro');
+    const macroNombrada = primera('macro');
+    const macroId = (micro && micros.get(micro.valor)?.macroId)
+      || (macroNombrada && macros.has(macroNombrada.valor) ? macroNombrada.valor : null);
+    const tipo = macroId ? 'micro' : 'macro';
+    const fin = fecha?.valor ?? null;
+    const propuesta = {
+      id: `linea-${indice}`,
+      linea: indice,
+      nombre,
+      tipo,
+      macroId,
+      etapaId: macroId ? macros.get(macroId)?.etapaId ?? null : null,
+      responsableId: persona?.valor ?? null,
+      // Una micro dura un día: el que se dijo. Una macro va de hoy a la fecha
+      // dicha; si la fecha ya pasó, empieza ese mismo día.
+      inicio: tipo === 'micro' ? fin : (fin && hoy && fin < hoy ? fin : hoy ?? null),
+      fin,
+      dias: tipo === 'micro' ? 1 : null,
+    };
+    const faltan = [
+      !propuesta.fin && 'fecha',
+      !propuesta.responsableId && 'responsable',
+      tipo === 'macro' && 'fase',
+    ].filter(Boolean);
+    return [{ ...propuesta, faltan }];
+  });
+}
