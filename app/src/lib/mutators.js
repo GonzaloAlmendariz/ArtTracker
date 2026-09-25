@@ -379,9 +379,10 @@ export const programarComiteCartera = (plan) => (d) => {
     titulo: String(item?.titulo ?? '').trim().slice(0, 240),
     decision: String(item?.decision ?? '').trim().slice(0, 360),
   }));
+  // Una decisión compartida o sin dueño entra sin conductor: la preparación
+  // del comité lo marca y se asigna después entre quienes confirmen asistencia.
   if (agenda.some((item) =>
     !item.itemId || !item.titulo || !item.decision || !prioridades.has(item.prioridad)
-    || !item.responsableId
   )) return d;
   const duplicado = (d.eventos ?? []).some((evento) =>
     evento.estado !== 'cancelado'

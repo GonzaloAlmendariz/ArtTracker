@@ -54,8 +54,14 @@ export default function ComiteCartera({ data, hoy, abrirCalendario }) {
   const programar = () => plan.recomendado && setConfirmacion('programar');
   const confirmarProgramacion = () => {
     if (!plan.recomendado) return;
-    mutate(mut.programarComiteCartera(plan));
     setConfirmacion(null);
+    // El mutador vuelve a comprobar disponibilidad: si rechaza, no se anuncia
+    // un comité que no existe.
+    if (mut.programarComiteCartera(plan)(data) === data) {
+      toast({ body: 'No se pudo programar: el horario propuesto ya no está libre para todos. Revisa el calendario y vuelve a intentarlo.', type: 'error', uniqueID: 'portfolio-committee' });
+      return;
+    }
+    mutate(mut.programarComiteCartera(plan));
     toast({ body: 'Comité programado con su agenda', uniqueID: 'portfolio-committee' });
   };
 

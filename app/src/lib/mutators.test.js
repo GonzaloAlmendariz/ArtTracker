@@ -855,6 +855,24 @@ test('programa un comité con agenda congelada, aviso y disponibilidad vigente',
   assert.strictEqual(programarComiteCartera(plan)(programado), programado);
 });
 
+test('programa un comité aunque una decisión sea compartida o no tenga dueño', () => {
+  const inicial = base();
+  Object.assign(inicial.proyectos[0], {
+    nombre: 'Estudio QA', codigo: 'QA-01', estado: 'activo', deadline: '2026-07-17',
+    responsableIds: ['r-1', 'r-2'], asignaciones: [
+      { responsableId: 'r-1', responsabilidad: 'coordina' }, { responsableId: 'r-2', responsabilidad: 'coordina' },
+    ],
+    etapas: [], entregables: [],
+  });
+  inicial.responsables.push({ id: 'r-1', nombre: 'Ana', rol: 'analista' }, { id: 'r-2', nombre: 'Luis', rol: 'analista' });
+  const plan = prepararComiteCartera(inicial, '2026-07-18');
+  plan.agenda.push({ ...plan.agenda[0], itemId: 'sin-dueno', responsableIds: [], responsableId: null });
+  const programado = programarComiteCartera(plan)(inicial);
+  assert.equal(programado.eventos.length, 1);
+  assert.deepEqual(programado.eventos[0].origenComite.agenda.map((item) => item.responsableId), [null, null]);
+  assert.deepEqual(programado.eventos[0].origenComite.agenda[0].responsableIds, ['r-1', 'r-2']);
+});
+
 test('rechaza un comité si el bloque recomendado dejó de estar libre', () => {
   const inicial = base();
   Object.assign(inicial.proyectos[0], {
