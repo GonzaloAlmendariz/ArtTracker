@@ -738,21 +738,19 @@
 }
 
 /* Banda de feriado en el cuerpo: columna completa marcada como "no se avanza".
-   z-index 0 la deja BAJO las piezas (z-index 1) y, con ello, bajo el texto de
-   las barras y las etiquetas: la trama marca el fondo de la columna sin tapar
-   lo que se lee encima. (El texto interno de una barra es hijo del relleno, así
-   que no puede quedar "entre" trama y relleno; por eso la trama va debajo). */
+   Se lee como el fin de semana —un fondo liso del mismo tono en todas las
+   filas (fase, macro o micro)— y se distingue por sus dos bordes finos. La
+   trama diagonal queda solo en la cabecera de días, que nombra el feriado.
+   El relleno es opaco a propósito: sobre el tinte de cada fila, uno
+   translúcido cambiaba de tono de fila en fila. z-index 0: bajo las piezas
+   (z-index 1), así nunca tapa barras ni etiquetas. */
 .gantt-feriado-col {
   position: absolute;
   top: 0; bottom: 0;
   left: calc(var(--label-w) + var(--col) * var(--day-w));
   width: var(--day-w);
-  background:
-    repeating-linear-gradient(-45deg,
-      transparent 0, transparent 5px,
-      color-mix(in srgb, var(--text-faint) 20%, transparent) 5px,
-      color-mix(in srgb, var(--text-faint) 20%, transparent) 6px),
-    color-mix(in srgb, var(--surface-mist) 70%, transparent);
+  background: var(--surface-mist);
+  box-shadow: inset 1px 0 0 var(--border), inset -1px 0 0 var(--border);
   pointer-events: none;
   z-index: 0;
 }
