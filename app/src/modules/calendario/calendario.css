@@ -567,7 +567,12 @@
 .cal-pulse-next button > i { width: var(--indicator-dot); height: var(--space-6); border-radius: var(--radius-pill); background: var(--event-color); }
 .cal-pulse-next button > span { min-width: 0; display: grid; gap: 2px; }
 .cal-pulse-next button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); }
-.cal-pulse-next button small { color: var(--text-faint); font-size: var(--text-micro); }
+/* Una sola línea: la fecha nunca se corta; el proyecto cede con puntos
+   suspensivos cuando el panel se estrecha. */
+.cal-pulse-next button small { min-width: 0; display: flex; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
+.cal-pulse-next button small b { flex: none; color: var(--text-soft); font-weight: 650; }
+.cal-pulse-next button small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cal-pulse-next button small span::before { content: '· '; }
 .cal-pulse-next button > svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
 .cal-pulse-next > p { padding: var(--space-4) var(--space-3); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
 /* Feriado del día elegido: acción esporádica y discreta al pie del pulso. */

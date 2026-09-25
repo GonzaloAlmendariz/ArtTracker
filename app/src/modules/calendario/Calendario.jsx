@@ -745,7 +745,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             return <button key={item.id} style={{ '--event-color': item.color }} onClick={() => onSelect(item)}
               aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
               <i aria-hidden="true" />
-              <span><strong>{item.titulo}</strong><small>{proyecto ? `${proyecto.nombre} · ` : ''}{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` · ${item.horaInicio}` : ''}</small></span>
+              <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` · ${item.horaInicio}` : ''}</b>{proyecto && <span>{proyecto.nombre}</span>}</small></span>
               <IconSiguiente aria-hidden="true" />
             </button>;
           })}</div> : <p>No hay eventos próximos en este periodo con los filtros actuales.</p>}
