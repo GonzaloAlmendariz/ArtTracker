@@ -37,7 +37,7 @@ pasada completa de los tres gates sale limpia.
 | A4 | Por etapa (Vista general): «Etapa disponible» se ve más grande que las tarjetas; igualar jerarquía de las columnas vacías. | P2 | hecho |
 | A5 | Botones Astryx de mayor cuerpo junto a botones propios («Revisar ajuste», «Nuevo grupo»): una sola escala de botón. | P2 | pendiente |
 | A7 | Roles del proyecto: ~~la tarjeta «Recopilador» pierde su borde~~ (hecho con A4) y las siete tarjetas vacías ocupan mucho alto con fondo ámbar; compactar el estado vacío. | P2 | hecho |
-| A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | pendiente |
+| A6 | Importación de Excel: un libro sin sharedStrings/styles rompe con «readFiles(...).then». Mensaje claro en vez del error de la librería. | P2 | hecho |
 
 ## Arista B · Jerga
 
@@ -137,4 +137,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-25 | C4 | Radios en la escalera 6 · 10 · 14 · 16 · 20 (se suma la tarjeta de 14, que es de la marca): fuera de escalera 164 → 0. Tokens del tema 8 → 10 y 12 → 14; segmentados 4 → 6; el botón de ícono de la ficha, cuadrado. Excepciones con razón: glifos < 16 px e íconos de identidad en porcentaje. Regla exigida; mutante (token de 8 px) en rojo con 20. | 6e2f5ae |
 | 2026-09-25 | C8 | Altos de control fuera de escala 10 → 0: chip de proyecto de Carga 26 → 24; enlaces de la ficha 46 y conteos de Seguimiento 40 → 42 (`--h-control-doble`, también el riel). Excepción con razón: barras de las grillas temporales. Regla exigida; mutante (padding del chip) en rojo con 4. | caaee64 |
 | 2026-09-25 | A4 | La causa era un token inexistente (`--text-small`). Barrido estático: 8 tokens usados sin definir (tamaño, color e interlineado heredados, el borde de «Recopilador», el degradado de brechas, el ícono de oportunidades, un fondo del cronograma); todos resueltos con tokens existentes. Nuevo `check:tokens` (389 usados, todos definidos); mutante en rojo. | 90c7dae |
-| 2026-09-25 | A7 | Roles: las tarjetas miden lo que contienen (≈230 → ≈125 px vacías) y el vacío pasa de fondo ámbar a borde discontinuo neutro; el aviso queda en el rótulo «Cobertura pendiente». | (ver git log) |
+| 2026-09-25 | A7 | Roles: las tarjetas miden lo que contienen (≈230 → ≈125 px vacías) y el vacío pasa de fondo ámbar a borde discontinuo neutro; el aviso queda en el rótulo «Cobertura pendiente». | 6e7829d |
+| 2026-09-25 | A6 | Reproducido con un .xlsx mínimo sin estilos ni textos compartidos: «readFiles(...).then is not a function». Ahora: «No se pudo leer el archivo como un libro de Excel. Ábrelo en Excel y guárdalo de nuevo como .xlsx.» (la causa queda en `cause`). 3 tests nuevos. | (ver git log) |

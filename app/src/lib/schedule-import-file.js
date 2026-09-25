@@ -13,7 +13,16 @@ export function validarArchivoCronograma(file) {
   return true;
 }
 
-export async function leerArchivoCronograma(file) {
+export const MENSAJE_LIBRO_ILEGIBLE = 'No se pudo leer el archivo como un libro de Excel. Ábrelo en Excel y guárdalo de nuevo como .xlsx.';
+
+// La librería de lectura falla con mensajes internos («readFiles(...).then is
+// not a function») cuando al libro le faltan partes que Excel siempre guarda
+// (estilos, textos compartidos). La persona recibe qué hacer, no el error.
+export async function leerArchivoCronograma(file, leer = readExcelFile) {
   validarArchivoCronograma(file);
-  return readExcelFile(file, { trim: true });
+  try {
+    return await leer(file, { trim: true });
+  } catch (causa) {
+    throw new Error(MENSAJE_LIBRO_ILEGIBLE, { cause: causa });
+  }
 }
