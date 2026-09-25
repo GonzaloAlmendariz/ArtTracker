@@ -59,7 +59,7 @@ Criterios:
 | # | Unidad | Prioridad | Estado |
 |---|--------|-----------|--------|
 | B1 | Gate `qa:jerga`: recorre todas las rutas (como `qa:choques`), extrae el texto visible, `aria-label` y `title`, y falla ante términos de una lista vetada; lista «a revisar» como aviso. Incluir conteo mínimo de textos medidos. | P1 | hecho |
-| B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (tabla en este archivo) antes de tocar código. | P1 | pendiente |
+| B2 | Censo: inventario de todas las etiquetas por módulo con su propuesta en lenguaje llano (en `docs/censo-jerga.md`) antes de tocar código. | P1 | hecho |
 | B3 | Panorama (Vista general, Indicadores, Oportunidades, Coordinación, Estado y alertas). | P1 | pendiente |
 | B4 | Proyectos (ficha, fase, roles, plan, cronograma, insumos, presupuesto, control, cierre). | P1 | pendiente |
 | B5 | Equipo y Proyección de carga. | P2 | pendiente |
@@ -102,7 +102,7 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | C2 | Gate `qa:estetica` (estilo computado por ruta): radios y sombras fuera de escalera, borde+sombra anidados, alturas de control fuera de escala, contraste de texto (claro y oscuro). Con conteos mínimos. | P1 | hecho |
 | C3 | Migrar sombras a la escalera (módulo por módulo, empezando por los de más valores sueltos). | P1 | pendiente |
 | C4 | Migrar radios a la escalera. | P2 | pendiente |
-| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | pendiente |
+| C5 | Contraste: corregir lo que C2 marque, empezando por textos `--text-faint` sobre superficies tintadas. | P1 | decisión |
 | C6 | Tema oscuro: repasar las mismas rutas con el gate en oscuro. | P2 | pendiente |
 | C7 | Microinteracciones: hover, foco y presión coherentes en filas, tarjetas y botones (misma duración y curva). | P3 | pendiente |
 
@@ -110,6 +110,16 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 
 - A2: ¿Salud de cartera y Centro de atención pasan al inspector con cerrar y
   Escape, o se quedan como región fija con vacío explícito?
+- C5: el texto tenue es el color de marca «Vaho» `#879590`, que da 3,12:1
+  sobre blanco (mínimo 4,5:1) y explica 299 de los 434 hallazgos de
+  contraste. Propuesta: `#637370`, mismo tono, 4,98:1 sobre blanco y 4,61:1
+  sobre la superficie tintada. Cambia la paleta aprobada, así que necesita tu
+  «sí»; con él se registra como decisión en `branding/identity.json`, se
+  recompila la identidad y se añade el contraste a `validate-identity`.
+- B (glosario): «etapa» o «fase» para los diez pasos del estudio; «Roles» o
+  «Funciones» (y «Cargo» para el rol de la persona); «compuerta» o
+  «control»; nombres de secciones de la navegación. Detalle en
+  `docs/censo-jerga.md`.
 
 ## Registro
 
@@ -119,4 +129,5 @@ Criterios medibles (los fija C1 y los hace cumplir C2–C3):
 | 2026-09-24 | A1 | Foco en el primer campo: 0/6 → 6/6 diálogos; la confirmación queda en su título. Nuevo gate `qa:dialogos`; mutante en rojo (6 fallos). | ea0cc1b |
 | 2026-09-25 | B1 | Gate `qa:jerga`: 3254 textos en 31 rutas + navegación; censo de 15 términos (58 apariciones: «lectura» 13, «señal» 9, «compuerta» 6…). VETADAS arranca vacía y crece con B3–B8; mutante (vetar «radar») en rojo. Rutas y navegador compartidos en `qa-rutas.mjs`. | 8d4c54d |
 | 2026-09-25 | C1 | Escaleras en la guía §5.8 y tokens `--radius-inner`/`--radius-surface`. Medido en pantalla (31 rutas): 20 combinaciones de radio (fuera de escalera: 2, 3,5, 4, 8, 12, 14 px y 24/26 %), 42 sombras distintas (elevación negra de Astryx en 59 botones) y altos de control sueltos (21, 26, 34, 43, 53…). | 7b5648c |
-| 2026-09-25 | C2 | Gate `qa:estetica`: reglas en censo hasta migrar. Partida: contraste 434 (299 × 3,12:1 = `--text-faint` sobre blanco), radio 164 (8 px 49, 4 px 46, 24 % 31, 14 px 20), anidada 21, sombra 18, alto 10. Mutante (exigir contraste) en rojo con 45. | (ver git log) |
+| 2026-09-25 | C2 | Gate `qa:estetica`: reglas en censo hasta migrar. Partida: contraste 434 (299 × 3,12:1 = `--text-faint` sobre blanco), radio 164 (8 px 49, 4 px 46, 24 % 31, 14 px 20), anidada 21, sombra 18, alto 10. Mutante (exigir contraste) en rojo con 45. | a52ab1c |
+| 2026-09-25 | B2 | Censo en `docs/censo-jerga.md`: glosario de 25 conceptos, 251 hallazgos por módulo y ~50 patrones a vetar. Cuatro puntos del glosario quedan como decisión. C5 pasa a decisión (color de marca). | (ver git log) |
