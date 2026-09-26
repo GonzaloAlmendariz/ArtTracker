@@ -18,6 +18,8 @@ export const GRUPOS_ATAJOS = Object.freeze([
       { teclas: ['Esc'], que: 'Cancelar la edición en la fila' },
       { teclas: ['↑', '↓'], que: 'Con el foco en el ícono ⠿, mover la fila un lugar' },
       { teclas: ['mod', 'Z'], que: 'Deshacer el último movimiento del plan' },
+      { teclas: ['Mayús', 'clic'], que: 'Marcar varias filas para cambiarlas en lote (un tramo, desde la última marcada)' },
+      { teclas: ['Esc'], que: 'Terminar la selección en lote' },
     ],
   },
   {

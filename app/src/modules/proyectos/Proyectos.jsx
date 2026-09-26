@@ -26,7 +26,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -61,6 +61,8 @@ import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoD
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
+import BarraLote from './BarraLote.jsx';
+import { aplicarLote, resumenLote } from '../../lib/lote.js';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -1258,6 +1260,48 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const micros = microsDe(data, proyecto.id);
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
   const macrosSinFase = macros.filter((m) => !proyecto.etapas.some((e) => e.id === m.etapaId));
+  // Acciones en lote (U8, decisión del dueño 2026-09-26): «Seleccionar» muestra
+  // una casilla por fila; Mayús + clic marca un tramo (y, fuera del modo, lo
+  // abre). En el modo, un clic en la fila marca en vez de abrir el detalle.
+  const [seleccionando, setSeleccionando] = useState(false);
+  const [lote, setLote] = useState(() => new Set());
+  const anclaLoteRef = useRef(null);
+  const claveLote = (kind, id) => `${kind}:${id}`;
+  const itemsLote = [...lote].map((clave) => {
+    const [kind, id] = clave.split(':');
+    return { kind, id };
+  }).filter(({ kind, id }) => (kind === 'macro' ? macros : micros).some((item) => item.id === id));
+  const terminarSeleccion = () => { setSeleccionando(false); setLote(new Set()); anclaLoteRef.current = null; };
+  useEffect(() => { setSeleccionando(false); setLote(new Set()); anclaLoteRef.current = null; }, [proyecto.id]);
+  useEffect(() => {
+    if (!seleccionando) return undefined;
+    const alTeclear = (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.target.closest?.('input, select, textarea, dialog, [role="dialog"]')) return;
+      terminarSeleccion();
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [seleccionando]); // eslint-disable-line react-hooks/exhaustive-deps
+  const alternarLote = (kind, actividad, extender) => {
+    const clave = claveLote(kind, actividad.id);
+    const ancla = anclaLoteRef.current;
+    setLote((previa) => {
+      const siguiente = new Set(previa);
+      if (extender && ancla) {
+        const orden = [...document.querySelectorAll('.acts [data-lote-clave]')].map((el) => el.dataset.loteClave);
+        const a = orden.indexOf(ancla);
+        const b = orden.indexOf(clave);
+        if (a >= 0 && b >= 0) {
+          for (const k of orden.slice(Math.min(a, b), Math.max(a, b) + 1)) siguiente.add(k);
+          return siguiente;
+        }
+      }
+      if (siguiente.has(clave)) siguiente.delete(clave); else siguiente.add(clave);
+      return siguiente;
+    });
+    anclaLoteRef.current = clave;
+  };
 
   const estaColapsada = (id) => colapsadas.has(id);
   const alternarColapso = (id) => setColapsadas((prev) => {
@@ -1584,6 +1628,38 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       </button>
     </>
   ));
+  const casillaLote = (kind, actividad) => seleccionando && (
+    <input type="checkbox" className="acts-lote-casilla"
+      checked={lote.has(claveLote(kind, actividad.id))}
+      aria-label={`Seleccionar ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre}`}
+      title="Mayús + clic marca todo el tramo desde la última fila marcada"
+      onChange={() => {}}
+      onClick={(ev) => alternarLote(kind, actividad, ev.shiftKey)} />
+  );
+  const clicFila = (ev, kind, actividad) => {
+    if (seleccionando || ev.shiftKey) {
+      if (!seleccionando) setSeleccionando(true);
+      alternarLote(kind, actividad, ev.shiftKey && seleccionando);
+      return;
+    }
+    disparadorInspeccionRef.current = ev.currentTarget;
+    setInspeccion({ kind, id: actividad.id });
+  };
+  const aplicarEnLote = (cambio) => {
+    const resumen = resumenLote(data, itemsLote, cambio);
+    if (!resumen.aplica) {
+      toast({ body: resumen.texto, uniqueID: 'plan-lote', autoHideDuration: 6000 });
+      return;
+    }
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: aplicarLote(itemsLote, cambio),
+      colecciones: ['macros', 'micros'],
+      mensaje: resumen.texto,
+      uniqueID: 'plan-lote',
+    });
+  };
   // Acción rápida de la fila (U20): duplicar sin abrir el diálogo, con aviso
   // y Deshacer; la copia queda debajo de la original y recibe el foco.
   const duplicar = (kind, actividad) => {
@@ -1735,6 +1811,13 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               </button>
             )}
             <button className="btn-ghost" onClick={onAbrirCronograma}>Programar fechas y dependencias</button>
+            {(macros.length + micros.length) > 1 && (
+              <button className="btn-ghost" aria-pressed={seleccionando}
+                title="Marca varias macros o micros para cambiar su responsable, su esfuerzo o sus fechas de una vez"
+                onClick={() => (seleccionando ? terminarSeleccion() : setSeleccionando(true))}>
+                <IconSeleccionar aria-hidden="true" /> {seleccionando ? 'Terminar selección' : 'Seleccionar'}
+              </button>
+            )}
           </div>
         </div>
         <dl>
@@ -1755,6 +1838,15 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         center={proyecto.etapas.length === 0}
         label="Estructura del plan de trabajo"
       >
+      {seleccionando && (
+        <BarraLote
+          cantidad={itemsLote.length}
+          responsables={responsablesActivos(data)}
+          onAplicar={aplicarEnLote}
+          onLimpiar={() => { setLote(new Set()); anclaLoteRef.current = null; }}
+          onTerminar={terminarSeleccion}
+        />
+      )}
       {proyecto.etapas.map((e) => (
         <section key={e.id} className="acts-etapa" {...propsZona('etapa', e.id, proyecto.id)}>
           <div className="acts-etapa-head">
@@ -1782,7 +1874,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               ? `${pendientes.length} ${pendientes.length === 1 ? 'entregable abierto debe' : 'entregables abiertos deben'} llegar a Entregado antes de cerrar la macro.`
               : undefined;
             return <div key={m.id} className="acts-macro" {...propsZona('macro', m.id, e.id)}>
-              <div className="acts-fila">
+              <div className={`acts-fila${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('macro', m.id)}>
+                {casillaLote('macro', m)}
                 {(macros.filter((x) => x.etapaId === e.id).length > 1 || proyecto.etapas.length > 1) && <span {...propsArrastre('macro', m.id, e.id, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 {!esHoja && <button {...propsColapso(m.id, `la macro ${m.nombre}`)}><IconAbrir aria-hidden="true" /></button>}
                 <ActivityCompletionControl
@@ -1796,7 +1889,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   completionBlockedReason={razonBloqueo}
                 />
                 {infoOEdicion('macro', m, (
-<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
+<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
@@ -1817,7 +1910,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
                 return (
                 <div key={mi.id} className="acts-micro-grupo" {...propsZona('micro', mi.id, m.id)}>
-                  <div className="acts-fila is-micro">
+                  <div className={`acts-fila is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('micro', mi.id)}>
+                    {casillaLote('micro', mi)}
                     {(micros.filter((x) => x.macroId === m.id).length > 1 || macros.length > 1) && <span {...propsArrastre('micro', mi.id, m.id, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                     <ActivityCompletionControl
                       actividad={mi}
@@ -1829,7 +1923,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                       onCambiarEstado={realizacion.cambiarEstado}
                     />
                     {infoOEdicion('micro', mi, (
-<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
@@ -1898,7 +1992,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           </div>
           {macrosSinFase.map((m) => (
             <div key={m.id} className="acts-macro" data-recien-movida={recienMovida === m.id ? '' : undefined}>
-              <div className="acts-fila">
+              <div className={`acts-fila${lote.has(claveLote('macro', m.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('macro', m.id)}>
+                {casillaLote('macro', m)}
                 {proyecto.etapas.length > 0 && <span {...propsArrastre('macro', m.id, null, `Mover la macro ${m.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 <ActivityCompletionControl
                   actividad={m}
@@ -1910,7 +2005,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   onCambiarEstado={realizacion.cambiarEstado}
                 />
                 {infoOEdicion('macro', m, (
-<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
+<button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro · sin fase</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
@@ -1921,9 +2016,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               </div>
               {micros.filter((mi) => mi.macroId === m.id).map((mi) => (
                 <div key={mi.id} className="acts-micro-grupo">
-                  <div className="acts-fila is-micro">
+                  <div className={`acts-fila is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('micro', mi.id)}>
+                    {casillaLote('micro', mi)}
                     {infoOEdicion('micro', mi, (
-<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
@@ -1953,7 +2049,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
             return (
             <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined}>
-              <div className="acts-fila is-micro">
+              <div className={`acts-fila is-micro${lote.has(claveLote('micro', mi.id)) ? ' is-en-lote' : ''}`} data-lote-clave={claveLote('micro', mi.id)}>
+                {casillaLote('micro', mi)}
                 {macros.length > 0 && <span {...propsArrastre('micro', mi.id, null, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
                 <ActivityCompletionControl
                   actividad={mi}
@@ -1965,7 +2062,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   onCambiarEstado={realizacion.cambiarEstado}
                 />
                 {infoOEdicion('micro', mi, (
-<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
+<button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                   title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Micro · sin macro</small><span>{mi.nombre}</span></span>
                   <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>

@@ -16,6 +16,7 @@ export {
   GripVertical as IconArrastrar,
   Pencil as IconEditar,
   CopyPlus as IconDuplicar,
+  SquareCheck as IconSeleccionar,
   Pin as IconFijar,
   Keyboard as IconTeclado,
   BadgeCheck as IconAprobado,
