@@ -741,14 +741,15 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
   const Glifo = iconoFuenteEvento(evento);
   // Navegación bidireccional cronograma ↔ calendario: los derivados no se
   // editan aquí; la acción prominente abre el hogar que gobierna el dato.
+  // `destino` sirve para no repetirla entre las acciones rápidas.
   const accionHogar = comite
-    ? { label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
+    ? { destino: 'decisiones', label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
-      ? { label: 'Abrir en Cronograma', nota: 'Fases, macros y micros se editan en Cronograma. El calendario muestra el mismo elemento.', onClick: () => onEditarCronograma(evento) }
+      ? { destino: 'cronograma', label: 'Abrir en Cronograma', nota: 'Fases, macros y micros se editan en Cronograma. El calendario muestra el mismo elemento.', onClick: () => onEditarCronograma(evento) }
       : evento.sourceKind === 'entregable'
-        ? { label: 'Abrir en Insumos y entregables', nota: 'El entregable se gestiona en Insumos y entregables del proyecto.', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
+        ? { destino: 'insumos', label: 'Abrir en Insumos y entregables', nota: 'El entregable se gestiona en Insumos y entregables del proyecto.', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
         : evento.sourceKind === 'deadline'
-          ? { label: 'Abrir ficha del proyecto', nota: 'La fecha final se define en la ficha del proyecto.', onClick: () => abrirProyecto(evento.proyectoId) }
+          ? { destino: 'ficha', label: 'Abrir ficha del proyecto', nota: 'La fecha final se define en la ficha del proyecto.', onClick: () => abrirProyecto(evento.proyectoId) }
           : null;
   return (
     <DetailPanel
@@ -792,10 +793,12 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>
 
+      {/* Una acción por destino: la que ya es el botón principal (p. ej. «Abrir
+          ficha del proyecto» en una fecha final) no se repite aquí. */}
       {proyecto && <div className="cal-project-actions">
-        <button className="btn-ghost" onClick={() => abrirProyecto(proyecto.id)}>Abrir ficha</button>
+        {accionHogar?.destino !== 'ficha' && <button className="btn-ghost" onClick={() => abrirProyecto(proyecto.id)}>Abrir ficha</button>}
         <button className="btn-ghost" onClick={() => abrirBitacora(proyecto.id)}>Ver bitácora</button>
-        {evento.entregablesCount > 0 && <button className="btn-ghost" onClick={() => abrirProyecto(
+        {evento.entregablesCount > 0 && accionHogar?.destino !== 'insumos' && <button className="btn-ghost" onClick={() => abrirProyecto(
           proyecto.id,
           `insumos-entregables${evento.entregablesCount === 1 ? `?entregable=${encodeURIComponent(evento.entregableId)}` : ''}`,
         )}>Ver {evento.entregablesCount === 1 ? 'entregable' : 'entregables'}</button>}
