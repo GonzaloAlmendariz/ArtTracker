@@ -7,6 +7,15 @@ import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerCierreFormalizadoProyecto } from '../../lib/project-closure.js';
 import { coordinadoresDeProyecto } from '../../lib/fechas-clave.js';
+import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
+
+// Orden por columna (U24) de Cobertura de datos.
+const ORDEN_COBERTURA = {
+  id: (i) => i.id,
+  nombre: (i) => i.nombre,
+  completitud: (i) => i.completitud,
+  estado: (i) => ({ medido: 0, parcial: 1 }[i.estado] ?? 2),
+};
 import {
   AppDataTable, EmptyState, IconButton, PageHeader, PeopleGroup, Progress, ViewGrid, ViewRegion,
 } from '../../components/ui.jsx';
@@ -162,6 +171,7 @@ function CierresAnio({ data, abrirProyecto }) {
 
 function CoberturaDatos({ data }) {
   const indicadores = useMemo(() => calcularIndicadores(data), [data]);
+  const ordenCobertura = useOrdenTabla(indicadores, ORDEN_COBERTURA);
   const medidos = indicadores.filter((item) => item.estado === 'medido').length;
   const parciales = indicadores.filter((item) => item.estado === 'parcial').length;
   const preparacion = indicadores.length
@@ -238,14 +248,14 @@ function CoberturaDatos({ data }) {
         <AppDataTable density="standard" caption="Indicadores con su fuente y % completo" className="gestion-tabla gestion-tabla-cobertura">
           <thead>
             <tr>
-              <th scope="col" className="gestion-col-id">N.º</th>
-              <th scope="col">Indicador</th>
-              <th scope="col">% completo</th>
-              <th scope="col">Estado</th>
+              <ColumnaOrdenable clave="id" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar} className="gestion-col-id">N.º</ColumnaOrdenable>
+              <ColumnaOrdenable clave="nombre" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>Indicador</ColumnaOrdenable>
+              <ColumnaOrdenable clave="completitud" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>% completo</ColumnaOrdenable>
+              <ColumnaOrdenable clave="estado" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>Estado</ColumnaOrdenable>
             </tr>
           </thead>
           <tbody>
-            {indicadores.map((indicador) => (
+            {ordenCobertura.ordenadas.map((indicador) => (
               <tr key={indicador.id}>
                 <td className="gestion-cell-id tnum">{String(indicador.id).padStart(2, '0')}</td>
                 <td>

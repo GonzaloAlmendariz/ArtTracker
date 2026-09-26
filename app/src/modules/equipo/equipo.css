@@ -28,9 +28,9 @@
    rol, grupo y retiro funcione; la persona toma el ancho restante. */
 .equipo-gestion-table { table-layout: fixed; }
 .equipo-col-rol { width: 13%; }
-.equipo-col-grupo { width: 17%; }
-.equipo-col-metrica { width: calc(var(--grid-module) + var(--space-4)); }
-.equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-7)); }
+.equipo-col-grupo { width: 15%; }
+.equipo-col-metrica { width: calc(var(--grid-module) + var(--space-9)); } /* cabe el título y la flecha de orden (U24) */
+.equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-9) + var(--space-2)); }
 .equipo-col-retiro { width: 23%; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4)); }
 /* La persona es la cabecera de fila: conserva la voz de celda, no la del
@@ -394,7 +394,7 @@
 .equipo-perfil-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4) + var(--grid-module) + var(--space-3)); }
 /* Con la acción de perfil, la columna de acciones crece: retiro cede ancho. */
-.equipo-col-retiro { width: 19%; }
+.equipo-col-retiro { width: 16%; } /* cede espacio a las cifras ordenables (U24) */
 @container equipo-directorio (max-width: 880px) {
   .equipo-col-grupo { width: 20%; }
   .equipo-col-retiro { width: 22%; }

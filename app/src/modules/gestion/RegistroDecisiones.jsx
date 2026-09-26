@@ -9,6 +9,7 @@ import {
   AppDataTable, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup, ViewRegion, ViewToolbar,
 } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import { IconAbrir, IconBuscar, IconCerrar, IconHistorial } from '../../lib/icons.js';
 
 const normalizar = (texto) => String(texto ?? '')
@@ -50,6 +51,14 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
       return normalizar([item.texto, item.tema, proyecto?.nombre, proyecto?.codigo, ...nombres].join(' ')).includes(aguja);
     });
   }, [registro, eventoId, proyectoId, responsableId, consulta, proyectos, personas]);
+  // Orden por columna (U24); sin elegir, de la más reciente a la más antigua.
+  const accesoresOrden = useMemo(() => ({
+    fecha: (item) => item.fecha,
+    proyecto: (item) => proyectos.get(item.proyectoId)?.nombre ?? null,
+    texto: (item) => item.texto,
+    responsable: (item) => personas.get(item.responsableIds[0])?.nombre ?? null,
+  }), [proyectos, personas]);
+  const ordenDecisiones = useOrdenTabla(visibles, accesoresOrden);
 
   const hayFiltros = proyectoId !== 'todos' || responsableId !== 'todos' || consulta.trim() || eventoId;
   const limpiar = () => {
@@ -126,16 +135,16 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
             <AppDataTable density="standard" caption="Decisiones de todos los proyectos, de la más reciente a la más antigua" className="gestion-tabla decisiones-tabla">
               <thead>
                 <tr>
-                  <th scope="col" className="decisiones-col-fecha">Fecha</th>
-                  <th scope="col" className="decisiones-col-proyecto">Proyecto</th>
-                  <th scope="col">Decisión</th>
-                  <th scope="col" className="decisiones-col-responsable">Responsable</th>
+                  <ColumnaOrdenable clave="fecha" orden={ordenDecisiones.orden} onOrdenar={ordenDecisiones.alternar} className="decisiones-col-fecha">Fecha</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="proyecto" orden={ordenDecisiones.orden} onOrdenar={ordenDecisiones.alternar} className="decisiones-col-proyecto">Proyecto</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="texto" orden={ordenDecisiones.orden} onOrdenar={ordenDecisiones.alternar}>Decisión</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="responsable" orden={ordenDecisiones.orden} onOrdenar={ordenDecisiones.alternar} className="decisiones-col-responsable">Responsable</ColumnaOrdenable>
                   <th scope="col" className="decisiones-col-origen">Origen</th>
                   <th scope="col" className="gestion-cell-action"><span className="sr-only">Abrir nota</span></th>
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((item) => {
+                {ordenDecisiones.ordenadas.map((item) => {
                   const proyecto = proyectos.get(item.proyectoId);
                   const responsables = item.responsableIds.map((id) => personas.get(id)).filter(Boolean);
                   const autor = personas.get(item.autorId);

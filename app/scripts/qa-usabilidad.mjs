@@ -18,7 +18,7 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Reglas exigidas: atajos («?» y Enter en la paleta), destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
+// Reglas exigidas: orden (tablas largas ordenables), atajos («?» y Enter en la paleta), destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
 // y paleta (ninguna opción con un texto roto; encuentra macro, micro,
 // entregable y las acciones frecuentes).
 //
@@ -94,6 +94,16 @@ function medirRuta() {
     .filter((el) => visible(el) && !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title') || el.textContent.trim()))
     .map((el) => el.className.toString().slice(0, 50) || el.tagName);
 
+  // U24: una tabla de objetos de ≥ 5 filas se puede ordenar por columna.
+  // Fuera: tablas ocultas para lector de pantalla, de edición en celda
+  // (reordenar mientras se escribe) y grillas de tiempo (primera columna fija).
+  const sinOrden = [...main.querySelectorAll('table')]
+    .filter((t) => visible(t) && !t.closest('.sr-only, figure, [role=img]'))
+    .filter((t) => t.querySelectorAll('tbody tr').length >= 5)
+    .filter((t) => !t.querySelector('tbody input, tbody select'))
+    .filter((t) => { const c = t.querySelector('tbody th, tbody td'); return !c || getComputedStyle(c).position !== 'sticky'; })
+    .filter((t) => !t.querySelector('th[aria-sort]'))
+    .map((t) => (t.querySelector('caption')?.textContent ?? t.getAttribute('aria-label') ?? 'tabla').trim().slice(0, 50));
   // U22: un botón de ícono que borra, elimina o retira se distingue (danger).
   const destructivo = [...main.querySelectorAll('button.icon-btn')]
     .filter((el) => visible(el) && /^(eliminar|borrar|retirar)\b/i.test(el.getAttribute('aria-label') ?? '') && !el.classList.contains('icon-btn--danger'))
@@ -104,7 +114,7 @@ function medirRuta() {
 
   return {
     orientacion: { h1: h1?.textContent.trim().slice(0, 60) ?? null, encabezado: encabezado?.textContent.trim().replace(/\s+/g, ' ').slice(0, 90) ?? null },
-    lote, filtro, vacio, nombre, atajos, destructivo,
+    lote, filtro, vacio, nombre, atajos, destructivo, sinOrden,
     filasMedidas: unicas.reduce((n, l) => n + l.filas.length, 0),
   };
 }
@@ -313,6 +323,7 @@ const resumen = {
   filtro: { rutas: cuenta('filtro'), listas: total('filtro') },
   vacio: { rutas: cuenta('vacio'), casos: total('vacio') },
   nombre: { rutas: cuenta('nombre'), botones: total('nombre') },
+  sinOrden: { rutas: cuenta('sinOrden'), tablas: total('sinOrden') },
   destructivo: { rutas: cuenta('destructivo'), sinDistinguir: total('destructivo') },
   marca: { rutas: cuenta('marca'), sinNombre: total('marca'), medidas: resultado.rutas.reduce((n, r) => n + r.marcasMedidas, 0) },
   leyenda: { rutas: cuenta('leyenda'), pares: total('leyenda'), medidas: resultado.rutas.reduce((n, r) => n + r.leyendasMedidas, 0) },
@@ -325,9 +336,9 @@ resultado.resumen = resumen;
 for (const r of resultado.rutas) {
   const partes = [];
   if (r.orientacion.falta) partes.push('orientación');
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
   console.log(`${r.ruta.padEnd(48)} ${partes.join(' · ') || '—'}  (${r.carga ?? '—'} ms)`);
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
 }
 console.log('\nSondas:', JSON.stringify(sondas, null, 1));
 console.log('\nResumen:', JSON.stringify(resumen, null, 1));
@@ -346,6 +357,11 @@ if (!FILTRO && resumen.leyenda.medidas < 20) {
 // Atajos (U2): «?» abre la hoja y Enter en la paleta ejecuta lo filtrado.
 if (!/Atajos de teclado/.test(sondas.ayudaAtajos ?? '') || !/Atajos de teclado/.test(sondas.paletaEnter ?? '')) {
   console.error(`\nFALLA atajos: «?» → ${sondas.ayudaAtajos ?? 'nada'}; ⌘K «teclado» + Enter → ${sondas.paletaEnter || 'nada'}.`);
+  process.exit(1);
+}
+// Orden (U24): toda tabla larga de objetos se puede ordenar.
+if (resumen.sinOrden.tablas > 0) {
+  console.error(`\nFALLA orden: ${resumen.sinOrden.tablas} tablas de ≥ 5 filas sin columna ordenable en ${resumen.sinOrden.rutas} rutas.`);
   process.exit(1);
 }
 // Destructivos (U22): todo botón de ícono que borra se distingue.

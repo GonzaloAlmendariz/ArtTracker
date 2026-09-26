@@ -30,6 +30,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
 import './equipo.css';
 
@@ -277,6 +278,19 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
   const compromisosPorPersona = useMemo(() => compromisosPorResponsable(data), [data]);
   const hoy = hoyISO();
   const vencidosDe = (items) => items.filter((item) => item.fecha && item.fecha < hoy);
+  // Orden por columna (U24): nombre, cargo, grupo, proyectos y actividades abiertas.
+  const accesoresOrden = useMemo(() => {
+    const grupos = new Map((data.gruposEquipo ?? []).map((grupo) => [grupo.id, grupo.nombre]));
+    return {
+      nombre: (persona) => persona.nombre,
+      cargo: (persona) => ROL_LABEL[persona.rol] ?? null,
+      grupo: (persona) => grupos.get(persona.grupoId) ?? null,
+      proyectos: (persona) => referenciasOperativasResponsable(data, persona.id).proyectos,
+      actividades: (persona) => [...data.macros, ...data.micros]
+        .filter((item) => responsablesDeActividad(item).includes(persona.id) && item.estado !== 'hecha').length,
+    };
+  }, [data]);
+  const ordenIntegrantes = useOrdenTabla(data.responsables, accesoresOrden);
   return (
     <ViewRegion
       eyebrow="Integrantes"
@@ -297,17 +311,17 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
       <AppDataTable density="standard" caption="Integrantes del equipo" className="equipo-gestion-table">
         <thead>
           <tr>
-            <th scope="col" className="equipo-col-persona">Integrante</th>
-            <th scope="col" className="equipo-col-rol">Cargo</th>
-            <th scope="col" className="equipo-col-grupo">Grupo</th>
-            <th scope="col" className="equipo-col-metrica">Proyectos</th>
-            <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Actividades</th>
+            <ColumnaOrdenable clave="nombre" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-persona">Integrante</ColumnaOrdenable>
+            <ColumnaOrdenable clave="cargo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-rol">Cargo</ColumnaOrdenable>
+            <ColumnaOrdenable clave="grupo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-grupo">Grupo</ColumnaOrdenable>
+            <ColumnaOrdenable clave="proyectos" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica">Proyectos</ColumnaOrdenable>
+            <ColumnaOrdenable clave="actividades" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica equipo-col-trabajo">Actividades</ColumnaOrdenable>
             <th scope="col" className="equipo-col-retiro">Estado de retiro</th>
             <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
-        {data.responsables.map((persona) => {
+        {ordenIntegrantes.ordenadas.map((persona) => {
           const operativas = referenciasOperativasResponsable(data, persona.id);
           const historicas = referenciasHistoricasResponsable(data, persona.id);
           const retirada = persona.estado === 'retirado';
