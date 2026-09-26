@@ -180,6 +180,8 @@
 .historial-lista { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
 .historial-lista li { display: grid; grid-template-columns: calc(var(--space-2) + 1px) minmax(0, 1fr); gap: var(--space-2); align-items: start; }
 .historial-lista li.control-vacio { grid-template-columns: minmax(0, 1fr); }
+.control-vacio--accion { display: grid; justify-items: center; gap: var(--space-2); }
+.control-vacio--accion p { margin: 0; font-size: inherit; line-height: inherit; color: inherit; }
 .historial-lista li > i { width: var(--indicator-dot); height: var(--indicator-dot); margin-top: var(--space-1); border-radius: var(--radius-pill); background: var(--primary); box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft); }
 .historial-lista li > span { min-width: 0; display: grid; }
 .historial-lista strong { font-size: var(--text-kpi-label); }

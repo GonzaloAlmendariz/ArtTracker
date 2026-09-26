@@ -286,7 +286,17 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   </article>
                 );
               })}
-              {riesgos.length === 0 && <p className="control-vacio">No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>}
+              {/* Vacío con su acción (U14): el formulario queda bajo el desplazamiento
+                  de la tarjeta; el botón lo trae a la vista y enfoca el título. */}
+              {riesgos.length === 0 && (
+                <div className="control-vacio control-vacio--accion">
+                  <p>No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>
+                  <button type="button" className="btn-ghost" onClick={() => {
+                    nuevoRiesgoRef.current?.scrollIntoView({ block: 'nearest' });
+                    nuevoRiesgoRef.current?.focus({ preventScroll: true });
+                  }}><IconAgregar aria-hidden="true" /> Registrar el primer riesgo</button>
+                </div>
+              )}
             </div>
             <form className="riesgo-nuevo" onSubmit={crearRiesgo}>
               <span className="micro-label">Nuevo riesgo</span>
