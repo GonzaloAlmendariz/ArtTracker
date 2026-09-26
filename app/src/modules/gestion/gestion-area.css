@@ -31,7 +31,12 @@
 }
 /* Leyenda del kit (LeyendaDistribucion) junto al anillo: una fila por parte. */
 .gestion-readout-ring .leyenda { display: grid; align-content: center; gap: var(--space-1); }
-.gestion-readout-ring .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
+/* Muestra, nombre y valor en columnas: los valores quedan alineados. */
+.gestion-readout-ring .leyenda-item {
+  min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-1);
+  overflow: hidden; font-size: var(--text-micro); white-space: nowrap;
+}
+.gestion-readout-ring .leyenda-valor { text-align: right; }
 .gestion-readout-primary { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .gestion-readout-primary > span:first-child,
 .gestion-readout-distribution > span:first-child { display: grid; }
@@ -71,12 +76,14 @@
 .gestion-cell-id { color: var(--text-faint); font-size: var(--text-caption); }
 .gestion-cell-progress {
   display: grid;
-  grid-template-columns: minmax(var(--column-label), 1fr) auto;
+  /* La cifra en columna fija: con «auto», «100%» acortaba su barra frente a
+     «0%» y las barras no medían lo mismo (V13). */
+  grid-template-columns: minmax(var(--column-label), 1fr) var(--space-8);
   align-items: center;
   gap: var(--space-2);
   min-width: var(--column-label);
 }
-.gestion-cell-progress small { color: var(--text-soft); }
+.gestion-cell-progress small { color: var(--text-soft); text-align: right; }
 
 .gestion-table-status {
   display: inline-flex;
@@ -120,7 +127,10 @@
 }
 .reuniones-pendientes-lista {
   display: grid;
-  gap: var(--space-1);
+  /* Código y nombre en columnas compartidas (subgrid): cada código mide
+     distinto y corría el nombre de una fila a otra (V13). */
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -128,11 +138,13 @@
   overflow-y: auto;
 }
 .reuniones-pendientes-lista li {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
 }
+.reuniones-pendientes-lista li > .chip { justify-self: start; }
 .reuniones-pendientes-lista li > span {
   min-width: 0;
   overflow: hidden;

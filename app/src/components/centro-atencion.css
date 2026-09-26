@@ -27,7 +27,9 @@
 .atencion-grupo > header p { color: var(--text-faint); font-size: var(--text-micro); }
 .atencion-grupo > header > b { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--atencion-color) 24%, var(--border)); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 8%, var(--surface)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); }
 .atencion-lista { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
-.atencion-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--grid-module); padding-right: var(--space-3); border-bottom: 1px solid var(--border); }
+/* Personas en columna fija: con «auto», el chip del plazo se corría hasta 25 px
+   de una fila a otra según cuántas personas llevaba cada alerta (V13). */
+.atencion-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--column-project); align-items: center; gap: var(--space-2); min-height: var(--grid-module); padding-right: var(--space-3); border-bottom: 1px solid var(--border); }
 .atencion-card:last-child { border-bottom: 0; }
 .atencion-card::before { content: ''; position: absolute; inset: calc(var(--space-3) - 2px) auto calc(var(--space-3) - 2px) 0; width: var(--active-rail-w); border-radius: 0 var(--radius-compact) var(--radius-compact) 0; background: var(--atencion-color); }
 .atencion-card:hover { background: color-mix(in srgb, var(--atencion-color) 2.5%, var(--surface)); }
@@ -43,6 +45,9 @@
 .atencion-card-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
 .atencion-card-main { min-width: 0; display: grid; gap: 2px; }
 .atencion-card-meta { display: flex; align-items: center; gap: var(--space-1); }
+/* Rótulo y plazo no se parten: cede el nombre del proyecto (elipsis). */
+.atencion-origen, .atencion-card-meta time { flex: none; white-space: nowrap; }
+.atencion-card-meta .atencion-proyecto { min-width: 0; }
 .atencion-origen, .atencion-codigo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
 .atencion-codigo { padding-left: var(--space-1); border-left: 1px solid var(--border); }
 .atencion-card-meta time { margin-left: auto; padding: 2px var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 7%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); font-weight: 750; }

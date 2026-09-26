@@ -277,7 +277,12 @@
   background: color-mix(in srgb, var(--surface-mist) 34%, var(--surface));
 }
 .equipo-tarea {
-  display: flex; align-items: center; gap: var(--space-2);
+  /* Columnas fijas: con flex, el esfuerzo, el estado y el proyecto se corrían
+     hasta 52 px de una fila a otra según el largo de cada chip (V13). */
+  display: grid; align-items: center; gap: var(--space-2);
+  /* El proyecto toma hasta un tercio de la fila: a 1180 no le quita el
+     nombre a la actividad. */
+  grid-template-columns: auto minmax(var(--column-label), 1fr) max-content var(--column-label) minmax(0, min(var(--column-inspector-wide), 32%));
   padding: var(--space-1) var(--space-1);
   border-radius: var(--radius-control);
   transition: background var(--dur-fast) var(--ease-std);
@@ -288,7 +293,7 @@
 .equipo-tarea.estado-hecha .equipo-tarea-nombre { color: var(--text-faint); text-decoration: line-through; }
 .equipo-tarea-meta { font-size: var(--text-micro); color: var(--text-faint); }
 .equipo-tarea-estado {
-  flex: none;
+  justify-self: start;
   padding: 2px var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -302,10 +307,9 @@
 .equipo-tarea-estado.is-vencida { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); background: var(--warn-bg); color: var(--warn-fg); }
 .equipo-tarea-proy {
   cursor: pointer;
-  /* Ancho para el nombre completo del proyecto más largo; cede antes que el
-     nombre de la actividad solo si la fila no alcanza. */
-  display: inline-flex; align-items: center; min-width: 0; max-width: var(--column-inspector-wide);
-  flex: 0 2 auto;
+  /* Su columna tiene ancho para el nombre del proyecto más largo. */
+  display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
+  justify-self: start;
   height: var(--h-chip);
   padding: 0 var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius-pill);
