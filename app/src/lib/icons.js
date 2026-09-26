@@ -17,6 +17,7 @@ export {
   Pencil as IconEditar,
   Pin as IconFijar,
   Keyboard as IconTeclado,
+  BadgeCheck as IconAprobado,
   ArrowUpDown as IconOrdenar,
   ArrowUp as IconOrdenAsc,
   ArrowDown as IconOrdenDesc,

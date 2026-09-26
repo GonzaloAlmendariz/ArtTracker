@@ -20,6 +20,7 @@ import { estadoCatalogo } from '../../lib/domain.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
 import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
@@ -30,7 +31,7 @@ import {
 import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVisibles } from '../../lib/gantt-model.js';
 import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
-  IconAcercar, IconAlejar, IconBandera,
+  IconAcercar, IconAlejar, IconBandera, IconAprobado,
   IconCronograma, IconDependencia, IconDesplegar, IconExportar,
   IconHistorial, IconImportar, IconInforme, IconMostrar, IconOcultar,
 } from '../../lib/icons.js';
@@ -168,15 +169,17 @@ export default function Gantt({
 
 
   const filtraPorProyecto = alcance === 'todos' && typeof onFiltrarProyecto === 'function';
+  const enfoque = useEnfoqueEnUrl();
   const proyectosAlcance = useMemo(() => {
     const lista = proyectosCronogramaVisibles(data.proyectos, {
       alcance,
       proyectoId: proyecto?.id,
+      soloAprobados: filtraPorProyecto && enfoque.soloAprobados,
     });
     return filtraPorProyecto && proyectoFiltro !== 'todos'
       ? lista.filter((item) => item.id === proyectoFiltro)
       : lista;
-  }, [alcance, proyecto, data.proyectos, filtraPorProyecto, proyectoFiltro]);
+  }, [alcance, proyecto, data.proyectos, filtraPorProyecto, proyectoFiltro, enfoque.soloAprobados]);
   const filtrosActivos = responsableFiltro !== 'todos' || soloFueraDeFecha;
   const proyectosVisibles = useMemo(() => {
     if (!filtrosActivos) return proyectosAlcance;
@@ -1114,6 +1117,14 @@ export default function Gantt({
               {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
             </select>
           </label>
+          {filtraPorProyecto && (
+            <button className={`btn-ghost gantt-filtro ${enfoque.soloAprobados ? 'is-active' : ''}`}
+              onClick={() => enfoque.setSoloAprobados(!enfoque.soloAprobados)} aria-pressed={enfoque.soloAprobados}
+              aria-label="Solo aprobados"
+              title="Mostrar solo proyectos con fecha de aprobación (orden de servicio o contrato)">
+              <IconAprobado aria-hidden="true" /> <span className="gantt-filtro-texto">Solo aprobados</span>
+            </button>
+          )}
           <button className={`btn-ghost gantt-filtro ${soloFueraDeFecha ? 'is-active' : ''}`}
             onClick={() => setSoloFueraDeFecha((value) => !value)} aria-pressed={soloFueraDeFecha}
             title="Mostrar únicamente macros y micros pendientes cuya fecha ya venció">
