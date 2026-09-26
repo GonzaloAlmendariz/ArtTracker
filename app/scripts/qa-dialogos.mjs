@@ -24,17 +24,23 @@ try {
   process.exit(2);
 }
 
-// [ruta, cómo abrir, qué se espera]. `abrir` es el nombre accesible del botón,
-// o null si la ruta abre el diálogo sola.
+// [ruta, cómo abrir, qué se espera, campos con regla]. `abrir` es el nombre
+// accesible del botón, o null si la ruta abre el diálogo sola. Los campos con
+// regla (U16: una fecha que debe caer en un rango o que mueve otras) deben
+// anunciar su ayuda con aria-describedby.
 const CASOS = [
   ['/calendario/calendario', 'Nuevo evento', 'campo'],
   ['/equipo/integrantes', 'Agregar integrante', 'campo'],
   ['/equipo/integrantes', 'Nuevo grupo', 'campo'],
-  ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo'],
+  ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo', ['Límite de propuesta']],
   ['/gestion-area/reuniones', 'Registrar reunión de estatus', 'campo'],
   ['/gestion-area/reuniones', 'Programar reunión de estatus semanal', 'campo'],
   ['/gestion-area/reuniones', 'Registrar reunión particular', 'campo'],
-  ['/proyectos?nuevo=1', null, 'campo'],
+  ['/proyectos?nuevo=1', null, 'campo', ['Fecha final']],
+  // Plan de trabajo (`:plan` = plan del primer proyecto del ?demo).
+  [':plan', 'Nueva fase', 'campo', ['Fin']],
+  [':plan', /^Agregar una macro|^Macro$/, 'campo', ['Inicio', 'Fin']],
+  [':plan', /^Micro$/, 'campo', ['Fecha']],
   // Confirmación sin campos: se abre y se cancela con Escape.
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
   // Cambiar el estado desde la ficha pide confirmación (F8).
@@ -53,7 +59,9 @@ await pagina.goto(`${BASE}/?demo`);
 await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/proyectos`);
 await pagina.waitForTimeout(1300);
-for (const [ruta, abrir, espera] of CASOS) {
+const proyectoDemo = await pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1]);
+for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
+  const ruta = rutaCaso === ':plan' ? `/proyectos/${proyectoDemo}/plan-trabajo` : rutaCaso;
   await pagina.evaluate((h) => { location.hash = h; }, ruta);
   await pagina.waitForTimeout(900);
   if (abrir) {
@@ -84,7 +92,18 @@ for (const [ruta, abrir, espera] of CASOS) {
     const encima = y >= 0 && y <= innerHeight ? document.elementFromPoint(x, y) : null;
     return { ok: Boolean(encima && boton.contains(encima)), texto: `«${boton.textContent.trim()}» y=${Math.round(y)}` };
   }) : { ok: true, texto: '' };
-  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo) && principal.ok;
+  const sinAyuda = await pagina.evaluate((etiquetas) => {
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    if (!dialogo) return etiquetas;
+    const campos = [...dialogo.querySelectorAll('input, select, textarea')];
+    return etiquetas.filter((etiqueta) => {
+      const campo = campos.find((c) => (c.labels?.[0]?.firstChild?.textContent ?? c.closest('label')?.firstChild?.textContent ?? '').trim().toLowerCase() === etiqueta.toLowerCase());
+      const ayuda = (campo?.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent.trim()).filter(Boolean);
+      return ayuda.length === 0;
+    });
+  }, conRegla);
+  if (sinAyuda.length) principal.texto += ` · SIN AYUDA: ${sinAyuda.join(', ')}`;
+  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo) && principal.ok && sinAyuda.length === 0;
   if (!ok) fallos += 1;
   console.log(`${ok ? '✓' : '✗'} ${String(ancho).padEnd(5)} ${String(abrir ?? 'Nuevo proyecto').padEnd(22)} ${ruta}  → ${foco.texto} (se espera ${espera})${principal.texto ? ` · principal ${principal.texto}${principal.ok ? '' : ' FUERA DE ALCANCE'}` : ''}`);
   await pagina.keyboard.press('Escape');

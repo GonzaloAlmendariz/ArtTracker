@@ -123,3 +123,6 @@
   .oportunidades-empty { grid-template-columns: 1fr; align-content: start; }
   .oportunidades-radar { width: min(100%, var(--column-inspector-roomy)); }
 }
+
+/* Ayuda de campo (U16): una línea con la regla, en caja normal. */
+.oportunidad-ayuda { color: var(--text-soft); font-size: var(--text-micro); font-weight: 500; line-height: 1.35; text-transform: none; letter-spacing: 0; }

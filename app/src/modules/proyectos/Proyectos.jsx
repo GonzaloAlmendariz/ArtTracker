@@ -496,8 +496,10 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Inicio" value={formMacro.inicio}
+                ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
                 onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
-              <AppDateField label="Fin" value={formMacro.fin}
+              <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
+                ayuda="No antes del inicio; sus entregables toman esta fecha"
                 onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
@@ -599,6 +601,7 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Fecha" value={formMicro.fecha}
+                ayuda={rangoTexto('Dentro de la macro', data.macros.find((m) => m.id === formMicro.macroId), 'Dentro de las fechas de su macro')}
                 onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
               <Selector label="Duración"
                 options={[{ value: '1', label: '1 día' }, { value: '2', label: '2 días' }]}
@@ -680,7 +683,8 @@ export default function Proyectos({
             <div className="form-inline">
               <AppDateField label="Inicio" value={formEtapaCronograma.inicio}
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, inicio: value ?? '' })} />
-              <AppDateField label="Fin" value={formEtapaCronograma.fin}
+              <AppDateField label="Fin" value={formEtapaCronograma.fin} min={formEtapaCronograma.inicio || undefined}
+                ayuda="No antes del inicio; las macros de la fase deben caber"
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, fin: value ?? '' })} />
             </div>
             {macrosDeFaseForm.length > 0
@@ -1212,6 +1216,11 @@ function BotonFijarProyecto({ proyecto, fijado, onAlternar }) {
     </button>
   );
 }
+
+// Ayuda de un campo de fecha (U16): el rango en que debe caer.
+const rangoTexto = (prefijo, contenedor, sinRango) => (contenedor?.inicio && contenedor?.fin
+  ? `${prefijo}: ${fmtCorto(contenedor.inicio)} → ${fmtCorto(contenedor.fin)}`
+  : sinRango);
 
 function AvisoFaltante({ accion, faltantes }) {
   const lista = faltantes.filter(Boolean);
@@ -2058,6 +2067,7 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
               onChange={(v) => setForm({ ...form, cliente: v })} />
           </div>
           <AppDateField label="Fecha final" value={form.deadline}
+            ayuda="Entrega final al cliente; guía las alertas y las fechas clave"
             onChange={(v) => setForm({ ...form, deadline: v ?? '' })} />
         </div>
         <SelectorIconoColor
