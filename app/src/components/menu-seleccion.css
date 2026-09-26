@@ -1,0 +1,58 @@
+/* Menú de la app para los <select> (reemplaza al menú del sistema). Misma
+   familia que el buscador de proyectos: superficie clara, borde de pelo,
+   sombra de capa, filas redondeadas y ✓ en la opción elegida. */
+.menu-seleccion {
+  --menu-seleccion-margen: var(--space-2);
+  --menu-seleccion-separacion: var(--space-1);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  box-sizing: border-box;
+  max-width: min(calc(var(--column-project) * 2 + var(--space-9)), calc(100vw - var(--space-4)));
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--contenedor-borde);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  font-family: var(--font-ui);
+  transform-origin: top center;
+  animation: menu-seleccion-entra var(--dur-fast) var(--ease-out) both;
+}
+.menu-seleccion[data-direccion="arriba"] { transform-origin: bottom center; }
+.menu-seleccion::backdrop { display: none; }
+
+.menu-seleccion-grupo {
+  padding: var(--space-2) var(--space-2) var(--space-1) calc(var(--space-2) + var(--icon-compact) + var(--space-2));
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.menu-seleccion-opcion {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--h-control-standard);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  border-radius: var(--radius-small);
+  color: var(--text);
+  font-size: var(--text-note); line-height: 1.3;
+  cursor: pointer;
+  user-select: none;
+}
+.menu-seleccion-opcion[data-activo] { background: var(--brand-primary-soft); }
+.menu-seleccion-opcion[aria-selected="true"] { font-weight: 650; color: var(--brand-primary); }
+.menu-seleccion-opcion[aria-disabled="true"] { color: var(--text-faint); cursor: default; }
+.menu-seleccion-marca { flex: none; display: grid; place-items: center; width: var(--icon-compact); height: var(--icon-compact); }
+.menu-seleccion-marca svg { width: var(--icon-compact); height: var(--icon-compact); stroke-width: 2.25; }
+.menu-seleccion-texto { min-width: 0; overflow-wrap: anywhere; }
+
+@keyframes menu-seleccion-entra {
+  from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))) scale(var(--press-tarjeta)); }
+}
+.menu-seleccion[data-direccion="arriba"] { animation-name: menu-seleccion-entra-arriba; }
+@keyframes menu-seleccion-entra-arriba {
+  from { opacity: 0; transform: translateY(var(--space-1)) scale(var(--press-tarjeta)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-seleccion { animation: none; }
+}

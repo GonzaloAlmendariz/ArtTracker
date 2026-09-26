@@ -6,6 +6,7 @@ import {
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AppSidebar } from '../components/AppSidebar.jsx';
+import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton } from '../components/ui.jsx';
 import {
@@ -590,6 +591,8 @@ function Shell({ tema, onCambiarTema }) {
         onRielVisible={cambiarRielVisible}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
       />
+      {/* Los <select> abren el menú de la app, no el del sistema. */}
+      <MenuDeSeleccion />
       <main className="app-main">
         {traffic && <div className="app-main-drag" aria-hidden="true" />}
         {error && (
