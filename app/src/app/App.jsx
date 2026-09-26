@@ -20,6 +20,7 @@ import {
 } from './navigation.js';
 import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
+import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -306,6 +307,7 @@ function Shell({ tema, onCambiarTema }) {
   const paletaReturnFocusRef = useRef(null);
 
   const traffic = window.arttracker?.platform === 'darwin';
+  const urgentes = useMemo(() => (data ? urgentesDeMiEquipo(data) : null), [data]);
   const locationCanonica = canonicalizeNavigationLocation(location);
   const pathnameCanonico = locationCanonica.pathname;
   const moduloActivo = MODULO_ORDEN.find((id) => pathnameCanonico.startsWith(`/${id}`))
@@ -474,6 +476,7 @@ function Shell({ tema, onCambiarTema }) {
         proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
         traffic={traffic}
+        urgentes={urgentes}
         onBuscar={abrirPaleta}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onCatalogos={() => setCatalogosAbierto(true)}

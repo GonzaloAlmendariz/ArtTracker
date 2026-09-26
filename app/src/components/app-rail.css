@@ -149,3 +149,20 @@
 @media (prefers-reduced-motion: reduce) {
   .rail-panel { transition: none; transform: none; }
 }
+
+/* Bandeja (U4): cuántas alertas críticas de tu equipo esperan hoy. */
+.rail-aviso {
+  position: absolute; top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1));
+  min-width: var(--space-4); height: var(--space-4); padding: 0 var(--space-1);
+  display: grid; place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--danger); color: var(--on-primary);
+  font-size: var(--text-micro); font-weight: 800; line-height: 1;
+  box-shadow: 0 0 0 2px var(--surface-2);
+}
+.rail-seccion-aviso {
+  margin-left: auto; min-width: var(--space-4); padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--danger-bg); color: var(--danger-fg);
+  font-size: var(--text-micro); font-weight: 800; text-align: center;
+}
