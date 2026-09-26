@@ -1791,48 +1791,56 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
   return (
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
+      {/* Cabecera del plan (revamp 2026-09-26): una sola barra como la del
+          Cronograma: acciones agrupadas a la izquierda, cifras en línea a la
+          derecha y la pista de primer uso como línea debajo, sin cajas anidadas. */}
       <header className="panel acts-overview">
-        <div>
-          <PistaPrimerUso id="plan">
-            Fase → macro (con inicio y fin) → micro (1 o 2 días). Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
-          </PistaPrimerUso>
-          <div className="form-inline">
+        <div className="acts-barra" role="toolbar" aria-label="Acciones del plan">
+          <span className="acts-barra-grupo">
             <button className="btn-ghost" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
             })}>
               <IconAgregar aria-hidden="true" /> Nueva fase
             </button>
+          </span>
+          <span className="acts-barra-grupo">
             {proyecto.etapas.length > 0 && <button className="btn-ghost" onClick={alternarTodo} aria-pressed={todoColapsado}>
               <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Contraer todo'}
             </button>}
-            {fasesDesordenadas && (
-              <button className="btn-ghost" onClick={ordenarFasesPorFecha} title="Las fases no siguen el orden de sus fechas; se puede deshacer desde el aviso">
-                Ordenar fases por fecha
-              </button>
-            )}
-            <button className="btn-ghost" onClick={onAbrirCronograma}>Programar fechas y dependencias</button>
             {(macros.length + micros.length) > 1 && (
-              <button className="btn-ghost" aria-pressed={seleccionando}
+              <button className={`btn-ghost ${seleccionando ? 'is-active' : ''}`.trim()} aria-pressed={seleccionando}
                 title="Marca varias macros o micros para cambiar su responsable, su esfuerzo o sus fechas de una vez"
                 onClick={() => (seleccionando ? terminarSeleccion() : setSeleccionando(true))}>
                 <IconSeleccionar aria-hidden="true" /> {seleccionando ? 'Terminar selección' : 'Seleccionar'}
               </button>
             )}
-          </div>
+            {fasesDesordenadas && (
+              <button className="btn-ghost" onClick={ordenarFasesPorFecha} title="Las fases no siguen el orden de sus fechas; se puede deshacer desde el aviso">
+                Ordenar fases por fecha
+              </button>
+            )}
+          </span>
+          <span className="acts-barra-grupo">
+            <button className="btn-ghost" onClick={onAbrirCronograma}>
+              <IconCronograma aria-hidden="true" /> Programar fechas y dependencias
+            </button>
+          </span>
+          <dl className="acts-cifras" aria-label="Contenido del plan">
+            <div><dd className="tnum">{proyecto.etapas.length}</dd><dt>{proyecto.etapas.length === 1 ? 'fase' : 'fases'}</dt></div>
+            <div><dd className="tnum">{macros.length}</dd><dt>{macros.length === 1 ? 'macro' : 'macros'}</dt></div>
+            <div><dd className="tnum">{micros.length}</dd><dt>{micros.length === 1 ? 'micro' : 'micros'}</dt></div>
+            <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
+          </dl>
         </div>
-        <dl>
-          <div><dt>Fases</dt><dd className="tnum">{proyecto.etapas.length}</dd></div>
-          <div><dt>Macros</dt><dd className="tnum">{macros.length}</dd></div>
-          <div><dt>Micros</dt><dd className="tnum">{micros.length}</dd></div>
-          <div><dt>Entregables</dt><dd className="tnum">{proyecto.entregables.length}</dd></div>
-        </dl>
+        <PistaPrimerUso id="plan">
+          Fase → macro (con inicio y fin) → micro (1 o 2 días). Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+        </PistaPrimerUso>
       </header>
 
       <div className="acts-cuerpo">
       <ViewRegion
         eyebrow="Jerarquía"
         title="Fases, macros y micros"
-        meta={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}`}
         className="acts-region"
         flush={proyecto.etapas.length > 0}
         center={proyecto.etapas.length === 0}
