@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
+  contar, hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
   ROL_LABEL, ESTADO_LABEL, factorDeEsfuerzo,
   esfuerzoDeActividadPersona, responsableMedible, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
@@ -326,15 +326,15 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
           const abiertas = [...data.macros, ...data.micros]
             .filter((item) => responsablesDeActividad(item).includes(persona.id) && item.estado !== 'hecha').length;
           const detalle = [
-            operativas.proyectos && `${operativas.proyectos} proyectos`,
-            operativas.actividades && `${operativas.actividades} actividades`,
+            operativas.proyectos && contar(operativas.proyectos, 'proyecto', 'proyectos'),
+            operativas.actividades && contar(operativas.actividades, 'actividad', 'actividades'),
             // «agenda» son eventos del calendario; «compromisos» son las
             // casillas de bitácora donde se mencionó a la persona. Llamar a
             // ambos igual hacía imposible saber qué había que reasignar.
-            operativas.agenda && `${operativas.agenda} eventos de agenda`,
-            operativas.oportunidades && `${operativas.oportunidades} oportunidades`,
-            operativas.bitacora && `${operativas.bitacora} seguimientos`,
-            operativas.compromisos && `${operativas.compromisos} compromisos de bitácora`,
+            operativas.agenda && contar(operativas.agenda, 'evento de agenda', 'eventos de agenda'),
+            operativas.oportunidades && contar(operativas.oportunidades, 'oportunidad', 'oportunidades'),
+            operativas.bitacora && contar(operativas.bitacora, 'seguimiento', 'seguimientos'),
+            operativas.compromisos && contar(operativas.compromisos, 'compromiso de bitácora', 'compromisos de bitácora'),
           ].filter(Boolean).join(' · ');
           const sePuedeRetirar = operativas.total === 0;
           const comprometidos = compromisosPorPersona.get(persona.id) ?? [];
@@ -363,7 +363,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 )}
               </td>
               <td className="equipo-col-metrica">
-                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>activos</small></div>
+                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>{operativas.proyectos === 1 ? 'activo' : 'activos'}</small></div>
               </td>
               <td className="equipo-col-metrica">
                 <div className="equipo-gestion-metric tnum">

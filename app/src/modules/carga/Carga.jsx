@@ -7,7 +7,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { useStore } from '../../lib/store.jsx';
 import {
-  hoyISO, lunesDe, addDays, fmtCorto, SOBRECARGA_DIAS,
+  contar, hoyISO, lunesDe, addDays, fmtCorto, SOBRECARGA_DIAS,
   responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import {
@@ -309,7 +309,7 @@ export default function Carga({
             <dl className="carga-review-impact">
               <div>
                 <dt>{detallePropuesta.esReasignacion ? 'Decisión' : 'Desplazamiento'}</dt>
-                <dd>{detallePropuesta.esReasignacion ? 'Reasignar' : `+${propuestaPendiente.desplazamientoDias} días`}</dd>
+                <dd>{detallePropuesta.esReasignacion ? 'Reasignar' : `+${contar(propuestaPendiente.desplazamientoDias, 'día', 'días')}`}</dd>
               </div>
               <div>
                 <dt>Reduce</dt>

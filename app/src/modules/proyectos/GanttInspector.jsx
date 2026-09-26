@@ -1,6 +1,6 @@
 import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
 import {
   IconBandera, IconDependencia, IconEditar, IconHistorial,
   IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
@@ -28,7 +28,7 @@ export default function GanttInspector({
     ? 'Sin margen antes de la fecha final'
     : estadoMargen === 'ajustado'
       ? `${margen} ${margen === 1 ? 'día disponible' : 'días disponibles'}`
-      : margen != null ? `${margen} días disponibles` : 'Aún sin cálculo de margen';
+      : margen != null ? `${contar(margen, 'día disponible', 'días disponibles')}` : 'Aún sin cálculo de margen';
   const variacion = lineaBase?.existeAhora ? lineaBase.variacionFin : 0;
   const fuente = detalle.importSource;
   const archivoFuente = fuente?.fileName ?? importacion?.fileName;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { contar, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { ViewRegion } from '../../components/ui.jsx';
@@ -109,7 +109,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           </span>
           <span className="study-phase-dwell-compare">
             <i className="study-phase-dwell-meter" role="img" aria-label={diasPermanencia != null
-              ? `${diasPermanencia} días en esta etapa (máximo previsto: ${umbralPermanencia})`
+              ? `${contar(diasPermanencia, 'día', 'días')} en esta etapa (máximo previsto: ${umbralPermanencia})`
               : `Sin tiempo registrado; máximo previsto: ${umbralPermanencia} días`}>
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />

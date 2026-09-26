@@ -676,6 +676,9 @@ export const lunesDe = (iso) => {
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
 const DIAS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+// «1 proyecto», «2 proyectos»: un conteo con su sustantivo en número.
+export const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
 export const fmtCorto = (iso) => {
   const d = parseISO(iso);
   return `${d.getDate()} ${MESES[d.getMonth()]}`;

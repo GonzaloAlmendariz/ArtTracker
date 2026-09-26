@@ -341,3 +341,10 @@ test('factorDeEsfuerzo: 5 es una jornada normal y cada punto es una quinta parte
   assert.deepEqual(['ligero', 'moderado', 'intenso'].map(nivelDeEsfuerzo), [3, 5, 8]);
   assert.equal(esfuerzoDeActividad({}), 5);
 });
+
+test('contar pone el sustantivo en número', async () => {
+  const { contar } = await import('./domain.js');
+  assert.equal(contar(1, 'proyecto activo', 'proyectos activos'), '1 proyecto activo');
+  assert.equal(contar(0, 'día', 'días'), '0 días');
+  assert.equal(contar(3, 'cambio', 'cambios'), '3 cambios');
+});

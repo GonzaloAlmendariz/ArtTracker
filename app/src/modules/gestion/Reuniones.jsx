@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
-import { fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { contar, fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import {
   actaComoTexto, haySesionEnLaSemana, nombreDeSesion, proyectosSinCubrir, resumenReuniones,
 } from '../../lib/reuniones.js';
@@ -155,7 +155,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 </span>
                 <small>
                   {resumen.ultima
-                    ? `${cubiertos} de ${resumen.proyectosAprobados} proyectos aprobados recibieron nota.`
+                    ? `${cubiertos} de ${contar(resumen.proyectosAprobados, 'proyecto aprobado', 'proyectos aprobados')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota.`
                     : 'Registra la primera reunión de estatus para empezar el seguimiento.'}
                   {sinAprobar > 0 && ` ${sinAprobar} sin aprobar no ${sinAprobar === 1 ? 'cuenta' : 'cuentan'}.`}
                 </small>

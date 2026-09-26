@@ -11,7 +11,7 @@ import { Popover } from '@astryxdesign/core/Popover';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import {
-  addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
+  contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, ROL_LABEL, entregablesDeMacro, entregablesDeMicro,
 } from '../../lib/domain.js';
@@ -1153,7 +1153,7 @@ export default function Gantt({
             onClick={() => setSoloFueraDeFecha((value) => !value)} aria-pressed={soloFueraDeFecha}
             title="Mostrar únicamente macros y micros pendientes cuya fecha ya venció">
             <IconBandera aria-hidden="true" /> <span className="gantt-filtro-texto">Fuera de fecha</span>
-            <span className="gantt-focus-count tnum" aria-label={`${actividadesFueraDeFecha} actividades fuera de fecha`}>{actividadesFueraDeFecha}</span>
+            <span className="gantt-focus-count tnum" aria-label={`${contar(actividadesFueraDeFecha, 'actividad', 'actividades')} fuera de fecha`}>{actividadesFueraDeFecha}</span>
           </button>
           <button className={`btn-ghost gantt-filtro ${mostrarRutaCritica ? 'is-active' : ''}`}
             onClick={alternarRutaCritica} aria-pressed={mostrarRutaCritica}
@@ -1174,7 +1174,7 @@ export default function Gantt({
         {!readOnly && mostrarControlLineaBase && cambiosPendientesControl > 0 && (
           <button className="btn-cta gantt-confirm-changes" onClick={fijarLineaBase}
             title={confirmacionCartera
-              ? `Aceptar ${cambiosPendientesCartera} cambios en ${proyectosConCambiosPlan.length} proyectos activos`
+              ? `Aceptar ${contar(cambiosPendientesCartera, 'cambio', 'cambios')} en ${contar(proyectosConCambiosPlan.length, 'proyecto activo', 'proyectos activos')}`
               : 'Aceptar las fechas actuales y retirar los avisos de variación'}>
             <IconHistorial aria-hidden="true" /> Confirmar cambios
             <span className="gantt-change-count tnum" aria-label={`${cambiosPendientesControl} cambios pendientes`}>{cambiosPendientesControl}</span>
