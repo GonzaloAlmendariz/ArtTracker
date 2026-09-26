@@ -22,6 +22,7 @@ import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
+import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -261,6 +262,16 @@ function RedirectLegacy() {
 
 const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
 const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
+const VISTAS_KEY = 'arttracker:vistas-recordadas';
+
+function leerVistas() {
+  try {
+    const value = JSON.parse(localStorage.getItem(VISTAS_KEY) ?? '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
 
 function leerRecientes() {
   try {
@@ -344,6 +355,30 @@ function Shell({ tema, onCambiarTema }) {
       return siguiente;
     });
   }, [pathnameCanonico]);
+
+  // Vistas recordadas (U7): al entrar a una sección se repone su modo y sus
+  // filtros; cada cambio posterior se guarda. Solo se repone al cambiar de
+  // sección, para que elegir «Todo» no vuelva a aplicar el filtro anterior.
+  const vistasRef = useRef(null);
+  const seccionPreviaRef = useRef(null);
+  useEffect(() => {
+    const clave = claveDeVista(pathnameCanonico);
+    if (!clave) return;
+    if (!vistasRef.current) vistasRef.current = leerVistas();
+    const llegando = seccionPreviaRef.current !== clave;
+    seccionPreviaRef.current = clave;
+    if (llegando) {
+      const repuesta = busquedaConVistaRecordada(location.search, vistasRef.current[clave]);
+      if (repuesta) {
+        navigate({ pathname: pathnameCanonico, search: repuesta, hash: location.hash }, { replace: true, state: location.state });
+        return;
+      }
+    }
+    const vista = parametrosDeVista(location.search);
+    if (vistasRef.current[clave] === vista) return;
+    vistasRef.current = { ...vistasRef.current, [clave]: vista };
+    try { localStorage.setItem(VISTAS_KEY, JSON.stringify(vistasRef.current)); } catch { /* almacenamiento no disponible */ }
+  }, [pathnameCanonico, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Recientes del selector de proyecto: se registran al abrir un proyecto.
   useEffect(() => {
