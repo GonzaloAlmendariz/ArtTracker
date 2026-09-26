@@ -142,6 +142,14 @@
    cinta de compromisos (sticky bottom:0). Se reserva su altura para que la
    cinta quede por encima de la barra. */
 .gantt-scroll.has-hscroll { padding-bottom: var(--space-4); }
+/* Ese margen reservado dejaba ver pasar las filas bajo la cinta (17 px):
+   la cinta baja hasta el borde y lo rellena con su propio fondo; su
+   contenido sigue por encima de la barra. */
+.gantt-scroll.has-hscroll .gantt-ribbon {
+  bottom: calc(-1 * var(--space-4));
+  height: calc(var(--row-compact) + var(--space-4));
+  padding-bottom: var(--space-4);
+}
 .gantt {
   width: calc(var(--label-w) + var(--n-dias) * var(--day-w));
   min-width: 100%;
