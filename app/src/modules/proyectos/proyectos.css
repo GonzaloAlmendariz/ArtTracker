@@ -1865,5 +1865,13 @@
    fechas y avisos se ajustan a su contenido para que el nombre no se corte. */
 .acts-region { container: acts-plan / inline-size; }
 @container acts-plan (max-width: 820px) {
-  .acts-fila-info { grid-template-columns: minmax(0, 1fr) auto auto; }
+  /* U37: con el Plan angosto, fechas y avisos bajan a una segunda línea bajo
+     el nombre, que toma todo el ancho. */
+  .acts-fila-info { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 1px; }
+  .acts-fila-info > .acts-fila-copy { grid-column: 1 / -1; grid-row: 1; }
+  .acts-fila-info > .tnum:not(.acts-vencida),
+  .acts-fila:not(.is-micro) > .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 1; grid-row: 2; align-self: center; margin-bottom: 0; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro),
+  .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; align-self: center; margin-bottom: 0; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; }
 }
