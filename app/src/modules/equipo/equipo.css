@@ -412,3 +412,6 @@
 .equipo-mi-equipo:hover { border-color: var(--brand-primary-border); color: var(--brand-primary); }
 .equipo-mi-equipo:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .equipo-mi-equipo.equipo-marca-tu { color: var(--brand-primary); }
+
+/* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
+.equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }

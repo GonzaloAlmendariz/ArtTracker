@@ -162,3 +162,21 @@ test('alternarProyectoFijado fija y suelta sin duplicar; un id que no existe no 
   assert.equal(alternarProyectoFijado('p-nada')(base), base);
   assert.deepEqual(normalizarAjustes({ proyectosFijados: ['p1', ' p1 ', 3, ''] }).proyectosFijados, ['p1']);
 });
+
+test('Mi equipo sigue la jerarquía: la jefa ve a su equipo directo y al del analista', () => {
+  const data = {
+    ajustes: { miResponsableId: 'jefa' },
+    gruposEquipo: [{ id: 'cuali', nombre: 'Cualitativo', jefeId: 'jefa' }, { id: 'cuanti', nombre: 'Cuantitativo', jefeId: 'analista' }],
+    responsables: [
+      { id: 'jefa', nombre: 'Jefa' },
+      { id: 'analista', nombre: 'Analista', grupoId: 'cuanti', jefeId: 'jefa' },
+      { id: 'kamila', nombre: 'Kamila', grupoId: 'cuanti' },
+      { id: 'lucia', nombre: 'Lucía', grupoId: 'cuali' },
+      { id: 'otra', nombre: 'Otra' },
+    ],
+  };
+  assert.deepStrictEqual([...miPerfil(data).idsEquipo].sort(), ['analista', 'jefa', 'kamila', 'lucia']);
+  const analista = { ...data, ajustes: { miResponsableId: 'analista' } };
+  assert.deepStrictEqual([...miPerfil(analista).idsEquipo].sort(), ['analista', 'kamila']);
+  assert.strictEqual(miPerfil(analista).disponible['mi-equipo'], true);
+});

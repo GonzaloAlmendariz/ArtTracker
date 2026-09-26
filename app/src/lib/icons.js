@@ -17,6 +17,7 @@ export {
   Pencil as IconEditar,
   CopyPlus as IconDuplicar,
   SquareCheck as IconSeleccionar,
+  Network as IconOrganigrama,
   Pin as IconFijar,
   Keyboard as IconTeclado,
   BadgeCheck as IconAprobado,

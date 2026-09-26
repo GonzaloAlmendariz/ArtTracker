@@ -8,7 +8,7 @@ import {
   actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
   reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase, moverMicroAMacro,
-  marcarFeriado, quitarFeriado, duplicarActividad, addResponsable, updResponsable,
+  marcarFeriado, quitarFeriado, duplicarActividad, addResponsable, updResponsable, asignarJefe, asignarJefeDeGrupo,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
 import { derivarEventosCalendario, esFeriado, feriadoDe, matrizCarga, migrarDatos } from './domain.js';
@@ -1165,4 +1165,27 @@ test('cargos del equipo: jefatura y especialista se guardan; un cargo desconocid
   assert.strictEqual(d2.responsables.at(-1).rol, 'especialista');
   const d3 = addResponsable({ nombre: 'Otro Nombre', rol: 'gerente' })(d2);
   assert.strictEqual(d3.responsables.at(-1).rol, 'sin_definir');
+});
+
+test('jerarquía: asignar jefatura a persona y a grupo, sin ciclos ni retirados', () => {
+  const d = {
+    ...base(),
+    gruposEquipo: [{ id: 'cuanti', nombre: 'Equipo cuantitativo' }],
+    responsables: [
+      { id: 'jefa', nombre: 'Jefa' },
+      { id: 'analista', nombre: 'Analista', grupoId: 'cuanti' },
+      { id: 'kamila', nombre: 'Kamila', grupoId: 'cuanti' },
+      { id: 'ex', nombre: 'Ex', estado: 'retirado' },
+    ],
+  };
+  const d1 = asignarJefeDeGrupo('cuanti', 'analista')(d);
+  assert.strictEqual(d1.gruposEquipo[0].jefeId, 'analista');
+  const d2 = asignarJefe('analista', 'jefa')(d1);
+  assert.strictEqual(d2.responsables[1].jefeId, 'jefa');
+  assert.strictEqual(asignarJefe('jefa', 'kamila')(d2), d2, 'la jefa no puede reportar a alguien a su cargo');
+  assert.strictEqual(asignarJefe('kamila', 'ex')(d2), d2, 'un retirado no puede ser jefe');
+  assert.strictEqual(asignarJefe('kamila', 'kamila')(d2), d2);
+  const d3 = asignarJefe('analista', null)(d2);
+  assert.strictEqual('jefeId' in d3.responsables[1], false);
+  assert.strictEqual('jefeId' in asignarJefeDeGrupo('cuanti', null)(d1).gruposEquipo[0], false);
 });

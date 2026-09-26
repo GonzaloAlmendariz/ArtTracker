@@ -1,0 +1,50 @@
+/* Estructura del equipo (U33): árbol de jefaturas que se arma arrastrando. */
+.estructura-raiz { display: grid; align-content: start; gap: var(--space-3); min-height: 100%; padding: var(--space-2); border-radius: var(--radius-control); }
+.estructura-raiz[data-sobre] { outline: 2px dashed var(--primary-border); outline-offset: -2px; }
+.estructura-arbol, .estructura-hijos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.estructura-hijos { margin-top: var(--space-2); margin-left: var(--space-5); padding-left: var(--space-3); border-left: 2px solid var(--brand-primary-border); }
+.estructura-persona {
+  display: inline-flex; max-width: 100%;
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface); cursor: grab;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+.estructura-persona[data-sobre] { border-color: var(--primary); background: var(--primary-soft); }
+.estructura-persona.is-seleccionada { border-color: var(--primary-border); box-shadow: 0 0 0 1px var(--primary-border); }
+.estructura-persona-boton { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); text-align: left; min-width: 0; }
+.estructura-persona-boton > span { display: grid; min-width: 0; }
+.estructura-persona-boton strong { font-size: var(--text-note); }
+.estructura-persona-boton small { color: var(--text-faint); font-size: var(--text-micro); }
+.estructura-grupo { display: grid; }
+.estructura-grupo-nombre {
+  justify-self: start; display: inline-flex; align-items: baseline; gap: var(--space-2);
+  padding: 0 var(--space-2); border-radius: var(--radius-pill);
+  background: var(--brand-primary-soft); color: var(--brand-primary);
+  font-size: var(--text-caption); font-weight: 700; cursor: grab;
+}
+.estructura-grupo-nombre small { color: var(--text-soft); font-weight: 500; }
+.estructura-grupo.is-sin-jefe > .estructura-grupo-nombre { background: var(--surface-subtle); color: var(--text-soft); }
+.estructura-vacio, .estructura-ayuda, .estructura-nota { margin: 0; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
+.estructura-edicion { display: grid; gap: var(--space-3); }
+.estructura-edicion label, .estructura-grupos-lista label { display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.estructura-edicion fieldset { display: grid; gap: var(--space-1); margin: 0; padding: 0; border: 0; }
+.estructura-edicion legend { margin-bottom: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
+.estructura-edicion label.estructura-check { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; color: var(--text); }
+.estructura-check small { display: block; color: var(--text-faint); font-size: var(--text-micro); }
+.estructura-cadena { margin: 0; color: var(--text); font-size: var(--text-note); }
+.estructura-grupos-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+
+/* Ventana (pedido del dueño): lienzo del árbol a la izquierda, panel de
+   edición a la derecha; alto propio con desplazamiento en el lienzo. */
+.estructura-dialogo {
+  display: grid; grid-template-columns: minmax(0, 1fr) calc(34 * var(--space-2));
+  gap: var(--space-4); align-items: start;
+  min-height: calc(40 * var(--space-2)); max-height: calc(100vh - 16 * var(--space-2));
+}
+.estructura-lienzo { min-width: 0; max-height: 100%; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
+.estructura-panel { display: grid; gap: var(--space-2); align-content: start; }
+.estructura-panel-titulo { margin: 0; font-size: var(--text-section); }
+.estructura-pie { align-items: center; }
+.estructura-aviso { margin: 0 auto 0 0; display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-caption); }
+.estructura-aviso.is-error { color: var(--warn-fg); font-weight: 600; }
+.estructura-lienzo .estructura-ayuda { position: sticky; top: 0; z-index: 1; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0; padding: var(--space-2); background: var(--surface-subtle); border-bottom: 1px solid var(--border); }

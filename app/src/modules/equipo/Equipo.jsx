@@ -23,7 +23,7 @@ import { compromisosPorResponsable } from '../../lib/compromisos.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
 import {
-  IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver,
+  IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver, IconOrganigrama,
 } from '../../lib/icons.js';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
@@ -32,6 +32,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
+import EstructuraEquipo from './EstructuraEquipo.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './equipo.css';
 
@@ -434,6 +435,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const [personaEliminar, setPersonaEliminar] = useState(null);
   const [formGrupo, setFormGrupo] = useState(null);
   const [grupoEliminar, setGrupoEliminar] = useState(null);
+  const [estructuraAbierta, setEstructuraAbierta] = useState(false);
   const [semanaDisponibilidad, setSemanaDisponibilidad] = useState(() => lunesDe(hoyISO()));
   const agregarIntegranteRef = useRef(null);
   const nuevoGrupoRef = useRef(null);
@@ -562,9 +564,16 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               ? `Capacidad: ${resumenDisponibilidad.dias} ${resumenDisponibilidad.dias === 1 ? 'día' : 'días'} · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario'}`
               : `${stats.total} activos · ${stats.retirados} retirados · ${gestion.grupos} ${gestion.grupos === 1 ? 'grupo' : 'grupos'} · ${gestion.sinGrupo} sin grupo`}
         action={vista === 'integrantes' ? (
-          <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
-            <IconAgregar aria-hidden="true" /> Agregar integrante
-          </button>
+          <span className="equipo-acciones-cabecera">
+            {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
+            <button type="button" className="btn-ghost" onClick={() => setEstructuraAbierta(true)}
+              title="Quién responde a quién: arrastra personas y grupos para armar la estructura">
+              <IconOrganigrama aria-hidden="true" /> Estructura del equipo
+            </button>
+            <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
+              <IconAgregar aria-hidden="true" /> Agregar integrante
+            </button>
+          </span>
         ) : null}
       />
       {vista === 'disponibilidad' && (
@@ -732,6 +741,9 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             </div>
           </div>
         </Dialog>
+      )}
+      {estructuraAbierta && (
+        <EstructuraEquipo data={data} mutate={mutate} activos={activos} onCerrar={() => setEstructuraAbierta(false)} />
       )}
       {formGrupo && (
         <Dialog isOpen onOpenChange={(open) => !open && setFormGrupo(null)} purpose="form" width="var(--dialog-width-compact)">

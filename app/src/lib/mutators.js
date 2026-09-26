@@ -14,6 +14,7 @@ import { normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
+import { hayCiclo } from './jerarquia.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
   ESTADOS_PROYECTO,
@@ -1679,6 +1680,39 @@ export const delGrupoEquipo = (id) => (d) => {
     responsables: d.responsables.map((responsable) =>
       responsable.grupoId === id ? { ...responsable, grupoId: null } : responsable),
   };
+};
+
+// Jerarquía del equipo (U33): a quién reporta una persona y quién dirige un
+// grupo. `null` quita la jefatura. Se rechaza lo que crearía un ciclo o apunta
+// a alguien que no está activo.
+const jefeValido = (d, jefeId) => jefeId === null
+  || (d.responsables ?? []).some((persona) => persona.id === jefeId && persona.estado !== 'retirado');
+export const asignarJefe = (personaId, jefeId) => (d) => {
+  const persona = (d.responsables ?? []).find((item) => item.id === personaId);
+  if (!persona || personaId === jefeId || !jefeValido(d, jefeId ?? null)) return d;
+  if ((persona.jefeId ?? null) === (jefeId ?? null)) return d;
+  const siguiente = {
+    ...d,
+    responsables: d.responsables.map((item) => {
+      if (item.id !== personaId) return item;
+      const { jefeId: _anterior, ...resto } = item;
+      return jefeId ? { ...resto, jefeId } : resto;
+    }),
+  };
+  return hayCiclo(siguiente) ? d : siguiente;
+};
+export const asignarJefeDeGrupo = (grupoId, jefeId) => (d) => {
+  const grupo = (d.gruposEquipo ?? []).find((item) => item.id === grupoId);
+  if (!grupo || !jefeValido(d, jefeId ?? null) || (grupo.jefeId ?? null) === (jefeId ?? null)) return d;
+  const siguiente = {
+    ...d,
+    gruposEquipo: d.gruposEquipo.map((item) => {
+      if (item.id !== grupoId) return item;
+      const { jefeId: _anterior, ...resto } = item;
+      return jefeId ? { ...resto, jefeId } : resto;
+    }),
+  };
+  return hayCiclo(siguiente) ? d : siguiente;
 };
 
 export const SIGUIENTE_ESTADO = { pendiente: 'en_curso', en_curso: 'hecha', hecha: 'pendiente' };

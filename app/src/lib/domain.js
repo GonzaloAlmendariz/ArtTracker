@@ -468,7 +468,11 @@ const gruposEquipoUnicos = (grupos) => {
     if (!grupo?.id || !String(grupo.nombre ?? '').trim() || ids.has(grupo.id)) return false;
     ids.add(grupo.id);
     return true;
-  }).map((grupo) => ({ id: grupo.id, nombre: String(grupo.nombre).trim() }));
+  }).map((grupo) => ({
+    id: grupo.id, nombre: String(grupo.nombre).trim(),
+    // Quién dirige el grupo (U33): se conserva si viene.
+    ...(typeof grupo.jefeId === 'string' && grupo.jefeId ? { jefeId: grupo.jefeId } : {}),
+  }));
 };
 
 const vieneDelLibroCuantitativo = (responsable) =>
