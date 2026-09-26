@@ -1,0 +1,121 @@
+# Loop de estética y funcionalidad: pulido módulo por módulo
+
+Estado vivo del loop indefinido declarado el 2026-09-26 a pedido del dueño:
+«sigue mejorando la estética y funcionalidad de la app». Vara elegida por él:
+**pulido módulo por módulo** — recorrer los 26 destinos de los 5 módulos y, en
+cada uno, medir con un número (cajas o bordes de más, controles del sistema,
+anillos de foco cortados, texto cortado, estados vacíos pobres, fricción en la
+tarea principal). **Una unidad pasa cuando su cifra baja a 0 sin que suba
+ningún chequeo.** Cadencia del reloj: cada minuto (60 s).
+
+No reemplaza a `loop-pulido.md` (geometría, jerga, contraste),
+`loop-usabilidad.md` (patrones) ni `loop-fluidez.md` (macros y micros): este
+recorre destino por destino con una medición repetible y deja cada uno en 0.
+El encargo de cada tick lo arma el skill `preparar-loop-indefinido`.
+
+## Reglas de cada vuelta
+
+1. **Leer** el encargo, este archivo y `git status --short`; preservar cambios
+   ajenos.
+2. **Elegir** la primera unidad `pendiente` del tablero (en orden). Si depende
+   de una decisión del dueño, moverla a «Decisiones abiertas» y seguir.
+3. **Acotar** con `scope-lock` breve: archivos, fuera de alcance, medida.
+4. **Medir antes** en `http://localhost:5199/?demo`, panel visible, 1440×900,
+   con el runner (ver «Medición») y una captura. Anotar la cifra por
+   categoría y lo que se ve a ojo (estado vacío pobre, fricción: clics hasta la
+   tarea principal).
+5. **Corregir** lo mínimo con tokens y componentes existentes (receta de
+   contenedor `--contenedor-*`, `MenuDeSeleccion`, Astryx + identidad). Una
+   receta compartida antes que un arreglo local.
+6. **Mutante** si el arreglo trae regla de gate: revertir y ver el gate en rojo.
+7. **Gates** (ver «Línea de base»): ninguna cifra puede empeorar.
+8. **Medir después** en 1440×900 y 1180×720: la cifra de la unidad en 0 (o la
+   excepción justificada en la fila).
+9. **Commit** atómico en español, sin push. El hash de la unidad se anota en el
+   «Registro» dentro del commit de la unidad siguiente.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y una pasada completa del runner
+por los 26 destinos da 0 en todas las categorías.
+
+## Límites que vienen del producto
+
+- Macros y micros siguen siendo el vocabulario del cronograma.
+- Seleccionar muestra detalle; editar requiere una acción explícita.
+- Una sola navegación (riel + C); ninguna unidad agrega otra.
+- Datos Pulso, trazabilidad, responsables históricos y bitácora intactos.
+- Nunca datos reales; acciones destructivas se cancelan antes de confirmar.
+- La identidad (`branding/identity.json`, congelada) solo cambia con decisión
+  del dueño registrada.
+
+## Medición
+
+Runner: `<scratchpad>/auditoria-ruta.js` (el encargo trae la ruta). Se pega en
+`javascript_tool` con la ruta abierta y el panel visible; devuelve cinco cifras
+y ejemplos:
+
+| Cifra | Qué cuenta |
+|---|---|
+| `cajasDobles` | Caja con borde completo y radio dentro de otro contenedor con borde (sin contar controles) |
+| `focosRecortados` | Control enfocable a menos de 4 px del borde de un ancestro que recorta |
+| `cortadosSinCompleto` | Texto con elipsis que no ofrece el completo (ni `title` ni `aria-label`) |
+| `controlesDelSistema` | Fecha, hora, color o select con `data-menu-nativo` que abren UI de macOS |
+| `botonesSinNombre` | Botón o enlace sin nombre accesible |
+
+Más dos lecturas a ojo que se anotan con número: **estado vacío** (¿dice qué
+falta y qué hacer?, sí/no por región vacía) y **fricción** (clics hasta la
+tarea principal del destino).
+
+Falso positivo conocido: `focosRecortados` cuenta `page-frame-body.es-workbench`
+cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
+
+## Línea de base (2026-09-26)
+
+- `cd app && npm run build` → PASS · bundle productivo sin Kit visual.
+- `node --test app/src/lib/*.test.js` → 501 pasan, 0 fallan.
+- `node --test app/electron/*.test.cjs` → 20 pasan.
+- `cd app && npm run check:tokens` → 408 usados, todos definidos.
+- `cd app && npm run check:visual-kit` → 38 fallas preexistentes.
+- `cd app && npm run qa:jerga` → sin términos vetados.
+
+## Tablero
+
+| # | Destino | Medida antes | Estado |
+|---|---|---|---|
+| U1 | Panorama · Vista general | — | pendiente |
+| U2 | Panorama · Línea de tiempo | — | pendiente |
+| U3 | Panorama · Coordinación | focos 1 (falso positivo workbench) | pendiente |
+| U4 | Panorama · Estado y alertas | — | pendiente |
+| U5 | Panorama · Indicadores | — | pendiente |
+| U6 | Proyectos · Ficha del proyecto | — | pendiente |
+| U7 | Proyectos · Etapa del estudio | — | pendiente |
+| U8 | Proyectos · Funciones del proyecto | — | pendiente |
+| U9 | Proyectos · Plan de trabajo | — | pendiente |
+| U10 | Proyectos · Cronograma | — | pendiente |
+| U11 | Proyectos · Insumos y entregables | — | pendiente |
+| U12 | Proyectos · Presupuesto | — | pendiente |
+| U13 | Proyectos · Controles y riesgos | — | pendiente |
+| U14 | Proyectos · Cierre | — | pendiente |
+| U15 | Equipo · Integrantes | — | pendiente |
+| U16 | Equipo · Carga actual | — | pendiente |
+| U17 | Equipo · Funciones por proyecto | — | pendiente |
+| U18 | Equipo · Disponibilidad | — | pendiente |
+| U19 | Equipo · Proyección de carga | — | pendiente |
+| U20 | Calendario · Calendario | — | pendiente |
+| U21 | Calendario · Cruces de agenda | — | pendiente |
+| U22 | Gestión del área · Bitácora | — | pendiente |
+| U23 | Gestión del área · Reuniones | — | pendiente |
+| U24 | Gestión del área · Registro de decisiones | — | pendiente |
+| U25 | Gestión del área · Actas de cierre del año | — | pendiente |
+| U26 | Gestión del área · Datos de indicadores | — | pendiente |
+
+## Decisiones abiertas
+
+- Campos de fecha y hora: hoy abren el calendario de macOS (cuentan en
+  `controlesDelSistema`). ¿Selector de fecha propio? Hasta que el dueño
+  decida, se anotan pero no bloquean la unidad.
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|

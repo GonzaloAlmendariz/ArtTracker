@@ -16,6 +16,8 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   `docs/loop-usabilidad.md`, con sus reglas, gates y registro.
 - Loop indefinido («déjalo en loop», «sigue sin parar»): `preparar-loop-indefinido`
   arma el encargo y el reloj de fondo; cada vuelta sigue su `docs/loop-<tema>.md`.
+- Loop activo de estética y funcionalidad: `docs/loop-estetica.md` (26 destinos,
+  medición con runner, cada unidad a 0).
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 
