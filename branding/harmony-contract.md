@@ -2,12 +2,12 @@
 
 ```text
 Contract: ArtTracker Harmony Contract
-Version:  1.2.19           Supersedes: 1.2.18
+Version:  1.2.20           Supersedes: 1.2.19
 Owner:    govern-visual-harmony
 Ratified-by (tokens): create-app-identity + human gate
 Baseline: identity 1.2.0 · app/src/app/tokens.css @
-          sha256:816d577641453f37162dac378b22326892dd25acc042a04eb97f2e0b5c69b27c
-Target:   visual kit 1.2.19
+          sha256:8af09066d0a543d42a2837c802a6e981ab6f16ac49de6d96a5bc59e7be010763
+Target:   visual kit 1.2.20
 Status:   audited · PASS_WITH_EXCEPTIONS
 ```
 
@@ -778,10 +778,15 @@ reales con hash coincidente; libro maestro con SHA-256
 Shell de 208/56px, contenido fluido, margen y gutter de 12px, escala base 4px,
 controles 28/32/36px, inspectores 260/372px y geometría SVG centralizada en
 `CHART_GEOMETRY`. El hash vigente de `app/src/app/tokens.css` es
-`sha256:816d577641453f37162dac378b22326892dd25acc042a04eb97f2e0b5c69b27c`;
+`sha256:8af09066d0a543d42a2837c802a6e981ab6f16ac49de6d96a5bc59e7be010763`;
 `branding/identity/tokens.css` y el espejo de la app coinciden byte por byte.
 1.2.19 solo mueve el hash por la decisión D21 (Vaho `ink-tertiary`
 #879590 → #637370, texto tenue legible a 4,98:1); la geometría no cambia.
+1.2.20 (D23, riel en C): tokens de llegada del riel (`--ease-arrive`,
+`--dur-stagger-rail`, `--dur-rail-offset`, `--dur-label-offset`, `--dur-pop`).
+La columna de navegación del shell pasa a 56px + `--riel-c-ancho` (48px =
+`--space-9`) mientras la C está visible; al ensancharse flota sobre el
+contenido y no lo mueve. Módulos centrados en la franja del riel.
 
 ### Coverage matrix
 

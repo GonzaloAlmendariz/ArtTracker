@@ -149,6 +149,11 @@
   --ease-drawer: cubic-bezier(.32,.72,0,1);
   --ease-productive: cubic-bezier(.16,1,.3,1);
   --ease-inout: cubic-bezier(.77,0,.175,1);
+  --ease-arrive: cubic-bezier(.32,1.2,.5,1);
+  --dur-stagger-rail: 28ms;
+  --dur-rail-offset: 40ms;
+  --dur-label-offset: 80ms;
+  --dur-pop: 380ms;
 }
 
 :root[data-platform="windows"] {

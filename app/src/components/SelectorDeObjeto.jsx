@@ -12,9 +12,11 @@ import './selector-objeto.css';
 // Intro elige, Escape cierra y devuelve el foco al disparador.
 // `enLinea`: el buscador se despliega bajo el disparador, dentro de la misma
 // superficie (panel del riel), en vez de abrir una segunda capa flotante.
+// `disparadorClase` + `contenidoDisparador(proyecto)`: el riel en C dibuja su
+// propio disparador (fila con icono y nombre) y conserva el buscador.
 export default function SelectorDeObjeto({
   proyectos, proyecto, recientes = [], fijados = [], onSeleccionar, onNuevo, compacto = false,
-  onAbiertoCambia, placement = null, enLinea = false,
+  onAbiertoCambia, placement = null, enLinea = false, disparadorClase = null, contenidoDisparador = null,
 }) {
   const [abierto, setAbierto] = useState(false);
   const [consulta, setConsulta] = useState('');
@@ -164,7 +166,17 @@ export default function SelectorDeObjeto({
     </div>
   );
 
-  const disparador = (
+  const disparador = contenidoDisparador ? (
+    <button
+      ref={disparadorRef}
+      type="button"
+      className={disparadorClase ?? undefined}
+      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      aria-label={etiquetaDisparador}
+    >
+      {contenidoDisparador(proyecto)}
+    </button>
+  ) : (
     <button
       ref={disparadorRef}
       type="button"

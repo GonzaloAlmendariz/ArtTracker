@@ -208,7 +208,10 @@ for (const developmentBoundary of [
 if (appSource.includes('abrirKit:')) {
   failures.push('app/App.jsx expone una acción productiva residual para abrir el Kit');
 }
-const sidebarSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'AppSidebar.jsx'), 'utf8');
+// El riel (D23) reparte su contrato entre AppSidebar y el riel en C.
+const sidebarSource = ['AppSidebar.jsx', 'RielC.jsx']
+  .map((archivo) => fs.readFileSync(path.join(SRC_ROOT, 'components', archivo), 'utf8'))
+  .join('\n');
 if (!sidebarSource.includes('...(import.meta.env.DEV && onKit')) {
   failures.push('AppSidebar no restringe el acceso al Kit a import.meta.env.DEV');
 }
@@ -287,8 +290,8 @@ const insumosEntregablesSource = [
 const confirmActionDialogSource = fs.readFileSync(path.join(SRC_ROOT, 'components', 'ConfirmActionDialog.jsx'), 'utf8');
 const projectsCssSource = fs.readFileSync(path.join(SRC_ROOT, 'modules', 'proyectos', 'proyectos.css'), 'utf8');
 const ganttModelSource = fs.readFileSync(path.join(SRC_ROOT, 'lib', 'gantt-model.js'), 'utf8');
-// Contrato de seis niveles: el proyecto (objeto) se elige una sola vez, en el
-// panel de Proyectos del riel; ninguna superficie vuelve a montar una franja
+// Contrato de seis niveles: el proyecto (objeto) se elige una sola vez, en la
+// C de Proyectos del riel; ninguna superficie vuelve a montar una franja
 // de tarjetas de proyectos.
 if (!sidebarSource.includes("import SelectorDeObjeto from './SelectorDeObjeto.jsx';") || !sidebarSource.includes('<SelectorDeObjeto')) {
   failures.push('El riel no consume el selector de objeto compartido');

@@ -1,0 +1,375 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import SelectorDeObjeto from './SelectorDeObjeto.jsx';
+import IconoProyecto from './IconoProyecto.jsx';
+import { IconBuscar } from '../lib/icons.js';
+import { navigationPath } from '../app/navigation.js';
+import {
+  anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
+  terminada, trazoRielC, ubicarC, valorEn,
+} from '../lib/riel-c.js';
+
+const CLAVES = ['ancho', 'arriba', 'alto'];
+
+// Tokens que la forma necesita como números. Se leen del CSS para que la
+// geometría y el movimiento sigan teniendo una sola fuente.
+function leerMedidas(host) {
+  const estilo = getComputedStyle(host);
+  const px = (nombre) => Number.parseFloat(estilo.getPropertyValue(nombre)) || 0;
+  const ms = (nombre) => msDesdeToken(estilo.getPropertyValue(nombre));
+  return {
+    angosta: px('--riel-c-ancho'),
+    concava: px('--riel-c-concava'),
+    convexa: px('--riel-c-convexa'),
+    margen: px('--riel-c-margen'),
+    inicio: host.classList.contains('has-traffic-lights') ? px('--window-titlebar-height') : 0,
+    panel: ms('--dur-panel'),
+    base: ms('--dur-base'),
+    desfase: ms('--dur-rail-offset'),
+    llegada: curvaDesdeToken(estilo.getPropertyValue('--ease-arrive')),
+    salida: curvaDesdeToken(estilo.getPropertyValue('--ease-out')),
+    reducido: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+    expandida: px('--riel-c-ancho'),
+  };
+}
+
+function seccionPath(modulo, seccion, proyectoActivoId) {
+  return navigationPath(modulo.id, seccion.id, { projectId: proyectoActivoId });
+}
+
+// Riel en C (D23): las secciones del módulo activo, soldadas al riel. Angosta
+// empuja el contenido con sus iconos; al pasar el puntero o con el foco del
+// teclado se ensancha sobre el contenido y muestra los nombres (hasta dos
+// líneas). La forma se dibuja por cuadro; los ítems se animan con CSS.
+export default function RielC({
+  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir,
+}) {
+  const location = useLocation();
+  const rellenoRef = useRef(null);
+  const bordeRef = useRef(null);
+  const navRef = useRef(null);
+  const listaRef = useRef(null);
+  const indicadorRef = useRef(null);
+  const lienzoRef = useRef(null);
+  const medidas = useRef(null);
+  const mov = useRef({ ancho: crearTransicion(0), arriba: crearTransicion(0), alto: crearTransicion(0) });
+  const raf = useRef(0);
+  const previo = useRef({ abierto: null, modulo: null });
+  const ultimoIndicador = useRef({ elemento: null, ruta: null });
+  const ultimoModulo = useRef(modulo);
+  if (modulo) ultimoModulo.current = modulo;
+  const m = modulo ?? ultimoModulo.current;
+
+  const [puntero, setPuntero] = useState(false);
+  const [foco, setFoco] = useState(false);
+  const [selectorAbierto, setSelectorAbierto] = useState(false);
+  const expandida = abierto && (puntero || foco || selectorAbierto);
+  const expandidaRef = useRef(expandida);
+  expandidaRef.current = expandida;
+
+  const esProyectos = m?.id === 'proyectos' && Boolean(objeto);
+  const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
+  const claveContenido = `${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}`;
+
+  const dibujar = useCallback((ahora) => {
+    const host = hostRef.current;
+    const med = medidas.current;
+    if (!host || !med) return;
+    const ancho = Math.max(0, valorEn(mov.current.ancho, ahora));
+    const arriba = valorEn(mov.current.arriba, ahora);
+    const alto = Math.max(0, valorEn(mov.current.alto, ahora));
+    const trazo = trazoRielC({
+      riel: host.offsetWidth, ancho, arriba, alto, total: host.clientHeight,
+      concava: med.concava, convexa: med.convexa, inicioBorde: med.inicio,
+    });
+    rellenoRef.current?.setAttribute('d', trazo.relleno);
+    bordeRef.current?.setAttribute('d', trazo.borde);
+    const nav = navRef.current;
+    if (nav) {
+      nav.style.top = `${arriba}px`;
+      nav.style.height = `${alto}px`;
+      nav.style.width = `${ancho}px`;
+    }
+  }, [hostRef]);
+
+  const animar = useCallback(() => {
+    cancelAnimationFrame(raf.current);
+    const paso = () => {
+      const ahora = performance.now();
+      dibujar(ahora);
+      if (CLAVES.some((clave) => !terminada(mov.current[clave], ahora))) raf.current = requestAnimationFrame(paso);
+    };
+    paso();
+  }, [dibujar]);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+
+  const mover = (clave, hasta, { duracion, retraso = 0, curva }) => {
+    const med = medidas.current;
+    mov.current[clave] = haciaValor(mov.current[clave], hasta, {
+      ahora: performance.now(),
+      duracion: med.reducido ? 1 : duracion,
+      retraso: med.reducido ? 0 : retraso,
+      curva,
+    });
+  };
+  const fijar = (clave, valor) => { mov.current[clave] = crearTransicion(valor); };
+
+  // Mide los nombres para ensanchar la C lo justo (con tope de dos líneas).
+  const medirTextos = () => {
+    const lista = listaRef.current;
+    const med = medidas.current;
+    const item = lista?.querySelector('.riel-c-item');
+    if (!lista || !med || !item) return;
+    const estiloItem = getComputedStyle(item);
+    const textos = [...lista.querySelectorAll('.riel-c-texto')];
+    const estiloTexto = textos[0] ? getComputedStyle(textos[0]) : estiloItem;
+    const tope = Number.parseFloat(estiloTexto.maxWidth) || med.angosta;
+    const lienzo = (lienzoRef.current ||= document.createElement('canvas').getContext('2d'));
+    lienzo.font = `${estiloTexto.fontWeight} ${estiloTexto.fontSize} ${estiloTexto.fontFamily}`;
+    const anchos = textos.map((texto) => {
+      const ancho = Math.ceil(lienzo.measureText(texto.textContent ?? '').width) + 1;
+      texto.style.setProperty('--riel-c-texto-ancho', `${Math.min(ancho, tope)}px`);
+      return ancho;
+    });
+    const icono = item.querySelector('.riel-c-icono');
+    med.expandida = anchoExpandido({
+      margen: Number.parseFloat(estiloItem.paddingLeft) || 0,
+      icono: icono ? icono.getBoundingClientRect().width : 0,
+      separacion: Number.parseFloat(estiloItem.columnGap) || 0,
+      textos: anchos,
+      tope,
+    });
+  };
+
+  // Destino de la forma: centrada en su módulo, alto natural de la lista y
+  // ancho angosto o expandido.
+  const objetivo = () => {
+    const host = hostRef.current;
+    const med = medidas.current;
+    const lista = listaRef.current;
+    const ancla = anclaDe(m?.id);
+    const caja = host.getBoundingClientRect();
+    const rect = ancla?.getBoundingClientRect();
+    const centro = rect ? rect.top - caja.top + rect.height / 2 : host.clientHeight / 2;
+    const boton = rect?.height ?? med.angosta;
+    const minimo = med.inicio + med.margen + med.concava;
+    const maximo = host.clientHeight - med.margen - med.concava;
+    let natural = boton;
+    if (lista) {
+      lista.style.maxHeight = `${Math.max(0, maximo - minimo)}px`;
+      natural = lista.scrollHeight;
+    }
+    const { arriba, alto } = ubicarC({ centro, alto: natural, minimo, maximo });
+    return { arriba, alto, ancho: expandidaRef.current ? med.expandida : med.angosta, centro, boton };
+  };
+
+  // Abrir, cerrar, cambiar de módulo o de contenido.
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    medidas.current = leerMedidas(host);
+    medirTextos();
+    const med = medidas.current;
+    const meta = objetivo();
+    const antes = previo.current;
+    const primera = antes.abierto === null;
+    if (abierto && (primera || !antes.abierto)) {
+      fijar('ancho', 0);
+      fijar('arriba', meta.centro - meta.boton / 2);
+      fijar('alto', meta.boton);
+      mover('ancho', meta.ancho, { duracion: med.panel, curva: med.llegada });
+      mover('arriba', meta.arriba, { duracion: med.panel, retraso: med.desfase, curva: med.llegada });
+      mover('alto', meta.alto, { duracion: med.panel, retraso: med.desfase, curva: med.llegada });
+    } else if (!abierto && primera) {
+      fijar('ancho', 0);
+      fijar('arriba', meta.centro - meta.boton / 2);
+      fijar('alto', meta.boton);
+    } else if (!abierto) {
+      mover('ancho', 0, { duracion: med.base, curva: med.salida });
+      mover('arriba', meta.centro - meta.boton / 2, { duracion: med.base, curva: med.salida });
+      mover('alto', meta.boton, { duracion: med.base, curva: med.salida });
+    } else {
+      mover('ancho', meta.ancho, { duracion: med.panel, curva: med.llegada });
+      mover('arriba', meta.arriba, { duracion: med.panel, curva: med.llegada });
+      mover('alto', meta.alto, { duracion: med.panel, curva: med.llegada });
+    }
+    previo.current = { abierto, modulo: m?.id };
+    animar();
+  }, [abierto, m?.id, claveContenido]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ensancharse para leer los nombres; volver a la franja de iconos al salir.
+  useLayoutEffect(() => {
+    if (!medidas.current || !abierto) return;
+    const med = medidas.current;
+    const meta = objetivo();
+    mover('ancho', meta.ancho, expandida
+      ? { duracion: med.panel, curva: med.llegada }
+      : { duracion: med.base, curva: med.salida });
+    animar();
+  }, [expandida]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ventana más alta o más baja: la forma se reubica sin animar.
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host || typeof ResizeObserver === 'undefined') return undefined;
+    const observador = new ResizeObserver(() => {
+      if (!medidas.current) return;
+      medidas.current = { ...leerMedidas(host), expandida: medidas.current.expandida };
+      const meta = objetivo();
+      const cerrada = !previo.current.abierto;
+      fijar('ancho', cerrada ? 0 : meta.ancho);
+      fijar('arriba', cerrada ? meta.centro - meta.boton / 2 : meta.arriba);
+      fijar('alto', cerrada ? meta.boton : meta.alto);
+      animar();
+    });
+    observador.observe(host);
+    return () => observador.disconnect();
+  }, [hostRef, animar]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // La píldora viaja a la sección activa; el icono nuevo da un pequeño salto.
+  useLayoutEffect(() => {
+    const indicador = indicadorRef.current;
+    const activo = listaRef.current?.querySelector('.riel-c-item.active');
+    if (!indicador) return;
+    if (!activo) {
+      indicador.style.opacity = '0';
+      return;
+    }
+    const nuevo = ultimoIndicador.current.elemento !== indicador;
+    if (nuevo) indicador.classList.add('sin-transicion');
+    const fila = activo.closest('li');
+    indicador.style.opacity = '1';
+    indicador.style.height = `${activo.offsetHeight}px`;
+    indicador.style.transform = `translateY(${fila.offsetTop + activo.offsetTop}px)`;
+    if (nuevo) {
+      void indicador.offsetWidth;
+      indicador.classList.remove('sin-transicion');
+    } else if (ultimoIndicador.current.ruta !== location.pathname) {
+      activo.classList.remove('is-pop');
+      void activo.offsetWidth;
+      activo.classList.add('is-pop');
+    }
+    ultimoIndicador.current = { elemento: indicador, ruta: location.pathname };
+  });
+
+  const alTeclear = (event) => {
+    if (selectorAbierto || !navRef.current?.contains(event.target)) return;
+    const items = [...navRef.current.querySelectorAll('.riel-c-item:not(.is-disabled)')];
+    const indice = items.indexOf(document.activeElement);
+    if (indice < 0) return;
+    const ir = (i) => { event.preventDefault(); items[i]?.focus(); };
+    if (event.key === 'ArrowDown') ir(Math.min(items.length - 1, indice + 1));
+    else if (event.key === 'ArrowUp') ir(Math.max(0, indice - 1));
+    else if (event.key === 'Home') ir(0);
+    else if (event.key === 'End') ir(items.length - 1);
+    else if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+      event.preventDefault();
+      setFoco(false);
+      onSalir?.();
+    }
+  };
+
+  const reabierta = previo.current.abierto && previo.current.modulo !== m?.id;
+  let indice = 0;
+
+  return (
+    <>
+      <svg className={`riel-superficie ${expandida ? 'is-expandida' : ''}`} aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="riel-fondo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="riel-superficie-fondo-a" />
+            <stop offset="1" className="riel-superficie-fondo-b" />
+          </linearGradient>
+        </defs>
+        <path ref={rellenoRef} className="riel-superficie-relleno" />
+        <path ref={bordeRef} className="riel-superficie-borde" />
+      </svg>
+
+      {m && (
+        <nav
+          ref={navRef}
+          className={`riel-c ${esProyectos ? 'riel-c--objeto' : ''} ${abierto ? '' : 'is-cerrada'} ${expandida ? 'is-expandida' : ''}`}
+          aria-label={`Secciones de ${m.titulo}`}
+          data-modulo={m.id}
+          inert={!abierto}
+          style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
+          onPointerEnter={() => setPuntero(true)}
+          onPointerLeave={() => setPuntero(false)}
+          onFocus={(event) => { if (event.target.matches?.(':focus-visible')) setFoco(true); }}
+          onBlur={(event) => { if (!navRef.current?.contains(event.relatedTarget)) setFoco(false); }}
+          onKeyDown={alTeclear}
+        >
+          <ul
+            key={`${m.id}-${abierto ? 'abierta' : 'cerrada'}`}
+            ref={listaRef}
+            className="riel-c-lista"
+            style={reabierta ? { '--riel-c-inicio': 'var(--dur-stagger)' } : undefined}
+          >
+            <li ref={indicadorRef} className="riel-c-indicador" aria-hidden="true" />
+            {esProyectos && (
+              <>
+                <li className="riel-c-fila-objeto" style={{ '--i': indice++ }}>
+                  <SelectorDeObjeto
+                    proyectos={objeto.proyectos}
+                    proyecto={objeto.proyecto}
+                    recientes={objeto.recientes}
+                    fijados={objeto.fijados}
+                    onSeleccionar={objeto.onSeleccionar}
+                    onNuevo={objeto.onNuevo}
+                    onAbiertoCambia={setSelectorAbierto}
+                    placement="end"
+                    disparadorClase="riel-c-item riel-c-objeto"
+                    contenidoDisparador={(proyecto) => (
+                      <>
+                        <span className="riel-c-icono">
+                          {proyecto ? <IconoProyecto proyecto={proyecto} size="proyecto" /> : <IconBuscar aria-hidden="true" />}
+                        </span>
+                        <span className="riel-c-texto">{proyecto ? proyecto.nombre : 'Elige un proyecto'}</span>
+                      </>
+                    )}
+                  />
+                </li>
+                <li className="riel-c-separador" aria-hidden="true" />
+              </>
+            )}
+            {m.secciones.map((s) => {
+              const aviso = m.id === 'panorama' && s.id === 'estado-alertas' && urgentes?.total > 0 ? urgentes : null;
+              const base = seccionPath(m, s, proyectoActivoId);
+              const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
+              const Icono = s.Icon;
+              const contenido = (
+                <>
+                  <span className="riel-c-icono">
+                    {Icono && <Icono aria-hidden="true" />}
+                    {aviso && <b className="riel-c-aviso tnum" aria-hidden="true">{aviso.total}</b>}
+                  </span>
+                  <span className="riel-c-texto">{s.titulo}</span>
+                </>
+              );
+              return (
+                <li key={s.id} style={{ '--i': indice++ }}>
+                  {to ? (
+                    <NavLink
+                      to={to}
+                      end
+                      className="riel-c-item"
+                      aria-label={aviso ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}` : undefined}
+                    >
+                      {contenido}
+                    </NavLink>
+                  ) : (
+                    // Sin proyecto elegido la sección se ve desactivada; no
+                    // desaparece en silencio (contrato §5.5).
+                    <span className="riel-c-item is-disabled" aria-disabled="true" title="Elige un proyecto">
+                      {contenido}
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
+    </>
+  );
+}

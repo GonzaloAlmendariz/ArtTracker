@@ -6,6 +6,21 @@ humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
 
+## D23 — 2026-09-26 · Riel en C
+
+Decisión del dueño tras probar un prototipo interactivo. Los módulos se
+centran en el riel y sus secciones dejan el panel flotante de texto: nacen
+en un **riel en C** soldado al riel (esquinas cóncavas, una sola superficie),
+centrado en el módulo activo, con un icono por sección (alias `IconSec*`).
+Angosto (48 px) empuja el contenido; al pasar el puntero o con el foco se
+ensancha sobre el contenido y muestra los nombres completos en hasta dos
+líneas. Clic en el módulo activo lo oculta o muestra (se recuerda).
+Motion nuevo: curva de llegada con resorte `cubic-bezier(.32,1.2,.5,1)` solo
+para lo que llega en la navegación, stagger 28 ms, desfases de 40 y 80 ms y
+salto del icono activo (82 % → 100 %, 380 ms). La forma se dibuja por cuadro
+en SVG leyendo los tokens del CSS (excepción gobernada a «CSS puro»).
+Harmony Contract 1.2.20.
+
 ## D22 — 2026-09-25 · Renombre del producto a ArtTracker
 
 El producto pasa a llamarse **ArtTracker** (antes «Rumbo»), igual que el

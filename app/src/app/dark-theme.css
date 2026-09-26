@@ -89,9 +89,6 @@
   --color-shadow: rgb(0 0 0 / 48%);
 }
 
-:root[data-theme="dark"] .app-sidebar {
-  background: linear-gradient(180deg, var(--surface-ice), var(--surface-mist));
-}
 :root[data-theme="dark"] .btn-ghost,
 :root[data-theme="dark"] .cal-arrow-group,
 :root[data-theme="dark"] .cal-search,

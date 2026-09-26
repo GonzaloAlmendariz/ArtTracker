@@ -10,6 +10,11 @@ import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecAlertas, IconSecIndicadores,
+  IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
+  IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
+  IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora,
+  IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos,
 } from '../lib/icons.js';
 import {
   NAVIGATION_MODULES,
@@ -52,6 +57,36 @@ const ICONO_MODULO = {
   'gestion-area': IconBitacora,
 };
 
+// Un icono por sección para el riel en C (D23), por «módulo:sección».
+const ICONO_SECCION = {
+  'panorama:vista-general': IconSecVistaGeneral,
+  'panorama:linea-tiempo': IconSecLineaTiempo,
+  'panorama:coordinacion': IconSecCoordinacion,
+  'panorama:estado-alertas': IconSecAlertas,
+  'panorama:indicadores': IconSecIndicadores,
+  'proyectos:ficha': IconSecFicha,
+  'proyectos:fase-estudio': IconSecEtapa,
+  'proyectos:roles': IconSecFunciones,
+  'proyectos:plan-trabajo': IconSecPlan,
+  'proyectos:cronograma': IconSecCronograma,
+  'proyectos:insumos-entregables': IconSecEntregables,
+  'proyectos:presupuesto': IconSecPresupuesto,
+  'proyectos:control-riesgos': IconSecRiesgos,
+  'proyectos:cierre': IconSecCierre,
+  'equipo:integrantes': IconSecIntegrantes,
+  'equipo:carga-actual': IconSecCarga,
+  'equipo:cobertura': IconSecCobertura,
+  'equipo:disponibilidad': IconSecDisponibilidad,
+  'equipo:proyeccion-carga': IconSecProyeccion,
+  'calendario:calendario': IconSecCalendario,
+  'calendario:cruces-agenda': IconSecCruces,
+  'gestion-area:bitacora': IconSecBitacora,
+  'gestion-area:reuniones': IconSecReuniones,
+  'gestion-area:decisiones': IconSecDecisiones,
+  'gestion-area:cierres-anio': IconSecActas,
+  'gestion-area:cobertura-datos': IconSecDatos,
+};
+
 const CARGADOR_MODULO = {
   panorama: () => import('../modules/puerto/Puerto.jsx'),
   proyectos: () => import('../modules/proyectos/Proyectos.jsx'),
@@ -66,6 +101,7 @@ function seccionesDeModulo(modulo) {
     return secciones.map((seccion) => ({
       id: seccion.id,
       titulo: seccion.label,
+      Icon: ICONO_SECCION[`${modulo.id}:${seccion.id}`] ?? null,
       grupo: item.kind === 'group' ? item.label : null,
       grupoId: item.kind === 'group' ? item.id : null,
     }));
@@ -264,6 +300,16 @@ function RedirectLegacy() {
 const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
 const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
 const VISTAS_KEY = 'arttracker:vistas-recordadas';
+const RIEL_SECCIONES_KEY = 'arttracker:riel-secciones';
+
+// El riel en C (D23) queda visible salvo que la persona lo haya ocultado.
+function leerRielVisible() {
+  try {
+    return localStorage.getItem(RIEL_SECCIONES_KEY) !== 'oculto';
+  } catch {
+    return true;
+  }
+}
 
 function leerVistas() {
   try {
@@ -319,7 +365,12 @@ function Shell({ tema, onCambiarTema }) {
   const [atajosAbierto, setAtajosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
+  const [rielVisible, setRielVisible] = useState(leerRielVisible);
   const paletaReturnFocusRef = useRef(null);
+  const cambiarRielVisible = useCallback((visible) => {
+    setRielVisible(visible);
+    try { localStorage.setItem(RIEL_SECCIONES_KEY, visible ? 'visible' : 'oculto'); } catch { /* almacenamiento no disponible */ }
+  }, []);
 
   const traffic = window.arttracker?.platform === 'darwin';
   const urgentes = useMemo(() => (data ? urgentesDeMiEquipo(data) : null), [data]);
@@ -512,9 +563,11 @@ function Shell({ tema, onCambiarTema }) {
 
   if (!data) return <Splash />;
 
+  const rielConSecciones = rielVisible && MODULOS.some((m) => m.id === moduloActivo);
+
   return (
     <div
-      className={`app-shell scope-${moduloActivo} is-collapsed ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} is-collapsed ${rielConSecciones ? 'has-riel-c' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       <AppSidebar
@@ -533,6 +586,8 @@ function Shell({ tema, onCambiarTema }) {
         onImport={hacerImport}
         onExport={hacerExport}
         tema={tema}
+        rielVisible={rielVisible}
+        onRielVisible={cambiarRielVisible}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
       />
       <main className="app-main">

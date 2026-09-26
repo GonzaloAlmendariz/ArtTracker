@@ -197,6 +197,11 @@ ${Object.entries(mods).map(([slug, v]) => {
   --ease-drawer: ${mo.easing_drawer};
   --ease-productive: ${mo.easing_productivo};
   --ease-inout: ${mo.easing_inout};
+  --ease-arrive: ${mo.easing_llegada};
+  --dur-stagger-rail: ${mo.riel_stagger}ms;
+  --dur-rail-offset: ${mo.riel_desfase}ms;
+  --dur-label-offset: ${mo.riel_desfase_texto}ms;
+  --dur-pop: ${mo.pop}ms;
 }
 
 :root[data-platform="windows"] {

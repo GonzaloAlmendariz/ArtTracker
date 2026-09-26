@@ -1,114 +1,48 @@
-import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { useCallback, useRef } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial,
   IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
-import { navigationPath } from '../app/navigation.js';
-import SelectorDeObjeto from './SelectorDeObjeto.jsx';
+import RielC from './RielC.jsx';
 import './app-rail.css';
 
-// Tiempos del panel: abrir con una intención breve evita parpadeos al cruzar
-// el riel; cerrar con gracia deja llegar el puntero al panel. 840 ms de espera
-// + 160 ms de desvanecido: el panel se va ~1 s después de retirar el puntero.
-const PANEL_ABRIR_MS = 90;
-const PANEL_CERRAR_MS = 840;
-
-function seccionPath(modulo, seccion, proyectoActivoId) {
-  return navigationPath(modulo.id, seccion.id, { projectId: proyectoActivoId });
-}
-
-// Navegación primaria como riel fijo (capas 1 a 3 del contrato). El riel
-// muestra solo los módulos, con icono; sus secciones viven en un panel que se
-// abre al pasar el puntero, con el teclado (flecha derecha) o con un clic, y
-// se leen en texto. En Proyectos el panel empieza con el selector de proyecto.
+// Navegación primaria (D23): un riel fijo de módulos con icono, centrados, y
+// a su lado el riel en C con las secciones del módulo activo. Hacer clic en
+// el módulo activo muestra u oculta la C; en otro módulo, lo abre. Con el
+// teclado: flechas arriba/abajo recorren módulos, derecha entra a la C y
+// izquierda o Escape vuelven al módulo.
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, traffic, urgentes = null,
   onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
-  tema = 'light', onCambiarTema,
+  tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
 }) {
   const railRef = useRef(null);
-  const abrirTimer = useRef(null);
-  const cerrarTimer = useRef(null);
-  const baseId = useId();
-  // panel = { id, fijado }: «fijado» cuando lo abrió el teclado; entonces solo
-  // se cierra con Escape, un clic fuera o al elegir un destino.
-  const [panel, setPanel] = useState(null);
-  const [selectorAbierto, setSelectorAbierto] = useState(false);
-  const panelRef = useRef(null);
-  useEffect(() => { panelRef.current = panel; }, [panel]);
+  const navigate = useNavigate();
+  const moduloC = modulos.find((m) => m.id === moduloActivo) ?? null;
+  const abierta = rielVisible && Boolean(moduloC);
 
-  const limpiarTimers = () => {
-    window.clearTimeout(abrirTimer.current);
-    window.clearTimeout(cerrarTimer.current);
-  };
-  useEffect(() => limpiarTimers, []);
+  const anclaDe = useCallback(
+    (id) => railRef.current?.querySelector(`.rail-nav [data-module-id="${id}"]`) ?? null,
+    [],
+  );
+  const volverAlModulo = useCallback(() => anclaDe(moduloActivo)?.focus(), [anclaDe, moduloActivo]);
 
-  const cerrarPanel = useCallback((devolverFoco = false) => {
-    limpiarTimers();
-    // Un foco que queda dentro del panel (tras un clic) no debe mantenerlo a
-    // la vista: se suelta al cerrar, salvo que el teclado lo devuelva al riel.
-    const activo = document.activeElement;
-    if (!devolverFoco && activo?.closest?.('.rail-panel') && railRef.current?.contains(activo)) activo.blur();
-    setPanel((actual) => {
-      if (actual && devolverFoco) {
-        requestAnimationFrame(() => railRef.current?.querySelector(`[data-module-id="${actual.id}"]`)?.focus());
-      }
-      return null;
-    });
-    setSelectorAbierto(false);
-  }, []);
-
-  const asomar = (id) => {
-    limpiarTimers();
-    abrirTimer.current = window.setTimeout(() => {
-      setPanel((actual) => (actual?.fijado && actual.id !== id
-        ? actual
-        : { id, fijado: Boolean(actual?.id === id && actual.fijado) }));
-    }, panel ? 0 : PANEL_ABRIR_MS);
-  };
-  // Retirar el puntero cierra el panel abierto por hover, también con el
-  // buscador de proyectos desplegado: vive dentro del panel, así que salir de
-  // él es terminar la consulta.
-  const retirar = (id) => {
-    limpiarTimers();
-    cerrarTimer.current = window.setTimeout(() => {
-      const actual = panelRef.current;
-      if (actual?.id === id && !actual.fijado) cerrarPanel();
-    }, PANEL_CERRAR_MS);
-  };
-  const fijar = (id) => {
-    limpiarTimers();
-    setPanel({ id, fijado: true });
-    requestAnimationFrame(() => {
-      document.getElementById(`${baseId}-panel-${id}`)
-        ?.querySelector('.selector-objeto, a.rail-seccion')?.focus();
-    });
-  };
-
-  // Cualquier panel abierto se cierra al hacer clic fuera del riel.
-  useEffect(() => {
-    if (!panel) return undefined;
-    const alPulsar = (event) => {
-      if (!railRef.current?.contains(event.target)) cerrarPanel();
+  // Lleva el foco a la sección activa (o a la primera) cuando la C ya muestra
+  // las secciones de ese módulo: al cambiar de módulo la lista se rehace.
+  const entrarALaC = (id) => {
+    let intentos = 0;
+    const buscar = () => {
+      const c = railRef.current?.querySelector(`.riel-c[data-modulo="${id}"]:not(.is-cerrada)`);
+      const destino = c?.querySelector('.riel-c-item.active') ?? c?.querySelector('.riel-c-item:not(.is-disabled)');
+      if (destino) destino.focus();
+      else if (intentos++ < 30) requestAnimationFrame(buscar);
     };
-    document.addEventListener('pointerdown', alPulsar);
-    return () => document.removeEventListener('pointerdown', alPulsar);
-  }, [cerrarPanel, panel]);
-
-  // Escape cierra el panel y devuelve el foco a su módulo.
-  const alTeclearPanel = (event) => {
-    if (event.key === 'Escape' && !selectorAbierto) {
-      event.preventDefault();
-      event.stopPropagation();
-      cerrarPanel(true);
-    }
+    requestAnimationFrame(buscar);
   };
 
-  // Flechas en el riel: arriba/abajo recorren módulos; derecha abre el panel
-  // y lleva el foco a su primer destino.
-  const alTeclearModulo = (event, id) => {
+  const alTeclearModulo = (event, m) => {
     const modulosDom = Array.from(railRef.current?.querySelectorAll('.rail-nav .rail-modulo') ?? []);
     const indice = modulosDom.indexOf(event.currentTarget);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -117,10 +51,9 @@ export function AppSidebar({
       modulosDom[(indice + paso + modulosDom.length) % modulosDom.length]?.focus();
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      fijar(id);
-    } else if (event.key === 'Escape' && panel) {
-      event.preventDefault();
-      cerrarPanel();
+      if (m.id !== moduloActivo) navigate(m.path);
+      if (!rielVisible) onRielVisible?.(true);
+      entrarALaC(m.id);
     }
   };
 
@@ -131,96 +64,40 @@ export function AppSidebar({
         <img src="./brand/isotipo.svg" alt="ArtTracker" />
       </div>
 
-      <nav className="rail-nav" aria-label="Navegación">
+      <nav className="rail-nav" aria-label="Módulos">
         <ul>
           {modulos.map((m) => {
             const activo = m.id === moduloActivo;
-            const abierto = panel?.id === m.id;
-            const panelId = `${baseId}-panel-${m.id}`;
             const esProyectos = m.id === 'proyectos' && Boolean(objeto);
             const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
             return (
-              <li
-                key={m.id}
-                className={`rail-nodo ${abierto ? 'is-open' : ''}`}
-                onPointerEnter={() => asomar(m.id)}
-                onPointerLeave={() => retirar(m.id)}
-              >
+              <li key={m.id}>
                 <NavLink
                   to={m.path}
                   className={`rail-modulo ${activo ? 'is-active' : ''}`}
                   data-module-id={m.id}
                   aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo} · ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
-                  aria-expanded={abierto}
-                  aria-controls={panelId}
+                  aria-expanded={activo ? abierta : undefined}
+                  title={activo ? `${m.titulo} · ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
+                  onClick={(event) => {
+                    // El módulo activo no navega: muestra u oculta sus secciones.
+                    if (!activo || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                    event.preventDefault();
+                    onRielVisible?.(!rielVisible);
+                  }}
                   onMouseEnter={m.cargar}
                   onFocus={m.cargar}
-                  onKeyDown={(event) => alTeclearModulo(event, m.id)}
+                  onKeyDown={(event) => alTeclearModulo(event, m)}
                 >
                   <m.Icon aria-hidden="true" />
                   {/* En Proyectos, un punto con el color del proyecto abierto
-                      recuerda el objeto sin abrir el panel. */}
+                      recuerda el objeto aunque la C esté oculta. */}
                   {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
                   {m.id === 'panorama' && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
                 </NavLink>
-
-                <div
-                  id={panelId}
-                  className={`rail-panel ${esProyectos ? 'rail-panel--objeto' : ''} ${esProyectos && selectorAbierto ? 'is-eligiendo' : ''}`}
-                  role="group"
-                  aria-label={m.titulo}
-                  style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
-                  onKeyDown={alTeclearPanel}
-                >
-                  <p className="rail-panel-titulo" aria-hidden="true">{m.titulo}</p>
-                  {esProyectos && (
-                    <div className="rail-panel-objeto">
-                      <SelectorDeObjeto
-                        key={abierto ? 'abierto' : 'cerrado'}
-                        proyectos={objeto.proyectos}
-                        proyecto={objeto.proyecto}
-                        recientes={objeto.recientes}
-                        fijados={objeto.fijados}
-                        onSeleccionar={(id) => { cerrarPanel(); objeto.onSeleccionar(id); }}
-                        onNuevo={() => { cerrarPanel(); objeto.onNuevo(); }}
-                        onAbiertoCambia={setSelectorAbierto}
-                        enLinea
-                      />
-                    </div>
-                  )}
-                  <ul className="rail-secciones">
-                    {m.secciones.map((s, index) => {
-                      const aviso = m.id === 'panorama' && s.id === 'estado-alertas' && urgentes?.total > 0 ? urgentes : null;
-                      const base = seccionPath(m, s, proyectoActivoId);
-                      const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
-                      return (
-                        <Fragment key={s.id}>
-                          {s.grupo && m.secciones[index - 1]?.grupo !== s.grupo && (
-                            <li className="rail-grupo" aria-hidden="true">{s.grupo}</li>
-                          )}
-                          <li>
-                            {to ? (
-                              <NavLink to={to} end className="rail-seccion" onClick={() => cerrarPanel()}
-                                aria-label={aviso ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}` : undefined}>
-                                {s.titulo}
-                                {aviso && <b className="rail-seccion-aviso tnum" aria-hidden="true">{aviso.total}</b>}
-                              </NavLink>
-                            ) : (
-                              // Sin objeto elegido la sección se ve desactivada; no
-                              // desaparece en silencio (contrato §5.5).
-                              <span className="rail-seccion is-disabled" aria-disabled="true" title="Elige un proyecto">
-                                {s.titulo}
-                              </span>
-                            )}
-                          </li>
-                        </Fragment>
-                      );
-                    })}
-                  </ul>
-                </div>
               </li>
             );
           })}
@@ -259,6 +136,17 @@ export function AppSidebar({
           ]}
         />
       </div>
+
+      <RielC
+        hostRef={railRef}
+        modulo={moduloC}
+        abierto={abierta}
+        anclaDe={anclaDe}
+        proyectoActivoId={proyectoActivoId}
+        objeto={objeto}
+        urgentes={urgentes}
+        onSalir={volverAlModulo}
+      />
     </aside>
   );
 }

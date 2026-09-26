@@ -48,6 +48,11 @@
   --press-control: .97;
   --press-tarjeta: .985;
   --press-fila: .997;
+  /* Iconos del riel: se hunden al presionar y «saltan» al activarse (D23). */
+  --press-icono: .88;
+  --press-pop: .82;
+  /* Franja de iconos del riel en C (D23): lo que empuja al contenido. */
+  --riel-c-ancho: var(--space-9);
   --h-badge: var(--space-5);
   --h-chip: var(--space-6);
   --row-compact: var(--space-7);
@@ -197,6 +202,8 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   transition: grid-template-columns var(--dur-panel) var(--ease-drawer);
 }
 .app-shell.is-collapsed { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
+/* Con el riel en C visible, la franja de secciones se suma al riel. */
+.app-shell.is-collapsed.has-riel-c { grid-template-columns: calc(var(--sidebar-w-collapsed) + var(--riel-c-ancho)) minmax(0, 1fr); }
 .app-main {
   min-width: 0; min-height: 0;
   display: flex; flex-direction: column;
@@ -206,14 +213,13 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .app-main > .page-frame { flex: 1; min-height: 0; }
 
 /* ---------- Riel de navegación primaria (altura completa, ancho fijo) ----------
-   La composición del riel y su panel vive en components/app-rail.css. */
+   La composición del riel y su riel en C vive en components/app-rail.css;
+   el fondo y el canto los pinta su superficie SVG (riel + C en un trazo). */
 .app-sidebar {
   position: relative;
   display: flex; flex-direction: column;
   height: 100%;
   padding: var(--space-2);
-  border-right: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface-2), var(--surface-3));
 }
 .app-sidebar.has-traffic-lights { padding-top: var(--window-titlebar-height); }
 
@@ -250,22 +256,14 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 }
 
 /* Los controles nativos de macOS son más anchos que el riel fijo.
-   La franja superior pertenece al titlebar completo: el divisor empieza debajo
-   de ella y el encabezado reserva el ancho restante del semáforo. */
-.app-shell.has-native-window-controls.is-collapsed .app-sidebar { border-right-color: transparent; }
-.app-shell.has-native-window-controls.is-collapsed .app-sidebar::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: var(--window-titlebar-height);
-  right: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--border);
-  pointer-events: none;
-}
+   La franja superior pertenece al titlebar completo: el canto del riel (que
+   dibuja el riel en C) empieza debajo de ella y el encabezado reserva el
+   ancho restante del semáforo. */
 .app-shell.has-native-window-controls.is-collapsed .page-frame-header {
   padding-left: calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed));
+}
+.app-shell.has-native-window-controls.is-collapsed.has-riel-c .page-frame-header {
+  padding-left: max(0px, calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed) - var(--riel-c-ancho)));
 }
 
 .app-error-banner {
@@ -774,7 +772,7 @@ svg.lucide { stroke-width: 1.5; }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 @keyframes route-back {
-  from { opacity: 0; transform: translate3d(-var(--space-3), 0, 0); }
+  from { opacity: 0; transform: translate3d(calc(-1 * var(--space-3)), 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .page-frame { container: page-frame / inline-size; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--content-gutter); min-height: 0; height: 100%; }
