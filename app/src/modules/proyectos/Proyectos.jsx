@@ -26,7 +26,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconEditar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
@@ -424,6 +424,7 @@ export default function Proyectos({
                   onIrAFicha={() => proyecto && navegar(`/proyectos/${proyecto.id}/plan-trabajo`)}
                   onAbrirEntregables={(pid, id) => navegar?.(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
                   onSeleccionarProyecto={setProyectoId}
+                  actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                 />
               )}
               {seccionVisible === 'plan-trabajo' && (
@@ -431,7 +432,7 @@ export default function Proyectos({
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
-                  onAbrirCronograma={() => navegar?.(`/proyectos/${proyecto.id}/cronograma`)}
+                  onAbrirCronograma={(actividad) => navegar?.(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
                   onAbrirEntregables={(id) => navegar?.(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
               )}
@@ -1571,8 +1572,35 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         title="Editar aquí (F2 o doble clic)" onClick={() => empezarEdicion(kind, actividad)}>
         <IconEditar aria-hidden="true" />
       </button>
+      {(kind === 'micro' || !micros.some((mi) => mi.macroId === actividad.id)) && (
+        <button type="button" className="icon-btn acts-rapida" aria-label={`Duplicar ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre}`}
+          title="Duplicar: crea una copia pendiente justo debajo" onClick={() => duplicar(kind, actividad)}>
+          <IconDuplicar aria-hidden="true" />
+        </button>
+      )}
+      <button type="button" className="icon-btn acts-rapida" aria-label={`Ver ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre} en el cronograma`}
+        title="Ver en el cronograma" onClick={() => onAbrirCronograma?.(`${kind}:${actividad.id}`)}>
+        <IconCronograma aria-hidden="true" />
+      </button>
     </>
   ));
+  // Acción rápida de la fila (U20): duplicar sin abrir el diálogo, con aviso
+  // y Deshacer; la copia queda debajo de la original y recibe el foco.
+  const duplicar = (kind, actividad) => {
+    const antes = new Set([...macros, ...micros].map((item) => item.id));
+    const deshacible = aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: mut.duplicarActividad(kind, actividad.id),
+      mensaje: `Se creó «${actividad.nombre} (copia)»`,
+      uniqueID: 'plan-duplicar',
+    });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const nueva = [...document.querySelectorAll('[data-fila-id]')].find((fila) => !antes.has(fila.dataset.filaId) && fila.closest('.acts'));
+      nueva?.focus({ preventScroll: false });
+    }));
+    return deshacible;
+  };
   // ?actividad=macro:ID o micro:ID (paleta ⌘K, U1): abre su detalle, despliega
   // lo que la contiene y lleva la fila a la vista con el foco.
   useEffect(() => {

@@ -85,6 +85,8 @@ export default function Gantt({
   // destino. Ir al proyecto es la acción explícita «Abrir proyecto» del
   // encabezado de la página anfitriona.
   proyectoFiltro = 'todos', onFiltrarProyecto = null,
+  // ?actividad=macro:ID o micro:ID (U20, «Ver en el cronograma» del Plan).
+  actividadSolicitada = null, onActividadAtendida = null,
 }) {
   const { mutate, setError } = useStore();
   const toast = useToast();
@@ -703,6 +705,27 @@ export default function Gantt({
       behavior: 'instant',
     });
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
+
+  // Llegar desde el Plan con una actividad (U20): se quitan los filtros que
+  // podrían esconderla, se abre su detalle y su barra queda a la vista con foco.
+  useEffect(() => {
+    if (!actividadSolicitada) return;
+    const [kind, id] = actividadSolicitada.split(':');
+    onActividadAtendida?.();
+    const actividad = kind === 'macro' ? data.macros.find((item) => item.id === id)
+      : kind === 'micro' ? data.micros.find((item) => item.id === id) : null;
+    if (!actividad) return;
+    setResponsableFiltro('todos');
+    setSoloFueraDeFecha(false);
+    setOcultarHechas(false);
+    setColapsadas(new Set());
+    setSeleccion({ kind, id, proyectoId: actividad.proyectoId });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const pieza = barrasRef.current.get(claveActividadCronograma(kind, id));
+      pieza?.scrollIntoView({ block: 'center', inline: 'center' });
+      pieza?.querySelector('.gantt-barra')?.focus({ preventScroll: true });
+    }));
+  }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- drag & drop / resize ----------
   const seleccionarFila = (fila, trigger = document.activeElement) => {

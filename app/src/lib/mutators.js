@@ -1121,6 +1121,33 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
     }],
   };
 };
+// Duplicar una micro o una macro sin micros (U20): copia nombre, fechas,
+// responsables y esfuerzo; nace pendiente, sin predecesora ni entregables, y
+// queda justo debajo de la original. Una macro con micros no se duplica aquí.
+export const duplicarActividad = (kind, id) => (d) => {
+  const coleccion = kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
+  const original = coleccion ? (d[coleccion] ?? []).find((item) => item.id === id) : null;
+  if (!original) return d;
+  if (kind === 'macro' && (d.micros ?? []).some((mi) => mi.macroId === id)) return d;
+  const comun = {
+    proyectoId: original.proyectoId,
+    nombre: `${original.nombre} (copia)`,
+    responsableId: original.responsableId ?? null,
+    responsableIds: original.responsableIds ?? [],
+    esfuerzo: original.esfuerzo,
+    esfuerzoPorResponsable: original.esfuerzoPorResponsable,
+    predecesoraClave: null,
+  };
+  const siguiente = kind === 'macro'
+    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin })(d)
+    : addMicro({ ...comun, macroId: original.macroId, fecha: original.fecha, dias: original.dias ?? 1 })(d);
+  if (siguiente === d) return d;
+  const lista = siguiente[coleccion];
+  const copia = lista[lista.length - 1];
+  const resto = lista.slice(0, -1);
+  const posicion = resto.findIndex((item) => item.id === id) + 1;
+  return { ...siguiente, [coleccion]: [...resto.slice(0, posicion), copia, ...resto.slice(posicion)] };
+};
 export const updMicro = (id, patch) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
