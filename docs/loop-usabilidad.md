@@ -122,6 +122,30 @@ sobrecarga y estados vacíos; **agrega** lo siguiente:
 | Avisos y actividad | Priorizados por relevancia y urgencia: lo importante se nota, lo rutinario no interrumpe. | P15 | U4 |
 | Estados de carga y error | Indicador durante el proceso, tranquilizar en operaciones largas, pasos de recuperación. | P11 | U13 |
 
+## Diagnóstico 2 (2026-09-26, tras 11 unidades)
+
+`npm run qa:usabilidad` en 37 rutas, comparado con U0:
+
+| Medida | U0 (25 set) | Ahora | Unidad |
+|--------|-------------|-------|--------|
+| Paleta: búsquedas de macro, micro, entregable y acciones | 0 de 5 | 5 de 5 (61 opciones) | U1 |
+| Atajos anunciados / ayuda con «?» | 1 / no | 2 (↑↓, F2) / no | U9 · pendiente U2 |
+| Leyendas con colores repetidos | 23 pares | 0 de 28 (exigida) | U5 |
+| Marcas de estado sin palabra | sin medir | 0 de 121 (exigida) | U15 |
+| Botones de borrar sin distinguir | sin medir | 0 (exigida) | U22 |
+| Campos de fecha con regla sin ayuda | sin medir | 0 de 6 (exigida en `qa:dialogos`) | U16 |
+| Arrastres sin aviso ni Deshacer | sin medir | 0 (Plan, Cronograma, etapa) | U17 |
+| Listas sin selección múltiple | 10 en 9 rutas | 11 en 10 (se sumó Avance de mi equipo) | U8 · decisión |
+| Listas largas sin filtro | 2 | 2 (Línea de tiempo, Etapa del estudio) | U19/U7 |
+| Vacíos sin acción | 11 (2 a revisar) | 11 (2 a revisar) | U14 |
+| Nombres accesibles faltantes | 0 | 0 | — |
+| Gates de interfaz | 2 en rojo | todos en verde | U21, U26 |
+
+Patrones ya presentes: P1, P3, P4, P7, P8, P9, P10, P13, P18, P19. Parciales:
+P5 (filtros sin guardar), P11 (Deshacer aún no en todo cambio sin
+confirmación), P12 (sin hoja de atajos), P14 (sin primer uso), P15 (sin
+bandeja «Lo mío»), P17. Ausente: P6 (lote). Por medir: P2, P16.
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -139,18 +163,18 @@ sobrecarga y estados vacíos; **agrega** lo siguiente:
 | U15 | Indicadores sin palabra: censo de marcas de estado solo con color o ícono (puntos, rombos, anillos, chips sin texto) sin nombre accesible ni `title`/leyenda al pasar; dejarlo en cero y volverlo regla. | P10 | P1 | hecho |
 | U16 | Microtexto en campos: censo de campos de diálogo sin ejemplo ni ayuda (fecha, monto, esfuerzo, código); cada uno con marcador «p. ej.» o una línea que diga la regla (días hábiles, formato, escala 1–10). | P14 | P1 | hecho |
 | U17 | Una acción, una interacción: tabla de acciones (reordenar, mover de fase/macro, cambiar fechas, cambiar estado, asignar) × vistas (Plan, Cronograma, Kanban, Calendario); marcar dónde es arrastre y dónde varios clics y alinear lo que difiera. | P3 | P1 | hecho |
+| U4 | Bandeja de pendientes **dentro de la app** (decisión 2026-09-25: sin notificaciones de macOS): vencido, por revisar y próximo de «Mi perfil» / «Mi equipo», con lo urgente destacado y lo rutinario discreto. Ubicación: Estado y alertas. | P15 | P2 | pendiente |
+| U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P2 | pendiente |
+| U25 | Plan: la fila de «Micros sin macro» corre el esfuerzo y el responsable 45 px a la derecha y no trae el ícono de entregable; alinear sus columnas con las micros de una macro. | P10 | P2 | pendiente |
+| U6 | Recuperación uniforme: toda acción que cambia datos y no pide confirmación ofrece Deshacer (censo por mutador; empezar por cambios de estado, responsable y fechas). | P11 | P2 | pendiente |
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | pendiente |
+| U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | pendiente |
+| U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | pendiente |
+| U10 | Vistas múltiples: medir si `KanbanBoard` y la Línea de tiempo muestran el mismo conjunto que el plan (conteos por proyecto) y alinear filtros entre vistas. | P2 | P2 | pendiente |
+| U8 | Acciones en lote en el plan: seleccionar varias micros o macros (casillas o Mayús+clic) y cambiar responsable, esfuerzo o mover fechas N días, con resumen y Deshacer. Requiere decisión del dueño sobre el modo de selección. | P6 | P2 | pendiente |
 | U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | pendiente |
 | U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | hecho |
-| U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | pendiente |
-| U25 | Plan: la fila de «Micros sin macro» corre el esfuerzo y el responsable 45 px a la derecha y no trae el ícono de entregable; alinear sus columnas con las micros de una macro. | P10 | P2 | pendiente |
-| U2 | Hoja de atajos: `?` (fuera de campos de texto) abre un diálogo con los atajos reales de la app; cada botón con atajo lo declara en `aria-keyshortcuts` y en su ayuda. Medir: atajos existentes vs. atajos anunciados. | P12 | P2 | pendiente |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
-| U4 | Bandeja de pendientes **dentro de la app** (decisión 2026-09-25: sin notificaciones de macOS): vencido, por revisar y próximo de «Mi perfil» / «Mi equipo», con lo urgente destacado y lo rutinario discreto. Ubicación: Estado y alertas. | P15 | P2 | pendiente |
-| U6 | Recuperación uniforme: toda acción que cambia datos y no pide confirmación ofrece Deshacer (censo por mutador; empezar por cambios de estado, responsable y fechas). | P11 | P2 | pendiente |
-| U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | pendiente |
-| U8 | Acciones en lote en el plan: seleccionar varias micros o macros (casillas o Mayús+clic) y cambiar responsable, esfuerzo o mover fechas N días, con resumen y Deshacer. Requiere decisión del dueño sobre el modo de selección. | P6 | P2 | pendiente |
-| U10 | Vistas múltiples: medir si `KanbanBoard` y la Línea de tiempo muestran el mismo conjunto que el plan (conteos por proyecto) y alinear filtros entre vistas. | P2 | P2 | pendiente |
 | U11 | Colaboración en contexto: historial de cambios y menciones visibles en el inspector de macro, micro y entregable (desde la bitácora existente). | P16 | P3 | pendiente |
 | U12 | Primer uso: pistas descartables en el primer ingreso a Plan, Cronograma y Reuniones (una frase y un botón), recordadas en ajustes locales. | P14 | P3 | pendiente |
 | U14 | Control y riesgos: los vacíos «No hay riesgos registrados. Registra el primero…» e historial de controles no traen el botón que nombran; verificar si la acción está a la vista y, si no, ponerla en el vacío. | P13 | P3 | pendiente |
@@ -195,3 +219,4 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 | 2026-09-26 | U26 | «Próximos eventos» del Calendario: 4 filas de 48 px en 184 px (última cortada 8 px; 20 px en Cruces de agenda) → filas de alto estándar (40 px mín., 179/179, cabe entero a 1180 y 1440). Además, en la fecha final el proyecto es el título y «Fecha final · 30 set» va abajo (antes «Fecha final · Diagnóstico…» + «30 set · Diagnóstico de clim…»: el proyecto se truncaba dos veces), como en Coordinación. `qa:choques` 2 → 0. | ca5cc3f |
 | 2026-09-26 | U17 | Matriz acción × vista: reordenar y mover entre fase/macro solo existen en el Plan (arrastre + ↑↓ + Deshacer); cambiar fechas = arrastre en el Cronograma y F2/diálogo en el Plan; etapa del estudio = arrastre o menú en «Por etapa» y arrastre o botón en Etapa del estudio; estado de actividad = el mismo control en todas; responsables = formulario en todas. Inconsistencia hallada: el Plan dejaba aviso con Deshacer tras arrastrar y el Cronograma y la etapa del estudio cambiaban datos en silencio. Ahora todo arrastre (y los botones y el menú de etapa) usan `aplicarConDeshacer`: «“Trabajo de campo” ahora va del 23 jul al 17 ago · Deshacer», «“Encuesta…” pasó a Supervisión · Deshacer»; Deshacer vuelve exacto (historial de etapas 1 → 1). `cambioDeshacible` gana `colecciones` (+1 test). Sin choques; 0 errores en los recorridos. | 9d74445 |
 | 2026-09-26 | U22 | Censo en 37 rutas: primarios por región 0 casos reales (solo las píldoras de eventos del Calendario, falso positivo). Destructivos: 3 estilos para lo mismo (rojo fijo en Equipo, rojo al pasar en el resto, «Retirar a …» rojo y neutro en la misma vista) → uno: `IconButton danger` (neutro en reposo, rojo al pasar y ahora también con foco de teclado); Equipo 6 botones sin distinguir → 0, regla exigida «destructivo» en `qa:usabilidad` (mutante en rojo con 6). Confirmación proporcional: entregable, insumo, riesgo, entrada de bitácora, grupo e integrante ya confirmaban; «Eliminar partida» y «Eliminar categoría» borraban al instante sin volver atrás → ahora con Deshacer. Hallado: dentro de un diálogo modal el aviso flotante queda detrás y no se puede pulsar; en Catálogos el aviso con Deshacer va dentro del diálogo. | 6fdc672 |
+| 2026-09-26 | U0 (2.ª) | Diagnóstico repetido tras 11 unidades (tabla «Diagnóstico 2»): 4 reglas nuevas exigidas en 0, paleta 5/5, gates en verde; pendientes reales: lote (U8, espera decisión), atajos con «?» (U2), bandeja de alertas (U4), 2 filtros y 2 vacíos. Orden P2 según las acciones frecuentes del dueño: U4, U2, U25, U6, U19, U24, U7, U10, U8. | (este commit) |
