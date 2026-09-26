@@ -1586,7 +1586,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       e.fechaFin > fecha ? `hasta ${fmtCorto(e.fechaFin)}` : null,
                     ].filter(Boolean).join(' · ')}</small></span>
                     {estado && <span className="cal-agenda-state">{estado.label}</span>}
-                    <span className="cal-agenda-avatars">{e.responsableIds.slice(0, 3).map((id) => { const r = data.responsables.find((x) => x.id === id); return r ? <Avatar key={id} resp={r} /> : null; })}</span>
+                    <PeopleGroup className="cal-agenda-avatars" limit={3} empty="" people={e.responsableIds.map((id) => data.responsables.find((x) => x.id === id))} />
                     <IconSiguiente aria-hidden="true" />
                   </button>;
                 })}</div>

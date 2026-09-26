@@ -330,7 +330,9 @@
 .cal-week-heading:last-child { border-right: 0; }
 .cal-week-heading:hover { background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface-paper)); }
 .cal-week-heading span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; text-transform: uppercase; }
-.cal-week-heading strong { font-size: var(--text-kpi); line-height: 1; }
+/* Todos los días reservan el alto del círculo de hoy: si no, la cabecera de
+   hoy subía su nombre 6 px respecto de las demás (V16). */
+.cal-week-heading strong { height: var(--size-control-standard); display: grid; place-items: center; font-size: var(--text-kpi); line-height: 1; }
 .cal-week-heading.is-today strong { width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--on-primary); background: var(--primary); }
 
 .cal-week-allday {
