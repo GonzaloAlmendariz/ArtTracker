@@ -185,6 +185,18 @@ El resto de los patrones queda presente salvo P6 (lote, espera decisión),
 P11 (esta falta) y P16 (no hay historial de cambios por actividad en el
 modelo; agregarlo es una decisión de datos, no de interfaz). Nueva U30 (P2).
 
+## Diagnóstico 5 (2026-09-26, tras 10 unidades más; tablero vacío)
+
+`npm run qa:usabilidad` igual al diagnóstico 4 (reglas exigidas en 0; «lote»,
+«filtro» y «vacío» restantes son lecturas o falsos positivos ya revisados).
+Censo nuevo, a partir de la queja del dueño sobre contenedores poco
+profesionales (U34, U35):
+
+| Medida | Resultado | Unidad |
+|--------|-----------|--------|
+| Cajas con borde dentro de dos cajas con borde | 1 ruta de 35, y es el radar de Oportunidades (anillos intencionales) | — |
+| Grupos de 3–4 «mini tarjetas de cifras» (el patrón de la cabecera vieja del Plan) | 11 rutas en 9 pantallas: Control y riesgos (idéntico a la cabecera vieja del Plan), Reuniones (4 tarjetas anchas con un solo número), Seguimiento de la bitácora, Coordinación, Presupuesto, Cierres del año, Cobertura de datos, Calendario y Cruces de agenda (en el resumen lateral) | U38 |
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -216,6 +228,7 @@ modelo; agregarlo es una decisión de datos, no de interfaz). Nueva U30 (P2).
 | U33 | Jerarquía de equipos (dueño, 2026-09-26): en un menú de configuración, un árbol que se arma arrastrando: cada grupo tiene jefe(a) directo(a) y cada persona puede tener jefe(a); la jefatura de un jefe es jefatura indirecta de su equipo. Caso real: Jefa de proyectos → jefa directa del equipo cualitativo y del analista (el dueño); el analista → jefe del equipo cuantitativo; por eso la jefa es jefa indirecta del cuantitativo. «Mi equipo» y los filtros deben seguir el árbol (directos e indirectos); la reunión de estatus del lunes es jefa + equipo cuantitativo (la del cualitativo existe pero no le compete al dueño). Arrastrar con aviso y Deshacer; alternativa de teclado. | P5 | P1 | hecho |
 | U31 | Historial de cambios por actividad (decisión 2026-09-26: A): cada cambio de fechas, responsable, esfuerzo, estado o nombre de una macro o micro guarda qué, de → a, cuándo y quién (Mi perfil); se ve en «Cambios recientes» del detalle. Sin romper datos existentes ni respaldos; tope por actividad a definir con medida. | P16 | P1 | hecho |
 | U32 | Cargos reales del equipo (dueño, 2026-09-26): Practicante, Analista, Consultor, Jefe(a) de proyectos y Especialista (planilla permanente); practicantes y consultores rotan más (`ROLES_DE_ROTACION`). | — | P1 | hecho |
+| U38 | Cifras en línea, no en mini tarjetas (sigue a U34 por la queja del dueño): donde una cabecera o banda muestra 3–4 recuadros con un número cada uno, pasar a cifras en línea dentro de la barra o encabezado de la vista. Empezar por Control y riesgos (mismo patrón que el Plan) y Reuniones; revisar Seguimiento, Coordinación, Cierres del año y Cobertura de datos; Presupuesto (montos) y el resumen lateral del Calendario se miran caso por caso. Medir: alto de la cabecera y recuadros por pantalla antes y después. | P7 | P1 | pendiente |
 | U36 | Reunión de estatus según la estructura (dueño, 2026-09-26): la del lunes es entre la jefa de proyectos y el equipo cuantitativo; la reunión debe proponer como participantes a quien preside y a quienes le responden (U33), sin mostrar reuniones que no le competen al dueño. | P15 | P2 | hecho |
 | U37 | Plan a 1180 con el detalle abierto: 3 nombres de micro se cortan (medido en U31; ya pasaba antes de U35). Dar más ancho al nombre (p. ej. avisos más cortos o detalle más angosto) sin perder la alineación. | P17 | P2 | hecho |
 | U30 | Botones deshabilitados que dicen por qué: todo primario deshabilitado (rutas y diálogos) explica el motivo junto al botón o en su ayuda («Escribe el título del riesgo», «Escribe la entrada»). Medir en rutas y en `qa:dialogos`; volverlo regla exigida. | P11 | P2 | hecho |
@@ -306,3 +319,5 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 | 2026-09-26 | U31 | Decisión del dueño (A, completo). Antes: 0 registros de quién cambió fechas, responsable, esfuerzo, estado o nombre de una actividad. Ahora cada macro y micro guarda `historial` (qué, de → a, cuándo y quién según Mi perfil; tope 40 por actividad), anotado dentro de `updMacro`, `updMicro` y los mutadores de realización: cubre formulario, edición en fila, arrastres del Plan y del Cronograma, lote y realización; Deshacer retira la entrada con el cambio (el registro va dentro del mismo mutador). `historial-actividad.js` (+4 tests). «Cambios recientes» (5 últimos y «y N más») en el detalle del Plan y del Cronograma. Verificado: mover + asignar en lote + renombrar en fila → 3 entradas con autor. De paso: a 1180 con el detalle abierto las columnas de U35 cortaban también las macros; con el Plan angosto se ajustan a su contenido (mismos 3 nombres cortados que antes de U35). Gates en verde. | bced24f |
 | 2026-09-26 | U36 | Antes: la reunión de estatus recorría todos los proyectos operativos, no decía quién participa y proponía como invitados a los coordinadores de todos los proyectos aprobados. Ahora, con perfil y estructura (U33): `equipoDeLaReunion` (preside la persona a quien uno responde; participan uno y quienes le responden), el recorrido se limita a los proyectos donde el equipo tiene función o actividades y los demás quedan plegados en «De otros equipos (N)»; el diálogo lo dice arriba («Preside Laura Paz · Participan …»); quien registra por defecto es uno mismo; programar la reunión semanal propone a quien preside y al equipo. Sin perfil ni estructura, todo sigue como antes. +2 tests (caso del dueño: el cualitativo queda fuera). Verificado en `?demo` armando la estructura, a 1440 y 1180, 0 errores. | df6b46f |
 | 2026-09-26 | U37 | Antes: a 1180 con el detalle abierto, 3 nombres de micro cortados («Capacitación de …»). Con el Plan angosto (contenedor ≤ 820 px) el nombre ocupa toda la línea y la fecha y los avisos bajan a una segunda línea debajo; con el Plan ancho sigue la alineación en columnas de U35. 0 nombres cortados a 1440 y 1180, con y sin detalle. Gates en verde. | 52ef534 |
+
+| 2026-09-26 | U0 (5.ª) | Tablero vacío tras 10 unidades (U30, U28, U32, U8, U34, U35, U33, U31, U36, U37). Censo de usabilidad igual al anterior. Censos nuevos de contenedores: anidación de 3 niveles solo en el radar de Oportunidades (intencional); «mini tarjetas de cifras» en 11 rutas de 9 pantallas → U38 (P1), empezando por Control y riesgos y Reuniones. | (este commit) |
