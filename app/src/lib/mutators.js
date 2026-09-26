@@ -15,6 +15,7 @@ import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
 import { hayCiclo } from './jerarquia.js';
+import { registrarEnColeccion } from './historial-actividad.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
   ESTADOS_PROYECTO,
@@ -30,6 +31,9 @@ import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
+// Historial por actividad (U31): quién cambió qué, según Mi perfil.
+const metaHistorial = (d) => ({ autorId: (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
+const conHistorial = (d, siguiente, coleccion, id) => registrarEnColeccion(d, siguiente, coleccion, id, metaHistorial(d));
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) return false;
@@ -986,7 +990,7 @@ export const updMacro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return { ...d, macros, proyectos };
+  return conHistorial(d, { ...d, macros, proyectos }, 'macros', id);
 };
 export const delMacro = (id) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
@@ -1192,7 +1196,7 @@ export const updMicro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return { ...d, macros, micros, proyectos };
+  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id);
 };
 
 export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d) => {
@@ -1209,17 +1213,17 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const registro = normalizarRealizacion(realizacion, { responsablesPermitidos });
   if (!registro) return d;
 
-  return {
+  return conHistorial(d, {
     ...d,
     [coleccion]: patchList(d[coleccion], id, { estado: 'hecha', realizacion: registro }),
-  };
+  }, coleccion, id);
 };
 
 export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || actual.estado !== 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
-  return { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) };
+  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
 };
 
 export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
@@ -1231,7 +1235,7 @@ export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
     || !['pendiente', 'en_curso'].includes(estado)
     || !proyectoOperativo(d, actual.proyectoId)
   ) return d;
-  return { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) };
+  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) }, coleccion, id);
 };
 export const delMicro = (id) => (d) => {
   const actual = d.micros.find((item) => item.id === id);

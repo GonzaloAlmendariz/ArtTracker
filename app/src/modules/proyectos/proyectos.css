@@ -1860,3 +1860,10 @@
 .acts-lote .input { height: var(--h-control); font-size: var(--text-note); }
 .acts-lote-dias { width: calc(var(--space-9) + var(--space-5)); }
 .acts-lote-fin { margin-left: auto; display: inline-flex; gap: var(--space-1); }
+
+/* Plan angosto (ventana de 1180 con el detalle abierto): las columnas de
+   fechas y avisos se ajustan a su contenido para que el nombre no se corte. */
+.acts-region { container: acts-plan / inline-size; }
+@container acts-plan (max-width: 820px) {
+  .acts-fila-info { grid-template-columns: minmax(0, 1fr) auto auto; }
+}

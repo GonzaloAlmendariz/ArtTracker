@@ -1680,6 +1680,9 @@ export default function Gantt({
           proyecto={proyectoSeleccionado}
           responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}
           responsables={data.responsables}
+          actividadOriginal={detalleSeleccionado && detalleSeleccionado.kind !== 'etapa'
+            ? (detalleSeleccionado.kind === 'macro' ? data.macros : data.micros).find((item) => item.id === detalleSeleccionado.id) ?? null
+            : null}
           opcionesResponsables={opcionesResponsables}
           criticidad={criticidadSeleccionada}
           lineaBase={lineaBaseSeleccionada}
