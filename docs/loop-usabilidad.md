@@ -146,6 +146,27 @@ P5 (filtros sin guardar), P11 (Deshacer aún no en todo cambio sin
 confirmación), P12 (sin hoja de atajos), P14 (sin primer uso), P15 (sin
 bandeja «Lo mío»), P17. Ausente: P6 (lote). Por medir: P2, P16.
 
+## Diagnóstico 3 (2026-09-26, tras 10 unidades más)
+
+`npm run qa:usabilidad` en 37 rutas y censo de cambios de un clic, comparado
+con el diagnóstico 2:
+
+| Medida | Diagnóstico 2 | Ahora | Unidad |
+|--------|---------------|-------|--------|
+| Atajos anunciados / ayuda con «?» | 2 / no | 4 (⌘K, ↑↓, F2, Alt+flechas) / sí, y Enter en la paleta | U2 |
+| Tablas de ≥ 5 filas sin orden | sin medir | 0 (exigida) | U24 |
+| Cambios de un clic sin confirmación ni Deshacer | 15 (realización) + feriados, riesgos, oportunidades, insumos | 1: «Aplicar» el estado sugerido del proyecto (el cambio manual del mismo estado sí pide confirmación) | U29 |
+| Listas sin selección múltiple | 11 en 10 rutas | 11 en 10 | U8 · decisión |
+| Listas largas sin filtro | 2 | 2 (Línea de tiempo: el filtro existe en la barra, pero el censo mira la lista; Etapa del estudio: 9 pasos fijos) | — |
+| Vacíos sin acción | 11 (2 a revisar) | 11; 9 son lecturas correctas («Selecciona…», «Sin cruces…»), 2 de Control y riesgos siguen sin su botón | U14 |
+| Filas del Plan con acciones rápidas | 1 (lápiz) | 3 (lápiz, duplicar, ver en el cronograma) | U20 |
+| Nombres accesibles faltantes · marcas sin palabra · leyendas repetidas · borrar sin distinguir | 0 · 0 · 0 · 0 | 0 · 0 de 121 · 0 de 28 · 0 | — |
+| Carga por ruta | sin medir | no medible con el censo (espera fija de 700 ms) | U13 |
+
+Presentes: P1–P5, P7–P13, P18, P19. Parciales: P11 (U29), P14 (U12), P16
+(U11), P17. Ausente: P6 (lote, espera decisión). Las filas «filtro» que
+quedan son falsos positivos del censo, no faltas.
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -169,6 +190,7 @@ bandeja «Lo mío»), P17. Ausente: P6 (lote). Por medir: P2, P16.
 | U6 | Recuperación uniforme: toda acción que cambia datos y no pide confirmación ofrece Deshacer (censo por mutador; empezar por cambios de estado, responsable y fechas). | P11 | P2 | hecho |
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | hecho |
 | U27 | Resto del censo de U6 (cambios de un clic sin confirmación ni Deshacer): marcar o quitar feriado en el Calendario, ediciones en línea de la matriz de riesgos y de subtareas, cambios de estado de oportunidades. Un aviso con Deshacer por cada uno. | P11 | P3 | hecho |
+| U29 | Estado del proyecto: «Aplicar» el estado sugerido cambia el ciclo del proyecto con un clic, sin confirmación ni Deshacer, mientras el cambio manual al mismo estado pide confirmación. Alinear: aviso con Deshacer (o la misma confirmación). | P11 | P2 | pendiente |
 | U28 | Integrantes: la columna «Estado de retiro» repite «Reasígnalas antes de retirar» en cada fila y solo importa al retirar; llevarla al botón Retirar (su ayuda o motivo de deshabilitado) y dejar en la tabla nombre, cargo, grupo, proyectos y actividades. Decidir con el dueño si cambia la tabla. | P7 | P3 | pendiente |
 | U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | hecho |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | hecho |
@@ -177,9 +199,9 @@ bandeja «Lo mío»), P17. Ausente: P6 (lote). Por medir: P2, P16.
 | U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | hecho |
 | U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | hecho |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
+| U14 | Control y riesgos: los vacíos «No hay riesgos registrados. Registra el primero…» e historial de controles no traen el botón que nombran; verificar si la acción está a la vista y, si no, ponerla en el vacío. | P13 | P3 | pendiente |
 | U11 | Colaboración en contexto: historial de cambios y menciones visibles en el inspector de macro, micro y entregable (desde la bitácora existente). | P16 | P3 | pendiente |
 | U12 | Primer uso: pistas descartables en el primer ingreso a Plan, Cronograma y Reuniones (una frase y un botón), recordadas en ajustes locales. | P14 | P3 | pendiente |
-| U14 | Control y riesgos: los vacíos «No hay riesgos registrados. Registra el primero…» e historial de controles no traen el botón que nombran; verificar si la acción está a la vista y, si no, ponerla en el vacío. | P13 | P3 | pendiente |
 | U13 | Carga percibida: estados de carga o esqueleto en importación, respaldos y rutas pesadas; medir tareas largas (> 50 ms) al navegar. | P11 | P3 | pendiente |
 
 Cada unidad hecha puede abrir unidades nuevas (se numeran U14, U15…). El
@@ -189,6 +211,7 @@ quede sin trabajo ni avance a ciegas.
 ## Decisiones abiertas
 
 - U8: modo de selección múltiple (casillas visibles o Mayús/⌘+clic).
+- U28: sacar de Integrantes la columna «Estado de retiro» y llevarla a la ayuda del botón Retirar.
 
 Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 
@@ -232,3 +255,4 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 | 2026-09-26 | U10 | Mismo conjunto en todas las vistas: por proyecto, Plan = Cronograma (3/6, 1/0, 2/0, 2/1 macros/micros); la Línea de tiempo suma 8 macros y 7 micros = total; Vista general, Por etapa, Línea de tiempo y Coordinación listan los mismos 4 proyectos. Filtros no alineados: «Solo aprobados» existía en Estado y alertas, Coordinación y Bitácora pero no en la Línea de tiempo (el foco del dueño son los aprobados). Ahora sí: `proyectosCronogramaVisibles({ soloAprobados })` (+1 test) y un botón junto a «Fuera de fecha» que usa el mismo `?aprobados=1` (y se recuerda, U7). Verificado: 4 → 3 proyectos, se mantiene al volver. | 0bfc912 |
 | 2026-09-26 | U27 | Resto del censo de U6, con aviso y Deshacer (`aplicarConDeshacer`): estado de un insumo (Pendiente ↔ Recibido), avance de estado del entregable desde su chip en el Plan, selectores de un riesgo (probabilidad, impacto, responsable, estado; título y mitigación se escriben y no lo necesitan), cambio de estado de una oportunidad al arrastrarla, y «Quitar» feriado (marcarlo ya pasa por un formulario; su aviso además tapaba «Quitar»). Los feriados no tienen id: deshacer tras otros cambios vuelve a marcar solo ese día con su nombre. El ciclo de estado del entregable en Insumos y entregables ya pedía confirmación. No hay subtareas en la interfaz (el censo se refería a insumos y entregables). Verificado en `?demo`: insumo, estado e impacto del riesgo y feriado vuelven exactos, 0 errores; el chip del Plan no aparece en la demo (ningún entregable vinculado) y usa el mismo camino. | 02e007a |
 | 2026-09-26 | U20 | La fila del Plan solo ofrecía el lápiz (U9); duplicar obligaba a crear desde cero y ubicar una actividad en el Cronograma, a buscarla. Ahora, junto al lápiz y con la misma regla (a la vista al pasar o con foco): «Duplicar» (micros y macros sin micros; `duplicarActividad`, +2 tests: copia pendiente, sin predecesora ni entregables, justo debajo; aviso con Deshacer y foco en la copia) y «Ver en el cronograma» (`?actividad=kind:ID`: el Cronograma quita filtros que la esconderían, abre su detalle y deja la barra a la vista con foco; el parámetro se retira). Verificado a 1440 y 1180, 0 errores. | 01df5db |
+| 2026-09-26 | U0 (3.ª) | Diagnóstico tras 10 unidades (tabla «Diagnóstico 3»): gates en verde, 4 atajos anunciados y «?» con ayuda, 0 tablas sin orden, cambios de un clic sin Deshacer de ~20 a 1 (nueva U29, P2: «Aplicar» el estado sugerido); los 2 «filtro» restantes son falsos positivos; U14 sube por ser falta medida. Esperan decisión: U8 y U28. Orden: U29, U14, U11, U12, U13. | (este commit) |
