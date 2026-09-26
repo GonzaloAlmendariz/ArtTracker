@@ -13,12 +13,17 @@ export const TIPO_LABEL = {
   decision: 'Decisión',
   reunion: 'Reunión',
 };
+// Cargos del equipo (dueño, 2026-09-26). Especialista es personal de planilla
+// permanente; practicantes y consultores son los de mayor rotación.
 export const ROL_LABEL = {
   sin_definir: 'Cargo por confirmar',
-  analista: 'Analista',
   practicante: 'Practicante',
+  analista: 'Analista',
   consultor: 'Consultor',
+  jefe_proyectos: 'Jefe(a) de proyectos',
+  especialista: 'Especialista',
 };
+export const ROLES_DE_ROTACION = Object.freeze(['practicante', 'consultor']);
 export const ROLES_EQUIPO = Object.keys(ROL_LABEL);
 export const GRUPO_EQUIPO_CUANTITATIVO_ID = 'g-equipo-cuantitativo';
 export const GRUPOS_EQUIPO_DEFAULT = [

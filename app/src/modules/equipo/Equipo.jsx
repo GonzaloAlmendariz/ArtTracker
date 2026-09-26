@@ -59,12 +59,7 @@ const tareasDePersona = (data, responsableId) => [
 ].filter((tarea) => responsablesDeActividad(tarea).includes(responsableId))
   .sort((a, b) => (a.fechaOrden < b.fechaOrden ? -1 : 1));
 
-const ROLES = [
-  { value: 'sin_definir', label: 'Cargo por confirmar' },
-  { value: 'analista', label: 'Analista' },
-  { value: 'practicante', label: 'Practicante' },
-  { value: 'consultor', label: 'Consultor' },
-];
+const ROLES = Object.entries(ROL_LABEL).map(([value, label]) => ({ value, label }));
 const VISTAS_EQUIPO = new Set(['integrantes', 'carga-actual', 'cobertura', 'disponibilidad']);
 const ALIASES_EQUIPO = {
   personas: 'carga-actual',

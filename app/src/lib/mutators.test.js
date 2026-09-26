@@ -8,7 +8,7 @@ import {
   actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
   reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase, moverMicroAMacro,
-  marcarFeriado, quitarFeriado, duplicarActividad,
+  marcarFeriado, quitarFeriado, duplicarActividad, addResponsable, updResponsable,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
 import { derivarEventosCalendario, esFeriado, feriadoDe, matrizCarga, migrarDatos } from './domain.js';
@@ -1155,4 +1155,14 @@ test('duplicarActividad copia una macro sin micros y rechaza una con micros', ()
   assert.strictEqual(siguiente.macros[1].etapaId, 'e1');
   assert.strictEqual(duplicarActividad('macro', 'm2')(d), d);
   assert.strictEqual(duplicarActividad('micro', 'no-existe')(d), d);
+});
+
+test('cargos del equipo: jefatura y especialista se guardan; un cargo desconocido queda por confirmar', () => {
+  const d = addResponsable({ nombre: 'Laura Paz', rol: 'jefe_proyectos' })(base());
+  const laura = d.responsables.at(-1);
+  assert.strictEqual(laura.rol, 'jefe_proyectos');
+  const d2 = updResponsable(laura.id, { rol: 'especialista' })(d);
+  assert.strictEqual(d2.responsables.at(-1).rol, 'especialista');
+  const d3 = addResponsable({ nombre: 'Otro Nombre', rol: 'gerente' })(d2);
+  assert.strictEqual(d3.responsables.at(-1).rol, 'sin_definir');
 });
