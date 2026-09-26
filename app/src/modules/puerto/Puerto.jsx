@@ -28,6 +28,7 @@ import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
@@ -544,10 +545,18 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
       items: ordenar(vivos.filter((p) => p.etapaEstudio === paso)),
     })),
   ];
+  const toast = useToast();
+  // Arrastrar o elegir en el menú deja aviso con Deshacer, como el Plan (U17).
   const moverProyecto = (id, etapa) => {
     const proyecto = data.proyectos.find((item) => item.id === id);
     if (proyecto && proyecto.etapaEstudio !== etapa) {
-      mutate(mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }));
+      aplicarConDeshacer({
+        toast, mutate,
+        cambio: mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }),
+        mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+        uniqueID: 'etapa-estudio',
+        colecciones: ['proyectos'],
+      });
     }
   };
   const soltarEn = (e, etapa) => {

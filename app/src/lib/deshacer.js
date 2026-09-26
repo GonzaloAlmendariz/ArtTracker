@@ -26,7 +26,9 @@ export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES
 // Si nada cambió desde entonces, deshacer vuelve exactamente al estado
 // anterior (también el orden de las filas). Si algo cambió, se usa
 // `siCambioDespues` (por defecto, revertir solo lo que este cambio tocó).
-export function cambioDeshacible(cambio, { siCambioDespues = null } = {}) {
+// `colecciones`: qué listas revierte el camino por defecto (p. ej. proyectos
+// para la etapa del estudio).
+export function cambioDeshacible(cambio, { siCambioDespues = null, colecciones = COLECCIONES } = {}) {
   let memo = null;
   return {
     aplicar: (d) => {
@@ -36,7 +38,7 @@ export function cambioDeshacible(cambio, { siCambioDespues = null } = {}) {
     deshacer: (d) => {
       if (!memo) return d;
       if (d === memo.despues) return memo.antes;
-      return siCambioDespues ? siCambioDespues(d) : revertirCambio(d, memo.antes, memo.despues);
+      return siCambioDespues ? siCambioDespues(d) : revertirCambio(d, memo.antes, memo.despues, colecciones);
     },
   };
 }

@@ -20,6 +20,7 @@ import { estadoCatalogo } from '../../lib/domain.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
   analizarLineaBaseCronograma,
@@ -789,6 +790,10 @@ export default function Gantt({
     window.addEventListener('keydown', alEscape);
   };
 
+  // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17).
+  const conDeshacer = (fila, cambio, inverso, mensaje) => aplicarConDeshacer({
+    toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre',
+  });
   const confirmarDrag = (fila, modo, delta) => {
     if (fila.kind === 'macro') {
       let inicio = fila.inicio;
@@ -796,14 +801,18 @@ export default function Gantt({
       if (modo === 'mover') { inicio = addDays(inicio, delta); fin = addDays(fin, delta); }
       if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
       if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
-      mutate(mut.updMacro(fila.id, { inicio, fin }));
+      conDeshacer(fila, mut.updMacro(fila.id, { inicio, fin }), mut.updMacro(fila.id, { inicio: fila.inicio, fin: fila.fin }),
+        `«${fila.nombre}» ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
     } else {
       if (modo === 'mover') {
-        mutate(mut.updMicro(fila.id, { fecha: addDays(fila.fecha, delta) }));
+        const fecha = addDays(fila.fecha, delta);
+        conDeshacer(fila, mut.updMicro(fila.id, { fecha }), mut.updMicro(fila.id, { fecha: fila.fecha }),
+          `«${fila.nombre}» ahora es el ${fmtCorto(fecha)}`);
       } else if (modo === 'der') {
         // La micro dura 1–2 días laborables por contrato de dominio
         const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
-        mutate(mut.updMicro(fila.id, { dias }));
+        conDeshacer(fila, mut.updMicro(fila.id, { dias }), mut.updMicro(fila.id, { dias: fila.dias ?? 1 }),
+          `«${fila.nombre}» ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
       }
     }
   };
