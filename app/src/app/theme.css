@@ -520,7 +520,10 @@ label.astryx-field-label {
   min-width: 0;
 }
 .view-bar-modes, .view-bar-filters, .view-bar-end { display: flex; align-items: center; gap: var(--space-1); min-width: 0; flex: none; }
-.view-bar-filters { flex: 0 1 auto; overflow: hidden; padding: 2px; margin: -2px; }
+/* Recorta lo que no cabe a lo ancho, pero deja aire para el anillo de foco
+   global (2 px de trazo + 2 px de separación): con 2 px el anillo de un
+   filtro se cortaba arriba y abajo y parecía un corchete. */
+.view-bar-filters { flex: 0 1 auto; overflow: hidden; padding: var(--space-1); margin: calc(-1 * var(--space-1)); }
 .view-bar-filters > * { min-width: 0; flex: 0 1 auto; }
 .view-bar-filters > .filter-chips, .view-bar-filters > .btn-ghost { flex: none; }
 .view-bar-spacer { flex: 1 1 0; min-width: 0; }

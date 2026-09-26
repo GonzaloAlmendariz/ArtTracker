@@ -193,6 +193,11 @@ export default function RielC({
     };
   };
 
+  // El observador de tamaño vive todo el montaje: debe medir con el módulo
+  // y el ancho de ahora, no con los del primer render.
+  const objetivoRef = useRef(objetivo);
+  objetivoRef.current = objetivo;
+
   // Abrir, cerrar, cambiar de módulo o de contenido.
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -247,7 +252,7 @@ export default function RielC({
     const observador = new ResizeObserver(() => {
       if (!medidas.current) return;
       medidas.current = { ...leerMedidas(host), expandida: medidas.current.expandida };
-      const meta = objetivo();
+      const meta = objetivoRef.current();
       const cerrada = !previo.current.abierto;
       fijar('ancho', cerrada ? 0 : meta.ancho);
       fijar('arriba', cerrada ? meta.centro - meta.boton / 2 : meta.arriba);

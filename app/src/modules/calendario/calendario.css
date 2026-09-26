@@ -54,6 +54,9 @@
 }
 .cal-arrow-group button + button { border-left: 1px solid var(--border); }
 .cal-arrow-group button:hover { color: var(--text); background: var(--primary-soft); }
+/* Grupo pegado y recortado: el anillo de foco va por dentro de cada flecha
+   (si no, el recorte del grupo lo dejaba a medias). */
+.cal-arrow-group button:focus-visible { outline-offset: -2px !important; border-radius: var(--radius-compact); }
 .cal-arrow-group svg { width: var(--icon-standard); height: var(--icon-standard); }
 
 .cal-search {
