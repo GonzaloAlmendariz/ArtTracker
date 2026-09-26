@@ -67,7 +67,6 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
           <span className="micro-label">Seguimiento</span>
           <h2 className="section-title">{verResueltos ? 'Resueltos' : 'Abiertos'}</h2>
         </div>
-        <span className={`seguimiento-total tnum ${resumen.vencidas ? 'is-alerta' : ''}`}>{resumen.abiertas}</span>
       </header>
       <div className="seguimiento-metricas">
         <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>

@@ -141,14 +141,16 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   return (
     <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
       <header className="panel control-hero">
-        <div className="control-hero-copy">
-          <p>Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
-        </div>
-        <div className="control-kpis" aria-label="Resumen de controles y riesgos del proyecto">
-          <div><span>Cumplidos</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
-          <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>controles</small></div>
-          <div className={exposicion >= 15 ? 'is-warn' : ''}><span title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">Riesgo</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
-        </div>
+        {/* Cabecera en una barra (U38, como la del Plan): la descripción y las
+            cifras en línea, sin recuadros por número. */}
+        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
+        <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
+          <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
+          <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
+          <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">
+            <dd className="tnum">{exposicion}</dd><dt>de nivel de riesgo · {riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt>
+          </div>
+        </dl>
       </header>
 
       <div className="control-cuerpo">

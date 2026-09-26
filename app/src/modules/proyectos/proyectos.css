@@ -593,10 +593,7 @@
 .acts-barra .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 .acts-barra .btn-ghost.is-active { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
 /* Cifras en línea: «2 fases · 3 macros · 6 micros · 1 entregable». */
-.acts-cifras { margin: 0 0 0 auto; display: flex; align-items: baseline; gap: var(--space-3); padding-right: var(--space-2); }
-.acts-cifras > div { display: flex; align-items: baseline; gap: var(--space-1); }
-.acts-cifras dd { margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 760; }
-.acts-cifras dt { color: var(--text-faint); font-size: var(--text-caption); }
+.acts-cifras { margin-left: auto; padding-right: var(--space-2); column-gap: var(--space-3); }
 /* La pista de primer uso, dentro de la barra: una línea bajo las acciones,
    sin caja propia. */
 .acts-overview .pista-primer-uso {

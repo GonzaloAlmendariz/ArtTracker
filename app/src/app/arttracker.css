@@ -340,3 +340,14 @@
   background: var(--surface-paper);
   color: var(--ink);
 }
+
+/* Cifras en línea (U34, U38): «2 fases 3 macros 6 micros». Reemplaza los
+   grupos de mini tarjetas con un número cada una. El número va primero y la
+   palabra después (con `order`, sirve también si el HTML trae dt antes). */
+.cifras-en-linea { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.cifras-en-linea > :is(div, span) { display: inline-flex; align-items: baseline; gap: var(--space-1); }
+.cifras-en-linea dd { order: 0; margin: 0; color: var(--text); font-size: var(--text-note); font-weight: 760; }
+.cifras-en-linea dt { order: 1; margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
+.cifras-en-linea :is([data-tono="warn"], [data-attention]) dd { color: var(--warn-fg); }
+.cifras-en-linea [data-tono="danger"] dd { color: var(--danger-fg); }
+.cifras-en-linea .progress { order: 2; align-self: center; width: calc(8 * var(--space-2)); }

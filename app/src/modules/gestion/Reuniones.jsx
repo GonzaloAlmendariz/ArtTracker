@@ -202,7 +202,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 )}
               </div>
             </section>
-            <dl className="gestion-kpi-band" aria-label="Totales de la reunión de estatus">
+            <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
               <span><dt>Reuniones de estatus</dt><dd className="tnum">{resumen.total}</dd></span>
               <span><dt>Notas registradas</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la

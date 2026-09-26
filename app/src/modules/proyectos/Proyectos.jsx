@@ -1826,7 +1826,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               <IconCronograma aria-hidden="true" /> Programar fechas y dependencias
             </button>
           </span>
-          <dl className="acts-cifras" aria-label="Contenido del plan">
+          <dl className="acts-cifras cifras-en-linea" aria-label="Contenido del plan">
             <div><dd className="tnum">{proyecto.etapas.length}</dd><dt>{proyecto.etapas.length === 1 ? 'fase' : 'fases'}</dt></div>
             <div><dd className="tnum">{macros.length}</dd><dt>{macros.length === 1 ? 'macro' : 'macros'}</dt></div>
             <div><dd className="tnum">{micros.length}</dd><dt>{micros.length === 1 ? 'micro' : 'micros'}</dt></div>
