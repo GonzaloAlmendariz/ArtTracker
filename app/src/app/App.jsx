@@ -22,6 +22,7 @@ import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
+import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
@@ -444,6 +445,9 @@ function Shell({ tema, onCambiarTema }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [abrirPaleta, cambiarPaleta, paletaAbierta]);
+
+  // Texto cortado con elipsis: el completo al pasar el mouse (U39).
+  useEffect(() => instalarTituloDeCortados(document), []);
 
   useEffect(() => window.arttracker?.onOpenCalendar?.(() => navigate('/calendario/calendario')), [navigate]);
 

@@ -26,7 +26,17 @@ for await (const ruta of recorrer(pagina, proyectoId)) {
       const texto = (el.innerText || '').trim();
       if (!texto || !visible(el.getBoundingClientRect())) continue;
       const cortado = multilinea ? el.scrollHeight > el.clientHeight + 1 : el.scrollWidth > el.clientWidth + 1;
-      if (cortado) salida.push(`«${texto.replace(/\s+/g, ' ').slice(0, 50)}»`);
+      if (!cortado) continue;
+      // ¿Se puede leer completo? Pasar el mouse y buscar un `title`, nombre
+      // accesible o ayuda enlazada en el elemento o sus ancestros (U39).
+      el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      const inicio = texto.replace(/\s+/g, ' ').slice(0, 24);
+      let legible = false;
+      for (let n = el, i = 0; n && i <= 3 && !legible; n = n.parentElement, i += 1) {
+        const propio = `${n.getAttribute('title') ?? ''} ${n.getAttribute('aria-label') ?? ''}`.replace(/\s+/g, ' ');
+        legible = n.hasAttribute('aria-describedby') || propio.includes(inicio);
+      }
+      salida.push(`«${texto.replace(/\s+/g, ' ').slice(0, 50)}»${legible ? '' : ' (sin leerse completo)'}`);
     }
     const lienzo = document.createElement('canvas').getContext('2d');
     for (const select of document.querySelectorAll('select')) {
@@ -45,9 +55,11 @@ for await (const ruta of recorrer(pagina, proyectoId)) {
 await navegador.close();
 
 let total = 0;
+let ilegibles = 0;
 for (const [ruta, lista] of porRuta) {
   total += lista.length;
+  ilegibles += lista.filter((texto) => texto.endsWith('(sin leerse completo)')).length;
   console.log(`\n${ruta} (${lista.length})`);
   for (const texto of [...new Set(lista)].slice(0, 12)) console.log(`   ${texto}`);
 }
-console.log(`\nTruncados a ${ANCHO}×${ALTO}: ${total} en ${porRuta.size} rutas (censo, no falla).`);
+console.log(`\nTruncados a ${ANCHO}×${ALTO}: ${total} en ${porRuta.size} rutas; ${ilegibles} sin forma de leerlos completos (censo, no falla).`);

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Table, proportional } from '@astryxdesign/core/Table';
+import { Table, pixel, proportional } from '@astryxdesign/core/Table';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { IconCalendario, IconEquipo, IconHistorial } from '../../lib/icons.js';
@@ -67,7 +67,8 @@ export default function AvailabilityPanel({
   };
   // Mínimos por contenido: con el de Astryx (120 px en cada columna), la de
   // capacidad (peso 0,6) exigía una tabla de 1154 px y la columna Acciones
-  // quedaba fuera de la tarjeta.
+  // quedaba fuera de la tarjeta. Acciones tiene el ancho fijo del botón
+  // «Jornada regular»: como proporcional, se cortaba a 1180 (U39).
   const columns = useMemo(() => [
     {
       key: 'persona',
@@ -152,7 +153,7 @@ export default function AvailabilityPanel({
     ...(onDisponibilidadReset ? [{
       key: 'acciones',
       header: 'Acciones',
-      width: proportional(0.85, { minWidth: 112 }),
+      width: pixel(144),
       align: 'right',
       renderCell: (fila) => (
         <Button
