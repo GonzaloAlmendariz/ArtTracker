@@ -45,6 +45,8 @@ const CASOS = [
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
   // Cambiar el estado desde la ficha pide confirmación (F8).
   ['/proyectos', /^Pasar a Planificación/, 'titulo'],
+  // Aplicar el estado sugerido pasa por la misma confirmación (U29).
+  ['/proyectos', 'Aplicar', 'titulo'],
 ];
 
 const navegador = await chromium.launch(process.env.ARTTRACKER_QA_CHROME

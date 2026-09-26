@@ -947,10 +947,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="ficha-deteccion" role="status">
                 <span>
                   <strong>Sugerido: {estadoCicloProyecto(deteccion.estado).label}</strong>
-                  <small>Sugerencia según las fechas y el avance del plan. No se guarda hasta que pulses Aplicar.</small>
+                  <small>Sugerencia según las fechas y el avance del plan. Aplicar pide confirmarlo, igual que el cambio desde las tarjetas.</small>
                 </span>
-                <button type="button" className="btn-cta"
-                  onClick={() => mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: deteccion.estado, fecha: hoyISO() }))}>
+                {/* Una acción, una interacción (U29): aplicar la sugerencia pasa
+                    por la misma confirmación que elegir el estado a mano. */}
+                <button type="button" className="btn-cta" aria-haspopup="dialog"
+                  onClick={() => cambiarEstadoCiclo(deteccion.estado)}>
                   Aplicar
                 </button>
               </div>
