@@ -32,6 +32,7 @@ export {
   Circle as IconPendiente,
   CircleDot as IconEnCurso,
   CircleCheck as IconHecha,
+  Check as IconActual,
   Diamond as IconDeadline,
   SlidersHorizontal as IconCatalogos,
   Search as IconBuscar,

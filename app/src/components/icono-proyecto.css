@@ -8,18 +8,27 @@
   height: var(--project-mark-size);
   flex-shrink: 0;
 }
+/* Chip del proyecto: un degradé mínimo de su color (más claro arriba), un
+   borde tenue y un brillo interior superior, para que se lea como pieza y no
+   como caja con contorno. El glifo va un punto más oscuro que el color. */
 .icono-proyecto {
   display: inline-grid;
   place-items: center;
-  border-radius: 26%;
-  background: color-mix(in srgb, var(--p-color) 12%, var(--surface-paper));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-color) 26%, transparent);
-  color: var(--p-color);
+  border-radius: 30%;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--p-color) 11%, var(--surface-paper)),
+    color-mix(in srgb, var(--p-color) 17%, var(--surface-paper))
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--p-color) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--surface-paper) 70%, transparent);
+  color: color-mix(in srgb, var(--p-color) 86%, var(--ink));
 }
 .icono-proyecto > svg { width: var(--project-glyph-size); height: var(--project-glyph-size); }
-.icono-proyecto--micro { --project-mark-size: var(--icon-standard); --project-glyph-size: calc(var(--space-3) - 2px); }
-.icono-proyecto--compacto { --project-mark-size: calc(var(--space-5) - 2px); --project-glyph-size: var(--icon-micro); }
-.icono-proyecto--estandar { --project-mark-size: var(--icon-prominent); --project-glyph-size: var(--icon-micro); }
+.icono-proyecto--micro { --project-mark-size: var(--icon-standard); --project-glyph-size: var(--icon-micro); }
+.icono-proyecto--compacto { --project-mark-size: calc(var(--space-5) - 2px); --project-glyph-size: calc(var(--icon-micro) + 1px); }
+.icono-proyecto--estandar { --project-mark-size: var(--icon-prominent); --project-glyph-size: var(--icon-compact); }
 .icono-proyecto--proyecto { --project-mark-size: var(--icon-large); --project-glyph-size: var(--icon-standard); }
 .icono-proyecto--grande { --project-mark-size: calc(var(--space-6) + 2px); --project-glyph-size: var(--icon-standard); }
 .icono-proyecto--hero { --project-mark-size: calc(var(--space-7) + 2px); --project-glyph-size: var(--icon-prominent); }

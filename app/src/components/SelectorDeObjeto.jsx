@@ -1,7 +1,7 @@
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import IconoProyecto from './IconoProyecto.jsx';
-import { IconAgregar, IconBuscar, IconCambiarObjeto } from '../lib/icons.js';
+import { IconActual, IconAgregar, IconBuscar, IconCambiarObjeto } from '../lib/icons.js';
 import { estadoCicloProyecto } from '../lib/project-lifecycle.js';
 import { gruposDelSelector, opcionesEnOrden } from '../lib/selector-objeto.js';
 import './selector-objeto.css';
@@ -144,6 +144,7 @@ export default function SelectorDeObjeto({
                     <strong>{item.nombre}</strong>
                     <small className="tnum">{item.codigo}{item.cliente ? ` · ${item.cliente}` : ''}</small>
                   </span>
+                  {item.id === proyecto?.id && <IconActual className="selector-objeto-actual" aria-hidden="true" />}
                 </li>
               ))}
             </ul>
@@ -157,10 +158,14 @@ export default function SelectorDeObjeto({
       </ul>
       {onNuevo && (
         <footer className="selector-objeto-pie">
-          <button type="button" className="btn-ghost" onClick={() => { cambiarAbierto(false); onNuevo(); }}>
+          <button type="button" className="btn-quiet selector-objeto-nuevo" onClick={() => { cambiarAbierto(false); onNuevo(); }}>
             <IconAgregar aria-hidden="true" /> Nuevo proyecto
           </button>
-          {!enLinea && <span className="selector-objeto-ayuda" aria-hidden="true">↑↓ recorrer · Intro abrir · Esc cerrar</span>}
+          {!enLinea && (
+            <span className="selector-objeto-ayuda" aria-hidden="true">
+              <kbd>↑↓</kbd> recorrer <kbd>Intro</kbd> abrir <kbd>Esc</kbd> cerrar
+            </span>
+          )}
         </footer>
       )}
     </div>

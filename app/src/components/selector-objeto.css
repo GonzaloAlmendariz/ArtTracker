@@ -39,15 +39,27 @@
 
 .selector-objeto-panel { width: var(--selector-objeto-ancho); max-width: calc(100vw - var(--space-6)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; max-height: min(70vh, calc(var(--space-9) * 9)); }
 .selector-objeto-panel { margin: calc(-1 * var(--space-3)); }
+/* Buscador: un campo propio (fondo hundido y borde) en vez de una franja
+   con línea inferior; el foco lo marca el borde en marca y un halo suave. */
 .selector-objeto-busqueda {
   display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
+  height: var(--h-control-prominent);
+  margin: var(--space-2) var(--space-2) var(--space-1);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
   color: var(--text-faint);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
 .selector-objeto-busqueda svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; }
-.selector-objeto-busqueda:focus-within { color: var(--brand-primary); box-shadow: inset 0 -2px 0 var(--brand-primary); }
-/* El foco del buscador lo marca la línea inferior de 2px en marca (≥3:1).
+.selector-objeto-busqueda:focus-within {
+  border-color: color-mix(in srgb, var(--brand-primary) 60%, var(--border));
+  background: var(--surface);
+  color: var(--brand-primary);
+  box-shadow: 0 0 0 var(--space-1) var(--focus-ring);
+}
+/* El foco del buscador lo marca su borde en marca con halo (≥3:1).
    El anillo global vive en la layer `arttracker` con !important; solo otra
    regla !important en esa misma layer y más específica lo puede ceder. */
 @layer arttracker {
@@ -58,36 +70,56 @@
   border: 0; outline: 0; background: transparent;
   color: var(--text); font: inherit; font-size: var(--text-note);
 }
-.selector-objeto-lista { list-style: none; margin: 0; padding: var(--space-1); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); align-content: start; }
+.selector-objeto-lista { list-style: none; margin: 0; padding: var(--space-1) var(--space-2) var(--space-2); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); align-content: start; }
 .selector-objeto-grupo > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .selector-objeto-grupo-label {
   display: block;
-  padding: var(--space-1) var(--space-2) 2px;
+  padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--text-faint);
-  font-size: var(--text-micro); font-weight: 750; letter-spacing: .045em; text-transform: uppercase;
+  font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
 }
 .selector-objeto-opcion {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
   min-height: var(--h-control-prominent);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   border-radius: var(--radius-small);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
 }
-.selector-objeto-opcion[data-activo] { background: var(--brand-primary-soft); }
-.selector-objeto-opcion[aria-selected="true"] { box-shadow: inset var(--active-rail-w) 0 0 var(--p-color); }
-.selector-objeto-opcion-copy { min-width: 0; display: grid; }
+/* Recorrido (puntero o flechas): fondo neutro suave. El proyecto abierto:
+   tinte de su color y un ✓ al final, sin barra que choque con el radio. */
+.selector-objeto-opcion[data-activo] { background: color-mix(in srgb, var(--text) 5%, transparent); }
+.selector-objeto-opcion[aria-selected="true"] { background: color-mix(in srgb, var(--p-color) 9%, transparent); }
+.selector-objeto-opcion[aria-selected="true"][data-activo] { background: color-mix(in srgb, var(--p-color) 14%, transparent); }
+.selector-objeto-actual { width: var(--icon-compact); height: var(--icon-compact); color: color-mix(in srgb, var(--p-color) 80%, var(--text)); stroke-width: 2.25; }
+.selector-objeto-opcion-copy { min-width: 0; display: grid; gap: 1px; }
 .selector-objeto-opcion-copy strong,
 .selector-objeto-opcion-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .selector-objeto-opcion-copy strong { font-size: var(--text-note); font-weight: 600; }
 .selector-objeto-opcion-copy small { font-size: var(--text-micro); color: var(--text-soft); }
 .selector-objeto-vacio { padding: var(--space-3); color: var(--text-soft); font-size: var(--text-note); }
-.selector-objeto-pie .btn-ghost { white-space: nowrap; }
+.selector-objeto-pie .btn-ghost, .selector-objeto-pie .btn-quiet { white-space: nowrap; }
 .selector-objeto-pie {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-1);
   border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-2) 60%, transparent);
 }
-.selector-objeto-ayuda { color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
+.selector-objeto-ayuda {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap;
+}
+.selector-objeto-ayuda kbd {
+  font-family: var(--font-ui); font-size: var(--text-micro); font-weight: 600;
+  color: var(--text-soft);
+  min-width: var(--space-4);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-compact);
+  background: var(--surface);
+  text-align: center;
+}
+.selector-objeto-ayuda kbd:not(:first-child) { margin-left: var(--space-1); }
 
 /* En línea (panel del riel): el buscador se despliega bajo el disparador,
    al ancho del panel, sin segunda capa flotante. */

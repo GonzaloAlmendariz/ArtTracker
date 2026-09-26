@@ -6,6 +6,7 @@ import { ICONOS_PROYECTO_BASE } from '../lib/iconos-proyecto-base.js';
 import './icono-proyecto.css';
 
 const TAMANOS = new Set(['micro', 'compacto', 'estandar', 'proyecto', 'grande', 'hero']);
+const CHICOS = new Set(['micro', 'compacto', 'estandar']);
 
 export default function IconoProyecto({ proyecto, size = 'grande', sinFondo = false }) {
   const tamano = TAMANOS.has(size) ? size : 'grande';
@@ -44,7 +45,8 @@ export default function IconoProyecto({ proyecto, size = 'grande', sinFondo = fa
       style={{ '--p-color': color }}
       aria-hidden="true"
     >
-      <Icono strokeWidth={1.75} />
+      {/* En tamaños chicos el trazo engrosa para no verse tenue. */}
+      <Icono strokeWidth={CHICOS.has(tamano) ? 2 : 1.75} />
     </span>
   );
 }
