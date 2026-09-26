@@ -1126,3 +1126,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .decisiones-sin-dato { display: grid; color: var(--text-soft); }
 .decisiones-sin-dato small { color: var(--text-soft); font-size: var(--text-caption); }
 .decisiones-tabla .proyecto-identidad { max-width: 100%; }
+
+/* Reunión de estatus según la estructura del equipo (U36). */
+.reunion-participantes { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text); font-size: var(--text-caption); line-height: 1.45; }
+.reunion-participantes svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); margin-top: 1px; }
+.reunion-participantes small { color: var(--text-faint); font-size: var(--text-micro); }

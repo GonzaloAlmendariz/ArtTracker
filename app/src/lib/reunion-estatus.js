@@ -8,7 +8,9 @@
 // a su vez importa `reuniones.js`.
 import { calcularAtenciones } from './attention.js';
 import { PLACEHOLDER_COMPROMISO, textoPlano } from './bitacora-format.js';
-import { addDays, hoyISO, lunesDe } from './domain.js';
+import { addDays, hoyISO, lunesDe, responsableIdsOperativosProyecto, responsablesDeActividad } from './domain.js';
+import { miPerfil } from './enfoque.js';
+import { aCargoDe, jefeDirecto } from './jerarquia.js';
 import { coordinadoresDeProyecto, fechasClaveDeProyecto } from './fechas-clave.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { arrastrarCompromisos } from './reuniones.js';
@@ -18,11 +20,40 @@ export const LIMITE_TEMAS = 5;
 
 // Lo que se recorre: los proyectos en curso con fecha de aprobación. Los que
 // aún no se aprueban no se pierden; se ofrecen aparte, plegados.
-export function proyectosDelRecorrido(data) {
-  const operativos = proyectosOperativos(data?.proyectos);
+// Quién está en la reunión según la estructura del equipo (U36): preside la
+// persona a quien uno responde y participan uno y quienes le responden. Caso
+// del dueño: la jefa de proyectos preside y participa el equipo cuantitativo
+// (la reunión de la jefa con el cualitativo no le compete). Sin perfil ni
+// estructura no hay equipo y la reunión recorre todo, como antes.
+export function equipoDeLaReunion(data) {
+  const { yo } = miPerfil(data);
+  if (!yo) return null;
+  const personas = (data?.responsables ?? []).filter((persona) => persona.estado !== 'retirado');
+  const presideId = jefeDirecto(data, yo.id);
+  const ids = new Set([yo.id, ...aCargoDe(data, yo.id)]);
+  if (!presideId && ids.size === 1) return null;
   return {
-    aprobados: operativos.filter(proyectoAprobado),
-    sinAprobar: operativos.filter((proyecto) => !proyectoAprobado(proyecto)),
+    preside: personas.find((persona) => persona.id === presideId) ?? null,
+    integrantes: personas.filter((persona) => ids.has(persona.id)),
+    ids,
+  };
+}
+
+// Un proyecto es del equipo si alguien del equipo tiene una función en él o
+// una macro o micro a su cargo.
+export function proyectoDelEquipo(data, proyecto, ids) {
+  if (responsableIdsOperativosProyecto(proyecto).some((id) => ids.has(id))) return true;
+  return [...(data?.macros ?? []), ...(data?.micros ?? [])]
+    .some((actividad) => actividad.proyectoId === proyecto.id && responsablesDeActividad(actividad).some((id) => ids.has(id)));
+}
+
+export function proyectosDelRecorrido(data, { equipo = null } = {}) {
+  const operativos = proyectosOperativos(data?.proyectos);
+  const propios = equipo ? operativos.filter((proyecto) => proyectoDelEquipo(data, proyecto, equipo.ids)) : operativos;
+  return {
+    aprobados: propios.filter(proyectoAprobado),
+    sinAprobar: propios.filter((proyecto) => !proyectoAprobado(proyecto)),
+    otros: equipo ? operativos.filter((proyecto) => !propios.includes(proyecto)) : [],
   };
 }
 
@@ -201,6 +232,10 @@ export function participantesSugeridos(data) {
   const activos = new Set((data?.responsables ?? [])
     .filter((persona) => persona?.estado !== 'retirado')
     .map((persona) => persona.id));
+  // Con estructura (U36): quien preside y el equipo; sin ella, los
+  // coordinadores de los proyectos aprobados, como antes.
+  const equipo = equipoDeLaReunion(data);
+  if (equipo) return [...new Set([equipo.preside?.id, ...equipo.integrantes.map((persona) => persona.id)].filter((id) => id && activos.has(id)))];
   const { aprobados } = proyectosDelRecorrido(data);
   return [...new Set(aprobados.flatMap(coordinadoresDeProyecto))].filter((id) => activos.has(id));
 }
