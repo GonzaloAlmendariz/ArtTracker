@@ -58,6 +58,7 @@ import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
 import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -2081,6 +2082,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                     : `${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado} · debe entregarse antes de cerrar la macro`}</small></span>
                 </button>)}
               </div>
+            )}
+            {inspeccion.kind !== 'etapa' && (
+              <MencionesBitacora data={data} clase={inspeccion.kind} id={itemInspeccion.id} nombre={itemInspeccion.nombre} />
             )}
             <p className="acts-inspector-hint">Esta vista es informativa. Editar abre un formulario separado para evitar cambios accidentales.</p>
           </div>

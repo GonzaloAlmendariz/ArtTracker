@@ -9,6 +9,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
+import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
@@ -62,6 +63,7 @@ export default function EntregablesLane({
     micros,
     proyecto,
     responsables = [],
+    bitacora = [],
     siguienteEntregable,
     ultimoEntregable,
   },
@@ -263,7 +265,7 @@ export default function EntregablesLane({
                 <IconButton
                   className="entregable-historial-toggle"
                   label={`Historial de estados de ${entregable.nombre}`}
-                  tooltip={historialVisible ? 'Ocultar historial de estados' : 'Ver historial de estados'}
+                  tooltip={historialVisible ? 'Ocultar historial y menciones' : 'Ver historial de estados y menciones en la bitácora'}
                   Icon={IconHistorial}
                   aria-expanded={historialVisible}
                   aria-controls={historialVisible ? `entregable-historial-${entregable.id}` : undefined}
@@ -429,6 +431,7 @@ export default function EntregablesLane({
                     ) : (
                       <p className="entregable-historial-vacio">El historial de revisiones se registra desde hoy.</p>
                     )}
+                    <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
                   </div>
                 )}
               </li>
