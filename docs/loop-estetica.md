@@ -61,6 +61,7 @@ y ejemplos:
 | `cortadosSinCompleto` | Texto con elipsis que no ofrece el completo (ni `title` ni `aria-label`) |
 | `controlesDelSistema` | Fecha, hora, color o select con `data-menu-nativo` que abren UI de macOS |
 | `botonesSinNombre` | Botón o enlace sin nombre accesible |
+| `iconosDescentrados` | Glifo a más de 1 px del centro de su caja (chip de proyecto, icono de la C) |
 
 Más dos lecturas a ojo que se anotan con número: **estado vacío** (¿dice qué
 falta y qué hacer?, sí/no por región vacía) y **fricción** (clics hasta la
@@ -82,9 +83,10 @@ cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
 
 | # | Destino | Medida antes | Estado |
 |---|---|---|---|
+| U0 | Íconos de proyecto «más arriba de lo normal» (pedido del dueño) | glifo 2,5 px arriba y a la izquierda en «En qué van» (Coordinación); 1 de 26 destinos | hecho |
 | U1 | Panorama · Vista general | — | pendiente |
 | U2 | Panorama · Línea de tiempo | — | pendiente |
-| U3 | Panorama · Coordinación | focos 1 (falso positivo workbench) | pendiente |
+| U3 | Panorama · Coordinación | focos 1 (falso positivo workbench); a 900×560 los paneles se aplastan a su encabezado y el contenido queda detrás | pendiente |
 | U4 | Panorama · Estado y alertas | — | pendiente |
 | U5 | Panorama · Indicadores | — | pendiente |
 | U6 | Proyectos · Ficha del proyecto | — | pendiente |
@@ -119,3 +121,4 @@ cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
+| 2026-09-26 | U0 · chip de proyecto descentrado | (en el commit de U1) | `.coord-flujo-nombre > span` atrapaba al chip (también un span) y le cambiaba el display: glifo dy −2,5 / dx −2,5. Ahora excluye `.icono-proyecto`; revisión de los 26 destinos: 0 descentrados. Build PASS, lib 501, tokens ok, visual-kit 38 |

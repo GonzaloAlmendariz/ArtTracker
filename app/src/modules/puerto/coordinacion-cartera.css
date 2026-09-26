@@ -152,7 +152,9 @@
 .coord-flujo-fila:hover { background: var(--surface-2); }
 .coord-flujo-fila:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 .coord-flujo-nombre { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
-.coord-flujo-nombre > span {
+/* Solo el nombre: el chip del proyecto también es un span y debe conservar
+   su display (si no, el glifo se va a la esquina superior). */
+.coord-flujo-nombre > span:not(.icono-proyecto) {
   overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   font-size: var(--text-micro); font-weight: 640; line-height: 1.3;
 }
