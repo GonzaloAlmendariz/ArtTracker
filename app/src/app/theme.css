@@ -450,7 +450,11 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 
 /* ---------- Inputs ---------- */
 .field { display: grid; gap: var(--space-1); min-width: 0; }
-.field > label {
+.field > label,
+/* Los campos de Astryx (TextInput, Selector…) traían su rótulo en 15 px
+   normal: junto a los de la app, un diálogo mostraba dos estilos (V18).
+   `label.` le da la especificidad para ganarle a sus clases atómicas. */
+label.astryx-field-label {
   font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
   letter-spacing: 0.06em; color: var(--text-soft);
 }

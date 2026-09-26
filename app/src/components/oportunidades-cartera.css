@@ -47,7 +47,8 @@
 .oportunidad-notas { display: grid; gap: var(--space-1); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .oportunidad-notas p { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.5; white-space: pre-wrap; }
 .oportunidad-inspector-grid, .oportunidad-form-nueva { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
+/* Mismo rótulo que `.field > label` (V18). */
+.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .oportunidad-inspector-grid .ancho, .oportunidad-form-nueva .ancho { grid-column: 1 / -1; }
 .oportunidad-inspector-grid input, .oportunidad-inspector-grid select, .oportunidad-inspector-grid textarea,
 .oportunidad-form-nueva input, .oportunidad-form-nueva select { width: 100%; min-width: 0; height: var(--space-7); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface); color: var(--text); font-size: var(--text-micro); text-transform: none; letter-spacing: 0; }

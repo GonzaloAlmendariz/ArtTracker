@@ -849,13 +849,15 @@ for (const editorGeometryContract of [
     failures.push(`Insumos y entregables no conserva la geometría gobernada del editor ${editorGeometryContract}`);
   }
 }
+// V18: los rótulos de los campos de Astryx (también los del formulario de
+// entregables) comparten la regla global de `.field > label` en theme.css.
+const themeCssSource = fs.readFileSync(path.join(SRC_ROOT, 'app', 'theme.css'), 'utf8');
 for (const createFieldLabelContract of [
-  '.entregable-create-form .astryx-field-label {',
-  'font-size: var(--text-micro);',
-  'letter-spacing: .06em;',
-  'text-transform: uppercase;',
+  'label.astryx-field-label {',
+  'font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;',
+  'letter-spacing: 0.06em;',
 ]) {
-  if (!projectsCssSource.includes(createFieldLabelContract)) {
+  if (!themeCssSource.includes(createFieldLabelContract)) {
     failures.push(`Insumos y entregables no conserva etiquetas de creación coherentes ${createFieldLabelContract}`);
   }
 }

@@ -10,6 +10,15 @@
   height: 100%;
 }
 
+/* Rótulos de los campos de Astryx (TextInput, Selector…) con el mismo
+ * estilo que los de la app (V18). Tamaño y peso vienen de tokens que Astryx
+ * también usa para el valor del Selector: se ajustan en el rótulo mismo, no
+ * en el campo. Mayúsculas, tracking y color están en theme.css. */
+.astryx-field-label {
+  --text-label-size: var(--text-micro);
+  --font-weight-medium: 600;
+}
+
 /* Cuerpo de los Dialog de Astryx usados por ArtTracker (D6): el Dialog trae
  * header propio; el contenido y las acciones llevan el ritmo de ArtTracker. */
 .astryx-dialog-cuerpo {

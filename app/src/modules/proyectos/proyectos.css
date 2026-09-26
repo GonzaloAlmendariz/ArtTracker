@@ -1486,13 +1486,6 @@
 .entregable-create-form .insumos-create-copy { grid-column: 1 / -1; }
 .entregable-create-form .entregable-link-hint { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .entregable-create-form .insumos-create-actions { grid-column: 1 / -1; }
-.entregable-create-form .astryx-field-label {
-  color: var(--text-soft);
-  font-size: var(--text-micro);
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
 .insumos-create-copy {
   min-width: 0;
   display: grid;
