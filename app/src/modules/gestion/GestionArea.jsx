@@ -6,8 +6,9 @@ import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerCierreFormalizadoProyecto } from '../../lib/project-closure.js';
+import { coordinadoresDeProyecto } from '../../lib/fechas-clave.js';
 import {
-  AppDataTable, EmptyState, IconButton, PageHeader, Progress, ViewGrid, ViewRegion,
+  AppDataTable, EmptyState, IconButton, PageHeader, PeopleGroup, Progress, ViewGrid, ViewRegion,
 } from '../../components/ui.jsx';
 import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
@@ -110,6 +111,7 @@ function CierresAnio({ data, abrirProyecto }) {
             <thead>
               <tr>
                 <th scope="col">Proyecto</th>
+                <th scope="col">Coordina</th>
                 <th scope="col">Fecha final</th>
                 <th scope="col">Estado del acta</th>
                 <th scope="col"><span className="sr-only">Abrir cierre</span></th>
@@ -125,6 +127,14 @@ function CierresAnio({ data, abrirProyecto }) {
                         <strong>{proyecto.nombre}</strong>
                         <small>{proyecto.codigo} · {proyecto.cliente || 'Sin cliente'}</small>
                       </span>
+                    </td>
+                    <td>
+                      {/* Quién coordina el cierre (U19). */}
+                      <PeopleGroup
+                        people={coordinadoresDeProyecto(proyecto).map((id) => data.responsables.find((persona) => persona.id === id)).filter(Boolean)}
+                        limit={2}
+                        empty="Sin coordinación"
+                      />
                     </td>
                     <td className="tnum">{fmtCorto(proyecto.deadline)}</td>
                     <td>

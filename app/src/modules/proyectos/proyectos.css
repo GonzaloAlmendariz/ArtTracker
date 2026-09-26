@@ -1816,3 +1816,7 @@
    columnas; sin fila de macro arriba, basta un relleno vertical menor. */
 .acts-macro--sueltas { padding-block: var(--space-1); }
 .acts-sin-macro:has(> .acts-macro--sueltas) { gap: var(--space-1); }
+
+/* Entregables (U19): quién lo entrega, junto a su fecha. */
+.entregable-responsables { margin-left: auto; flex: none; }
+.entregable-sin-responsable { margin-left: auto; color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
