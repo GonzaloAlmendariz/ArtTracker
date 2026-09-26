@@ -228,8 +228,8 @@ export default function Carga({
                         : <>{responsable?.nombre ?? 'Responsable'} · {fmtCorto(sugerencia.original.inicio)}–{fmtCorto(sugerencia.original.fin)} → <strong>{fmtCorto(sugerencia.propuesta.inicio)}–{fmtCorto(sugerencia.propuesta.fin)}</strong></>}</p>
                     </div>
                     <dl className="carga-plan-cifras">
-                      <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${sugerencia.desplazamientoDias} d`}</dd></div>
-                      <div><dt>Reduce</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} d</dd></div>
+                      <div><dt>Ajuste</dt><dd className="tnum">{esReasignacion ? 'Reasignar' : `+${contar(sugerencia.desplazamientoDias, 'día', 'días')}`}</dd></div>
+                      <div><dt>Reduce</dt><dd className="tnum">−{fmtDias(sugerencia.beneficio)} {sugerencia.beneficio === 1 ? 'día' : 'días'}</dd></div>
                       <div><dt>{esReasignacion ? 'Carga de quien recibe' : 'Su sobrecarga'}</dt><dd className="tnum">{esReasignacion ? `${fmtDias(sugerencia.cargaDestinoDespues)}/${sugerencia.capacidadDestinoDias ?? SOBRECARGA_DIAS} d` : `${fmtDias(sugerencia.excesoPersonaAntes)} → ${fmtDias(sugerencia.excesoPersonaDespues)} d`}</dd></div>
                     </dl>
                     <Button

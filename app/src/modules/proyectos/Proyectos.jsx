@@ -11,7 +11,7 @@ import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
 import {
-  hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
+  contar, hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
   ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
@@ -1151,7 +1151,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     se dice «vencido», no «próximo». */}
                 <span className="micro-label">{hitoVencido ? 'Hito vencido' : 'Próximo hito'}</span>
                 <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}{hitoVencido ? ` · vencido hace ${diasHito} d` : ''}</small>
+                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}{hitoVencido ? ` · vencido hace ${contar(diasHito, 'día', 'días')}` : ''}</small>
               </p>
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
@@ -1191,8 +1191,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     <span className="micro-label">Próximo entregable</span>
                     <strong>{siguienteEntregable.nombre}</strong>
                     <small className="tnum">{fmtCorto(siguienteEntregable.fecha)} · {diffDays(hoy, siguienteEntregable.fecha) < 0
-                      ? `${Math.abs(diffDays(hoy, siguienteEntregable.fecha))} d de atraso`
-                      : `faltan ${diffDays(hoy, siguienteEntregable.fecha)} d`}</small>
+                      ? `${contar(Math.abs(diffDays(hoy, siguienteEntregable.fecha)), 'día', 'días')} de atraso`
+                      : `faltan ${contar(diffDays(hoy, siguienteEntregable.fecha), 'día', 'días')}`}</small>
                   </p>
                 ) : (
                   <p>Todos los entregables se entregaron.</p>

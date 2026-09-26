@@ -3,7 +3,7 @@
 // Seleccionar una fila lleva a la sección donde se edita; aquí no se cambia
 // ningún dato.
 import { useMemo } from 'react';
-import { fmtCorto, hoyISO } from '../../lib/domain.js';
+import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
 import { PeopleGroup, ViewRegion } from '../../components/ui.jsx';
 import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
@@ -29,9 +29,9 @@ const SECCION_LABEL = {
 
 const textoPlazo = (item) => {
   if (item.estado === 'cumplida') return 'Cumplida';
-  if (item.estado === 'vencida') return `Vencida hace ${Math.abs(item.dias)} d`;
+  if (item.estado === 'vencida') return `Vencida hace ${contar(Math.abs(item.dias), 'día', 'días')}`;
   if (item.dias === 0) return 'Hoy';
-  return `En ${item.dias} d`;
+  return `En ${contar(item.dias, 'día', 'días')}`;
 };
 
 // Un campo de «Datos del proyecto»: la ficha abre su edición con el foco en
@@ -59,7 +59,7 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   };
   const meta = vencidas > 0
     ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
-    : proxima ? (proxima.dias === 0 ? 'Próxima hoy' : `Próxima en ${proxima.dias} d`) : null;
+    : proxima ? (proxima.dias === 0 ? 'Próxima hoy' : `Próxima en ${contar(proxima.dias, 'día', 'días')}`) : null;
 
   return (
     <ViewRegion

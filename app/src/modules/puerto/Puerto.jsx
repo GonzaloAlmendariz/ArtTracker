@@ -423,7 +423,7 @@ function FechasClaveInicio({ data, hoy, abrirProyecto, navegar }) {
     <ViewRegion
       eyebrow="Próximos 30 días"
       title="Fechas clave"
-      meta={`${horizonte.vencidos.length ? `${horizonte.vencidos.length} fuera de fecha · ` : ''}${horizonte.en7} en 7 d · ${horizonte.en30} en 30 d`}
+      meta={`${horizonte.vencidos.length ? `${horizonte.vencidos.length} fuera de fecha · ` : ''}${horizonte.en7} en 7 días · ${horizonte.en30} en 30 días`}
       flush
       className="coord-horizonte-region"
       bodyClassName="coord-horizonte"

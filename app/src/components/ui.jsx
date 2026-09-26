@@ -429,14 +429,17 @@ export function ChipDeadline({ proyecto }) {
   const dias = diasAlDeadline(proyecto);
   const tono = dias < 0 ? 'chip--danger' : dias <= 7 ? 'chip--danger' : dias <= 14 ? 'chip--warn' : '';
   const estimada = proyecto.confianzaFin === 'estimada';
+  // Sin abreviaturas (V20): «4 días», no «4 d»; lo estimado lo dicen el borde
+  // punteado y la ayuda, y el lector de pantalla lo oye completo.
+  const nDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
   const texto =
-    dias < 0 ? `Vencido hace ${-dias} d` : dias === 0 ? 'Vence hoy' : `${fmtCorto(proyecto.deadline)} · ${dias} d`;
+    dias < 0 ? `Venció hace ${nDias(-dias)}` : dias === 0 ? 'Vence hoy' : `${fmtCorto(proyecto.deadline)} · en ${nDias(dias)}`;
   return (
     <span
       className={`chip tnum ${tono} ${estimada ? 'chip--estimada' : ''}`}
       title={estimada ? 'Fecha estimada, aún sin confirmar con el cliente' : undefined}
     >
-      {texto}{estimada ? ' · est.' : ''}
+      {texto}{estimada && <span className="sr-only"> · fecha estimada</span>}
     </span>
   );
 }

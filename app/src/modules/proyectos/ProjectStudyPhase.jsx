@@ -102,7 +102,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
         <aside className="panel study-phase-dwell" data-stalled={etapaEstancada || undefined} aria-label="Tiempo en la etapa actual frente al máximo previsto">
           <span className="study-phase-dwell-copy">
             <span className="micro-label">Tiempo en la etapa</span>
-            <strong className="tnum">{diasPermanencia != null ? `${diasPermanencia} d` : 'Sin registro'}</strong>
+            <strong className="tnum">{diasPermanencia != null ? contar(diasPermanencia, 'día', 'días') : 'Sin registro'}</strong>
             <small>{historial[0]?.fecha
               ? `${fmtCorto(historial[0].fecha)} → hoy`
               : 'Sin fecha de ingreso · se registrará en el próximo cambio de etapa'}</small>
@@ -114,7 +114,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
             </i>
-            <small className="tnum">Máximo previsto · {umbralPermanencia} d {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
+            <small className="tnum">Máximo previsto · {contar(umbralPermanencia, 'día', 'días')} {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
             {etapaEstancada && <em>Supera lo previsto · más de {umbralPermanencia} días</em>}
             {proyecto.etapaEstudioRevisionPendiente && <em>Revisar etapa importada</em>}
           </span>
@@ -173,7 +173,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                   </span>
                   {dwell && (
                     <span className="study-phase-step-dwell tnum" data-en-curso={dwell.enCurso || undefined}>
-                      {dwell.dias} d
+                      {contar(dwell.dias, 'día', 'días')}
                     </span>
                   )}
                   <span className="study-phase-step-slot">
@@ -232,7 +232,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                     className="study-phase-segment"
                     data-en-curso={segmento.enCurso || undefined}
                     style={{ flexGrow: Math.max(segmento.dias, 1) }}
-                    title={`${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} · ${segmento.dias} d (${fmtCorto(segmento.inicio)} → ${segmento.enCurso ? 'hoy' : fmtCorto(segmento.fin)})`}
+                    title={`${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} · ${contar(segmento.dias, 'día', 'días')} (${fmtCorto(segmento.inicio)} → ${segmento.enCurso ? 'hoy' : fmtCorto(segmento.fin)})`}
                   >
                     <small>{ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa}</small>
                     <b className="tnum">{segmento.dias} d</b>
@@ -250,7 +250,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                     </span>
                     {segmento && (
                       <span className="study-phase-history-dias tnum" data-en-curso={segmento.enCurso || undefined}>
-                        {segmento.dias} d{segmento.enCurso ? ' · en curso' : ''}
+                        {contar(segmento.dias, 'día', 'días')}{segmento.enCurso ? ' · en curso' : ''}
                       </span>
                     )}
                   </li>

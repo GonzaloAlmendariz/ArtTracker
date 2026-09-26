@@ -4,7 +4,7 @@
 // Todo dato proviene del dominio persistido; los vacíos declaran qué se
 // empezará a medir en lugar de fabricar historia.
 import { useMemo, useState } from 'react';
-import { ETAPA_ESTUDIO_LABEL, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { contar, ETAPA_ESTUDIO_LABEL, fmtCorto, hoyISO } from '../../lib/domain.js';
 import {
   cicloRevisionEntregables, compromisosHorizonte, desempenoRealizacion,
   flujoPlanPorProyecto, permanenciaPorFase, trabajoEnCursoPorPersona,
@@ -24,12 +24,12 @@ import './coordinacion-cartera.css';
 const formatoDesvio = (dias) => {
   if (dias == null) return '—';
   if (dias === 0) return 'Al plan';
-  return dias > 0 ? `+${dias} d` : `−${Math.abs(dias)} d`;
+  return dias > 0 ? `+${contar(dias, 'día', 'días')}` : `−${contar(Math.abs(dias), 'día', 'días')}`;
 };
 
 const textoVentana = (actividad) => {
-  if (actividad.vencida) return `Venció hace ${Math.abs(actividad.diasAlFinPlan)} d`;
-  if (actividad.diasDesdeInicioPlan < 0) return `Inicia en ${-actividad.diasDesdeInicioPlan} d`;
+  if (actividad.vencida) return `Venció hace ${contar(Math.abs(actividad.diasAlFinPlan), 'día', 'días')}`;
+  if (actividad.diasDesdeInicioPlan < 0) return `Inicia en ${contar(-actividad.diasDesdeInicioPlan, 'día', 'días')}`;
   return `Día ${actividad.diasDesdeInicioPlan + 1} del plan`;
 };
 
@@ -49,9 +49,9 @@ const ICONO_COMPROMISO = {
 export const claveCompromiso = (item) => `${item.kind}:${item.proyectoId}:${item.id}`;
 
 const textoPlazo = (item) => {
-  if (item.dias < 0) return `Hace ${Math.abs(item.dias)} d`;
+  if (item.dias < 0) return `Hace ${contar(Math.abs(item.dias), 'día', 'días')}`;
   if (item.dias === 0) return 'Hoy';
-  return `En ${item.dias} d`;
+  return `En ${contar(item.dias, 'día', 'días')}`;
 };
 
 export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyecto, navegar }) {
@@ -136,7 +136,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <dl className="coordinacion-metricas">
           <div title="Solo cuenta al equipo cuantitativo"><dt>Con trabajo en curso</dt><dd className="tnum">{conTrabajo}<small>/{equipo.personas.length}</small></dd></div>
           <div><dt>Actividades en curso</dt><dd className="tnum">{enCursoTotal}</dd></div>
-          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 d</dt><dd className="tnum">{horizonte.en7}</dd></div>
+          <div title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Vencen en 7 días</dt><dd className="tnum">{horizonte.en7}</dd></div>
           <div data-tono={horizonte.vencidos.length ? 'danger' : undefined} title={soloClave ? 'Fechas clave: fecha final, entregables y controles' : 'Incluye macros y micros'}><dt>Fuera de fecha</dt><dd className="tnum">{horizonte.vencidos.length}</dd></div>
           <div><dt>En revisión</dt><dd className="tnum">{revision.enRevision.length}</dd></div>
         </dl>
@@ -206,7 +206,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <ViewRegion
           eyebrow="Próximos 30 días"
           title="Qué se viene"
-          meta={`${horizonte.en7} en 7 d · ${horizonte.en14} en 14 d · ${horizonte.en30} en 30 d`}
+          meta={`${horizonte.en7} en 7 días · ${horizonte.en14} en 14 días · ${horizonte.en30} en 30 días`}
           actions={(
             <AppViewSwitcher
               value={alcanceHorizonte}
@@ -360,7 +360,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               <div className="coord-desempeno-conteos coord-revision-metricas">
                 <span><small>Pases a revisión</small><strong className="tnum">{revision.pasesARevision}</strong></span>
                 <span data-tono={revision.reincidencias > 0 ? 'atraso' : undefined}><small>Con reingreso</small><strong className="tnum">{revision.reincidencias}</strong></span>
-                <span><small>Revisión → aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? `${revision.medianaDiasRevision} d` : 'Sin ciclos cerrados'}</strong></span>
+                <span><small>Revisión → aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? contar(revision.medianaDiasRevision, 'día', 'días') : 'Sin ciclos cerrados'}</strong></span>
               </div>
               {revision.enRevision.length > 0 ? (
                 <ul className="coord-revision-lista">
@@ -377,7 +377,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                           <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · vence {fmtCorto(entregable.fecha)}</span>
                           <span className={`coord-actividad-dias tnum ${entregable.diasEnRevision != null && entregable.diasEnRevision >= 7 ? 'is-vencida' : ''}`}>
                             {entregable.diasEnRevision != null
-                              ? `${entregable.diasEnRevision} d esperando`
+                              ? `${contar(entregable.diasEnRevision, 'día', 'días')} esperando`
                               : 'Espera sin registro previo'}
                           </span>
                         </button>
@@ -412,7 +412,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                   <span className="coord-fase-nombre">{ETAPA_ESTUDIO_LABEL[etapa.etapa]}</span>
                   <span className="coord-fase-barra" aria-hidden="true"><i style={{ '--fase-share': Math.max(0.04, (etapa.medianaDias ?? 0) / maxMedianaFase) }} /></span>
                   <span className="coord-fase-datos">
-                    <strong className="tnum">{etapa.medianaDias} d</strong>
+                    <strong className="tnum">{contar(etapa.medianaDias, 'día', 'días')}</strong>
                     <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'estadía' : 'estadías'}{etapa.abiertas > 0 ? ` · ${etapa.abiertas} en curso` : ''}</small>
                   </span>
                 </div>

@@ -159,7 +159,7 @@ export default function AvailabilityPanel({
       align: 'right',
       renderCell: (fila) => (
         <Button
-          label="Usar 40 h"
+          label="Jornada regular"
           variant="ghost"
           size="sm"
           isDisabled={isDisabled || !fila.tieneExcepcion}
@@ -261,7 +261,7 @@ export default function AvailabilityPanel({
                     <strong>{fila.nombre}</strong>
                     <small>{fila.disponibilidad.motivo || 'Sin motivo'}</small>
                   </span>
-                  <span className="availability-exception-dias tnum">{formatoDias.format(fila.diasDisponibles)} d</span>
+                  <span className="availability-exception-dias tnum">{formatoDias.format(fila.diasDisponibles)} {fila.diasDisponibles === 1 ? 'día' : 'días'}</span>
                 </li>
               ))}
             </ul>
@@ -269,7 +269,7 @@ export default function AvailabilityPanel({
             <p className="availability-exception-empty">Esta semana todos tienen su jornada regular.</p>
           )}
         </div>
-        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;h ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días).</p>
+        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;horas ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días).</p>
       </ViewRegion>
     </ViewGrid>
   );

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL } from '../lib/attention.js';
-import { fmtCorto, hoyISO } from '../lib/domain.js';
+import { contar, fmtCorto, hoyISO } from '../lib/domain.js';
 import {
   IconAbrir, IconAlerta, IconBitacora, IconCarga, IconCompuerta,
   IconCalendario, IconDeadline, IconDesplegar, IconEntregable, IconHistorial, IconOportunidades, IconRiesgo,
@@ -74,10 +74,10 @@ function textoFecha(item) {
   if (item.tipo === 'linea-base') return 'Comparación vigente';
   if (!item.fecha) return 'Sin fecha de revisión';
   if (item.dias == null) return fmtCorto(item.fecha);
-  if (item.dias < 0) return `Venció hace ${Math.abs(item.dias)} d`;
+  if (item.dias < 0) return `Venció hace ${contar(Math.abs(item.dias), 'día', 'días')}`;
   if (item.dias === 0) return 'Hoy';
   if (item.dias === 1) return 'Mañana';
-  return `En ${item.dias} d`;
+  return `En ${item.dias} días`;
 }
 
 function textoAbrir(item) {
