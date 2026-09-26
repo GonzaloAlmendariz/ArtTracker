@@ -83,7 +83,7 @@ Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900,
 | P14 | Ayuda contextual, microtexto y primer uso | Ayuda junto al campo, ejemplos, pistas en el primer ingreso | Campos con regla (U16), pistas descartables en Plan y Cronograma (U12) | presente |
 | P15 | Avisos y bandeja de pendientes | Lo que me toca, vencido o por revisar, en un solo lugar | Bandeja en Estado y alertas, urgente destacado en el riel (U4) | presente |
 | P16 | Colaboración en contexto | Menciones, comentarios e historial junto al objeto | Menciones de la bitácora (U11) y cambios recientes por actividad (U31) en el detalle | presente |
-| P17 | Densidad y ventana | Nada se corta a 1180×720 | `qa:choques` y `qa:estetica` en verde a 1440 y 1180 | presente |
+| P17 | Densidad y ventana | Nada se corta a 1180×720 | `qa:choques` y `qa:estetica` en verde a 1440 y 1180; 26 textos cortados sin forma de leerlos completos a 1180 (diagnóstico 6) | parcial |
 | P19 | Jerarquía de acciones | Un primario por región; destructivas distinguibles | 0 borrar sin distinguir (U22) | presente |
 | P18 | Accesibilidad | Foco visible, nombres accesibles, contraste | 0 botones sin nombre en 37 rutas; gates en verde | presente |
 
@@ -197,6 +197,22 @@ profesionales (U34, U35):
 | Cajas con borde dentro de dos cajas con borde | 1 ruta de 35, y es el radar de Oportunidades (anillos intencionales) | — |
 | Grupos de 3–4 «mini tarjetas de cifras» (el patrón de la cabecera vieja del Plan) | 11 rutas en 9 pantallas: Control y riesgos (idéntico a la cabecera vieja del Plan), Reuniones (4 tarjetas anchas con un solo número), Seguimiento de la bitácora, Coordinación, Presupuesto, Cierres del año, Cobertura de datos, Calendario y Cruces de agenda (en el resumen lateral) | U38 |
 
+## Diagnóstico 6 (2026-09-26, tras U38 y la vuelta V12–V20 del loop de pulido; tablero vacío)
+
+`npm run qa:usabilidad` igual al diagnóstico 5 (reglas exigidas en 0; «lote»,
+«filtro» y «vacío» restantes ya revisados). Censo nuevo a partir de
+`qa:truncados` (loop de pulido, V14): de los textos que se ven cortados con
+elipsis, cuántos no se pueden leer completos en ningún lado (sin `title`,
+nombre accesible ni ayuda al pasar el mouse en el elemento o sus ancestros
+cercanos). El lector de pantalla lee el texto entero; quien usa el mouse, no.
+
+| Medida | 1440×900 | 1180×720 | Unidad |
+|--------|----------|----------|--------|
+| Textos cortados | 24 | 69 | — |
+| Cortados sin forma de leerlos completos | 9 en 5 rutas | 26 en 8 rutas: códigos y clientes de Vista general, datos de proyecto en Línea de tiempo y Cronograma, actividad y proyecto en Coordinación, nombre y motivo en Estado y alertas por proyecto, cargo y el botón «Jornada regular» en Disponibilidad | U39 |
+
+P17 (densidad y ventana) pasa a parcial hasta U39.
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -229,6 +245,7 @@ profesionales (U34, U35):
 | U31 | Historial de cambios por actividad (decisión 2026-09-26: A): cada cambio de fechas, responsable, esfuerzo, estado o nombre de una macro o micro guarda qué, de → a, cuándo y quién (Mi perfil); se ve en «Cambios recientes» del detalle. Sin romper datos existentes ni respaldos; tope por actividad a definir con medida. | P16 | P1 | hecho |
 | U32 | Cargos reales del equipo (dueño, 2026-09-26): Practicante, Analista, Consultor, Jefe(a) de proyectos y Especialista (planilla permanente); practicantes y consultores rotan más (`ROLES_DE_ROTACION`). | — | P1 | hecho |
 | U38 | Cifras en línea, no en mini tarjetas (sigue a U34 por la queja del dueño): donde una cabecera o banda muestra 3–4 recuadros con un número cada uno, pasar a cifras en línea dentro de la barra o encabezado de la vista. Empezar por Control y riesgos (mismo patrón que el Plan) y Reuniones; revisar Seguimiento, Coordinación, Cierres del año y Cobertura de datos; Presupuesto (montos) y el resumen lateral del Calendario se miran caso por caso. Medir: alto de la cabecera y recuadros por pantalla antes y después. | P7 | P1 | hecho |
+| U39 | Texto cortado legible: todo texto que se corta con elipsis muestra el texto completo al pasar el mouse (`title` puesto solo cuando de verdad se corta, sin pisar ayudas existentes), y el botón «Jornada regular» de Disponibilidad cabe en su columna a 1180. Medir con `qa:truncados` la cuenta de cortados sin forma de leerlos completos: 9 a 1440 y 26 a 1180 → 0. | P17 | P1 | pendiente |
 | U36 | Reunión de estatus según la estructura (dueño, 2026-09-26): la del lunes es entre la jefa de proyectos y el equipo cuantitativo; la reunión debe proponer como participantes a quien preside y a quienes le responden (U33), sin mostrar reuniones que no le competen al dueño. | P15 | P2 | hecho |
 | U37 | Plan a 1180 con el detalle abierto: 3 nombres de micro se cortan (medido en U31; ya pasaba antes de U35). Dar más ancho al nombre (p. ej. avisos más cortos o detalle más angosto) sin perder la alineación. | P17 | P2 | hecho |
 | U30 | Botones deshabilitados que dicen por qué: todo primario deshabilitado (rutas y diálogos) explica el motivo junto al botón o en su ayuda («Escribe el título del riesgo», «Escribe la entrada»). Medir en rutas y en `qa:dialogos`; volverlo regla exigida. | P11 | P2 | hecho |
@@ -322,3 +339,4 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 
 | 2026-09-26 | U0 (5.ª) | Tablero vacío tras 10 unidades (U30, U28, U32, U8, U34, U35, U33, U31, U36, U37). Censo de usabilidad igual al anterior. Censos nuevos de contenedores: anidación de 3 niveles solo en el radar de Oportunidades (intencional); «mini tarjetas de cifras» en 11 rutas de 9 pantallas → U38 (P1), empezando por Control y riesgos y Reuniones. | 885dd80 |
 | 2026-09-26 | U38 | Cifras en línea en vez de mini tarjetas (sigue a la queja del dueño sobre la cabecera del Plan). Estilo común `.cifras-en-linea` («número + palabra»), que ahora usa también el Plan. Control y riesgos: la franja con 3 recuadros pasa a una barra como la del Plan («17% de controles cumplidos ▬ · 0 controles bloqueados · 0 de nivel de riesgo · 0 riesgos abiertos»), 36 px a 1440. Reuniones, Cierres del año y Cobertura de datos: 3–4 tarjetas anchas con un número cada una → una franja de 38 px. Seguimiento de la bitácora: 3 recuadros que repetían el «Abiertos 2» del título → una línea, sin la burbuja duplicada. Coordinación: tarjetas apretadas → cifras en línea. Presupuesto: los montos conservan su tamaño (son el dato de la vista) pero en una banda con divisores, sin tarjeta dentro de tarjeta. Resumen lateral del Calendario: se deja (2×2 en un panel angosto se lee bien). De paso, en Control y riesgos el panel «Datos de cierre» quedaba a 21 px de caber (casi-cabe); la columna derecha reparte ahora el alto por mitades. Gates en verde. | f584ed6 |
+| 2026-09-26 | U0 (6.ª) | Tablero vacío tras U38. Censo de usabilidad igual al diagnóstico 5. Censo nuevo sobre `qa:truncados`: textos cortados sin forma de leerlos completos, 9 a 1440 y 26 a 1180 → U39 (P1); P17 pasa a parcial. | — |
