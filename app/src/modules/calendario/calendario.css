@@ -36,8 +36,10 @@
   font-size: var(--text-section);
   font-weight: 780;
   letter-spacing: -.025em;
-  text-transform: capitalize;
 }
+/* Mayúscula solo al inicio («Setiembre 2026», «21 set — 27 set 2026»):
+   capitalize ponía «21 Set — 27 Set» y no coincidía con el resto (V20). */
+.cal-nav .cal-periodo::first-letter { text-transform: uppercase; }
 .cal-arrow-group {
   display: inline-flex;
   border: 1px solid var(--border);

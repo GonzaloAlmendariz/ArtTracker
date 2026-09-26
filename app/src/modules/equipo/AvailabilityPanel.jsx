@@ -4,7 +4,7 @@ import { Table, proportional } from '@astryxdesign/core/Table';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { IconCalendario, IconEquipo, IconHistorial } from '../../lib/icons.js';
-import { ROL_LABEL } from '../../lib/domain.js';
+import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
 import {
   HORAS_SEMANA_POR_DEFECTO,
   horasADias,
@@ -16,9 +16,6 @@ import {
 import './availability-panel.css';
 
 const formatoDias = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
-const formatoSemana = new Intl.DateTimeFormat('es-PE', {
-  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
-});
 // Astryx rotula el contenedor desplazable de la tabla como «Table»; se
 // reemplaza por un nombre en español.
 const TABLA_ETIQUETADA = {
@@ -30,10 +27,10 @@ const TABLA_ETIQUETADA = {
   },
 };
 
+// Mismo formato de fecha que el resto de la app («21 set 2026»), sin el
+// punto que agrega Intl («21 set. 2026») (V20).
 function etiquetaSemana(semana) {
-  return semana
-    ? formatoSemana.format(new Date(`${semana}T00:00:00.000Z`))
-    : 'fecha no válida';
+  return semana ? fmtLargo(semana) : 'fecha no válida';
 }
 
 export default function AvailabilityPanel({

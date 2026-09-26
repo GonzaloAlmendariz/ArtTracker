@@ -20,7 +20,7 @@ import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
-  IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEliminar, IconEnlaceExterno,
+  IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
   IconEntregable, IconExportar, IconHecha, IconHora, IconJerarquia, IconListaTareas, IconNuevoEvento,
   IconParticipantes, IconProyecto, IconRecordatorio, IconSiguiente,
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
@@ -774,10 +774,10 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       <dl className="cal-detail-list">
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
         <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd><b>{fuente}</b><span>{tipoEventoLabel(evento)}</span></dd></div>
-        <div><dt><IconAlerta aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>
+        <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b><span>Deben entregarse antes de terminar la macro</span></dd></div>}
-        <div><dt><IconRecordatorio aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
-        {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconRecordatorio aria-hidden="true" />Serie</dt><dd>
+        <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
+        {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconCalendario aria-hidden="true" />Serie</dt><dd>
           <b>{RECURRENCIA_EVENTO_LABEL[evento.recurrencia]}</b>
           <span>Hasta {fmtLargo(evento.recurrenciaHasta)}{evento.esRecurrencia ? ' · una fecha de la serie' : ''}</span>
         </dd></div>}
