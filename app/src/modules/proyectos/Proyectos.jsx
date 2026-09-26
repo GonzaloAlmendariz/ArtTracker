@@ -1933,7 +1933,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                     {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
-                      <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
+                      <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <MarcaFueraDeMacro micro={mi} macro={m} />
@@ -2029,7 +2029,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                     {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
-                      <span className="acts-fila-copy"><small>Micro</small><span>{mi.nombre}</span></span>
+                      <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                     </button>
@@ -2072,7 +2072,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                   title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>Micro · sin macro</small><span>{mi.nombre}</span></span>
+                  <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
                   <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                   <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>

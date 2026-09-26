@@ -716,22 +716,38 @@
   border-radius: 999px; white-space: nowrap;
 }
 .acts-macro {
-  display: grid; gap: var(--space-1);
+  display: grid; gap: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: var(--space-2) var(--space-2);
-  background: var(--surface-2);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
 }
 .acts-fila {
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--space-7);
+  padding-block: 2px;
 }
+/* Micros: una sola guía continua bajo su macro (sin cortes entre filas). */
 .acts-fila.is-micro {
   margin-left: var(--space-6);
-  padding-left: var(--space-2);
+  padding-left: var(--space-1);
   border-left: 2px solid var(--brand-primary-border);
 }
-.acts-fila-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-2); }
+/* Nombre, fechas y marcas en columnas fijas: las fechas y los avisos quedan
+   alineados de fila a fila en vez de seguir el largo de cada nombre. */
+.acts-fila-info {
+  flex: 1; min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, calc(40 * var(--space-2))) calc(14 * var(--space-2)) calc(15 * var(--space-2));
+  justify-content: start;
+  align-items: center; column-gap: var(--space-3);
+}
+.acts-fila-info > .acts-fila-copy { grid-column: 1; grid-row: 1 / span 2; }
+.acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 2; grid-row: 1; }
+.acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; justify-self: start; }
+.acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 4; }
+/* En la macro (etiqueta + nombre), fecha y marcas van a la línea del nombre. */
+.acts-fila:not(.is-micro) > .acts-fila-info > :not(.acts-fila-copy) { grid-row: 2; align-self: end; margin-bottom: 2px; }
 /* Edición en la fila (U9): el lápiz aparece al pasar por la fila o con foco;
    mientras se edita, la fila muestra solo el asa, la marca y los campos.
    Las acciones rápidas (U20: duplicar, ver en el cronograma) siguen la misma
@@ -878,7 +894,7 @@
 
 /* Resultados por micro: la subactividad agrupa su fila y sus entregables, que
    se alinean bajo la micro (heredan su sangría y continúan su guía vertical). */
-.acts-micro-grupo { display: grid; gap: var(--space-1); }
+.acts-micro-grupo { display: grid; gap: 0; }
 .acts-results.is-micro {
   margin-left: var(--space-9);
   border-left: 2px solid var(--brand-primary-border);
