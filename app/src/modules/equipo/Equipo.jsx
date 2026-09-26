@@ -317,7 +317,6 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
             <ColumnaOrdenable clave="grupo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-grupo">Grupo</ColumnaOrdenable>
             <ColumnaOrdenable clave="proyectos" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica">Proyectos</ColumnaOrdenable>
             <ColumnaOrdenable clave="actividades" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica equipo-col-trabajo">Actividades</ColumnaOrdenable>
-            <th scope="col" className="equipo-col-retiro">Estado de retiro</th>
             <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
         </thead>
@@ -352,6 +351,9 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   <div className="equipo-nombre-marca">
                     <strong>{persona.nombre}</strong>
                     {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
+                    {/* Retiro (U28): ya no es una columna; el estado va junto al
+                        nombre y el motivo para no retirar, en el botón Retirar. */}
+                    {retirada && <em className="equipo-marca-retirado" title={`${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial`}>Retirado</em>}
                   </div>
                 </div>
               </th>
@@ -384,10 +386,6 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 )}
                 </div>
               </td>
-              <td className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
-                <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} ${operativas.total === 1 ? 'asignación activa' : 'asignaciones activas'}`}</strong>
-                <span>{retirada ? `${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial` : sePuedeRetirar ? 'Sin asignaciones activas' : 'Reasígnalas antes de retirar'}</span>
-              </td>
               <td className="equipo-gestion-actions-cell">
                 <div className="equipo-gestion-actions">
                 {!retirada && (
@@ -416,7 +414,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   Icon={IconEliminar}
                   className="equipo-remove-btn"
                   disabled={!sePuedeRetirar}
-                  disabledReason={!sePuedeRetirar ? `No se puede retirar: ${detalle}` : undefined}
+                  disabledReason={!sePuedeRetirar ? `Tiene ${detalle}: reasígnalas antes de retirar` : undefined}
                   onClick={() => onRetirar({ persona, operativas, historicas })}
                 />}
                 </div>

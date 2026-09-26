@@ -25,13 +25,12 @@
 /* ---------- Integrantes: directorio dominante + grupos laterales ---------- */
 .equipo-region-directorio { container: equipo-directorio / inline-size; }
 /* Tabla compartida (AppDataTable): columnas fijas para que la elipsis de
-   rol, grupo y retiro funcione; la persona toma el ancho restante. */
+   rol y grupo funcione; la persona toma el ancho restante. */
 .equipo-gestion-table { table-layout: fixed; }
-.equipo-col-rol { width: 13%; }
-.equipo-col-grupo { width: 15%; }
+.equipo-col-rol { width: 15%; }
+.equipo-col-grupo { width: 18%; }
 .equipo-col-metrica { width: calc(var(--grid-module) + var(--space-9)); } /* cabe el título y la flecha de orden (U24) */
 .equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-9) + var(--space-2)); }
-.equipo-col-retiro { width: 23%; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4)); }
 /* La persona es la cabecera de fila: conserva la voz de celda, no la del
    encabezado de columna (micro en mayúsculas). */
@@ -99,10 +98,6 @@
 .equipo-gestion-metric { display: grid; justify-items: start; gap: 1px; line-height: 1.15; }
 .equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 680; }
 .equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-kpi-label); }
-.equipo-retiro { line-height: 1.25; }
-.equipo-retiro strong { display: block; color: var(--warning-text); font-size: var(--text-caption); }
-.equipo-retiro span { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-faint); font-size: var(--text-micro); }
-.equipo-retiro.is-ready strong { color: var(--brand-primary); }
 /* Affordance profesional: las acciones de fila emergen al pasar el puntero o
    al enfocar con teclado; en dispositivos sin hover permanecen visibles. */
 .equipo-gestion-actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
@@ -137,9 +132,8 @@
    página): al estrecharse retira las métricas y conserva la lectura densa. */
 @container equipo-directorio (max-width: 880px) {
   .equipo-gestion-table .equipo-col-metrica { display: none; }
-  .equipo-col-rol { width: 16%; }
-  .equipo-col-grupo { width: 22%; }
-  .equipo-col-retiro { width: 28%; }
+  .equipo-col-rol { width: 22%; }
+  .equipo-col-grupo { width: 28%; }
 }
 
 /* Grupos: región lateral de igual altura con lista editable. */
@@ -381,6 +375,15 @@
   font-size: var(--text-micro); font-style: normal; font-weight: 720;
   line-height: 1.6;
 }
+.equipo-marca-retirado {
+  flex: none;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-style: normal; font-weight: 720;
+  line-height: 1.6;
+}
 .equipo-perfil-btn {
   flex: none;
   height: var(--space-7);
@@ -393,12 +396,6 @@
 .equipo-perfil-btn:hover { background: var(--brand-primary-soft); color: var(--brand-primary); }
 .equipo-perfil-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4) + var(--grid-module) + var(--space-3)); }
-/* Con la acción de perfil, la columna de acciones crece: retiro cede ancho. */
-.equipo-col-retiro { width: 16%; } /* cede espacio a las cifras ordenables (U24) */
-@container equipo-directorio (max-width: 880px) {
-  .equipo-col-grupo { width: 20%; }
-  .equipo-col-retiro { width: 22%; }
-}
 .equipo-gestion-persona > .equipo-nombre-marca { display: flex; }
 .equipo-mi-equipo {
   flex: none;

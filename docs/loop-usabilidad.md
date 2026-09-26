@@ -209,12 +209,13 @@ modelo; agregarlo es una decisión de datos, no de interfaz). Nueva U30 (P2).
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | hecho |
 | U27 | Resto del censo de U6 (cambios de un clic sin confirmación ni Deshacer): marcar o quitar feriado en el Calendario, ediciones en línea de la matriz de riesgos y de subtareas, cambios de estado de oportunidades. Un aviso con Deshacer por cada uno. | P11 | P3 | hecho |
 | U29 | Estado del proyecto: «Aplicar» el estado sugerido cambia el ciclo del proyecto con un clic, sin confirmación ni Deshacer, mientras el cambio manual al mismo estado pide confirmación. Alinear: aviso con Deshacer (o la misma confirmación). | P11 | P2 | hecho |
+| U28 | Integrantes (decisión 2026-09-26: A): quitar la columna «Estado de retiro»; el motivo va a la ayuda del botón Retirar (cuántas actividades y qué hacer). La tabla queda con nombre, cargo, grupo, proyectos y actividades. | P7 | P1 | hecho |
+| U8 | Acciones en lote en el plan (decisión 2026-09-26: C completa): «Seleccionar» en la barra muestra casillas por fila de macro y micro; Mayús+clic extiende; barra de lote con cambiar responsable, cambiar esfuerzo y mover fechas N días; resumen y un solo Deshacer. Un clic sin modo selección sigue abriendo el detalle. | P6 | P1 | pendiente |
+| U31 | Historial de cambios por actividad (decisión 2026-09-26: A): cada cambio de fechas, responsable, esfuerzo, estado o nombre de una macro o micro guarda qué, de → a, cuándo y quién (Mi perfil); se ve en «Cambios recientes» del detalle. Sin romper datos existentes ni respaldos; tope por actividad a definir con medida. | P16 | P1 | pendiente |
 | U30 | Botones deshabilitados que dicen por qué: todo primario deshabilitado (rutas y diálogos) explica el motivo junto al botón o en su ayuda («Escribe el título del riesgo», «Escribe la entrada»). Medir en rutas y en `qa:dialogos`; volverlo regla exigida. | P11 | P2 | hecho |
-| U28 | Integrantes: la columna «Estado de retiro» repite «Reasígnalas antes de retirar» en cada fila y solo importa al retirar; llevarla al botón Retirar (su ayuda o motivo de deshabilitado) y dejar en la tabla nombre, cargo, grupo, proyectos y actividades. Decidir con el dueño si cambia la tabla. | P7 | P3 | pendiente |
 | U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | hecho |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | hecho |
 | U10 | Vistas múltiples: medir si `KanbanBoard` y la Línea de tiempo muestran el mismo conjunto que el plan (conteos por proyecto) y alinear filtros entre vistas. | P2 | P2 | hecho |
-| U8 | Acciones en lote en el plan: seleccionar varias micros o macros (casillas o Mayús+clic) y cambiar responsable, esfuerzo o mover fechas N días, con resumen y Deshacer. Requiere decisión del dueño sobre el modo de selección. | P6 | P2 | pendiente |
 | U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | hecho |
 | U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | hecho |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
@@ -229,8 +230,16 @@ quede sin trabajo ni avance a ciegas.
 
 ## Decisiones abiertas
 
-- U8: modo de selección múltiple (casillas visibles o Mayús/⌘+clic).
-- U28: sacar de Integrantes la columna «Estado de retiro» y llevarla a la ayuda del botón Retirar.
+Ninguna. Respondidas por el dueño el 2026-09-26:
+
+- U8: **opción C, completa**: botón «Seleccionar» en la barra del Plan que
+  muestra casillas por fila; Mayús+clic extiende la selección; barra con
+  cambiar responsable, cambiar esfuerzo y mover fechas N días, con resumen y
+  Deshacer.
+- U28: **A**: la columna «Estado de retiro» sale de Integrantes; el motivo
+  pasa a la ayuda del botón Retirar.
+- Historial por actividad: **A, completo** (fechas, responsable, esfuerzo,
+  estado y nombre: qué, de → a, cuándo y quién según Mi perfil) → U31.
 
 Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 
@@ -282,3 +291,4 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 | 2026-09-26 | U13 | Medida real: el «cargaMax» del censo era la espera fija (700 ms). Nuevo `qa:carga` (build de producción en `vite preview`, cartera de demostración sembrada en una página nueva, tareas largas por ruta en el 2.º recorrido): 2 de 35 rutas con alguna tarea > 50 ms — Cronograma ~65 ms y Línea de tiempo ~60 ms —, el resto 0. En desarrollo daban 326 y 346 ms, pero el perfil mostró que es costo de React en desarrollo (`jsxDEV`). Estados de carga ya presentes: módulos («Cargando…»), importación («Interpretando…»), respaldos (lista y «Procesando…» al restaurar). Probé adelantar el ajuste de escala del Gantt (`useLayoutEffect`): no bajó la tarea ni había salto pintado (18 px desde el primer cuadro), así que se descartó. Regla exigida: ninguna tarea > 150 ms (ruido observado hasta ~115); mutante de 200 ms en Calendario → 2 rutas en rojo. | bc5e4f7 |
 | 2026-09-26 | U0 (4.ª) | Diagnóstico adelantado (solo quedaban U8 y U28, ambas esperando decisión). Tabla de patrones puesta al día: 16 presentes, P11 y P16 parciales, P6 ausente. Censo nuevo de botones deshabilitados sin motivo: 3 en rutas (Roles ×2, «Registrar riesgo») y ≥ 10 en formularios por código → U30 (P2). P16: el historial de cambios por actividad no existe en el modelo; queda como decisión de datos. | ff6442a |
 | 2026-09-26 | U30 | Antes: 3 botones deshabilitados sin motivo en rutas (Roles ×2, «Registrar riesgo») y 10 de 17 diálogos de `qa:dialogos` con el primario apagado sin decir por qué (evento, integrante, grupo, oportunidad, reunión de estatus y particular, proyecto, fase, macro, micro; los 4 últimos ya mostraban «Para … falta: …» pero sin enlazarlo al botón). Ahora `AvisoFaltante` es común (con `id`) y `motivoFaltante` enlaza el botón (aria-describedby + ayuda «Falta: …»); las reuniones enlazan su resumen, que ya decía qué falta; «Buscar datos clave», riesgo y recurso técnico dicen el motivo en su ayuda. Bitácora «Registrar entrada» entra como caso nuevo. Reglas exigidas: `qa:usabilidad` «deshabilitado» (0 en 37 rutas) y `qa:dialogos` «deshabilitado sin motivo» (0 en 18 diálogos × 2 tamaños); mutantes: sin la ayuda del riesgo → FALLA deshabilitado 1; sin enlace en la macro → 2 diálogos en rojo. Verificado a 1440 y 1180, 0 errores. | 57812ee |
+| 2026-09-26 | U28 | Decisión del dueño (A). Antes: 7 columnas, «Estado de retiro» con «Reasígnalas antes de retirar» en 5 de 5 filas del `?demo`. Ahora 5 columnas de datos (integrante, cargo, grupo, proyectos, actividades) + acciones; el motivo va en la ayuda del botón Retirar deshabilitado («Tiene 7 actividades: reasígnalas antes de retirar») y un integrante retirado lleva la marca «Retirado» junto al nombre (su historial en la ayuda). Cargo 13→15 %, grupo 15→18 %; 0 nombres cortados a 1440 y 1180. La regla de retiro, los responsables históricos y la bitácora no cambian. | (este commit) |
