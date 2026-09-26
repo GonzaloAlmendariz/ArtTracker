@@ -234,7 +234,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
     >
       <Glifo className="cal-event-glyph" aria-hidden="true" />
       {evento.horaInicio && <time className="tnum">{evento.horaInicio}</time>}
-      <span>{evento.titulo}</span>
+      <span>{compacto ? (evento.tituloCorto ?? evento.titulo) : evento.titulo}</span>
       {estado && <small className="cal-event-state">{estado.label}</small>}
     </button>
   );

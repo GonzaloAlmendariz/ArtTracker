@@ -184,10 +184,12 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
               aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ${resumen.ocupacionMedia}% de su capacidad en promedio. ${plural(resumen.total, 'día de carga', 'días de carga')}${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
               <header>
                 <span className="chz-persona"><Avatar resp={resumen.persona} /><strong>{resumen.persona.nombre}</strong></span>
-                <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
               </header>
+              {/* El nivel va junto a la cifra: al lado del nombre lo cortaba
+                  («Gonz…», «Dian…»). */}
               <div className="chz-ocupacion">
                 <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
+                <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
                 <small>de capacidad (promedio)</small>
               </div>
               <div className="chz-medidor" aria-hidden="true">

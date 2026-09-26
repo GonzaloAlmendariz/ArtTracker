@@ -325,11 +325,12 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
             <span className="puerto-row-project">
               <i aria-hidden="true" />
               <IconoProyecto proyecto={p} size="grande" />
+                {/* El estado va en el renglón del código: al lado del nombre le
+                    quitaba el ancho que el nombre necesita. */}
                 <div className="proyecto-card-nombre">
                   <strong>{p.nombre}</strong>
-                  <span className="tnum">{p.codigo} · {p.cliente}</span>
+                  <span className="proyecto-card-sub"><ChipEstadoProyecto proyecto={p} data={data} /><span className="tnum">{p.codigo} · {p.cliente}</span></span>
                 </div>
-                <ChipEstadoProyecto proyecto={p} data={data} />
             </span>
             <span className="puerto-row-stage"><ChipPipeline proyecto={p} /><strong title={textoFase(p, etapa, hoy)}>{textoFase(p, etapa, hoy)}</strong></span>
             <span className="puerto-row-deadline"><ChipDeadline proyecto={p} /></span>

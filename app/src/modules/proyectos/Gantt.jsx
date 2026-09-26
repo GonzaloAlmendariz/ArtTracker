@@ -17,7 +17,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
-import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, ViewSwitch } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
@@ -1371,9 +1371,16 @@ export default function Gantt({
                       <IconoProyecto proyecto={f.p} size="estandar" />
                       <button className="gantt-label-proyecto" onClick={() => enfocarProyecto(f.id)}
                         title={`Abrir el cronograma detallado de ${f.p.nombre}`}>
-                        <strong>{f.p.nombre}</strong><small>{f.p.codigo} · {f.actividades} actividades · {f.p.entregables.length} entregables · ver detalle</small>
+                        {/* El estado va como texto en el subtítulo: como píldora al lado
+                            le quitaba al nombre el ancho que necesita. */}
+                        <strong>{f.p.nombre}</strong>
+                        <small>{[
+                          f.p.codigo,
+                          cat && alcance === 'todos' ? cat.nombre : null,
+                          `${f.actividades} ${f.actividades === 1 ? 'actividad' : 'actividades'}`,
+                          `${f.p.entregables.length} ${f.p.entregables.length === 1 ? 'entregable' : 'entregables'}`,
+                        ].filter(Boolean).join(' · ')}</small>
                       </button>
-                      {cat && alcance === 'todos' && <span className="chip gantt-chip-mini" style={estiloAsignable(cat.color)}>{cat.nombre}</span>}
                     </div>
                     <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''}`}>
                       {mostrarLineaBase && baseProyectoPos && (

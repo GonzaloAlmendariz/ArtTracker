@@ -302,7 +302,10 @@
 .equipo-tarea-estado.is-vencida { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); background: var(--warn-bg); color: var(--warn-fg); }
 .equipo-tarea-proy {
   cursor: pointer;
-  display: inline-flex; align-items: center; min-width: 0; max-width: 13rem;
+  /* Ancho para el nombre completo del proyecto más largo; cede antes que el
+     nombre de la actividad solo si la fila no alcanza. */
+  display: inline-flex; align-items: center; min-width: 0; max-width: var(--column-inspector-wide);
+  flex: 0 2 auto;
   height: var(--h-chip);
   padding: 0 var(--space-2);
   border: 1px solid var(--border); border-radius: var(--radius-pill);

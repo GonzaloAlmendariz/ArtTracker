@@ -986,6 +986,9 @@ export function derivarEventosCalendario(data) {
       sourceId: proyecto.id,
       sourceKind: 'deadline',
       titulo: `Fecha final · ${proyecto.nombre}`,
+      // En una celda de mes el rombo ya dice «fecha final»: el nombre del
+      // proyecto es lo que tiene que caber.
+      tituloCorto: proyecto.nombre,
       tipo: 'deadline',
       fechaInicio: proyecto.deadline,
       fechaFin: proyecto.deadline,

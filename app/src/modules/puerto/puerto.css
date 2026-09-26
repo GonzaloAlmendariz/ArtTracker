@@ -159,11 +159,17 @@
 .puerto-project-row:active { transform: scale(var(--press-fila)); }
 .puerto-project-row:focus-visible { z-index: 1; outline: 2px solid var(--primary); outline-offset: calc(-1 * var(--active-rail-w)); }
 .puerto-project-row[data-estado="pausado"], .puerto-project-row[data-estado="cerrado"] { opacity: .68; }
-.puerto-row-project { min-width: 0; display: grid; grid-template-columns: var(--active-rail-w) var(--h-control) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
+.puerto-row-project { min-width: 0; display: grid; grid-template-columns: var(--active-rail-w) var(--h-control) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .puerto-row-project > i { width: var(--active-rail-w); height: var(--h-cta); border-radius: var(--radius-compact); background: var(--p-color); }
 .proyecto-card-nombre { min-width: 0; display: grid; gap: 2px; }
-.proyecto-card-nombre strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
-.proyecto-card-nombre span { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre es lo que identifica la fila: hasta dos líneas antes de cortar. */
+.proyecto-card-nombre strong {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font-size: var(--text-note); line-height: 1.3; overflow-wrap: anywhere;
+}
+.proyecto-card-sub { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
+.proyecto-card-sub > .chip { flex: none; }
+.proyecto-card-sub > .tnum { min-width: 0; overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
 /* Último «Estado:» dicho del proyecto: una línea propia bajo la fila, a todo
    el ancho y alineada con el nombre. */
 .puerto-row-estado {
@@ -179,12 +185,17 @@
 .puerto-row-stage {
   min-width: 0;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
+  /* Etapa del estudio arriba y fase del plan debajo: en una sola línea la
+     fase quedaba en «Ejecución · terminó …». */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   justify-items: start;
-  column-gap: var(--space-1);
+  row-gap: 2px;
 }
-.puerto-row-stage strong { overflow: hidden; max-width: 100%; color: var(--text-soft); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+.puerto-row-stage strong {
+  overflow: hidden; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  color: var(--text-soft); font-size: var(--text-micro); line-height: 1.3;
+}
 .puerto-row-deadline { justify-self: start; }
 .puerto-row-progress { display: grid; grid-template-columns: minmax(0, 1fr) var(--h-nav-item); align-items: center; gap: var(--space-2); }
 .puerto-row-progress .progress > i { background: var(--p-color); }

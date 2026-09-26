@@ -828,7 +828,8 @@
 /* Barra única (nivel 5): vista · filtros · periodo y exportar. */
 .cal-toolbar { --bar-control-h: var(--h-control-standard); }
 .cal-toolbar .cal-search { height: var(--h-control-standard); width: calc(var(--column-label) + var(--space-6)); }
-.cal-toolbar .view-filter select { max-width: calc(var(--column-project) + var(--space-2)); }
+/* Ancho para «Todos los proyectos» entero (V14). */
+.cal-toolbar .view-filter select { max-width: calc(var(--column-project) + var(--space-6)); }
 .cal-nav .cal-periodo { font-size: var(--text-note); min-width: calc(var(--column-label) + var(--space-5)); }
 .cal-result-count, .cal-conflict-summary { display: inline; margin: 0; padding: 0; border: 0; background: none; }
 .cal-conflict-summary { color: var(--warn-fg); }
