@@ -130,10 +130,10 @@
 .gantt-scroll {
   --label-w: var(--gantt-label-standard);
   overflow: auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-low);
+  box-shadow: var(--contenedor-sombra);
   height: 100%;
 }
 .gantt-scroll.is-arrastrando { cursor: grabbing; user-select: none; }
@@ -1025,7 +1025,7 @@
   scrollbar-color: color-mix(in srgb, var(--primary) 34%, var(--border-strong)) color-mix(in srgb, var(--surface-mist) 88%, var(--surface-paper));
   overscroll-behavior: contain;
   scroll-behavior: smooth;
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
 }
 @media (prefers-reduced-motion: reduce) {
   .gantt-scroll { scroll-behavior: auto; }

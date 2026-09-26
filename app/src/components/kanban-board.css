@@ -20,7 +20,7 @@
   display: grid;
   grid-template-rows: var(--h-control-standard) minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface-subtle);
   scroll-snap-align: start;

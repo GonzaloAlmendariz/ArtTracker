@@ -24,12 +24,12 @@
   padding: var(--space-3) var(--space-4) var(--space-2);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--module-accent) 5%, transparent), transparent 48%),
     var(--surface);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
   overflow: hidden;
 }
 
@@ -280,8 +280,8 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 1px solid var(--contenedor-borde);
+  border-radius: var(--radius-control);
   background: var(--surface-paper);
   box-shadow: inset var(--active-rail-w) 0 0 var(--chz-color, var(--border));
   --chz-color: var(--text-faint);

@@ -50,6 +50,17 @@
   --press-fila: .997;
   /* Iconos del riel: se hunden al presionar y «saltan» al activarse (D23). */
   --press-icono: .88;
+  /* Contenedores (pasada de afinado): borde de pelo algo más claro que los
+     divisores, sombra corta y nítida en vez de un halo ancho, y un brillo
+     interior arriba que define el canto. Una receta para panel, región y
+     barra de vista. */
+  --contenedor-borde: color-mix(in srgb, var(--border) 78%, var(--surface-paper));
+  --contenedor-sombra:
+    inset 0 1px 0 color-mix(in srgb, var(--surface-paper) 85%, transparent),
+    0 1px 2px color-mix(in srgb, var(--color-shadow) 45%, transparent),
+    0 var(--space-1) var(--space-4) calc(-1 * var(--space-1)) color-mix(in srgb, var(--color-shadow) 55%, transparent);
+  /* Cajas dentro de un contenedor: relleno suave, sin segundo borde. */
+  --contenedor-interior: color-mix(in srgb, var(--surface-2) 70%, var(--surface-3));
   --press-pop: .82;
   /* Franja de iconos del riel en C (D23): lo que empuja al contenido. */
   --riel-c-ancho: var(--space-9);
@@ -372,10 +383,10 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   display: grid; align-content: start; gap: var(--space-3);
   min-height: 0; overflow-y: auto;
   padding: var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
 }
 .inspector-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
 .inspector-title { font-size: var(--text-section); font-weight: 640; line-height: 1.25; color: var(--text); }
@@ -487,18 +498,18 @@ label.astryx-field-label {
   box-shadow: var(--shadow-low);
 }
 .panel {
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
 }
 .view-toolbar,
 .puerto-section-dock {
   min-height: calc(var(--space-9) + var(--space-3));
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
 }
 /* Nivel 5: barra de vista con ranuras (ViewToolbar modes/filters/end). Una
    fila; lo que no cabe va en «Opciones», nunca en una segunda fila. */
@@ -832,10 +843,10 @@ svg.lucide { stroke-width: 1.5; }
 .view-region {
   display: grid; grid-template-rows: auto minmax(0, 1fr);
   min-height: 0; min-width: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background: var(--surface);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
 }
 .view-region--flat { box-shadow: var(--shadow-low); }
 .view-region-head {

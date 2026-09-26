@@ -538,12 +538,12 @@
 .cal-inspector {
   min-width: 0; min-height: 0;
   padding: var(--space-4);
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
   background:
     linear-gradient(160deg, color-mix(in srgb, var(--primary-soft) 38%, transparent), transparent 42%),
     var(--surface-2);
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--contenedor-sombra);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -568,12 +568,12 @@
 .cal-day-empty { padding: var(--space-4) var(--space-3); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
 .cal-pulse-intro { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.5; }
 .cal-pulse-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.cal-pulse-metrics > div { min-width: 0; display: grid; align-content: space-between; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-control); background: rgb(255 255 255 / 72%); }
+.cal-pulse-metrics > div { min-width: 0; display: grid; align-content: space-between; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--contenedor-interior); }
 .cal-pulse-metrics dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 820; line-height: 1.25; letter-spacing: .045em; text-transform: uppercase; }
 .cal-pulse-metrics dd { color: var(--text); font-size: var(--text-kpi); font-weight: 800; line-height: 1; }
 .cal-pulse-metrics > div.has-alert { border-color: color-mix(in srgb, var(--warn) 32%, var(--border)); background: color-mix(in srgb, var(--warn-bg) 44%, var(--surface-paper)); }
 .cal-pulse-metrics > div.has-alert dd { color: var(--warn-fg); }
-.cal-pulse-next { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-medium); background: rgb(255 255 255 / 74%); }
+.cal-pulse-next { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--contenedor-borde); border-radius: var(--radius-control); background: var(--surface); }
 .cal-pulse-next > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--h-nav-item); padding: 0 var(--space-2); border-bottom: 1px solid var(--border); }
 .cal-pulse-next > header span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 830; letter-spacing: .05em; text-transform: uppercase; }
 .cal-pulse-next > header small { color: var(--text-faint); font-size: var(--text-micro); }

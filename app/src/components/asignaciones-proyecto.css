@@ -54,14 +54,16 @@
   align-items: start;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--role-color) 18%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--role-color) 12%, var(--contenedor-borde));
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--role-color) 3%, var(--surface-paper));
 }
 .asignacion-fila:hover { border-color: color-mix(in srgb, var(--role-color) 38%, var(--border)); background: color-mix(in srgb, var(--role-color) 5%, var(--surface-paper)); }
 /* Sin asignar: borde discontinuo y fondo neutro; el aviso lo da el rótulo
    «Cobertura pendiente», no siete tarjetas teñidas de ámbar. */
-.asignacion-fila[data-empty] { border-style: dashed; border-color: var(--border-strong); background: var(--surface-paper); }
+/* Función sin responsable: hueca (relleno hundido, borde de pelo). El aviso
+   «Sin responsable» ya lo dice; siete bordes punteados solo sumaban ruido. */
+.asignacion-fila[data-empty] { border-color: var(--contenedor-borde); background: var(--contenedor-interior); }
 .asignacion-fila[data-responsabilidad="coordina"] { --role-color: var(--primary); }
 .asignacion-fila[data-responsabilidad="ejecuta"] { --role-color: var(--module-proyectos); }
 .asignacion-fila[data-responsabilidad="campo"] { --role-color: var(--module-carga); }

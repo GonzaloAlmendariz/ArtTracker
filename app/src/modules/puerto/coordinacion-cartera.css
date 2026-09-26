@@ -30,7 +30,7 @@
 .coordinacion-metricas [data-tono="danger"] dd { color: var(--danger-fg); }
 .coordinacion-corte {
   margin-left: auto; display: flex; align-items: center; gap: var(--space-2);
-  padding: var(--space-2); border: 1px solid var(--primary-border);
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small); background: var(--primary-soft);
 }
 .coordinacion-corte > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--primary); }
@@ -213,8 +213,8 @@
 /* Vacíos honestos: qué se empezará a medir (sin fabricar historia). */
 .coord-medira {
   display: grid; justify-items: start; gap: var(--space-1);
-  padding: var(--space-3); border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-control); background: var(--surface-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control); background: var(--contenedor-interior);
 }
 .coord-medira > svg { width: var(--icon-prominent); height: var(--icon-prominent); color: var(--text-faint); }
 .coord-medira strong { font-size: var(--text-micro); }

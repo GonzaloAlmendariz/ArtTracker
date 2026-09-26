@@ -179,9 +179,8 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--primary-border);
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--info-bg) 60%, var(--surface));
+  background: color-mix(in srgb, var(--primary-soft) 70%, var(--surface));
 }
 .ficha-deteccion > span { min-width: 0; display: grid; gap: 1px; }
 .ficha-deteccion strong { font-size: var(--text-note); }
@@ -714,7 +713,7 @@
 }
 .acts-macro {
   display: grid; gap: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
   background: var(--surface);
