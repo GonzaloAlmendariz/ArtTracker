@@ -23,14 +23,17 @@ import { compromisosPorResponsable } from '../../lib/compromisos.js';
 import { miPerfil } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
 import {
-  IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver,
+  IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver, IconOrganigrama,
 } from '../../lib/icons.js';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
+import EstructuraEquipo from './EstructuraEquipo.jsx';
+import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './equipo.css';
 
 const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
@@ -57,12 +60,7 @@ const tareasDePersona = (data, responsableId) => [
 ].filter((tarea) => responsablesDeActividad(tarea).includes(responsableId))
   .sort((a, b) => (a.fechaOrden < b.fechaOrden ? -1 : 1));
 
-const ROLES = [
-  { value: 'sin_definir', label: 'Cargo por confirmar' },
-  { value: 'analista', label: 'Analista' },
-  { value: 'practicante', label: 'Practicante' },
-  { value: 'consultor', label: 'Consultor' },
-];
+const ROLES = Object.entries(ROL_LABEL).map(([value, label]) => ({ value, label }));
 const VISTAS_EQUIPO = new Set(['integrantes', 'carga-actual', 'cobertura', 'disponibilidad']);
 const ALIASES_EQUIPO = {
   personas: 'carga-actual',
@@ -100,7 +98,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   const distribucion = [
     { nombre: 'Hechas', valor: conteo('hecha'), color: 'var(--success)' },
     { nombre: 'En curso', valor: conteo('en_curso'), color: 'var(--signal)' },
-    { nombre: 'Pendientes', valor: conteo('pendiente'), color: 'var(--surface-deep)' },
+    { nombre: 'Pendientes', valor: conteo('pendiente'), color: 'var(--border-strong)' },
   ];
 
   return (
@@ -253,7 +251,7 @@ function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, o
             </div>
             <div className="equipo-grupo-actions">
               <IconButton label={`Editar ${grupo.nombre}`} tooltip="Renombrar grupo" Icon={IconEditar} onClick={() => onEditar(grupo)} />
-              <IconButton label={`Eliminar ${grupo.nombre}`} tooltip="Eliminar grupo" Icon={IconEliminar} className="equipo-remove-btn" onClick={() => onEliminar({ grupo, integrantes })} />
+              <IconButton danger label={`Eliminar ${grupo.nombre}`} tooltip="Eliminar grupo" Icon={IconEliminar} className="equipo-remove-btn" onClick={() => onEliminar({ grupo, integrantes })} />
             </div>
           </article>
         );
@@ -277,6 +275,19 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
   const compromisosPorPersona = useMemo(() => compromisosPorResponsable(data), [data]);
   const hoy = hoyISO();
   const vencidosDe = (items) => items.filter((item) => item.fecha && item.fecha < hoy);
+  // Orden por columna (U24): nombre, cargo, grupo, proyectos y actividades abiertas.
+  const accesoresOrden = useMemo(() => {
+    const grupos = new Map((data.gruposEquipo ?? []).map((grupo) => [grupo.id, grupo.nombre]));
+    return {
+      nombre: (persona) => persona.nombre,
+      cargo: (persona) => ROL_LABEL[persona.rol] ?? null,
+      grupo: (persona) => grupos.get(persona.grupoId) ?? null,
+      proyectos: (persona) => referenciasOperativasResponsable(data, persona.id).proyectos,
+      actividades: (persona) => [...data.macros, ...data.micros]
+        .filter((item) => responsablesDeActividad(item).includes(persona.id) && item.estado !== 'hecha').length,
+    };
+  }, [data]);
+  const ordenIntegrantes = useOrdenTabla(data.responsables, accesoresOrden);
   return (
     <ViewRegion
       eyebrow="Integrantes"
@@ -297,17 +308,16 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
       <AppDataTable density="standard" caption="Integrantes del equipo" className="equipo-gestion-table">
         <thead>
           <tr>
-            <th scope="col" className="equipo-col-persona">Integrante</th>
-            <th scope="col" className="equipo-col-rol">Cargo</th>
-            <th scope="col" className="equipo-col-grupo">Grupo</th>
-            <th scope="col" className="equipo-col-metrica">Proyectos</th>
-            <th scope="col" className="equipo-col-metrica equipo-col-trabajo">Actividades</th>
-            <th scope="col" className="equipo-col-retiro">Estado de retiro</th>
+            <ColumnaOrdenable clave="nombre" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-persona">Integrante</ColumnaOrdenable>
+            <ColumnaOrdenable clave="cargo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-rol">Cargo</ColumnaOrdenable>
+            <ColumnaOrdenable clave="grupo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-grupo">Grupo</ColumnaOrdenable>
+            <ColumnaOrdenable clave="proyectos" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica">Proyectos</ColumnaOrdenable>
+            <ColumnaOrdenable clave="actividades" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica equipo-col-trabajo">Actividades</ColumnaOrdenable>
             <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
         </thead>
         <tbody>
-        {data.responsables.map((persona) => {
+        {ordenIntegrantes.ordenadas.map((persona) => {
           const operativas = referenciasOperativasResponsable(data, persona.id);
           const historicas = referenciasHistoricasResponsable(data, persona.id);
           const retirada = persona.estado === 'retirado';
@@ -337,6 +347,9 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   <div className="equipo-nombre-marca">
                     <strong>{persona.nombre}</strong>
                     {esYo && <em className="equipo-marca-tu" title="Eres tú: se usa en los filtros «Yo» y «Mi equipo»">Tú</em>}
+                    {/* Retiro (U28): ya no es una columna; el estado va junto al
+                        nombre y el motivo para no retirar, en el botón Retirar. */}
+                    {retirada && <em className="equipo-marca-retirado" title={`${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial`}>Retirado</em>}
                   </div>
                 </div>
               </th>
@@ -369,10 +382,6 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 )}
                 </div>
               </td>
-              <td className={`equipo-retiro ${sePuedeRetirar ? 'is-ready' : ''}`} title={detalle || undefined}>
-                <strong>{retirada ? 'Retirado' : sePuedeRetirar ? 'Disponible para retirar' : `${operativas.total} ${operativas.total === 1 ? 'asignación activa' : 'asignaciones activas'}`}</strong>
-                <span>{retirada ? `${historicas.total} ${historicas.total === 1 ? 'registro' : 'registros'} en su historial` : sePuedeRetirar ? 'Sin asignaciones activas' : 'Reasígnalas antes de retirar'}</span>
-              </td>
               <td className="equipo-gestion-actions-cell">
                 <div className="equipo-gestion-actions">
                 {!retirada && (
@@ -395,12 +404,13 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   Icon={IconVolver}
                   onClick={() => onReactivar(persona)}
                 /> : <IconButton
+                  danger
                   label={`Retirar a ${persona.nombre}`}
                   tooltip="Retirar del equipo"
                   Icon={IconEliminar}
                   className="equipo-remove-btn"
                   disabled={!sePuedeRetirar}
-                  disabledReason={!sePuedeRetirar ? `No se puede retirar: ${detalle}` : undefined}
+                  disabledReason={!sePuedeRetirar ? `Tiene ${detalle}: reasígnalas antes de retirar` : undefined}
                   onClick={() => onRetirar({ persona, operativas, historicas })}
                 />}
                 </div>
@@ -425,6 +435,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const [personaEliminar, setPersonaEliminar] = useState(null);
   const [formGrupo, setFormGrupo] = useState(null);
   const [grupoEliminar, setGrupoEliminar] = useState(null);
+  const [estructuraAbierta, setEstructuraAbierta] = useState(false);
   const [semanaDisponibilidad, setSemanaDisponibilidad] = useState(() => lunesDe(hoyISO()));
   const agregarIntegranteRef = useRef(null);
   const nuevoGrupoRef = useRef(null);
@@ -535,7 +546,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   const distribucionEquipo = [
     { nombre: 'Hechas', valor: statsMedibles.hechas, color: 'var(--success)' },
     { nombre: 'En curso', valor: statsMedibles.enCurso, color: 'var(--signal)' },
-    { nombre: 'Pendientes', valor: statsMedibles.pendientes, color: 'var(--surface-deep)' },
+    { nombre: 'Pendientes', valor: statsMedibles.pendientes, color: 'var(--border-strong)' },
   ];
 
   return (
@@ -553,9 +564,16 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               ? `Capacidad: ${resumenDisponibilidad.dias} ${resumenDisponibilidad.dias === 1 ? 'día' : 'días'} · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario'}`
               : `${stats.total} activos · ${stats.retirados} retirados · ${gestion.grupos} ${gestion.grupos === 1 ? 'grupo' : 'grupos'} · ${gestion.sinGrupo} sin grupo`}
         action={vista === 'integrantes' ? (
-          <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
-            <IconAgregar aria-hidden="true" /> Agregar integrante
-          </button>
+          <span className="equipo-acciones-cabecera">
+            {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}
+            <button type="button" className="btn-ghost" onClick={() => setEstructuraAbierta(true)}
+              title="Quién responde a quién: arrastra personas y grupos para armar la estructura">
+              <IconOrganigrama aria-hidden="true" /> Estructura del equipo
+            </button>
+            <button ref={agregarIntegranteRef} className="btn-cta" onClick={abrirNuevo}>
+              <IconAgregar aria-hidden="true" /> Agregar integrante
+            </button>
+          </span>
         ) : null}
       />
       {vista === 'disponibilidad' && (
@@ -710,8 +728,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               onChange={(v) => setFormPersona({ ...formPersona, grupoId: v || null })}
             />
             <div className="dialog-actions">
+              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={[!formPersona.nombre.trim() && 'nombre y apellido']} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormPersona(null)} />
               <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary" isDisabled={!formPersona.nombre.trim()}
+                {...motivoFaltante('faltante-persona', [!formPersona.nombre.trim() && 'nombre y apellido'])}
                 onClick={() => {
                   mutate(formPersona.id
                     ? mut.updResponsable(formPersona.id, formPersona)
@@ -721,6 +741,9 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
             </div>
           </div>
         </Dialog>
+      )}
+      {estructuraAbierta && (
+        <EstructuraEquipo data={data} mutate={mutate} activos={activos} onCerrar={() => setEstructuraAbierta(false)} />
       )}
       {formGrupo && (
         <Dialog isOpen onOpenChange={(open) => !open && setFormGrupo(null)} purpose="form" width="var(--dialog-width-compact)">
@@ -738,10 +761,12 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               onChange={(v) => setFormGrupo({ ...formGrupo, nombre: v })}
             />
             <div className="dialog-actions">
+              <AvisoFaltante id="faltante-grupo" accion={formGrupo.id ? 'guardar' : 'crear el grupo'} faltantes={[!formGrupo.nombre.trim() && 'nombre del grupo', nombreGrupoDuplicado && 'un nombre que no exista ya']} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormGrupo(null)} />
               <Button
                 label={formGrupo.id ? 'Guardar nombre' : 'Crear grupo'}
                 variant="primary"
+                {...motivoFaltante('faltante-grupo', [!formGrupo.nombre.trim() && 'nombre del grupo', nombreGrupoDuplicado && 'un nombre que no exista ya'])}
                 isDisabled={!formGrupo.nombre.trim() || nombreGrupoDuplicado}
                 onClick={() => {
                   mutate(formGrupo.id

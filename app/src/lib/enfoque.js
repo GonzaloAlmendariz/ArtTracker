@@ -7,6 +7,7 @@ import { proyectoAprobado, proyectoOperativo } from './project-lifecycle.js';
 import { CONTROL_PULSO_LABEL, coordinadoresDeProyecto } from './fechas-clave.js';
 import { compromisosDelArea } from './compromisos.js';
 import { registroDeDecisiones } from './decisiones.js';
+import { aCargoDe } from './jerarquia.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -18,14 +19,18 @@ export const normalizarAlcance = (valor) => (ALCANCES_ENFOQUE.includes(valor) ? 
 
 // Quién es el dueño y quiénes forman su equipo. Un id que ya no existe (o un
 // integrante retirado) se lee como vacío. El equipo son los integrantes del
-// grupo elegido, más él mismo.
+// grupo elegido, más él mismo y quienes tiene a cargo en la jerarquía (U33),
+// directos e indirectos.
 export function miPerfil(data) {
   const ajustes = normalizarAjustes(data?.ajustes);
   const responsables = lista(data?.responsables);
   const yo = responsables.find((persona) => persona.id === ajustes.miResponsableId && persona.estado !== 'retirado') ?? null;
   const grupo = lista(data?.gruposEquipo).find((item) => item.id === ajustes.miGrupoId) ?? null;
   const idsEquipo = new Set(grupo ? responsables.filter((persona) => persona.grupoId === grupo.id).map((persona) => persona.id) : []);
-  if (yo) idsEquipo.add(yo.id);
+  if (yo) {
+    idsEquipo.add(yo.id);
+    for (const id of aCargoDe(data, yo.id)) idsEquipo.add(id);
+  }
   return {
     yo,
     grupo,

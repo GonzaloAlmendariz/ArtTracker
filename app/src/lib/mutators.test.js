@@ -8,7 +8,7 @@ import {
   actualizarAsignacionesProyecto, aplicarCierreProyecto, cambiarEstadoProyecto, confirmarEtapaImportada, cancelarComiteCartera, clearDisponibilidadSemanal, completarLogisticaComite, delRiesgo, formalizarGobernanzaProyecto, registrarCorteSalud, reprogramarComiteCartera, setControlProyecto, setDisponibilidadSemanal, updDesempenoProyecto, updEvento, updOportunidad, updRiesgo,
   entradaBitacoraEditable, marcarEntregadoSegunNota, updEntrada, updMacro, updMicro, updProyecto, updSub,
   reordenarEtapas, reordenarMacros, reordenarMicros, moverMacroAFase, moverMicroAMacro,
-  marcarFeriado, quitarFeriado,
+  marcarFeriado, quitarFeriado, duplicarActividad, addResponsable, updResponsable, asignarJefe, asignarJefeDeGrupo,
 } from './mutators.js';
 import { formalizarCierreProyecto } from './project-closure.js';
 import { derivarEventosCalendario, esFeriado, feriadoDe, matrizCarga, migrarDatos } from './domain.js';
@@ -1119,4 +1119,73 @@ test('el esfuerzo se guarda del 1 al 10 y fuera de rango no se persiste', () => 
   assert.equal(updMacro(macroId, { esfuerzo: 11 })(conMacro).macros.at(-1).esfuerzo, null);
   assert.equal(updMacro(macroId, { esfuerzo: 0 })(conMacro).macros.at(-1).esfuerzo, null);
   assert.equal(updMacro(macroId, { esfuerzo: '4' })(conMacro).macros.at(-1).esfuerzo, 4);
+});
+
+test('duplicarActividad copia la micro debajo de la original, pendiente y sin predecesora', () => {
+  const d = {
+    ...base(),
+    macros: [{ id: 'm1', proyectoId: 'p-qa', etapaId: 'e1', nombre: 'Campo', inicio: '2026-07-01', fin: '2026-07-10', estado: 'en_curso' }],
+    micros: [
+      { id: 'mi1', proyectoId: 'p-qa', macroId: 'm1', nombre: 'Piloto', fecha: '2026-07-02', dias: 2, estado: 'hecha', responsableIds: [], predecesoraClave: null },
+      { id: 'mi2', proyectoId: 'p-qa', macroId: 'm1', nombre: 'Cierre', fecha: '2026-07-06', dias: 1, estado: 'pendiente', responsableIds: [], predecesoraClave: 'micro:mi1' },
+    ],
+  };
+  const siguiente = duplicarActividad('micro', 'mi1')(d);
+  assert.deepStrictEqual(siguiente.micros.map((mi) => mi.nombre), ['Piloto', 'Piloto (copia)', 'Cierre']);
+  const copia = siguiente.micros[1];
+  assert.notStrictEqual(copia.id, 'mi1');
+  assert.strictEqual(copia.estado, 'pendiente');
+  assert.strictEqual(copia.macroId, 'm1');
+  assert.strictEqual(copia.fecha, '2026-07-02');
+  assert.strictEqual(copia.dias, 2);
+  assert.strictEqual(copia.predecesoraClave, null);
+});
+
+test('duplicarActividad copia una macro sin micros y rechaza una con micros', () => {
+  const d = {
+    ...base(),
+    macros: [
+      { id: 'm1', proyectoId: 'p-qa', etapaId: 'e1', nombre: 'Diseño', inicio: '2026-07-01', fin: '2026-07-05', estado: 'pendiente' },
+      { id: 'm2', proyectoId: 'p-qa', etapaId: 'e1', nombre: 'Campo', inicio: '2026-07-06', fin: '2026-07-10', estado: 'pendiente' },
+    ],
+    micros: [{ id: 'mi1', proyectoId: 'p-qa', macroId: 'm2', nombre: 'Piloto', fecha: '2026-07-07', dias: 1, estado: 'pendiente' }],
+  };
+  const siguiente = duplicarActividad('macro', 'm1')(d);
+  assert.deepStrictEqual(siguiente.macros.map((m) => m.nombre), ['Diseño', 'Diseño (copia)', 'Campo']);
+  assert.strictEqual(siguiente.macros[1].etapaId, 'e1');
+  assert.strictEqual(duplicarActividad('macro', 'm2')(d), d);
+  assert.strictEqual(duplicarActividad('micro', 'no-existe')(d), d);
+});
+
+test('cargos del equipo: jefatura y especialista se guardan; un cargo desconocido queda por confirmar', () => {
+  const d = addResponsable({ nombre: 'Laura Paz', rol: 'jefe_proyectos' })(base());
+  const laura = d.responsables.at(-1);
+  assert.strictEqual(laura.rol, 'jefe_proyectos');
+  const d2 = updResponsable(laura.id, { rol: 'especialista' })(d);
+  assert.strictEqual(d2.responsables.at(-1).rol, 'especialista');
+  const d3 = addResponsable({ nombre: 'Otro Nombre', rol: 'gerente' })(d2);
+  assert.strictEqual(d3.responsables.at(-1).rol, 'sin_definir');
+});
+
+test('jerarquía: asignar jefatura a persona y a grupo, sin ciclos ni retirados', () => {
+  const d = {
+    ...base(),
+    gruposEquipo: [{ id: 'cuanti', nombre: 'Equipo cuantitativo' }],
+    responsables: [
+      { id: 'jefa', nombre: 'Jefa' },
+      { id: 'analista', nombre: 'Analista', grupoId: 'cuanti' },
+      { id: 'kamila', nombre: 'Kamila', grupoId: 'cuanti' },
+      { id: 'ex', nombre: 'Ex', estado: 'retirado' },
+    ],
+  };
+  const d1 = asignarJefeDeGrupo('cuanti', 'analista')(d);
+  assert.strictEqual(d1.gruposEquipo[0].jefeId, 'analista');
+  const d2 = asignarJefe('analista', 'jefa')(d1);
+  assert.strictEqual(d2.responsables[1].jefeId, 'jefa');
+  assert.strictEqual(asignarJefe('jefa', 'kamila')(d2), d2, 'la jefa no puede reportar a alguien a su cargo');
+  assert.strictEqual(asignarJefe('kamila', 'ex')(d2), d2, 'un retirado no puede ser jefe');
+  assert.strictEqual(asignarJefe('kamila', 'kamila')(d2), d2);
+  const d3 = asignarJefe('analista', null)(d2);
+  assert.strictEqual('jefeId' in d3.responsables[1], false);
+  assert.strictEqual('jefeId' in asignarJefeDeGrupo('cuanti', null)(d1).gruposEquipo[0], false);
 });

@@ -56,7 +56,11 @@
 /* Presupuesto — grilla de vista: banda KPI (auto) + fila flexible con la
    región de bullets y las dos tablas editables de igual altura (H-3). */
 .project-budget { grid-template-rows: auto auto minmax(0, 1fr); }
-.project-budget-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.project-budget-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding: var(--space-1) 0; box-shadow: none; background: var(--surface-paper); }
+/* Los montos son el dato de la vista: conservan su tamaño, pero van en una
+   sola banda con divisores en vez de una tarjeta dentro de otra (U38). */
+.project-budget-kpis .mod-kpi { border: 0; border-radius: 0; background: none; }
+.project-budget-kpis .mod-kpi + .mod-kpi { border-left: 1px solid var(--border); }
 .project-budget-cuerpo {
   min-height: 0;
   min-width: 0;

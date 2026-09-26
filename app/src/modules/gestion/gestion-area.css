@@ -43,40 +43,14 @@
 .gestion-readout-bar i { display: block; width: calc(var(--gestion-progress) * 100%); height: 100%; border-radius: inherit; background: var(--primary); }
 .gestion-readout-distribution .leyenda-item { font-size: var(--text-micro); }
 
+/* Totales en una sola franja con cifras en línea (U38): antes, una tarjeta
+   por número con la mayor parte vacía. */
 .gestion-kpi-band {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--column-project), 1fr));
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.gestion-kpi-band > span {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   background: var(--surface-paper);
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
-}
-
-.gestion-kpi-band dt,
-.gestion-kpi-band dd {
-  margin: 0;
-}
-
-.gestion-kpi-band dt {
-  color: var(--text-soft);
-  font-size: var(--text-caption);
-}
-
-.gestion-kpi-band dd {
-  color: var(--text);
-  font-size: var(--text-title);
-  font-weight: 700;
-}
-
-.gestion-kpi-band [data-attention] dd {
-  color: var(--warn-fg);
+  column-gap: var(--space-5);
 }
 
 /* Región dominante: tabla densa con thead sticky heredado del kit (§5). */
@@ -1126,3 +1100,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .decisiones-sin-dato { display: grid; color: var(--text-soft); }
 .decisiones-sin-dato small { color: var(--text-soft); font-size: var(--text-caption); }
 .decisiones-tabla .proyecto-identidad { max-width: 100%; }
+
+/* Reunión de estatus según la estructura del equipo (U36). */
+.reunion-participantes { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text); font-size: var(--text-caption); line-height: 1.45; }
+.reunion-participantes svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); margin-top: 1px; }
+.reunion-participantes small { color: var(--text-faint); font-size: var(--text-micro); }

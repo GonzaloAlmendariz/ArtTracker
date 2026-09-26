@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  avancePorPersona,
   cicloRevisionEntregables,
   compromisosHorizonte,
   desempenoRealizacion,
@@ -291,4 +292,25 @@ test('compromisosHorizonte suma la fecha final y los controles Pulso como fechas
   assert.equal(horizonte.clave.en7, 2); // d1 (24) y campo (27)
   assert.equal(horizonte.clave.en30, 4);
   assert.equal(horizonte.en30, horizonte.proximos.length);
+});
+
+test('avancePorPersona: hechas, en curso, pendientes y vencidas del equipo cuantitativo en proyectos en marcha', () => {
+  const data = baseData();
+  const filas = avancePorPersona(data, HOY);
+  // Vera no es medible; la retirada no se mide; la macro del proyecto en
+  // pausa no cuenta. La macro de Ana y Luis cuenta para ambos.
+  assert.deepEqual(filas.map((f) => f.responsableId), ['r-luis', 'r-ana']);
+  assert.deepEqual(filas.find((f) => f.responsableId === 'r-ana'), {
+    responsableId: 'r-ana', hecha: 0, enCurso: 1, pendiente: 1, vencidas: 0, total: 2,
+  });
+  assert.deepEqual(filas.find((f) => f.responsableId === 'r-luis'), {
+    responsableId: 'r-luis', hecha: 2, enCurso: 1, pendiente: 0, vencidas: 0, total: 3,
+  });
+  // Una abierta con el fin ya pasado cuenta como vencida y sube a la persona.
+  data.micros.find((m) => m.id === 'mi1').fecha = '2026-07-15';
+  const conVencida = avancePorPersona(data, HOY);
+  assert.equal(conVencida[0].responsableId, 'r-ana');
+  assert.equal(conVencida[0].vencidas, 1);
+  // `ids` recorta a Mi equipo.
+  assert.deepEqual(avancePorPersona(data, HOY, new Set(['r-luis'])).map((f) => f.responsableId), ['r-luis']);
 });

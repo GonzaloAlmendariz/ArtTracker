@@ -1,4 +1,4 @@
-import { estadoCicloProyecto, proyectoFinalizado, proyectoOperativo } from './project-lifecycle.js';
+import { estadoCicloProyecto, proyectoAprobado, proyectoFinalizado, proyectoOperativo } from './project-lifecycle.js';
 
 const ORDEN_ESTADO = { ejecucion: 0, planificacion: 1, iniciado: 2 };
 
@@ -8,12 +8,15 @@ export function proyectosCronogramaVisibles(proyectos, {
   alcance = 'todos',
   proyectoId = null,
   incluirPlanificados = true,
+  soloAprobados = false,
 } = {}) {
   if (alcance === 'proyecto') {
     const seleccionado = lista(proyectos).find((proyecto) => proyecto?.id === proyectoId);
     return seleccionado && proyectoOperativo(seleccionado) ? [seleccionado] : [];
   }
   return lista(proyectos)
+    // «Solo aprobados» (U10): el mismo filtro que Estado y alertas y Coordinación.
+    .filter((proyecto) => !soloAprobados || proyectoAprobado(proyecto))
     .filter((proyecto) => incluirPlanificados
       ? proyectoOperativo(proyecto)
       : estadoCicloProyecto(proyecto?.estado).id === 'ejecucion' && !proyectoFinalizado(proyecto))

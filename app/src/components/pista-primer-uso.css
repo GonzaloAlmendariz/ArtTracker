@@ -1,0 +1,9 @@
+.pista-primer-uso {
+  display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-left: 2px solid var(--primary);
+  border-radius: var(--radius-control); background: var(--surface);
+  min-width: 0;
+}
+.pista-primer-uso p { flex: 1; min-width: 0; margin: 0; font-size: var(--text-caption); line-height: 1.45; color: var(--text); }
+.pista-primer-uso .btn-ghost { flex: none; }

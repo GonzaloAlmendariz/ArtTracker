@@ -1,0 +1,67 @@
+// Edición en el lugar de una macro o micro (U9, decisión del dueño): se abre
+// con F2, doble clic o el lápiz de la fila; Enter guarda y Escape cancela. Un
+// clic sigue mostrando el detalle. Lo que no cabe aquí (esfuerzo, varias
+// personas, predecesora) va en «Más opciones», el formulario completo.
+import { useEffect, useRef, useState } from 'react';
+import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
+
+export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones }) {
+  const [borrador, setBorrador] = useState(() => borradorDeFila(kind, actividad));
+  const nombreRef = useRef(null);
+  useEffect(() => { nombreRef.current?.focus(); nombreRef.current?.select(); }, []);
+  const faltan = faltantesDeFila(kind, borrador);
+  const cambiar = (campo) => (event) => {
+    const valor = campo === 'dias' ? Number(event.target.value) : event.target.value;
+    setBorrador((previo) => ({ ...previo, [campo]: valor }));
+  };
+  const guardar = () => { if (!faltan.length) onGuardar(borrador); };
+  const alTeclear = (event) => {
+    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancelar(); }
+    else if (event.key === 'Enter' && event.target.tagName !== 'BUTTON') { event.preventDefault(); guardar(); }
+  };
+  const tipo = kind === 'macro' ? 'la macro' : 'la micro';
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div className="acts-edicion" role="group" aria-label={`Editar ${tipo} ${actividad.nombre}`} onKeyDown={alTeclear}>
+      <label className="acts-edicion-nombre">
+        <span className="sr-only">Nombre</span>
+        <input ref={nombreRef} className="input" value={borrador.nombre} onChange={cambiar('nombre')} />
+      </label>
+      {kind === 'macro' ? (
+        <>
+          <label><span className="sr-only">Inicio</span><input type="date" className="input tnum" value={borrador.inicio} onChange={cambiar('inicio')} /></label>
+          <span className="acts-edicion-flecha" aria-hidden="true">→</span>
+          <label><span className="sr-only">Fin</span><input type="date" className="input tnum" value={borrador.fin} min={borrador.inicio || undefined} onChange={cambiar('fin')} /></label>
+        </>
+      ) : (
+        <>
+          <label><span className="sr-only">Fecha</span><input type="date" className="input tnum" value={borrador.fecha} onChange={cambiar('fecha')} /></label>
+          <label>
+            <span className="sr-only">Duración</span>
+            <select className="input" value={borrador.dias} onChange={cambiar('dias')}>
+              <option value={1}>1 día</option>
+              <option value={2}>2 días</option>
+            </select>
+          </label>
+        </>
+      )}
+      {borrador.varios ? (
+        <span className="acts-edicion-nota" title="Con varias personas, el responsable se cambia en Más opciones">Varias personas</span>
+      ) : (
+        <label>
+          <span className="sr-only">Responsable</span>
+          <select className="input" value={borrador.responsableId} onChange={cambiar('responsableId')}>
+            {!borrador.responsableId && <option value="">Sin responsable</option>}
+            {responsables.map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
+          </select>
+        </label>
+      )}
+      <span className="acts-edicion-acciones">
+        {faltan.length > 0 && <small className="acts-edicion-falta" role="status">Falta: {faltan.join(', ')}.</small>}
+        <button type="button" className="btn-cta acts-mini" onClick={guardar} disabled={faltan.length > 0}>Guardar</button>
+        <button type="button" className="btn-ghost acts-mini" onClick={onCancelar}>Cancelar</button>
+        <button type="button" className="btn-ghost acts-mini" onClick={onMasOpciones} title="Abrir el formulario completo: esfuerzo, varias personas y predecesora">Más opciones</button>
+      </span>
+    </div>
+  );
+}

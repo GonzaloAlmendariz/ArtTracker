@@ -39,19 +39,20 @@ function module(id, label, basePath, defaultSectionId, items, aliases = []) {
   });
 }
 
-const panorama = module('panorama', 'Panorama', '/panorama', 'linea-tiempo', [
-  section('linea-tiempo', 'Línea de tiempo', '/panorama/linea-tiempo', {
-    aliases: ['Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
-    legacyPaths: [
-      '/', '/puerto', '/cartera', '/cartera/cronograma-maestro',
-    ],
-  }),
+// Inicio del dueño (U18): Panorama abre en Vista general.
+const panorama = module('panorama', 'Panorama', '/panorama', 'vista-general', [
   section('vista-general', 'Vista general', '/panorama/vista-general', {
     aliases: ['Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa'],
     legacyPaths: [
-      '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
+      '/', '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
       '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
       '/cartera/proyectos-por-etapa',
+    ],
+  }),
+  section('linea-tiempo', 'Línea de tiempo', '/panorama/linea-tiempo', {
+    aliases: ['Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
+    legacyPaths: [
+      '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],
   }),
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {

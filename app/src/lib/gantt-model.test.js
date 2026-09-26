@@ -48,3 +48,11 @@ test('la lente operativa combina responsable y vencimiento sin incluir tareas ce
   assert.equal(actividadCoincideCronograma({ responsableId: 'r-1', estado: 'hecha', finReal: '2026-07-17' }, filtros), false);
   assert.equal(actividadCoincideCronograma({ responsableId: 'r-1', estado: 'pendiente', finReal: '2026-07-18' }, filtros), false);
 });
+
+test('«Solo aprobados» deja fuera los proyectos sin fecha de aprobación', () => {
+  const conAprobacion = proyectos.map((proyecto) => (proyecto.id === 'p-2' ? { ...proyecto, fechaAprobacion: '2026-06-01' } : proyecto));
+  assert.deepEqual(
+    proyectosCronogramaVisibles(conAprobacion, { soloAprobados: true }).map((proyecto) => proyecto.id),
+    ['p-2']
+  );
+});

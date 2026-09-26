@@ -20,6 +20,8 @@ import { estadoCatalogo } from '../../lib/domain.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
+import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
   analizarLineaBaseCronograma,
@@ -28,8 +30,9 @@ import {
 } from '../../lib/schedule-baseline.js';
 import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVisibles } from '../../lib/gantt-model.js';
 import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
+import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
-  IconAcercar, IconAlejar, IconBandera,
+  IconAcercar, IconAlejar, IconBandera, IconAprobado,
   IconCronograma, IconDependencia, IconDesplegar, IconExportar,
   IconHistorial, IconImportar, IconInforme, IconMostrar, IconOcultar,
 } from '../../lib/icons.js';
@@ -83,6 +86,8 @@ export default function Gantt({
   // destino. Ir al proyecto es la acción explícita «Abrir proyecto» del
   // encabezado de la página anfitriona.
   proyectoFiltro = 'todos', onFiltrarProyecto = null,
+  // ?actividad=macro:ID o micro:ID (U20, «Ver en el cronograma» del Plan).
+  actividadSolicitada = null, onActividadAtendida = null,
 }) {
   const { mutate, setError } = useStore();
   const toast = useToast();
@@ -167,15 +172,17 @@ export default function Gantt({
 
 
   const filtraPorProyecto = alcance === 'todos' && typeof onFiltrarProyecto === 'function';
+  const enfoque = useEnfoqueEnUrl();
   const proyectosAlcance = useMemo(() => {
     const lista = proyectosCronogramaVisibles(data.proyectos, {
       alcance,
       proyectoId: proyecto?.id,
+      soloAprobados: filtraPorProyecto && enfoque.soloAprobados,
     });
     return filtraPorProyecto && proyectoFiltro !== 'todos'
       ? lista.filter((item) => item.id === proyectoFiltro)
       : lista;
-  }, [alcance, proyecto, data.proyectos, filtraPorProyecto, proyectoFiltro]);
+  }, [alcance, proyecto, data.proyectos, filtraPorProyecto, proyectoFiltro, enfoque.soloAprobados]);
   const filtrosActivos = responsableFiltro !== 'todos' || soloFueraDeFecha;
   const proyectosVisibles = useMemo(() => {
     if (!filtrosActivos) return proyectosAlcance;
@@ -700,6 +707,27 @@ export default function Gantt({
     });
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
+  // Llegar desde el Plan con una actividad (U20): se quitan los filtros que
+  // podrían esconderla, se abre su detalle y su barra queda a la vista con foco.
+  useEffect(() => {
+    if (!actividadSolicitada) return;
+    const [kind, id] = actividadSolicitada.split(':');
+    onActividadAtendida?.();
+    const actividad = kind === 'macro' ? data.macros.find((item) => item.id === id)
+      : kind === 'micro' ? data.micros.find((item) => item.id === id) : null;
+    if (!actividad) return;
+    setResponsableFiltro('todos');
+    setSoloFueraDeFecha(false);
+    setOcultarHechas(false);
+    setColapsadas(new Set());
+    setSeleccion({ kind, id, proyectoId: actividad.proyectoId });
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const pieza = barrasRef.current.get(claveActividadCronograma(kind, id));
+      pieza?.scrollIntoView({ block: 'center', inline: 'center' });
+      pieza?.querySelector('.gantt-barra')?.focus({ preventScroll: true });
+    }));
+  }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------- drag & drop / resize ----------
   const seleccionarFila = (fila, trigger = document.activeElement) => {
     if (trigger instanceof HTMLElement && trigger !== document.body) {
@@ -789,6 +817,11 @@ export default function Gantt({
     window.addEventListener('keydown', alEscape);
   };
 
+  const realizacion = accionesRealizacion({ toast, mutate, data });
+  // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17).
+  const conDeshacer = (fila, cambio, inverso, mensaje) => aplicarConDeshacer({
+    toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre',
+  });
   const confirmarDrag = (fila, modo, delta) => {
     if (fila.kind === 'macro') {
       let inicio = fila.inicio;
@@ -796,14 +829,18 @@ export default function Gantt({
       if (modo === 'mover') { inicio = addDays(inicio, delta); fin = addDays(fin, delta); }
       if (modo === 'izq') { inicio = addDays(inicio, delta); if (inicio > fin) inicio = fin; }
       if (modo === 'der') { fin = addDays(fin, delta); if (fin < inicio) fin = inicio; }
-      mutate(mut.updMacro(fila.id, { inicio, fin }));
+      conDeshacer(fila, mut.updMacro(fila.id, { inicio, fin }), mut.updMacro(fila.id, { inicio: fila.inicio, fin: fila.fin }),
+        `«${fila.nombre}» ahora va del ${fmtCorto(inicio)} al ${fmtCorto(fin)}`);
     } else {
       if (modo === 'mover') {
-        mutate(mut.updMicro(fila.id, { fecha: addDays(fila.fecha, delta) }));
+        const fecha = addDays(fila.fecha, delta);
+        conDeshacer(fila, mut.updMicro(fila.id, { fecha }), mut.updMicro(fila.id, { fecha: fila.fecha }),
+          `«${fila.nombre}» ahora es el ${fmtCorto(fecha)}`);
       } else if (modo === 'der') {
         // La micro dura 1–2 días laborables por contrato de dominio
         const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
-        mutate(mut.updMicro(fila.id, { dias }));
+        conDeshacer(fila, mut.updMicro(fila.id, { dias }), mut.updMicro(fila.id, { dias: fila.dias ?? 1 }),
+          `«${fila.nombre}» ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
       }
     }
   };
@@ -1104,6 +1141,14 @@ export default function Gantt({
               {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
             </select>
           </label>
+          {filtraPorProyecto && (
+            <button className={`btn-ghost gantt-filtro ${enfoque.soloAprobados ? 'is-active' : ''}`}
+              onClick={() => enfoque.setSoloAprobados(!enfoque.soloAprobados)} aria-pressed={enfoque.soloAprobados}
+              aria-label="Solo aprobados"
+              title="Mostrar solo proyectos con fecha de aprobación (orden de servicio o contrato)">
+              <IconAprobado aria-hidden="true" /> <span className="gantt-filtro-texto">Solo aprobados</span>
+            </button>
+          )}
           <button className={`btn-ghost gantt-filtro ${soloFueraDeFecha ? 'is-active' : ''}`}
             onClick={() => setSoloFueraDeFecha((value) => !value)} aria-pressed={soloFueraDeFecha}
             title="Mostrar únicamente macros y micros pendientes cuya fecha ya venció">
@@ -1261,6 +1306,11 @@ export default function Gantt({
         <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle · arrastra para mover · Alt + flechas ajusta fechas</span>
       </section>
 
+      {!readOnly && (
+        <PistaPrimerUso id="cronograma">
+          Clic en una barra abre su detalle; arrastrarla (o Alt + flechas) mueve sus fechas, y cada cambio deja Deshacer.
+        </PistaPrimerUso>
+      )}
       <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
         <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''}`}
           style={{ '--day-w': `${diaW}px` }}
@@ -1500,6 +1550,7 @@ export default function Gantt({
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
                           aria-label={`${f.nombre} · ${ESTADO_LABEL[f.estado] ?? f.estado} · ${fechas}${r ? ` · ${r.nombre}` : ''}${fueraDeFecha ? ' · fuera de fecha' : ''}${textoVariacion ? ` · ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? ` · ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre} · ${fechas}${fueraDeFecha ? ' · fuera de fecha' : ''} · clic para ver detalle`}
+                          aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
@@ -1629,6 +1680,9 @@ export default function Gantt({
           proyecto={proyectoSeleccionado}
           responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}
           responsables={data.responsables}
+          actividadOriginal={detalleSeleccionado && detalleSeleccionado.kind !== 'etapa'
+            ? (detalleSeleccionado.kind === 'macro' ? data.macros : data.micros).find((item) => item.id === detalleSeleccionado.id) ?? null
+            : null}
           opcionesResponsables={opcionesResponsables}
           criticidad={criticidadSeleccionada}
           lineaBase={lineaBaseSeleccionada}
@@ -1644,9 +1698,9 @@ export default function Gantt({
             else if (detalleSeleccionado.kind === 'macro') editarMacro(detalleSeleccionado);
             else editarMicro(detalleSeleccionado);
           }}
-          onConfirmarRealizada={readOnly ? undefined : (registro) => mutate(mut.confirmarActividadRealizada(registro))}
-          onReabrirRealizada={readOnly ? undefined : (registro) => mutate(mut.reabrirActividadRealizada(registro))}
-          onCambiarEstado={readOnly ? undefined : (registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+          onConfirmarRealizada={readOnly ? undefined : realizacion.confirmar}
+          onReabrirRealizada={readOnly ? undefined : realizacion.reabrir}
+          onCambiarEstado={readOnly ? undefined : realizacion.cambiarEstado}
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
             onSeleccionarProyecto?.(proyectoSeleccionado.id);

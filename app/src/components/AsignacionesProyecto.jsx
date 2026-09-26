@@ -164,6 +164,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
                     onChange={(event) => setRecursos((actual) => ({ ...actual, [responsabilidad]: event.target.value }))}
                   />
                   <button type="submit" disabled={!recursoLimpio(recursos[responsabilidad])}
+                    title={recursoLimpio(recursos[responsabilidad]) ? 'Añadir recurso técnico' : 'Escribe el nombre del recurso para añadirlo'}
                     aria-label={`Añadir recurso técnico a ${RESPONSABILIDAD_LABEL[responsabilidad]}`}>
                     <IconAgregar aria-hidden="true" />
                   </button>

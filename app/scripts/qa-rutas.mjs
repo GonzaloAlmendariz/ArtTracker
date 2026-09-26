@@ -36,7 +36,8 @@ export function rutas(proyectoId, filtro = '') {
 // `toca`: rutas que el escenario recorre, para que un filtro lo alcance.
 const ESCENARIOS = [
   {
-    ruta: '/gestion-area/bitacora',
+    // Vista explícita: la app recuerda la última vista de cada sección (U7).
+    ruta: '/gestion-area/bitacora?modo=diario',
     toca: ['/gestion-area/bitacora', '/gestion-area/decisiones'],
     async *pasos(pagina) {
       await pagina.getByRole('button', { name: /Registrar entrada/ }).first().click({ timeout: 5000 });
@@ -95,7 +96,7 @@ export async function* recorrer(pagina, proyectoId, filtro = '') {
     yield ruta;
   }
   for (const escenario of ESCENARIOS) {
-    const rutasDelEscenario = escenario.toca ?? [escenario.ruta];
+    const rutasDelEscenario = escenario.toca ?? [escenario.ruta.split('?')[0]];
     if (filtro && !rutasDelEscenario.some((ruta) => ruta.startsWith(filtro) || filtro.startsWith(ruta))) continue;
     await pagina.evaluate((h) => { location.hash = h; }, escenario.ruta);
     await pagina.waitForTimeout(700);

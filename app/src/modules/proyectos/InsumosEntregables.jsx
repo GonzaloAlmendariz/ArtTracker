@@ -434,6 +434,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             macros,
             micros,
             proyecto,
+            responsables: data.responsables ?? [],
+            bitacora: data.bitacora ?? [],
             siguienteEntregable,
             ultimoEntregable,
           }}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   anadirTemaANota, camposEventoEstatus, etiquetaProgramacion, eventoEstatusSemanal, fechasClaveDelRecorrido,
-  lineaDeTema, participantesSugeridos, plazoCompacto, proximoLunes, proyectosDelRecorrido,
+  lineaDeTema, participantesSugeridos, plazoCompacto, proximoLunes, proyectosDelRecorrido, equipoDeLaReunion,
   temaEnNota, temasSugeridosPorProyecto, TITULO_REUNION_ESTATUS,
 } from './reunion-estatus.js';
 import { PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from './bitacora-format.js';
@@ -182,4 +182,43 @@ test('resumenDeEjemplos nombra los primeros y cuenta el resto', async () => {
   assert.equal(resumenDeEjemplos(['A']), 'A');
   assert.equal(resumenDeEjemplos(['A', 'B']), 'A y B');
   assert.equal(resumenDeEjemplos(['A', 'B', 'C', 'D']), 'A, B y 2 más');
+});
+
+// U36: la reunión del lunes sigue la estructura del equipo.
+const conEstructura = () => ({
+  ajustes: { miResponsableId: 'analista' },
+  gruposEquipo: [{ id: 'cuali', nombre: 'Cualitativo', jefeId: 'jefa' }, { id: 'cuanti', nombre: 'Cuantitativo', jefeId: 'analista' }],
+  responsables: [
+    { id: 'jefa', nombre: 'Laura' },
+    { id: 'analista', nombre: 'Gonzalo', grupoId: 'cuanti', jefeId: 'jefa' },
+    { id: 'kamila', nombre: 'Kamila', grupoId: 'cuanti' },
+    { id: 'lucia', nombre: 'Lucía', grupoId: 'cuali' },
+  ],
+  proyectos: [
+    { id: 'p-cuanti', nombre: 'Encuesta', estado: 'ejecucion', fechaAprobacion: '2026-06-01', etapas: [], entregables: [] },
+    { id: 'p-cuali', nombre: 'Grupos focales', estado: 'ejecucion', fechaAprobacion: '2026-06-01', etapas: [], entregables: [] },
+  ],
+  macros: [
+    { id: 'm1', proyectoId: 'p-cuanti', nombre: 'Campo', responsableIds: ['kamila'] },
+    { id: 'm2', proyectoId: 'p-cuali', nombre: 'Focales', responsableIds: ['lucia'] },
+  ],
+  micros: [],
+});
+
+test('reunión según la estructura: preside la jefa, participa el equipo cuantitativo y el cualitativo queda aparte', () => {
+  const data = conEstructura();
+  const equipo = equipoDeLaReunion(data);
+  assert.strictEqual(equipo.preside.nombre, 'Laura');
+  assert.deepStrictEqual(equipo.integrantes.map((p) => p.id), ['analista', 'kamila']);
+  const recorrido = proyectosDelRecorrido(data, { equipo });
+  assert.deepStrictEqual(recorrido.aprobados.map((p) => p.id), ['p-cuanti']);
+  assert.deepStrictEqual(recorrido.otros.map((p) => p.id), ['p-cuali']);
+  assert.deepStrictEqual(participantesSugeridos(data), ['jefa', 'analista', 'kamila']);
+});
+
+test('sin perfil ni estructura, la reunión recorre todo como antes', () => {
+  const data = { ...conEstructura(), ajustes: {} };
+  assert.strictEqual(equipoDeLaReunion(data), null);
+  assert.strictEqual(proyectosDelRecorrido(data).aprobados.length, 2);
+  assert.deepStrictEqual(proyectosDelRecorrido(data).otros, []);
 });

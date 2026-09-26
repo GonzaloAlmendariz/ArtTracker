@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
+import { useToast } from '@astryxdesign/core/Toast';
 import {
   fmtCorto, hoyISO, OPORTUNIDAD_ESTADOS, OPORTUNIDAD_ESTADO_LABEL, uid,
 } from '../lib/domain.js';
@@ -10,7 +11,9 @@ import { responsablesActivos } from '../lib/team-management.js';
 import { Avatar, DetailPanel, MetadataList, ViewGrid, ViewRegion } from './ui.jsx';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { IconAgregar, IconEditar, IconEliminar, IconOportunidades, IconProyecto } from '../lib/icons.js';
+import AvisoFaltante, { motivoFaltante } from './AvisoFaltante.jsx';
 import './oportunidades-cartera.css';
 
 const TIPO_CLIENTE = {
@@ -37,6 +40,7 @@ function ErrorCampo({ id, children }) {
 }
 
 export default function OportunidadesCartera({ data, mutate, abrirProyecto, seleccionadaInicialId = null }) {
+  const toast = useToast();
   const oportunidades = data.oportunidades ?? [];
   const responsablesDisponibles = responsablesActivos(data);
   const [seleccionadaId, setSeleccionadaId] = useState(null);
@@ -73,12 +77,19 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     ? OPORTUNIDAD_ESTADOS
     : OPORTUNIDAD_ESTADOS.filter((estado) => estadosConCasos.has(estado));
 
-  const cambiarEstado = (o, estado) => mutate(mut.updOportunidad(o.id, {
-    estado,
-    ...(estado === 'ganada' ? { resultado: 'ganada' } : {}),
-    ...(estado === 'no_ganada' ? { resultado: 'no_ganada' } : {}),
-    ...(['presentada', 'ganada', 'no_ganada'].includes(estado) ? { presentada: true } : {}),
-  }));
+  const cambiarEstado = (o, estado) => aplicarConDeshacer({
+    toast,
+    mutate,
+    cambio: mut.updOportunidad(o.id, {
+      estado,
+      ...(estado === 'ganada' ? { resultado: 'ganada' } : {}),
+      ...(estado === 'no_ganada' ? { resultado: 'no_ganada' } : {}),
+      ...(['presentada', 'ganada', 'no_ganada'].includes(estado) ? { presentada: true } : {}),
+    }),
+    colecciones: ['oportunidades'],
+    mensaje: `«${o.nombre || 'La oportunidad'}» pasó a ${(OPORTUNIDAD_ESTADO_LABEL[estado] ?? estado).toLocaleLowerCase('es')}`,
+    uniqueID: 'estado-oportunidad',
+  });
 
   const soltarEn = (estado, oportunidadId) => {
     const oportunidad = oportunidades.find((o) => o.id === oportunidadId);
@@ -88,6 +99,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     setSeleccionadaId(oportunidadId);
   };
 
+  const faltantesNueva = formNueva ? [!formNueva.nombre.trim() && 'nombre', !formNueva.cliente.trim() && 'cliente', !formNueva.fechaIdentificada && 'fecha identificada'] : [];
   const crear = () => {
     if (!formNueva || Object.keys(validarOportunidad(formNueva)).length > 0) return;
     const id = uid('op');
@@ -286,7 +298,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <label>Estado<select value={borradorEdicion.estado} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, estado: e.target.value })}>{OPORTUNIDAD_ESTADOS.map((v) => <option key={v} value={v}>{OPORTUNIDAD_ESTADO_LABEL[v]}</option>)}</select></label>
             <label>Responsable<select value={borradorEdicion.responsableId ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, responsableId: e.target.value || null })}><option value="">Sin asignar</option>{responsablesDisponibles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
             <label>Identificada<input type="date" aria-invalid={!!erroresSeleccionada.fechaIdentificada} aria-describedby={erroresSeleccionada.fechaIdentificada ? 'op-error-identificada' : undefined} value={borradorEdicion.fechaIdentificada ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, fechaIdentificada: e.target.value })} /><ErrorCampo id="op-error-identificada">{erroresSeleccionada.fechaIdentificada}</ErrorCampo></label>
-            <label>Límite de propuesta<input type="date" aria-invalid={!!erroresSeleccionada.fechaLimitePropuesta} aria-describedby={erroresSeleccionada.fechaLimitePropuesta ? 'op-error-limite' : undefined} value={borradorEdicion.fechaLimitePropuesta ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, fechaLimitePropuesta: e.target.value })} /><ErrorCampo id="op-error-limite">{erroresSeleccionada.fechaLimitePropuesta}</ErrorCampo></label>
+            <label>Límite de propuesta<input type="date" aria-invalid={!!erroresSeleccionada.fechaLimitePropuesta} aria-describedby={erroresSeleccionada.fechaLimitePropuesta ? 'op-limite-ayuda op-error-limite' : 'op-limite-ayuda'} value={borradorEdicion.fechaLimitePropuesta ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, fechaLimitePropuesta: e.target.value })} /><small id="op-limite-ayuda" className="oportunidad-ayuda">Último día para enviar la propuesta; entra en las alertas</small><ErrorCampo id="op-error-limite">{erroresSeleccionada.fechaLimitePropuesta}</ErrorCampo></label>
             <label>Presentación<input type="date" aria-invalid={!!erroresSeleccionada.fechaPresentacion} aria-describedby={erroresSeleccionada.fechaPresentacion ? 'op-error-presentacion' : undefined} value={borradorEdicion.fechaPresentacion ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, fechaPresentacion: e.target.value })} /><ErrorCampo id="op-error-presentacion">{erroresSeleccionada.fechaPresentacion}</ErrorCampo></label>
             <label>Entrega estimada<input type="date" aria-invalid={!!erroresSeleccionada.fechaEntregaEstimada} aria-describedby={erroresSeleccionada.fechaEntregaEstimada ? 'op-error-entrega' : undefined} value={borradorEdicion.fechaEntregaEstimada ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, fechaEntregaEstimada: e.target.value })} /><ErrorCampo id="op-error-entrega">{erroresSeleccionada.fechaEntregaEstimada}</ErrorCampo></label>
             <label>Segmento<select value={borradorEdicion.tipoCliente ?? ''} onChange={(e) => setBorradorEdicion({ ...borradorEdicion, tipoCliente: e.target.value })}>{Object.entries(TIPO_CLIENTE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -306,11 +318,15 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <label className="ancho">Oportunidad<input autoFocus value={formNueva.nombre} onChange={(e) => setFormNueva({ ...formNueva, nombre: e.target.value })} placeholder="Nombre breve del requerimiento" /></label>
             <label className="ancho">Cliente<input value={formNueva.cliente} onChange={(e) => setFormNueva({ ...formNueva, cliente: e.target.value })} placeholder="Organización solicitante" /></label>
             <label>Fecha identificada<input type="date" value={formNueva.fechaIdentificada} onChange={(e) => setFormNueva({ ...formNueva, fechaIdentificada: e.target.value })} /></label>
-            <label>Límite de propuesta<input type="date" value={formNueva.fechaLimitePropuesta} onChange={(e) => setFormNueva({ ...formNueva, fechaLimitePropuesta: e.target.value })} /></label>
+            <label>Límite de propuesta<input type="date" aria-describedby="oportunidad-limite-ayuda" value={formNueva.fechaLimitePropuesta} onChange={(e) => setFormNueva({ ...formNueva, fechaLimitePropuesta: e.target.value })} /><small id="oportunidad-limite-ayuda" className="oportunidad-ayuda">Último día para enviar la propuesta; entra en las alertas</small></label>
             <label>Segmento<select value={formNueva.tipoCliente} onChange={(e) => setFormNueva({ ...formNueva, tipoCliente: e.target.value })}>{Object.entries(TIPO_CLIENTE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label>Enfoque<select value={formNueva.enfoque} onChange={(e) => setFormNueva({ ...formNueva, enfoque: e.target.value })}>{Object.entries(ENFOQUE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="ancho">Responsable<select value={formNueva.responsableId} onChange={(e) => setFormNueva({ ...formNueva, responsableId: e.target.value })}><option value="">Sin asignar</option>{responsablesDisponibles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
-            <div className="dialog-actions ancho"><Button label="Cancelar" variant="ghost" onClick={() => setFormNueva(null)} /><Button label="Registrar oportunidad" variant="primary" isDisabled={!formNueva.nombre.trim() || !formNueva.cliente.trim() || !formNueva.fechaIdentificada} onClick={crear} /></div>
+            <div className="dialog-actions ancho">
+              <AvisoFaltante id="faltante-oportunidad" accion="registrarla" faltantes={faltantesNueva} />
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormNueva(null)} />
+              <Button label="Registrar oportunidad" variant="primary" isDisabled={faltantesNueva.some(Boolean)} {...motivoFaltante('faltante-oportunidad', faltantesNueva)} onClick={crear} />
+            </div>
           </div>
         </Dialog>
       )}

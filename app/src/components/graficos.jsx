@@ -356,7 +356,9 @@ export function BulletChart({ etiqueta, valor = 0, objetivo, color = 'var(--prim
 // Anillo de distribución con lectura central (p. ej. reparto de estados o
 // fases). partes: [{ valor, color, nombre }]. El centro muestra un dato REAL
 // (total o porcentaje), nunca un agregado inventado.
-export function AnilloDistribucion({ partes = [], centro, centroEtiqueta, titulo, size }) {
+// `ordinal`: las partes siguen un orden (etapas) y van en rampa secuencial;
+// qa:usabilidad les exige menos distancia de color entre sí.
+export function AnilloDistribucion({ partes = [], centro, centroEtiqueta, titulo, size, ordinal = false }) {
   const receta = CHART_GEOMETRY.ring;
   const dimension = size ?? receta.size;
   const radio = (dimension - receta.stroke) / 2;
@@ -371,7 +373,7 @@ export function AnilloDistribucion({ partes = [], centro, centroEtiqueta, titulo
     : CHART_GEOMETRY.scale.zero;
   let acumulado = CHART_GEOMETRY.scale.zero;
   return (
-    <figure className="anillo-distribucion" role="img" aria-label={`${titulo ? `${titulo}. ` : ''}${detalle || 'Sin datos registrados'}`}>
+    <figure className="anillo-distribucion" data-escala={ordinal ? 'ordinal' : undefined} role="img" aria-label={`${titulo ? `${titulo}. ` : ''}${detalle || 'Sin datos registrados'}`}>
       <svg viewBox={`0 0 ${dimension} ${dimension}`} style={{ '--anillo-size': `${dimension}px` }}>
         <circle className="anillo-track" cx={dimension / 2} cy={dimension / 2} r={radio} strokeWidth={receta.stroke} />
         {total > CHART_GEOMETRY.scale.zero && visibles.map((parte, indice) => {

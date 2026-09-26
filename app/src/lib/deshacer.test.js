@@ -39,3 +39,12 @@ test('cambioDeshacible: sin cambios posteriores vuelve al estado exacto, orden i
   const e1 = inverso.aplicar(d0);
   assert.deepEqual(inverso.deshacer({ ...e1, micros: otro.micros }).macros.map((m) => m.id), ['a', 'b']);
 });
+
+test('cambioDeshacible con colecciones: revierte el proyecto cambiado sin pisar a los demás', () => {
+  const base = { proyectos: [{ id: 'p1', etapa: 'campo' }, { id: 'p2', etapa: 'inicio' }] };
+  const cambio = cambioDeshacible((d) => ({ ...d, proyectos: d.proyectos.map((p) => (p.id === 'p1' ? { ...p, etapa: 'cierre' } : p)) }), { colecciones: ['proyectos'] });
+  const despues = cambio.aplicar(base);
+  const otro = { ...despues, proyectos: despues.proyectos.map((p) => (p.id === 'p2' ? { ...p, etapa: 'campo' } : p)) };
+  const vuelta = cambio.deshacer(otro);
+  assert.deepEqual(vuelta.proyectos.map((p) => p.etapa), ['campo', 'campo']);
+});

@@ -3,6 +3,8 @@ import { ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from 
 import * as mut from '../../lib/mutators.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
 import { ViewRegion } from '../../components/ui.jsx';
+import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { IconHecha, IconEnCurso, IconEtapaAnterior, IconEtapaSiguiente } from '../../lib/icons.js';
 import './project-study-phase.css';
 
@@ -52,9 +54,16 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
   }, [segmentosPermanencia]);
   const recorridas = actualIndex;
 
+  const toast = useToast();
   const cambiar = (etapaEstudio) => {
     if (lectura || etapaEstudio === actual) return;
-    mutate(mut.cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha: hoyISO() }));
+    aplicarConDeshacer({
+      toast, mutate,
+      cambio: mut.cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha: hoyISO() }),
+      mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}`,
+      uniqueID: 'etapa-estudio',
+      colecciones: ['proyectos'],
+    });
   };
   const confirmarEtapa = () => {
     if (lectura || !proyecto.etapaEstudioRevisionPendiente) return;
@@ -145,7 +154,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                   onDrop={habilitarDrop ? (event) => soltarEn(event, etapa) : undefined}
                 >
                   <span className="study-phase-step-spine" aria-hidden="true">
-                    <i className="study-phase-step-dot">
+                    <i className="study-phase-step-dot" title={`${ETAPA_ESTUDIO_LABEL[etapa]}: ${estado === 'complete' ? 'completada' : estado === 'current' ? 'etapa actual' : 'siguiente'}`}>
                       {estado === 'complete'
                         ? <IconHecha />
                         : estado === 'current'

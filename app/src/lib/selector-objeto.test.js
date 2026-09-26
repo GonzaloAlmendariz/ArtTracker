@@ -42,3 +42,13 @@ test('registrar un reciente lo lleva al frente sin duplicados', () => {
   assert.deepEqual(registrarReciente(['a', 'b'], null), ['a', 'b']);
   assert.deepEqual(registrarReciente(['a', 'b', 'c'], 'd', 3), ['d', 'a', 'b']);
 });
+
+test('los fijados van primero, sin repetirse en recientes ni en su estado, y no agrupan al buscar', () => {
+  const grupos = gruposDelSelector(proyectos, { fijados: ['p-cli', 'p-inexistente', 'p-soc'], recientes: ['p-soc', 'p-sat'] });
+  assert.deepEqual(grupos.map((grupo) => grupo.id).slice(0, 2), ['fijados', 'recientes']);
+  assert.deepEqual(grupos[0].proyectos.map((p) => p.id), ['p-cli', 'p-soc'], 'un fijado histórico también encabeza');
+  assert.deepEqual(grupos[1].proyectos.map((p) => p.id), ['p-sat']);
+  const orden = opcionesEnOrden(grupos).map((p) => p.id);
+  assert.equal(new Set(orden).size, proyectos.length);
+  assert.ok(!gruposDelSelector(proyectos, { fijados: ['p-sat'], consulta: 'sat' }).some((grupo) => grupo.id === 'fijados'));
+});

@@ -12,6 +12,8 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
 - Rediseñar o pulir UI: `revamp-visual` + `ver-ui` → build y QA visual.
 - Operar el repositorio: `cerrar-trabajo`, `publicar`, `preparar-release`,
   `notas-parche` o `auditoria-deuda` según la solicitud.
+- Mejora continua de usabilidad: una vuelta = una unidad de
+  `docs/loop-usabilidad.md`, con sus reglas, gates y registro.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

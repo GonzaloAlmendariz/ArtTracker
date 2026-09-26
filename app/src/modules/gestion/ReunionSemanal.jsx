@@ -28,8 +28,9 @@ import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRell
 import { compromisosSueltos } from '../../lib/compromisos.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
-import { fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
+import { equipoDeLaReunion, fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
+import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 
 const LIMITE_TEXTO = 3000;
@@ -40,8 +41,11 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const medicionRef = useRef(iniciarMedicionOperativa('bitacora.reunion'));
   const [fecha, setFecha] = useState(sesion?.fecha ?? hoyISO());
+  // U36: quién está en la reunión según la estructura del equipo.
+  const equipo = useMemo(() => equipoDeLaReunion(data), [data]);
   const [autorId, setAutorId] = useState(
     sesion?.autorId
+    ?? equipo?.integrantes.find((persona) => persona.id === data.ajustes?.miResponsableId)?.id
     ?? autores.find((persona) => persona.rol === 'analista')?.id
     ?? autores[0]?.id,
   );
@@ -50,15 +54,16 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   // Al completar, los proyectos ya cubiertos salen de la lista: el diálogo solo
   // ofrece lo que de verdad falta.
   const recorrido = useMemo(() => {
-    const { aprobados, sinAprobar } = proyectosDelRecorrido(data);
+    const { aprobados, sinAprobar, otros } = proyectosDelRecorrido(data, { equipo });
     const faltan = (proyecto) => !completando || !sesion.proyectoIds.includes(proyecto.id);
-    return { aprobados: aprobados.filter(faltan), sinAprobar: sinAprobar.filter(faltan) };
-  }, [data, completando, sesion]);
+    return { aprobados: aprobados.filter(faltan), sinAprobar: sinAprobar.filter(faltan), otros: otros.filter(faltan) };
+  }, [data, completando, sesion, equipo]);
   const proyectosVivos = useMemo(
-    () => [...recorrido.aprobados, ...recorrido.sinAprobar],
+    () => [...recorrido.aprobados, ...recorrido.sinAprobar, ...recorrido.otros],
     [recorrido],
   );
   const [sinAprobarAbierto, setSinAprobarAbierto] = useState(false);
+  const [otrosAbierto, setOtrosAbierto] = useState(false);
   // Lo que acompaña a cada nota: fechas clave abiertas y alertas del proyecto
   // como temas. Se calcula una vez por apertura del diálogo.
   const hoy = useMemo(() => hoyISO(), []);
@@ -331,6 +336,16 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo reunion-form">
+        {equipo && !enRevision && (
+          <p className="reunion-participantes">
+            <IconParticipantes aria-hidden="true" />
+            <span>
+              {equipo.preside ? <>Preside <strong>{equipo.preside.nombre}</strong> · </> : null}
+              Participan {equipo.integrantes.map((persona) => persona.nombre).join(', ')}
+              <small> · según la estructura del equipo; se recorren sus proyectos</small>
+            </span>
+          </p>
+        )}
         {enRevision ? (
           <RevisarAcordado
             data={data}
@@ -424,6 +439,27 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                   )}
                 </li>
               )}
+              {recorrido.otros.length > 0 && (
+                <li className="reunion-grupo">
+                  {/* U36: proyectos donde el equipo no participa; no son de
+                      esta reunión, pero quedan a un clic. */}
+                  <button
+                    type="button"
+                    className="reunion-grupo-toggle"
+                    aria-expanded={otrosAbierto}
+                    onClick={() => setOtrosAbierto(!otrosAbierto)}
+                  >
+                    <IconDesplegar aria-hidden="true" />
+                    <span>De otros equipos ({recorrido.otros.length})</span>
+                    <small>No son de esta reunión; márcalos solo si se conversaron</small>
+                  </button>
+                  {otrosAbierto && (
+                    <ul className="reunion-lista-anidada">
+                      {recorrido.otros.map(renderProyecto)}
+                    </ul>
+                  )}
+                </li>
+              )}
             </ul>
           </section>
         )}
@@ -449,10 +485,12 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         </>)}
 
         <div className="dialog-actions reunion-actions">
-          <span className="reunion-resumen">
+          <span className="reunion-resumen" id="reunion-resumen">
             <IconParticipantes aria-hidden="true" />
             {notas.length === 0
-              ? 'Todavía no hay proyectos con nota'
+              ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
+              : !autorId
+                ? 'Falta elegir quién registra la reunión'
               : notas.length === 1
                 ? 'Se creará 1 entrada de tipo reunión'
                 : `Se crearán ${notas.length} entradas de tipo reunión`}
@@ -465,6 +503,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               label={`Revisar lo acordado (${propuestas.length})`}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
+              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
               onClick={acordado.irARevisar}
             />
           ) : (
@@ -476,6 +515,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                   : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
+              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
               onClick={registrar}
             />
           )}

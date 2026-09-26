@@ -14,6 +14,8 @@ import { normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
+import { hayCiclo } from './jerarquia.js';
+import { registrarEnColeccion } from './historial-actividad.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
   ESTADOS_PROYECTO,
@@ -29,6 +31,9 @@ import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
+// Historial por actividad (U31): quién cambió qué, según Mi perfil.
+const metaHistorial = (d) => ({ autorId: (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
+const conHistorial = (d, siguiente, coleccion, id) => registrarEnColeccion(d, siguiente, coleccion, id, metaHistorial(d));
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) return false;
@@ -91,6 +96,15 @@ export const actualizarAjustesCarga = (parcial) => (d) => ({
 // «Mi perfil»: quién eres (un integrante activo) y cuál es tu equipo (un grupo
 // del Equipo). `undefined` deja el valor como está; '' o null lo quita. Un id
 // que no existe (o un integrante retirado) no cambia nada.
+// Fijar o soltar un proyecto (U23): sale primero en el selector y en ⌘K.
+export const alternarProyectoFijado = (proyectoId) => (d) => {
+  if (!(d.proyectos ?? []).some((proyecto) => proyecto.id === proyectoId)) return d;
+  const actual = normalizarAjustes(d.ajustes);
+  const previos = actual.proyectosFijados ?? [];
+  const fijados = previos.includes(proyectoId) ? previos.filter((id) => id !== proyectoId) : [...previos, proyectoId];
+  return { ...d, ajustes: normalizarAjustes({ ...actual, proyectosFijados: fijados }) };
+};
+
 export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const siguiente = { ...actual };
@@ -976,7 +990,7 @@ export const updMacro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return { ...d, macros, proyectos };
+  return conHistorial(d, { ...d, macros, proyectos }, 'macros', id);
 };
 export const delMacro = (id) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
@@ -1112,6 +1126,33 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
     }],
   };
 };
+// Duplicar una micro o una macro sin micros (U20): copia nombre, fechas,
+// responsables y esfuerzo; nace pendiente, sin predecesora ni entregables, y
+// queda justo debajo de la original. Una macro con micros no se duplica aquí.
+export const duplicarActividad = (kind, id) => (d) => {
+  const coleccion = kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
+  const original = coleccion ? (d[coleccion] ?? []).find((item) => item.id === id) : null;
+  if (!original) return d;
+  if (kind === 'macro' && (d.micros ?? []).some((mi) => mi.macroId === id)) return d;
+  const comun = {
+    proyectoId: original.proyectoId,
+    nombre: `${original.nombre} (copia)`,
+    responsableId: original.responsableId ?? null,
+    responsableIds: original.responsableIds ?? [],
+    esfuerzo: original.esfuerzo,
+    esfuerzoPorResponsable: original.esfuerzoPorResponsable,
+    predecesoraClave: null,
+  };
+  const siguiente = kind === 'macro'
+    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin })(d)
+    : addMicro({ ...comun, macroId: original.macroId, fecha: original.fecha, dias: original.dias ?? 1 })(d);
+  if (siguiente === d) return d;
+  const lista = siguiente[coleccion];
+  const copia = lista[lista.length - 1];
+  const resto = lista.slice(0, -1);
+  const posicion = resto.findIndex((item) => item.id === id) + 1;
+  return { ...siguiente, [coleccion]: [...resto.slice(0, posicion), copia, ...resto.slice(posicion)] };
+};
 export const updMicro = (id, patch) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
@@ -1155,7 +1196,7 @@ export const updMicro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return { ...d, macros, micros, proyectos };
+  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id);
 };
 
 export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d) => {
@@ -1172,17 +1213,17 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const registro = normalizarRealizacion(realizacion, { responsablesPermitidos });
   if (!registro) return d;
 
-  return {
+  return conHistorial(d, {
     ...d,
     [coleccion]: patchList(d[coleccion], id, { estado: 'hecha', realizacion: registro }),
-  };
+  }, coleccion, id);
 };
 
 export const reabrirActividadRealizada = ({ kind, id }) => (d) => {
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || actual.estado !== 'hecha' || !proyectoOperativo(d, actual.proyectoId)) return d;
-  return { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) };
+  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado: 'pendiente', realizacion: null }) }, coleccion, id);
 };
 
 export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
@@ -1194,7 +1235,7 @@ export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
     || !['pendiente', 'en_curso'].includes(estado)
     || !proyectoOperativo(d, actual.proyectoId)
   ) return d;
-  return { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) };
+  return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) }, coleccion, id);
 };
 export const delMicro = (id) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
@@ -1643,6 +1684,39 @@ export const delGrupoEquipo = (id) => (d) => {
     responsables: d.responsables.map((responsable) =>
       responsable.grupoId === id ? { ...responsable, grupoId: null } : responsable),
   };
+};
+
+// Jerarquía del equipo (U33): a quién reporta una persona y quién dirige un
+// grupo. `null` quita la jefatura. Se rechaza lo que crearía un ciclo o apunta
+// a alguien que no está activo.
+const jefeValido = (d, jefeId) => jefeId === null
+  || (d.responsables ?? []).some((persona) => persona.id === jefeId && persona.estado !== 'retirado');
+export const asignarJefe = (personaId, jefeId) => (d) => {
+  const persona = (d.responsables ?? []).find((item) => item.id === personaId);
+  if (!persona || personaId === jefeId || !jefeValido(d, jefeId ?? null)) return d;
+  if ((persona.jefeId ?? null) === (jefeId ?? null)) return d;
+  const siguiente = {
+    ...d,
+    responsables: d.responsables.map((item) => {
+      if (item.id !== personaId) return item;
+      const { jefeId: _anterior, ...resto } = item;
+      return jefeId ? { ...resto, jefeId } : resto;
+    }),
+  };
+  return hayCiclo(siguiente) ? d : siguiente;
+};
+export const asignarJefeDeGrupo = (grupoId, jefeId) => (d) => {
+  const grupo = (d.gruposEquipo ?? []).find((item) => item.id === grupoId);
+  if (!grupo || !jefeValido(d, jefeId ?? null) || (grupo.jefeId ?? null) === (jefeId ?? null)) return d;
+  const siguiente = {
+    ...d,
+    gruposEquipo: d.gruposEquipo.map((item) => {
+      if (item.id !== grupoId) return item;
+      const { jefeId: _anterior, ...resto } = item;
+      return jefeId ? { ...resto, jefeId } : resto;
+    }),
+  };
+  return hayCiclo(siguiente) ? d : siguiente;
 };
 
 export const SIGUIENTE_ESTADO = { pendiente: 'en_curso', en_curso: 'hecha', hecha: 'pendiente' };

@@ -5,7 +5,7 @@
 //
 // La reunión no es una entrada de bitácora. Aquí se registra y se lee completa;
 // lo que queda en la bitácora de cada proyecto son sus notas.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
@@ -25,10 +25,16 @@ import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
 
-export default function Reuniones({ abrirProyecto, navegar }) {
+export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado = false, onRegistrarAtendido }) {
   const { data, mutate } = useStore();
   const toast = useToast();
   const [registrando, setRegistrando] = useState(false);
+  // ?registrar=estatus (paleta ⌘K, U1) abre el registro de la reunión de estatus.
+  useEffect(() => {
+    if (!registrarSolicitado) return;
+    setRegistrando(true);
+    onRegistrarAtendido?.();
+  }, [registrarSolicitado, onRegistrarAtendido]);
   // Guarda la sesión que se está completando; null significa sesión nueva.
   const [completando, setCompletando] = useState(null);
   const [abierta, setAbierta] = useState(null);
@@ -196,7 +202,7 @@ export default function Reuniones({ abrirProyecto, navegar }) {
                 )}
               </div>
             </section>
-            <dl className="gestion-kpi-band" aria-label="Totales de la reunión de estatus">
+            <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de la reunión de estatus">
               <span><dt>Reuniones de estatus</dt><dd className="tnum">{resumen.total}</dd></span>
               <span><dt>Notas registradas</dt><dd className="tnum">{resumen.notasTotales}</dd></span>
               {/* Lo que el área se comprometió a hacer y sigue abierto: es la

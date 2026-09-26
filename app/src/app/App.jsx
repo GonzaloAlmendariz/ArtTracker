@@ -20,6 +20,9 @@ import {
 } from './navigation.js';
 import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
+import { urgentesDeMiEquipo } from '../lib/bandeja.js';
+import { pideAyudaDeAtajos } from '../lib/atajos.js';
+import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -36,6 +39,7 @@ const cargarCatalogos = () => import('../components/Catalogos.jsx');
 const cargarPaleta = () => import('../components/Paleta.jsx');
 const cargarRespaldos = () => import('../components/Respaldos.jsx');
 const Catalogos = lazy(cargarCatalogos);
+const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
 
@@ -108,7 +112,7 @@ function useAbrir() {
   const navigate = useNavigate();
   return useMemo(() => ({
     navigate,
-    irAModulo: (id) => navigate(MODULOS.find((modulo) => modulo.id === id)?.path ?? '/panorama/linea-tiempo'),
+    irAModulo: (id) => navigate(MODULOS.find((modulo) => modulo.id === id)?.path ?? '/panorama/vista-general'),
     abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
     abrirCronograma: (id) => navigate(`/proyectos/${encodeURIComponent(id)}/cronograma`),
     abrirBitacora: (pid, modo = 'diario') => navigate(`/gestion-area/bitacora?modo=${modo}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
@@ -144,7 +148,7 @@ function PanoramaRoute() {
   const cambiarParametro = useParametroDeVista();
   return (
     <Puerto
-      panoramaSeccion={seccion ?? 'linea-tiempo'}
+      panoramaSeccion={seccion ?? 'vista-general'}
       setPanoramaSeccion={(s) => A.abrirPuerto(s)}
       panoramaOportunidadId={sp.get('oportunidad')}
       panoramaModo={sp.get('modo')}
@@ -182,6 +186,12 @@ function ProyectosRoute() {
       abrirBitacora={A.abrirBitacora}
       nuevoSolicitado={sp.get('nuevo') === '1'}
       onNuevoAtendido={atenderNuevo}
+      actividadSolicitada={sp.get('actividad')}
+      onActividadAtendida={() => setSp((actual) => {
+        const siguiente = new URLSearchParams(actual);
+        siguiente.delete('actividad');
+        return siguiente;
+      }, { replace: true })}
     />
   );
 }
@@ -229,6 +239,7 @@ function GestionAreaRoute() {
     proyectoId={sp.get('proyecto')}
     entradaId={sp.get('entrada')}
     eventoId={sp.get('evento')}
+    registrarSolicitado={sp.get('registrar')}
     abrirProyecto={A.abrirProyecto}
     navegar={A.navigate}
   />;
@@ -245,12 +256,22 @@ function RedirectLegacy() {
   const cambio = canonica.pathname !== location.pathname;
   const destino = cambio
     ? `${canonica.pathname}${canonica.search ?? ''}${canonica.hash ?? ''}`
-    : '/panorama/linea-tiempo';
+    : '/panorama/vista-general';
   return <Navigate to={destino} replace state={location.state} />;
 }
 
 const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
 const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
+const VISTAS_KEY = 'arttracker:vistas-recordadas';
+
+function leerVistas() {
+  try {
+    const value = JSON.parse(localStorage.getItem(VISTAS_KEY) ?? '{}');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch {
+    return {};
+  }
+}
 
 function leerRecientes() {
   try {
@@ -294,11 +315,13 @@ function Shell({ tema, onCambiarTema }) {
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
+  const [atajosAbierto, setAtajosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const paletaReturnFocusRef = useRef(null);
 
   const traffic = window.arttracker?.platform === 'darwin';
+  const urgentes = useMemo(() => (data ? urgentesDeMiEquipo(data) : null), [data]);
   const locationCanonica = canonicalizeNavigationLocation(location);
   const pathnameCanonico = locationCanonica.pathname;
   const moduloActivo = MODULO_ORDEN.find((id) => pathnameCanonico.startsWith(`/${id}`))
@@ -332,6 +355,30 @@ function Shell({ tema, onCambiarTema }) {
       return siguiente;
     });
   }, [pathnameCanonico]);
+
+  // Vistas recordadas (U7): al entrar a una sección se repone su modo y sus
+  // filtros; cada cambio posterior se guarda. Solo se repone al cambiar de
+  // sección, para que elegir «Todo» no vuelva a aplicar el filtro anterior.
+  const vistasRef = useRef(null);
+  const seccionPreviaRef = useRef(null);
+  useEffect(() => {
+    const clave = claveDeVista(pathnameCanonico);
+    if (!clave) return;
+    if (!vistasRef.current) vistasRef.current = leerVistas();
+    const llegando = seccionPreviaRef.current !== clave;
+    seccionPreviaRef.current = clave;
+    if (llegando) {
+      const repuesta = busquedaConVistaRecordada(location.search, vistasRef.current[clave]);
+      if (repuesta) {
+        navigate({ pathname: pathnameCanonico, search: repuesta, hash: location.hash }, { replace: true, state: location.state });
+        return;
+      }
+    }
+    const vista = parametrosDeVista(location.search);
+    if (vistasRef.current[clave] === vista) return;
+    vistasRef.current = { ...vistasRef.current, [clave]: vista };
+    try { localStorage.setItem(VISTAS_KEY, JSON.stringify(vistasRef.current)); } catch { /* almacenamiento no disponible */ }
+  }, [pathnameCanonico, location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Recientes del selector de proyecto: se registran al abrir un proyecto.
   useEffect(() => {
@@ -380,9 +427,14 @@ function Shell({ tema, onCambiarTema }) {
     });
   }, [abrirPaleta]);
 
-  // ⌘K / Ctrl+K abre la paleta de comandos.
+  // ⌘K / Ctrl+K abre la paleta de comandos; «?» la ayuda de atajos (U2).
   useEffect(() => {
     const onKey = (e) => {
+      if (!paletaAbierta && pideAyudaDeAtajos(e)) {
+        e.preventDefault();
+        setAtajosAbierto(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (paletaAbierta) cambiarPaleta(false);
@@ -416,11 +468,12 @@ function Shell({ tema, onCambiarTema }) {
     proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
     proyectos: data?.proyectos ?? [],
     recientes,
+    fijados: data?.ajustes?.proyectosFijados ?? [],
     onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
     onNuevo: () => navigate(`${proyectoContextoId
       ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
       : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, navigate, proyectoContextoId, recientes, seccionProyectos]);
+  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos]);
 
   const hacerExport = async () => {
     const ok = await exportar();
@@ -466,9 +519,11 @@ function Shell({ tema, onCambiarTema }) {
         proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
         traffic={traffic}
+        urgentes={urgentes}
         onBuscar={abrirPaleta}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onCatalogos={() => setCatalogosAbierto(true)}
+        onAtajos={() => setAtajosAbierto(true)}
         onRespaldos={() => setRespaldosAbierto(true)}
         onCorte={hacerCorteEjecutivo}
         onImport={hacerImport}
@@ -486,8 +541,8 @@ function Shell({ tema, onCambiarTema }) {
         )}
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
           <Routes>
-            <Route path="/" element={<Navigate to="/panorama/linea-tiempo" replace />} />
-            <Route path="/panorama" element={<RedirectConContexto to="/panorama/linea-tiempo" />} />
+            <Route path="/" element={<Navigate to="/panorama/vista-general" replace />} />
+            <Route path="/panorama" element={<RedirectConContexto to="/panorama/vista-general" />} />
             <Route path="/panorama/:seccion" element={<PanoramaRoute />} />
             <Route path="/proyectos/:proyectoId?/:seccion?" element={<ProyectosRoute />} />
             <Route path="/equipo" element={<RedirectConContexto to="/equipo/integrantes" />} />
@@ -505,6 +560,9 @@ function Shell({ tema, onCambiarTema }) {
 
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
+      )}
+      {atajosAbierto && (
+        <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
       )}
       {respaldosAbierto && (
         <Suspense fallback={null}>
@@ -524,7 +582,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             acciones={{
-              irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/linea-tiempo'),
+              irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/vista-general'),
               abrirSeccion: (moduleId, sectionId) => {
                 if (moduleId === 'proyectos') {
                   navigate(proyectoContextoId
@@ -532,12 +590,14 @@ function Shell({ tema, onCambiarTema }) {
                     : '/proyectos');
                   return;
                 }
-                navigate(navigationPath(moduleId, sectionId) ?? '/panorama/linea-tiempo');
+                navigate(navigationPath(moduleId, sectionId) ?? '/panorama/vista-general');
               },
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
+              navegar: navigate,
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirCatalogos: () => setCatalogosAbierto(true),
+              abrirAtajos: () => setAtajosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),
               exportar: hacerExport,
               importar: hacerImport,

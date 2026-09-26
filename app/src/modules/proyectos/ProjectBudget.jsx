@@ -6,6 +6,8 @@ import { propuestaEconomicaDeProyecto } from '../../lib/propuesta-economica.js';
 import * as mut from '../../lib/mutators.js';
 import { AppDataTable, IconButton, Kpi, ViewRegion } from '../../components/ui.jsx';
 import { BulletChart } from '../../components/graficos.jsx';
+import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { IconAgregar, IconEliminar } from '../../lib/icons.js';
 
 const CATEGORIA_LABEL = { campo: 'Campo', procesamiento: 'Procesamiento', personal: 'Personal', otro: 'Otro' };
@@ -37,6 +39,15 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   const formatoHoras = (valor) => `${valor} h`;
 
   const guardar = (siguiente) => mutate(mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: siguiente }));
+  const toast = useToast();
+  // Borrar una partida no pide confirmación, pero se puede deshacer (U22).
+  const eliminarPartida = (partida) => aplicarConDeshacer({
+    toast, mutate,
+    cambio: mut.actualizarPresupuestoProyecto({ proyectoId: proyecto.id, presupuesto: { ...presupuesto, partidas: presupuesto.partidas.filter((item) => item.id !== partida.id) } }),
+    colecciones: ['proyectos'],
+    mensaje: `Se eliminó la partida «${partida.concepto || 'sin concepto'}»`,
+    uniqueID: 'presupuesto-partida',
+  });
   const actualizarPartida = (id, patch) => guardar({ ...presupuesto, partidas: presupuesto.partidas.map((item) => item.id === id ? { ...item, ...patch } : item) });
   const actualizarHoras = (id, patch) => guardar({ ...presupuesto, horas: presupuesto.horas.map((item) => item.id === id ? { ...item, ...patch } : item) });
 
@@ -107,7 +118,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
                   <td><input aria-label="Concepto" disabled={lectura} value={partida.concepto} onChange={(event) => actualizarPartida(partida.id, { concepto: event.target.value })} /></td>
                   <td className="col-num"><input className="tnum" aria-label={`Monto planificado de ${partida.concepto}`} type="number" min="0" disabled={lectura} value={partida.planificado} onChange={(event) => actualizarPartida(partida.id, { planificado: event.target.value })} /></td>
                   <td className="col-num"><input className="tnum" aria-label={`Monto ejecutado de ${partida.concepto}`} type="number" min="0" disabled={lectura} value={partida.ejecutado} onChange={(event) => actualizarPartida(partida.id, { ejecutado: event.target.value })} /></td>
-                  <td className="col-accion">{!lectura && <IconButton danger label={`Eliminar ${partida.concepto}`} Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, partidas: presupuesto.partidas.filter((item) => item.id !== partida.id) })} />}</td>
+                  <td className="col-accion">{!lectura && <IconButton danger label={`Eliminar ${partida.concepto}`} Icon={IconEliminar} onClick={() => eliminarPartida(partida)} />}</td>
                 </tr>)}
                 {presupuesto.partidas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Aún no hay partidas. Agrega la primera para comparar lo planificado con lo gastado.</td></tr>}
               </tbody>

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
 import * as mut from '../lib/mutators.js';
 import {
   IconAgregar, IconEliminar, IconExposicion, IconParticipantes,
@@ -6,6 +7,7 @@ import {
 import { Avatar, IconButton, Progress, ViewRegion } from './ui.jsx';
 import DatosDesempenoProyecto from './DatosDesempenoProyecto.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
@@ -83,8 +85,21 @@ const PROBABILIDAD_LABEL = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'];
 const IMPACTO_LABEL = ['Insignificante', 'Menor', 'Moderado', 'Mayor', 'Crítico'];
 const FECHA_CORTA = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+const ESTADO_RIESGO_LABEL = { abierto: 'abierto', mitigando: 'mitigando', cerrado: 'cerrado' };
+
 export default function ControlProyecto({ data, proyecto, mutate }) {
+  const toast = useToast();
   const personasActivas = responsablesActivos(data);
+  // Los selectores del riesgo cambian con un clic y sin confirmación (U27):
+  // dejan aviso con Deshacer. Título y mitigación se escriben y no lo necesitan.
+  const cambiarRiesgo = (riesgo, patch, detalle) => aplicarConDeshacer({
+    toast,
+    mutate,
+    cambio: mut.updRiesgo(proyecto.id, riesgo.id, patch),
+    colecciones: ['proyectos'],
+    mensaje: `«${riesgo.titulo || 'Riesgo'}»: ${detalle}`,
+    uniqueID: 'cambio-riesgo',
+  });
   const [nuevoRiesgo, setNuevoRiesgo] = useState({
     titulo: '', probabilidad: '2', impacto: '2', responsableId: '', fechaRevision: '', mitigacion: '',
   });
@@ -126,14 +141,16 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   return (
     <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
       <header className="panel control-hero">
-        <div className="control-hero-copy">
-          <p>Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
-        </div>
-        <div className="control-kpis" aria-label="Resumen de controles y riesgos del proyecto">
-          <div><span>Cumplidos</span><strong className="tnum">{progreso}%</strong><Progress pct={progreso} /></div>
-          <div className={bloqueadas ? 'is-danger' : ''}><span>Bloqueos</span><strong className="tnum">{bloqueadas}</strong><small>controles</small></div>
-          <div className={exposicion >= 15 ? 'is-warn' : ''}><span title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">Riesgo</span><strong className="tnum">{exposicion}</strong><small title="Suma de probabilidad × impacto de los riesgos abiertos">{riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</small></div>
-        </div>
+        {/* Cabecera en una barra (U38, como la del Plan): la descripción y las
+            cifras en línea, sin recuadros por número. */}
+        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
+        <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
+          <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
+          <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
+          <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">
+            <dd className="tnum">{exposicion}</dd><dt>de nivel de riesgo · {riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt>
+          </div>
+        </dl>
       </header>
 
       <div className="control-cuerpo">
@@ -250,20 +267,20 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { titulo: e.target.value }))} />
                     <div className="riesgo-matriz">
                       <label>Probabilidad<select value={probabilidad} onChange={(e) => {
-                        const valor = Number(e.target.value); mutate(mut.updRiesgo(proyecto.id, riesgo.id, { probabilidad: valor, nivel: nivelRiesgo(valor, impacto) }));
+                        const valor = Number(e.target.value); cambiarRiesgo(riesgo, { probabilidad: valor, nivel: nivelRiesgo(valor, impacto) }, `probabilidad ${valor}`);
                       }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {PROBABILIDAD_LABEL[n - 1]}</option>)}</select></label>
                       <label>Impacto<select value={impacto} onChange={(e) => {
-                        const valor = Number(e.target.value); mutate(mut.updRiesgo(proyecto.id, riesgo.id, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }));
+                        const valor = Number(e.target.value); cambiarRiesgo(riesgo, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }, `impacto ${valor}`);
                       }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {IMPACTO_LABEL[n - 1]}</option>)}</select></label>
                     </div>
                     <textarea value={riesgo.mitigacion ?? ''} aria-label="Plan de mitigación" placeholder="Mitigación o contingencia…"
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { mitigacion: e.target.value }))} />
                     <footer>
-                      <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { responsableId: e.target.value || null }))}>
+                      <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => cambiarRiesgo(riesgo, { responsableId: e.target.value || null }, e.target.value ? `responsable ${personasActivas.find((r) => r.id === e.target.value)?.nombre ?? ''}` : 'sin responsable')}>
                         <option value="">Sin responsable</option>
                         {personasActivas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                       </select>
-                      <select aria-label="Estado del riesgo" value={riesgo.estado ?? 'abierto'} onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { estado: e.target.value }))}>
+                      <select aria-label="Estado del riesgo" value={riesgo.estado ?? 'abierto'} onChange={(e) => cambiarRiesgo(riesgo, { estado: e.target.value }, `estado ${ESTADO_RIESGO_LABEL[e.target.value] ?? e.target.value}`)}>
                         <option value="abierto">Abierto</option><option value="mitigando">Mitigando</option><option value="cerrado">Cerrado</option>
                       </select>
                       {responsable && <Avatar resp={responsable} />}
@@ -271,7 +288,17 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   </article>
                 );
               })}
-              {riesgos.length === 0 && <p className="control-vacio">No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>}
+              {/* Vacío con su acción (U14): el formulario queda bajo el desplazamiento
+                  de la tarjeta; el botón lo trae a la vista y enfoca el título. */}
+              {riesgos.length === 0 && (
+                <div className="control-vacio control-vacio--accion">
+                  <p>No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>
+                  <button type="button" className="btn-ghost" onClick={() => {
+                    nuevoRiesgoRef.current?.scrollIntoView({ block: 'nearest' });
+                    nuevoRiesgoRef.current?.focus({ preventScroll: true });
+                  }}><IconAgregar aria-hidden="true" /> Registrar el primer riesgo</button>
+                </div>
+              )}
             </div>
             <form className="riesgo-nuevo" onSubmit={crearRiesgo}>
               <span className="micro-label">Nuevo riesgo</span>
@@ -287,7 +314,8 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               </div>
               <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
               <textarea value={nuevoRiesgo.mitigacion} aria-label="Mitigación del nuevo riesgo" onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
-              <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
+              <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}
+                title={nuevoRiesgo.titulo.trim() ? undefined : 'Escribe el riesgo arriba para registrarlo'}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
             </form>
         </ViewRegion>
 

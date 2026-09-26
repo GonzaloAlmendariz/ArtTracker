@@ -228,7 +228,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
               Se lee aquí mismo, sin conexión. El texto se guarda con la nota como fuente, pero solo
               cambian los datos que tú añadas.
             </small>
-            <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}>
+            <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
+              title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción o el resumen para buscar' : 'Marca al menos un proyecto para buscar'}>
               <IconBuscar aria-hidden="true" />
               {candidatas === null ? 'Buscar datos clave' : 'Volver a buscar'}
             </button>
@@ -404,7 +405,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
         </>)}
 
         <div className="dialog-actions reunion-actions">
-          <span className="reunion-resumen">
+          <span className="reunion-resumen" id="particular-resumen">
             <IconParticipantes aria-hidden="true" />
             {faltaParaRegistrar}
           </span>
@@ -416,6 +417,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
               label={`Revisar lo acordado (${propuestas.length})`}
               variant="primary"
               isDisabled={!valido}
+              {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}
               onClick={acordado.irARevisar}
             />
           ) : (
@@ -423,6 +425,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
               label={aCrear.length > 0 ? `Registrar y agregar ${aCrear.length} al plan` : 'Registrar reunión particular'}
               variant="primary"
               isDisabled={!valido}
+              {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}
               onClick={registrar}
             />
           )}

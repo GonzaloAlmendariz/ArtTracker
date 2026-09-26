@@ -173,6 +173,37 @@ export function flujoPlanPorProyecto(data) {
   })).sort((a, b) => b.total - a.total || a.proyectoId.localeCompare(b.proyectoId));
 }
 
+// 3b) Avance por integrante (inicio del dueño, U18 del loop de usabilidad):
+// por persona medible, cuántas actividades de proyectos en marcha tiene
+// hechas, en curso y pendientes, y cuántas abiertas ya pasaron su fin. Una
+// actividad multi-persona cuenta para cada asignado. `ids` recorta a un
+// conjunto (Mi equipo); sin él, todo el equipo cuantitativo.
+export function avancePorPersona(data, hoy = hoyISO(), ids = null) {
+  const activos = proyectosEnMarcha(data);
+  const personas = responsablesMedibles(data).filter((persona) => !ids || ids.has(persona.id));
+  const conteos = new Map(personas.map((persona) => [persona.id, { hecha: 0, enCurso: 0, pendiente: 0, vencidas: 0 }]));
+  const acumular = (actividad, fin) => {
+    if (!activos.has(actividad.proyectoId)) return;
+    for (const id of responsablesDeActividad(actividad)) {
+      const celda = conteos.get(id);
+      if (!celda) continue;
+      if (actividad.estado === 'hecha') celda.hecha += 1;
+      else {
+        if (actividad.estado === 'en_curso') celda.enCurso += 1;
+        else celda.pendiente += 1;
+        if (fin && fin < hoy) celda.vencidas += 1;
+      }
+    }
+  };
+  for (const macro of lista(data?.macros)) acumular(macro, macro.fin);
+  for (const micro of lista(data?.micros)) acumular(micro, rangoMicro(micro).fin);
+  return [...conteos.entries()].map(([responsableId, celda]) => ({
+    responsableId,
+    ...celda,
+    total: celda.hecha + celda.enCurso + celda.pendiente,
+  })).sort((a, b) => b.vencidas - a.vencidas || b.total - a.total || a.responsableId.localeCompare(b.responsableId));
+}
+
 // 4) Cuánto demoran: realización confirmada (activity-completion) frente al fin
 // planificado. Desvío > 0 = confirmada después del plan; < 0 = antes.
 // Medición acotada: los tiempos de realización solo se miden para actividades

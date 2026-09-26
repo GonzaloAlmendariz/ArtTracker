@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -32,6 +33,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
 
 const VISTAS = [
@@ -293,6 +295,12 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   const horarioCompleto = Boolean(form.horaInicio) === Boolean(form.horaFin);
   const horarioValido = horarioCompleto && (!form.horaInicio || form.horaFin > form.horaInicio);
   const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido;
+  const faltantes = [
+    !form.titulo.trim() && 'título', !form.fecha && 'fecha',
+    !recurrenciaValida && 'fin de la repetición (desde la fecha del evento)',
+    !horarioCompleto && 'hora de inicio y de fin, o ninguna',
+    horarioCompleto && !horarioValido && 'que la hora de fin sea posterior al inicio',
+  ];
   const conflictosPrevistos = useMemo(() => calcularConflictosParaEvento(data, form), [data, form]);
 
   return (
@@ -404,8 +412,9 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         </div>
       </div>}
       <div className="cal-form-actions">
+        <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} />
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="btn-cta" disabled={!valido}>{form.id ? 'Guardar cambios' : 'Crear evento'}</button>
+        <button type="submit" className="btn-cta" disabled={!valido} {...motivoFaltante('faltante-evento', faltantes)}>{form.id ? 'Guardar cambios' : 'Crear evento'}</button>
       </div>
     </form>
   );
@@ -709,7 +718,11 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             return <button key={item.id} style={{ '--event-color': item.color }} onClick={() => onSelect(item)}
               aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
               <i aria-hidden="true" />
-              <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` · ${item.horaInicio}` : ''}</b>{proyecto && <span>{proyecto.nombre}</span>}</small></span>
+              {/* En la fecha final lo que importa es qué proyecto termina (como en
+                  Coordinación): el proyecto es el título y «Fecha final» va abajo. */}
+              {item.sourceKind === 'deadline' && proyecto
+                ? <span><strong>{proyecto.nombre}</strong><small><b className="tnum">Fecha final · {fmtCorto(item.fechaInicio)}</b></small></span>
+                : <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` · ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
               <IconSiguiente aria-hidden="true" />
             </button>;
           })}</div> : <p>No hay eventos próximos en este periodo con los filtros actuales.</p>}
@@ -941,6 +954,20 @@ function useAltoHoraQueLlena(ref, horas, clave) {
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   const { data, mutate, setError } = useStore();
   const toast = useToast();
+  // Quitar un feriado es un clic sin confirmación (U27): deja aviso con
+  // Deshacer. Marcarlo ya pasa por un formulario explícito. Los feriados no
+  // tienen id: deshacer tras otros cambios vuelve a marcar solo ese día.
+  const quitarFeriado = (fecha) => {
+    const previo = feriadoDe(data, fecha);
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: mut.quitarFeriado(fecha),
+      siCambioDespues: previo ? (d) => mut.marcarFeriado(previo)(d) : null,
+      mensaje: `El ${fmtLargo(fecha)} dejó de ser feriado`,
+      uniqueID: 'feriado',
+    });
+  };
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
   const eventoInicial = calendarioEventoId
     ? data.eventos.find((evento) => evento.id === calendarioEventoId) ?? null
@@ -1590,7 +1617,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
                       }));
                       toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
-                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={(fecha) => mutate(mut.quitarFeriado(fecha))} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                       verVinculado: abrirComiteVinculado, exportar: exportarComite,
                     }} />

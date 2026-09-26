@@ -13,12 +13,17 @@ export const TIPO_LABEL = {
   decision: 'Decisión',
   reunion: 'Reunión',
 };
+// Cargos del equipo (dueño, 2026-09-26). Especialista es personal de planilla
+// permanente; practicantes y consultores son los de mayor rotación.
 export const ROL_LABEL = {
   sin_definir: 'Cargo por confirmar',
-  analista: 'Analista',
   practicante: 'Practicante',
+  analista: 'Analista',
   consultor: 'Consultor',
+  jefe_proyectos: 'Jefe(a) de proyectos',
+  especialista: 'Especialista',
 };
+export const ROLES_DE_ROTACION = Object.freeze(['practicante', 'consultor']);
 export const ROLES_EQUIPO = Object.keys(ROL_LABEL);
 export const GRUPO_EQUIPO_CUANTITATIVO_ID = 'g-equipo-cuantitativo';
 export const GRUPOS_EQUIPO_DEFAULT = [
@@ -110,7 +115,14 @@ export const AJUSTES_DEFAULT = Object.freeze({ miResponsableId: '', miGrupoId: '
 export function normalizarAjustes(valor) {
   const origen = valor && typeof valor === 'object' ? valor : {};
   const id = (v) => (typeof v === 'string' ? v.trim() : '');
-  return { ...origen, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId) };
+  // Proyectos fijados (U23): ids únicos, en el orden en que se fijaron; el
+  // campo solo existe si hay alguno.
+  const { proyectosFijados: fijadosRaw, ...resto } = origen;
+  const fijados = [...new Set((Array.isArray(fijadosRaw) ? fijadosRaw : []).map(id).filter(Boolean))];
+  return {
+    ...resto, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId),
+    ...(fijados.length ? { proyectosFijados: fijados } : {}),
+  };
 }
 export const esfuerzoDeActividad = (actividad) => nivelDeEsfuerzo(actividad?.esfuerzo) ?? ESFUERZO_NORMAL;
 // Esfuerzo declarado POR PERSONA. Cada responsable puede cargar una intensidad
@@ -456,7 +468,11 @@ const gruposEquipoUnicos = (grupos) => {
     if (!grupo?.id || !String(grupo.nombre ?? '').trim() || ids.has(grupo.id)) return false;
     ids.add(grupo.id);
     return true;
-  }).map((grupo) => ({ id: grupo.id, nombre: String(grupo.nombre).trim() }));
+  }).map((grupo) => ({
+    id: grupo.id, nombre: String(grupo.nombre).trim(),
+    // Quién dirige el grupo (U33): se conserva si viene.
+    ...(typeof grupo.jefeId === 'string' && grupo.jefeId ? { jefeId: grupo.jefeId } : {}),
+  }));
 };
 
 const vieneDelLibroCuantitativo = (responsable) =>

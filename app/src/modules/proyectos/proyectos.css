@@ -582,22 +582,31 @@
 }
 .acts-overview {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-4);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface) 62%);
+  gap: 0;
+  padding: var(--space-1) var(--space-2);
+  background: color-mix(in srgb, var(--surface) 94%, var(--surface-mist));
 }
-.acts-overview > div { display: grid; gap: 2px; }
-.acts-overview h2 { font-size: var(--text-section); letter-spacing: -.015em; }
-.acts-overview p { color: var(--text-faint); font-size: var(--text-caption); }
-.acts-overview dl { display: grid; grid-template-columns: repeat(4, minmax(var(--grid-module), 1fr)); gap: var(--space-2); margin: 0; }
-.acts-overview dl > div { display: grid; gap: 2px; min-width: var(--grid-module); padding: var(--space-2) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface) 88%, transparent); }
-.acts-overview dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
-.acts-overview dd { color: var(--text); font-size: var(--text-section); font-weight: 760; }
+.acts-barra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); min-height: var(--h-cta); }
+.acts-barra-grupo { display: inline-flex; align-items: center; gap: var(--space-1); }
+.acts-barra-grupo:empty { display: none; }
+.acts-barra-grupo + .acts-barra-grupo { padding-left: var(--space-2); border-left: 1px solid var(--border); }
+.acts-barra .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
+.acts-barra .btn-ghost.is-active { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+/* Cifras en línea: «2 fases · 3 macros · 6 micros · 1 entregable». */
+.acts-cifras { margin-left: auto; padding-right: var(--space-2); column-gap: var(--space-3); }
+/* La pista de primer uso, dentro de la barra: una línea bajo las acciones,
+   sin caja propia. */
+.acts-overview .pista-primer-uso {
+  margin-top: var(--space-1);
+  padding: var(--space-1) var(--space-2) 0;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  background: transparent;
+}
+.acts-overview .pista-primer-uso p { color: var(--text-soft); }
+.acts-overview .pista-primer-uso .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 /* Las fases son grupos dentro de la región (sin tarjetas anidadas): filas con
    separador duro, no paneles dentro del panel. */
-.acts-etapa { padding: var(--space-3) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
+.acts-etapa { padding: var(--space-2) var(--space-4); display: grid; gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .acts-region .acts-etapa:last-of-type { border-bottom: 0; }
 .acts-inspector .acts-inspector-results button { width: 100%; }
 .acts-etapa-head { display: flex; align-items: center; gap: var(--space-2); }
@@ -704,22 +713,61 @@
   border-radius: 999px; white-space: nowrap;
 }
 .acts-macro {
-  display: grid; gap: var(--space-1);
+  display: grid; gap: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: var(--space-2) var(--space-2);
-  background: var(--surface-2);
+  border-radius: var(--radius-control);
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
 }
 .acts-fila {
   display: flex; align-items: center; gap: var(--space-2);
   min-height: var(--space-7);
+  padding-block: 2px;
 }
+/* Micros: una sola guía continua bajo su macro (sin cortes entre filas). */
 .acts-fila.is-micro {
   margin-left: var(--space-6);
-  padding-left: var(--space-2);
+  padding-left: var(--space-1);
   border-left: 2px solid var(--brand-primary-border);
 }
-.acts-fila-info { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: var(--space-2); }
+/* Nombre, fechas y marcas en columnas fijas: las fechas y los avisos quedan
+   alineados de fila a fila en vez de seguir el largo de cada nombre. */
+.acts-fila-info {
+  flex: 1; min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, calc(40 * var(--space-2))) calc(14 * var(--space-2)) calc(15 * var(--space-2));
+  justify-content: start;
+  align-items: center; column-gap: var(--space-3);
+}
+.acts-fila-info > .acts-fila-copy { grid-column: 1; grid-row: 1 / span 2; }
+.acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 2; grid-row: 1; }
+.acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; justify-self: start; }
+.acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 4; }
+/* En la macro (etiqueta + nombre), fecha y marcas van a la línea del nombre. */
+.acts-fila:not(.is-micro) > .acts-fila-info > :not(.acts-fila-copy) { grid-row: 2; align-self: end; margin-bottom: 2px; }
+/* Edición en la fila (U9): el lápiz aparece al pasar por la fila o con foco;
+   mientras se edita, la fila muestra solo el asa, la marca y los campos.
+   Las acciones rápidas (U20: duplicar, ver en el cronograma) siguen la misma
+   regla: a la vista al pasar por la fila o con foco, sin abrir el diálogo. */
+.acts-editar, .acts-rapida { flex: none; opacity: 0; transition: opacity var(--dur-fast) var(--ease-std); }
+.acts-fila:hover > :is(.acts-editar, .acts-rapida),
+:is(.acts-editar, .acts-rapida):focus-visible,
+.acts-fila:focus-within > :is(.acts-editar, .acts-rapida) { opacity: 1; }
+.acts-fila:has(> .acts-edicion) > :not(.acts-edicion, .acts-drag, .activity-completion-trigger, .activity-completion) { display: none; }
+.acts-edicion {
+  flex: 1; min-width: 0;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--primary-soft) 40%, var(--surface-paper));
+}
+.acts-edicion .input { height: var(--h-control); font-size: var(--text-note); }
+.acts-edicion-nombre { flex: 1 1 var(--column-context); min-width: 0; }
+.acts-edicion-nombre .input { width: 100%; }
+.acts-edicion-flecha { color: var(--text-faint); }
+.acts-edicion-nota { color: var(--text-soft); font-size: var(--text-micro); }
+.acts-edicion-acciones { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-1); }
+.acts-edicion-falta { color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; }
 .acts-fila-info.es-clic {
   text-align: left;
   border-radius: var(--radius-control);
@@ -843,7 +891,7 @@
 
 /* Resultados por micro: la subactividad agrupa su fila y sus entregables, que
    se alinean bajo la micro (heredan su sangría y continúan su guía vertical). */
-.acts-micro-grupo { display: grid; gap: var(--space-1); }
+.acts-micro-grupo { display: grid; gap: 0; }
 .acts-results.is-micro {
   margin-left: var(--space-9);
   border-left: 2px solid var(--brand-primary-border);
@@ -885,17 +933,11 @@
 .acts-inspector-results button { width: 100%; }
 .acts-inspector-results svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--primary); }
 
-/* Cuando el marco de la página se estrecha (ventana angosta o barra lateral
-   abierta), los cuatro recuadros de números pasan debajo del texto en una
-   fila: antes le quitaban el ancho y los botones quedaban uno por línea. */
+/* Marco angosto: las cifras bajan a su propia línea, a la izquierda. */
 @container page-frame (max-width: 960px) {
-  .acts-overview { grid-template-columns: 1fr; }
-  .acts-overview dl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .acts-overview dl > div { min-width: 0; }
+  .acts-cifras { margin-left: 0; flex-basis: 100%; padding-left: var(--space-2); }
 }
 @media (max-width: 820px) {
-  .acts-overview { grid-template-columns: 1fr; }
-  .acts-overview dl { grid-template-columns: repeat(2, 1fr); }
   .acts-inspector > dl { grid-template-columns: 1fr; }
 }
 
@@ -1785,4 +1827,48 @@
 .acts-fase-vacia.is-receptora { border-color: var(--primary-border); background: var(--brand-primary-soft); color: var(--primary); }
 
 /* Qué falta para habilitar la acción principal de un diálogo. */
-.dialog-faltante { margin-right: auto; align-self: center; color: var(--text-soft); font-size: var(--text-micro); }
+
+/* Fijar proyecto (U23): el estado se lee en el texto y en el color. */
+.proy-fijar.is-fijado { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.proy-fijar.is-fijado svg { fill: currentColor; }
+
+/* Micros sin macro (U25): la misma tarjeta que una macro para alinear sus
+   columnas; sin fila de macro arriba, basta un relleno vertical menor. */
+.acts-macro--sueltas { padding-block: var(--space-1); }
+.acts-sin-macro:has(> .acts-macro--sueltas) { gap: var(--space-1); }
+
+/* Entregables (U19): quién lo entrega, junto a su fecha. */
+.entregable-responsables { margin-left: auto; flex: none; }
+.entregable-sin-responsable { margin-left: auto; color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
+
+/* Acciones en lote (U8): casilla por fila en el modo «Seleccionar» y barra
+   fija arriba de la jerarquía con responsable, esfuerzo y mover fechas. */
+.acts-lote-casilla { flex: none; width: var(--space-4); height: var(--space-4); margin: 0; accent-color: var(--primary); cursor: pointer; }
+.acts-fila.is-en-lote { background: var(--primary-soft); }
+.acts-lote {
+  position: sticky; top: 0; z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.acts-lote-cuenta { font-size: var(--text-caption); color: var(--text); min-width: 0; }
+.acts-lote-accion { display: inline-flex; align-items: center; gap: var(--space-1); }
+.acts-lote .input { height: var(--h-control); font-size: var(--text-note); }
+.acts-lote-dias { width: calc(var(--space-9) + var(--space-5)); }
+.acts-lote-fin { margin-left: auto; display: inline-flex; gap: var(--space-1); }
+
+/* Plan angosto (ventana de 1180 con el detalle abierto): las columnas de
+   fechas y avisos se ajustan a su contenido para que el nombre no se corte. */
+.acts-region { container: acts-plan / inline-size; }
+@container acts-plan (max-width: 820px) {
+  /* U37: con el Plan angosto, fechas y avisos bajan a una segunda línea bajo
+     el nombre, que toma todo el ancho. */
+  .acts-fila-info { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 1px; }
+  .acts-fila-info > .acts-fila-copy { grid-column: 1 / -1; grid-row: 1; }
+  .acts-fila-info > .tnum:not(.acts-vencida),
+  .acts-fila:not(.is-micro) > .acts-fila-info > .tnum:not(.acts-vencida) { grid-column: 1; grid-row: 2; align-self: center; margin-bottom: 0; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro),
+  .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; align-self: center; margin-bottom: 0; }
+  .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; }
+}

@@ -149,3 +149,34 @@ test('porRevisar junta entregables y controles en revisión, compromisos y decis
   assert.deepEqual(porRevisar(data, { alcance: 'mi-equipo', hoy: HOY }).map((item) => item.tipo), ['control', 'entregable', 'decision']);
   assert.deepEqual(porRevisar(data, { alcance: 'yo', proyectoId: 'p-sin', hoy: HOY }), []);
 });
+
+test('alternarProyectoFijado fija y suelta sin duplicar; un id que no existe no cambia nada', async () => {
+  const { alternarProyectoFijado } = await import('./mutators.js');
+  const base = { ...datos(), proyectos: [{ id: 'p1' }, { id: 'p2' }] };
+  const uno = alternarProyectoFijado('p2')(base);
+  assert.deepEqual(uno.ajustes.proyectosFijados, ['p2']);
+  const dos = alternarProyectoFijado('p1')(uno);
+  assert.deepEqual(dos.ajustes.proyectosFijados, ['p2', 'p1']);
+  assert.deepEqual(alternarProyectoFijado('p2')(dos).ajustes.proyectosFijados, ['p1']);
+  assert.ok(!('proyectosFijados' in alternarProyectoFijado('p1')(alternarProyectoFijado('p2')(dos)).ajustes), 'sin fijados el campo desaparece');
+  assert.equal(alternarProyectoFijado('p-nada')(base), base);
+  assert.deepEqual(normalizarAjustes({ proyectosFijados: ['p1', ' p1 ', 3, ''] }).proyectosFijados, ['p1']);
+});
+
+test('Mi equipo sigue la jerarquía: la jefa ve a su equipo directo y al del analista', () => {
+  const data = {
+    ajustes: { miResponsableId: 'jefa' },
+    gruposEquipo: [{ id: 'cuali', nombre: 'Cualitativo', jefeId: 'jefa' }, { id: 'cuanti', nombre: 'Cuantitativo', jefeId: 'analista' }],
+    responsables: [
+      { id: 'jefa', nombre: 'Jefa' },
+      { id: 'analista', nombre: 'Analista', grupoId: 'cuanti', jefeId: 'jefa' },
+      { id: 'kamila', nombre: 'Kamila', grupoId: 'cuanti' },
+      { id: 'lucia', nombre: 'Lucía', grupoId: 'cuali' },
+      { id: 'otra', nombre: 'Otra' },
+    ],
+  };
+  assert.deepStrictEqual([...miPerfil(data).idsEquipo].sort(), ['analista', 'jefa', 'kamila', 'lucia']);
+  const analista = { ...data, ajustes: { miResponsableId: 'analista' } };
+  assert.deepStrictEqual([...miPerfil(analista).idsEquipo].sort(), ['analista', 'kamila']);
+  assert.strictEqual(miPerfil(analista).disponible['mi-equipo'], true);
+});

@@ -12,3 +12,4 @@
   text-transform: uppercase;
 }
 .app-date-field .input { width: 100%; height: var(--h-control); min-height: var(--h-control); }
+.app-date-field-ayuda { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }

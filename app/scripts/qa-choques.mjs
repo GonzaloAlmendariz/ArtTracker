@@ -97,6 +97,31 @@ function medir() {
     return caja.right - caja.left > TOL && caja.bottom - caja.top > TOL ? caja : null;
   };
   const raiz = document.querySelector('.app-main') ?? document.body;
+  // Franjas fijas (position: sticky) con fondo opaco: lo que se desplaza
+  // por debajo queda tapado, no choca. Se recorta la pieza por el lado donde
+  // la franja se pega (la cinta del cronograma, al pie; encabezados, arriba).
+  const opaco = (el) => {
+    for (let a = el; a && a !== document.documentElement; a = a.parentElement) {
+      const c = getComputedStyle(a).backgroundColor.match(/[\d.]+/g)?.map(Number);
+      if (c && (c.length < 4 || c[3] >= 0.9)) return true;
+      if (c && c[3] > 0) return false;
+    }
+    return false;
+  };
+  const franjas = [...raiz.querySelectorAll('*')].filter((el) => {
+    const cs = getComputedStyle(el);
+    return cs.position === 'sticky' && (cs.top !== 'auto' || cs.bottom !== 'auto') && opaco(el);
+  }).map((el) => ({ el, cs: getComputedStyle(el) }));
+  const tapar = (n, caja) => {
+    for (const { el, cs } of franjas) {
+      if (el.contains(n)) continue;
+      const rf = el.getBoundingClientRect();
+      if (caja.right <= rf.left || caja.left >= rf.right || caja.bottom <= rf.top || caja.top >= rf.bottom) continue;
+      if (cs.bottom !== 'auto') caja.bottom = Math.min(caja.bottom, rf.top);
+      else caja.top = Math.max(caja.top, rf.bottom);
+    }
+    return caja.bottom - caja.top > TOL && caja.right - caja.left > TOL ? caja : null;
+  };
   // Superposiciones a propósito; cada una con su razón.
   const EXCLUIR = [
     '[aria-hidden="true"]', '.sr-only', '.visually-hidden',
@@ -163,6 +188,8 @@ function medir() {
       const sale = Math.max(rf.left - propia.left, propia.right - rf.right, rf.top - propia.top, propia.bottom - rf.bottom);
       if (sale > TOL) desbordes.push({ tipo: 'desborda', a: describir(n), b: describir(fila), px: `${Math.round(sale)}` });
     }
+    caja = tapar(n, caja);
+    if (!caja) continue;
     piezas.push({ n, caja, alto: caja.bottom - caja.top, control: esControl });
   }
   const juntosAPropósito = (padre) => {

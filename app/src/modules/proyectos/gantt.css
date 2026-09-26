@@ -819,6 +819,8 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: var(--space-2);
 }
+/* Pista de primer uso (U12): fila propia entre la barra y el lienzo. */
+.gantt-marco:has(> .pista-primer-uso) { grid-template-rows: auto auto minmax(0, 1fr); }
 
 .gantt-toolbar {
   display: grid;

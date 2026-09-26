@@ -6,10 +6,11 @@ import {
   IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
 } from '../../lib/icons.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
+import HistorialActividad from '../../components/HistorialActividad.jsx';
 
 export default function GanttInspector({
   detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
-  importacion, responsables, onCerrar, onEditar, onAbrirProyecto,
+  importacion, responsables, actividadOriginal = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false,
 }) {
@@ -71,6 +72,8 @@ export default function GanttInspector({
           completionBlockedReason={razonBloqueo}
         />
       )}
+
+      {actividadOriginal && <HistorialActividad data={{ responsables }} actividad={actividadOriginal} />}
 
       {detalle.kind === 'macro' && (
         <section className={`gantt-inspector-results ${entregables.length ? '' : 'is-empty'}`}>

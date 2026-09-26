@@ -5,3 +5,6 @@
   font-size: var(--text-caption);
   color: var(--text-faint);
 }
+
+/* Envoltorio solo para escuchar el teclado; no ocupa lugar. */
+.paleta-teclado { display: contents; }

@@ -159,13 +159,11 @@
 
 /* 4 · Cuánto demoran / 5 · métricas del ciclo de revisión */
 .coord-desempeno, .coord-revision { display: grid; align-content: start; gap: var(--space-3); }
-.coord-desempeno-conteos { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--column-label) - var(--space-6)), 1fr)); gap: var(--space-2); }
-.coord-desempeno-conteos > span {
-  display: grid; gap: 1px; padding: var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-2);
-}
-.coord-desempeno-conteos small { color: var(--text-faint); font-size: var(--text-micro); }
-.coord-desempeno-conteos strong { font-size: var(--text-caption); }
+/* Cifras en línea (U38): antes, una tarjeta por número en un panel angosto. */
+.coord-desempeno-conteos { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
+.coord-desempeno-conteos > span { display: inline-flex; align-items: baseline; gap: var(--space-1); }
+.coord-desempeno-conteos small { color: var(--text-faint); font-size: var(--text-caption); }
+.coord-desempeno-conteos strong { font-size: var(--text-note); }
 .coord-desempeno-conteos [data-tono="adelantada"] strong,
 .coord-desempeno-conteos > span[data-tono="adelantada"] strong { color: var(--success-fg); }
 .coord-desempeno-conteos > span[data-tono="atraso"] strong { color: var(--danger-fg); }

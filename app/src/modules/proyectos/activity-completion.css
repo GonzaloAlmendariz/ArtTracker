@@ -38,7 +38,7 @@
   grid-auto-flow: column;
   grid-auto-columns: auto;
   gap: var(--space-1);
-  padding: 2px;
+  padding: 1px; /* 32 + 2 + 2 de borde = 36, peldaño de la escala */
 }
 /* Quien la realizó va como insignia en la esquina de la marca: el botón mide
    lo mismo hecho o pendiente y los nombres de las filas quedan alineados. El

@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial,
-  IconInforme, IconImportar, IconExportar, IconKit, IconTema,
+  IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import { navigationPath } from '../app/navigation.js';
 import SelectorDeObjeto from './SelectorDeObjeto.jsx';
@@ -24,8 +24,8 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // abre al pasar el puntero, con el teclado (flecha derecha) o con un clic, y
 // se leen en texto. En Proyectos el panel empieza con el selector de proyecto.
 export function AppSidebar({
-  modulos, moduloActivo, proyectoActivoId, objeto = null, traffic,
-  onBuscar, onCatalogos, onKit, onRespaldos, onCorte, onImport, onExport,
+  modulos, moduloActivo, proyectoActivoId, objeto = null, traffic, urgentes = null,
+  onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema,
 }) {
   const railRef = useRef(null);
@@ -150,7 +150,7 @@ export function AppSidebar({
                   to={m.path}
                   className={`rail-modulo ${activo ? 'is-active' : ''}`}
                   data-module-id={m.id}
-                  aria-label={m.titulo}
+                  aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo} · ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
                   aria-expanded={abierto}
                   aria-controls={panelId}
@@ -162,6 +162,9 @@ export function AppSidebar({
                   {/* En Proyectos, un punto con el color del proyecto abierto
                       recuerda el objeto sin abrir el panel. */}
                   {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
+                  {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
+                      pantalla; lo rutinario no suma. */}
+                  {m.id === 'panorama' && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
                 </NavLink>
 
                 <div
@@ -180,6 +183,7 @@ export function AppSidebar({
                         proyectos={objeto.proyectos}
                         proyecto={objeto.proyecto}
                         recientes={objeto.recientes}
+                        fijados={objeto.fijados}
                         onSeleccionar={(id) => { cerrarPanel(); objeto.onSeleccionar(id); }}
                         onNuevo={() => { cerrarPanel(); objeto.onNuevo(); }}
                         onAbiertoCambia={setSelectorAbierto}
@@ -189,7 +193,9 @@ export function AppSidebar({
                   )}
                   <ul className="rail-secciones">
                     {m.secciones.map((s, index) => {
-                      const to = seccionPath(m, s, proyectoActivoId);
+                      const aviso = m.id === 'panorama' && s.id === 'estado-alertas' && urgentes?.total > 0 ? urgentes : null;
+                      const base = seccionPath(m, s, proyectoActivoId);
+                      const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
                       return (
                         <Fragment key={s.id}>
                           {s.grupo && m.secciones[index - 1]?.grupo !== s.grupo && (
@@ -197,8 +203,10 @@ export function AppSidebar({
                           )}
                           <li>
                             {to ? (
-                              <NavLink to={to} end className="rail-seccion" onClick={() => cerrarPanel()}>
+                              <NavLink to={to} end className="rail-seccion" onClick={() => cerrarPanel()}
+                                aria-label={aviso ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}` : undefined}>
                                 {s.titulo}
+                                {aviso && <b className="rail-seccion-aviso tnum" aria-hidden="true">{aviso.total}</b>}
                               </NavLink>
                             ) : (
                               // Sin objeto elegido la sección se ve desactivada; no
@@ -220,7 +228,7 @@ export function AppSidebar({
       </nav>
 
       <div className="rail-utilidades">
-        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" title="Buscar · ⌘K">
+        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" aria-keyshortcuts="Meta+K Control+K" title="Buscar · ⌘K">
           <IconBuscar aria-hidden="true" />
         </button>
         <DropdownMenu
@@ -241,6 +249,7 @@ export function AppSidebar({
               ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
             { label: 'Catálogos…', icon: <IconCatalogos aria-hidden="true" />, onClick: onCatalogos },
+            ...(onAtajos ? [{ label: 'Atajos de teclado · ?', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },

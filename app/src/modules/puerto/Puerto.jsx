@@ -21,27 +21,21 @@ import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
   Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
-  EmptyState, Kpi, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
+  EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
 } from '../../components/ui.jsx';
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
 import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { AnilloDistribucion, DeltaCorte, FilaAvance, MiniSparkline } from '../../components/graficos.jsx';
+import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
-import CoordinacionCartera from './CoordinacionCartera.jsx';
+import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
+import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
+import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
 import Gantt from '../proyectos/Gantt.jsx';
 import './puerto.css';
-
-const SECUENCIAL = [
-  'var(--seq-1)',
-  'var(--seq-2)',
-  'var(--seq-3)',
-  'var(--seq-4)',
-  'var(--data-bright)',
-  'var(--data-neutral)',
-];
 
 const SECCIONES_CARTERA = new Set([
   'linea-tiempo',
@@ -222,7 +216,7 @@ export default function Puerto({
         />
       )}
       <div className="page-frame-body es-workbench">
-        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} />}
+        {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
           <Gantt
@@ -268,7 +262,7 @@ export default function Puerto({
 /* ---------- Resumen: tarjetas de proyecto ---------- */
 const FORMATO_MONEDA = new Intl.NumberFormat('es-PE', { notation: 'compact', maximumFractionDigits: 1 });
 
-function Resumen({ data, hoy, stats, abrirProyecto }) {
+function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
   const proyectos = useMemo(
     () => proyectosOperativos(data.proyectos).sort((a, b) => {
         const orden = { ejecucion: 0, planificacion: 1, iniciado: 2 };
@@ -276,19 +270,12 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
       }),
     [data]
   );
-  const vivos = proyectos;
-  const porEtapa = ETAPAS_ESTUDIO.map((paso, i) => ({
-    nombre: ETAPA_ESTUDIO_LABEL[paso],
-    valor: vivos.filter((p) => p.etapaEstudio === paso).length,
-    color: SECUENCIAL[i % SECUENCIAL.length],
-  }));
   const salud = useMemo(() => evaluarSaludCartera(data, hoy), [data, hoy]);
   const tendenciaSalud = useMemo(() => analizarTendenciaSalud(data, salud, hoy), [data, salud, hoy]);
   const serieSalud = tendenciaSalud.serie.map((corte) => ({ etiqueta: corte.fecha, valor: corte.puntaje }));
   const tonoSalud = salud.nivelSalud === 'critico' || salud.nivelSalud === 'comprometido'
     ? 'danger'
     : salud.nivelSalud === 'vigilado' ? 'warn' : 'success';
-  const totalEnEtapas = porEtapa.reduce((suma, etapa) => suma + etapa.valor, 0);
 
   if (proyectos.length === 0) {
     return (
@@ -305,52 +292,14 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
   }
 
   return (
-    <ViewGrid template="rows-band-main" className="puerto-resumen">
-      <div className="puerto-executive">
-        <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel.toLocaleLowerCase('es')}`}>
-          <header>
-            <span><span className="micro-label">Resumen</span><h3 className="section-title">Salud de cartera</h3></span>
-            <i>{salud.nivelSaludLabel}</i>
-          </header>
-          <div className="puerto-health-reading">
-            <span className="puerto-health-score"><strong className="tnum">{salud.puntaje}</strong><small>/100</small></span>
-            {serieSalud.length > 1 ? (
-              <MiniSparkline serie={serieSalud} label="Tendencia registrada de salud de cartera" tone={tonoSalud} />
-            ) : (
-              /* Un solo corte no es una tendencia: se marca la primera
-                 observación como punto deliberado, con guía sutil y etiqueta,
-                 sin dibujar una línea que aparente serie. */
-              <div
-                className="puerto-health-first"
-                role="img"
-                aria-label={`Primer registro de salud: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
-              >
-                <span className="puerto-health-first-track" aria-hidden="true"><i className="puerto-health-first-dot" /></span>
-                <small>Primer registro{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
-              </div>
-            )}
-          </div>
-          <footer>
-            <DeltaCorte
-              delta={tendenciaSalud.delta}
-              fechaAnterior={tendenciaSalud.ultimo ? fmtCorto(tendenciaSalud.ultimo.fecha) : null}
-              formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
-              sinBaseTexto="Sin registro anterior"
-            />
-            <span>{salud.factoresActivos} factores en contra · {salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga</span>
-          </footer>
-        </section>
-        <section className="mod-kpi-band puerto-kpis" aria-label="Resumen de la cartera">
-          <Kpi hero label="Proyectos activos" value={stats.activos} />
-          <Kpi label="Actividades en curso" value={stats.enCurso}
-            detalle={stats.atrasadas > 0 ? `${stats.atrasadas} ${stats.atrasadas === 1 ? 'pendiente ya vencida' : 'pendientes ya vencidas'}` : null}
-            tone={stats.atrasadas > 0 ? 'mod-kpi--warn' : ''} />
-          <Kpi label="Entregables en 30 días" value={stats.entregables30} />
-          <Kpi label="Próxima fecha final" value={stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'} />
-          <Kpi label="Sobrecarga esta semana" value={stats.sobrecargados} tone={stats.sobrecargados > 0 ? 'mod-kpi--danger' : ''} />
-          <Kpi label={`Presupuesto ejecutado · ${stats.presupuesto.moneda}`} value={FORMATO_MONEDA.format(stats.presupuesto.ejecutado)} />
-        </section>
-      </div>
+    // Inicio del dueño (U18, decisión 2026-09-25): primero las fechas clave y
+    // el avance de su equipo; debajo, el avance de cada proyecto, la salud y
+    // cuatro cifras. Cinco bloques; el reparto por etapa vive en «Por etapa».
+    <ViewGrid template="rows-split" className="puerto-resumen">
+      <ViewGrid template="cols-main-aside-wide" className="puerto-hoy">
+        <FechasClaveInicio data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
+        <AvanceEquipoInicio data={data} hoy={hoy} navegar={navegar} />
+      </ViewGrid>
       <ViewGrid template="cols-main-aside-wide" className="puerto-overview">
         <ViewRegion
           eyebrow="Cartera"
@@ -404,37 +353,165 @@ function Resumen({ data, hoy, stats, abrirProyecto }) {
         );
       })}
         </ViewRegion>
-        <ViewGrid template="rows-split" className="puerto-insights" as="aside">
-          <ViewRegion
-            eyebrow="Avance comparado"
-            title="Ejecución por proyecto"
-            meta={`${vivos.length} ${vivos.length === 1 ? 'proyecto' : 'proyectos'}`}
-            label="Avance comparado de proyectos"
-          >
-            <div className="puerto-avances">
-              {vivos.map((p) => <FilaAvance key={p.id} pct={progresoProyecto(data, p.id)} color={p.color} etiqueta={<><IconoProyecto proyecto={p} size="compacto" /><span className="puerto-avance-nombre">{p.nombre}</span></>} />)}
+        <aside className="puerto-lateral" aria-label="Salud y cifras de la cartera">
+          <section className="panel puerto-health" data-estado={salud.nivelSalud} aria-label={`Salud de cartera: ${salud.puntaje} de 100, ${salud.nivelSaludLabel.toLocaleLowerCase('es')}`}>
+            <header>
+              <span><span className="micro-label">Resumen</span><h3 className="section-title">Salud de cartera</h3></span>
+              <i>{salud.nivelSaludLabel}</i>
+            </header>
+            <div className="puerto-health-reading">
+              <span className="puerto-health-score"><strong className="tnum">{salud.puntaje}</strong><small>/100</small></span>
+              {serieSalud.length > 1 ? (
+                <MiniSparkline serie={serieSalud} label="Tendencia registrada de salud de cartera" tone={tonoSalud} />
+              ) : (
+                /* Un solo corte no es una tendencia: se marca la primera
+                   observación como punto deliberado, con guía sutil y etiqueta,
+                   sin dibujar una línea que aparente serie. */
+                <div
+                  className="puerto-health-first"
+                  role="img"
+                  aria-label={`Primer registro de salud: ${salud.puntaje} de 100${serieSalud[0] ? ` el ${fmtCorto(serieSalud[0].etiqueta)}` : ''}`}
+                >
+                  <span className="puerto-health-first-track" aria-hidden="true"><i className="puerto-health-first-dot" /></span>
+                  <small>Primer registro{serieSalud[0] ? ` · ${fmtCorto(serieSalud[0].etiqueta)}` : ''}</small>
+                </div>
+              )}
             </div>
-          </ViewRegion>
-          <ViewRegion
-            eyebrow="Distribución"
-            title="Etapas del estudio"
-            meta={`${totalEnEtapas} en etapas`}
-            label="Distribución de proyectos por etapa del estudio"
-          >
-            <div className="puerto-distribucion">
-              <AnilloDistribucion
-                partes={porEtapa}
-                centroEtiqueta={totalEnEtapas === 1 ? 'proyecto' : 'proyectos'}
-                titulo="Proyectos activos por etapa"
+            <footer>
+              <DeltaCorte
+                delta={tendenciaSalud.delta}
+                fechaAnterior={tendenciaSalud.ultimo ? fmtCorto(tendenciaSalud.ultimo.fecha) : null}
+                formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
+                sinBaseTexto="Sin registro anterior"
               />
-              <div className="puerto-stage-summary">
-                {porEtapa.map((e) => <span key={e.nombre} data-empty={!e.valor ? '' : undefined}><i style={{ background: e.color }} /><small>{e.nombre}</small><strong className="tnum">{e.valor}</strong></span>)}
-              </div>
+              <span>{salud.factoresActivos} factores en contra · {salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga</span>
+            </footer>
+          </section>
+          <dl className="puerto-cifras" aria-label="Cifras de la cartera">
+            <div>
+              <dt>Actividades en curso{stats.atrasadas > 0 && <small>{stats.atrasadas} {stats.atrasadas === 1 ? 'pendiente ya vencida' : 'pendientes ya vencidas'}</small>}</dt>
+              <dd className="tnum">{stats.enCurso}</dd>
             </div>
-          </ViewRegion>
-        </ViewGrid>
+            <div><dt>Entregables en 30 días</dt><dd className="tnum">{stats.entregables30}</dd></div>
+            <div data-tono={stats.sobrecargados > 0 ? 'danger' : undefined}><dt>Sobrecarga esta semana</dt><dd className="tnum">{stats.sobrecargados}</dd></div>
+            <div><dt>Presupuesto ejecutado · {stats.presupuesto.moneda}</dt><dd className="tnum">{FORMATO_MONEDA.format(stats.presupuesto.ejecutado)}</dd></div>
+          </dl>
+        </aside>
       </ViewGrid>
     </ViewGrid>
+  );
+}
+
+// Fechas clave de los próximos 30 días (fecha final, entregables al cliente y
+// controles Pulso), con lo vencido primero. Misma lectura que Coordinación.
+function FechasClaveInicio({ data, hoy, abrirProyecto, navegar }) {
+  const horizonte = useMemo(() => compromisosHorizonte(data, hoy, 30).clave, [data, hoy]);
+  const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
+  const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
+  const abrir = (item) => {
+    if (item.tipo === 'entregable') navegar?.(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.id)}`);
+    else if (item.tipo === 'control') navegar?.(`/proyectos/${encodeURIComponent(item.proyectoId)}/control-riesgos?control=${encodeURIComponent(item.id)}`);
+    else abrirProyecto?.(item.proyectoId, 'ficha');
+  };
+  const fila = (item) => (
+    <CompromisoFila key={claveCompromiso(item)} item={item} proyecto={proyectoDe(item.proyectoId)}
+      personas={(item.responsableIds ?? []).map(personaDe)} onAbrir={abrir} />
+  );
+  const vacio = horizonte.vencidos.length === 0 && horizonte.semanas.length === 0;
+  return (
+    <ViewRegion
+      eyebrow="Próximos 30 días"
+      title="Fechas clave"
+      meta={`${horizonte.vencidos.length ? `${horizonte.vencidos.length} fuera de fecha · ` : ''}${horizonte.en7} en 7 d · ${horizonte.en30} en 30 d`}
+      flush
+      className="coord-horizonte-region"
+      bodyClassName="coord-horizonte"
+      label="Fechas clave de los próximos 30 días"
+    >
+      {vacio ? (
+        <EmptyState
+          variant="compact"
+          title="Ninguna fecha clave en 30 días"
+          description="No hay fechas finales, entregables ni controles abiertos en los próximos 30 días."
+        />
+      ) : (
+        <>
+          {horizonte.vencidos.length > 0 && (
+            <section className="coord-semana is-vencidos">
+              <header><h4>Fuera de fecha</h4><b className="tnum">{horizonte.vencidos.length}</b></header>
+              <ul>{horizonte.vencidos.map(fila)}</ul>
+            </section>
+          )}
+          {horizonte.semanas.map(({ semana, items }) => (
+            <section className="coord-semana" key={semana}>
+              <header><h4>Semana del {fmtCorto(semana)}</h4><b className="tnum">{items.length}</b></header>
+              <ul>{items.map(fila)}</ul>
+            </section>
+          ))}
+        </>
+      )}
+      <QuietAction onClick={() => navegar?.('/panorama/coordinacion')}>Abrir coordinación</QuietAction>
+    </ViewRegion>
+  );
+}
+
+// Avance del equipo a cargo del dueño (Mi perfil › Mi equipo); sin equipo
+// elegido, todo el equipo cuantitativo y la pista de dónde elegirlo.
+function AvanceEquipoInicio({ data, hoy, navegar }) {
+  const perfil = miPerfil(data);
+  const conEquipo = perfil.disponible['mi-equipo'];
+  const filas = useMemo(
+    () => avancePorPersona(data, hoy, conEquipo ? perfil.idsEquipo : null),
+    [data, hoy, conEquipo, perfil.idsEquipo],
+  );
+  const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
+  const vencidas = filas.reduce((suma, fila) => suma + fila.vencidas, 0);
+  return (
+    <ViewRegion
+      eyebrow={conEquipo ? (perfil.grupo?.nombre ?? 'Mi equipo') : 'Equipo cuantitativo'}
+      title="Avance de mi equipo"
+      meta={vencidas ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}` : `${filas.length} ${filas.length === 1 ? 'integrante' : 'integrantes'}`}
+      flush
+      bodyClassName="puerto-equipo"
+      label="Avance del equipo a mi cargo"
+    >
+      {!conEquipo && <p className="puerto-equipo-aviso">{AVISO_SIN_PERFIL} para ver solo a tu equipo.</p>}
+      {filas.length === 0 ? (
+        <EmptyState variant="compact" title="Sin integrantes que medir" description="Agrega integrantes al equipo cuantitativo en Equipo › Integrantes." />
+      ) : (
+        <ul className="puerto-equipo-lista">
+          {filas.map((fila) => {
+            const persona = personaDe(fila.responsableId);
+            if (!persona) return null;
+            return (
+              <li key={fila.responsableId}>
+                <button type="button" onClick={() => navegar?.('/equipo/carga-actual')}
+                  title={`${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso y ${fila.pendiente} pendientes de ${fila.total}${fila.vencidas ? `; ${fila.vencidas} ya pasaron su fecha` : ''}. Abrir carga del equipo`}>
+                  <Avatar resp={persona} />
+                  <span className="puerto-equipo-nombre">{persona.nombre}</span>
+                  {fila.total > 0 ? (
+                    <PillApilada
+                      size="compact"
+                      titulo={`Actividades de ${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso, ${fila.pendiente} pendientes`}
+                      partes={[
+                        { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
+                        { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },
+                        { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--border-strong)' },
+                      ]}
+                    />
+                  ) : <span className="puerto-equipo-sin">Sin actividades</span>}
+                  <b className="tnum">{fila.hecha}/{fila.total}</b>
+                  <span className={`puerto-equipo-vencidas tnum ${fila.vencidas ? 'is-vencida' : ''}`}>
+                    {fila.vencidas ? `${fila.vencidas} ${fila.vencidas === 1 ? 'vencida' : 'vencidas'}` : 'Al día'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <QuietAction onClick={() => navegar?.('/equipo/carga-actual')}>Abrir carga del equipo</QuietAction>
+    </ViewRegion>
   );
 }
 
@@ -468,10 +545,18 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
       items: ordenar(vivos.filter((p) => p.etapaEstudio === paso)),
     })),
   ];
+  const toast = useToast();
+  // Arrastrar o elegir en el menú deja aviso con Deshacer, como el Plan (U17).
   const moverProyecto = (id, etapa) => {
     const proyecto = data.proyectos.find((item) => item.id === id);
     if (proyecto && proyecto.etapaEstudio !== etapa) {
-      mutate(mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }));
+      aplicarConDeshacer({
+        toast, mutate,
+        cambio: mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }),
+        mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+        uniqueID: 'etapa-estudio',
+        colecciones: ['proyectos'],
+      });
     }
   };
   const soltarEn = (e, etapa) => {

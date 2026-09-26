@@ -41,20 +41,28 @@ export function registrarReciente(recientes, id, max = MAX_RECIENTES + 2) {
 // Grupos del listbox. Sin consulta, los recientes operativos encabezan la
 // lista y no se repiten en su grupo de estado. Con consulta, solo se agrupa
 // por estado para que la coincidencia se lea en su contexto.
-export function gruposDelSelector(proyectos, { recientes = [], consulta = '' } = {}) {
+// Los fijados (U23) van primero, siempre que no se esté buscando, y no se
+// repiten en recientes ni en su grupo de estado.
+export function gruposDelSelector(proyectos, { recientes = [], fijados = [], consulta = '' } = {}) {
   const lista = (Array.isArray(proyectos) ? proyectos : []).filter((proyecto) => coincideConConsulta(proyecto, consulta));
   const porId = new Map(lista.map((proyecto) => [proyecto.id, proyecto]));
   const buscando = normalizarBusqueda(consulta).length > 0;
+  const idsFijados = buscando ? [] : fijados.filter((id) => porId.has(id));
+  const conFijados = new Set(idsFijados);
   const idsRecientes = buscando
     ? []
     : recientes
+      .filter((id) => !conFijados.has(id))
       .map((id) => porId.get(id))
       .filter((proyecto) => proyecto && estadoCicloProyecto(proyecto.estado).id !== 'finalizado')
       .slice(0, MAX_RECIENTES)
       .map((proyecto) => proyecto.id);
-  const enRecientes = new Set(idsRecientes);
+  const enRecientes = new Set([...idsRecientes, ...idsFijados]);
 
   const grupos = [];
+  if (idsFijados.length) {
+    grupos.push({ id: 'fijados', label: 'Fijados', proyectos: idsFijados.map((id) => porId.get(id)) });
+  }
   if (idsRecientes.length) {
     grupos.push({ id: 'recientes', label: 'Recientes', proyectos: idsRecientes.map((id) => porId.get(id)) });
   }

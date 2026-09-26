@@ -3,6 +3,16 @@ import { calcularIndicadores } from '../lib/indicators.js';
 import { IconBuscar, IconIndicadores } from '../lib/icons.js';
 import { AnilloDistribucion, PillApilada } from './graficos.jsx';
 import { AppDataTable, EmptyState, ViewGrid, ViewRegion } from './ui.jsx';
+import ColumnaOrdenable, { useOrdenTabla } from './ColumnaOrdenable.jsx';
+
+// Orden por columna (U24): «Valor» ordena por el número medido; sin datos al final.
+const ORDEN_INDICADORES = {
+  id: (i) => i.id,
+  nombre: (i) => i.nombre,
+  valor: (i) => (typeof i.valor === 'number' ? i.valor : null),
+  completitud: (i) => i.completitud,
+  fuente: (i) => i.fuente,
+};
 import './indicadores-cartera.css';
 
 const GRUPOS = {
@@ -61,6 +71,7 @@ export default function IndicadoresCartera({ data, navegar }) {
     (grupo === 'todos' || i.grupo === grupo) &&
     (!busqueda.trim() || `${i.id} ${i.nombre}`.toLowerCase().includes(busqueda.trim().toLowerCase()))
   );
+  const ordenIndicadores = useOrdenTabla(visibles, ORDEN_INDICADORES);
 
   const controlesMatriz = (
     <>
@@ -160,15 +171,15 @@ export default function IndicadoresCartera({ data, navegar }) {
             <AppDataTable density="comfortable" caption="Indicadores de Pulso" className="indicadores-tabla">
               <thead>
                 <tr>
-                  <th scope="col" className="indicador-col-id">N.º</th>
-                  <th scope="col">Indicador</th>
-                  <th scope="col" className="indicador-col-valor">Valor</th>
-                  <th scope="col" className="indicador-col-cobertura">Datos</th>
-                  <th scope="col" className="indicador-col-fuente">Fuente</th>
+                  <ColumnaOrdenable clave="id" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar} className="indicador-col-id">N.º</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="nombre" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar}>Indicador</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="valor" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar} className="indicador-col-valor">Valor</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="completitud" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar} className="indicador-col-cobertura">Datos</ColumnaOrdenable>
+                  <ColumnaOrdenable clave="fuente" orden={ordenIndicadores.orden} onOrdenar={ordenIndicadores.alternar} className="indicador-col-fuente">Fuente</ColumnaOrdenable>
                 </tr>
               </thead>
               <tbody>
-                {visibles.map((indicador) => (
+                {ordenIndicadores.ordenadas.map((indicador) => (
                   <tr className="indicador-row" data-estado={indicador.estado} key={indicador.id}>
                     <td className="indicador-col-id"><span className="indicador-id tnum">{String(indicador.id).padStart(2, '0')}</span></td>
                     <th scope="row" className="indicador-nombre"><strong>{indicador.nombre}</strong><small>{GRUPOS[indicador.grupo]}</small></th>

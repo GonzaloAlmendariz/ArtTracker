@@ -12,7 +12,7 @@ import {
 } from './navigation.js';
 
 const EXPECTED_SECTION_IDS = {
-  panorama: ['linea-tiempo', 'vista-general', 'coordinacion', 'estado-alertas', 'indicadores'],
+  panorama: ['vista-general', 'linea-tiempo', 'coordinacion', 'estado-alertas', 'indicadores'],
   proyectos: ['ficha', 'fase-estudio', 'roles', 'plan-trabajo', 'cronograma', 'insumos-entregables', 'presupuesto', 'control-riesgos', 'cierre'],
   equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'proyeccion-carga'],
   calendario: ['calendario', 'cruces-agenda'],
@@ -93,7 +93,7 @@ test('la canonicalización acepta location objects y deja intactas rutas descono
 });
 
 test('las secciones inválidas vuelven al destino seguro de su módulo', () => {
-  assert.equal(canonicalizeNavigationLocation('/panorama/no-existe?periodo=30'), '/panorama/linea-tiempo?periodo=30');
+  assert.equal(canonicalizeNavigationLocation('/panorama/no-existe?periodo=30'), '/panorama/vista-general?periodo=30');
   assert.equal(canonicalizeNavigationLocation('/calendario/no-existe'), '/calendario/calendario');
   assert.equal(canonicalizeNavigationLocation('/proyectos/p-1/no-existe#panel'), '/proyectos/p-1/ficha#panel');
 });

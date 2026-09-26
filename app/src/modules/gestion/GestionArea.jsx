@@ -6,8 +6,18 @@ import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerCierreFormalizadoProyecto } from '../../lib/project-closure.js';
+import { coordinadoresDeProyecto } from '../../lib/fechas-clave.js';
+import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
+
+// Orden por columna (U24) de Cobertura de datos.
+const ORDEN_COBERTURA = {
+  id: (i) => i.id,
+  nombre: (i) => i.nombre,
+  completitud: (i) => i.completitud,
+  estado: (i) => ({ medido: 0, parcial: 1 }[i.estado] ?? 2),
+};
 import {
-  AppDataTable, EmptyState, IconButton, PageHeader, Progress, ViewGrid, ViewRegion,
+  AppDataTable, EmptyState, IconButton, PageHeader, PeopleGroup, Progress, ViewGrid, ViewRegion,
 } from '../../components/ui.jsx';
 import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
@@ -84,7 +94,7 @@ function CierresAnio({ data, abrirProyecto }) {
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band" aria-label="Totales del año">
+        <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales del año">
           <span><dt>Proyectos</dt><dd className="tnum">{proyectos.length}</dd></span>
           <span><dt>Con acta</dt><dd className="tnum">{conActa}</dd></span>
           <span data-attention={pendientes > 0 ? '' : undefined}><dt>Pendientes</dt><dd className="tnum">{pendientes}</dd></span>
@@ -110,6 +120,7 @@ function CierresAnio({ data, abrirProyecto }) {
             <thead>
               <tr>
                 <th scope="col">Proyecto</th>
+                <th scope="col">Coordina</th>
                 <th scope="col">Fecha final</th>
                 <th scope="col">Estado del acta</th>
                 <th scope="col"><span className="sr-only">Abrir cierre</span></th>
@@ -125,6 +136,14 @@ function CierresAnio({ data, abrirProyecto }) {
                         <strong>{proyecto.nombre}</strong>
                         <small>{proyecto.codigo} · {proyecto.cliente || 'Sin cliente'}</small>
                       </span>
+                    </td>
+                    <td>
+                      {/* Quién coordina el cierre (U19). */}
+                      <PeopleGroup
+                        people={coordinadoresDeProyecto(proyecto).map((id) => data.responsables.find((persona) => persona.id === id)).filter(Boolean)}
+                        limit={2}
+                        empty="Sin coordinación"
+                      />
                     </td>
                     <td className="tnum">{fmtCorto(proyecto.deadline)}</td>
                     <td>
@@ -152,6 +171,7 @@ function CierresAnio({ data, abrirProyecto }) {
 
 function CoberturaDatos({ data }) {
   const indicadores = useMemo(() => calcularIndicadores(data), [data]);
+  const ordenCobertura = useOrdenTabla(indicadores, ORDEN_COBERTURA);
   const medidos = indicadores.filter((item) => item.estado === 'medido').length;
   const parciales = indicadores.filter((item) => item.estado === 'parcial').length;
   const preparacion = indicadores.length
@@ -210,7 +230,7 @@ function CoberturaDatos({ data }) {
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band" aria-label="Totales de indicadores">
+        <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de indicadores">
           <span><dt>Datos completos</dt><dd className="tnum">{preparacion}%</dd></span>
           <span><dt>Con datos</dt><dd className="tnum">{medidos}</dd></span>
           <span><dt>Datos parciales</dt><dd className="tnum">{parciales}</dd></span>
@@ -228,14 +248,14 @@ function CoberturaDatos({ data }) {
         <AppDataTable density="standard" caption="Indicadores con su fuente y % completo" className="gestion-tabla gestion-tabla-cobertura">
           <thead>
             <tr>
-              <th scope="col" className="gestion-col-id">N.º</th>
-              <th scope="col">Indicador</th>
-              <th scope="col">% completo</th>
-              <th scope="col">Estado</th>
+              <ColumnaOrdenable clave="id" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar} className="gestion-col-id">N.º</ColumnaOrdenable>
+              <ColumnaOrdenable clave="nombre" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>Indicador</ColumnaOrdenable>
+              <ColumnaOrdenable clave="completitud" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>% completo</ColumnaOrdenable>
+              <ColumnaOrdenable clave="estado" orden={ordenCobertura.orden} onOrdenar={ordenCobertura.alternar}>Estado</ColumnaOrdenable>
             </tr>
           </thead>
           <tbody>
-            {indicadores.map((indicador) => (
+            {ordenCobertura.ordenadas.map((indicador) => (
               <tr key={indicador.id}>
                 <td className="gestion-cell-id tnum">{String(indicador.id).padStart(2, '0')}</td>
                 <td>
@@ -265,7 +285,7 @@ function CoberturaDatos({ data }) {
 }
 
 export default function GestionArea({
-  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null,
+  seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, registrarSolicitado = null,
   abrirProyecto, navegar, cambiarParametro,
 }) {
   const { data } = useStore();
@@ -284,7 +304,13 @@ export default function GestionArea({
     );
   }
 
-  if (seccion === 'reuniones') return <Reuniones abrirProyecto={abrirProyecto} navegar={navegar} />;
+  if (seccion === 'reuniones') {
+    return (
+      <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
+        registrarSolicitado={registrarSolicitado === 'estatus'}
+        onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
+    );
+  }
 
   const destino = TITULOS[seccion] ? seccion : 'decisiones';
   // La reunión de estatus ya no se programa aquí: Decisiones es el registro de

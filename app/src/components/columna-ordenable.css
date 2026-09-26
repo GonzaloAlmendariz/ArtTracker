@@ -1,0 +1,10 @@
+.columna-ordenable {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: none;
+  color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit;
+  cursor: pointer;
+}
+.columna-ordenable svg { width: var(--icon-compact); height: var(--icon-compact); opacity: .45; }
+.columna-ordenable:hover svg, .columna-ordenable.is-activa svg { opacity: 1; }
+.columna-ordenable.is-activa { color: var(--text); }
+.columna-ordenable:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-inner); }

@@ -574,7 +574,7 @@
 .cal-pulse-next > header span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 830; letter-spacing: .05em; text-transform: uppercase; }
 .cal-pulse-next > header small { color: var(--text-faint); font-size: var(--text-micro); }
 .cal-pulse-next > div { display: grid; align-content: start; min-height: 0; overflow-y: auto; }
-.cal-pulse-next button { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-relaxed); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
+.cal-pulse-next button { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-standard); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
 .cal-pulse-next button:last-child { border-bottom: 0; }
 .cal-pulse-next button:hover, .cal-pulse-next button:focus-visible { background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper)); }
 .cal-pulse-next button > i { width: var(--indicator-dot); height: var(--space-6); border-radius: var(--radius-pill); background: var(--event-color); }
