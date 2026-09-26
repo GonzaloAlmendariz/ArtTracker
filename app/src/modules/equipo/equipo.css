@@ -119,7 +119,8 @@
   .equipo-gestion-actions,
   .equipo-grupo-actions { transition-duration: 0ms; }
 }
-.equipo-remove-btn:not(:disabled):not([aria-disabled="true"]) { color: var(--danger); }
+/* Borrar o retirar se ve como en el resto de la app (U22): neutro en reposo,
+   rojo al pasar o con foco (IconButton danger). */
 .equipo-remove-btn:disabled,
 .equipo-remove-btn[aria-disabled="true"] { opacity: .3; cursor: not-allowed; }
 .equipo-gestion-foot {

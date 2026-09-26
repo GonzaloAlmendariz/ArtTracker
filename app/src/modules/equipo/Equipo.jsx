@@ -253,7 +253,7 @@ function GestionGrupos({ data, activos, perfil, onMiEquipo, onNuevo, onEditar, o
             </div>
             <div className="equipo-grupo-actions">
               <IconButton label={`Editar ${grupo.nombre}`} tooltip="Renombrar grupo" Icon={IconEditar} onClick={() => onEditar(grupo)} />
-              <IconButton label={`Eliminar ${grupo.nombre}`} tooltip="Eliminar grupo" Icon={IconEliminar} className="equipo-remove-btn" onClick={() => onEliminar({ grupo, integrantes })} />
+              <IconButton danger label={`Eliminar ${grupo.nombre}`} tooltip="Eliminar grupo" Icon={IconEliminar} className="equipo-remove-btn" onClick={() => onEliminar({ grupo, integrantes })} />
             </div>
           </article>
         );
@@ -395,6 +395,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   Icon={IconVolver}
                   onClick={() => onReactivar(persona)}
                 /> : <IconButton
+                  danger
                   label={`Retirar a ${persona.nombre}`}
                   tooltip="Retirar del equipo"
                   Icon={IconEliminar}

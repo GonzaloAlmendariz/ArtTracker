@@ -18,7 +18,7 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Reglas exigidas: marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
+// Reglas exigidas: destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
 // y paleta (ninguna opción con un texto roto; encuentra macro, micro,
 // entregable y las acciones frecuentes).
 //
@@ -94,13 +94,17 @@ function medirRuta() {
     .filter((el) => visible(el) && !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title') || el.textContent.trim()))
     .map((el) => el.className.toString().slice(0, 50) || el.tagName);
 
+  // U22: un botón de ícono que borra, elimina o retira se distingue (danger).
+  const destructivo = [...main.querySelectorAll('button.icon-btn')]
+    .filter((el) => visible(el) && /^(eliminar|borrar|retirar)\b/i.test(el.getAttribute('aria-label') ?? '') && !el.classList.contains('icon-btn--danger'))
+    .map((el) => el.getAttribute('aria-label').slice(0, 50));
   const encabezado = document.querySelector('.page-frame-header, header.page-header');
   const h1 = document.querySelector('.app-main h1, main h1');
   const atajos = [...document.querySelectorAll('[aria-keyshortcuts]')].filter(visible).map((el) => el.getAttribute('aria-keyshortcuts'));
 
   return {
     orientacion: { h1: h1?.textContent.trim().slice(0, 60) ?? null, encabezado: encabezado?.textContent.trim().replace(/\s+/g, ' ').slice(0, 90) ?? null },
-    lote, filtro, vacio, nombre, atajos,
+    lote, filtro, vacio, nombre, atajos, destructivo,
     filasMedidas: unicas.reduce((n, l) => n + l.filas.length, 0),
   };
 }
@@ -298,6 +302,7 @@ const resumen = {
   filtro: { rutas: cuenta('filtro'), listas: total('filtro') },
   vacio: { rutas: cuenta('vacio'), casos: total('vacio') },
   nombre: { rutas: cuenta('nombre'), botones: total('nombre') },
+  destructivo: { rutas: cuenta('destructivo'), sinDistinguir: total('destructivo') },
   marca: { rutas: cuenta('marca'), sinNombre: total('marca'), medidas: resultado.rutas.reduce((n, r) => n + r.marcasMedidas, 0) },
   leyenda: { rutas: cuenta('leyenda'), pares: total('leyenda'), medidas: resultado.rutas.reduce((n, r) => n + r.leyendasMedidas, 0) },
   atajos: { rutas: cuenta('atajos'), anunciados: [...new Set(resultado.rutas.flatMap((r) => r.atajos))] },
@@ -309,9 +314,9 @@ resultado.resumen = resumen;
 for (const r of resultado.rutas) {
   const partes = [];
   if (r.orientacion.falta) partes.push('orientación');
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
   console.log(`${r.ruta.padEnd(48)} ${partes.join(' · ') || '—'}  (${r.carga ?? '—'} ms)`);
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
 }
 console.log('\nSondas:', JSON.stringify(sondas, null, 1));
 console.log('\nResumen:', JSON.stringify(resumen, null, 1));
@@ -325,6 +330,11 @@ if (resultado.rutas.length === 0) {
 // Reglas exigidas (las demás siguen como censo).
 if (!FILTRO && resumen.leyenda.medidas < 20) {
   console.error(`\nleyenda: solo ${resumen.leyenda.medidas} leyendas o anillos medidos (mín 20).`);
+  process.exit(1);
+}
+// Destructivos (U22): todo botón de ícono que borra se distingue.
+if (resumen.destructivo.sinDistinguir > 0) {
+  console.error(`\nFALLA destructivo: ${resumen.destructivo.sinDistinguir} botones de borrar sin la variante danger en ${resumen.destructivo.rutas} rutas.`);
   process.exit(1);
 }
 // Marcas (U15): ninguna marca de estado de solo color sin palabra o nombre.

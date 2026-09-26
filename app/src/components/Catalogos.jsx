@@ -8,6 +8,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';
 import * as mut from '../lib/mutators.js';
 import { IconAgregar, IconEliminar } from '../lib/icons.js';
+import { cambioDeshacible } from '../lib/deshacer.js';
 import { estiloAsignable, IconButton } from './ui.jsx';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import './catalogos.css';
@@ -52,6 +53,25 @@ function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
 export default function Catalogos({ data, mutate, onCerrar }) {
   const [nueva, setNueva] = useState('');
   const cat = data.catalogos;
+  // Borrar una categoría la quita de los proyectos que la usaban. El aviso
+  // con Deshacer vive dentro del diálogo (U22): un aviso flotante quedaría
+  // detrás del modal y no se podría pulsar.
+  const [eliminada, setEliminada] = useState(null);
+  const eliminarCategoria = (categoria) => {
+    const afectados = new Set(data.proyectos.filter((p) => p.categoriaId === categoria.id).map((p) => p.id));
+    const deshacible = cambioDeshacible(mut.delCategoria(categoria.id), {
+      siCambioDespues: (d) => ({
+        ...d,
+        catalogos: { ...d.catalogos, categorias: [...d.catalogos.categorias.filter((c) => c.id !== categoria.id), categoria] },
+        proyectos: d.proyectos.map((p) => (afectados.has(p.id) && !p.categoriaId ? { ...p, categoriaId: categoria.id } : p)),
+      }),
+    });
+    mutate(deshacible.aplicar);
+    setEliminada({
+      deshacible,
+      mensaje: `Se eliminó «${categoria.nombre}»${afectados.size ? `; ${afectados.size} ${afectados.size === 1 ? 'proyecto quedó' : 'proyectos quedaron'} sin categoría` : ''}.`,
+    });
+  };
 
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-catalog)">
@@ -70,9 +90,15 @@ export default function Catalogos({ data, mutate, onCerrar }) {
               etiqueta="la categoría"
               onNombre={(v) => mutate(mut.updCategoria(c.id, { nombre: v }))}
               onColor={(v) => mutate(mut.updCategoria(c.id, { color: v }))}
-              onEliminar={() => mutate(mut.delCategoria(c.id))}
+              onEliminar={() => eliminarCategoria(c)}
             />
           ))}
+          {eliminada && (
+            <p className="cat-deshacer" role="status">
+              {eliminada.mensaje}
+              <button type="button" className="btn-ghost" onClick={() => { mutate(eliminada.deshacible.deshacer); setEliminada(null); }}>Deshacer</button>
+            </p>
+          )}
           <div className="cat-nueva">
             <TextInput label="Nueva categoría" isLabelHidden placeholder="Nueva categoría (p. ej. Evaluación de impacto)"
               value={nueva} onChange={setNueva} />

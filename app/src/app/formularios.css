@@ -21,3 +21,7 @@
   min-height: var(--size-element-md, var(--h-control));
 }
 .form-stack { display: grid; gap: var(--space-3); }
+
+/* Acciones destructivas (U22): el rojo de «borrar» también aparece con el
+   foco del teclado, no solo al pasar el mouse. */
+.icon-btn--danger:focus-visible:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
