@@ -2,7 +2,9 @@ import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { TextInput } from '@astryxdesign/core/TextInput';
+import { useToast } from '@astryxdesign/core/Toast';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { IconButton } from '../../components/ui.jsx';
 import {
   IconAgregar,
@@ -41,6 +43,7 @@ export default function InsumosLane({
   proyecto,
   setAnuncio,
 }) {
+  const toast = useToast();
   const formularioCreacionRef = useFormularioVisible(creandoInsumo);
   const formularioEdicionRef = useFormularioVisible(Boolean(edicionInsumo));
 
@@ -90,7 +93,14 @@ export default function InsumosLane({
                   aria-label={`${insumo.nombre}: ${insumo.estado === 'recibido' ? 'recibido; marcar pendiente' : 'pendiente; marcar recibido'}`}
                   onClick={() => {
                     const estado = insumo.estado === 'recibido' ? 'pendiente' : 'recibido';
-                    mutate(mut.updSub(proyecto.id, 'insumos', insumo.id, { estado }));
+                    aplicarConDeshacer({
+                      toast,
+                      mutate,
+                      cambio: mut.updSub(proyecto.id, 'insumos', insumo.id, { estado }),
+                      colecciones: ['proyectos'],
+                      mensaje: `«${insumo.nombre}» quedó ${estado}`,
+                      uniqueID: 'estado-insumo',
+                    });
                     setAnuncio(`${insumo.nombre}: ${estado === 'recibido' ? 'recibido' : 'pendiente'}.`);
                   }}
                 >

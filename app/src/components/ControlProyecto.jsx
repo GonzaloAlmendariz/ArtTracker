@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
 import * as mut from '../lib/mutators.js';
 import {
   IconAgregar, IconEliminar, IconExposicion, IconParticipantes,
@@ -6,6 +7,7 @@ import {
 import { Avatar, IconButton, Progress, ViewRegion } from './ui.jsx';
 import DatosDesempenoProyecto from './DatosDesempenoProyecto.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
@@ -83,8 +85,21 @@ const PROBABILIDAD_LABEL = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'];
 const IMPACTO_LABEL = ['Insignificante', 'Menor', 'Moderado', 'Mayor', 'Crítico'];
 const FECHA_CORTA = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+const ESTADO_RIESGO_LABEL = { abierto: 'abierto', mitigando: 'mitigando', cerrado: 'cerrado' };
+
 export default function ControlProyecto({ data, proyecto, mutate }) {
+  const toast = useToast();
   const personasActivas = responsablesActivos(data);
+  // Los selectores del riesgo cambian con un clic y sin confirmación (U27):
+  // dejan aviso con Deshacer. Título y mitigación se escriben y no lo necesitan.
+  const cambiarRiesgo = (riesgo, patch, detalle) => aplicarConDeshacer({
+    toast,
+    mutate,
+    cambio: mut.updRiesgo(proyecto.id, riesgo.id, patch),
+    colecciones: ['proyectos'],
+    mensaje: `«${riesgo.titulo || 'Riesgo'}»: ${detalle}`,
+    uniqueID: 'cambio-riesgo',
+  });
   const [nuevoRiesgo, setNuevoRiesgo] = useState({
     titulo: '', probabilidad: '2', impacto: '2', responsableId: '', fechaRevision: '', mitigacion: '',
   });
@@ -250,20 +265,20 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { titulo: e.target.value }))} />
                     <div className="riesgo-matriz">
                       <label>Probabilidad<select value={probabilidad} onChange={(e) => {
-                        const valor = Number(e.target.value); mutate(mut.updRiesgo(proyecto.id, riesgo.id, { probabilidad: valor, nivel: nivelRiesgo(valor, impacto) }));
+                        const valor = Number(e.target.value); cambiarRiesgo(riesgo, { probabilidad: valor, nivel: nivelRiesgo(valor, impacto) }, `probabilidad ${valor}`);
                       }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {PROBABILIDAD_LABEL[n - 1]}</option>)}</select></label>
                       <label>Impacto<select value={impacto} onChange={(e) => {
-                        const valor = Number(e.target.value); mutate(mut.updRiesgo(proyecto.id, riesgo.id, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }));
+                        const valor = Number(e.target.value); cambiarRiesgo(riesgo, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }, `impacto ${valor}`);
                       }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {IMPACTO_LABEL[n - 1]}</option>)}</select></label>
                     </div>
                     <textarea value={riesgo.mitigacion ?? ''} aria-label="Plan de mitigación" placeholder="Mitigación o contingencia…"
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { mitigacion: e.target.value }))} />
                     <footer>
-                      <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { responsableId: e.target.value || null }))}>
+                      <select aria-label="Responsable del riesgo" value={riesgo.responsableId ?? ''} onChange={(e) => cambiarRiesgo(riesgo, { responsableId: e.target.value || null }, e.target.value ? `responsable ${personasActivas.find((r) => r.id === e.target.value)?.nombre ?? ''}` : 'sin responsable')}>
                         <option value="">Sin responsable</option>
                         {personasActivas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                       </select>
-                      <select aria-label="Estado del riesgo" value={riesgo.estado ?? 'abierto'} onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { estado: e.target.value }))}>
+                      <select aria-label="Estado del riesgo" value={riesgo.estado ?? 'abierto'} onChange={(e) => cambiarRiesgo(riesgo, { estado: e.target.value }, `estado ${ESTADO_RIESGO_LABEL[e.target.value] ?? e.target.value}`)}>
                         <option value="abierto">Abierto</option><option value="mitigando">Mitigando</option><option value="cerrado">Cerrado</option>
                       </select>
                       {responsable && <Avatar resp={responsable} />}

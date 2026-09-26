@@ -57,7 +57,7 @@ import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
-import { accionesRealizacion } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -1671,7 +1671,14 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         <button type="button" className={`chip acts-result-estado ${CHIP_ESTADO_ENTREGABLE[entregable.estado] ?? ''}`}
           title={`Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
           aria-label={`${entregable.nombre}: ${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}; avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
-          onClick={() => mutate(mut.updSub(proyecto.id, 'entregables', entregable.id, { estado: siguiente }))}>
+          onClick={() => aplicarConDeshacer({
+            toast,
+            mutate,
+            cambio: mut.updSub(proyecto.id, 'entregables', entregable.id, { estado: siguiente }),
+            colecciones: ['proyectos'],
+            mensaje: `«${entregable.nombre}» pasó a ${(ESTADO_ENTREGABLE_LABEL[siguiente] ?? siguiente).toLocaleLowerCase('es')}`,
+            uniqueID: 'estado-entregable',
+          })}>
           {ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
         </button>
       </span>

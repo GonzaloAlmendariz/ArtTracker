@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -945,6 +946,20 @@ function useAltoHoraQueLlena(ref, horas, clave) {
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   const { data, mutate, setError } = useStore();
   const toast = useToast();
+  // Quitar un feriado es un clic sin confirmación (U27): deja aviso con
+  // Deshacer. Marcarlo ya pasa por un formulario explícito. Los feriados no
+  // tienen id: deshacer tras otros cambios vuelve a marcar solo ese día.
+  const quitarFeriado = (fecha) => {
+    const previo = feriadoDe(data, fecha);
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: mut.quitarFeriado(fecha),
+      siCambioDespues: previo ? (d) => mut.marcarFeriado(previo)(d) : null,
+      mensaje: `El ${fmtLargo(fecha)} dejó de ser feriado`,
+      uniqueID: 'feriado',
+    });
+  };
   const seccion = ['conflictos', 'cruces-agenda'].includes(calendarioSeccion) ? 'conflictos' : 'principal';
   const eventoInicial = calendarioEventoId
     ? data.eventos.find((evento) => evento.id === calendarioEventoId) ?? null
@@ -1594,7 +1609,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
                       }));
                       toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
-                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={(fecha) => mutate(mut.quitarFeriado(fecha))} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
+                    }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                       verVinculado: abrirComiteVinculado, exportar: exportarComite,
                     }} />

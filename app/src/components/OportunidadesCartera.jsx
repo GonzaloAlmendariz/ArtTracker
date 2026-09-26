@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
+import { useToast } from '@astryxdesign/core/Toast';
 import {
   fmtCorto, hoyISO, OPORTUNIDAD_ESTADOS, OPORTUNIDAD_ESTADO_LABEL, uid,
 } from '../lib/domain.js';
@@ -10,6 +11,7 @@ import { responsablesActivos } from '../lib/team-management.js';
 import { Avatar, DetailPanel, MetadataList, ViewGrid, ViewRegion } from './ui.jsx';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { IconAgregar, IconEditar, IconEliminar, IconOportunidades, IconProyecto } from '../lib/icons.js';
 import './oportunidades-cartera.css';
 
@@ -37,6 +39,7 @@ function ErrorCampo({ id, children }) {
 }
 
 export default function OportunidadesCartera({ data, mutate, abrirProyecto, seleccionadaInicialId = null }) {
+  const toast = useToast();
   const oportunidades = data.oportunidades ?? [];
   const responsablesDisponibles = responsablesActivos(data);
   const [seleccionadaId, setSeleccionadaId] = useState(null);
@@ -73,12 +76,19 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     ? OPORTUNIDAD_ESTADOS
     : OPORTUNIDAD_ESTADOS.filter((estado) => estadosConCasos.has(estado));
 
-  const cambiarEstado = (o, estado) => mutate(mut.updOportunidad(o.id, {
-    estado,
-    ...(estado === 'ganada' ? { resultado: 'ganada' } : {}),
-    ...(estado === 'no_ganada' ? { resultado: 'no_ganada' } : {}),
-    ...(['presentada', 'ganada', 'no_ganada'].includes(estado) ? { presentada: true } : {}),
-  }));
+  const cambiarEstado = (o, estado) => aplicarConDeshacer({
+    toast,
+    mutate,
+    cambio: mut.updOportunidad(o.id, {
+      estado,
+      ...(estado === 'ganada' ? { resultado: 'ganada' } : {}),
+      ...(estado === 'no_ganada' ? { resultado: 'no_ganada' } : {}),
+      ...(['presentada', 'ganada', 'no_ganada'].includes(estado) ? { presentada: true } : {}),
+    }),
+    colecciones: ['oportunidades'],
+    mensaje: `«${o.nombre || 'La oportunidad'}» pasó a ${(OPORTUNIDAD_ESTADO_LABEL[estado] ?? estado).toLocaleLowerCase('es')}`,
+    uniqueID: 'estado-oportunidad',
+  });
 
   const soltarEn = (estado, oportunidadId) => {
     const oportunidad = oportunidades.find((o) => o.id === oportunidadId);
