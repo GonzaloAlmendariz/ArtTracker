@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
@@ -6,7 +6,13 @@ import {
   IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
+import RielVistaPrevia from './RielVistaPrevia.jsx';
 import './app-rail.css';
+
+// Vista previa de otro módulo: aparece si el puntero se detiene sobre él y se
+// va poco después de retirarlo (tiempo para cruzar hasta la tarjeta).
+const PREVIA_ABRIR_MS = 450;
+const PREVIA_CERRAR_MS = 220;
 
 // Navegación primaria (D23): un riel fijo de módulos con icono, centrados, y
 // a su lado el riel en C con las secciones del módulo activo. Hacer clic en
@@ -28,6 +34,27 @@ export function AppSidebar({
     [],
   );
   const volverAlModulo = useCallback(() => anclaDe(moduloActivo)?.focus(), [anclaDe, moduloActivo]);
+
+  const [previa, setPrevia] = useState(null);
+  const previaTimer = useRef(null);
+  const programarPrevia = (id, espera) => {
+    window.clearTimeout(previaTimer.current);
+    previaTimer.current = window.setTimeout(() => setPrevia(id), espera);
+  };
+  const cerrarPrevia = useCallback(() => {
+    window.clearTimeout(previaTimer.current);
+    setPrevia(null);
+  }, []);
+  useEffect(() => () => window.clearTimeout(previaTimer.current), []);
+  // Cambiar de módulo o pulsar Escape la retira.
+  useEffect(() => { cerrarPrevia(); }, [moduloActivo, cerrarPrevia]);
+  useEffect(() => {
+    if (!previa) return undefined;
+    const alTeclear = (event) => { if (event.key === 'Escape') cerrarPrevia(); };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [previa, cerrarPrevia]);
+  const moduloPrevia = previa ? modulos.find((m) => m.id === previa) ?? null : null;
 
   // Lleva el foco a la sección activa (o a la primera) cuando la C ya muestra
   // las secciones de ese módulo: al cambiar de módulo la lista se rehace.
@@ -71,7 +98,14 @@ export function AppSidebar({
             const esProyectos = m.id === 'proyectos' && Boolean(objeto);
             const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
             return (
-              <li key={m.id}>
+              <li
+                key={m.id}
+                onPointerEnter={() => {
+                  if (activo) programarPrevia(null, previa ? 0 : PREVIA_CERRAR_MS);
+                  else programarPrevia(m.id, previa ? 0 : PREVIA_ABRIR_MS);
+                }}
+                onPointerLeave={() => programarPrevia(null, PREVIA_CERRAR_MS)}
+              >
                 <NavLink
                   to={m.path}
                   className={`rail-modulo ${activo ? 'is-active' : ''}`}
@@ -81,6 +115,7 @@ export function AppSidebar({
                   aria-expanded={activo ? abierta : undefined}
                   title={activo ? `${m.titulo} · ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
                   onClick={(event) => {
+                    cerrarPrevia();
                     // El módulo activo no navega: muestra u oculta sus secciones.
                     if (!activo || event.metaKey || event.ctrlKey || event.shiftKey) return;
                     event.preventDefault();
@@ -136,6 +171,17 @@ export function AppSidebar({
           ]}
         />
       </div>
+
+      <RielVistaPrevia
+        hostRef={railRef}
+        modulo={moduloPrevia}
+        ancla={moduloPrevia ? anclaDe(moduloPrevia.id) : null}
+        proyectoActivoId={proyectoActivoId}
+        proyecto={objeto?.proyecto ?? null}
+        onEntrar={() => window.clearTimeout(previaTimer.current)}
+        onSalir={() => programarPrevia(null, PREVIA_CERRAR_MS)}
+        onElegir={cerrarPrevia}
+      />
 
       <RielC
         hostRef={railRef}

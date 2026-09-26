@@ -6,10 +6,10 @@ import { IconBuscar } from '../lib/icons.js';
 import { navigationPath } from '../app/navigation.js';
 import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
-  terminada, trazoRielC, ubicarC, valorEn,
+  terminada, trazoC, trazoPestana, trazoRielC, ubicarC, valorEn,
 } from '../lib/riel-c.js';
 
-const CLAVES = ['ancho', 'arriba', 'alto'];
+const CLAVES = ['ancho', 'arriba', 'alto', 'pestana'];
 
 // Tokens que la forma necesita como números. Se leen del CSS para que la
 // geometría y el movimiento sigan teniendo una sola fuente.
@@ -22,6 +22,8 @@ function leerMedidas(host) {
     concava: px('--riel-c-concava'),
     convexa: px('--riel-c-convexa'),
     margen: px('--riel-c-margen'),
+    radio: px('--radius-control'),
+    filete: px('--riel-c-filete'),
     inicio: host.classList.contains('has-traffic-lights') ? px('--window-titlebar-height') : 0,
     panel: ms('--dur-panel'),
     base: ms('--dur-base'),
@@ -52,7 +54,12 @@ export default function RielC({
   const indicadorRef = useRef(null);
   const lienzoRef = useRef(null);
   const medidas = useRef(null);
-  const mov = useRef({ ancho: crearTransicion(0), arriba: crearTransicion(0), alto: crearTransicion(0) });
+  const mov = useRef({
+    ancho: crearTransicion(0), arriba: crearTransicion(0), alto: crearTransicion(0), pestana: crearTransicion(0),
+  });
+  const pestanaRef = useRef(null);
+  const cRef = useRef(null);
+  const boton = useRef({ izquierda: 0, derecha: 0, alto: 0, visible: false });
   const raf = useRef(0);
   const previo = useRef({ abierto: null, modulo: null });
   const ultimoIndicador = useRef({ elemento: null, ruta: null });
@@ -63,13 +70,18 @@ export default function RielC({
   const [puntero, setPuntero] = useState(false);
   const [foco, setFoco] = useState(false);
   const [selectorAbierto, setSelectorAbierto] = useState(false);
+  // El riel (host) recibe su ref después de los efectos de layout de sus
+  // hijos: en el primer montaje la C todavía no puede medirlo. Este aviso,
+  // posterior al montaje, vuelve a correr el dibujo con el riel ya listo.
+  const [rielListo, setRielListo] = useState(false);
+  useEffect(() => { setRielListo(true); }, []);
   const expandida = abierto && (puntero || foco || selectorAbierto);
   const expandidaRef = useRef(expandida);
   expandidaRef.current = expandida;
 
   const esProyectos = m?.id === 'proyectos' && Boolean(objeto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
-  const claveContenido = `${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}`;
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}`;
 
   const dibujar = useCallback((ahora) => {
     const host = hostRef.current;
@@ -78,12 +90,24 @@ export default function RielC({
     const ancho = Math.max(0, valorEn(mov.current.ancho, ahora));
     const arriba = valorEn(mov.current.arriba, ahora);
     const alto = Math.max(0, valorEn(mov.current.alto, ahora));
+    const riel = host.offsetWidth;
     const trazo = trazoRielC({
-      riel: host.offsetWidth, ancho, arriba, alto, total: host.clientHeight,
+      riel, ancho, arriba, alto, total: host.clientHeight,
       concava: med.concava, convexa: med.convexa, inicioBorde: med.inicio,
     });
-    rellenoRef.current?.setAttribute('d', trazo.relleno);
+    rellenoRef.current?.setAttribute('d', `M0 0H${riel}V${host.clientHeight}H0Z`);
     bordeRef.current?.setAttribute('d', trazo.borde);
+    // Módulo activo y C como una sola pieza teñida (pestaña de carpeta).
+    cRef.current?.setAttribute('d', trazoC({
+      riel, ancho, arriba, alto, concava: med.concava, convexa: med.convexa,
+    }));
+    const b = boton.current;
+    pestanaRef.current?.setAttribute('d', b.visible ? trazoPestana({
+      izquierda: b.izquierda, derecha: b.derecha, riel,
+      arriba: valorEn(mov.current.pestana, ahora), alto: b.alto,
+      radio: med.radio, filete: med.filete,
+      avance: med.angosta ? ancho / med.angosta : 0,
+    }) : '');
     const nav = navRef.current;
     if (nav) {
       nav.style.top = `${arriba}px`;
@@ -151,16 +175,22 @@ export default function RielC({
     const caja = host.getBoundingClientRect();
     const rect = ancla?.getBoundingClientRect();
     const centro = rect ? rect.top - caja.top + rect.height / 2 : host.clientHeight / 2;
-    const boton = rect?.height ?? med.angosta;
+    boton.current = rect
+      ? { izquierda: rect.left - caja.left, derecha: rect.right - caja.left, alto: rect.height, visible: Boolean(modulo) }
+      : { ...boton.current, visible: false };
+    const alturaBoton = rect?.height ?? med.angosta;
     const minimo = med.inicio + med.margen + med.concava;
     const maximo = host.clientHeight - med.margen - med.concava;
-    let natural = boton;
+    let natural = alturaBoton;
     if (lista) {
       lista.style.maxHeight = `${Math.max(0, maximo - minimo)}px`;
       natural = lista.scrollHeight;
     }
     const { arriba, alto } = ubicarC({ centro, alto: natural, minimo, maximo });
-    return { arriba, alto, ancho: expandidaRef.current ? med.expandida : med.angosta, centro, boton };
+    return {
+      arriba, alto, ancho: expandidaRef.current ? med.expandida : med.angosta,
+      centro, boton: alturaBoton, botonArriba: centro - alturaBoton / 2,
+    };
   };
 
   // Abrir, cerrar, cambiar de módulo o de contenido.
@@ -173,6 +203,8 @@ export default function RielC({
     const meta = objetivo();
     const antes = previo.current;
     const primera = antes.abierto === null;
+    if (primera) fijar('pestana', meta.botonArriba);
+    else mover('pestana', meta.botonArriba, { duracion: med.panel, curva: med.llegada });
     if (abierto && (primera || !antes.abierto)) {
       fijar('ancho', 0);
       fijar('arriba', meta.centro - meta.boton / 2);
@@ -195,7 +227,7 @@ export default function RielC({
     }
     previo.current = { abierto, modulo: m?.id };
     animar();
-  }, [abierto, m?.id, claveContenido]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [abierto, m?.id, claveContenido, rielListo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ensancharse para leer los nombres; volver a la franja de iconos al salir.
   useLayoutEffect(() => {
@@ -220,6 +252,7 @@ export default function RielC({
       fijar('ancho', cerrada ? 0 : meta.ancho);
       fijar('arriba', cerrada ? meta.centro - meta.boton / 2 : meta.arriba);
       fijar('alto', cerrada ? meta.boton : meta.alto);
+      fijar('pestana', meta.botonArriba);
       animar();
     });
     observador.observe(host);
@@ -282,6 +315,8 @@ export default function RielC({
           </linearGradient>
         </defs>
         <path ref={rellenoRef} className="riel-superficie-relleno" />
+        <path ref={cRef} className="riel-superficie-activa riel-superficie-c" />
+        <path ref={pestanaRef} className="riel-superficie-activa" />
         <path ref={bordeRef} className="riel-superficie-borde" />
       </svg>
 

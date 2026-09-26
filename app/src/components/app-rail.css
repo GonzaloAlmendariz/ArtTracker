@@ -15,6 +15,11 @@
   --riel-c-texto-max: calc(var(--space-8) * 3);
   --riel-c-ancho-max: calc(var(--space-9) * 5);
   --riel-c-sombra: var(--color-shadow);
+  --riel-c-filete: var(--space-2);
+  /* Pieza activa (pestaña del módulo + C): un tinte del primario sobre el
+     riel. La sección activa es una píldora clara sin borde encima. */
+  --riel-c-tinte: color-mix(in srgb, var(--brand-primary) 9%, var(--riel-fondo-b));
+  --riel-c-pildora: var(--surface-paper);
   width: var(--sidebar-w-collapsed);
   align-items: center;
   gap: var(--space-2);
@@ -27,9 +32,11 @@
 :root[data-theme="dark"] .app-rail {
   --riel-fondo-a: var(--surface-ice);
   --riel-fondo-b: var(--surface-mist);
+  --riel-c-tinte: color-mix(in srgb, var(--brand-primary) 10%, var(--surface-ice));
+  --riel-c-pildora: color-mix(in srgb, var(--brand-primary) 16%, var(--surface-ice));
 }
 .app-rail.has-traffic-lights { padding-top: var(--window-titlebar-height); }
-.app-rail > :not(.riel-superficie, .riel-c, .app-titlebar-drag) { position: relative; z-index: 1; }
+.app-rail > :not(.riel-superficie, .riel-c, .riel-vista-previa, .app-titlebar-drag) { position: relative; z-index: 1; }
 
 /* Superficie compartida: riel + C en un solo trazo. */
 .riel-superficie {
@@ -39,8 +46,10 @@
   overflow: visible;
   pointer-events: none;
 }
-.riel-superficie-relleno { fill: url(#riel-fondo); transition: filter var(--dur-base) var(--ease-out); }
-.riel-superficie.is-expandida .riel-superficie-relleno {
+.riel-superficie-relleno { fill: url(#riel-fondo); }
+.riel-superficie-activa { fill: var(--riel-c-tinte); }
+.riel-superficie-c { transition: filter var(--dur-base) var(--ease-out); }
+.riel-superficie.is-expandida .riel-superficie-c {
   filter: drop-shadow(0 var(--space-2) var(--space-5) var(--riel-c-sombra));
 }
 .riel-superficie-borde { fill: none; stroke: var(--border); stroke-width: 1; }
@@ -67,14 +76,12 @@
   width: var(--icon-prominent); height: var(--icon-prominent); stroke-width: 1.75;
   transition: transform var(--dur-press) var(--ease-out);
 }
-.rail-modulo:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.rail-modulo:not(.is-active):hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
 .rail-modulo:active svg { transform: scale(var(--press-icono)); }
 .rail-modulo:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
-.rail-modulo.is-active {
-  background: var(--brand-primary-soft);
-  color: var(--brand-primary);
-  box-shadow: inset 0 0 0 1px var(--brand-primary-border);
-}
+/* Activo: su fondo lo dibuja la superficie del riel como pestaña unida a la
+   C (D23); el botón solo aporta el color del icono y la barra del canto. */
+.rail-modulo.is-active { color: var(--brand-primary); }
 /* Indicador en el borde del riel: marca el módulo activo sin depender solo
    del color del icono. */
 .rail-modulo.is-active::before {
@@ -91,7 +98,7 @@
   width: var(--space-2); height: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--p-color);
-  box-shadow: 0 0 0 2px var(--surface-2);
+  box-shadow: 0 0 0 2px var(--riel-c-tinte);
 }
 
 /* ---------- Riel en C ---------- */
@@ -128,16 +135,12 @@
   position: absolute; z-index: 0;
   left: var(--space-1); right: var(--space-1); top: 0;
   border-radius: var(--radius-control);
-  background: var(--brand-primary-soft);
-  box-shadow: inset 0 0 0 1px var(--brand-primary-border);
+  background: var(--riel-c-pildora);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-shadow) 40%, transparent);
   pointer-events: none;
   transition: transform var(--dur-panel) var(--ease-arrive), height var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
 .riel-c-indicador.sin-transicion { transition: none; }
-.riel-c--objeto .riel-c-indicador {
-  background: color-mix(in srgb, var(--p-color) 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-color) 26%, transparent);
-}
 
 .riel-c-item {
   position: relative;
@@ -175,7 +178,7 @@
   border-radius: var(--radius-pill);
   background: var(--danger); color: var(--on-primary);
   font-size: var(--text-micro); font-weight: 800; line-height: 1;
-  box-shadow: 0 0 0 2px var(--riel-fondo-a);
+  box-shadow: 0 0 0 2px var(--riel-c-tinte);
 }
 
 /* Nombre: oculto con la C angosta; al ensancharse llega después del espacio
@@ -210,6 +213,51 @@
 .riel-c-objeto .riel-c-icono .icono-proyecto { flex: none; }
 .riel-c-objeto .riel-c-texto { font-weight: 650; color: var(--text); }
 
+/* ---------- Vista previa de otro módulo ---------- */
+.riel-vista-previa {
+  position: absolute; z-index: 3;
+  left: calc(var(--sidebar-w-collapsed) + var(--space-2)); top: 0;
+  width: calc(var(--space-9) * 4 + var(--space-4));
+  padding: var(--space-2);
+  border: 1px solid var(--contenedor-borde);
+  border-radius: var(--radius-panel);
+  background: var(--material-strong);
+  -webkit-backdrop-filter: blur(var(--blur-2));
+  backdrop-filter: blur(var(--blur-2));
+  box-shadow: var(--shadow-popover);
+  transform-origin: left center;
+  animation: riel-previa-entra var(--dur-base) var(--ease-arrive) both;
+}
+.riel-vista-previa-titulo {
+  margin: 0;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+}
+.riel-vista-previa-titulo span { letter-spacing: 0; text-transform: none; font-weight: 600; }
+.riel-vista-previa ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.riel-vista-previa-item {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--h-control-standard);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
+  font-size: var(--text-note); font-weight: 500; line-height: 1.25;
+  text-decoration: none;
+  animation: riel-c-entra var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * var(--dur-stagger-rail));
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.riel-vista-previa-item svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); stroke-width: 1.5; }
+.riel-vista-previa-item:hover { background: var(--brand-primary-soft); color: var(--text); }
+.riel-vista-previa-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.riel-vista-previa-item.is-disabled { color: var(--text-faint); cursor: not-allowed; opacity: .6; }
+.riel-vista-previa-nota { margin: 0 var(--space-2) var(--space-2); color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
+.riel-vista-previa-item.is-disabled:hover { background: none; }
+@keyframes riel-previa-entra {
+  from { opacity: 0; transform: translateX(calc(-1 * var(--space-1))) scale(var(--press-control)); }
+}
+
 @keyframes riel-c-entra {
   from { opacity: 0; transform: translateX(var(--space-1)); }
 }
@@ -228,6 +276,7 @@
 @media (prefers-reduced-motion: reduce) {
   .riel-c-item, .riel-c-item.is-pop .riel-c-icono svg { animation: none; }
   .riel-c-indicador { transition: none; }
+  .riel-vista-previa, .riel-vista-previa-item { animation: none; }
 }
 
 /* Bandeja (U4): cuántas alertas críticas de tu equipo esperan hoy. */

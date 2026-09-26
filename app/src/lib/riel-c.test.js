@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   anchoExpandido, crearTransicion, curvaCubica, curvaDesdeToken, haciaValor,
-  msDesdeToken, terminada, trazoRielC, ubicarC, valorEn,
+  msDesdeToken, terminada, trazoC, trazoPestana, trazoRielC, ubicarC, valorEn,
 } from './riel-c.js';
 
 test('la curva de llegada se pasa del final y regresa; la de salida no', () => {
@@ -63,4 +63,21 @@ test('con poco ancho las esquinas se achican para no cruzarse', () => {
   const angosto = trazoRielC({ riel: 56, ancho: 10, arriba: 200, alto: 300, total: 800, concava: 14, convexa: 16 });
   assert.ok(angosto.relleno.includes('A5 5 0 0 0 61 200'));
   assert.ok(angosto.relleno.includes('H61A5 5 0 0 1 66 205'));
+});
+
+test('la C sola se cierra sobre el canto del riel', () => {
+  assert.equal(trazoC({ riel: 56, ancho: 0, arriba: 100, alto: 200, concava: 12, convexa: 16 }), '');
+  const c = trazoC({ riel: 56, ancho: 48, arriba: 100, alto: 200, concava: 12, convexa: 16 });
+  assert.ok(c.startsWith('M56 88A12 12 0 0 0 68 100H88'));
+  assert.ok(c.endsWith('H68A12 12 0 0 0 56 312Z'));
+});
+
+test('la pestaña del módulo pasa de botón suelto a pieza unida a la C', () => {
+  const base = { izquierda: 7, derecha: 49, riel: 56, arriba: 300, alto: 42, radio: 10, filete: 8 };
+  const suelta = trazoPestana({ ...base, avance: 0 });
+  assert.ok(suelta.includes('H39A10 10 0 0 1 49 310'), 'botón redondeado a los dos lados');
+  const unida = trazoPestana({ ...base, avance: 1 });
+  assert.ok(unida.includes('H48A8 8 0 0 0 56 292'), 'filete cóncavo hacia arriba en el canto');
+  assert.ok(unida.includes('V350A8 8 0 0 0 48 342'), 'filete cóncavo hacia abajo');
+  assert.ok(unida.endsWith('A10 10 0 0 1 17 300Z'), 'el lado izquierdo sigue redondeado');
 });

@@ -132,3 +132,60 @@ export function trazoRielC({
     borde: `M${r2(borde)} ${r2(inicioBorde)}${contorno(borde)}`,
   };
 }
+
+// Solo la C (sin el riel), cerrada y en sentido horario, con los abocinados
+// cóncavos que la sueldan al canto del riel. Vacía si no tiene ancho.
+export function trazoC({ riel, ancho, arriba, alto, concava, convexa }) {
+  if (ancho < 0.5 || alto < 0.5) return '';
+  const x0 = riel;
+  const r = Math.min(concava, ancho / 2);
+  const R = Math.min(convexa, ancho / 2, alto / 2);
+  return [
+    `M${r2(x0)} ${r2(arriba - r)}`,
+    `A${r2(r)} ${r2(r)} 0 0 0 ${r2(x0 + r)} ${r2(arriba)}`,
+    `H${r2(x0 + ancho - R)}`,
+    `A${r2(R)} ${r2(R)} 0 0 1 ${r2(x0 + ancho)} ${r2(arriba + R)}`,
+    `V${r2(arriba + alto - R)}`,
+    `A${r2(R)} ${r2(R)} 0 0 1 ${r2(x0 + ancho - R)} ${r2(arriba + alto)}`,
+    `H${r2(x0 + r)}`,
+    `A${r2(r)} ${r2(r)} 0 0 0 ${r2(x0)} ${r2(arriba + alto + r)}`,
+    'Z',
+  ].join('');
+}
+
+// Pestaña del módulo activo. `avance` 0 = botón redondeado suelto; 1 = su
+// lado derecho llega al canto del riel y se abre con filetes cóncavos hacia
+// la C, para que módulo y C se lean como una sola pieza.
+export function trazoPestana({ izquierda, derecha, riel, arriba, alto, radio, filete, avance }) {
+  const p = Math.min(1, Math.max(0, avance));
+  const der = derecha + (riel - derecha) * p;
+  const abajo = arriba + alto;
+  const rl = Math.min(radio, alto / 2, (der - izquierda) / 2);
+  const izquierdo = [
+    `H${r2(izquierda + rl)}`,
+    `A${r2(rl)} ${r2(rl)} 0 0 1 ${r2(izquierda)} ${r2(abajo - rl)}`,
+    `V${r2(arriba + rl)}`,
+    `A${r2(rl)} ${r2(rl)} 0 0 1 ${r2(izquierda + rl)} ${r2(arriba)}`,
+    'Z',
+  ].join('');
+  if (p < 0.5) {
+    const rr = rl;
+    return [
+      `M${r2(izquierda + rl)} ${r2(arriba)}`,
+      `H${r2(der - rr)}`,
+      `A${r2(rr)} ${r2(rr)} 0 0 1 ${r2(der)} ${r2(arriba + rr)}`,
+      `V${r2(abajo - rr)}`,
+      `A${r2(rr)} ${r2(rr)} 0 0 1 ${r2(der - rr)} ${r2(abajo)}`,
+      izquierdo,
+    ].join('');
+  }
+  const f = Math.min(filete * (p - 0.5) * 2, der - izquierda - rl);
+  return [
+    `M${r2(izquierda + rl)} ${r2(arriba)}`,
+    `H${r2(der - f)}`,
+    `A${r2(f)} ${r2(f)} 0 0 0 ${r2(der)} ${r2(arriba - f)}`,
+    `V${r2(abajo + f)}`,
+    `A${r2(f)} ${r2(f)} 0 0 0 ${r2(der - f)} ${r2(abajo)}`,
+    izquierdo,
+  ].join('');
+}
