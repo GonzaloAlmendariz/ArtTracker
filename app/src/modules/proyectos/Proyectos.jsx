@@ -1906,7 +1906,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <span className="section-title">Micros sin macro</span>
             <span className="acts-etapa-rango">Arrástralas a una macro para ubicarlas en el plan</span>
           </div>
-          {microsSinMacro.map((mi) => (
+          {/* Misma tarjeta que una macro (U25): las columnas de esfuerzo,
+              responsables y entregables quedan alineadas con las demás micros. */}
+          <div className="acts-macro acts-macro--sueltas">
+          {microsSinMacro.map((mi) => {
+            const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
+            return (
             <div key={mi.id} className="acts-micro-grupo" data-recien-movida={recienMovida === mi.id ? '' : undefined}>
               <div className="acts-fila is-micro">
                 {macros.length > 0 && <span {...propsArrastre('micro', mi.id, null, `Mover la micro ${mi.nombre}`)}><IconArrastrar aria-hidden="true" /></span>}
@@ -1929,9 +1934,18 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 ))}
                 <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
                 {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+                {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
               </div>
+              {entregablesMicro.length > 0 && (
+                <div className="acts-results is-micro">
+                  <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregables</span>
+                  <div className="acts-results-list">{entregablesMicro.map(pintarResultado)}</div>
+                </div>
+              )}
             </div>
-          ))}
+            );
+          })}
+          </div>
         </section>
       )}
       {proyecto.etapas.length === 0 && (

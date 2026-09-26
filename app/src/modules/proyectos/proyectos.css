@@ -1811,3 +1811,8 @@
 /* Fijar proyecto (U23): el estado se lee en el texto y en el color. */
 .proy-fijar.is-fijado { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
 .proy-fijar.is-fijado svg { fill: currentColor; }
+
+/* Micros sin macro (U25): la misma tarjeta que una macro para alinear sus
+   columnas; sin fila de macro arriba, basta un relleno vertical menor. */
+.acts-macro--sueltas { padding-block: var(--space-1); }
+.acts-sin-macro:has(> .acts-macro--sueltas) { gap: var(--space-1); }
