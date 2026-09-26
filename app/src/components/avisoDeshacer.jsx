@@ -2,6 +2,8 @@
 // cambió y ofrece «Deshacer» durante 8 s, como en el Plan de trabajo.
 import { Button } from '@astryxdesign/core/Button';
 import { cambioDeshacible } from '../lib/deshacer.js';
+import * as mut from '../lib/mutators.js';
+import { ESTADO_LABEL } from '../lib/domain.js';
 
 export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID }) {
   const deshacible = cambioDeshacible(cambio, { siCambioDespues, ...(colecciones ? { colecciones } : {}) });
@@ -16,4 +18,16 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
     ),
   });
   return deshacible;
+}
+
+// Marcar realizada, reabrir o cambiar el estado de una macro o micro (U6):
+// cambios de un clic sin confirmación, así que dejan aviso y Deshacer.
+export function accionesRealizacion({ toast, mutate, data }) {
+  const nombre = ({ kind, id }) => (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id)?.nombre ?? 'La actividad';
+  const con = (cambio, mensaje) => aplicarConDeshacer({ toast, mutate, cambio, mensaje, uniqueID: 'realizacion' });
+  return {
+    confirmar: (registro) => con(mut.confirmarActividadRealizada(registro), `«${nombre(registro)}» quedó realizada`),
+    reabrir: (registro) => con(mut.reabrirActividadRealizada(registro), `«${nombre(registro)}» se reabrió`),
+    cambiarEstado: (registro) => con(mut.cambiarEstadoActividadAbierta(registro), `«${nombre(registro)}» pasó a ${(ESTADO_LABEL[registro.estado] ?? registro.estado).toLocaleLowerCase('es')}`),
+  };
 }

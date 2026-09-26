@@ -20,7 +20,7 @@ import { estadoCatalogo } from '../../lib/domain.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
-import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import {
   aceptarCambiosLineasBaseCronograma,
   analizarLineaBaseCronograma,
@@ -790,6 +790,7 @@ export default function Gantt({
     window.addEventListener('keydown', alEscape);
   };
 
+  const realizacion = accionesRealizacion({ toast, mutate, data });
   // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17).
   const conDeshacer = (fila, cambio, inverso, mensaje) => aplicarConDeshacer({
     toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre',
@@ -1654,9 +1655,9 @@ export default function Gantt({
             else if (detalleSeleccionado.kind === 'macro') editarMacro(detalleSeleccionado);
             else editarMicro(detalleSeleccionado);
           }}
-          onConfirmarRealizada={readOnly ? undefined : (registro) => mutate(mut.confirmarActividadRealizada(registro))}
-          onReabrirRealizada={readOnly ? undefined : (registro) => mutate(mut.reabrirActividadRealizada(registro))}
-          onCambiarEstado={readOnly ? undefined : (registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+          onConfirmarRealizada={readOnly ? undefined : realizacion.confirmar}
+          onReabrirRealizada={readOnly ? undefined : realizacion.reabrir}
+          onCambiarEstado={readOnly ? undefined : realizacion.cambiarEstado}
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
             onSeleccionarProyecto?.(proyectoSeleccionado.id);

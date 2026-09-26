@@ -57,6 +57,7 @@ import ProjectClosurePanel from './ProjectClosurePanel.jsx';
 import InsumosEntregables from './InsumosEntregables.jsx';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
+import { accionesRealizacion } from '../../components/avisoDeshacer.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -1517,6 +1518,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const editarEtapa = (etapa) => setFormEtapa({
     id: etapa.id, proyectoId: proyecto.id, nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin, editor: 'plan',
   });
+  // Realizada, reabierta o cambio de estado: aviso con Deshacer (U6).
+  const realizacion = accionesRealizacion({ toast, mutate, data });
   // Edición en la fila (U9): F2, doble clic o el lápiz; guarda con Deshacer.
   const [editandoFila, setEditandoFila] = useState(null);
   const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
@@ -1750,9 +1753,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   kind="macro"
                   mode="compacto"
                   responsables={data.responsables}
-                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
-                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
-                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                  onConfirmar={realizacion.confirmar}
+                  onReabrir={realizacion.reabrir}
+                  onCambiarEstado={realizacion.cambiarEstado}
                   completionBlockedReason={razonBloqueo}
                 />
                 {infoOEdicion('macro', m, (
@@ -1784,9 +1787,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                       kind="micro"
                       mode="compacto"
                       responsables={data.responsables}
-                      onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
-                      onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
-                      onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                      onConfirmar={realizacion.confirmar}
+                      onReabrir={realizacion.reabrir}
+                      onCambiarEstado={realizacion.cambiarEstado}
                     />
                     {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
@@ -1865,9 +1868,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   kind="macro"
                   mode="compacto"
                   responsables={data.responsables}
-                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
-                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
-                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                  onConfirmar={realizacion.confirmar}
+                  onReabrir={realizacion.reabrir}
+                  onCambiarEstado={realizacion.cambiarEstado}
                 />
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'macro', id: m.id }); }}
@@ -1920,9 +1923,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   kind="micro"
                   mode="compacto"
                   responsables={data.responsables}
-                  onConfirmar={(registro) => mutate(mut.confirmarActividadRealizada(registro))}
-                  onReabrir={(registro) => mutate(mut.reabrirActividadRealizada(registro))}
-                  onCambiarEstado={(registro) => mutate(mut.cambiarEstadoActividadAbierta(registro))}
+                  onConfirmar={realizacion.confirmar}
+                  onReabrir={realizacion.reabrir}
+                  onCambiarEstado={realizacion.cambiarEstado}
                 />
                 {infoOEdicion('micro', mi, (
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => { disparadorInspeccionRef.current = ev.currentTarget; setInspeccion({ kind: 'micro', id: mi.id }); }}
