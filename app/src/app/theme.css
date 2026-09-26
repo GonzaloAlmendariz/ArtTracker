@@ -545,6 +545,14 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   font-size: var(--text-section); font-weight: 600; line-height: 1.3; color: var(--text);
 }
 
+/* Saltos de línea (V15): un título o rótulo que no cabe reparte sus
+   palabras en líneas parejas en vez de dejar una sola abajo («Avance de mi /
+   equipo»); los párrafos evitan la palabra huérfana al final. */
+h1, h2, h3, h4, .section-title, .micro-label, th, dt, label, button, strong {
+  text-wrap: balance;
+}
+p, small, li, dd { text-wrap: pretty; }
+
 /* ---------- Patrón 5: KPI band ---------- */
 .mod-kpi-band {
   display: grid;

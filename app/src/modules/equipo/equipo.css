@@ -354,10 +354,11 @@
 .equipo-region-cobertura .matriz-scroll[data-overflow] thead th:last-child { position: sticky; top: 0; right: auto; }
 
 @container page-frame (max-width: 1120px) {
+  /* Cuatro columnas también aquí: la barra se angosta y «Mostrar hechas» se
+     queda en la fila, en vez de caer sola a un renglón propio (V15). */
   .equipo-work-row-head {
-    grid-template-columns: minmax(var(--column-context), 1fr) minmax(var(--column-project), 1fr) auto;
+    grid-template-columns: minmax(var(--column-context), 1fr) minmax(var(--column-label), 1fr) auto auto;
   }
-  .equipo-verhechas { grid-column: 1 / -1; justify-self: end; }
 }
 
 @container page-frame (max-width: 820px) {

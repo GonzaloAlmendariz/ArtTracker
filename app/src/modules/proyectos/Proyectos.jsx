@@ -2111,7 +2111,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
       {mostrarInspector && (
         <DetailPanel
-          eyebrow={`${inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · con inicio y fin' : 'Micro · de 1 o 2 días'} · ${proyecto.codigo}`}
+          // Sin el código: ya está en el encabezado y partía el antetítulo en
+          // «SAT-» / «2026» a 1180 (V15).
+          eyebrow={inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · con inicio y fin' : 'Micro · de 1 o 2 días'}
           title={itemInspeccion.nombre}
           onClose={() => setInspeccion(null)}
           returnFocusRef={disparadorInspeccionRef}
