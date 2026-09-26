@@ -589,6 +589,7 @@
   background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface) 62%);
 }
 .acts-overview > div { display: grid; gap: 2px; }
+.acts-overview > div:has(> .pista-primer-uso) { gap: var(--space-2); }
 .acts-overview h2 { font-size: var(--text-section); letter-spacing: -.015em; }
 .acts-overview p { color: var(--text-faint); font-size: var(--text-caption); }
 .acts-overview dl { display: grid; grid-template-columns: repeat(4, minmax(var(--grid-module), 1fr)); gap: var(--space-2); margin: 0; }

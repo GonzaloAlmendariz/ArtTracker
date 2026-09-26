@@ -59,6 +59,7 @@ import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import EdicionEnFila from './EdicionEnFila.jsx';
 import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
+import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
@@ -1720,7 +1721,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     <div className={`acts ${mostrarInspector ? 'tiene-inspector' : ''}`}>
       <header className="panel acts-overview">
         <div>
-          <p>Cada fase agrupa macros (actividades con inicio y fin), y una macro puede dividirse en micros (de 1 o 2 días). Para mover una fila, arrástrala desde el ícono ⠿ de su izquierda: sirve para ordenar, llevar una macro a otra fase o una micro a otra macro. Los entregables se vinculan a una macro sin micros o a una micro.</p>
+          <PistaPrimerUso id="plan">
+            Fase → macro (con inicio y fin) → micro (1 o 2 días). Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+          </PistaPrimerUso>
           <div className="form-inline">
             <button className="btn-ghost" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',

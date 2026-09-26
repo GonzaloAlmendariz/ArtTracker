@@ -30,6 +30,7 @@ import {
 } from '../../lib/schedule-baseline.js';
 import { actividadCoincideCronograma, colapsadasParaNivel, proyectosCronogramaVisibles } from '../../lib/gantt-model.js';
 import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedule-critical.js';
+import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconAcercar, IconAlejar, IconBandera, IconAprobado,
   IconCronograma, IconDependencia, IconDesplegar, IconExportar,
@@ -1305,6 +1306,11 @@ export default function Gantt({
         <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle · arrastra para mover · Alt + flechas ajusta fechas</span>
       </section>
 
+      {!readOnly && (
+        <PistaPrimerUso id="cronograma">
+          Clic en una barra abre su detalle; arrastrarla (o Alt + flechas) mueve sus fechas, y cada cambio deja Deshacer.
+        </PistaPrimerUso>
+      )}
       <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
         <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''}`}
           style={{ '--day-w': `${diaW}px` }}
