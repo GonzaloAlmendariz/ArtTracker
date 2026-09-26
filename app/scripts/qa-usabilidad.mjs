@@ -23,13 +23,13 @@
 // entregable y las acciones frecuentes).
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
-//   npm run qa:usabilidad -- [--url http://127.0.0.1:5199] [--ruta /proyectos] [--json salida.json]
+//   npm run qa:usabilidad -- [--url http://localhost:5199] [--ruta /proyectos] [--json salida.json]
 import process from 'node:process';
 import fs from 'node:fs';
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 const FILTRO = opcion(args, '--ruta', '');
 const SALIDA = opcion(args, '--json', '');
 

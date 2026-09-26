@@ -7,7 +7,7 @@ description: Abre y verifica rutas profundas de ArtTracker en el navegador integ
 
 1. Cargar `browser:control-in-app-browser` y reutilizar el servidor existente
    antes de iniciar otro. La URL de desarrollo habitual es
-   `http://127.0.0.1:5199/`.
+   `http://localhost:5199/`.
    Para QA ordinario no ejecutar `npm run app`, `npm run app:dev`,
    `npm run dev:app`, `ArtTracker-dev.command` ni una copia empaquetada: la
    validación visual se hace en el navegador y no debe abrir procesos de

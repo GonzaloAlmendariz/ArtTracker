@@ -11,14 +11,14 @@
 //   - Cada ruta debe aportar un mínimo de textos medidos.
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
-//   npm run qa:jerga -- [--url http://127.0.0.1:5199] [--ruta /panorama] [--json censo.json]
+//   npm run qa:jerga -- [--url http://localhost:5199] [--ruta /panorama] [--json censo.json]
 import process from 'node:process';
 import fs from 'node:fs';
 import { NAVIGATION_MODULES } from '../src/app/navigation.js';
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 const FILTRO = opcion(args, '--ruta', '');
 const SALIDA = opcion(args, '--json', '');
 const MIN_TEXTOS = 15;

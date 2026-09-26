@@ -46,6 +46,9 @@ lleven la marca generada. Nunca sobrescribe un archivo manual.
 - `preparar-release`: ejecuta gates, versiona y empaqueta.
 - `publicar`: hace preflight, push autorizado y seguimiento.
 - `auditoria-deuda`: mide deuda técnica contra un baseline reproducible.
+- `preparar-loop-indefinido`: arma y rearma el encargo de un `/loop` indefinido
+  (reloj de fondo, rearme antes del cierre) enlazado a `docs/loop-<tema>.md`;
+  adaptado de FlowTracker y prosecnur-app.
 
 No se importaron skills metodológicos de Prosecnur, R, `.pulso`, conectores de
 encuestas ni generación de entregables: sus contratos no corresponden a ArtTracker.

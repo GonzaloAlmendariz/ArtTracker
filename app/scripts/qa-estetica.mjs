@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 const FILTRO = opcion(args, '--ruta', '');
 const TEMA = opcion(args, '--tema', 'light');
 const SALIDA = opcion(args, '--json', '');

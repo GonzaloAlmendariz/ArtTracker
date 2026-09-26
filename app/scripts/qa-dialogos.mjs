@@ -8,13 +8,13 @@
 // guarda ni confirma nada.
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
-//   npm run qa:dialogos -- [--url http://127.0.0.1:5199]
+//   npm run qa:dialogos -- [--url http://localhost:5199]
 // Chromium: ARTTRACKER_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
 
 const args = process.argv.slice(2);
 const i = args.indexOf('--url');
-const BASE = (i >= 0 && args[i + 1] ? args[i + 1] : 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = (i >= 0 && args[i + 1] ? args[i + 1] : 'http://localhost:5199').replace(/\/$/, '');
 
 let chromium;
 try {

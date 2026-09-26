@@ -1,13 +1,13 @@
 // Censo de saltos de línea desparejos (no falla): títulos, rótulos y textos
 // cortos (≤ 60 caracteres, 2 o 3 líneas) cuya última línea mide menos del
 // 60 % de la primera, como «Avance de mi / equipo» (V15 de docs/loop-pulido.md).
-//   npm run qa:saltos -- [--ancho 1440] [--alto 900] [--url http://127.0.0.1:5199]
+//   npm run qa:saltos -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const ANCHO = Number(opcion(args, '--ancho', '1440'));
 const ALTO = Number(opcion(args, '--alto', '900'));
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO } });

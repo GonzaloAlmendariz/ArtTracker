@@ -2,13 +2,13 @@
 // ?demo y cuenta los textos que se ven con elipsis o recortados, y los
 // selectores cuya opción elegida no cabe. Sirve para medir antes y después
 // de un ajuste de ancho (V14 de docs/loop-pulido.md).
-//   npm run qa:truncados -- [--ancho 1440] [--alto 900] [--url http://127.0.0.1:5199]
+//   npm run qa:truncados -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const ANCHO = Number(opcion(args, '--ancho', '1440'));
 const ALTO = Number(opcion(args, '--alto', '900'));
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO } });

@@ -30,7 +30,7 @@
 // gate vuelve a rojo. No toca datos: solo navega por hash.
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
-//   npm run qa:choques -- [--url http://127.0.0.1:5199] [--ruta /panorama] [--json informe.json]
+//   npm run qa:choques -- [--url http://localhost:5199] [--ruta /panorama] [--json informe.json]
 // Chromium: ARTTRACKER_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
 import fs from 'node:fs';
@@ -38,7 +38,7 @@ import { abrirNavegador, opcion as leerOpcion, prepararPagina, recorrer } from '
 
 const args = process.argv.slice(2);
 const opcion = (nombre, defecto) => leerOpcion(args, nombre, defecto);
-const BASE = opcion('--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion('--url', 'http://localhost:5199').replace(/\/$/, '');
 const FILTRO = opcion('--ruta', '');
 const VISTAS = [
   { nombre: 'escritorio', width: 1440, height: 900 },

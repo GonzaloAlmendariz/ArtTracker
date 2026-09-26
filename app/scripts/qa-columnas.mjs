@@ -3,13 +3,13 @@
 // empieza y dónde termina cada celda. Una columna cuenta si varían a la vez
 // su borde izquierdo y el derecho en más de 2 px: así no se cuentan las
 // cifras alineadas a un lado a propósito (V13 de docs/loop-pulido.md).
-//   npm run qa:columnas -- [--ancho 1440] [--alto 900] [--url http://127.0.0.1:5199]
+//   npm run qa:columnas -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const ANCHO = Number(opcion(args, '--ancho', '1440'));
 const ALTO = Number(opcion(args, '--alto', '900'));
-const BASE = opcion(args, '--url', 'http://127.0.0.1:5199').replace(/\/$/, '');
+const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO } });
