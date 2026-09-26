@@ -62,30 +62,30 @@ Los patrones se adaptan; no se copian:
 
 ## Patrones
 
-Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900, `?demo`):
+Estado medido por U0 (`npm run qa:usabilidad`, 37 rutas y escenarios, 1440×900, `?demo`; actualizado en el diagnóstico 4):
 `presente`, `parcial`, `ausente`, `por medir`.
 
-| # | Patrón | Qué pide | En ArtTracker hoy | Estado |
-|---|--------|----------|-------------------|--------|
-| P1 | Vista general de un vistazo | Estado de la cartera, riesgos y próximos hitos sin navegar | Panorama, Estado y alertas, Coordinación, «Qué se viene» | presente |
-| P2 | Vistas múltiples del mismo dato | Lista, tablero, cronograma y calendario sobre los mismos proyectos | Plan, Cronograma, Línea de tiempo, Calendario, `KanbanBoard` | por medir |
-| P3 | Arrastrar y soltar con retorno | Indicador de destino, confirmación visual, Deshacer | Plan (fluidez 0–8, 43–48) | presente |
-| P4 | Búsqueda global y paleta de comandos | Encontrar y actuar desde el teclado | ⌘K con 41 opciones (módulos, destinos, proyectos, 6 acciones); «Trabajo de campo» (macro), «Piloto de campo» (micro), «Informe de trabajo de campo» (entregable), «Nuevo proyecto» y «Registrar reunión»: 0 resultados cada uno | parcial |
-| P5 | Filtros y vistas guardadas | Filtrar por persona, estado o fecha y recuperar el filtro | `FiltroEnfoque` (Todo / Mi equipo / Yo, Solo aprobados); 2 listas de ≥ 8 filas sin filtro en su región (Línea de tiempo 30, Etapa del estudio 9); no se guardan vistas | parcial |
-| P6 | Acciones en lote | Seleccionar varios y cambiar responsable, estado o fecha | 10 listas de objetos en 9 de 37 rutas sin selección múltiple (Línea de tiempo 30 filas, Cronograma 15, Etapa del estudio 9, Carga actual 7+6, Integrantes, Disponibilidad, Proyección, Entregables, Estado y alertas); el Plan tampoco la tiene. Solo el importador asigna en lote | ausente |
-| P7 | Divulgación progresiva | Lo esencial primero, el detalle a pedido | Inspector de lectura, grupos contraíbles | presente |
-| P8 | Edición en el lugar explícita | Editar sin salir del contexto, tras acción explícita | Ficha (F8) sí; filas del plan abren diálogo | parcial |
-| P9 | Orientación: dónde estoy | Migas o encabezado de contexto, estado de la navegación | 37/37 rutas con h1; las 9 de proyecto muestran «código · nombre» sobre el título | presente |
-| P10 | Indicadores de estado consistentes | Mismo color, forma y palabra para el mismo estado en toda la app | Glosario del loop de pulido; V11 abierto (colores repetidos) | parcial |
-| P11 | Retorno inmediato y recuperación | Toast con Deshacer, carga visible, errores que dicen qué hacer | Deshacer en plan y reuniones; ⌘Z en plan (fluidez 38, 47, 55) | parcial |
-| P12 | Atajos de teclado descubribles | Atajos coherentes y una hoja de ayuda | Atajos reales: ⌘K (global), ⌘Z y ↑↓ (Plan), Escape; anunciados con `aria-keyshortcuts` solo ↑↓ en 1 de 37 rutas; «?» no abre nada | parcial |
-| P13 | Estados vacíos que guían | Qué falta y el siguiente paso con botón | 11 vacíos sin botón en 10 rutas: 8 son pistas de selección o buenas noticias («Sin cruces de agenda»); a revisar 2 en Control y riesgos («No hay riesgos registrados. Registra el primero…» y el historial de controles) | presente |
-| P14 | Ayuda contextual, microtexto y primer uso | Ayuda junto al campo, ejemplos en el marcador, pistas en el primer ingreso | Textos de introducción del plan; sin primer uso | por medir |
-| P15 | Avisos y bandeja de pendientes | Lo que me toca, vencido o por revisar, en un solo lugar | «Por revisar», alertas con filtro «Yo» | parcial |
-| P16 | Colaboración en contexto | Menciones, comentarios e historial junto al objeto | `@` en notas, bitácora, historial de entregables | por medir |
-| P17 | Densidad y ventana | Densidad ajustable; nada se corta a 1180×720 | `Personalizar`, ventana baja en varias vistas; cambio de ruta ≤ 854 ms hasta el reposo (piso: 700 ms de espera fija) | parcial |
-| P19 | Jerarquía de acciones | Un primario por región; destructivas distinguibles; confirmación proporcional | `ConfirmActionDialog`; sin censo | por medir |
-| P18 | Accesibilidad | Foco visible, nombres accesibles, contraste, reduced-motion | 0 botones sin nombre accesible en 37 rutas; gates `qa:estetica`, `qa:dialogos` | presente |
+| # | Patrón | Qué pide | En ArtTracker hoy (diagnóstico 4, 26 set) | Estado |
+|---|--------|----------|-------------------------------------------|--------|
+| P1 | Vista general de un vistazo | Estado de la cartera, riesgos y próximos hitos sin navegar | Inicio con fechas clave, avance por proyecto y del equipo (U18) | presente |
+| P2 | Vistas múltiples del mismo dato | Lista, tablero, cronograma y calendario sobre los mismos proyectos | Mismos conteos en Plan, Cronograma y Línea de tiempo; «Solo aprobados» alineado (U10) | presente |
+| P3 | Arrastrar y soltar con retorno | Indicador de destino, confirmación visual, Deshacer | Plan, Cronograma y etapa con aviso y Deshacer (U17) | presente |
+| P4 | Búsqueda global y paleta de comandos | Encontrar y actuar desde el teclado | ⌘K: fijados, macros, micros, entregables y acciones; 5/5 búsquedas (U1, U23) | presente |
+| P5 | Filtros y vistas guardadas | Filtrar por persona, estado o fecha y recuperar el filtro | Enfoque y filtros recordados por sección (U7); tablas ordenables (U24) | presente |
+| P6 | Acciones en lote | Seleccionar varios y cambiar responsable, estado o fecha | 11 listas en 10 rutas sin selección múltiple | ausente (U8 espera decisión) |
+| P7 | Divulgación progresiva | Lo esencial primero, el detalle a pedido | Inspector de lectura, grupos contraíbles, columnas esenciales (U19) | presente |
+| P8 | Edición en el lugar explícita | Editar sin salir del contexto, tras acción explícita | F2 / doble clic / lápiz en la fila; duplicar y ver en el cronograma (U9, U20) | presente |
+| P9 | Orientación: dónde estoy | Migas o encabezado de contexto | 37/37 rutas con h1; proyecto a la vista en las 9 de proyecto | presente |
+| P10 | Indicadores de estado consistentes | Mismo color, forma y palabra para el mismo estado | 0 de 28 leyendas repetidas, 0 de 121 marcas sin palabra (U5, U15) | presente |
+| P11 | Retorno inmediato y recuperación | Aviso con Deshacer, carga visible, errores que dicen qué hacer | 0 cambios de un clic sin Deshacer ni confirmación (U6, U27, U29); carga medida (U13); **3 botones deshabilitados sin motivo en rutas y ≥ 10 en formularios** | parcial (U30) |
+| P12 | Atajos de teclado descubribles | Atajos coherentes y una hoja de ayuda | «?» abre la hoja; 4 atajos anunciados (U2) | presente |
+| P13 | Estados vacíos que guían | Qué falta y el siguiente paso con botón | 10 vacíos sin botón, todos lecturas (U14) | presente |
+| P14 | Ayuda contextual, microtexto y primer uso | Ayuda junto al campo, ejemplos, pistas en el primer ingreso | Campos con regla (U16), pistas descartables en Plan y Cronograma (U12) | presente |
+| P15 | Avisos y bandeja de pendientes | Lo que me toca, vencido o por revisar, en un solo lugar | Bandeja en Estado y alertas, urgente destacado en el riel (U4) | presente |
+| P16 | Colaboración en contexto | Menciones, comentarios e historial junto al objeto | Menciones de la bitácora en el detalle (U11); sin historial de cambios por actividad en el modelo | parcial |
+| P17 | Densidad y ventana | Nada se corta a 1180×720 | `qa:choques` y `qa:estetica` en verde a 1440 y 1180 | presente |
+| P19 | Jerarquía de acciones | Un primario por región; destructivas distinguibles | 0 borrar sin distinguir (U22) | presente |
+| P18 | Accesibilidad | Foco visible, nombres accesibles, contraste | 0 botones sin nombre en 37 rutas; gates en verde | presente |
 
 ## Contraste con el artículo
 
@@ -168,6 +168,23 @@ Presentes: P1–P5, P7–P13, P18, P19. Parciales: P11 (U29), P14 (U12), P16
 (U11), P17. Ausente: P6 (lote, espera decisión). Las filas «filtro» que
 quedan son falsos positivos del censo, no faltas.
 
+## Diagnóstico 4 (2026-09-26, adelantado: el tablero quedó solo con unidades que esperan decisión)
+
+Con U8 y U28 esperando al dueño, se buscó trabajo nuevo contra lo que
+Ramotion pide y no se había medido: «errores que dicen qué pasó y cómo
+resolverlo». Censo de botones deshabilitados visibles en las 37 rutas y
+escenarios, sin `title`, `aria-describedby` ni ayuda al lado:
+
+| Dónde | Botón | Por qué está deshabilitado (no se dice) |
+|-------|-------|------------------------------------------|
+| Roles del proyecto | «Añadir recurso técnico» (2) | sin explicar |
+| Control y riesgos | «Registrar riesgo» | falta el título |
+| Formularios y diálogos (código) | ≥ 10 primarios con `disabled` sin motivo (entre ellos «Registrar entrada» de la bitácora con el editor vacío, Calendario, ficha, importador, edición en fila) | a medir en `qa:dialogos` |
+
+El resto de los patrones queda presente salvo P6 (lote, espera decisión),
+P11 (esta falta) y P16 (no hay historial de cambios por actividad en el
+modelo; agregarlo es una decisión de datos, no de interfaz). Nueva U30 (P2).
+
 ## Tablero
 
 | # | Unidad | Patrón | Prioridad | Estado |
@@ -192,6 +209,7 @@ quedan son falsos positivos del censo, no faltas.
 | U19 | Lo esencial por fila: en cada lista, qué columnas se ven por defecto; nombre, responsable y fecha arriba, el resto al abrir el detalle. | P7 | P2 | hecho |
 | U27 | Resto del censo de U6 (cambios de un clic sin confirmación ni Deshacer): marcar o quitar feriado en el Calendario, ediciones en línea de la matriz de riesgos y de subtareas, cambios de estado de oportunidades. Un aviso con Deshacer por cada uno. | P11 | P3 | hecho |
 | U29 | Estado del proyecto: «Aplicar» el estado sugerido cambia el ciclo del proyecto con un clic, sin confirmación ni Deshacer, mientras el cambio manual al mismo estado pide confirmación. Alinear: aviso con Deshacer (o la misma confirmación). | P11 | P2 | hecho |
+| U30 | Botones deshabilitados que dicen por qué: todo primario deshabilitado (rutas y diálogos) explica el motivo junto al botón o en su ayuda («Escribe el título del riesgo», «Escribe la entrada»). Medir en rutas y en `qa:dialogos`; volverlo regla exigida. | P11 | P2 | pendiente |
 | U28 | Integrantes: la columna «Estado de retiro» repite «Reasígnalas antes de retirar» en cada fila y solo importa al retirar; llevarla al botón Retirar (su ayuda o motivo de deshabilitado) y dejar en la tabla nombre, cargo, grupo, proyectos y actividades. Decidir con el dueño si cambia la tabla. | P7 | P3 | pendiente |
 | U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | hecho |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | hecho |
@@ -262,3 +280,4 @@ Respondidas por el dueño el 2026-09-25 (preguntas derivadas de Ramotion):
 | 2026-09-26 | U11 | Antes: lo dicho en la bitácora sobre una macro, micro o entregable (referencias «#» del editor) no se veía en su detalle: 0 de 3 lugares. `mencionesDe` (+2 tests) junta las líneas que nombran la pieza, en texto legible, con fecha y autor, la más reciente primero; `MencionesBitacora` muestra las 3 últimas y «y N más». Va en el detalle de macro y micro del Plan y en el despliegue de historial del entregable (su ayuda ahora dice «historial de estados y menciones»). Sin mención: una línea que explica que «#» la vincula. Verificado de punta a punta en `?demo` (nota con #Trabajo de campo y #Informe… → aparece en ambos) a 1440 y 1180, 0 errores. El historial de cambios por actividad no existe en el modelo (solo realización y el historial de estados del entregable, ya visibles); queda fuera. | 193a64b |
 | 2026-09-26 | U12 | Antes: el Plan mostraba siempre un párrafo de 58 palabras (4 líneas a 1180) y el Cronograma no explicaba ni el clic, ni el arrastre, ni Alt + flechas; Reuniones ya tenía su guía de 3 pasos mientras no hay reuniones (se deja). Ahora `PistaPrimerUso`: una frase y «Entendido», recordada por equipo en el almacenamiento local (`pistas.js`, +2 tests; tolera JSON roto y almacenamiento lleno). Plan: «Fase → macro → micro… ⠿ para mover, F2 o doble clic edita» (reemplaza el párrafo fijo); Cronograma: «Clic abre el detalle; arrastrar o Alt + flechas mueve; cada cambio deja Deshacer». Verificado a 1440 y 1180: pista de 50–53 px, desaparece con 1 clic y no vuelve al recargar; 0 errores. El kit visual pidió 2 px en el borde (3 px no está gobernado). | d772ceb |
 | 2026-09-26 | U13 | Medida real: el «cargaMax» del censo era la espera fija (700 ms). Nuevo `qa:carga` (build de producción en `vite preview`, cartera de demostración sembrada en una página nueva, tareas largas por ruta en el 2.º recorrido): 2 de 35 rutas con alguna tarea > 50 ms — Cronograma ~65 ms y Línea de tiempo ~60 ms —, el resto 0. En desarrollo daban 326 y 346 ms, pero el perfil mostró que es costo de React en desarrollo (`jsxDEV`). Estados de carga ya presentes: módulos («Cargando…»), importación («Interpretando…»), respaldos (lista y «Procesando…» al restaurar). Probé adelantar el ajuste de escala del Gantt (`useLayoutEffect`): no bajó la tarea ni había salto pintado (18 px desde el primer cuadro), así que se descartó. Regla exigida: ninguna tarea > 150 ms (ruido observado hasta ~115); mutante de 200 ms en Calendario → 2 rutas en rojo. | bc5e4f7 |
+| 2026-09-26 | U0 (4.ª) | Diagnóstico adelantado (solo quedaban U8 y U28, ambas esperando decisión). Tabla de patrones puesta al día: 16 presentes, P11 y P16 parciales, P6 ausente. Censo nuevo de botones deshabilitados sin motivo: 3 en rutas (Roles ×2, «Registrar riesgo») y ≥ 10 en formularios por código → U30 (P2). P16: el historial de cambios por actividad no existe en el modelo; queda como decisión de datos. | (este commit) |
