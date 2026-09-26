@@ -25,6 +25,7 @@ import { proyectoOperativo, proyectosOperativos } from '../../lib/project-lifecy
 import BitacoraEditor from './BitacoraEditor.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
+import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './bitacora.css';
 
 // Diálogo profesional de registro: tipo como segmentos semánticos, detalle
@@ -124,8 +125,10 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
             onChange={(value) => setForm({ ...form, fecha: value ?? hoyISO() })} />
         </div>
         <div className="dialog-actions">
+          <AvisoFaltante id="faltante-entrada" accion={entrada ? 'guardar' : 'registrarla'} faltantes={[!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto']} />
           <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
           <Button label={entrada ? 'Guardar cambios' : 'Registrar entrada'} variant="primary"
+            {...motivoFaltante('faltante-entrada', [!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto'])}
             isDisabled={!form.texto.trim() || !form.proyectoId} onClick={registrar} />
         </div>
       </div>

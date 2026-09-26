@@ -18,7 +18,7 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Reglas exigidas: orden (tablas largas ordenables), atajos («?» y Enter en la paleta), destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
+// Reglas exigidas: deshabilitado (todo botón apagado dice por qué), orden (tablas largas ordenables), atajos («?» y Enter en la paleta), destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
 // y paleta (ninguna opción con un texto roto; encuentra macro, micro,
 // entregable y las acciones frecuentes).
 //
@@ -108,13 +108,19 @@ function medirRuta() {
   const destructivo = [...main.querySelectorAll('button.icon-btn')]
     .filter((el) => visible(el) && /^(eliminar|borrar|retirar)\b/i.test(el.getAttribute('aria-label') ?? '') && !el.classList.contains('icon-btn--danger'))
     .map((el) => el.getAttribute('aria-label').slice(0, 50));
+  // U30: un botón deshabilitado dice por qué (title o aria-describedby con
+  // texto). Fuera: el paso actual de un segmentado (aria-current / pressed).
+  const mudo = [...main.querySelectorAll('button:disabled, button[aria-disabled="true"]')]
+    .filter((el) => visible(el) && el.getAttribute('aria-current') == null && el.getAttribute('aria-pressed') !== 'true')
+    .filter((el) => !el.title?.trim() && !(el.getAttribute('aria-describedby') ?? '').split(' ').some((id) => document.getElementById(id)?.textContent.trim()))
+    .map((el) => (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 50));
   const encabezado = document.querySelector('.page-frame-header, header.page-header');
   const h1 = document.querySelector('.app-main h1, main h1');
   const atajos = [...document.querySelectorAll('[aria-keyshortcuts]')].filter(visible).map((el) => el.getAttribute('aria-keyshortcuts'));
 
   return {
     orientacion: { h1: h1?.textContent.trim().slice(0, 60) ?? null, encabezado: encabezado?.textContent.trim().replace(/\s+/g, ' ').slice(0, 90) ?? null },
-    lote, filtro, vacio, nombre, atajos, destructivo, sinOrden,
+    lote, filtro, vacio, nombre, atajos, destructivo, sinOrden, mudo,
     filasMedidas: unicas.reduce((n, l) => n + l.filas.length, 0),
   };
 }
@@ -325,6 +331,7 @@ const resumen = {
   nombre: { rutas: cuenta('nombre'), botones: total('nombre') },
   sinOrden: { rutas: cuenta('sinOrden'), tablas: total('sinOrden') },
   destructivo: { rutas: cuenta('destructivo'), sinDistinguir: total('destructivo') },
+  mudo: { rutas: cuenta('mudo'), botones: total('mudo') },
   marca: { rutas: cuenta('marca'), sinNombre: total('marca'), medidas: resultado.rutas.reduce((n, r) => n + r.marcasMedidas, 0) },
   leyenda: { rutas: cuenta('leyenda'), pares: total('leyenda'), medidas: resultado.rutas.reduce((n, r) => n + r.leyendasMedidas, 0) },
   atajos: { rutas: cuenta('atajos'), anunciados: [...new Set(resultado.rutas.flatMap((r) => r.atajos))] },
@@ -336,9 +343,9 @@ resultado.resumen = resumen;
 for (const r of resultado.rutas) {
   const partes = [];
   if (r.orientacion.falta) partes.push('orientación');
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden', 'mudo']) if (r[clave].length) partes.push(`${clave} ${r[clave].length}`);
   console.log(`${r.ruta.padEnd(48)} ${partes.join(' · ') || '—'}  (${r.carga ?? '—'} ms)`);
-  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
+  for (const clave of ['lote', 'filtro', 'vacio', 'nombre', 'leyenda', 'marca', 'destructivo', 'sinOrden', 'mudo']) for (const d of r[clave]) console.log(`    ${clave}: ${d}`);
 }
 console.log('\nSondas:', JSON.stringify(sondas, null, 1));
 console.log('\nResumen:', JSON.stringify(resumen, null, 1));
@@ -362,6 +369,11 @@ if (!/Atajos de teclado/.test(sondas.ayudaAtajos ?? '') || !/Atajos de teclado/.
 // Orden (U24): toda tabla larga de objetos se puede ordenar.
 if (resumen.sinOrden.tablas > 0) {
   console.error(`\nFALLA orden: ${resumen.sinOrden.tablas} tablas de ≥ 5 filas sin columna ordenable en ${resumen.sinOrden.rutas} rutas.`);
+  process.exit(1);
+}
+// Deshabilitados (U30): todo botón apagado dice por qué.
+if (resumen.mudo.botones > 0) {
+  console.error(`\nFALLA deshabilitado: ${resumen.mudo.botones} botones deshabilitados sin motivo en ${resumen.mudo.rutas} rutas.`);
   process.exit(1);
 }
 // Destructivos (U22): todo botón de ícono que borra se distingue.

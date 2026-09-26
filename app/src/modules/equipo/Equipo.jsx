@@ -32,6 +32,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import AvailabilityPanel from './AvailabilityPanel.jsx';
+import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './equipo.css';
 
 const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
@@ -725,8 +726,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               onChange={(v) => setFormPersona({ ...formPersona, grupoId: v || null })}
             />
             <div className="dialog-actions">
+              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={[!formPersona.nombre.trim() && 'nombre y apellido']} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormPersona(null)} />
               <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary" isDisabled={!formPersona.nombre.trim()}
+                {...motivoFaltante('faltante-persona', [!formPersona.nombre.trim() && 'nombre y apellido'])}
                 onClick={() => {
                   mutate(formPersona.id
                     ? mut.updResponsable(formPersona.id, formPersona)
@@ -753,10 +756,12 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               onChange={(v) => setFormGrupo({ ...formGrupo, nombre: v })}
             />
             <div className="dialog-actions">
+              <AvisoFaltante id="faltante-grupo" accion={formGrupo.id ? 'guardar' : 'crear el grupo'} faltantes={[!formGrupo.nombre.trim() && 'nombre del grupo', nombreGrupoDuplicado && 'un nombre que no exista ya']} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormGrupo(null)} />
               <Button
                 label={formGrupo.id ? 'Guardar nombre' : 'Crear grupo'}
                 variant="primary"
+                {...motivoFaltante('faltante-grupo', [!formGrupo.nombre.trim() && 'nombre del grupo', nombreGrupoDuplicado && 'un nombre que no exista ya'])}
                 isDisabled={!formGrupo.nombre.trim() || nombreGrupoDuplicado}
                 onClick={() => {
                   mutate(formGrupo.id

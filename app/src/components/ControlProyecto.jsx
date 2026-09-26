@@ -312,7 +312,8 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               </div>
               <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
               <textarea value={nuevoRiesgo.mitigacion} aria-label="Mitigación del nuevo riesgo" onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
-              <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
+              <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}
+                title={nuevoRiesgo.titulo.trim() ? undefined : 'Escribe el riesgo arriba para registrarlo'}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
             </form>
         </ViewRegion>
 

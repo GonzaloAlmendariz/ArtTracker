@@ -30,6 +30,7 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
 import { fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
+import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 
 const LIMITE_TEXTO = 3000;
@@ -449,10 +450,12 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         </>)}
 
         <div className="dialog-actions reunion-actions">
-          <span className="reunion-resumen">
+          <span className="reunion-resumen" id="reunion-resumen">
             <IconParticipantes aria-hidden="true" />
             {notas.length === 0
-              ? 'Todavía no hay proyectos con nota'
+              ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
+              : !autorId
+                ? 'Falta elegir quién registra la reunión'
               : notas.length === 1
                 ? 'Se creará 1 entrada de tipo reunión'
                 : `Se crearán ${notas.length} entradas de tipo reunión`}
@@ -465,6 +468,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               label={`Revisar lo acordado (${propuestas.length})`}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
+              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
               onClick={acordado.irARevisar}
             />
           ) : (
@@ -476,6 +480,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                   : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
+              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
               onClick={registrar}
             />
           )}

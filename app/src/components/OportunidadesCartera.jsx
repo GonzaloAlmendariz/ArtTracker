@@ -13,6 +13,7 @@ import AppDialogHeader from './AppDialogHeader.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { IconAgregar, IconEditar, IconEliminar, IconOportunidades, IconProyecto } from '../lib/icons.js';
+import AvisoFaltante, { motivoFaltante } from './AvisoFaltante.jsx';
 import './oportunidades-cartera.css';
 
 const TIPO_CLIENTE = {
@@ -98,6 +99,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
     setSeleccionadaId(oportunidadId);
   };
 
+  const faltantesNueva = formNueva ? [!formNueva.nombre.trim() && 'nombre', !formNueva.cliente.trim() && 'cliente', !formNueva.fechaIdentificada && 'fecha identificada'] : [];
   const crear = () => {
     if (!formNueva || Object.keys(validarOportunidad(formNueva)).length > 0) return;
     const id = uid('op');
@@ -320,7 +322,11 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
             <label>Segmento<select value={formNueva.tipoCliente} onChange={(e) => setFormNueva({ ...formNueva, tipoCliente: e.target.value })}>{Object.entries(TIPO_CLIENTE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label>Enfoque<select value={formNueva.enfoque} onChange={(e) => setFormNueva({ ...formNueva, enfoque: e.target.value })}>{Object.entries(ENFOQUE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className="ancho">Responsable<select value={formNueva.responsableId} onChange={(e) => setFormNueva({ ...formNueva, responsableId: e.target.value })}><option value="">Sin asignar</option>{responsablesDisponibles.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}</select></label>
-            <div className="dialog-actions ancho"><Button label="Cancelar" variant="ghost" onClick={() => setFormNueva(null)} /><Button label="Registrar oportunidad" variant="primary" isDisabled={!formNueva.nombre.trim() || !formNueva.cliente.trim() || !formNueva.fechaIdentificada} onClick={crear} /></div>
+            <div className="dialog-actions ancho">
+              <AvisoFaltante id="faltante-oportunidad" accion="registrarla" faltantes={faltantesNueva} />
+              <Button label="Cancelar" variant="ghost" onClick={() => setFormNueva(null)} />
+              <Button label="Registrar oportunidad" variant="primary" isDisabled={faltantesNueva.some(Boolean)} {...motivoFaltante('faltante-oportunidad', faltantesNueva)} onClick={crear} />
+            </div>
           </div>
         </Dialog>
       )}

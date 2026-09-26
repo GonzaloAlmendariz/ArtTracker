@@ -33,6 +33,7 @@ import { Dialog } from '@astryxdesign/core/Dialog';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
 
 const VISTAS = [
@@ -294,6 +295,12 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   const horarioCompleto = Boolean(form.horaInicio) === Boolean(form.horaFin);
   const horarioValido = horarioCompleto && (!form.horaInicio || form.horaFin > form.horaInicio);
   const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido;
+  const faltantes = [
+    !form.titulo.trim() && 'título', !form.fecha && 'fecha',
+    !recurrenciaValida && 'fin de la repetición (desde la fecha del evento)',
+    !horarioCompleto && 'hora de inicio y de fin, o ninguna',
+    horarioCompleto && !horarioValido && 'que la hora de fin sea posterior al inicio',
+  ];
   const conflictosPrevistos = useMemo(() => calcularConflictosParaEvento(data, form), [data, form]);
 
   return (
@@ -405,8 +412,9 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         </div>
       </div>}
       <div className="cal-form-actions">
+        <AvisoFaltante id="faltante-evento" accion={form.id ? 'guardar' : 'crear el evento'} faltantes={faltantes} />
         <button type="button" className="btn-ghost" onClick={onCancelar}>Cancelar</button>
-        <button type="submit" className="btn-cta" disabled={!valido}>{form.id ? 'Guardar cambios' : 'Crear evento'}</button>
+        <button type="submit" className="btn-cta" disabled={!valido} {...motivoFaltante('faltante-evento', faltantes)}>{form.id ? 'Guardar cambios' : 'Crear evento'}</button>
       </div>
     </form>
   );

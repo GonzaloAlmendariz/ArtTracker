@@ -45,6 +45,8 @@ const CASOS = [
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
   // Cambiar el estado desde la ficha pide confirmación (F8).
   ['/proyectos', /^Pasar a Planificación/, 'titulo'],
+  // Registrar una entrada de bitácora: su botón dice qué falta (U30).
+  ['/gestion-area/bitacora?modo=diario', 'Registrar entrada', 'campo'],
   // Aplicar el estado sugerido pasa por la misma confirmación (U29).
   ['/proyectos', 'Aplicar', 'titulo'],
 ];
@@ -105,7 +107,21 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
     });
   }, conRegla);
   if (sinAyuda.length) principal.texto += ` · SIN AYUDA: ${sinAyuda.join(', ')}`;
-  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo) && principal.ok && sinAyuda.length === 0;
+  // U30: un botón deshabilitado dice por qué (title o aria-describedby con texto).
+  const mudos = await pagina.evaluate(() => {
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    if (!dialogo) return [];
+    return [...dialogo.querySelectorAll('button:disabled, button[aria-disabled="true"]')]
+      .filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')
+      .filter((b) => b.getAttribute('aria-current') == null && b.getAttribute('aria-pressed') !== 'true')
+      .filter((b) => {
+        const descrito = (b.getAttribute('aria-describedby') ?? '').split(' ').some((id) => document.getElementById(id)?.textContent.trim());
+        return !b.title?.trim() && !descrito;
+      })
+      .map((b) => (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 30));
+  });
+  if (mudos.length) principal.texto += ` · DESHABILITADO SIN MOTIVO: ${mudos.join(', ')}`;
+  const ok = foco.enDialogo && (espera === 'campo' ? foco.campo : foco.titulo) && principal.ok && sinAyuda.length === 0 && mudos.length === 0;
   if (!ok) fallos += 1;
   console.log(`${ok ? '✓' : '✗'} ${String(ancho).padEnd(5)} ${String(abrir ?? 'Nuevo proyecto').padEnd(22)} ${ruta}  → ${foco.texto} (se espera ${espera})${principal.texto ? ` · principal ${principal.texto}${principal.ok ? '' : ' FUERA DE ALCANCE'}` : ''}`);
   await pagina.keyboard.press('Escape');
