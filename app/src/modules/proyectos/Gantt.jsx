@@ -1509,6 +1509,7 @@ export default function Gantt({
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
                           aria-label={`${f.nombre} · ${ESTADO_LABEL[f.estado] ?? f.estado} · ${fechas}${r ? ` · ${r.nombre}` : ''}${fueraDeFecha ? ' · fuera de fecha' : ''}${textoVariacion ? ` · ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? ` · ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre} · ${fechas}${fueraDeFecha ? ' · fuera de fecha' : ''} · clic para ver detalle`}
+                          aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {

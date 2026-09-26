@@ -87,6 +87,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
       { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
       { id: 'act:registrar', label: 'Registrar entrada de bitácora', auxiliaryData: { group: 'Acciones' } },
+      { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
       { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
@@ -112,13 +113,29 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'registrar') acciones.abrirBitacora(null);
     else if (valor === 'catalogos') acciones.abrirCatalogos();
+    else if (valor === 'atajos') acciones.abrirAtajos?.();
     else if (valor === 'respaldos') acciones.abrirRespaldos();
     else if (valor === 'corte') acciones.corteEjecutivo();
     else if (valor === 'exportar') acciones.exportar();
     else if (valor === 'importar') acciones.importar();
   };
 
+  // Al filtrar, la paleta de Astryx puede quedarse con un índice activo de la
+  // lista anterior (aria-activedescendant apunta a una opción que ya no
+  // existe) y Enter no hace nada. En ese caso Enter elige la primera visible.
+  const alTeclearCaptura = (event) => {
+    if (event.key !== 'Enter') return;
+    const id = event.target?.getAttribute?.('aria-activedescendant');
+    if (id && document.getElementById(id)) return;
+    const primera = document.querySelector('dialog[open] [role="option"]');
+    if (!primera) return;
+    event.preventDefault();
+    event.stopPropagation();
+    primera.click();
+  };
+
   return (
+    <div className="paleta-teclado" onKeyDownCapture={alTeclearCaptura}>
     <CommandPalette
       isOpen={abierta}
       onOpenChange={onOpenChange}
@@ -130,5 +147,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       emptyBootstrapText="Escribe para buscar."
       onValueChange={ejecutar}
     />
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial,
-  IconInforme, IconImportar, IconExportar, IconKit, IconTema,
+  IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import { navigationPath } from '../app/navigation.js';
 import SelectorDeObjeto from './SelectorDeObjeto.jsx';
@@ -25,7 +25,7 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // se leen en texto. En Proyectos el panel empieza con el selector de proyecto.
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, traffic, urgentes = null,
-  onBuscar, onCatalogos, onKit, onRespaldos, onCorte, onImport, onExport,
+  onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema,
 }) {
   const railRef = useRef(null);
@@ -228,7 +228,7 @@ export function AppSidebar({
       </nav>
 
       <div className="rail-utilidades">
-        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" title="Buscar · ⌘K">
+        <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" aria-keyshortcuts="Meta+K Control+K" title="Buscar · ⌘K">
           <IconBuscar aria-hidden="true" />
         </button>
         <DropdownMenu
@@ -249,6 +249,7 @@ export function AppSidebar({
               ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
             { label: 'Catálogos…', icon: <IconCatalogos aria-hidden="true" />, onClick: onCatalogos },
+            ...(onAtajos ? [{ label: 'Atajos de teclado · ?', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },

@@ -16,6 +16,7 @@ export {
   GripVertical as IconArrastrar,
   Pencil as IconEditar,
   Pin as IconFijar,
+  Keyboard as IconTeclado,
   Trash2 as IconEliminar,
   Download as IconExportar,
   Upload as IconImportar,

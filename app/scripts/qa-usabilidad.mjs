@@ -18,7 +18,7 @@
 // Además, sondas globales: la paleta (⌘K) encuentra una macro, una micro, un
 // entregable y ofrece acciones; «?» abre una ayuda de atajos.
 //
-// Reglas exigidas: destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
+// Reglas exigidas: atajos («?» y Enter en la paleta), destructivo (borrar se distingue), marca (estado de solo color sin palabra ni nombre), leyenda (partes de una leyenda o anillo con el mismo color)
 // y paleta (ninguna opción con un texto roto; encuentra macro, micro,
 // entregable y las acciones frecuentes).
 //
@@ -286,10 +286,21 @@ await pagina.keyboard.press('Escape');
 await pagina.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
 await pagina.keyboard.press('Shift+?');
 await pagina.waitForTimeout(400);
+await pagina.waitForTimeout(600);
 sondas.ayudaAtajos = await pagina.evaluate(() => {
   const d = document.querySelector('dialog[open], [role=dialog]');
   return d ? d.textContent.trim().slice(0, 60) : null;
 });
+await pagina.keyboard.press('Escape');
+await pagina.waitForTimeout(400);
+// Enter en la paleta ejecuta el resultado aunque el filtro lo deje solo (U2).
+await pagina.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
+await pagina.waitForTimeout(400);
+await pagina.keyboard.type('teclado', { delay: 10 });
+await pagina.waitForTimeout(500);
+await pagina.keyboard.press('Enter');
+await pagina.waitForTimeout(900);
+sondas.paletaEnter = await pagina.evaluate(() => [...document.querySelectorAll('dialog[open]')].map((d) => d.querySelector('h2')?.textContent ?? '').join('|'));
 await navegador.close();
 
 // Resumen.
@@ -330,6 +341,11 @@ if (resultado.rutas.length === 0) {
 // Reglas exigidas (las demás siguen como censo).
 if (!FILTRO && resumen.leyenda.medidas < 20) {
   console.error(`\nleyenda: solo ${resumen.leyenda.medidas} leyendas o anillos medidos (mín 20).`);
+  process.exit(1);
+}
+// Atajos (U2): «?» abre la hoja y Enter en la paleta ejecuta lo filtrado.
+if (!/Atajos de teclado/.test(sondas.ayudaAtajos ?? '') || !/Atajos de teclado/.test(sondas.paletaEnter ?? '')) {
+  console.error(`\nFALLA atajos: «?» → ${sondas.ayudaAtajos ?? 'nada'}; ⌘K «teclado» + Enter → ${sondas.paletaEnter || 'nada'}.`);
   process.exit(1);
 }
 // Destructivos (U22): todo botón de ícono que borra se distingue.

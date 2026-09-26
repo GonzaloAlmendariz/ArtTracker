@@ -1,0 +1,13 @@
+.atajos-cuerpo { display: grid; gap: var(--space-4); }
+.atajos-cuerpo section { display: grid; gap: var(--space-2); }
+.atajos-cuerpo dl { margin: 0; display: grid; }
+.atajos-cuerpo dl > div { display: grid; grid-template-columns: calc(var(--column-label) + var(--space-5)) minmax(0, 1fr); align-items: center; gap: var(--space-3); padding-block: var(--space-1); border-bottom: 1px solid var(--border); }
+.atajos-cuerpo dl > div:last-child { border-bottom: 0; }
+.atajos-cuerpo dt { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.atajos-cuerpo dd { margin: 0; color: var(--text); font-size: var(--text-note); }
+.atajos-cuerpo kbd {
+  min-width: var(--space-6); padding: 1px var(--space-1);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--radius-inner);
+  background: var(--surface-paper); color: var(--text); text-align: center;
+  font-family: inherit; font-size: var(--text-micro); font-weight: 700; line-height: 1.6;
+}

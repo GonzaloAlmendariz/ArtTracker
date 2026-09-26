@@ -21,6 +21,7 @@ import {
 import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
+import { pideAyudaDeAtajos } from '../lib/atajos.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -37,6 +38,7 @@ const cargarCatalogos = () => import('../components/Catalogos.jsx');
 const cargarPaleta = () => import('../components/Paleta.jsx');
 const cargarRespaldos = () => import('../components/Respaldos.jsx');
 const Catalogos = lazy(cargarCatalogos);
+const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
 
@@ -302,6 +304,7 @@ function Shell({ tema, onCambiarTema }) {
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
+  const [atajosAbierto, setAtajosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const paletaReturnFocusRef = useRef(null);
@@ -389,9 +392,14 @@ function Shell({ tema, onCambiarTema }) {
     });
   }, [abrirPaleta]);
 
-  // ⌘K / Ctrl+K abre la paleta de comandos.
+  // ⌘K / Ctrl+K abre la paleta de comandos; «?» la ayuda de atajos (U2).
   useEffect(() => {
     const onKey = (e) => {
+      if (!paletaAbierta && pideAyudaDeAtajos(e)) {
+        e.preventDefault();
+        setAtajosAbierto(true);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         if (paletaAbierta) cambiarPaleta(false);
@@ -480,6 +488,7 @@ function Shell({ tema, onCambiarTema }) {
         onBuscar={abrirPaleta}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onCatalogos={() => setCatalogosAbierto(true)}
+        onAtajos={() => setAtajosAbierto(true)}
         onRespaldos={() => setRespaldosAbierto(true)}
         onCorte={hacerCorteEjecutivo}
         onImport={hacerImport}
@@ -517,6 +526,9 @@ function Shell({ tema, onCambiarTema }) {
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
+      {atajosAbierto && (
+        <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
+      )}
       {respaldosAbierto && (
         <Suspense fallback={null}>
           <Respaldos
@@ -550,6 +562,7 @@ function Shell({ tema, onCambiarTema }) {
               navegar: navigate,
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
               abrirCatalogos: () => setCatalogosAbierto(true),
+              abrirAtajos: () => setAtajosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),
               exportar: hacerExport,
               importar: hacerImport,
