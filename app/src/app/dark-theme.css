@@ -125,6 +125,9 @@
 :root[data-theme="dark"] textarea {
   color-scheme: dark;
 }
+:root[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AABCB8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
 :root[data-theme="dark"] img[src*="isotipo-mono"] { filter: invert(1) hue-rotate(145deg) brightness(1.35); }
 
 /* Contraste en oscuro (docs/loop-pulido.md, C6). Los textos que se tiñen con

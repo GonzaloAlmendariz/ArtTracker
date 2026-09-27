@@ -140,6 +140,16 @@ body {
   overflow: hidden;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Listas nativas con flecha propia: la de macOS quedaba pegada al borde. La
+   flecha va a un margen del borde y el texto le deja su espacio. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: var(--space-7);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6B67' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+  background-size: calc(var(--space-3) + 2px);
+}
 button { cursor: pointer; background: none; border: none; padding: 0; }
 /* Anillo de foco (A11Y-01/02 de la auditoría v1.0.0): outline sólido del
    acento del scope. outline no compite con los box-shadow de estados
