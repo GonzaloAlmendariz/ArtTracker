@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
   <title>ArtTracker — mono</title>
-  <polyline points="14,48 26,40 34,44 46,26" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="14" cy="48" r="3.25" fill="currentColor"/>
-  <circle cx="34" cy="44" r="3.25" fill="currentColor"/>
-  <polygon points="52,20 49.78,30.54 43.12,26.1" fill="currentColor"/>
+  <rect x="11" y="40" width="21" height="7.5" rx="3.75" fill="currentColor" opacity="0.5"/>
+  <rect x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="currentColor" opacity="0.78"/>
+  <rect x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="currentColor"/>
+  <rect x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="currentColor"/>
 </svg>

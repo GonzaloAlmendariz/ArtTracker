@@ -11,7 +11,7 @@
   ],
   "invocation": "node branding/compile-identity.mjs [baseOutputRoot]",
   "runtime": {
-    "node": "25.9.0"
+    "node": "22.22.2"
   },
   "manifest": {
     "path": "branding/identity.json",
@@ -20,7 +20,7 @@
     "identity_version": "1.2.0",
     "identity_status": "frozen",
     "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
-    "input_digest": "sha256:7ff5ce6d06f3a1827ae46da7dba4e0851ee3ed18541c82beb732509f7d00c4ad"
+    "input_digest": "sha256:94b61771ed3d44474bc072d714ae5de31f49415e9957d4b4582306e3db77afdb"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -60,8 +60,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 478,
-      "digest": "sha256:7c97251e8510699f9b7ed57d9399f42b2836d885d00f640aadcf372628c4782f",
+      "bytes": 529,
+      "digest": "sha256:a065af214e12832039b7ec3c469720bb54ae653265c178d4c278f3552ef98bd5",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -77,8 +77,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 680,
-      "digest": "sha256:efc45e5d37d770950f3a205dfea30edff7234e25a64f11589acc70cd0c3dc66d",
+      "bytes": 731,
+      "digest": "sha256:235d0b1853225d4a3a6c8003bf8b6763d9956feb38172404683d586b2480751e",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -94,8 +94,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 448,
-      "digest": "sha256:29f3f0501e692689d219c3a454499da325977c04d5d0a868dacb3a2eac376c99",
+      "bytes": 499,
+      "digest": "sha256:622491f3a6c838087d6b83c6ccbc0d6aac6b3f7294195a765f72e20c2dcb8a76",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -111,8 +111,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 501,
-      "digest": "sha256:f6e9bffacaeac5b14bd5a9f894a36854fc91b27992ea667f8ecbead61b5e7167",
+      "bytes": 552,
+      "digest": "sha256:8e45b68719ef8f9915534f01819dd75690f7e1a26f45bc5528abd2c5f0172583",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -145,8 +145,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 478,
-      "digest": "sha256:7c97251e8510699f9b7ed57d9399f42b2836d885d00f640aadcf372628c4782f",
+      "bytes": 529,
+      "digest": "sha256:a065af214e12832039b7ec3c469720bb54ae653265c178d4c278f3552ef98bd5",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -162,8 +162,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 501,
-      "digest": "sha256:f6e9bffacaeac5b14bd5a9f894a36854fc91b27992ea667f8ecbead61b5e7167",
+      "bytes": 552,
+      "digest": "sha256:8e45b68719ef8f9915534f01819dd75690f7e1a26f45bc5528abd2c5f0172583",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -179,8 +179,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 448,
-      "digest": "sha256:29f3f0501e692689d219c3a454499da325977c04d5d0a868dacb3a2eac376c99",
+      "bytes": 499,
+      "digest": "sha256:622491f3a6c838087d6b83c6ccbc0d6aac6b3f7294195a765f72e20c2dcb8a76",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -196,8 +196,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 680,
-      "digest": "sha256:efc45e5d37d770950f3a205dfea30edff7234e25a64f11589acc70cd0c3dc66d",
+      "bytes": 731,
+      "digest": "sha256:235d0b1853225d4a3a6c8003bf8b6763d9956feb38172404683d586b2480751e",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -247,8 +247,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 756,
-      "digest": "sha256:bb4eefa5be4119b48577e3bcfecc4cc6367fef29aacdb06ecbbd338d49f50d98",
+      "bytes": 807,
+      "digest": "sha256:6670c247ecdec212e14e32297714da04fcc592c4218ff1b1e94c7088066eb7f4",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -264,8 +264,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 775,
-      "digest": "sha256:f22343108081fc31a182588aca855ca061e83f910825d4c174face1fd0cb81ea",
+      "bytes": 826,
+      "digest": "sha256:491992b8ce82b49918936096b8af4cfac38e1ef63cfcc73ad496537218a84f1d",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -281,8 +281,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 757,
-      "digest": "sha256:54d2ab546fce65e1ba5dc3e4f333cd158a207b797434ae7b3544cfb9bef7a82a",
+      "bytes": 808,
+      "digest": "sha256:6d56278bbc75f3971465607c072d9660e4d53f7a96d859efaca10575c13a9186",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -298,8 +298,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 776,
-      "digest": "sha256:d33db36c51bd10e093864d1dd1a09268c72ad0e9916af0b0f4125c91f45256df",
+      "bytes": 827,
+      "digest": "sha256:a446c490430ab0aadf46c826ebbf838bae8d6fd9b2b00c1ceee35a6afe993aef",
       "validations": [
         "exists",
         "content-digest-recorded",

@@ -1079,14 +1079,23 @@ svg.lucide { stroke-width: 1.5; }
 
 /* ---------- Patrón 8c: firma de arranque del isotipo ---------- */
 .boot-mark svg { width: var(--grid-module); height: var(--grid-module); border-radius: 24%; overflow: visible; display: block; }
-@keyframes boot-el-in {
-  from { opacity: 0; transform: translateY(var(--space-1)); }
-  to { opacity: 1; transform: translateY(0); }
+/* D24: las barras crecen desde su inicio y el hito aparece al final. Solo se
+   anima transform: la opacidad de cada barra es parte de la figura. */
+@keyframes boot-barra-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes boot-hito-in {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 .boot-el {
-  animation: boot-el-in var(--dur-slow) var(--ease-productive) both;
+  transform-box: fill-box;
+  animation: boot-barra-in var(--dur-slow) var(--ease-productive) both;
   animation-delay: calc(var(--i) * var(--dur-stagger));
 }
+.boot-barra { transform-origin: left center; }
+.boot-hito { transform-origin: center; animation-name: boot-hito-in; }
 
 /* ---------- Reduced motion (obligatorio) ---------- */
 @media (prefers-reduced-motion: reduce) {
