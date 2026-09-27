@@ -252,7 +252,7 @@ P17 (densidad y ventana) pasa a parcial hasta U39.
 | U24 | Ordenar tablas: censo de tablas de ≥ 5 filas sin orden por columna (encabezado que ordena y dice el sentido con `aria-sort`). | P5 | P2 | hecho |
 | U7 | Vistas guardadas: recordar por módulo el último filtro, la pestaña y el enfoque (Todo / Mi equipo / Yo) entre sesiones, en los ajustes locales. | P5 | P2 | hecho |
 | U10 | Vistas múltiples: medir si `KanbanBoard` y la Línea de tiempo muestran el mismo conjunto que el plan (conteos por proyecto) y alinear filtros entre vistas. | P2 | P2 | hecho |
-| U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. | P8 | P3 | hecho |
+| U20 | Acciones rápidas en la fila del plan (duplicar macro o micro, «abrir en cronograma») al pasar el mouse o con el foco, sin abrir el diálogo. Duplicar pide confirmación antes de crear la copia (2026-09-27). | P8 | P3 | hecho |
 | U22 | Jerarquía de acciones: censo por región de botones primarios (máx. uno) y de acciones destructivas (Eliminar, Quitar, Archivar, Finalizar) sin estilo de peligro o sin confirmación; dejarlo en cero y volverlo regla. | P19 | P1 | hecho |
 | U3 | Orientación: encabezado de contexto «Proyecto › Sección» en las rutas de proyecto, con retorno a la lista. Medir: rutas profundas sin forma visible de saber el proyecto activo. | P9 | P1 | descartada (U0: 0 de 9 rutas de proyecto sin el proyecto a la vista) |
 | U14 | Control y riesgos: los vacíos «No hay riesgos registrados. Registra el primero…» e historial de controles no traen el botón que nombran; verificar si la acción está a la vista y, si no, ponerla en el vacío. | P13 | P3 | hecho |

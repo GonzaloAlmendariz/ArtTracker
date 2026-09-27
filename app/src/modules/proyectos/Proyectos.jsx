@@ -1258,6 +1258,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const [sobre, setSobre] = useState(null); // { tipo, id, parentId, posicion }
   // Colapso por fase y por macro: reduce el ruido visual y facilita el arrastre.
   const [colapsadas, setColapsadas] = useState(() => new Set());
+  // Duplicar pide confirmación: el botón queda junto a Editar y un clic
+  // accidental sumaba una fila al plan sin aviso previo.
+  const [porDuplicar, setPorDuplicar] = useState(null); // { kind, actividad, disparador }
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
   const microsSinMacro = micros.filter((mi) => !mi.macroId || !macros.some((m) => m.id === mi.macroId));
@@ -1620,7 +1623,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       </button>
       {(kind === 'micro' || !micros.some((mi) => mi.macroId === actividad.id)) && (
         <button type="button" className="icon-btn acts-rapida" aria-label={`Duplicar ${kind === 'macro' ? 'la macro' : 'la micro'} ${actividad.nombre}`}
-          title="Duplicar: crea una copia pendiente justo debajo" onClick={() => duplicar(kind, actividad)}>
+          title="Duplicar: crea una copia pendiente justo debajo" onClick={(ev) => setPorDuplicar({ kind, actividad, disparador: ev.currentTarget })}>
           <IconDuplicar aria-hidden="true" />
         </button>
       )}
@@ -2204,6 +2207,27 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         </DetailPanel>
       )}
       </div>
+      {porDuplicar && (
+        <ConfirmActionDialog
+          title={`Duplicar ${porDuplicar.kind}`}
+          subtitle={`${proyecto.codigo ?? 'Proyecto'} · plan de trabajo`}
+          confirmLabel={`Duplicar ${porDuplicar.kind}`}
+          details={[
+            { label: 'Original', value: porDuplicar.actividad.nombre },
+            { label: 'Copia', value: `${porDuplicar.actividad.nombre} (copia)` },
+          ]}
+          note="La copia conserva fechas, responsables y esfuerzo; queda pendiente y sin predecesora. Podrás deshacerla desde el aviso."
+          restoreFocusRef={{ current: porDuplicar.disparador }}
+          onClose={() => setPorDuplicar(null)}
+          onConfirm={() => {
+            const { kind, actividad } = porDuplicar;
+            setPorDuplicar(null);
+            duplicar(kind, actividad);
+          }}
+        >
+          Se creará una copia justo debajo de la original.
+        </ConfirmActionDialog>
+      )}
     </div>
   );
 }
