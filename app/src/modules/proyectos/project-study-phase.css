@@ -165,6 +165,7 @@
   padding: var(--space-1) 0;
   overflow-y: auto;
   list-style: none;
+  container: recorrido / inline-size;
 }
 
 .study-phase-step {
@@ -246,6 +247,22 @@
 }
 .study-phase-step-dwell[data-en-curso] { color: var(--primary); }
 .study-phase-step-slot { display: grid; justify-items: end; min-width: 0; }
+/* Recorrido angosto (1180 px): la tarjeta del proyecto baja a su propia fila,
+   bajo el nombre de la etapa, en vez de partir el nombre palabra por palabra. */
+@container recorrido (max-width: 480px) {
+  .study-phase-step[data-state="current"] .study-phase-step-slot {
+    grid-column: 2 / -1;
+    justify-items: start;
+  }
+  /* La vía vertebral cruza las dos filas sin cortarse y el punto queda a la
+     altura del nombre de la etapa (primera fila). */
+  .study-phase-step[data-state="current"] .study-phase-step-spine {
+    grid-row: 1 / span 2;
+    grid-template-rows: subgrid;
+  }
+  .study-phase-step[data-state="current"] .study-phase-step-spine::before { height: var(--space-3); }
+  .study-phase-step[data-state="current"] .study-phase-step-spine::after { top: var(--space-3); height: auto; }
+}
 
 /* Estado: recorrida. */
 .study-phase-step[data-state="complete"] .study-phase-step-spine::before,

@@ -108,8 +108,8 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
             {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? ` · ${proyecto.aprobacionReferencia}` : ''}` : null}
           </Dato>
           <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
-          <Dato etiqueta="Carpeta en Drive" ancho>{enlace(proyecto.driveUrl)}</Dato>
-          <Dato etiqueta="Cronograma (enlace externo)" ancho>{enlace(proyecto.cronogramaUrl)}</Dato>
+          <Dato etiqueta="Carpeta en Drive" doble>{enlace(proyecto.driveUrl)}</Dato>
+          <Dato etiqueta="Cronograma (enlace externo)" doble>{enlace(proyecto.cronogramaUrl)}</Dato>
         </dl>
       ) : (
         <form className="ficha-grid" onSubmit={(event) => { event.preventDefault(); guardar(); }}>

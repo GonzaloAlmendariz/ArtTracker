@@ -55,10 +55,11 @@
      interior arriba que define el canto. Una receta para panel, región y
      barra de vista. */
   --contenedor-borde: color-mix(in srgb, var(--border) 78%, var(--surface-paper));
+  /* La elevación sale de la escalera de la identidad (shadow-low, la más
+     corta); el brillo interior no eleva y define el canto. */
   --contenedor-sombra:
     inset 0 1px 0 color-mix(in srgb, var(--surface-paper) 85%, transparent),
-    0 1px 2px color-mix(in srgb, var(--color-shadow) 45%, transparent),
-    0 var(--space-1) var(--space-4) calc(-1 * var(--space-1)) color-mix(in srgb, var(--color-shadow) 55%, transparent);
+    var(--shadow-low);
   /* Cajas dentro de un contenedor: relleno suave, sin segundo borde. */
   --contenedor-interior: color-mix(in srgb, var(--surface-2) 70%, var(--surface-3));
   --press-pop: .82;
@@ -206,6 +207,9 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   border: var(--space-1) solid transparent; background-clip: content-box;
 }
 ::-webkit-scrollbar-track { background: transparent; }
+/* La esquina donde se cruzan las dos barras salía blanca (en oscuro, un
+   cuadro claro al pie de las tablas con scroll en ambos sentidos). */
+::-webkit-scrollbar-corner { background: transparent; }
 
 /* ---------- Shell de la app: sidebar (capa 1) + main ---------- */
 .app-shell {

@@ -1041,7 +1041,8 @@
   .gantt-scroll { scroll-behavior: auto; }
 }
 .gantt-scroll::-webkit-scrollbar { width: var(--space-3); height: var(--space-3); }
-.gantt-scroll::-webkit-scrollbar-track { background: color-mix(in srgb, var(--surface-mist) 88%, var(--surface-paper)); }
+.gantt-scroll::-webkit-scrollbar-track,
+.gantt-scroll::-webkit-scrollbar-corner { background: color-mix(in srgb, var(--surface-mist) 88%, var(--surface-paper)); }
 .gantt-scroll::-webkit-scrollbar-thumb {
   min-width: var(--gantt-row-macro-wrap);
   border: var(--active-rail-w) solid color-mix(in srgb, var(--surface-mist) 88%, var(--surface-paper));
@@ -1508,10 +1509,13 @@
 .gantt-opciones .gantt-toolbar-hint { margin-left: 0; white-space: normal; }
 
 /* Ventanas angostas: los filtros de foco quedan como icono + conteo (el
-   nombre sigue en su etiqueta accesible) y la barra no salta a otra fila. */
-@container page-frame (max-width: 1040px) {
+   nombre sigue en su etiqueta accesible) y la barra no salta a otra fila.
+   1080 px: con el riel de secciones abierto, una ventana de 1180 deja 1052 px
+   y «Opciones» quedaba fuera de la ventana. */
+@container page-frame (max-width: 1080px) {
   .gantt-filtro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .gantt-barra .gantt-owner-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
+  .gantt-barra .gantt-owner-filter select,
+  .gantt-barra .view-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
 }
 @container page-frame (max-width: 860px) {
   .gantt-barra .gantt-zoom span { display: none; }
