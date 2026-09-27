@@ -1392,7 +1392,7 @@ export default function Gantt({
                           cat && alcance === 'todos' ? cat.nombre : null,
                           `${f.actividades} ${f.actividades === 1 ? 'actividad' : 'actividades'}`,
                           `${f.p.entregables.length} ${f.p.entregables.length === 1 ? 'entregable' : 'entregables'}`,
-                        ].filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-pieza">{parte}</span>])}</small>
+                        ].filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>])}</small>
                       </button>
                     </div>
                     <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''}`}>
@@ -1434,7 +1434,7 @@ export default function Gantt({
                     (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? 'entregable' : 'entregables'}` : null,
                   ]
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
-                  .filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-pieza">{parte}</span>]);
+                  .filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>]);
                 return (
                   <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">

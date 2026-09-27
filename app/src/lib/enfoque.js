@@ -15,6 +15,12 @@ export const ALCANCES_ENFOQUE = Object.freeze(['todo', 'mi-equipo', 'yo']);
 export const ALCANCE_ENFOQUE_LABEL = Object.freeze({ todo: 'Todo', 'mi-equipo': 'Mi equipo', yo: 'Yo' });
 export const AVISO_SIN_PERFIL = 'Elige quién eres en Equipo › Integrantes';
 
+// La app la usa una sola persona: quien marcó «Soy yo» en Equipo es quien
+// registra reuniones y entradas, y no hace falta preguntarlo en cada diálogo.
+// Sin perfil elegido, los diálogos siguen ofreciendo la lista con este aviso.
+export const autorDeRegistro = (data) => miPerfil(data).yo?.id ?? null;
+export const AVISO_QUIEN_REGISTRA = 'Marca «Soy yo» en Equipo, Integrantes, y no se volverá a preguntar.';
+
 export const normalizarAlcance = (valor) => (ALCANCES_ENFOQUE.includes(valor) ? valor : 'todo');
 
 // Quién es el dueño y quiénes forman su equipo. Un id que ya no existe (o un

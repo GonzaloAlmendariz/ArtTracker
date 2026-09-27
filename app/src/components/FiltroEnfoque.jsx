@@ -1,6 +1,7 @@
 // Filtro de enfoque (F5): «Todo / Mi equipo / Yo» y, donde aplica, «Solo
 // aprobados». El estado vive en la URL de cada vista (`alcance`, `aprobados`),
 // así que cada vista recuerda el suyo y se puede compartir o recargar.
+import { Switch } from '@astryxdesign/core/Switch';
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -64,11 +65,9 @@ export default function FiltroEnfoque({
         />
       </span>
       {onSoloAprobados && (
-        <label className={`filtro-enfoque-aprobados ${soloAprobados ? 'is-active' : ''}`.trim()}
-          title="Solo proyectos con fecha de aprobación">
-          <input type="checkbox" checked={soloAprobados} onChange={(event) => onSoloAprobados(event.target.checked)} />
-          Solo aprobados
-        </label>
+        <span className="filtro-enfoque-aprobados" title="Solo proyectos con fecha de aprobación">
+          <Switch label="Solo aprobados" value={soloAprobados} onChange={onSoloAprobados} />
+        </span>
       )}
     </span>
   );

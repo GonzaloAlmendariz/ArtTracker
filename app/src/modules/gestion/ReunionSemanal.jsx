@@ -28,6 +28,7 @@ import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
 import { responsablesActivos } from '../../lib/team-management.js';
+import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
 import { equipoDeLaReunion, fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
@@ -44,9 +45,10 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   const [fecha, setFecha] = useState(sesion?.fecha ?? hoyISO());
   // U36: quién está en la reunión según la estructura del equipo.
   const equipo = useMemo(() => equipoDeLaReunion(data), [data]);
+  const autorFijo = autorDeRegistro(data);
   const [autorId, setAutorId] = useState(
     sesion?.autorId
-    ?? equipo?.integrantes.find((persona) => persona.id === data.ajustes?.miResponsableId)?.id
+    ?? autorFijo
     ?? autores.find((persona) => persona.rol === 'analista')?.id
     ?? autores[0]?.id,
   );
@@ -375,16 +377,19 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               value={fecha}
               onChange={(value) => setFecha(value ?? hoyISO())}
             />
-            <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
-              <Selector
-                label="Quién registra"
-                options={autores.map((persona) => opcionPersona(persona))}
-                renderOption={renderOpcionTarjeta}
-                startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
-                value={autorId}
-                onChange={setAutorId}
-              />
-            </div>
+            {!autorFijo && (
+              <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
+                <Selector
+                  label="Quién registra"
+                  description={AVISO_QUIEN_REGISTRA}
+                  options={autores.map((persona) => opcionPersona(persona))}
+                  renderOption={renderOpcionTarjeta}
+                  startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
+                  value={autorId}
+                  onChange={setAutorId}
+                />
+              </div>
+            )}
           </div>
         )}
 

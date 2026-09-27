@@ -1542,5 +1542,8 @@
 .gantt-row.is-proyecto .gantt-wbs,
 .gantt-row.is-proyecto .gantt-label-proyecto small { color: var(--text-soft); }
 
-/* Datos cortos lado a lado sin «·»: un espacio amplio los separa. */
-.gantt-pieza + .gantt-pieza { margin-left: var(--space-1); }
+/* Datos cortos lado a lado sin «·»: un espacio amplio los separa. No usar
+   `gantt-pieza`: esa es la barra del cronograma (posición absoluta) y los
+   datos quedaban encimados sobre el nombre del proyecto. */
+.gantt-dato { display: inline-block; white-space: nowrap; }
+.gantt-dato + .gantt-dato { margin-left: var(--space-1); }

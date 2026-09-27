@@ -152,12 +152,8 @@
 .schedule-change-summary dd.is-date { font-size: var(--text-micro); line-height: 1.4; letter-spacing: 0; }
 .schedule-change-summary small { color: var(--text-faint); font-size: var(--text-micro); }
 .schedule-options { margin-top: var(--space-3); display: grid; grid-template-columns: repeat(3, 1fr); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-medium); }
-.schedule-options > label { display: grid; grid-template-columns: calc(var(--space-4) + 1px) 1fr; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-right: 1px solid var(--border); cursor: pointer; }
-.schedule-options > label:last-child { border-right: 0; }
-.schedule-options input { margin-top: 2px; accent-color: var(--primary); }
-.schedule-options span { display: grid; gap: var(--space-1); }
-.schedule-options strong { font-size: var(--text-kpi-label); }
-.schedule-options small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
+.schedule-options > div { padding: var(--space-3); border-right: 1px solid var(--border); }
+.schedule-options > div:last-child { border-right: 0; }
 .schedule-replace-warning { margin-top: var(--space-3); border-color: color-mix(in srgb, var(--danger) 28%, var(--border)); background: color-mix(in srgb, var(--danger) 6%, var(--surface-paper)); color: color-mix(in srgb, var(--danger) 74%, var(--text)); }
 .schedule-replace-warning span { display: grid; gap: 2px; }
 .schedule-replace-warning strong { font-size: var(--text-micro); }

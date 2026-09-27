@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { migrarDatos, normalizarAjustes } from './domain.js';
 import { actualizarMiPerfil } from './mutators.js';
 import {
-  alcanceEfectivo, filtrarHorizonte, filtrarPorEnfoque, miPerfil, porRevisar,
+  alcanceEfectivo, autorDeRegistro, filtrarHorizonte, filtrarPorEnfoque, miPerfil, porRevisar,
 } from './enfoque.js';
 
 const HOY = '2026-09-25';
@@ -179,4 +179,11 @@ test('Mi equipo sigue la jerarquía: la jefa ve a su equipo directo y al del ana
   const analista = { ...data, ajustes: { miResponsableId: 'analista' } };
   assert.deepStrictEqual([...miPerfil(analista).idsEquipo].sort(), ['analista', 'kamila']);
   assert.strictEqual(miPerfil(analista).disponible['mi-equipo'], true);
+});
+
+test('autorDeRegistro: quien marcó «Soy yo» registra; sin perfil o retirado, se pregunta', () => {
+  const base = { responsables: [{ id: 'g', nombre: 'Gonzalo' }, { id: 'r', nombre: 'Renzo', estado: 'retirado' }] };
+  assert.equal(autorDeRegistro({ ...base, ajustes: { miResponsableId: 'g' } }), 'g');
+  assert.equal(autorDeRegistro({ ...base, ajustes: {} }), null);
+  assert.equal(autorDeRegistro({ ...base, ajustes: { miResponsableId: 'r' } }), null);
 });

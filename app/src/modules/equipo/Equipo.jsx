@@ -1,4 +1,5 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
+import { Switch } from '@astryxdesign/core/Switch';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
@@ -156,14 +157,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
             <small>Su carga no se mide</small>
           </span>
         )}
-        <label className="equipo-verhechas">
-          <input
-            type="checkbox"
-            checked={verHechas}
-            onChange={(e) => setVerHechas(e.target.checked)}
-          />
-          Mostrar hechas
-        </label>
+        <span className="equipo-verhechas">
+          <Switch label="Mostrar hechas" value={verHechas} onChange={setVerHechas} />
+        </span>
       </header>
       <ul className="equipo-tareas">
         {tareas.map((t) => {
@@ -421,7 +417,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                 {!retirada && (
                   <button type="button" className="equipo-perfil-btn"
                     aria-label={esYo ? `${persona.nombre} deja de estar marcado como tú` : `Marcar a ${persona.nombre} como tú`}
-                    title={esYo ? 'Quitar la marca «Tú»' : 'Usar a este integrante en los filtros «Yo»'}
+                    title={esYo ? 'Quitar la marca «Tú»' : 'Eres tú: se usa en los filtros «Yo» y como quien registra reuniones y entradas'}
                     onClick={() => onSoyYo(esYo ? null : persona)}>
                     {esYo ? 'No soy yo' : 'Soy yo'}
                   </button>

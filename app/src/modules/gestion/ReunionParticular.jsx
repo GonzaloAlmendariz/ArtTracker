@@ -22,6 +22,7 @@ import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.
 import EditorRico from '../../components/EditorRico.jsx';
 import { estiloAsignable } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
+import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
@@ -56,8 +57,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   const [titulo, setTitulo] = useState('');
   const [fecha, setFecha] = useState(() => hoyISO());
+  const autorFijo = autorDeRegistro(data);
   const [autorId, setAutorId] = useState(
-    () => autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
+    () => autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
   );
   const [proyectoIds, setProyectoIds] = useState([]);
   // Lo escrito en vivo, por proyecto.
@@ -212,16 +214,17 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
             />
           </div>
           <AppDateField label="Fecha" value={fecha} onChange={(valor) => setFecha(valor || hoyISO())} />
-          <div className="particular-autor">
+          {!autorFijo && <div className="particular-autor">
             <Selector
               label="Quién registra"
+              description={AVISO_QUIEN_REGISTRA}
               options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
               renderOption={renderOpcionTarjeta}
               startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
               value={autorId}
               onChange={setAutorId}
             />
-          </div>
+          </div>}
         </div>
 
         <fieldset className="estatus-participantes particular-proyectos">

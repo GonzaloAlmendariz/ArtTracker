@@ -1,3 +1,4 @@
+import { Switch } from '@astryxdesign/core/Switch';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -308,9 +309,10 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio — fecha final</small></div>
         </dl>
         <section className="schedule-options">
-          <label><input type="checkbox" checked={updateDeadline} onChange={(event) => { setUpdateDeadline(event.target.checked); setConfirmed(false); }} /><span><strong>Actualizar la fecha final del proyecto</strong><small>Usará el último día confirmado del cronograma.</small></span></label>
-          <label><input type="checkbox" checked={preserveBaseline} onChange={(event) => { setPreserveBaseline(event.target.checked); setConfirmed(false); }} /><span><strong>Conservar el plan actual como referencia</strong><small>Si aún no hay un plan inicial guardado, ArtTracker guardará el actual.</small></span></label>
-          <label><input type="checkbox" checked={createDeliverables} onChange={(event) => { setCreateDeliverables(event.target.checked); setConfirmed(false); }} /><span><strong>Crear entregables identificados</strong><small>Se vincularán {selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.</small></span></label>
+          {/* Opciones de sí o no: interruptores, no casillas. */}
+          <div><Switch label="Actualizar la fecha final del proyecto" description="Usará el último día confirmado del cronograma." value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
+          <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan inicial guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
+          <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
         </section>
         {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. ArtTracker conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
         <label className="schedule-final-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo que revisé el proyecto, las fechas, las fases y las asignaciones de responsables.</span></label>

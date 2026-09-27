@@ -9,7 +9,7 @@ import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegio
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
-import { filtrarPorEnfoque } from '../../lib/enfoque.js';
+import { autorDeRegistro, AVISO_QUIEN_REGISTRA, filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -35,6 +35,9 @@ import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from
 function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const autoresActivos = responsablesActivos(data);
+  // Con «Soy yo» elegido no se pregunta el autor: una entrada nueva es tuya y
+  // una editada conserva a quien la escribió.
+  const autorFijo = autorDeRegistro(data);
   const autorHistorico = entrada?.autorId
     ? data.responsables.find((persona) => persona.id === entrada.autorId && persona.estado === 'retirado')
     : null;
@@ -43,7 +46,7 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
   const [form, setForm] = useState({
     proyectoId: entrada?.proyectoId ?? proyectoInicial ?? proyectosVivos[0]?.id,
     tipo: entrada?.tipo ?? 'avance',
-    autorId: entrada?.autorId ?? autoresActivos.find((r) => r.rol === 'analista')?.id ?? autoresActivos[0]?.id,
+    autorId: entrada?.autorId ?? autorFijo ?? autoresActivos.find((r) => r.rol === 'analista')?.id ?? autoresActivos[0]?.id,
     fecha: entrada?.fecha ?? hoyISO(),
     texto: entrada?.texto ?? '',
   });
@@ -123,14 +126,17 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
               value={form.proyectoId}
               onChange={(v) => setForm({ ...form, proyectoId: v })} />
           </div>
-          <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
-            <Selector label="Autor"
-              options={opcionesAutor}
-              renderOption={renderOpcionTarjeta}
-              startIcon={marcaElegida(opcionesAutor, form.autorId)}
-              value={form.autorId}
-              onChange={(v) => setForm({ ...form, autorId: v })} />
-          </div>
+          {!autorFijo && (
+            <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
+              <Selector label="Autor"
+                description={AVISO_QUIEN_REGISTRA}
+                options={opcionesAutor}
+                renderOption={renderOpcionTarjeta}
+                startIcon={marcaElegida(opcionesAutor, form.autorId)}
+                value={form.autorId}
+                onChange={(v) => setForm({ ...form, autorId: v })} />
+            </div>
+          )}
           <AppDateField label="Fecha" value={form.fecha}
             onChange={(value) => setForm({ ...form, fecha: value ?? hoyISO() })} />
         </div>

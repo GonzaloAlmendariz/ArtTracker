@@ -6,18 +6,7 @@
 .filtro-enfoque-alcance .seg-switch { padding: 2px; }
 .filtro-enfoque-alcance .seg-switch button { padding: 0 var(--space-2); }
 .filtro-enfoque-alcance .seg-switch button:disabled { color: var(--text-faint); opacity: .6; cursor: not-allowed; }
-.filtro-enfoque-aprobados {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  height: var(--h-control-compact); padding: 0 var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
-  background: var(--surface); color: var(--text-soft);
-  font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
-  cursor: pointer;
-}
-.filtro-enfoque-aprobados:hover { border-color: var(--brand-primary-border); color: var(--text); }
-.filtro-enfoque-aprobados.is-active { border-color: var(--brand-primary-border); background: var(--brand-primary-soft); color: var(--brand-primary); }
-.filtro-enfoque-aprobados input { width: var(--space-3); height: var(--space-3); margin: 0; accent-color: var(--brand-primary); }
-.filtro-enfoque-aprobados:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+.filtro-enfoque-aprobados { display: inline-flex; align-items: center; height: var(--h-control-compact); white-space: nowrap; }
 
 /* «Más filtros»: proyecto, fuente y búsqueda cuando la barra no alcanza. */
 .filtros-extra-disparador { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; white-space: nowrap; }
@@ -27,3 +16,6 @@
 .filtros-extra .view-filter, .filtros-extra .atencion-busqueda { display: grid; width: 100%; }
 .filtros-extra .view-filter select { max-width: none; }
 .filtros-extra-titulo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+/* El rótulo del interruptor es texto de lectura, no un rótulo de campo en
+   versalitas (heredaba mayúsculas del contenedor). */
+.filtro-enfoque-aprobados label, .filtro-enfoque-aprobados label * { text-transform: none; letter-spacing: 0; font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }

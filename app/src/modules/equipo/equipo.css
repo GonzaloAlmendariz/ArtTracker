@@ -315,12 +315,7 @@
   transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
 .equipo-tarea-proy:hover { background: var(--module-soft); border-color: var(--module-border); }
-.equipo-verhechas {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  font-size: var(--text-caption); color: var(--text-soft);
-  cursor: pointer;
-}
-.equipo-verhechas input { width: var(--space-4); height: var(--space-4); accent-color: var(--brand-primary); }
+.equipo-verhechas { display: inline-flex; align-items: center; white-space: nowrap; }
 
 /* Distribución de estados: anillo con el total real al centro y la leyenda
    compartida del kit (LeyendaDistribucion) apilada para el raíl lateral. */
@@ -446,3 +441,4 @@
 }
 .equipo-gestion-proyectos li.equipo-gestion-mas { padding: var(--space-1) var(--space-2); color: var(--text-faint); }
 .equipo-gestion-sin { min-height: calc(var(--h-control) * 3 + var(--space-1) * 2); display: flex; align-items: center; color: var(--text-faint); font-size: var(--text-caption); }
+.equipo-verhechas label, .equipo-verhechas label * { text-transform: none; letter-spacing: 0; font-size: var(--text-caption); color: var(--text-soft); }
