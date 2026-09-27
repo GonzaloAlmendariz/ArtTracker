@@ -1,6 +1,9 @@
 # Loop de estética y funcionalidad: pulido módulo por módulo
 
-Estado vivo del loop indefinido declarado el 2026-09-26 a pedido del dueño:
+**Loop cerrado el 2026-09-26 (~23:10) a pedido del dueño** («vamos cerrando el
+loop indefinido, pero cerremos todo lo pendiente»). Ver «Cierre» al final.
+
+Estado del loop indefinido declarado el 2026-09-26 a pedido del dueño:
 «sigue mejorando la estética y funcionalidad de la app». Vara elegida por él:
 **pulido módulo por módulo** — recorrer los 26 destinos de los 5 módulos y, en
 cada uno, medir con un número (cajas o bordes de más, controles del sistema,
@@ -154,7 +157,7 @@ no dicen qué hacer, y el tema oscuro.
 | U50 | Abreviaturas ambiguas en la interfaz («Resp.», «Cant.», «aprox.», «N°»…): regla del producto | abreviatura 3 («vs.» en 2 indicadores y en el informe de cartera; «pts» ×3 en el informe; «set.» con punto en Cierre) + 3 formatos de fecha con hora distintos («26-set.», «26 set.», «26 set. 2026»); aceptado «N.º» (norma del español, columna de identificador) | hecho |
 | U51 | Revisión a ojo del tema oscuro y de Indicadores con el panel visible (pendiente desde U5 y U29) | Indicadores (claro) y 6 destinos en oscuro revisados con capturas verificadas: sin rellenos, bordes ni textos que se pierdan | hecho |
 | U52 | Listas desplegables de las barras con su valor cortado («Todo el …», «Todos los pro…») en los 26 destinos a 1440, 1340 y 1180 | listaCortada: 1343 → 2 (Calendario), 1180 → 1 (Línea de tiempo, causada por U39) | hecho |
-| U53 | Pistas duplicadas: elementos con `title` del navegador y además tooltip de Astryx (dos globos a la vez) en los 26 destinos | — | pendiente |
+| U53 | Pistas duplicadas: elementos con `title` del navegador y además tooltip de Astryx (dos globos a la vez) en los 26 destinos | pistaDoble 0 en las páginas (medidor probado con un caso sembrado); riel: los 4 módulos inactivos tenían `title` además de la tarjeta de vista previa con el mismo nombre | hecho |
 
 ## Decisiones abiertas
 
@@ -215,4 +218,25 @@ no dicen qué hacer, y el tema oscuro.
 | 2026-09-26 | U49 · Formatos | d52eb33 | Sin cambios de código. En los 26 destinos (?demo): 0 fechas crudas, 0 meses o días en inglés, 0 decimales con punto, 0 fechas con barras; lo mismo en title y aria-label. Medidor probado con «2026-09-21», «Sep» y «3.5 h» sembrados. Los campos de fecha del sistema quedan fuera (decisión abierta) |
 | 2026-09-26 | U50 · Abreviaturas | 1691cae | «vs.» → «frente a» (indicadores 14 y 25, informe de cartera); «pts» → «puntos» en el informe PDF (prueba ajustada). Cierre usaba Intl y mostraba «30 set.»: ahora fmtCorto («30 set»). Nuevo `fmtFechaHora` en domain.js (+2 pruebas): Controles, Historial de actividad y el historial de entregables dicen «26 set, 02:30 p. m.» / «26 set 2026, …» en vez de tres variantes de Intl. Respaldos conserva su formato con día de la semana y zona de Lima. Build PASS, lib 511, tokens 408, visual-kit 38, qa:jerga limpio |
 | 2026-09-26 | U51 · Revisión a ojo | eead28f | Sin cambios de código. Con el panel oculto la captura fuerza el repintado pero puede salir a medio pintar (animación de entrada o transición del riel): esperar 2–3 s y verificar el h1 antes de mirar. Indicadores en claro y Vista general, Línea de tiempo, Ficha, Carga actual, Calendario y Bitácora en oscuro: legibles, sin rellenos ni bordes perdidos; las barras pendientes del cronograma conservan el contraste de U29. Visto de paso: a 1343 px las listas del Calendario se cortan («Todo el …») → U52 |
-| 2026-09-26 | U52 · Listas cortadas | (en el commit siguiente) | Las listas de las barras miden lo que dice su opción elegida (`field-sizing: content`, Chromium 130): «Agenda» dejaba de ocupar el ancho de su opción más larga y «Todos los proyectos» del Calendario entra entera a 1343. Línea de tiempo de cartera: en barra ≤ 1080 el responsable pasa a «Opciones › Filtrar» y la lista de proyecto recupera su ancho (U39 las angostaba y cortaba el texto a 1180). 26 destinos a 1440, 1343 y 1180: 0 listas cortadas y 0 barras desbordadas. Build PASS, tokens 408, visual-kit 38, qa:choques 1 (aceptado) |
+| 2026-09-26 | U52 · Listas cortadas | cc20f53 | Las listas de las barras miden lo que dice su opción elegida (`field-sizing: content`, Chromium 130): «Agenda» dejaba de ocupar el ancho de su opción más larga y «Todos los proyectos» del Calendario entra entera a 1343. Línea de tiempo de cartera: en barra ≤ 1080 el responsable pasa a «Opciones › Filtrar» y la lista de proyecto recupera su ancho (U39 las angostaba y cortaba el texto a 1180). 26 destinos a 1440, 1343 y 1180: 0 listas cortadas y 0 barras desbordadas. Build PASS, tokens 408, visual-kit 38, qa:choques 1 (aceptado) |
+| 2026-09-26 | U53 · Pistas duplicadas | (commit de cierre) | Páginas: 0 elementos con title + tooltip de Astryx (15 botones con tooltip en Línea de tiempo, ninguno con title). Riel: los módulos inactivos ya no llevan `title` (la vista previa muestra nombre y secciones); el activo conserva «… · ocultar/mostrar secciones». Nombre accesible intacto. La vista previa no se pudo volver a abrir con el panel oculto (el mouse simulado no la dispara); el cambio no toca su lógica. Build PASS, visual-kit 38 |
+
+## Cierre (2026-09-26)
+
+Loop cerrado a pedido del dueño tras 54 unidades (U0–U53), todas en «hecho»
+salvo U33, que espera decisión. Estado al cerrar:
+
+- **Mediciones:** 7 cifras del runner + recortes por contenedor en 0 en los
+  26 destinos a 1440×900, 1180×720 y 900×560 (U47), salvo excepciones
+  conocidas: campos de fecha del sistema (decisión abierta), tooltip de
+  Astryx del próximo entregable (Insumos) y anillos del radar (falso
+  positivo). qa:choques 1 aceptado (margen de 9 px en Estado y alertas, sin
+  texto cortado); qa:dialogos y qa:estetica claro/oscuro en orden.
+- **Gates al cerrar:** build PASS · lib 511 · electron 20 · tokens 408 ·
+  visual-kit 38 preexistentes · qa:jerga limpio.
+- **Fuera del loop, cerrado junto:** la app ya no guarda sobre el archivo
+  dañado si la carga falla (`lib/carga-datos.js`, +5 pruebas).
+- **Decisiones que siguen abiertas (del dueño):** Esc con lo escrito (U33) y
+  selector de fecha propio. Si se retoma el trabajo, empezar por ellas.
+- **Herramientas para retomar:** runner en el scratchpad de la sesión (no
+  versionado); las medidas están descritas en «Medición» y en el Registro.

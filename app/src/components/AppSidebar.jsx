@@ -113,7 +113,9 @@ export function AppSidebar({
                   aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo} · ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
                   aria-expanded={activo ? abierta : undefined}
-                  title={activo ? `${m.titulo} · ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
+                  // Inactivo: la tarjeta de vista previa ya muestra el nombre y sus
+                  // secciones; un title encima daba dos globos a la vez.
+                  title={activo ? `${m.titulo} · ${abierta ? 'ocultar' : 'mostrar'} secciones` : undefined}
                   onClick={(event) => {
                     cerrarPrevia();
                     // El módulo activo no navega: muestra u oculta sus secciones.
