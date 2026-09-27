@@ -28,7 +28,7 @@ function PhaseOrigin({ activity }) {
   if (activity.phaseManual) return <small>Elegida por ti</small>;
   if (!activity.phaseInferred) return <small>Venía en el Excel</small>;
   if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Por la palabra «{activity.phaseTerm}»</small>;
-  return <small className="schedule-phase-sin-pista">Fase por defecto · revísala</small>;
+  return <small className="schedule-phase-sin-pista">Fase por defecto; revísala</small>;
 }
 
 function fileSize(bytes) {
@@ -65,8 +65,8 @@ function DetectionSummary({ plan }) {
     <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
     <div><small>Interpretación</small><strong>{FORMAT_LABEL[plan.format] ?? plan.format}</strong></div>
     <div><small>Hoja elegida</small><strong>{plan.sheet}</strong></div>
-    <div><small>Fechas</small><strong className="tnum">{fmtLargo(plan.horizon.start)} — {fmtLargo(plan.horizon.end)}</strong></div>
-    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros · {plan.stats.phases} fases</strong></div>
+    <div><small>Fechas</small><strong className="tnum">Del {fmtLargo(plan.horizon.start)} al {fmtLargo(plan.horizon.end)}</strong></div>
+    <div><small>Contenido</small><strong>{plan.stats.activities} macros y micros en {plan.stats.phases} fases</strong></div>
   </section>;
 }
 
@@ -232,7 +232,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           <input ref={inputRef} type="file" aria-label="Archivo Excel del cronograma" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             onChange={(event) => receiveFile(event.target.files?.[0])} />
           <IconCronograma aria-hidden="true" />
-          {file ? <><strong>{file.name}</strong><span>{fileSize(file.size)} · archivo listo para revisar</span></>
+          {file ? <><strong>{file.name}</strong><span>{fileSize(file.size)}, listo para revisar</span></>
             : <><strong>Arrastra un cronograma .xlsx</strong><span>o selecciona un archivo de hasta 8 MB</span></>}
           <button type="button" className="btn-ghost" onClick={() => inputRef.current?.click()} disabled={loading}>
             {loading ? 'Interpretando…' : file ? 'Cambiar archivo' : 'Seleccionar Excel'}
@@ -248,7 +248,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
       {step === 2 && plan && <div className="schedule-import-stage is-review">
         <header className="schedule-review-head">
-          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.length} macros y micros seleccionadas · {phaseOptions.length} fases · versión {plan.version ?? 'sin fecha declarada'}</p></div>
+          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.length} macros y micros seleccionadas, {phaseOptions.length} fases, versión {plan.version ?? 'sin fecha declarada'}</p></div>
           <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
@@ -264,10 +264,10 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           </div>
         </section>
         <section className="schedule-activity-review">
-          <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos · {plan.stats.deliverables} entregables posibles</span></header>
+          <header><div><IconCronograma aria-hidden="true" /><span><strong>Actividades interpretadas</strong><small>Corrige nombres, fases o fechas antes de continuar.</small></span></div><span>{plan.stats.externalGates} aprobaciones o insumos externos y {plan.stats.deliverables} entregables posibles</span></header>
           {sinPista.length > 0 && (
             <div className="schedule-phase-batch" role="group" aria-label="Cambiar la fase de las actividades en fase por defecto">
-              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en «{sinPista[0].phase}» por defecto</strong> · su nombre no indica la fase</span>
+              <span><strong>{sinPista.length === 1 ? '1 actividad quedó' : `${sinPista.length} actividades quedaron`} en «{sinPista[0].phase}» por defecto</strong>: su nombre no indica la fase</span>
               <select aria-label="Nueva fase para esas actividades" value={faseLote} onChange={(event) => setFaseLote(event.target.value)}>
                 <option value="">Elegir fase…</option>
                 {phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}
@@ -282,7 +282,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 const fieldValidity = activityFieldValidity(activity);
                 return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
-                <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group} · ` : ''}fila {activity.row}{activity.product ? ` · ${activity.product}` : ''}</small></td>
+                <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group}, ` : ''}fila {activity.row}{activity.product ? `, ${activity.product}` : ''}</small></td>
                 <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
                 <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '' })} /></td>
                 <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '' })} /></td>
@@ -297,7 +297,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       </div>}
 
       {step === 3 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
-        <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.codigo} · {project.nombre}</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
+        <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.nombre} ({project.codigo})</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
         {existingCount > 0 ? <section className="schedule-mode-grid">
           <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Actualiza coincidencias, agrega {comparison.newCount} nuevas y conserva {comparison.retainedCount} macros y micros locales.</small></span><b>Recomendado</b></label>
           <label className={mode === 'replace' ? 'is-selected is-danger' : ''}><input type="radio" name="import-mode" value="replace" checked={mode === 'replace'} onChange={() => { setMode('replace'); setConfirmed(false); }} /><span><strong>Reemplazar el cronograma</strong><small>Retira fases, macros y micros actuales del proyecto antes de crear el plan importado.</small></span></label>
@@ -306,7 +306,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           <div><dt>Se incorporan</dt><dd>{selectedActivities.length}</dd><small>macros y micros revisadas</small></div>
           <div><dt>Se actualizan</dt><dd>{mode === 'integrate' ? comparison.changedCount : 0}</dd><small>coincidencias con cambios</small></div>
           <div><dt>Se conservan</dt><dd>{mode === 'integrate' ? comparison.retainedCount : 0}</dd><small>solo están en ArtTracker</small></div>
-          <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio — fecha final</small></div>
+          <div><dt>Nuevas fechas</dt><dd className="is-date tnum">{fmtLargo(selectedActivities.map((item) => item.start).sort()[0])}<br />{fmtLargo(selectedActivities.map((item) => item.end).sort().at(-1))}</dd><small>inicio y fecha final</small></div>
         </dl>
         <section className="schedule-options">
           {/* Opciones de sí o no: interruptores, no casillas. */}

@@ -47,6 +47,6 @@ test('tope de entradas y lectura en palabras', () => {
   assert.strictEqual(actividad.historial.length, TOPE_HISTORIAL);
   const d = updMicro('a', { responsableIds: ['r2'], dias: 2 })(base());
   const [linea] = lineasDeHistorial(d.micros[0], { nombrePersona: (id) => ({ r1: 'Gonzalo', r2: 'Kamila' })[id] });
-  assert.strictEqual(linea.texto, 'Duración: 1 → 2 días · Responsable: Gonzalo → Kamila');
+  assert.strictEqual(linea.texto, 'Duración: antes 1, ahora 2 días. Responsable: antes Gonzalo, ahora Kamila');
   assert.strictEqual(linea.autor, 'Gonzalo');
 });

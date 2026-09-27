@@ -55,7 +55,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   return (
     <section className="project-budget" aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><p>{lectura ? 'Proyecto finalizado · presupuesto en solo lectura' : 'El detalle se edita aquí; Panorama solo muestra los totales.'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí; Panorama solo muestra los totales.'}</p></span>
         <div className="project-budget-propuesta" role="group" aria-label="Propuesta económica">
           <label>Monto ofertado<input type="number" min="0" step="0.01" inputMode="decimal" disabled={lectura}
             value={propuestaPropia.montoOfertado ?? ''}
@@ -70,7 +70,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
 
       <div className="mod-kpi-band project-budget-kpis" aria-label="Indicadores del presupuesto">
         <Kpi label="Asignado" value={dinero(resumen.asignado, resumen.moneda)} />
-        <Kpi label="Ejecutado" value={`${dinero(resumen.ejecutado, resumen.moneda)} · ${Math.min(100, resumen.porcentajeEjecutado)}%`} />
+        <Kpi label="Ejecutado" value={`${dinero(resumen.ejecutado, resumen.moneda)} (${Math.min(100, resumen.porcentajeEjecutado)}%)`} />
         <Kpi label="Disponible" value={dinero(resumen.disponible, resumen.moneda)} tone={resumen.disponible < 0 ? 'mod-kpi--danger' : ''} />
         <Kpi label="Horas plan / real" value={`${resumen.horasPlanificadas} / ${resumen.horasReales}`} tone={resumen.desviacionHoras > 0 ? 'mod-kpi--warn' : ''} />
       </div>
@@ -90,7 +90,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
           <div className="project-budget-bullet-grupo" role="group" aria-label="Ejecución por categoría">
             {categorias.map((categoria) => (
               <div className="project-budget-bullet" key={categoria.id}>
-                <span><strong>{categoria.label}</strong><small className="tnum">{dinero(categoria.ejecutado, resumen.moneda)} · plan {dinero(categoria.planificado, resumen.moneda)}</small></span>
+                <span><strong>{categoria.label}</strong><small className="tnum">{dinero(categoria.ejecutado, resumen.moneda)} de {dinero(categoria.planificado, resumen.moneda)} previstos</small></span>
                 <BulletChart etiqueta={`${categoria.label}: ejecutado frente a plan`} valor={categoria.ejecutado} objetivo={categoria.planificado} formato={formatoDinero} />
               </div>
             ))}

@@ -22,7 +22,7 @@ import { ALCANCE_ENFOQUE_LABEL, alcanceEfectivo, filtrarHorizonte, filtrarPorEnf
 import './coordinacion-cartera.css';
 
 const formatoDesvio = (dias) => {
-  if (dias == null) return '—';
+  if (dias == null) return 'Sin datos';
   if (dias === 0) return 'Al plan';
   return dias > 0 ? `+${contar(dias, 'día', 'días')}` : `−${contar(Math.abs(dias), 'día', 'días')}`;
 };
@@ -78,7 +78,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   const textoEnfoque = [
     alcance !== 'todo' && ALCANCE_ENFOQUE_LABEL[alcance].toLocaleLowerCase('es'),
     enfoque.soloAprobados && 'solo aprobados',
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
   const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
 
@@ -123,7 +123,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <div className="coordinacion-banda-copy">
           <IconEquipo aria-hidden="true" />
           <span>
-            <span className="micro-label">Qué se viene · de quién</span>
+            <span className="micro-label">Qué se viene y de quién</span>
             <FiltroEnfoque
               data={data}
               alcance={enfoque.alcance}
@@ -163,7 +163,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                 <header>
                   <Avatar resp={persona} />
                   <strong>{persona.nombre}</strong>
-                  <b className="tnum">{actividades.length > 0 ? actividades.length : '—'}</b>
+                  <b className="tnum">{actividades.length}</b>
                 </header>
                 {actividades.length > 0 ? (
                   <ul>
@@ -177,7 +177,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                             title={`Abrir el plan de trabajo de ${proyecto?.nombre ?? 'este proyecto'}`}
                           >
                             <span className="coord-actividad-nombre">{actividad.nombre}</span>
-                            <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · {fmtCorto(actividad.inicio)} – {fmtCorto(actividad.fin)}</span>
+                            <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, del {fmtCorto(actividad.inicio)} al {fmtCorto(actividad.fin)}</span>
                             <span className={`coord-actividad-dias tnum ${actividad.vencida ? 'is-vencida' : ''}`}>{textoVentana(actividad)}</span>
                           </button>
                         </li>
@@ -191,12 +191,12 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           {equipo.sinResponsable.length > 0 && (
             <p className="coord-sin-responsable">
               <strong>{equipo.sinResponsable.length} en curso sin responsable</strong>
-              <span>{equipo.sinResponsable.map((actividad) => actividad.nombre).join(' · ')}</span>
+              <span>{equipo.sinResponsable.map((actividad) => actividad.nombre).join(', ')}</span>
             </p>
           )}
           {equipo.fueraDeMedicion > 0 && (
             <p className="coord-fuera-medicion">
-              <strong>Sin medición · fuera del equipo cuantitativo</strong>
+              <strong>Sin medición: fuera del equipo cuantitativo</strong>
               <span>{equipo.fueraDeMedicion} {equipo.fueraDeMedicion === 1 ? 'actividad en curso pertenece' : 'actividades en curso pertenecen'} a integrantes que participan sin métricas.</span>
             </p>
           )}
@@ -206,7 +206,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         <ViewRegion
           eyebrow="Próximos 30 días"
           title="Qué se viene"
-          meta={`${horizonte.en7} en 7 días · ${horizonte.en14} en 14 días · ${horizonte.en30} en 30 días`}
+          meta={`${horizonte.en7} en 7 días, ${horizonte.en14} en 14 días y ${horizonte.en30} en 30 días`}
           actions={(
             <AppViewSwitcher
               value={alcanceHorizonte}
@@ -306,7 +306,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
           eyebrow="Hechas y confirmadas"
           title="A tiempo o con atraso"
           meta={desempeno.confirmadas > 0
-            ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} · equipo cuantitativo`
+            ? `${desempeno.confirmadas} ${desempeno.confirmadas === 1 ? 'confirmada' : 'confirmadas'} del equipo cuantitativo`
             : 'Se mide desde hoy'}
           bodyClassName="coord-desempeno"
           label="Desvío entre el plan y las actividades hechas"
@@ -326,7 +326,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                     <li key={`${item.kind}:${item.id}`}>
                       <span className="coord-desempeno-detalle">
                         <span className="coord-actividad-nombre">{item.nombre}</span>
-                        <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · plan {fmtCorto(item.finPlan)} · confirmada {fmtCorto(item.fechaConfirmada)}</span>
+                        <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, prevista el {fmtCorto(item.finPlan)}, confirmada el {fmtCorto(item.fechaConfirmada)}</span>
                       </span>
                       <b className={`coord-desvio tnum ${item.desvioDias > 0 ? 'is-atraso' : item.desvioDias < 0 ? 'is-adelanto' : ''}`}>{formatoDesvio(item.desvioDias)}</b>
                     </li>
@@ -360,7 +360,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
               <div className="coord-desempeno-conteos coord-revision-metricas">
                 <span><small>Pases a revisión</small><strong className="tnum">{revision.pasesARevision}</strong></span>
                 <span data-tono={revision.reincidencias > 0 ? 'atraso' : undefined}><small>Con reingreso</small><strong className="tnum">{revision.reincidencias}</strong></span>
-                <span><small>Revisión → aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? contar(revision.medianaDiasRevision, 'día', 'días') : 'Sin ciclos cerrados'}</strong></span>
+                <span><small>De revisión a aprobación</small><strong className="tnum">{revision.medianaDiasRevision != null ? contar(revision.medianaDiasRevision, 'día', 'días') : 'Sin ciclos cerrados'}</strong></span>
               </div>
               {revision.enRevision.length > 0 ? (
                 <ul className="coord-revision-lista">
@@ -374,7 +374,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                           title={`Abrir ${entregable.nombre} en Insumos y entregables`}
                         >
                           <span className="coord-actividad-nombre">{entregable.nombre}</span>
-                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? '—'} · vence {fmtCorto(entregable.fecha)}</span>
+                          <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, vence el {fmtCorto(entregable.fecha)}</span>
                           <span className={`coord-actividad-dias tnum ${entregable.diasEnRevision != null && entregable.diasEnRevision >= 7 ? 'is-vencida' : ''}`}>
                             {entregable.diasEnRevision != null
                               ? `${contar(entregable.diasEnRevision, 'día', 'días')} esperando`
@@ -413,7 +413,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                   <span className="coord-fase-barra" aria-hidden="true"><i style={{ '--fase-share': Math.max(0.04, (etapa.medianaDias ?? 0) / maxMedianaFase) }} /></span>
                   <span className="coord-fase-datos">
                     <strong className="tnum">{contar(etapa.medianaDias, 'día', 'días')}</strong>
-                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'estadía' : 'estadías'}{etapa.abiertas > 0 ? ` · ${etapa.abiertas} en curso` : ''}</small>
+                    <small className="tnum">{etapa.estancias + etapa.abiertas} {etapa.estancias + etapa.abiertas === 1 ? 'estadía' : 'estadías'}{etapa.abiertas > 0 ? `, ${etapa.abiertas} en curso` : ''}</small>
                   </span>
                 </div>
               ))}
@@ -449,7 +449,7 @@ export function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
         <span className="coord-compromiso-detalle">
           {/* En la fecha final, lo que importa es qué proyecto termina. */}
           <span className="coord-actividad-nombre">{item.tipo === 'fecha-final' ? nombreProyecto : item.nombre}</span>
-          <span className="coord-actividad-meta tnum">{item.tipo === 'fecha-final' ? 'Fecha final' : proyecto?.nombre ?? '—'} · {fmtCorto(item.fecha)}</span>
+          <span className="coord-actividad-meta tnum">{item.tipo === 'fecha-final' ? 'Fecha final' : proyecto?.nombre ?? 'Sin proyecto'}, {fmtCorto(item.fecha)}</span>
         </span>
         <span className="coord-compromiso-cierre">
           {asignados.length > 0

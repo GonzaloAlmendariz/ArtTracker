@@ -1529,7 +1529,7 @@ export default function Gantt({
                 ? 'La red contiene una referencia inválida o un ciclo'
                 : `${criticidad.holgura} ${Math.abs(criticidad.holgura) === 1 ? 'día' : 'días'} disponibles antes de comprometer la fecha final`;
               const fechas = pos
-                ? `${fmtCorto(dias[Math.max(0, Math.min(pos.ini, dias.length - 1))])} → ${fmtCorto(dias[Math.max(0, Math.min(pos.fin, dias.length - 1))])}`
+                ? `${fmtCorto(dias[Math.max(0, Math.min(pos.ini, dias.length - 1))])} a ${fmtCorto(dias[Math.max(0, Math.min(pos.fin, dias.length - 1))])}`
                 : '';
 
               return (

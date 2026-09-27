@@ -106,7 +106,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
             {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
           </Dato>
           <Dato etiqueta="Aprobado el">
-            {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? ` · ${proyecto.aprobacionReferencia}` : ''}` : null}
+            {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? `, ${proyecto.aprobacionReferencia}` : ''}` : null}
           </Dato>
           <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
           <Dato etiqueta="Carpeta en Drive" doble>{enlace(proyecto.driveUrl)}</Dato>

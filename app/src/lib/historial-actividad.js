@@ -43,7 +43,7 @@ export function registrarEnColeccion(dAntes, dDespues, coleccion, id, meta) {
   };
 }
 
-// Lectura para el detalle: «Fechas: 20 jul → 14 ago pasó a 23 jul → 17 ago».
+// Lectura para el detalle: «Fechas: antes 20 jul a 14 ago, ahora 23 jul a 17 ago».
 export function lineasDeHistorial(actividad, { nombrePersona = (id) => id, fmtFecha = (iso) => iso, estadoLabel = (e) => e } = {}) {
   const lista = Array.isArray(actividad?.historial) ? actividad.historial : [];
   return [...lista].reverse().map((entrada) => {
@@ -54,18 +54,18 @@ export function lineasDeHistorial(actividad, { nombrePersona = (id) => id, fmtFe
       const de = (campo) => porCampo.get(campo)?.de;
       const a = (campo) => porCampo.get(campo)?.a;
       if (porCampo.has('inicio') || porCampo.has('fin')) {
-        partes.push(`Fechas: ${[de('inicio'), de('fin')].filter(Boolean).map(fmtFecha).join(' → ') || '—'} → ${[a('inicio'), a('fin')].filter(Boolean).map(fmtFecha).join(' → ') || '—'}`);
+        partes.push(`Fechas: antes ${[de('inicio'), de('fin')].filter(Boolean).map(fmtFecha).join(' a ') || 'sin fecha'}, ahora ${[a('inicio'), a('fin')].filter(Boolean).map(fmtFecha).join(' a ') || 'sin fecha'}`);
       }
-      if (porCampo.has('fecha')) partes.push(`Fecha: ${fmtFecha(de('fecha')) ?? '—'} → ${fmtFecha(a('fecha')) ?? '—'}`);
-      if (porCampo.has('dias')) partes.push(`Duración: ${de('dias') ?? '—'} → ${a('dias') ?? '—'} días`);
+      if (porCampo.has('fecha')) partes.push(`Fecha: antes ${fmtFecha(de('fecha')) ?? 'sin fecha'}, ahora ${fmtFecha(a('fecha')) ?? 'sin fecha'}`);
+      if (porCampo.has('dias')) partes.push(`Duración: antes ${de('dias') ?? 'sin dato'}, ahora ${a('dias') ?? 'sin dato'} días`);
     }
     if (porCampo.has('responsableIds')) {
       const nombres = (ids) => (ids?.length ? ids.map(nombrePersona).join(', ') : 'sin responsable');
-      partes.push(`Responsable: ${nombres(porCampo.get('responsableIds').de)} → ${nombres(porCampo.get('responsableIds').a)}`);
+      partes.push(`Responsable: antes ${nombres(porCampo.get('responsableIds').de)}, ahora ${nombres(porCampo.get('responsableIds').a)}`);
     }
-    if (porCampo.has('esfuerzo')) partes.push(`Esfuerzo: ${porCampo.get('esfuerzo').de ?? '—'} → ${porCampo.get('esfuerzo').a ?? '—'}`);
-    if (porCampo.has('estado')) partes.push(`Estado: ${estadoLabel(porCampo.get('estado').de)} → ${estadoLabel(porCampo.get('estado').a)}`);
-    if (porCampo.has('nombre')) partes.push(`Nombre: «${porCampo.get('nombre').de}» → «${porCampo.get('nombre').a}»`);
-    return { cuando: entrada.cuando, autor: entrada.autorId ? nombrePersona(entrada.autorId) : null, texto: partes.join(' · ') };
+    if (porCampo.has('esfuerzo')) partes.push(`Esfuerzo: antes ${porCampo.get('esfuerzo').de ?? 'sin dato'}, ahora ${porCampo.get('esfuerzo').a ?? 'sin dato'}`);
+    if (porCampo.has('estado')) partes.push(`Estado: antes ${estadoLabel(porCampo.get('estado').de)}, ahora ${estadoLabel(porCampo.get('estado').a)}`);
+    if (porCampo.has('nombre')) partes.push(`Nombre: antes «${porCampo.get('nombre').de}», ahora «${porCampo.get('nombre').a}»`);
+    return { cuando: entrada.cuando, autor: entrada.autorId ? nombrePersona(entrada.autorId) : null, texto: partes.join('. ') };
   });
 }

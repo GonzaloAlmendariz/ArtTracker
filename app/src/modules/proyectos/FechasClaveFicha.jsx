@@ -54,8 +54,8 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
   const tituloFila = (item) => {
     const { seccion, campo } = item.destino;
     const tipo = TIPO_LABEL[item.tipo];
-    if (campo) return `${tipo} · editar «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» en Datos del proyecto`;
-    return `${tipo} · abrir ${item.titulo} en ${SECCION_LABEL[seccion] ?? 'su sección'}`;
+    if (campo) return `${tipo}: editar «${campo === 'f-aprobacion' ? 'Aprobado el' : 'Fecha final'}» en Datos del proyecto`;
+    return `${tipo}: abrir ${item.titulo} en ${SECCION_LABEL[seccion] ?? 'su sección'}`;
   };
   const meta = vencidas > 0
     ? `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}`
