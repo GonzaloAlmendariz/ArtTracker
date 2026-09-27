@@ -67,6 +67,13 @@ Más dos lecturas a ojo que se anotan con número: **estado vacío** (¿dice qu�
 falta y qué hacer?, sí/no por región vacía) y **fricción** (clics hasta la
 tarea principal del destino).
 
+Un anillo que vaya por dentro se declara **dentro de `@layer arttracker`**: el
+anillo global tiene `!important` en esa capa y un `!important` sin capa pierde
+(el arreglo de las flechas del Calendario de 4dd32ba no se aplicaba por eso).
+El runner exime `.view-region-body`, `.gantt-asa`, `.gantt-zoom`,
+`.gantt-scroll`, `.cal-arrow-group` y `.coord-flujo-fila` (anillo por dentro)
+y no cuenta grupos de controles como cajas.
+
 Desde U1 el workbench recorta con margen (`overflow: clip` + 4 px) y el
 runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 (U39), pero se busca que el dato no se corte cuando cabe en dos líneas.
@@ -86,7 +93,7 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 |---|---|---|---|
 | U0 | Íconos de proyecto «más arriba de lo normal» (pedido del dueño) | glifo 2,5 px arriba y a la izquierda en «En qué van» (Coordinación); 1 de 26 destinos | hecho |
 | U1 | Panorama · Vista general | focos 11 (filas y enlaces a 0 px del borde de su región con scroll, más 5 contra el workbench) · cortados 4 a 1180 («código · cliente») | hecho |
-| U2 | Panorama · Línea de tiempo | — | pendiente |
+| U2 | Panorama · Línea de tiempo | focos 26 (23 asas de estirar dentro de barras que recortan, 2 botones de zoom en grupo pegado, el área del cronograma) | hecho |
 | U3 | Panorama · Coordinación | focos 1 (falso positivo workbench); a 900×560 los paneles se aplastan a su encabezado y el contenido queda detrás | pendiente |
 | U4 | Panorama · Estado y alertas | — | pendiente |
 | U5 | Panorama · Indicadores | — | pendiente |
@@ -123,4 +130,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
 | 2026-09-26 | U0 · chip de proyecto descentrado | 47ec13f | `.coord-flujo-nombre > span` atrapaba al chip (también un span) y le cambiaba el display: glifo dy −2,5 / dx −2,5. Ahora excluye `.icono-proyecto`; revisión de los 26 destinos: 0 descentrados. Build PASS, lib 501, tokens ok, visual-kit 38 |
-| 2026-09-26 | U1 · Vista general | (en el commit de U2) | Anillo de foco: el workbench pasa a `overflow: clip` + 4 px y dentro de `.view-region-body` el anillo va por dentro (−2 px); focos 11 → 0 a 1440 y 1180 (comprobado con Tab real: offset −2 px). «Código · cliente» hasta dos líneas: cortados 4 → 0 a 1180, filas siguen en 72 px. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U1 · Vista general | 17ad0b4 | Anillo de foco: el workbench pasa a `overflow: clip` + 4 px y dentro de `.view-region-body` el anillo va por dentro (−2 px); focos 11 → 0 a 1440 y 1180 (comprobado con Tab real: offset −2 px). «Código · cliente» hasta dos líneas: cortados 4 → 0 a 1180, filas siguen en 72 px. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U2 · Línea de tiempo | (en el commit de U3) | Asas, zoom y área del cronograma con anillo por dentro en `@layer arttracker` (comprobado con Tab real: −2 px); también corrige las flechas del Calendario, cuyo arreglo no aplicaba. focos 26 → 0 a 1440 y 1180. Build PASS, lib 501, tokens ok, visual-kit 38 |

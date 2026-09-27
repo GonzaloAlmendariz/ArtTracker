@@ -729,6 +729,16 @@
 .gantt-barra:hover .gantt-asa,
 .gantt-barra:focus-visible .gantt-asa,
 .gantt-asa:focus-visible { opacity: 1; }
+/* Anillo de foco por dentro: las asas viven en el borde de una barra que
+   recorta, los botones de zoom en un grupo pegado y el área del cronograma
+   llena su contenedor; por fuera el anillo quedaba cortado. Va en la layer
+   `arttracker`, donde vive el anillo global con !important. */
+@layer arttracker {
+  .gantt-asa:focus-visible,
+  .gantt-zoom button:focus-visible,
+  .gantt-scroll:focus-visible { outline-offset: -2px !important; }
+}
+.gantt-asa:focus-visible { border-radius: var(--radius-compact); }
 
 /* Hint de fechas durante el drag */
 .gantt-drag-hint {
