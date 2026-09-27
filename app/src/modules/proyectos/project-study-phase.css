@@ -123,9 +123,14 @@
 }
 @container proyecto (max-width: 980px) {
   .study-phase-head { grid-template-columns: minmax(0, 1fr); }
+  /* Una columna: el historial toma al menos cuatro filas y el conjunto se
+     desplaza; antes el recorrido ocupaba todo el alto y el historial quedaba
+     en 2 px en una ventana baja. */
   .study-phase-main {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--space-1); margin: calc(-1 * var(--space-1));
   }
 }
 
@@ -294,13 +299,14 @@
     radial-gradient(circle, var(--border-strong) 1.1px, transparent 1.2px) 0 0 / 5px 6px;
 }
 .study-phase-marker-copy { min-width: 0; display: grid; gap: 0; }
+/* Nombre del proyecto en el marcador: hasta tres líneas (la columna del
+   recorrido es angosta a 1180 px y en una línea se perdía el nombre). */
 .study-phase-marker-copy strong {
   overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   color: var(--text);
   font-size: var(--text-note);
   font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .study-phase-marker-copy small { color: var(--text-soft); font-size: var(--text-micro); }
 
