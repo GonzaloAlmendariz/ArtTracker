@@ -7,6 +7,7 @@ import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import * as mut from '../../lib/mutators.js';
 import { ViewRegion } from '../../components/ui.jsx';
 import { IconEditar } from '../../lib/icons.js';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const CAMPOS = [
   'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin',
@@ -121,13 +122,13 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
             <option value="">Sin categoría</option>{data.catalogos.categorias.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
           </select></div>
           <div className="field"><label>Etapa del estudio</label>{etapa}</div>
-          <div className="field"><label htmlFor="f-deadline">Fecha final</label><input id="f-deadline" type="date" className="input" required value={borrador.deadline} aria-invalid={!borrador.deadline} onChange={set('deadline')} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
+          <div className="field"><label htmlFor="f-deadline">Fecha final</label><SelectorFecha id="f-deadline" etiqueta="Fecha final" valor={borrador.deadline || null} invalido={!borrador.deadline} onCambio={(v) => setBorrador((actual) => ({ ...actual, deadline: v ?? '' }))} />{!borrador.deadline && <small className="field-error" role="alert">El proyecto necesita una fecha final.</small>}</div>
           <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>
             <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
           </select></div>
           {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
               foco de seguimiento; el documento es opcional (OS, contrato). */}
-          <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><input id="f-aprobacion" type="date" className="input" value={borrador.fechaAprobacion} onChange={set('fechaAprobacion')} /></div>
+          <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><SelectorFecha id="f-aprobacion" etiqueta="Aprobado el" permiteVaciar valor={borrador.fechaAprobacion || null} onCambio={(v) => setBorrador((actual) => ({ ...actual, fechaAprobacion: v ?? '' }))} /></div>
           <div className="field"><label htmlFor="f-aprobacion-ref">Documento de aprobación</label><input id="f-aprobacion-ref" className="input" maxLength={80} placeholder="Ej.: OS 045-2026, contrato…" value={borrador.aprobacionReferencia} onChange={set('aprobacionReferencia')} /></div>
           <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" placeholder="https://drive.google.com/…" value={borrador.driveUrl} onChange={set('driveUrl')} /></div>
           <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" placeholder="https://drive.google.com/…" value={borrador.cronogramaUrl} onChange={set('cronogramaUrl')} /></div>

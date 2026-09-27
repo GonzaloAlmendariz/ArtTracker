@@ -1238,6 +1238,7 @@
 .gantt-date-window input { width: 100%; min-width: 0; height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); outline: 0; background: var(--surface-paper); color: var(--text); font-size: var(--text-kpi-label); }
 .gantt-date-window input:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
 .gantt-date-window input[aria-invalid="true"] { border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
+.gantt-date-window .sf-disparador { width: 100%; }
 .gantt-date-apply, .gantt-date-cancel, .gantt-date-reset { align-self: end; height: var(--h-control); padding: 0 var(--space-2); border-radius: var(--radius-small); font-size: var(--text-kpi-label); font-weight: 760; white-space: nowrap; }
 .gantt-date-apply { background: var(--primary); color: var(--on-primary); }
 .gantt-date-apply:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 88%, var(--ink)); }

@@ -13,6 +13,7 @@ import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
 import { fmtFechaHora } from '../lib/domain.js';
 import './control-proyecto.css';
+import SelectorFecha from './SelectorFecha.jsx';
 
 const COMPUERTAS = [
   {
@@ -215,7 +216,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         )}
                       </div>
                       <label>Fecha límite
-                        <input type="date" value={control.fechaObjetivo ?? ''} onChange={(e) => actualizarControl(control, { fechaObjetivo: e.target.value }, 'Fecha límite actualizada')} />
+                        <SelectorFecha etiqueta="Fecha límite" permiteVaciar valor={control.fechaObjetivo || null} onCambio={(v) => actualizarControl(control, { fechaObjetivo: v ?? '' }, 'Fecha límite actualizada')} />
                       </label>
                     </div>
                     <label className="compuerta-nota">Nota o evidencia

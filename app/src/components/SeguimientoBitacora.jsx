@@ -3,11 +3,12 @@ import { fmtCorto, hoyISO } from '../lib/domain.js';
 import { textoPlano } from '../lib/bitacora-format.js';
 import * as mut from '../lib/mutators.js';
 import {
-  IconAbrir, IconBandera, IconCalendario, IconParticipantes,
+  IconAbrir, IconBandera, IconParticipantes,
 } from '../lib/icons.js';
 import { ChipTipo } from './ui.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './seguimiento-bitacora.css';
+import SelectorFecha from './SelectorFecha.jsx';
 
 const ESTADOS = {
   requiere_accion: 'Requiere acción',
@@ -120,12 +121,13 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
                   {data.responsables.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
                 </select>
               </label>
-              <label className={`seguimiento-campo ${vencida ? 'is-vencida' : ''}`} title="Próxima revisión">
-                <IconCalendario aria-hidden="true" />
-                <input type="date" value={entrada.seguimientoFecha ?? ''}
-                  onChange={(e) => actualizar(entrada.id, { seguimientoFecha: e.target.value || null })}
-                  aria-label={`Fecha de seguimiento: ${textoResumen}`} />
-              </label>
+              <SelectorFecha
+                className={`seguimiento-fecha ${vencida ? 'is-vencida' : ''}`}
+                etiqueta={`Próxima revisión: ${textoResumen}`}
+                permiteVaciar
+                valor={entrada.seguimientoFecha || null}
+                onCambio={(v) => actualizar(entrada.id, { seguimientoFecha: v || null })}
+              />
               <span className="seguimiento-fila-accion">
                 {proyecto && <button className="seguimiento-abrir" onClick={() => abrirProyecto(proyecto.id)}>
                   Abrir proyecto <IconAbrir aria-hidden="true" />

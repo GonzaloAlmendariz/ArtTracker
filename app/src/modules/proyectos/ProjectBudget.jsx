@@ -9,6 +9,7 @@ import { BulletChart } from '../../components/graficos.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { IconAgregar, IconEliminar } from '../../lib/icons.js';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const CATEGORIA_LABEL = { campo: 'Campo', procesamiento: 'Procesamiento', personal: 'Personal', otro: 'Otro' };
 const dinero = (valor, moneda) => new Intl.NumberFormat('es-PE', { style: 'currency', currency: moneda, maximumFractionDigits: 0 }).format(valor || 0);
@@ -60,9 +61,9 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
             value={propuestaPropia.montoOfertado ?? ''}
             placeholder={propuesta.desdeOportunidad && propuesta.montoOfertado != null ? String(propuesta.montoOfertado) : 'Sin registrar'}
             onChange={(event) => guardarPropuesta({ montoOfertado: event.target.value })} /></label>
-          <label>Presentada el<input type="date" disabled={lectura}
-            value={propuestaPropia.fechaPresentacion || (propuesta.desdeOportunidad ? propuesta.fechaPresentacion : '')}
-            onChange={(event) => guardarPropuesta({ fechaPresentacion: event.target.value })} /></label>
+          <label>Presentada el<SelectorFecha etiqueta="Presentada el" isDisabled={lectura} permiteVaciar
+            valor={propuestaPropia.fechaPresentacion || (propuesta.desdeOportunidad ? propuesta.fechaPresentacion : '') || null}
+            onCambio={(v) => guardarPropuesta({ fechaPresentacion: v ?? '' })} /></label>
           <label>Moneda<select disabled={lectura} value={presupuesto.moneda} onChange={(event) => guardar({ ...presupuesto, moneda: event.target.value })}>{MONEDAS_PRESUPUESTO.map((moneda) => <option key={moneda}>{moneda}</option>)}</select></label>
         </div>
       </header>

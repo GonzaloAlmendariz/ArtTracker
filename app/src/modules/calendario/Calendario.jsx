@@ -36,6 +36,7 @@ import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -324,7 +325,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         </div>
         <div className="field">
           <label htmlFor="cal-fecha">Fecha</label>
-          <input id="cal-fecha" type="date" className="input tnum" value={form.fecha} onChange={(e) => set('fecha', e.target.value)} />
+          <SelectorFecha id="cal-fecha" etiqueta="Fecha" valor={form.fecha || null} onCambio={(v) => set('fecha', v ?? '')} />
         </div>
         <div className="field">
           <label htmlFor="cal-inicio">Inicio</label>
@@ -364,8 +365,8 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       </div>
       {esSerie && <div className="field cal-series-until">
         <label htmlFor="cal-recurrencia-hasta">Repetir hasta</label>
-        <input id="cal-recurrencia-hasta" type="date" className="input tnum" min={form.fecha}
-          value={form.recurrenciaHasta} onChange={(e) => set('recurrenciaHasta', e.target.value)} />
+        <SelectorFecha id="cal-recurrencia-hasta" etiqueta="Repetir hasta" min={form.fecha || undefined}
+          invalido={!recurrenciaValida} valor={form.recurrenciaHasta || null} onCambio={(v) => set('recurrenciaHasta', v ?? '')} />
         {!recurrenciaValida && <small role="alert">La serie debe terminar el mismo día o después del primer evento.</small>}
       </div>}
       <div className="field">
@@ -459,8 +460,8 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
       <div className="cal-form-grid">
         <div className="field">
           <label htmlFor="cal-reprogramar-fecha">Fecha</label>
-          <input id="cal-reprogramar-fecha" type="date" className="input tnum" min={hoy} value={form.fecha}
-            onChange={(e) => setForm((actual) => ({ ...actual, fecha: e.target.value }))} />
+          <SelectorFecha id="cal-reprogramar-fecha" etiqueta="Nueva fecha" min={hoy} valor={form.fecha || null}
+            onCambio={(v) => setForm((actual) => ({ ...actual, fecha: v ?? '' }))} />
         </div>
         <div className="field">
           <label htmlFor="cal-reprogramar-inicio">Inicio</label>

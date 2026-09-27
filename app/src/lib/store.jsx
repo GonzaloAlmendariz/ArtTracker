@@ -225,6 +225,12 @@ export function StoreProvider({ children }) {
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
 
+// Para piezas que también se usan fuera de la app (el kit visual): sin
+// proveedor devuelve null en vez de fallar.
+export function useStoreOpcional() {
+  return useContext(StoreCtx);
+}
+
 export function useStore() {
   const ctx = useContext(StoreCtx);
   if (!ctx) throw new Error('useStore fuera de StoreProvider');

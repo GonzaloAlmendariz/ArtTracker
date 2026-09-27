@@ -1,6 +1,7 @@
 import * as mut from '../lib/mutators.js';
 import { ViewRegion } from './ui.jsx';
 import './datos-desempeno-proyecto.css';
+import SelectorFecha from './SelectorFecha.jsx';
 
 const ADENDAS = [
   ['ninguna', 'Sin adenda'], ['alcance', 'Por alcance'], ['plazo', 'Por plazo'],
@@ -24,7 +25,7 @@ export default function DatosDesempenoProyecto({ proyecto, mutate }) {
     >
       <p className="desempeno-hint">Completa estos datos al cerrar el proyecto; se usan en Indicadores.</p>
       <div className="desempeno-grid">
-        <label>Fecha de cierre real<input type="date" value={d.fechaCierreReal ?? ''} onChange={(e) => upd({ fechaCierreReal: e.target.value })} /></label>
+        <label>Fecha de cierre real<SelectorFecha etiqueta="Fecha de cierre real" permiteVaciar valor={d.fechaCierreReal || null} onCambio={(v) => upd({ fechaCierreReal: v ?? '' })} /></label>
         <label>Uso de imprevistos<select value={d.usoImprevistos ?? ''} onChange={(e) => upd({ usoImprevistos: e.target.value })}><option value="">Por confirmar</option><option value="no">No</option><option value="si">Sí</option></select></label>
         <label>Presupuesto planificado<input type="number" min="0" step="0.01" value={d.presupuestoPlan ?? ''} onChange={(e) => upd({ presupuestoPlan: e.target.value })} placeholder="S/ 0.00" /></label>
         <label>Presupuesto usado<input type="number" min="0" step="0.01" value={d.presupuestoUsado ?? ''} onChange={(e) => upd({ presupuestoUsado: e.target.value })} placeholder="S/ 0.00" /></label>

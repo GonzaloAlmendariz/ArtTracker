@@ -79,14 +79,14 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
     const a = document.activeElement;
     return {
       enDialogo: Boolean(a?.closest('dialog, [role="dialog"]')),
-      campo: Boolean(a?.matches('input, select, textarea, [contenteditable="true"]')),
+      campo: Boolean(a?.matches('input, select, textarea, [contenteditable="true"], .sf-disparador')),
       titulo: a?.tagName === 'H2',
       texto: `${a?.tagName ?? '—'} «${(a?.getAttribute('aria-label') || a?.placeholder || a?.textContent || '').trim().slice(0, 40)}»`,
     };
   });
   // Botón principal: su centro debe recibir el clic (no recortado ni tapado).
   const principal = espera === 'campo' ? await pagina.evaluate(() => {
-    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].filter((d) => d.getClientRects().length).at(-1);
     const botones = dialogo ? [...dialogo.querySelectorAll('.dialog-actions button, .cal-form-actions button')] : [];
     const boton = botones.at(-1);
     if (!boton) return { ok: false, texto: 'sin botón principal' };
@@ -97,11 +97,16 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
     return { ok: Boolean(encima && boton.contains(encima)), texto: `«${boton.textContent.trim()}» y=${Math.round(y)}` };
   }) : { ok: true, texto: '' };
   const sinAyuda = await pagina.evaluate((etiquetas) => {
-    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].filter((d) => d.getClientRects().length).at(-1);
     if (!dialogo) return etiquetas;
-    const campos = [...dialogo.querySelectorAll('input, select, textarea')];
+    // El selector de fechas de la app (.sf-disparador) cuenta como campo; en
+    // AppDateField su etiqueta es el primer hijo del contenedor.
+    const campos = [...dialogo.querySelectorAll('input, select, textarea, .sf-disparador')];
+    const etiquetaDe = (c) => c.labels?.[0]?.firstChild?.textContent
+      ?? c.closest('label')?.firstChild?.textContent
+      ?? c.closest('.app-date-field')?.firstElementChild?.textContent ?? '';
     return etiquetas.filter((etiqueta) => {
-      const campo = campos.find((c) => (c.labels?.[0]?.firstChild?.textContent ?? c.closest('label')?.firstChild?.textContent ?? '').trim().toLowerCase() === etiqueta.toLowerCase());
+      const campo = campos.find((c) => etiquetaDe(c).trim().toLowerCase() === etiqueta.toLowerCase());
       const ayuda = (campo?.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent.trim()).filter(Boolean);
       return ayuda.length === 0;
     });
@@ -109,7 +114,7 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
   if (sinAyuda.length) principal.texto += ` · SIN AYUDA: ${sinAyuda.join(', ')}`;
   // U30: un botón deshabilitado dice por qué (title o aria-describedby con texto).
   const mudos = await pagina.evaluate(() => {
-    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].at(-1);
+    const dialogo = [...document.querySelectorAll('dialog[open], [role="dialog"]')].filter((d) => d.getClientRects().length).at(-1);
     if (!dialogo) return [];
     return [...dialogo.querySelectorAll('button:disabled, button[aria-disabled="true"]')]
       .filter((b) => b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden')

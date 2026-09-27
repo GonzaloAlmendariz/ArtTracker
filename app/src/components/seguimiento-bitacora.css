@@ -88,6 +88,8 @@
 .seguimiento-campo.is-vencida { border-color: color-mix(in srgb, var(--danger) 36%, var(--border)); color: var(--danger-fg); }
 .seguimiento-campo svg { width: var(--space-3); height: var(--space-3); flex: none; }
 .seguimiento-campo select, .seguimiento-campo input { min-width: 0; width: 100%; height: var(--h-control); border: 0; outline: 0; background: transparent; color: var(--text-soft); font-size: var(--text-micro); }
+.sf-disparador.seguimiento-fecha { width: 100%; font-size: var(--text-micro); }
+.sf-disparador.seguimiento-fecha.is-vencida { border-color: color-mix(in srgb, var(--danger) 36%, var(--border)); color: var(--danger-fg); }
 .seguimiento-fila-accion { display: flex; justify-content: flex-end; }
 .seguimiento-abrir { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-micro); font-weight: 720; white-space: nowrap; }
 .seguimiento-abrir svg { width: var(--space-3); height: var(--space-3); }

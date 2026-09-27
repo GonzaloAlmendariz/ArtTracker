@@ -37,6 +37,7 @@ import AvailabilityPanel from './AvailabilityPanel.jsx';
 import EstructuraEquipo from './EstructuraEquipo.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './equipo.css';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
 
@@ -611,7 +612,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           <ViewToolbar label="Semana de disponibilidad" className="view-bar equipo-availability-toolbar">
             <div className="equipo-availability-period" role="group" aria-label="Cambiar semana">
               <Button label="Anterior" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, -7))} />
-              <label><span className="sr-only">Semana</span><input type="date" className="input tnum" value={semanaDisponibilidad} onChange={(event) => event.target.value && setSemanaDisponibilidad(lunesDe(event.target.value))} /></label>
+              <SelectorFecha etiqueta="Semana" valor={semanaDisponibilidad} onCambio={(v) => v && setSemanaDisponibilidad(lunesDe(v))} />
               <Button label="Siguiente" variant="ghost" size="sm" onClick={() => setSemanaDisponibilidad((actual) => addDays(actual, 7))} />
             </div>
             <span className="equipo-availability-note">Estas horas se usan en Carga actual y Proyección de carga.</span>

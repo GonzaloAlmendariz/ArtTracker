@@ -4,6 +4,7 @@
 // personas, predecesora) va en «Más opciones», el formulario completo.
 import { useEffect, useRef, useState } from 'react';
 import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones }) {
   const [borrador, setBorrador] = useState(() => borradorDeFila(kind, actividad));
@@ -29,13 +30,13 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
       </label>
       {kind === 'macro' ? (
         <>
-          <label><span className="sr-only">Inicio</span><input type="date" className="input tnum" value={borrador.inicio} onChange={cambiar('inicio')} /></label>
+          <SelectorFecha etiqueta="Inicio" valor={borrador.inicio || null} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, inicio: v }))} />
           <span className="acts-edicion-flecha" aria-hidden="true">→</span>
-          <label><span className="sr-only">Fin</span><input type="date" className="input tnum" value={borrador.fin} min={borrador.inicio || undefined} onChange={cambiar('fin')} /></label>
+          <SelectorFecha etiqueta="Fin" valor={borrador.fin || null} min={borrador.inicio || undefined} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fin: v }))} />
         </>
       ) : (
         <>
-          <label><span className="sr-only">Fecha</span><input type="date" className="input tnum" value={borrador.fecha} onChange={cambiar('fecha')} /></label>
+          <SelectorFecha etiqueta="Fecha" valor={borrador.fecha || null} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fecha: v }))} />
           <label>
             <span className="sr-only">Duración</span>
             <select className="input" value={borrador.dias} onChange={cambiar('dias')}>

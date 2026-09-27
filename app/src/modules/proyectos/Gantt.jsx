@@ -47,6 +47,7 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import './gantt.css';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
@@ -1195,12 +1196,12 @@ export default function Gantt({
             closeButtonLabel="Cerrar ajuste de fechas"
             content={(
               <form className="gantt-date-window is-editing" aria-label="Definir fechas visibles del cronograma" onSubmit={aplicarVentana}>
-                <label><span>Inicio</span><input ref={ventanaInicioRef} type="date" value={ventanaBorrador.inicio}
-                  max={ventanaBorrador.fin || undefined} aria-invalid={!!ventanaError}
-                  onInput={(event) => { const value = event.currentTarget.value; setVentanaBorrador((actual) => ({ ...actual, inicio: value })); }} /></label>
-                <label><span>Fin</span><input type="date" value={ventanaBorrador.fin}
-                  min={ventanaBorrador.inicio || undefined} aria-invalid={!!ventanaError}
-                  onInput={(event) => { const value = event.currentTarget.value; setVentanaBorrador((actual) => ({ ...actual, fin: value })); }} /></label>
+                <label><span>Inicio</span><SelectorFecha refDisparador={ventanaInicioRef} etiqueta="Inicio visible" valor={ventanaBorrador.inicio || null}
+                  max={ventanaBorrador.fin || undefined} invalido={!!ventanaError}
+                  onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, inicio: value ?? '' }))} /></label>
+                <label><span>Fin</span><SelectorFecha etiqueta="Fin visible" valor={ventanaBorrador.fin || null}
+                  min={ventanaBorrador.inicio || undefined} invalido={!!ventanaError}
+                  onCambio={(value) => setVentanaBorrador((actual) => ({ ...actual, fin: value ?? '' }))} /></label>
                 {ventanaError && <span className="gantt-date-window-error" role="alert">{ventanaError}</span>}
                 <div className="gantt-date-window-acciones">
                   <button type="button" className="gantt-date-reset" onClick={restablecerVentana}

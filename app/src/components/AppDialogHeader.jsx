@@ -10,6 +10,8 @@ const CAMPO_EDITABLE = [
   'select:not([disabled])',
   'textarea:not([disabled]):not([readonly])',
   '[contenteditable="true"]',
+  // El selector de fechas de la app reemplaza al campo de fecha nativo.
+  '.sf-disparador:not([disabled])',
 ].join(', ');
 
 // Un diálogo de formulario empieza en su primer campo: el título se lee igual

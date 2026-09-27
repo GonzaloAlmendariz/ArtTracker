@@ -12,6 +12,7 @@ import {
   IconParticipantes, IconProyecto,
 } from '../../lib/icons.js';
 import './schedule-import.css';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const FORMAT_LABEL = {
   'daily-grid': 'Gantt diario',
@@ -282,8 +283,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
                 <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group} · ` : ''}fila {activity.row}{activity.product ? ` · ${activity.product}` : ''}</small></td>
                 <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
-                <td><input type="date" aria-label={activityFieldLabel('Inicio', activity)} aria-invalid={!fieldValidity.start} value={activity.start} onChange={(event) => editActivity(activity.key, { start: event.target.value })} /></td>
-                <td><input type="date" aria-label={activityFieldLabel('Fin', activity)} aria-invalid={!fieldValidity.end} value={activity.end} onChange={(event) => editActivity(activity.key, { end: event.target.value })} /></td>
+                <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '' })} /></td>
+                <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '' })} /></td>
                 <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>
                 <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
               </tr>;
