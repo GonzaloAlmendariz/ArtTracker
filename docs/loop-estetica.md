@@ -62,6 +62,7 @@ y ejemplos:
 | `controlesDelSistema` | Fecha, hora, color o select con `data-menu-nativo` que abren UI de macOS |
 | `botonesSinNombre` | Botón o enlace sin nombre accesible |
 | `iconosDescentrados` | Glifo a más de 1 px del centro de su caja (chip de proyecto, icono de la C) |
+| `regionesAplastadas` | Región cuyo cuerpo muestra < 48 px teniendo más contenido (medir también a 900×560, desde U4) |
 
 Más dos lecturas a ojo que se anotan con número: **estado vacío** (¿dice qué
 falta y qué hacer?, sí/no por región vacía) y **fricción** (clics hasta la
@@ -95,7 +96,7 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U1 | Panorama · Vista general | focos 11 (filas y enlaces a 0 px del borde de su región con scroll, más 5 contra el workbench) · cortados 4 a 1180 («código · cliente») | hecho |
 | U2 | Panorama · Línea de tiempo | focos 26 (23 asas de estirar dentro de barras que recortan, 2 botones de zoom en grupo pegado, el área del cronograma) | hecho |
 | U3 | Panorama · Coordinación | 6 cifras en 0 a 1440 y 1180; a 900×560 las 6 regiones medían 59 px (cuerpo 0–20 px) y a 1100×560 unos 130 px | hecho |
-| U4 | Panorama · Estado y alertas | — | pendiente |
+| U4 | Panorama · Estado y alertas | cajas 3 (listas de alertas con caja propia en la región) · cortados 2 a 1180 y 1 a 900 (descripción de la alerta) | hecho |
 | U5 | Panorama · Indicadores | — | pendiente |
 | U6 | Proyectos · Ficha del proyecto | — | pendiente |
 | U7 | Proyectos · Etapa del estudio | — | pendiente |
@@ -132,4 +133,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U0 · chip de proyecto descentrado | 47ec13f | `.coord-flujo-nombre > span` atrapaba al chip (también un span) y le cambiaba el display: glifo dy −2,5 / dx −2,5. Ahora excluye `.icono-proyecto`; revisión de los 26 destinos: 0 descentrados. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U1 · Vista general | 17ad0b4 | Anillo de foco: el workbench pasa a `overflow: clip` + 4 px y dentro de `.view-region-body` el anillo va por dentro (−2 px); focos 11 → 0 a 1440 y 1180 (comprobado con Tab real: offset −2 px). «Código · cliente» hasta dos líneas: cortados 4 → 0 a 1180, filas siguen en 72 px. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U2 · Línea de tiempo | d4051ad | Asas, zoom y área del cronograma con anillo por dentro en `@layer arttracker` (comprobado con Tab real: −2 px); también corrige las flechas del Calendario, cuyo arreglo no aplicaba. focos 26 → 0 a 1440 y 1180. Build PASS, lib 501, tokens ok, visual-kit 38 |
-| 2026-09-26 | U3 · Coordinación | (en el commit de U4) | En dos columnas o una, cada región ocupa al menos 192 px y la grilla se desplaza: a 900×560 cuerpos de 0–20 → 119–130 px, a 1100×560 de ~70 → 119–130 px; 1440 y 1180 sin cambio. Runner 0 en las 6 cifras. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U3 · Coordinación | 467e27e | En dos columnas o una, cada región ocupa al menos 192 px y la grilla se desplaza: a 900×560 cuerpos de 0–20 → 119–130 px, a 1100×560 de ~70 → 119–130 px; 1440 y 1180 sin cambio. Runner 0 en las 6 cifras. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U4 · Estado y alertas | (en el commit de U5) | Listas de alertas sin caja propia (filas con divisor y franja de prioridad): cajas 3 → 0. Descripción hasta dos líneas: cortados 2 (1180) y 1 (900) → 0; filas 76–77 px. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |

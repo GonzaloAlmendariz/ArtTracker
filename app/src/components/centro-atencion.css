@@ -26,7 +26,9 @@
 .atencion-grupo > header h4 { font-size: var(--text-note); font-weight: 700; }
 .atencion-grupo > header p { color: var(--text-faint); font-size: var(--text-micro); }
 .atencion-grupo > header > b { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--atencion-color) 24%, var(--border)); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 8%, var(--surface)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); }
-.atencion-lista { overflow: hidden; border: 1px solid var(--contenedor-borde); border-radius: var(--radius-control); background: var(--surface); }
+/* Sin caja propia dentro de la región: filas con divisor y la franja de su
+   prioridad, anclada arriba por un divisor (antes, caja con borde en caja). */
+.atencion-lista { overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 /* Personas en columna fija: con «auto», el chip del plazo se corría hasta 25 px
    de una fila a otra según cuántas personas llevaba cada alerta (V13). */
 .atencion-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--column-project); align-items: center; gap: var(--space-2); min-height: var(--grid-module); padding-right: var(--space-3); border-bottom: 1px solid var(--border); }
@@ -52,7 +54,9 @@
 .atencion-codigo { padding-left: var(--space-1); border-left: 1px solid var(--border); }
 .atencion-card-meta time { margin-left: auto; padding: 2px var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 7%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); font-weight: 750; }
 .atencion-card-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); font-weight: 640; }
-.atencion-card-main small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+/* La descripción usa hasta dos líneas antes de cortar: en ventanas medianas se
+   perdía el motivo de la alerta. */
+.atencion-card-main small { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
 .atencion-card > aside { min-width: calc(var(--grid-module) - 2px); display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .atencion-responsable { display: flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); }
 .atencion-responsable .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
