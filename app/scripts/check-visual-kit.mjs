@@ -362,7 +362,7 @@ for (const phaseContract of [
   'draggable={!lectura}',
   'onDrop={lectura || estado === \'current\' ? undefined : (event) => soltarEn(event, etapa)}',
   "const umbralPermanencia = actual === 'campo' ? 21 : 30;",
-  'Supera lo previsto · más de',
+  'Supera lo previsto: más de',
 ]) {
   if (!projectStudyPhaseSource.includes(phaseContract)) {
     failures.push(`Etapa del estudio no conserva cambio directo y señal de permanencia ${phaseContract}`);

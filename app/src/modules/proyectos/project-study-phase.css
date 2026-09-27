@@ -173,7 +173,9 @@
   display: grid;
   /* El nombre de la etapa manda: la tarjeta del proyecto cede su ancho
      (y se abrevia) antes que el título. */
-  grid-template-columns: auto minmax(var(--column-label), 1fr) auto minmax(0, auto);
+  /* El título no baja de su palabra más larga («Preprocesamiento»): la
+     tarjeta del proyecto cede el ancho, no el nombre de la etapa. */
+  grid-template-columns: auto minmax(min-content, 1fr) auto minmax(0, auto);
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
@@ -224,12 +226,12 @@
   font-weight: 700;
 }
 .study-phase-step-title strong {
-  overflow: hidden;
+  min-width: 0;
   color: var(--text);
   font-size: var(--text-body);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Entero: «Supervisi…» no se leía. */
+  overflow-wrap: normal;
 }
 .study-phase-step-state {
   white-space: nowrap;
@@ -386,7 +388,10 @@
   min-height: var(--row-standard);
 }
 .study-phase-segment {
-  min-width: 0;
+  /* Ancho mínimo para los días; el nombre se oculta en un tramo angosto
+     (ver la consulta de contenedor) en vez de apilarse letra por letra. */
+  min-width: calc(var(--space-9) + var(--space-3));
+  container-type: inline-size;
   flex-basis: 0;
   display: grid;
   align-content: center;
@@ -412,6 +417,10 @@
 .study-phase-segment b {
   font-size: var(--text-micro);
   font-weight: 750;
+  white-space: nowrap;
+}
+@container (max-width: 90px) {
+  .study-phase-segment small { display: none; }
 }
 .study-phase-history ol {
   margin: 0;

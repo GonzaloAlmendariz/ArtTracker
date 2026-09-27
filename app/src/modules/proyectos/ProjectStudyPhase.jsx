@@ -14,8 +14,12 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
   const actual = ETAPAS_ESTUDIO.includes(proyecto.etapaEstudio) ? proyecto.etapaEstudio : 'inicio';
   const actualIndex = ETAPAS_ESTUDIO.indexOf(actual);
   const lectura = proyectoFinalizado(proyecto);
-  const historial = useMemo(() => [...(proyecto.historialEtapasEstudio ?? [])]
-    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))), [proyecto.historialEtapasEstudio]);
+  // Dos cambios el mismo día: manda el que se registró después (el orden de
+  // la lista), que es la etapa en curso.
+  const historial = useMemo(() => (proyecto.historialEtapasEstudio ?? [])
+    .map((item, orden) => ({ item, orden }))
+    .sort((a, b) => String(b.item.fecha).localeCompare(String(a.item.fecha)) || b.orden - a.orden)
+    .map(({ item }) => item), [proyecto.historialEtapasEstudio]);
   const diasPermanencia = historial[0]?.fecha ? Math.max(0, diffDays(historial[0].fecha, hoyISO())) : null;
   const umbralPermanencia = actual === 'campo' ? 21 : 30;
   const etapaEstancada = diasPermanencia != null && diasPermanencia > umbralPermanencia;
@@ -83,7 +87,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           <span className="study-phase-summary-copy">
             <span className="micro-label">Etapa actual</span>
             <h2 id="study-phase-title" className="section-title">{ETAPA_ESTUDIO_LABEL[actual]}</h2>
-            <p>{lectura ? 'Proyecto finalizado · historial en solo lectura.' : 'Cambia aquí la etapa; la ficha se actualiza sola.'}</p>
+            <p>{lectura ? 'Proyecto finalizado: historial en solo lectura.' : 'Cambia aquí la etapa; la ficha se actualiza sola.'}</p>
             {proyecto.etapaEstudioRevisionPendiente && !lectura && (
               <button type="button" className="study-phase-confirm" onClick={confirmarEtapa}
                 title="Confirma que la etapa importada es correcta y quita el aviso de revisión.">
@@ -104,8 +108,8 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
             <span className="micro-label">Tiempo en la etapa</span>
             <strong className="tnum">{diasPermanencia != null ? contar(diasPermanencia, 'día', 'días') : 'Sin registro'}</strong>
             <small>{historial[0]?.fecha
-              ? `${fmtCorto(historial[0].fecha)} → hoy`
-              : 'Sin fecha de ingreso · se registrará en el próximo cambio de etapa'}</small>
+              ? `Desde el ${fmtCorto(historial[0].fecha)}`
+              : 'Sin fecha de ingreso; se registrará en el próximo cambio de etapa'}</small>
           </span>
           <span className="study-phase-dwell-compare">
             <i className="study-phase-dwell-meter" role="img" aria-label={diasPermanencia != null
@@ -114,8 +118,8 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
               <b style={{ '--dwell': fraccionPermanencia }} />
               <u style={{ '--umbral': fraccionUmbral }} aria-hidden="true" />
             </i>
-            <small className="tnum">Máximo previsto · {contar(umbralPermanencia, 'día', 'días')} {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
-            {etapaEstancada && <em>Supera lo previsto · más de {umbralPermanencia} días</em>}
+            <small className="tnum">Máximo previsto: {contar(umbralPermanencia, 'día', 'días')} {actual === 'campo' ? '(Campo)' : '(resto de etapas)'}</small>
+            {etapaEstancada && <em>Supera lo previsto: más de {umbralPermanencia} días</em>}
             {proyecto.etapaEstudioRevisionPendiente && <em>Revisar etapa importada</em>}
           </span>
         </aside>
@@ -127,7 +131,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
             <div>
               <span className="micro-label">Etapas del estudio</span>
               <p>{lectura
-                ? 'Solo lectura · las etapas ya no se pueden cambiar.'
+                ? 'Solo lectura: las etapas ya no se pueden cambiar.'
                 : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier etapa.'}</p>
             </div>
             <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>
@@ -154,12 +158,12 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                   onDrop={habilitarDrop ? (event) => soltarEn(event, etapa) : undefined}
                 >
                   <span className="study-phase-step-spine" aria-hidden="true">
-                    <i className="study-phase-step-dot" title={`${ETAPA_ESTUDIO_LABEL[etapa]}: ${estado === 'complete' ? 'completada' : estado === 'current' ? 'etapa actual' : 'siguiente'}`}>
+                    <i className="study-phase-step-dot" title={`${ETAPA_ESTUDIO_LABEL[etapa]}: ${estado === 'complete' ? 'completada' : estado === 'current' ? 'etapa actual' : recomendada ? 'siguiente' : 'más adelante'}`}>
                       {estado === 'complete'
                         ? <IconHecha />
                         : estado === 'current'
                           ? <IconEnCurso />
-                          : <b className="tnum">{index + 1}</b>}
+                          : null /* el número ya va en el título («05»): aquí se repetía */}
                     </i>
                   </span>
                   <span className="study-phase-step-copy">
@@ -168,7 +172,8 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                       <strong>{ETAPA_ESTUDIO_LABEL[etapa]}</strong>
                     </span>
                     <small className="study-phase-step-state">
-                      {estado === 'complete' ? 'Completada' : estado === 'current' ? 'Etapa actual' : recomendada ? 'Siguiente · recomendada' : 'Siguiente'}
+                      {/* Solo la inmediata es «Siguiente»; las demás no lo son todavía. */}
+                      {estado === 'complete' ? 'Completada' : estado === 'current' ? 'Etapa actual' : recomendada ? 'Siguiente' : 'Más adelante'}
                     </small>
                   </span>
                   {dwell && (
@@ -232,10 +237,10 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                     className="study-phase-segment"
                     data-en-curso={segmento.enCurso || undefined}
                     style={{ flexGrow: Math.max(segmento.dias, 1) }}
-                    title={`${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa} · ${contar(segmento.dias, 'día', 'días')} (${fmtCorto(segmento.inicio)} → ${segmento.enCurso ? 'hoy' : fmtCorto(segmento.fin)})`}
+                    title={`${ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa}: ${contar(segmento.dias, 'día', 'días')}, del ${fmtCorto(segmento.inicio)} ${segmento.enCurso ? 'a hoy' : `al ${fmtCorto(segmento.fin)}`}`}
                   >
                     <small>{ETAPA_ESTUDIO_LABEL[segmento.etapa] ?? segmento.etapa}</small>
-                    <b className="tnum">{segmento.dias} d</b>
+                    <b className="tnum">{contar(segmento.dias, 'día', 'días')}</b>
                   </span>
                 ))}
               </div>
@@ -250,7 +255,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
                     </span>
                     {segmento && (
                       <span className="study-phase-history-dias tnum" data-en-curso={segmento.enCurso || undefined}>
-                        {contar(segmento.dias, 'día', 'días')}{segmento.enCurso ? ' · en curso' : ''}
+                        {contar(segmento.dias, 'día', 'días')}{segmento.enCurso ? ', en curso' : ''}
                       </span>
                     )}
                   </li>
