@@ -84,7 +84,7 @@ function filaProyecto(data, proyecto, hoy, salud, gobernanza, tendencia) {
         <span>${texto(proyecto.nombre, 'Proyecto sin nombre')}</span>
         <small>${texto(proyecto.cliente, 'Cliente por definir')}</small>
       </td>
-      <td><span class="status ${tono}">${texto(salud?.nivelSaludLabel ?? salud?.estadoLabel, estadoProyecto(proyecto))}</span><small>${salud?.puntaje ?? 100}/100${tendencia == null ? '' : ` · <b class="trend ${tendencia > 0 ? 'up' : tendencia < 0 ? 'down' : ''}">${tendencia > 0 ? '+' : ''}${tendencia} pts</b>`} · ${texto(ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio], 'Etapa por definir')}</small></td>
+      <td><span class="status ${tono}">${texto(salud?.nivelSaludLabel ?? salud?.estadoLabel, estadoProyecto(proyecto))}</span><small>${salud?.puntaje ?? 100}/100${tendencia == null ? '' : ` · <b class="trend ${tendencia > 0 ? 'up' : tendencia < 0 ? 'down' : ''}">${tendencia > 0 ? '+' : ''}${tendencia} puntos</b>`} · ${texto(ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio], 'Etapa por definir')}</small></td>
       <td><strong class="number">${progresoProyecto(data, proyecto.id)}%</strong><div class="progress"><i style="width:${progresoProyecto(data, proyecto.id)}%"></i></div></td>
       <td><strong>${texto(responsablePrincipal(data, proyecto))}</strong><small>${personasEquipo} ${personasEquipo === 1 ? 'persona' : 'personas'} · ${gobernanzaLabel}</small></td>
       <td><strong>${texto(fechaLegible(proyecto.deadline))}</strong><small>${plazo == null ? 'Sin plazo' : plazo < 0 ? `${Math.abs(plazo)} días vencido` : `${plazo} días restantes`}</small></td>
@@ -224,14 +224,14 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
 
   <div class="hero">
     <div class="hero-intro"><span class="eyebrow">Lectura inmediata</span><h2>${criticas.length ? `${criticas.length} frentes exigen decisión` : 'Cartera sin frentes críticos'}</h2><p>${criticas.length ? `${altas.length} alertas adicionales requieren seguimiento cercano.` : `${altas.length} alertas de prioridad alta permanecen en observación.`}</p></div>
-    <div class="metric"><span>Proyectos activos</span><strong>${activos.length}</strong><small>Salud ${saludCartera.puntaje}/100 · ${texto(saludCartera.estadoLabel)}${deltaSalud == null ? ' · primer registro' : ` · <b class="trend ${deltaSalud > 0 ? 'up' : deltaSalud < 0 ? 'down' : ''}">${deltaSalud > 0 ? '+' : ''}${deltaSalud} pts</b>`}</small></div>
+    <div class="metric"><span>Proyectos activos</span><strong>${activos.length}</strong><small>Salud ${saludCartera.puntaje}/100 · ${texto(saludCartera.estadoLabel)}${deltaSalud == null ? ' · primer registro' : ` · <b class="trend ${deltaSalud > 0 ? 'up' : deltaSalud < 0 ? 'down' : ''}">${deltaSalud > 0 ? '+' : ''}${deltaSalud} puntos</b>`}</small></div>
     <div class="metric"><span>Atención</span><strong>${criticas.length + altas.length}</strong><small>${criticas.length} críticas · ${altas.length} altas · ${desviacionesLineaBase} ${desviacionesLineaBase === 1 ? 'desvío' : 'desvíos'} · ${matrizResponsabilidades.concentradas} ${matrizResponsabilidades.concentradas === 1 ? 'concentración' : 'concentraciones'}</small></div>
     <div class="metric"><span>Oportunidades</span><strong>${oportunidades.length}</strong><small>${dinero(valorOportunidades)} potencial</small></div>
     <div class="metric"><span>Evidencia</span><strong>${medidos}/26</strong><small>indicadores completos</small></div>
   </div>
 
   <section>
-    <header><div><span class="section-kicker">01 · Portafolio</span><h2>Salud de los estudios</h2></div><p>${saludCartera.puntaje}/100 ${texto(saludCartera.estadoLabel).toLowerCase()} · ${deltaSalud == null ? 'sin corte comparable' : `${deltaSalud > 0 ? '+' : ''}${deltaSalud} pts vs. ${texto(fechaLegible(referenciaTendencia.fecha))}`} · ${gobernanzaCartera.conBrechas} ${gobernanzaCartera.conBrechas === 1 ? 'brecha funcional' : 'brechas funcionales'} · ${conLineaBase} con línea base</p></header>
+    <header><div><span class="section-kicker">01 · Portafolio</span><h2>Salud de los estudios</h2></div><p>${saludCartera.puntaje}/100 ${texto(saludCartera.estadoLabel).toLowerCase()} · ${deltaSalud == null ? 'sin corte comparable' : `${deltaSalud > 0 ? '+' : ''}${deltaSalud} puntos frente al ${texto(fechaLegible(referenciaTendencia.fecha))}`} · ${gobernanzaCartera.conBrechas} ${gobernanzaCartera.conBrechas === 1 ? 'brecha funcional' : 'brechas funcionales'} · ${conLineaBase} con línea base</p></header>
     <table><thead><tr><th>Estudio</th><th>Salud</th><th>Avance</th><th>Conducción</th><th>Plazo</th><th>Alertas</th></tr></thead><tbody>
       ${[...activos].sort((a, b) => (saludPorProyecto.get(a.id)?.puntaje ?? 100) - (saludPorProyecto.get(b.id)?.puntaje ?? 100) || (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')).map((proyecto) => {
         const anterior = anteriorPorProyecto.get(proyecto.id);

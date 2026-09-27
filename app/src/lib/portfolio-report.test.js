@@ -42,8 +42,8 @@ test('compara la salud contra el último corte previo y muestra cambios por estu
   }];
 
   const html = generarCorteEjecutivo(data, { hoy: '2026-07-18' });
-  assert.match(html, /\+3 pts vs\. 11 jul 2026/);
-  assert.match(html, /\+2 pts/);
+  assert.match(html, /\+3 puntos frente al 11 jul 2026/);
+  assert.match(html, /\+2 puntos/);
 });
 
 test('escapa datos de proyecto y produce un nombre de archivo estable', () => {

@@ -14,6 +14,7 @@ import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
+  fmtFechaHora,
   fmtLargo,
   rangoMicro,
   responsablesDeEntregable,
@@ -36,11 +37,7 @@ import useFormularioVisible from './useFormularioVisible.js';
 // Las transiciones del ciclo guardan la fecha-hora ISO real del cambio; se
 // presentan con fecha y hora locales legibles, sin inventar precisión.
 function fmtTransicion(iso) {
-  const momento = new Date(iso);
-  if (Number.isNaN(momento.getTime())) return iso;
-  return momento.toLocaleString('es-PE', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-  });
+  return fmtFechaHora(iso, { conAnio: true }) || iso;
 }
 
 export default function EntregablesLane({

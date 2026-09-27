@@ -12,6 +12,7 @@ import {
   IconAlerta, IconCompuerta, IconHistorial, IconVolver,
 } from '../../lib/icons.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { fmtCorto } from '../../lib/domain.js';
 import './project-closure-panel.css';
 
 const formatearFechaHora = (valor) => new Intl.DateTimeFormat('es-PE', {
@@ -21,7 +22,8 @@ const formatearFechaHora = (valor) => new Intl.DateTimeFormat('es-PE', {
 
 const formatearFecha = (valor) => {
   if (!valor || !Number.isFinite(Date.parse(valor))) return 'Sin fecha final';
-  return new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short' }).format(new Date(`${valor}T12:00:00`));
+  // Mismo formato corto que el resto de la app («30 set», sin punto).
+  return fmtCorto(valor);
 };
 
 const anioProyecto = (proyecto) => {

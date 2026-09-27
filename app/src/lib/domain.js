@@ -688,6 +688,14 @@ export const fmtLargo = (iso) => {
   return `${d.getDate()} ${MESES[d.getMonth()]} ${d.getFullYear()}`;
 };
 export const fmtDiaSemana = (iso) => DIAS[parseISO(iso).getDay()];
+// Fecha con hora con el mismo día y mes que fmtCorto («26 set, 02:30 p. m.»):
+// Intl escribía «26-set.» o «26 set.» según las opciones.
+const FORMATO_HORA = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
+export const fmtFechaHora = (valor, { conAnio = false } = {}) => {
+  const d = valor instanceof Date ? valor : new Date(valor);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getDate()} ${MESES[d.getMonth()]}${conAnio ? ` ${d.getFullYear()}` : ''}, ${FORMATO_HORA.format(d)}`;
+};
 export const fmtNumero = (n) => n.toLocaleString('es-PE');
 
 // Días laborables (L–V) de un rango inclusivo. `feriados` (Set de ISO) es

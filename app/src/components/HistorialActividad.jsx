@@ -1,11 +1,10 @@
-import { ESTADO_LABEL, fmtCorto } from '../lib/domain.js';
+import { ESTADO_LABEL, fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import { lineasDeHistorial } from '../lib/historial-actividad.js';
 import './menciones-bitacora.css';
 
 // «Cambios recientes» de una macro o micro (U31): lectura, sin editar. Las
 // cinco últimas entradas y cuántas más hay.
 const VISIBLES = 5;
-const FECHA_HORA = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function HistorialActividad({ data, actividad }) {
   const nombrePersona = (id) => (data.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? 'alguien';
@@ -25,7 +24,7 @@ export default function HistorialActividad({ data, actividad }) {
           {lineas.slice(0, VISIBLES).map((linea, indice) => (
             <li key={`${linea.cuando}-${indice}`}>
               <span>{linea.texto}</span>
-              <small className="tnum">{FECHA_HORA.format(new Date(linea.cuando))}{linea.autor ? ` · ${linea.autor}` : ''}</small>
+              <small className="tnum">{fmtFechaHora(linea.cuando)}{linea.autor ? ` · ${linea.autor}` : ''}</small>
             </li>
           ))}
         </ol>

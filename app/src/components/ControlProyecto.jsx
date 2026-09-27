@@ -11,6 +11,7 @@ import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
+import { fmtFechaHora } from '../lib/domain.js';
 import './control-proyecto.css';
 
 const COMPUERTAS = [
@@ -83,7 +84,6 @@ const NIVEL_LABEL = { alto: 'Alto', medio: 'Medio', bajo: 'Bajo' };
 const ESCALA_RIESGO = [1, 2, 3, 4, 5];
 const PROBABILIDAD_LABEL = ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'];
 const IMPACTO_LABEL = ['Insignificante', 'Menor', 'Moderado', 'Mayor', 'Crítico'];
-const FECHA_CORTA = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 const ESTADO_RIESGO_LABEL = { abierto: 'abierto', mitigando: 'mitigando', cerrado: 'cerrado' };
 
@@ -336,7 +336,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               {historial.map((item) => {
                 const compuerta = COMPUERTAS.find((c) => c.id === item.controlId);
                 const responsable = data.responsables.find((r) => r.id === item.responsableId);
-                return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId} · {FECHA_CORTA.format(new Date(item.fecha))}{responsable ? ` · ${responsable.nombre}` : ''}</small></span></li>;
+                return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId} · {fmtFechaHora(item.fecha)}{responsable ? ` · ${responsable.nombre}` : ''}</small></span></li>;
               })}
               {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de los controles.</li>}
             </ol>

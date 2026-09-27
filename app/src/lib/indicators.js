@@ -83,7 +83,7 @@ export function calcularIndicadores(data) {
 
   const conDato = (campo, predicado = (v) => v !== '' && v != null) => cerrados.filter((p) => predicado(p.desempeno?.[campo]));
   const cierreConFecha = conDato('fechaCierreReal');
-  medidas.set(14, medicion(porcentaje(cierreConFecha.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, cierreConFecha.length), fmtPct, cierreConFecha.length, cerrados.length, 'Fecha de cierre real vs. fecha final del contrato'));
+  medidas.set(14, medicion(porcentaje(cierreConFecha.filter((p) => p.desempeno.fechaCierreReal <= p.deadline).length, cierreConFecha.length), fmtPct, cierreConFecha.length, cerrados.length, 'Fecha de cierre real frente a la fecha final del contrato'));
   const imprevistos = conDato('usoImprevistos');
   medidas.set(15, medicion(porcentaje(imprevistos.filter((p) => p.desempeno.usoImprevistos === 'no').length, imprevistos.length), fmtPct, imprevistos.length, cerrados.length, 'Ficha contractual de cierre'));
   const presupuestados = cerrados.map((proyecto) => ({ proyecto, resumen: resumirPresupuestoProyecto(proyecto) }))
@@ -104,7 +104,7 @@ export function calcularIndicadores(data) {
     const inicios = p.etapas.map((e) => e.inicio).filter(Boolean).sort();
     return inicios.length ? diffDays(inicios[0], p.desempeno.fechaCierreReal) + 1 : null;
   }).filter((v) => v != null && v >= 0);
-  medidas.set(25, medicion(promedio(duraciones), fmtDias, duraciones.length, cerrados.length, 'Primera fase vs. cierre real'));
+  medidas.set(25, medicion(promedio(duraciones), fmtDias, duraciones.length, cerrados.length, 'Primera fase frente al cierre real'));
   const usos = presupuestados.map(({ resumen }) => resumen.porcentajeEjecutado);
   medidas.set(26, medicion(promedio(usos), fmtPct, usos.length, cerrados.length, 'Presupuesto del proyecto'));
 
