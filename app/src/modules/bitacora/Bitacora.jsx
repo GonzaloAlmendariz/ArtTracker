@@ -387,8 +387,13 @@ export default function Bitacora({
               {nEntradas === 0 && (
                 <EmptyState
                   Icon={IconBitacora}
-                  title="Nada por aquí con estos filtros"
-                  description="Ajusta el proyecto o el tipo, o usa «Registrar entrada»."
+                  title={filtroTipo !== 'todos' || filtroProyecto !== 'todos' ? 'Nada por aquí con estos filtros' : 'Todavía no hay entradas'}
+                  description={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
+                    ? 'Ajusta el proyecto o el tipo, quita los filtros o usa «Registrar entrada».'
+                    : 'Usa «Registrar entrada» para anotar la primera.'}
+                  actions={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
+                    ? <button type="button" className="btn-ghost" onClick={() => { setFiltroTipo('todos'); setFiltroProyecto('todos'); }}>Quitar filtros</button>
+                    : null}
                 />
               )}
             </ViewRegion>

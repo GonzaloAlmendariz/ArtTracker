@@ -197,6 +197,11 @@ export default function IndicadoresCartera({ data, navegar }) {
                   Icon={IconBuscar}
                   title="Sin indicadores con este filtro"
                   description="Ajusta el grupo o la búsqueda; los indicadores sin fuente siguen visibles como «Sin datos»."
+                  actions={<button type="button" className="btn-ghost" onClick={() => {
+                    setGrupo('todos');
+                    setBusqueda('');
+                    setMostrarTodos(true);
+                  }}>Quitar filtros</button>}
                 />
               </div>
             )}

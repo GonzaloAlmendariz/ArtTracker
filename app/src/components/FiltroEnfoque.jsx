@@ -24,6 +24,13 @@ export function useEnfoqueEnUrl() {
     soloAprobados: sp.get('aprobados') === '1',
     setAlcance: (valor) => cambiar('alcance', valor === 'todo' ? null : valor),
     setSoloAprobados: (valor) => cambiar('aprobados', valor ? '1' : null),
+    // Ambos en una sola actualización: dos cambios seguidos a la URL se pisan.
+    limpiar: () => setSp((actual) => {
+      const siguiente = new URLSearchParams(actual);
+      siguiente.delete('alcance');
+      siguiente.delete('aprobados');
+      return siguiente;
+    }, { replace: true }),
   };
 }
 

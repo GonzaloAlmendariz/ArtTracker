@@ -144,6 +144,17 @@ export default function CentroAtencion({
     );
   }, [items, prioridad, tipo, consulta, proyectoFiltro]);
   const seleccionada = filtrados.find((item) => item.id === seleccionId) ?? null;
+  // Una lista vacía por filtros ofrece volver a verlas todas.
+  const hayFiltros = prioridad !== 'todas' || tipo !== 'todos' || Boolean(consulta.trim())
+    || (Boolean(onFiltrarProyecto) && proyectoFiltro !== 'todos') || enfoque.alcance !== 'todo' || enfoque.soloAprobados;
+  const quitarFiltros = () => {
+    setPrioridad('todas');
+    setTipo('todos');
+    setConsulta('');
+    if (onFiltrarProyecto) onFiltrarProyecto('todos');
+    enfoque.limpiar();
+  };
+
   // Sin medir (primer render) se asume la barra angosta: nada se corta.
   const filtrosEnLinea = {
     proyecto: anchoBarra != null && anchoBarra >= BARRA_AMPLIA,
@@ -270,8 +281,11 @@ export default function CentroAtencion({
               <EmptyState
                 variant="compact"
                 Icon={IconAlerta}
-                title="Sin alertas con estos filtros"
-                description="Las alertas se recalculan con cada cambio en cronograma, control, bitácora, oportunidades y carga."
+                title={hayFiltros ? 'Sin alertas con estos filtros' : 'Sin alertas'}
+                description={hayFiltros
+                  ? 'Cambia la prioridad, el enfoque o la búsqueda, o quita los filtros para ver todas.'
+                  : 'Las alertas se recalculan con cada cambio en cronograma, control, bitácora, oportunidades y carga.'}
+                actions={hayFiltros ? <button type="button" className="btn-ghost" onClick={quitarFiltros}>Quitar filtros</button> : null}
               />
             ) : GRUPOS.map((grupo) => {
               const delGrupo = filtrados.filter((i) => i.prioridad === grupo.id);

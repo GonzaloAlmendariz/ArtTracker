@@ -985,6 +985,17 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const [proyectoFiltro, setProyectoFiltro] = useState('todos');
   const [personaFiltro, setPersonaFiltro] = useState('todos');
   const [tipoFiltro, setTipoFiltro] = useState('operativo');
+  // Un día o periodo vacío por filtros ofrece volver a la agenda completa.
+  const hayFiltrosCalendario = Boolean(consulta.trim()) || proyectoFiltro !== 'todos' || personaFiltro !== 'todos' || tipoFiltro !== 'operativo';
+  const quitarFiltrosCalendario = () => {
+    setConsulta('');
+    setProyectoFiltro('todos');
+    setPersonaFiltro('todos');
+    setTipoFiltro('operativo');
+  };
+  const accionQuitarFiltros = hayFiltrosCalendario
+    ? <button type="button" className="btn-ghost" onClick={quitarFiltrosCalendario}>Quitar filtros</button>
+    : null;
   const [mostrarHistorial, setMostrarHistorial] = useState(false);
   const [formulario, setFormulario] = useState(null);
   const [reprogramacion, setReprogramacion] = useState(null);
@@ -1533,7 +1544,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
 
           {vista === 'dia' && <div ref={vistaHorasRef} className="cal-dayview" style={{ '--hours-count': ejeDia.horas.length, ...estiloAltoHora }}>
             {eventosDia.length === 0
-              ? <EmptyState className="cal-no-results" Icon={IconCalendario} title="Sin eventos este día" description="Ajusta los filtros o programa un nuevo evento." />
+              ? <EmptyState className="cal-no-results" Icon={IconCalendario} title="Sin eventos este día" description={hayFiltrosCalendario ? 'Quita los filtros o programa un nuevo evento.' : 'Programa un nuevo evento para este día.'} actions={accionQuitarFiltros} />
               : <>
                 {diaTodoDia.length > 0 && <section className="cal-dayview-allday" aria-label="Eventos de todo el día">
                   <span className="cal-week-gutter-label">Todo el día</span>
@@ -1598,7 +1609,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   </button>;
                 })}</div>
               </section>;
-            }) : <EmptyState className="cal-no-results" Icon={IconCalendario} title="Sin eventos en este periodo" description="Ajusta los filtros o programa un nuevo evento." />}
+            }) : <EmptyState className="cal-no-results" Icon={IconCalendario} title="Sin eventos en este periodo" description={hayFiltrosCalendario ? 'Quita los filtros o programa un nuevo evento.' : 'Programa un nuevo evento para este periodo.'} actions={accionQuitarFiltros} />}
           </div>}
           </>}
         </ViewRegion>
