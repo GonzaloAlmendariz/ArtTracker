@@ -289,7 +289,8 @@
 }
 .equipo-tarea:hover { background: var(--brand-primary-soft); }
 .equipo-tarea-info { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
-.equipo-tarea-nombre { font-size: var(--text-note); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Nombre de la tarea: hasta dos líneas antes de cortar (a 1180 px se perdía). */
+.equipo-tarea-nombre { font-size: var(--text-note); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
 .equipo-tarea.estado-hecha .equipo-tarea-nombre { color: var(--text-faint); text-decoration: line-through; }
 .equipo-tarea-meta { font-size: var(--text-micro); color: var(--text-faint); }
 .equipo-tarea-estado {
@@ -328,20 +329,20 @@
    compartida del kit (LeyendaDistribucion) apilada para el raíl lateral. */
 .equipo-distribucion-body { display: grid; align-content: start; gap: var(--space-3); }
 .equipo-distribucion-body .anillo-distribucion { justify-self: center; padding-block: var(--space-2); }
-.equipo-distribucion-body .leyenda { display: grid; gap: var(--space-1); }
+.equipo-distribucion-body .leyenda { display: grid; gap: 0; }
 .equipo-distribucion-body .leyenda-item {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--row-compact);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
+  padding: 0 var(--space-1);
+  /* Filas con divisor, no una caja por estado dentro de la región. */
+  border-bottom: 1px solid var(--border);
   font-size: var(--text-note);
   color: var(--text);
 }
+.equipo-distribucion-body .leyenda-item:last-child { border-bottom: 0; }
 .equipo-distribucion-nota { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 
 /* ---------- Cobertura: la matriz gestiona su propio desborde (H-4) ---------- */

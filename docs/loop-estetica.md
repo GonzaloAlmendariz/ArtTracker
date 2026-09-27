@@ -109,9 +109,9 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U13 | Proyectos · Controles y riesgos | 0 en los cuatro tamaños salvo 7 campos de fecha del sistema (decisión abierta) | hecho sin cambios |
 | U14 | Proyectos · Cierre | 0 en los cuatro tamaños | hecho sin cambios |
 | U15 | Equipo · Integrantes | cajas 1 (tarjeta de grupo con borde dentro de la región) | hecho |
-| U16 | Equipo · Carga actual | a 1440: cajas 3 (`leyenda-item`) | pendiente |
-| U17 | Equipo · Funciones por proyecto | a 1440: 0 | pendiente (faltan 1180/900/1100) |
-| U18 | Equipo · Disponibilidad | a 1440: solo 1 fecha del sistema | pendiente (faltan 1180/900/1100) |
+| U16 | Equipo · Carga actual | a 1440: cajas 3 (leyenda de estados en cajas) · a 1180: nombre de tarea cortado · a 900: estado del encabezado cortado | hecho |
+| U17 | Equipo · Funciones por proyecto | 0 salvo el estado del encabezado a 900 (mismo arreglo de U16) | hecho |
+| U18 | Equipo · Disponibilidad | «Cargo por confirmar» cortado a 1180 y 900; 1 fecha del sistema (decisión abierta) | hecho |
 | U19 | Equipo · Proyección de carga | a 1440: cajas 5 (`capacity-horizon-card`) · focos 1 (`capacity-heatmap-scroll` en su panel) | pendiente |
 | U20 | Calendario · Calendario | — | pendiente |
 | U21 | Calendario · Cruces de agenda | — | pendiente |
@@ -143,4 +143,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U6b · Ficha, columnas parejas | e08a7e1 | La última fila de la columna principal es `minmax(max-content, 1fr)`: «Datos del proyecto» se estira hasta el pie. A 1440×1100 las dos columnas terminan en 1080 px (antes la principal terminaba unos 100 px antes); a 1440×900 ambas se desplazan como antes. Runner en 0. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U10 · Cronograma | c0a7406 | En anchos ≤ 960 px del marco, el estado del encabezado usa hasta dos líneas (tope 176 px): el antetítulo del proyecto pasa de 222/304 px a 304/304; encabezado sigue en 38 px. Vale para las 9 secciones de Proyectos. Runner en 0 en los cuatro tamaños. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U11–U13 · Insumos, Presupuesto, Controles | ec3ce23 | Presupuesto en una columna: comparativo mín. 240 px, cada tabla mín. 192 px y el cuerpo se desplaza (aplastadas 3 → 0 a 900×560). Insumos y Controles sin cambios (excepción: tooltip de Astryx; fechas: decisión abierta). Columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
-| 2026-09-26 | U14 · Cierre + U15 · Integrantes | (en el commit siguiente) | Cierre en 0 sin cambios. Tarjeta de grupo con relleno sin borde: cajas 1 → 0. Ambas en 0 a 1440, 1180, 900 y 1440×1100 (columnas de Integrantes parejas, hueco 0). Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U14 · Cierre + U15 · Integrantes | fb51c2d | Cierre en 0 sin cambios. Tarjeta de grupo con relleno sin borde: cajas 1 → 0. Ambas en 0 a 1440, 1180, 900 y 1440×1100 (columnas de Integrantes parejas, hueco 0). Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U16–U18 · Carga actual, Funciones, Disponibilidad | (en el commit siguiente) | Leyenda de estados como filas con divisor (cajas 3 → 0); nombre de tarea y cargo hasta dos líneas; estado del encabezado compacto hasta tres líneas (antes dos, no alcanzaba en Equipo). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100, salvo la fecha. Build PASS, lib 501, visual-kit 38 |
