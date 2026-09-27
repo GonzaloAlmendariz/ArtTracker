@@ -176,7 +176,14 @@
 }
 
 @container page-frame (max-width: 860px) {
-  .cal-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(var(--cal-workspace-min), 1fr) auto; }
+  /* Apilado: el resumen mide lo que dice y el conjunto se desplaza; antes
+     quedaba en 32 px bajo el calendario y se recortaba (900×560). */
+  .cal-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(var(--cal-workspace-min), 1fr) max-content;
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--space-1); margin: calc(-1 * var(--space-1));
+  }
   .cal-inspector { max-height: var(--column-inspector-roomy); }
   .cal-conflict-row-head { grid-template-columns: minmax(0, 1fr) auto; }
   .cal-conflict-person { grid-column: 1 / -1; }

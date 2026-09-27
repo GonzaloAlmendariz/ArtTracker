@@ -1111,6 +1111,17 @@ export default function Gantt({
     }
   };
 
+  const filtroResponsable = (
+    <label className="gantt-owner-filter">
+      <span className="sr-only">Responsable</span>
+      <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
+        onChange={(event) => setResponsableFiltro(event.target.value)}>
+        <option value="todos">Todo el equipo</option>
+        {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
+      </select>
+    </label>
+  );
+
   return (
     <div className="gantt-marco">
       {/* Barra de vista (nivel 5 del contrato): una sola fila. Izquierda, el
@@ -1133,14 +1144,7 @@ export default function Gantt({
           {filtraPorProyecto && (
             <FiltroProyecto proyectos={proyectosActivos} value={proyectoFiltro} onChange={onFiltrarProyecto} />
           )}
-          <label className="gantt-owner-filter">
-            <span className="sr-only">Responsable</span>
-            <select aria-label="Filtrar cronograma por responsable" value={responsableFiltro}
-              onChange={(event) => setResponsableFiltro(event.target.value)}>
-              <option value="todos">Todo el equipo</option>
-              {(data.responsables ?? []).map((persona) => <option key={persona.id} value={persona.id}>{persona.nombre}</option>)}
-            </select>
-          </label>
+          {filtroResponsable}
           {filtraPorProyecto && (
             <button className={`btn-ghost gantt-filtro ${enfoque.soloAprobados ? 'is-active' : ''}`}
               onClick={() => enfoque.setSoloAprobados(!enfoque.soloAprobados)} aria-pressed={enfoque.soloAprobados}
@@ -1234,6 +1238,12 @@ export default function Gantt({
           closeButtonLabel="Cerrar opciones"
           content={(
             <div className="gantt-opciones">
+              {/* Solo en barras angostas (gantt.css): el filtro sale de la
+                  barra y vive aquí, para que «Opciones» no quede fuera. */}
+              <section className="gantt-opciones-filtrar" aria-label="Filtrar">
+                <span className="gantt-opciones-titulo">Filtrar</span>
+                {filtroResponsable}
+              </section>
               <section aria-label="Qué se muestra">
                 <span className="gantt-opciones-titulo">Mostrar</span>
                 <button className={`btn-ghost ${ocultarHechas ? 'is-active' : ''}`} onClick={() => setOcultarHechas((v) => !v)} aria-pressed={ocultarHechas}>

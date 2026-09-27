@@ -121,7 +121,11 @@
 }
 
 @media (max-width: 900px) {
-  .oportunidades-empty { grid-template-columns: 1fr; align-content: start; }
+  /* Apilado, el texto y el radar miden más que el panel en una ventana baja
+     (688 px en 355 a 900×560): el panel se desplaza en vez de recortarlos. El
+     marco interior decorativo no acompaña al desplazamiento y se omite. */
+  .oportunidades-empty { grid-template-columns: 1fr; align-content: start; overflow-y: auto; overscroll-behavior: contain; }
+  .oportunidades-empty::before { content: none; }
   .oportunidades-radar { width: min(100%, var(--column-inspector-roomy)); }
 }
 

@@ -1521,9 +1521,17 @@
   .gantt-barra .gantt-owner-filter select,
   .gantt-barra .view-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
 }
+.gantt-opciones > .gantt-opciones-filtrar { display: none; }
+.gantt-opciones-filtrar .gantt-owner-filter { flex: 1 1 100%; display: grid; }
+.gantt-opciones-filtrar .gantt-owner-filter select { width: 100%; max-width: none; }
 @container page-frame (max-width: 860px) {
   .gantt-barra .gantt-zoom span { display: none; }
   .gantt-ventana .tnum { display: none; }
+  /* 900 px: el responsable pasa a «Opciones» (sección Filtrar); en la barra
+     dejaba «Opciones» 127 px fuera, recortado. */
+  .gantt-barra-filtros > .gantt-owner-filter { display: none; }
+  .gantt-toolbar.gantt-barra { gap: var(--space-1); }
+  .gantt-opciones > .gantt-opciones-filtrar { display: flex; }
 }
 /* Filas de proyecto (teñidas): WBS y resumen en tinta secundaria para 4,5:1. */
 .gantt-row.is-proyecto .gantt-wbs,

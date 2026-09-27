@@ -49,8 +49,11 @@ const META_REVISAR = {
 // Ancho de barra desde el cual proyecto, fuente y búsqueda caben en la fila;
 // por debajo, proyecto y fuente van a «Más filtros» y, más angosto, también
 // la búsqueda (una fila; lo que no cabe va a un menú, nunca a otra fila).
+// Bajo BARRA_ANGOSTA (ventana de 900 px) también va el enfoque: si no,
+// «Más filtros» quedaba fuera de la barra, recortado.
 const BARRA_AMPLIA = 1560;
 const BARRA_MEDIA = 1320;
+const BARRA_ANGOSTA = 1000;
 
 function useAnchoDeBarra() {
   const [ancho, setAncho] = useState(null);
@@ -146,12 +149,23 @@ export default function CentroAtencion({
     proyecto: anchoBarra != null && anchoBarra >= BARRA_AMPLIA,
     fuente: anchoBarra != null && anchoBarra >= BARRA_AMPLIA,
     busqueda: anchoBarra != null && anchoBarra >= BARRA_MEDIA,
+    enfoque: anchoBarra != null && anchoBarra >= BARRA_ANGOSTA,
   };
   const filtrosExtraActivos = [
     !filtrosEnLinea.proyecto && onFiltrarProyecto && proyectoFiltro !== 'todos',
     !filtrosEnLinea.fuente && tipo !== 'todos',
     !filtrosEnLinea.busqueda && consulta.trim(),
+    !filtrosEnLinea.enfoque && (enfoque.alcance !== 'todo' || enfoque.soloAprobados),
   ].filter(Boolean).length;
+  const filtroEnfoque = (
+    <FiltroEnfoque
+      data={data}
+      alcance={enfoque.alcance}
+      onAlcance={enfoque.setAlcance}
+      soloAprobados={enfoque.soloAprobados}
+      onSoloAprobados={enfoque.setSoloAprobados}
+    />
+  );
   const filtroProyecto = onFiltrarProyecto ? (
     <FiltroProyecto
       proyectos={data.proyectos.filter((proyecto) => todas.some((item) => item.proyectoId === proyecto.id))}
@@ -209,17 +223,11 @@ export default function CentroAtencion({
                   </button>
                 ))}
               </span>
-              <FiltroEnfoque
-                data={data}
-                alcance={enfoque.alcance}
-                onAlcance={enfoque.setAlcance}
-                soloAprobados={enfoque.soloAprobados}
-                onSoloAprobados={enfoque.setSoloAprobados}
-              />
+              {filtrosEnLinea.enfoque && filtroEnfoque}
               {filtrosEnLinea.proyecto && filtroProyecto}
               {filtrosEnLinea.fuente && filtroFuente}
               {filtrosEnLinea.busqueda && busqueda}
-              {!(filtrosEnLinea.proyecto && filtrosEnLinea.fuente && filtrosEnLinea.busqueda) && (
+              {!(filtrosEnLinea.enfoque && filtrosEnLinea.proyecto && filtrosEnLinea.fuente && filtrosEnLinea.busqueda) && (
                 <Popover
                   placement="below"
                   alignment="end"
@@ -228,6 +236,7 @@ export default function CentroAtencion({
                   content={(
                     <div className="filtros-extra">
                       <span className="filtros-extra-titulo">Más filtros</span>
+                      {!filtrosEnLinea.enfoque && filtroEnfoque}
                       {!filtrosEnLinea.proyecto && filtroProyecto}
                       {!filtrosEnLinea.fuente && filtroFuente}
                       {!filtrosEnLinea.busqueda && busqueda}

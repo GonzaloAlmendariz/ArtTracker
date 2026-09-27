@@ -17,12 +17,16 @@
 .bitacora-pulso-resumen { color: var(--text-faint); font-size: var(--text-caption); }
 .bitacora-pulso-resumen strong { color: var(--text); font-weight: 800; }
 .bitacora-pulso-visual { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(var(--column-context), .34fr); gap: var(--space-4); }
-.bitacora-pulso-visual > aside { min-width: 0; display: grid; align-content: center; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
+.bitacora-pulso-visual > aside { min-width: 0; container: pulso-leyenda / inline-size; display: grid; align-content: center; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
 .bitacora-pulso-visual > aside > span { display: grid; }
 .bitacora-pulso-visual > aside > span strong { font-size: var(--text-micro); }
 /* Leyenda del kit (LeyendaDistribucion) en dos columnas dentro del raíl. */
 .bitacora-pulso-visual > aside .leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
 .bitacora-pulso-visual > aside .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
+/* Raíl angosto (900 px): una columna; en dos, «Observación 0» se cortaba. */
+@container pulso-leyenda (max-width: 200px) {
+  .bitacora-pulso-visual > aside .leyenda { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Diálogo de registro: tipo como segmentos con acento semántico */
 .registro-tipos {
