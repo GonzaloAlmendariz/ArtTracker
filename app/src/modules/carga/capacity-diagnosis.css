@@ -97,7 +97,11 @@
 
 .capacity-heatmap-head { padding: 0 var(--space-4) var(--space-2); }
 .capacity-heatmap-scroll { min-width: 0; overflow: auto; border-block: 1px solid var(--border); outline: none; }
-.capacity-heatmap-scroll:focus-visible { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+/* El mapa ocupa su panel, que recorta: el anillo global va por dentro (en la
+   layer del anillo, donde un outline: none sin capa no alcanza). */
+@layer arttracker {
+  .capacity-heatmap-scroll:focus-visible { outline-offset: -2px !important; }
+}
 .capacity-heatmap { min-width: max-content; width: 100%; border-collapse: separate; border-spacing: 0; }
 .capacity-heatmap th { color: var(--text-soft); font-weight: 700; }
 .capacity-heatmap thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); }
@@ -280,9 +284,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  border: 1px solid var(--contenedor-borde);
+  /* Dentro del panel: relleno suave sin segundo borde; la raya de color del
+     nivel sigue marcando a la persona. */
   border-radius: var(--radius-control);
-  background: var(--surface-paper);
+  background: var(--contenedor-interior);
   box-shadow: inset var(--active-rail-w) 0 0 var(--chz-color, var(--border));
   --chz-color: var(--text-faint);
   --chz-bar: var(--border-strong);
