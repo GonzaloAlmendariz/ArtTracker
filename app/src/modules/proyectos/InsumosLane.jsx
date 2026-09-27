@@ -10,7 +10,9 @@ import {
   IconAgregar,
   IconCerrar,
   IconEliminar,
+  IconHecha,
   IconInsumos,
+  IconPendiente,
 } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
@@ -104,6 +106,9 @@ export default function InsumosLane({
                     setAnuncio(`${insumo.nombre}: ${estado === 'recibido' ? 'recibido' : 'pendiente'}.`);
                   }}
                 >
+                  {/* Círculo vacío o marcado: que se note que se marca aquí,
+                      sin depender del tooltip. */}
+                  {insumo.estado === 'recibido' ? <IconHecha aria-hidden="true" /> : <IconPendiente aria-hidden="true" />}
                   {insumo.estado === 'recibido' ? 'Recibido' : 'Pendiente'}
                 </button>
               </Tooltip>
@@ -221,7 +226,7 @@ export default function InsumosLane({
           }}
         >
           <div className="insumos-create-copy">
-            <span className="micro-label">Modo creación</span>
+            <span className="micro-label">Nuevo</span>
             <strong id="form-nuevo-insumo-title">Registrar insumo</strong>
           </div>
           <TextInput

@@ -867,8 +867,10 @@ for (const createFieldLabelContract of [
 for (const priorityContract of [
   'data-prioritario={esSiguiente || undefined}',
   "'próximo entregable, '",
-  'const resumenTemporal = esSiguiente ? `Próximo · ${temporal.texto}` : temporal.texto;',
-  '`Sin actividad · ${resumenTemporal}`',
+  // Sin «·» desde F9 de docs/loop-flujos.md: piezas separadas, y «Próximo»
+  // solo mientras no venció (con atraso, el atraso lo dice).
+  "const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);",
+  "'Sin actividad vinculada',",
 ]) {
   if (!insumosEntregablesSource.includes(priorityContract)) {
     failures.push(`Insumos y entregables no conserva la prioridad del siguiente compromiso ${priorityContract}`);

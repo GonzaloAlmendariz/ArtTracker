@@ -1057,6 +1057,10 @@
   line-height: 1.4;
 }
 .insumos-next[data-vencido] p { color: var(--danger-fg); font-weight: 650; }
+.insumos-next-dias { margin-left: var(--space-1); }
+/* Vínculo, «Próximo» y el plazo como piezas, sin «·». */
+.entregable-meta > span { display: inline-block; white-space: nowrap; }
+.entregable-meta > span + span { margin-left: var(--space-1); }
 
 /* Entregables es la región dominante: el ciclo por fila (stepper + historial)
    necesita el ancho mayor; Insumos acompaña como región coordinada de igual
@@ -1218,6 +1222,10 @@
   grid-template-columns: auto minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto;
 }
 .insumos-rows > li[data-estado="pendiente"] { box-shadow: inset var(--active-rail-w) 0 var(--warn-fg); }
+/* El chip de estado es el control para marcar la recepción: con su círculo
+   (vacío o marcado) se lee como algo que se toca. */
+.insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
+.insumos-rows button.chip svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .entregables-rows > li[data-vencido][data-prioritario] {
   box-shadow: inset var(--active-rail-w) 0 var(--danger);
   background: color-mix(in srgb, var(--danger-bg) 58%, var(--surface));

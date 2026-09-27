@@ -53,7 +53,7 @@ export default function InsumosCommand({
         aria-labelledby="proximo-compromiso-label"
         data-vencido={siguienteTemporal?.vencido || undefined}
       >
-        <span id="proximo-compromiso-label" className="micro-label">Próximo entregable</span>
+        <span id="proximo-compromiso-label" className="micro-label">{siguienteTemporal?.vencido ? 'Entregable atrasado' : 'Próximo entregable'}</span>
         {siguienteEntregable ? (
           <>
             {modoTrabajoActivo ? (
@@ -84,7 +84,7 @@ export default function InsumosCommand({
             )}
             <p className="tnum">
               <time dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>
-              {' · '}{siguienteTemporal.texto}
+              {' '}<span className="insumos-next-dias">{siguienteTemporal.texto}</span>
             </p>
           </>
         ) : (

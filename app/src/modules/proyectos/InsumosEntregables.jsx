@@ -467,13 +467,13 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       {cambioEstadoDetalle && (
         <ConfirmActionDialog
           title="Cambiar estado del entregable"
-          subtitle={`${proyecto.codigo} · Insumos y entregables`}
+          subtitle={`Insumos y entregables de ${proyecto.codigo}`}
           eyebrow="Confirmar cambio"
           confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           fallbackFocusRef={cicloFocusRef}
           details={[
             { label: 'Entregable', value: cambioEstadoDetalle.entregable.nombre },
-            { label: 'Cambio', value: `${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label} → ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label}` },
+            { label: 'Cambio', value: `De ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}` },
             { label: 'Fecha de entrega', value: fmtLargo(cambioEstadoDetalle.entregable.fecha) },
             ...(macroCambio ? [{ label: 'Macro vinculada', value: macroCambio.nombre }] : []),
             ...(microCambio ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
@@ -482,14 +482,14 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           onClose={() => setCambioEstado(null)}
           onConfirm={confirmarCambioEstado}
         >
-          {`${cambioEstadoDetalle.entregable.nombre}: ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label} → ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label}. Nada se guarda hasta confirmar.`}
+          {`«${cambioEstadoDetalle.entregable.nombre}» pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}. Nada se guarda hasta confirmar.`}
         </ConfirmActionDialog>
       )}
 
       {elementoEliminar && (
         <ConfirmActionDialog
           title={`Eliminar ${elementoEliminar.kind}`}
-          subtitle={`${proyecto.codigo} · Insumos y entregables`}
+          subtitle={`Insumos y entregables de ${proyecto.codigo}`}
           tone="destructive"
           confirmLabel={`Eliminar ${elementoEliminar.kind}`}
           fallbackFocusRef={fallbackEliminacionRef}

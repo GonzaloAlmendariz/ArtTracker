@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -122,11 +122,11 @@ export default function EntregablesLane({
   const opcionesPadre = [
     ...macrosHoja.map((macro) => ({
       value: `macro:${macro.id}`,
-      label: `${macro.nombre} · finaliza ${fmtLargo(macro.fin)}`,
+      label: `${macro.nombre}, finaliza el ${fmtLargo(macro.fin)}`,
     })),
     ...listaMicros.map((micro) => ({
       value: `micro:${micro.id}`,
-      label: `${macrosPorId.get(micro.macroId)?.nombre ?? 'Macro'} › ${micro.nombre} · finaliza ${fmtLargo(finMicro(micro))}`,
+      label: `${micro.nombre} (${macrosPorId.get(micro.macroId)?.nombre ?? 'macro'}), finaliza el ${fmtLargo(finMicro(micro))}`,
     })),
   ];
   // Codifica/decodifica el padre elegido en el selector (macro-hoja o micro),
@@ -245,7 +245,8 @@ export default function EntregablesLane({
             const temporal = lecturaTemporal(entregable, fechaReferencia);
             const estado = ESTADO_ENTREGABLE[entregable.estado] ?? ESTADO_ENTREGABLE.pendiente;
             const esSiguiente = entregable.id === siguienteEntregable?.id;
-            const resumenTemporal = esSiguiente ? `Próximo · ${temporal.texto}` : temporal.texto;
+            // «Próximo» solo si todavía no venció: con atraso, el atraso lo dice.
+            const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);
             const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
             const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
             const rondasRevision = transiciones.filter((paso) => paso.a === 'en_revision').length;
@@ -299,7 +300,7 @@ export default function EntregablesLane({
                     />
                     <AppDateField
                       className="lista-edicion-fecha"
-                      label={edicionEntregable.microId ? 'Fecha · fin de la micro' : edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de entrega'}
+                      label={edicionEntregable.microId ? 'Fecha (fin de la micro)' : edicionEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
                       value={edicionEntregable.fecha}
                       onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
                       isDisabled={Boolean(edicionEntregable.macroId || edicionEntregable.microId)}
@@ -346,9 +347,14 @@ export default function EntregablesLane({
                     />
                     <span>
                       <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
-                      <small>{entregable.microId || entregable.macroId
-                        ? `Vinculado a ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')} · ${resumenTemporal}`
-                        : `Sin actividad · ${resumenTemporal}`}</small>
+                      <small className="entregable-meta">{[
+                        entregable.microId || entregable.macroId
+                          ? `Vinculado a ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')}`
+                          : 'Sin actividad vinculada',
+                        ...piezasTemporales,
+                      ].map((pieza, indice) => (
+                        <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
+                      ))}</small>
                       {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
                         <small className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</small>
                       )}
@@ -420,7 +426,7 @@ export default function EntregablesLane({
                       <ol className="entregable-historial-lista">
                         {transiciones.map((paso, indice) => (
                           <li key={`${paso.fecha}-${indice}`}>
-                            <span>{ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de} → {ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a}</span>
+                            <span>De {(ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de).toLowerCase()} a {(ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a).toLowerCase()}</span>
                             <time className="tnum" dateTime={paso.fecha}>{fmtTransicion(paso.fecha)}</time>
                           </li>
                         ))}
@@ -484,7 +490,7 @@ export default function EntregablesLane({
           }}
         >
           <div className="insumos-create-copy">
-            <span className="micro-label">Modo creación</span>
+            <span className="micro-label">Nuevo</span>
             <strong id="form-nuevo-entregable-title">Registrar entregable</strong>
           </div>
           <TextInput
@@ -505,7 +511,7 @@ export default function EntregablesLane({
           />
           <AppDateField
             className="entrega-date-field"
-            label={nuevoEntregable.microId ? 'Fecha · fin de la micro' : nuevoEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de entrega'}
+            label={nuevoEntregable.microId ? 'Fecha (fin de la micro)' : nuevoEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
             value={nuevoEntregable.fecha}
             onChange={(fecha) => setNuevoEntregable({ ...nuevoEntregable, fecha: fecha ?? '' })}
             isDisabled={Boolean(nuevoEntregable.macroId || nuevoEntregable.microId)}
