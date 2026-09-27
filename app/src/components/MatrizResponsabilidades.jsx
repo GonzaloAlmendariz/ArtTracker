@@ -81,7 +81,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
                   const celda = fila.celdas.get(proyecto.id);
                   return <td key={proyecto.id}>
                     {celda ? <button type="button" data-tipo={celda.tipo} onClick={() => abrirProyecto(proyecto.id)} aria-label={`Abrir ${proyecto.nombre}; ${fila.nombre}: ${celda.tipo === 'historica' ? 'participó sin función asignada' : celda.funciones.map((funcion) => RESPONSABILIDAD_LABEL[funcion] ?? funcion).join(', ')}`}>
-                      {celda.tipo === 'historica' ? <span className="matriz-historica"><IconParticipantes aria-hidden="true" />Hist.</span> : celda.funciones.map((funcion) => <span title={RESPONSABILIDAD_LABEL[funcion] ?? funcion} key={funcion}>{SIGLA[funcion] ?? funcion.slice(0, 2).toUpperCase()}</span>)}
+                      {celda.tipo === 'historica' ? <span className="matriz-historica"><IconParticipantes aria-hidden="true" />Histórico</span> : celda.funciones.map((funcion) => <span title={RESPONSABILIDAD_LABEL[funcion] ?? funcion} key={funcion}>{SIGLA[funcion] ?? funcion.slice(0, 2).toUpperCase()}</span>)}
                       <IconAbrir className="matriz-abrir" aria-hidden="true" />
                     </button> : <span className="matriz-vacia" aria-hidden="true">·</span>}
                   </td>;
@@ -94,7 +94,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
       </div>
       <footer className="matriz-leyenda">
         {RESPONSABILIDADES_PROYECTO.map((funcion) => <span key={funcion}><b>{SIGLA[funcion]}</b> {RESPONSABILIDAD_LABEL[funcion]}</span>)}
-        <span className="is-historica"><IconParticipantes aria-hidden="true" /> Hist.: participó en el proyecto, sin función asignada</span>
+        <span className="is-historica"><IconParticipantes aria-hidden="true" /> Histórico: participó en el proyecto, sin función asignada</span>
         <strong id={overflowHintId}>{hasOverflow ? 'Usa ← → o desplázate horizontalmente para ver todos los proyectos.' : 'Selecciona una celda para abrir la ficha y ajustar sus funciones.'}</strong>
       </footer>
     </div>

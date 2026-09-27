@@ -34,7 +34,7 @@
 .matriz-responsabilidades td button > span:not(.matriz-historica) { display: grid; place-items: center; min-width: var(--space-5); height: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 850; }
 .matriz-responsabilidades td button[data-tipo="historica"] { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--text-faint); }
 .matriz-historica { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-micro); font-weight: 750; }
-.matriz-historica svg { width: var(--indicator-node); height: var(--indicator-node); }
+.matriz-historica svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-abrir { position: absolute; top: 50%; right: var(--active-rail-w); width: var(--indicator-node); height: var(--indicator-node); color: var(--text-faint); transform: translateY(-50%); }
 .matriz-vacia { color: var(--border-strong); }
 .matriz-responsabilidades tbody td.matriz-sin-filas { height: auto; padding: var(--space-6) var(--space-4); color: var(--text-faint); font-size: var(--text-caption); text-align: left; position: static; }
@@ -43,9 +43,12 @@
 .matriz-estado i { grid-row: 1 / 3; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }
 .matriz-estado strong { font-size: var(--text-micro); }
 .matriz-estado small { color: var(--text-faint); font-size: var(--text-micro); }
-.matriz-leyenda { display: flex; align-items: center; gap: var(--space-3); min-height: var(--h-cta); padding: 0 var(--space-4); border-top: 1px solid var(--border); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); }
+/* La leyenda baja a otra línea cuando no cabe: en una sola fila medía
+   1025 px dentro de un panel de 760 (a 900 px) y el panel la recortaba. */
+.matriz-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-width: 0; min-height: var(--h-cta); padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); }
 .matriz-leyenda span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .matriz-leyenda b { color: var(--primary); font-size: var(--text-micro); }
 .matriz-leyenda .is-historica { padding-left: var(--space-2); border-left: 1px solid var(--border); }
-.matriz-leyenda svg { width: var(--indicator-node); height: var(--indicator-node); }
+/* Íconos de la leyenda y la celda histórica: el menor de la escala (12 px). */
+.matriz-leyenda svg { width: var(--icon-micro); height: var(--icon-micro); }
 .matriz-leyenda > strong { margin-left: auto; font-weight: 550; }
