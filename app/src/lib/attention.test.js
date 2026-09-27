@@ -120,7 +120,7 @@ test('eleva al centro de atención una desviación material de línea base', () 
   const item = calcularAtenciones(data, '2026-07-18').find((actual) => actual.id === 'linea-base:p-1');
   assert.equal(item?.prioridad, 'alta');
   assert.match(item?.titulo ?? '', /1 desviación/);
-  assert.match(item?.detalle ?? '', /atraso máximo \+8 d/);
+  assert.match(item?.detalle ?? '', /atraso máximo de 8 días/);
 });
 
 test('anticipa el mayor pico futuro por persona sin multiplicar alertas semanales', () => {
@@ -144,7 +144,7 @@ test('anticipa el mayor pico futuro por persona sin multiplicar alertas semanale
   assert.equal(items.length, 1);
   assert.equal(items[0].prioridad, 'alta');
   assert.equal(items[0].fecha, '2026-08-03');
-  assert.match(items[0].detalle, /\+4 d sobre capacidad/);
+  assert.match(items[0].detalle, /4 días sobre la capacidad/);
 });
 
 test('un control de recuperación vive en calendario sin duplicar su seguimiento en atención', () => {

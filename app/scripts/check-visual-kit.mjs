@@ -1196,7 +1196,7 @@ const iconActionConsumers = [
   ['components/AppDialogHeader.jsx', ['label="Cerrar diálogo"', 'buttonRef={closeControlRef}']],
   ['components/AsignacionesProyecto.jsx', ['className="asignacion-quitar"', 'tooltip="Quitar asignación"']],
   ['components/Catalogos.jsx', ['<IconButton danger label={`Eliminar ${item.nombre}`}']],
-  ['components/CentroAtencion.jsx', ['tooltip={item.tipo === \'agenda\' ? \'Abrir calendario\'']],
+  ['components/CentroAtencion.jsx', ['tooltip={textoAbrir(item)}']],
   ['components/ControlProyecto.jsx', ['tooltip="Eliminar riesgo"']],
   ['components/GobernanzaCartera.jsx', ['className="gobernanza-abrir"']],
   ['components/OportunidadesCartera.jsx', ['closeLabel="Cerrar detalle"']],

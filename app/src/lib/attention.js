@@ -6,6 +6,9 @@ import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosVencidos } from './compromisos.js';
 import { cronogramaDicho } from './reuniones.js';
 
+// Primera letra en mayúscula: los detalles son frases.
+const mayuscula = (texto) => (texto ? texto[0].toUpperCase() + texto.slice(1) : texto);
+
 export const PRIORIDAD_ATENCION = ['critica', 'alta', 'media'];
 export const PRIORIDAD_ATENCION_LABEL = {
   critica: 'Crítica', alta: 'Alta', media: 'Media',
@@ -124,7 +127,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         id: `linea-base:${proyecto.id}`, tipo: 'linea-base', origen: 'Línea base',
         proyectoId: proyecto.id, responsableId, responsableIds, prioridad: lineaBase.maxAtraso >= 7 || lineaBase.atrasadas >= 3 ? 'alta' : 'media',
         titulo: `${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'desviación' : 'desviaciones'} frente al plan aprobado`,
-        detalle: `${proyecto.nombre} · ${partes.join(' · ')}${lineaBase.maxAtraso ? ` · atraso máximo +${lineaBase.maxAtraso} d` : ''}.`,
+        detalle: `${mayuscula(partes.join(', '))}${lineaBase.maxAtraso ? `; atraso máximo de ${lineaBase.maxAtraso} ${lineaBase.maxAtraso === 1 ? 'día' : 'días'}` : ''}.`,
       });
     }
 
@@ -139,7 +142,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
         fecha: entregable.fecha, ...ventana,
         titulo: ventana.dias < 0 ? `Entregable vencido: ${entregable.nombre}` : `Entregable próximo: ${entregable.nombre}`,
-        detalle: `${proyecto.nombre} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días de atraso` : `${ventana.dias} días restantes`}.`,
+        detalle: ventana.dias < 0 ? `${Math.abs(ventana.dias)} días de atraso.` : `Faltan ${ventana.dias} días.`,
       });
     }
 
@@ -181,7 +184,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         prioridad: exposicion >= 15 || revisionVencida ? 'alta' : 'media',
         dias: riesgo.fechaRevision ? diffDays(hoy, riesgo.fechaRevision) : null,
         titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo expuesto'}: ${riesgo.titulo}`,
-        detalle: `${proyecto.nombre} · exposición ${exposicion}/25${riesgo.mitigacion ? ' · con mitigación registrada' : ' · sin mitigación registrada'}.`,
+        detalle: `Exposición ${exposicion} de 25, ${riesgo.mitigacion ? 'con' : 'sin'} mitigación registrada.`,
       });
     }
 
@@ -227,7 +230,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       proyectoId: entrada.proyectoId, responsableId: entrada.seguimientoResponsableId ?? entrada.autorId,
       fecha: entrada.seguimientoFecha || null, ...ventana,
       titulo: entrada.seguimientoFecha && entrada.seguimientoFecha < hoy ? 'Seguimiento vencido' : 'Seguimiento abierto en bitácora',
-      detalle: `${proyecto?.nombre ?? 'Proyecto'} · ${entrada.texto}`,
+      detalle: entrada.texto,
     });
   }
 
@@ -244,7 +247,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         proyectoId: proyecto.id, responsableIds: macroOMicro?.responsableIds ?? [],
         fecha: dependencia.inicioPlan, dias: faltan, prioridad: faltan <= 7 ? 'critica' : 'alta',
         titulo: `Dependencia tardía: ${dependencia.nombre}`,
-        detalle: `${proyecto.nombre} · ${dependencia.texto || 'Dependencia externa'} llega el ${fmtCorto(dependencia.fechaExterna)}, ${dependencia.dias} ${dependencia.dias === 1 ? 'día' : 'días'} después del inicio planificado.`,
+        detalle: `${dependencia.texto || 'Dependencia externa'} llega el ${fmtCorto(dependencia.fechaExterna)}, ${dependencia.dias} ${dependencia.dias === 1 ? 'día' : 'días'} después del inicio planificado.`,
       });
     }
   }
@@ -261,7 +264,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
       responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
       titulo: `Compromiso vencido: ${compromiso.etiqueta}`,
-      detalle: `${proyecto.nombre} · ${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? ' · lo asumió el equipo' : ''}.`,
+      detalle: `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? '; lo asumió el equipo' : ''}.`,
     });
   }
 
@@ -273,7 +276,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       id: `oportunidad:${oportunidad.id}`, tipo: 'oportunidad', origen: 'Oportunidades',
       responsableId: oportunidad.responsableId, fecha: oportunidad.fechaLimitePropuesta, ...ventana,
       titulo: ventana.dias < 0 ? `Propuesta fuera de fecha: ${oportunidad.nombre}` : `Propuesta próxima: ${oportunidad.nombre}`,
-      detalle: `${oportunidad.cliente || 'Cliente por definir'} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días vencida` : `${ventana.dias} días restantes`}.`,
+      detalle: `${oportunidad.cliente || 'Cliente por definir'}: ${ventana.dias < 0 ? `vencida hace ${Math.abs(ventana.dias)} días` : `faltan ${ventana.dias} días`}.`,
     });
   }
 
@@ -296,7 +299,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableId: (evento.responsableIds ?? []).length === 1 ? evento.responsableIds[0] : null,
         fecha, dias, prioridad: dias <= 1 ? 'alta' : 'media',
         titulo: dias === 0 ? `Compromiso hoy: ${evento.titulo}` : `Próximo compromiso: ${evento.titulo}`,
-        detalle: [horario, proyecto?.nombre, evento.descripcion].filter(Boolean).join(' · '),
+        detalle: `${horario}${proyecto?.nombre ? `, ${proyecto.nombre}` : ''}.${evento.descripcion ? ` ${evento.descripcion}` : ''}`,
       });
     }
   }
@@ -332,7 +335,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
       fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
       titulo: `Pico de capacidad previsto: ${responsable?.nombre ?? 'Responsable'}`,
-      detalle: `Semana del ${fmtCorto(pico.semana)} · ${pico.dias}/${pico.capacidadDias} días de carga · +${pico.exceso} d sobre capacidad${ajuste ? ` · ajuste seguro: −${ajuste.beneficio} d.` : ' · sin ajuste seguro disponible.'}`,
+      detalle: `Semana del ${fmtCorto(pico.semana)}: ${pico.dias} de ${pico.capacidadDias} días de carga, ${pico.exceso} ${pico.exceso === 1 ? 'día' : 'días'} sobre la capacidad. ${ajuste ? `Un ajuste seguro libera ${ajuste.beneficio} ${ajuste.beneficio === 1 ? 'día' : 'días'}.` : 'Sin ajuste seguro disponible.'}`,
     });
   }
 

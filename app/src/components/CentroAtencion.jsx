@@ -83,7 +83,24 @@ function textoFecha(item) {
   return `En ${item.dias} días`;
 }
 
+// El botón dice a dónde lleva: la alerta ya sabe dónde se corrige.
+const ABRIR_POR_DESTINO = {
+  control: 'Abrir el control',
+  riesgo: 'Abrir el riesgo',
+  entregable: 'Abrir el entregable',
+  dependencia: 'Abrir el cronograma',
+  proyecto: 'Abrir el cronograma',
+  'linea-base': 'Abrir el cronograma',
+  'plan-trabajo': 'Abrir el plan de trabajo',
+  gobernanza: 'Asignar funciones',
+  bitacora: 'Abrir en la bitácora',
+  compromiso: 'Abrir en el calendario',
+  evento: 'Abrir en el calendario',
+  oportunidad: 'Abrir la oportunidad',
+  capacidad: 'Ver la carga',
+};
 function textoAbrir(item) {
+  if (item.target?.path && ABRIR_POR_DESTINO[item.sourceRef?.kind]) return ABRIR_POR_DESTINO[item.sourceRef.kind];
   if (item.tipo === 'agenda') return 'Abrir calendario';
   if (item.proyectoId) return 'Abrir proyecto';
   return 'Abrir oportunidades';
@@ -322,9 +339,9 @@ export default function CentroAtencion({
                           <aside>
                             {responsablesItem.length > 1 ? <span className="atencion-responsable is-shared" title={responsablesItem.map((persona) => persona.nombre).join(', ')}>
                               <span className="atencion-responsable-avatares" aria-hidden="true">{responsablesItem.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
-                              <small>Compartido · {responsablesItem.length}</small>
+                              <small>{responsablesItem.length} responsables</small>
                             </span> : responsable ? <span className="atencion-responsable" title={responsable.nombre}><Avatar resp={responsable} /><small>{responsable.nombre.split(' ')[0]}</small></span> : <span className="atencion-sin-dueno">Sin responsable</span>}
-                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda') && <IconButton label={`Abrir ${item.titulo}`} tooltip={item.tipo === 'agenda' ? 'Abrir calendario' : item.proyectoId ? 'Abrir proyecto' : 'Abrir oportunidades'} Icon={IconAbrir} onClick={() => abrir(item)} />}
+                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda') && <IconButton label={`Abrir ${item.titulo}`} tooltip={textoAbrir(item)} Icon={IconAbrir} onClick={() => abrir(item)} />}
                           </aside>
                         </article>
                       );
@@ -361,7 +378,7 @@ export default function CentroAtencion({
                   items={[
                     { id: 'fuente', label: 'Fuente', value: metaSeleccion.label },
                     { id: 'fecha', label: 'Plazo', value: textoFecha(seleccionada) },
-                    proyectoSeleccion && { id: 'proyecto', label: 'Proyecto', value: `${proyectoSeleccion.nombre} · ${proyectoSeleccion.codigo}` },
+                    proyectoSeleccion && { id: 'proyecto', label: 'Proyecto', value: `${proyectoSeleccion.nombre} (${proyectoSeleccion.codigo})` },
                   ].filter(Boolean)}
                 />
                 <div className="atencion-detalle-personas">
@@ -472,7 +489,7 @@ function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
                 {personas.length > 1 ? (
                   <span className="atencion-responsable is-shared" title={personas.map((persona) => persona.nombre).join(', ')}>
                     <span className="atencion-responsable-avatares" aria-hidden="true">{personas.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
-                    <small>Compartido · {personas.length}</small>
+                    <small>{personas.length} responsables</small>
                   </span>
                 ) : personas.length === 1 ? (
                   <span className="atencion-responsable" title={personas[0].nombre}><Avatar resp={personas[0]} /><small>{personas[0].nombre.split(' ')[0]}</small></span>
