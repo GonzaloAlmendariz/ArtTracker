@@ -74,6 +74,7 @@ import DatosProyectoFicha from './DatosProyectoFicha.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
 import './proyectos.css';
 import './project-contracts.css';
+import { DURACION_AVISO } from '../../lib/avisos.js';
 
 // Proyección del ciclo del entregable en el Plan: el estado pertenece a
 // Insumos y entregables, pero aquí se avanza con el MISMO mutador (updSub).
@@ -508,7 +509,7 @@ export default function Proyectos({
               cerrar = toastProyecto({
                 body: 'Proyecto creado. El siguiente paso es definir sus fases.',
                 uniqueID: 'proyecto-creado',
-                autoHideDuration: 8000,
+                autoHideDuration: DURACION_AVISO,
                 endContent: <Button label="Definir fases" variant="ghost" onClick={() => { cerrar?.(); navegar(`/proyectos/${idCreado}/plan-trabajo`); }} />,
               });
             }
@@ -1445,7 +1446,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       body: mensaje ?? `Se movió «${nombre}»`,
       uniqueID: 'plan-movida',
       // Tiempo para notar el error y deshacerlo (se pausa con el mouse encima).
-      autoHideDuration: 8000,
+      autoHideDuration: DURACION_AVISO,
       endContent: (
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(deshacible.deshacer);
@@ -1615,7 +1616,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     cerrar = toast({
       body: `Se guardó «${patch.nombre ?? actividad.nombre}»`,
       uniqueID: 'plan-edicion-fila',
-      autoHideDuration: 8000,
+      autoHideDuration: DURACION_AVISO,
       endContent: (
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
       ),
@@ -1690,7 +1691,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const aplicarEnLote = (cambio) => {
     const resumen = resumenLote(data, itemsLote, cambio);
     if (!resumen.aplica) {
-      toast({ body: resumen.texto, uniqueID: 'plan-lote', autoHideDuration: 6000 });
+      toast({ body: resumen.texto, uniqueID: 'plan-lote', autoHideDuration: DURACION_AVISO });
       return;
     }
     aplicarConDeshacer({

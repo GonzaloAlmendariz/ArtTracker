@@ -30,6 +30,7 @@ import {
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
+import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_NOTA = 3000;
 const LIMITE_FUENTE = 60_000;
@@ -135,7 +136,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
     cerrarAviso = toast({
       body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
       uniqueID: 'reunion-particular',
-      autoHideDuration: 10000,
+      autoHideDuration: DURACION_AVISO,
       endContent: (
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(cambio.deshacer);

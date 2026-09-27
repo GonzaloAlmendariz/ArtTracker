@@ -34,6 +34,7 @@ import { equipoDeLaReunion, fechasClaveDelRecorrido, proyectosDelRecorrido, anad
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
 import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
+import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_TEXTO = 3000;
 
@@ -158,7 +159,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       body: `${completando ? 'Reunión de estatus completada' : 'Reunión de estatus registrada'}: notas en ${cuantos}${acordado.alPlan}`,
       uniqueID: 'reunion-semanal',
       // Deshacer una reunión entera merece más tiempo que un aviso común.
-      autoHideDuration: 10000,
+      autoHideDuration: DURACION_AVISO,
       endContent: (
         <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
           mutate(cambio.deshacer);

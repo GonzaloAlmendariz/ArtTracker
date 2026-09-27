@@ -1,9 +1,10 @@
 // Un arrastre deja siempre el mismo retorno (U17): un aviso que dice qué
-// cambió y ofrece «Deshacer» durante 8 s, como en el Plan de trabajo.
+// cambió y ofrece «Deshacer» durante unos segundos, como en el Plan de trabajo.
 import { Button } from '@astryxdesign/core/Button';
 import { cambioDeshacible } from '../lib/deshacer.js';
 import * as mut from '../lib/mutators.js';
 import { ESTADO_LABEL } from '../lib/domain.js';
+import { DURACION_AVISO } from '../lib/avisos.js';
 
 export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID }) {
   const deshacible = cambioDeshacible(cambio, { siCambioDespues, ...(colecciones ? { colecciones } : {}) });
@@ -12,7 +13,7 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
   cerrar = toast({
     body: mensaje,
     uniqueID,
-    autoHideDuration: 8000,
+    autoHideDuration: DURACION_AVISO,
     endContent: (
       <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
     ),

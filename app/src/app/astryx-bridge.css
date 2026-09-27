@@ -105,3 +105,22 @@
   height: var(--space-4);
   opacity: 1;
 }
+
+/* Avisos que se desvanecen con los segundos (pedido del dueño): el aviso se
+   lee entero al aparecer, pasada la mitad de su vida se va apagando y al
+   pasar el mouse vuelve entero (Astryx pausa su reloj en ese momento). Los
+   de error (role="alert") no se desvanecen: esperan a que se cierren. */
+@keyframes aviso-se-desvanece {
+  0%, 45% { opacity: 1; }
+  100% { opacity: .35; }
+}
+[data-toast-id]:has([role="status"]) > div {
+  animation: aviso-se-desvanece 6s linear forwards;
+}
+[data-toast-id]:has([role="status"]):hover > div,
+[data-toast-id]:has([role="status"]):focus-within > div {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-toast-id]:has([role="status"]) > div { animation: none; }
+}
