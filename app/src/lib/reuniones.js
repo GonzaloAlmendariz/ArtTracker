@@ -5,7 +5,7 @@
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
-import { bloquesBitacora, fragmentosInline, textoPlano } from './bitacora-format.js';
+import { bloquesBitacora, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
 import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
@@ -439,35 +439,66 @@ export function actividadesDeProyecto(data, proyectoId) {
 }
 
 // «Revisar lo acordado»: lo que se escribió rápido durante la reunión, leído
-// como propuestas para el plan. Cada línea con una acción (/), una persona (@)
-// o una fecha ($) propone una micro si nombra algo del plan (#) y una macro si
-// no. Solo propone: nada se crea hasta que el dueño la marque y confirme.
+// como propuestas para el plan. Propone las líneas que comprometen a alguien:
+// un pendiente abierto con una acción (/), una persona (@), una fecha o un
+// plazo ($), o una línea suelta con alguno de ellos. Las líneas que informan
+// (Estado, Rol, Hito, Reunión acordada…) no son tareas y no se proponen; una
+// Decisión, un Acuerdo o una Coordinación solo si nombran una acción. Lo ya
+// cumplido o pasado a otra reunión tampoco. Solo propone: nada se crea hasta
+// que el dueño la marque y confirme.
 const PIEZAS_QUE_NO_VAN_AL_NOMBRE = new Set(['persona', 'responsable', 'fecha', 'plazo', 'estado', 'macro', 'micro', 'entregable']);
+
+// Etiqueta del tipo de línea, sin tildes ni mayúsculas: «**Reunión acordada:**».
+const ETIQUETA_DE_LINEA = /^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?)?\*\*([^*\n]+?):\*\*/;
+const sinTildes = (texto) => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const LINEAS_QUE_INFORMAN = new Set(['estado', 'enviado', 'reunion', 'reunion acordada', 'dependencia', 'rol', 'hito']);
 
 // «el viernes» antes de la fecha ya resuelta es cómo se dijo, no parte del
 // nombre: la fecha va en su propio campo.
 const DIA_DICHO = /\s*(?:(?:el|este|el próximo|el proximo)\s+)?(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo|hoy|pasado mañana|mañana|manana)\s*$/i;
+// Al sacar a la persona o la fecha del nombre, la palabra que las unía queda
+// colgando («Revisar la base con para el»): se va con ellas.
+const CONECTOR_COLGANTE = /\s+(?:con|para|por|a|al|de|del|el|la|los|las|y|e|hasta|antes de|antes del|junto a|junto con|desde|en)\s*$/i;
+
+function sinConectorAlFinal(texto) {
+  let actual = texto.replace(/[\s,;:—–-]+$/, '');
+  for (let vuelta = 0; vuelta < 4; vuelta += 1) {
+    const siguiente = ` ${actual}`.replace(CONECTOR_COLGANTE, '').slice(1).replace(/[\s,;:—–-]+$/, '');
+    if (siguiente === actual) break;
+    actual = siguiente;
+  }
+  return actual;
+}
 
 function nombreDeAcuerdo(fragmentos) {
-  const texto = fragmentos
-    .map((fragmento, indice) => (
-      fragmento.tipo === 'texto' && fragmentos[indice + 1]?.clase === 'fecha'
-        ? { ...fragmento, texto: fragmento.texto.replace(DIA_DICHO, ' ') }
-        : fragmento
-    ))
-    .filter((fragmento) => !(fragmento.tipo === 'referencia' && PIEZAS_QUE_NO_VAN_AL_NOMBRE.has(fragmento.clase)))
+  let texto = '';
+  fragmentos.forEach((fragmento, indice) => {
     // La etiqueta del tipo de línea («Acuerdo:») no es parte de lo acordado.
-    .filter((fragmento, indice) => !(indice === 0 && fragmento.tipo === 'negrita' && /:\s*$/.test(fragmento.texto)))
-    .map((fragmento) => fragmento.texto)
-    .join('')
+    if (indice === 0 && fragmento.tipo === 'negrita' && /:\s*$/.test(fragmento.texto)) return;
+    if (fragmento.tipo === 'referencia' && PIEZAS_QUE_NO_VAN_AL_NOMBRE.has(fragmento.clase)) {
+      texto = `${sinConectorAlFinal(texto)} `;
+      return;
+    }
+    texto += fragmento.tipo === 'texto' && fragmentos[indice + 1]?.clase === 'fecha'
+      ? fragmento.texto.replace(DIA_DICHO, ' ')
+      : fragmento.texto;
+  });
+  const limpio = sinConectorAlFinal(texto
     .replace(/^\s*-\s*\[[ xX]\]\s*/, '')
     .replace(/^\s*[-*]\s+/, '')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, '');
-  return texto ? texto[0].toUpperCase() + texto.slice(1) : '';
+    .replace(/\s+([,;.])/g, '$1')
+    .replace(/^[\s,;:—–-]+/, ''));
+  return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : '';
 }
 
-export function propuestasDeAcuerdos(texto = '', data = {}, hoy) {
+// Compara nombres sin tildes, mayúsculas ni espacios de más: «Revisar  la
+// base» y «revisar la Base» son la misma actividad.
+export const nombreComparable = (nombre) => sinTildes(nombre).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+// `fechaNota`: el día en que se escribió la nota; ancla «esta semana» a su
+// viernes, igual que los compromisos.
+export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = hoy } = {}) {
   const macros = new Map((data.macros ?? []).map((macro) => [macro.id, macro]));
   const micros = new Map((data.micros ?? []).map((micro) => [micro.id, micro]));
   return String(texto).replace(/\r\n?/g, '\n').split('\n').flatMap((linea, indice) => {
@@ -477,7 +508,17 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy) {
     const accion = primera('accion');
     const persona = primera('persona');
     const fecha = primera('fecha');
-    if (!accion && !persona && !fecha) return [];
+    const plazo = primera('plazo');
+    const colectivo = primera('responsable');
+    const etiqueta = sinTildes(linea.match(ETIQUETA_DE_LINEA)?.[1] ?? '');
+    if (etiqueta && LINEAS_QUE_INFORMAN.has(etiqueta)) return [];
+    if (etiqueta && !accion) return [];
+    // Cumplido (casilla marcada, «Listo», «Verificado») o pasado a otra
+    // reunión: ya no es algo por hacer.
+    if (/^\s*[-*]\s+\[[xX]\]/.test(linea)) return [];
+    const cierre = leerCierre(primera('estado')?.valor);
+    if (cierre?.cierra || cierre?.valor === 'arrastrado') return [];
+    if (!accion && !persona && !fecha && !plazo && !colectivo) return [];
     const nombre = nombreDeAcuerdo(fragmentos);
     if (!nombre) return [];
     const micro = primera('micro');
@@ -485,7 +526,9 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy) {
     const macroId = (micro && micros.get(micro.valor)?.macroId)
       || (macroNombrada && macros.has(macroNombrada.valor) ? macroNombrada.valor : null);
     const tipo = macroId ? 'micro' : 'macro';
-    const fin = fecha?.valor ?? null;
+    // Sin día, «esta semana» es su viernes; los demás plazos no inventan fecha.
+    const fin = fecha?.valor ?? (plazo?.valor === 'esta-semana' ? viernesDeLaSemana(fechaNota) : null);
+    const responsableColectivo = persona ? null : colectivo?.valor ?? null;
     const propuesta = {
       id: `linea-${indice}`,
       linea: indice,
@@ -502,9 +545,9 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy) {
     };
     const faltan = [
       !propuesta.fin && 'fecha',
-      !propuesta.responsableId && 'responsable',
+      !propuesta.responsableId && responsableColectivo !== 'equipo' && 'responsable',
       tipo === 'macro' && 'fase',
     ].filter(Boolean);
-    return [{ ...propuesta, faltan }];
+    return [{ ...propuesta, ...(responsableColectivo ? { responsableColectivo } : {}), faltan }];
   });
 }

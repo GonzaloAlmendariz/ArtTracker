@@ -43,8 +43,9 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
       <header className="acordado-head">
         <span className="micro-label">Revisar lo acordado</span>
         <p>
-          Estas líneas de la nota tienen una acción, una persona o una fecha. Marca las
-          que quieras agregar al plan y ajusta lo que haga falta; las demás quedan solo en la nota.
+          Estas líneas de la nota comprometen a alguien: tienen una acción, una persona o un
+          plazo. Lo que ya se cumplió o ya está en el plan no aparece. Marca las que quieras
+          agregar y ajusta lo que haga falta; las demás quedan solo en la nota.
         </p>
       </header>
       <ul className="acordado-lista">
@@ -97,7 +98,7 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
                   onChange={(event) => onAjustar(propuesta.id, { responsableId: event.target.value || null })}
                   aria-label={`Responsable de ${propuesta.nombre}`}
                 >
-                  <option value="">Sin responsable</option>
+                  <option value="">{propuesta.responsableColectivo === 'equipo' ? 'Equipo' : 'Sin responsable'}</option>
                   {personas.map((persona) => (
                     <option key={persona.id} value={persona.id}>{persona.nombre}</option>
                   ))}

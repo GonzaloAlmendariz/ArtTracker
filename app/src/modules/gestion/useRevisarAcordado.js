@@ -2,10 +2,11 @@
 // particular: propuestas desde las notas, lo que el dueño marca y ajusta, y
 // el registro que agrega al plan en el mismo cambio y se puede deshacer.
 import { useMemo, useState } from 'react';
-import { crearLoAcordado, propuestasDeLaReunion } from '../../lib/acordado.js';
+import { propuestasDeLaReunion, registrarConLoAcordado } from '../../lib/acordado.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 
-export function useRevisarAcordado(data, notas, hoy) {
+// `fecha`: el día de la reunión, que ancla «esta semana» a su viernes.
+export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   // Ninguna viene marcada; volver a la nota conserva lo marcado mientras la
   // línea exista.
   const [paso, setPaso] = useState('nota');
@@ -13,9 +14,9 @@ export function useRevisarAcordado(data, notas, hoy) {
   // Lo que el dueño corrige en cada fila (nombre, fase, responsable, fechas).
   const [ajustes, setAjustes] = useState({});
   const propuestas = useMemo(
-    () => propuestasDeLaReunion(data, notas, hoy)
+    () => propuestasDeLaReunion(data, notas, hoy, fecha)
       .map((propuesta) => ({ ...propuesta, ...ajustes[propuesta.id] })),
-    [data, notas, hoy, ajustes],
+    [data, notas, hoy, fecha, ajustes],
   );
   const aCrear = propuestas
     .filter((propuesta) => marcadas.has(propuesta.id) && propuesta.nombre.trim())
@@ -29,10 +30,7 @@ export function useRevisarAcordado(data, notas, hoy) {
   const ajustar = (id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }));
   // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
   // «Deshacer» los retira juntos.
-  const cambioConPlan = (registro) => {
-    const creaciones = crearLoAcordado(aCrear);
-    return cambioDeshacible((d) => creaciones.reduce((acc, crear) => crear(acc), registro(d)));
-  };
+  const cambioConPlan = (registro) => cambioDeshacible(registrarConLoAcordado(registro, aCrear));
   const alPlan = aCrear.length === 0 ? ''
     : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
   return {

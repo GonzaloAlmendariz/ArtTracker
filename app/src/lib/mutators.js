@@ -935,7 +935,19 @@ const patchResponsablesActividad = (d, patch) => {
   return patch;
 };
 
-export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave }) => (d) => {
+// De dónde salió una actividad creada desde lo acordado en una reunión: la
+// sesión, la nota y la línea. Es trazabilidad, no se edita.
+const origenSeguro = (origen) => (origen && typeof origen.entradaId === 'string'
+  ? {
+    origen: {
+      reunionId: typeof origen.reunionId === 'string' ? origen.reunionId : null,
+      entradaId: origen.entradaId,
+      linea: Number.isInteger(origen.linea) ? origen.linea : null,
+    },
+  }
+  : {});
+
+export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !macroValida({ inicio, fin })) return d;
   const id = uid('m');
   const propiaClave = claveActividadCronograma('macro', id);
@@ -952,6 +964,7 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
       ...(esfuerzoSeguro(esfuerzo) ? { esfuerzo: esfuerzoSeguro(esfuerzo) } : {}),
       ...(epr ? { esfuerzoPorResponsable: epr } : {}),
       predecesoraClave: predecesoraSegura(d, proyectoId, propiaClave, predecesoraClave),
+      ...origenSeguro(origen),
     }],
   };
 };
@@ -1099,7 +1112,7 @@ export const moverMicroAMacro = (pid, microId, macroDestinoId, antesDeId = null)
   return { ...d, macros, micros: [...resto.slice(0, indice), movida, ...resto.slice(indice)] };
 };
 
-export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave }) => (d) => {
+export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !microValida({ fecha, dias })) return d;
   const id = uid('mi');
   const propiaClave = claveActividadCronograma('micro', id);
@@ -1123,6 +1136,7 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
       ...(esfuerzoSeguro(esfuerzo) ? { esfuerzo: esfuerzoSeguro(esfuerzo) } : {}),
       ...(epr ? { esfuerzoPorResponsable: epr } : {}),
       predecesoraClave: predecesoraSegura(d, proyectoId, propiaClave, predecesoraClave),
+      ...origenSeguro(origen),
     }],
   };
 };

@@ -8,7 +8,7 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import Suggestion from '@tiptap/suggestion';
 import { leerCierre, PLACEHOLDER_COMPROMISO } from '../lib/bitacora-format.js';
 
-// El texto de la casilla de ejemplo de la plantilla («Próximo paso — …»).
+// El texto de la casilla de ejemplo de la plantilla («Próximo paso, …»).
 const TEXTO_DE_EJEMPLO = PLACEHOLDER_COMPROMISO.replace(/^- \[ \] /, '');
 const esCasillaDeEjemplo = (nodo) => nodo.type.name === 'taskItem'
   && nodo.childCount === 1 && nodo.textContent === TEXTO_DE_EJEMPLO;
@@ -204,7 +204,7 @@ export const HuecosDePendiente = Extension.create({
 
 // La casilla de ejemplo es un campo de plantilla, no texto: al entrar en ella
 // queda seleccionada entera y lo que se escribe la reemplaza. Antes, un clic y
-// unas palabras dejaban «Decisión: …Próximo paso — responsable — fecha», y eso
+// unas palabras dejaban «Decisión: …Próximo paso, responsable y fecha», y eso
 // se guardaba. Al guardar, la que nadie tocó se retira (sinCompromisoDeRelleno).
 export const CasillaDeEjemplo = Extension.create({
   name: 'casillaDeEjemplo',

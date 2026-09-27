@@ -7,7 +7,7 @@
 // Vive aparte de `reuniones.js` porque lee las alertas de `attention.js`, que
 // a su vez importa `reuniones.js`.
 import { calcularAtenciones } from './attention.js';
-import { PLACEHOLDER_COMPROMISO, textoPlano } from './bitacora-format.js';
+import { esCompromisoDeEjemplo, textoPlano } from './bitacora-format.js';
 import { addDays, hoyISO, lunesDe, responsableIdsOperativosProyecto, responsablesDeActividad } from './domain.js';
 import { miPerfil } from './enfoque.js';
 import { aCargoDe, jefeDirecto } from './jerarquia.js';
@@ -57,14 +57,14 @@ export function proyectosDelRecorrido(data, { equipo = null } = {}) {
   };
 }
 
-// Plazo en pocas letras, para leerlo de pasada durante la reunión.
+// Plazo en pocas palabras, para leerlo de pasada durante la reunión.
 export function plazoCompacto(dias) {
   if (!Number.isFinite(dias)) return '';
   if (dias === 0) return 'hoy';
   if (dias === 1) return 'mañana';
   if (dias === -1) return 'venció ayer';
-  if (dias < 0) return `venció hace ${Math.abs(dias)} d`;
-  return `en ${dias} d`;
+  if (dias < 0) return `venció hace ${Math.abs(dias)} días`;
+  return `en ${dias} días`;
 }
 
 // Fechas clave que todavía importan en la reunión: abiertas o vencidas. Lo ya
@@ -176,7 +176,7 @@ export function anadirTemaANota(texto = '', tema) {
   if (tema.linea === 'pendiente') {
     const casilla = `- [ ] ${tema.texto}`;
     const lineas = actual.split('\n');
-    const indice = lineas.findIndex((linea) => linea.trim() === PLACEHOLDER_COMPROMISO);
+    const indice = lineas.findIndex((linea) => esCompromisoDeEjemplo(linea));
     if (indice >= 0) {
       lineas[indice] = casilla;
       return lineas.join('\n');

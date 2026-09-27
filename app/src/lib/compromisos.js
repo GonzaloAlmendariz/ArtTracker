@@ -14,10 +14,17 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // «Esta semana» dicho en una reunión significa hasta el viernes de la semana
 // en que se escribió la nota —no la semana en que alguien la lee después—.
 // Se calcula en UTC para que la zona horaria no mueva el día.
+// En sábado o domingo, «esta semana» es la semana laboral que viene: el
+// viernes ya pasó y el compromiso nacía vencido.
 export function viernesDeLaSemana(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso ?? '')) return null;
   const dia = new Date(`${iso}T00:00:00.000Z`);
-  const desdeLunes = (dia.getUTCDay() + 6) % 7;
+  const diaSemana = dia.getUTCDay();
+  if (diaSemana === 6 || diaSemana === 0) {
+    dia.setUTCDate(dia.getUTCDate() + (diaSemana === 6 ? 6 : 5));
+    return dia.toISOString().slice(0, 10);
+  }
+  const desdeLunes = (diaSemana + 6) % 7;
   dia.setUTCDate(dia.getUTCDate() - desdeLunes + 4);
   return dia.toISOString().slice(0, 10);
 }
@@ -106,9 +113,15 @@ export function compromisosSueltos(entradas = []) {
 // tienen día al final. Es responsabilidad asumida, no capacidad ocupada: no
 // entra en el cálculo de días-persona porque un compromiso no declara esfuerzo
 // ni duración, y sumarlo ahí distorsionaría la planificación.
+// Con `soloAbiertos`, el mismo criterio que el área: un proyecto finalizado ya
+// no le pide nada a nadie.
 export function compromisosPorResponsable(data, { soloAbiertos = true } = {}) {
   const porPersona = new Map();
+  const finalizados = new Set(soloAbiertos
+    ? lista(data?.proyectos).filter(proyectoFinalizado).map((proyecto) => proyecto.id)
+    : []);
   for (const compromiso of compromisosDeCartera(data, { soloAbiertos })) {
+    if (finalizados.has(compromiso.proyectoId)) continue;
     for (const responsableId of compromiso.responsableIds) {
       if (!porPersona.has(responsableId)) porPersona.set(responsableId, []);
       porPersona.get(responsableId).push(compromiso);

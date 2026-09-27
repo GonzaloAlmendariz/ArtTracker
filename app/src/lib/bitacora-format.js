@@ -15,20 +15,27 @@ Describe brevemente para qué se convocó la reunión.
 
 ## Próximos pasos
 
-- [ ] Acción — responsable — fecha`;
+- [ ] Acción, responsable y fecha`;
 
 // Variante compacta para la reunión semanal: la sesión recorre varios proyectos
 // y cada uno necesita un esqueleto que se llene en minutos, no la plantilla larga.
 // El placeholder del compromiso se exporta aparte para poder sustituirlo cuando
 // los compromisos reales llegan arrastrados de la sesión anterior.
-export const PLACEHOLDER_COMPROMISO = '- [ ] Próximo paso — responsable — fecha';
+export const PLACEHOLDER_COMPROMISO = '- [ ] Próximo paso, responsable y fecha';
+// La redacción anterior (con rayas): un borrador guardado antes todavía la
+// puede traer, y tampoco debe llegar a la bitácora.
+const PLACEHOLDERS_ANTERIORES = ['- [ ] Próximo paso — responsable — fecha'];
+export const esCompromisoDeEjemplo = (linea) => {
+  const limpia = String(linea ?? '').trim();
+  return limpia === PLACEHOLDER_COMPROMISO || PLACEHOLDERS_ANTERIORES.includes(limpia);
+};
 // La línea de ejemplo de la plantilla es una casilla real: si nadie la borra,
 // se guardaría como un compromiso sin dueño ni fecha que nadie asumió. Se
 // retira al guardar, igual que una casilla que quedó vacía.
 export function sinCompromisoDeRelleno(texto = '') {
   return String(texto)
     .split('\n')
-    .filter((linea) => linea.trim() !== PLACEHOLDER_COMPROMISO && !/^[-*]\s+\[ \]$/.test(linea.trim()))
+    .filter((linea) => !esCompromisoDeEjemplo(linea) && !/^[-*]\s+\[ \]$/.test(linea.trim()))
     .join('\n')
     .trimEnd();
 }

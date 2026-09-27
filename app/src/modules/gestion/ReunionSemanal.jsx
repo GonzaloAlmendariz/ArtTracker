@@ -137,7 +137,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   };
 
   // Paso final: lo acordado como propuestas para el plan.
-  const acordado = useRevisarAcordado(data, notas, hoy);
+  const acordado = useRevisarAcordado(data, notas, hoy, fecha);
   const { propuestas, aCrear, enRevision } = acordado;
 
   const registrar = () => {

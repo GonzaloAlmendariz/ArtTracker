@@ -16,7 +16,7 @@ const base = () => ({
 });
 
 test('propuestasDeLaReunion: fase por la fecha y fechas propuestas si no se dijeron', () => {
-  const notas = [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[5 oct](fecha:2026-10-05)\n@[Enviar](accion:enviar) base' }];
+  const notas = [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[25 oct](fecha:2026-10-25)\n@[Enviar](accion:enviar) base' }];
   const [guia, base_] = propuestasDeLaReunion(base(), notas, '2026-09-25');
   assert.equal(guia.id, 'p-1:0');
   assert.equal(guia.etapaId, 'et-2');
@@ -43,8 +43,44 @@ test('crearLoAcordado: crea la micro en su macro y la macro en su fase', () => {
 
 test('crearLoAcordado: el esfuerzo elegido va a quien la hará', () => {
   const data = base();
-  const [propuesta] = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[5 oct](fecha:2026-10-05)' }], '2026-09-25');
+  const [propuesta] = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[25 oct](fecha:2026-10-25)' }], '2026-09-25');
   const final = crearLoAcordado([{ ...propuesta, esfuerzo: 7 }]).reduce((acc, crear) => crear(acc), data);
   const nueva = final.macros.find((m) => m.nombre === 'Preparar guía');
   assert.deepEqual(nueva.esfuerzoPorResponsable, { 'r-1': 7 });
+});
+
+test('propuestasDeLaReunion: si una macro en curso cubre el día, va como micro dentro de ella', () => {
+  const notas = [{ proyectoId: 'p-1', texto: '- [ ] @[Revisar](accion:revisar) avance @[Ana](persona:r-1) @[6 oct](fecha:2026-10-06)' }];
+  const [propuesta] = propuestasDeLaReunion(base(), notas, '2026-09-25');
+  assert.deepEqual(
+    [propuesta.tipo, propuesta.macroId, propuesta.etapaId, propuesta.inicio, propuesta.fin, propuesta.faltan],
+    ['micro', 'ma-1', 'et-2', '2026-10-06', '2026-10-06', []],
+  );
+  const hecha = { ...base(), macros: base().macros.map((macro) => ({ ...macro, estado: 'hecha' })) };
+  assert.equal(propuestasDeLaReunion(hecha, notas, '2026-09-25')[0].tipo, 'macro');
+});
+
+test('propuestasDeLaReunion: no repite lo que ya está en el plan ni la misma línea dos veces', () => {
+  const data = { ...base(), micros: [{ id: 'mi-1', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Revisar la base', fecha: '2026-10-02', dias: 1 }] };
+  const notas = [{
+    proyectoId: 'p-1',
+    texto: [
+      '- [ ] Revisar la  Base @[Ana](persona:r-1)',
+      '- [ ] Preparar guía @[Ana](persona:r-1)',
+      '- [ ] preparar guía @[Ana](persona:r-1) @[2 oct](fecha:2026-10-02)',
+    ].join('\n'),
+  }];
+  assert.deepEqual(propuestasDeLaReunion(data, notas, '2026-09-25').map((propuesta) => propuesta.nombre), ['Preparar guía']);
+});
+
+test('registrarConLoAcordado: cada actividad guarda de qué reunión y línea salió', async () => {
+  const mut = await import('./mutators.js');
+  const { registrarConLoAcordado } = await import('./acordado.js');
+  const data = base();
+  const notas = [{ proyectoId: 'p-1', texto: '**Estado:** en diseño\n- [ ] @[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[25 oct](fecha:2026-10-25)' }];
+  const propuestas = propuestasDeLaReunion(data, notas, '2026-09-25');
+  const final = registrarConLoAcordado(mut.addEntradasReunion({ fecha: '2026-09-25', autorId: 'r-1', notas }), propuestas)(data);
+  const nota = final.bitacora.find((entrada) => entrada.tipo === 'reunion');
+  const nueva = final.macros.find((macro) => macro.nombre === 'Preparar guía');
+  assert.deepEqual(nueva.origen, { reunionId: nota.reunionId, entradaId: nota.id, linea: 1 });
 });

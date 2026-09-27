@@ -536,3 +536,43 @@ test('propuestasDeAcuerdos: el día dicho antes de la fecha no queda en el nombr
   const [propuesta] = propuestasDeAcuerdos('- [ ] Revisar instrumento el viernes @[2 oct 2026](fecha:2026-10-02)', {}, '2026-09-25');
   assert.equal(propuesta.nombre, 'Revisar instrumento');
 });
+
+test('propuestasDeAcuerdos: el nombre no arrastra las palabras que unían a la persona o la fecha', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const texto = [
+    '- [ ] Revisar la base con @[Kamila](persona:r-2) para el @[2 oct](fecha:2026-10-02)',
+    '- [ ] @[Enviar](accion:enviar) el informe de campo a @[Ulises](persona:r-3) y @[Renzo](persona:r-1)',
+  ].join('\n');
+  const [base, informe] = propuestasDeAcuerdos(texto, {}, '2026-09-25');
+  assert.equal(base.nombre, 'Revisar la base');
+  assert.equal(informe.nombre, 'Enviar el informe de campo');
+});
+
+test('propuestasDeAcuerdos: solo propone lo que compromete a alguien y sigue abierto', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const texto = [
+    '**Rol:** @[Kamila](persona:r-2) lleva el campo',
+    '**Reunión acordada:** con el cliente @[2 oct](fecha:2026-10-02)',
+    '**Hito:** entrega del informe @[9 oct](fecha:2026-10-09)',
+    '**Estado:** @[Renzo](persona:r-1) cerró el piloto',
+    '**Decisión:** ampliar la muestra @[Renzo](persona:r-1)',
+    '**Decisión:** @[Preparar](accion:preparar) la muestra nueva @[Renzo](persona:r-1)',
+    '- [x] Revisar guía @[Kamila](persona:r-2)',
+    '- [ ] Revisar base @[Kamila](persona:r-2) @[Listo · 26 set](estado:listo@2026-09-26)',
+    '- [ ] Revisar tabla @[Kamila](persona:r-2) @[Arrastrado · 26 set](estado:arrastrado@2026-09-26)',
+    '- [ ] Codificar abiertas @[Kamila](persona:r-2) @[Esperando](estado:esperando)',
+  ].join('\n');
+  const nombres = propuestasDeAcuerdos(texto, {}, '2026-09-25').map((propuesta) => propuesta.nombre);
+  assert.deepEqual(nombres, ['Preparar la muestra nueva', 'Codificar abiertas']);
+});
+
+test('propuestasDeAcuerdos: «esta semana» es el viernes de la reunión y «Equipo» cuenta como dueño', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const texto = '- [ ] Cerrar la base @[Equipo](responsable:equipo) @[Esta semana](plazo:esta-semana)';
+  const [propuesta] = propuestasDeAcuerdos(texto, {}, '2026-09-28', { fechaNota: '2026-09-28' });
+  assert.equal(propuesta.fin, '2026-10-02');
+  assert.equal(propuesta.responsableColectivo, 'equipo');
+  assert.deepEqual(propuesta.faltan, ['fase']);
+  const [otra] = propuestasDeAcuerdos('- [ ] Cerrar la base @[Tras la reunión](plazo:tras-reunion)', {}, '2026-09-28');
+  assert.equal(otra.fin, null);
+});

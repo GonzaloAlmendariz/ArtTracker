@@ -92,7 +92,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   // Paso final, como en la reunión de estatus: lo acordado como propuestas
   // para el plan, nada marcado, y el registro se puede deshacer.
   const hoy = useMemo(() => hoyISO(), []);
-  const acordado = useRevisarAcordado(data, notas, hoy);
+  const acordado = useRevisarAcordado(data, notas, hoy, fecha);
   const { propuestas, aCrear, enRevision } = acordado;
 
   const registrar = () => {

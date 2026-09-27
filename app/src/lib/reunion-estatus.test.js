@@ -41,9 +41,9 @@ test('el recorrido separa aprobados de los que aún no tienen fecha de aprobaci�
 test('plazo compacto', () => {
   assert.equal(plazoCompacto(0), 'hoy');
   assert.equal(plazoCompacto(1), 'mañana');
-  assert.equal(plazoCompacto(12), 'en 12 d');
+  assert.equal(plazoCompacto(12), 'en 12 días');
   assert.equal(plazoCompacto(-1), 'venció ayer');
-  assert.equal(plazoCompacto(-4), 'venció hace 4 d');
+  assert.equal(plazoCompacto(-4), 'venció hace 4 días');
   assert.equal(plazoCompacto(null), '');
 });
 
@@ -59,8 +59,8 @@ test('las fechas clave del recorrido dejan fuera lo cumplido', () => {
   const fechas = fechasClaveDelRecorrido(datos([p]), p, HOY);
   assert.deepEqual(fechas.map((item) => item.titulo), ['Informe final', 'Fecha final']);
   assert.equal(fechas[0].estado, 'vencida');
-  assert.equal(fechas[0].plazo, 'venció hace 5 d');
-  assert.equal(fechas[1].plazo, 'en 66 d');
+  assert.equal(fechas[0].plazo, 'venció hace 5 días');
+  assert.equal(fechas[1].plazo, 'en 66 días');
 });
 
 test('los temas sugeridos salen de las alertas del proyecto, sin su nombre y como mucho cinco', () => {
@@ -127,7 +127,7 @@ test('un tema pendiente ocupa el compromiso de ejemplo o se suma como casilla', 
   const tema = { texto: 'Coordinación sin asignar', linea: 'pendiente' };
   const conPlantilla = anadirTemaANota(PLANTILLA_REUNION_PROYECTO, tema);
   assert.match(conPlantilla, /^- \[ \] Coordinación sin asignar$/m);
-  assert.doesNotMatch(conPlantilla, /Próximo paso — responsable — fecha/);
+  assert.doesNotMatch(conPlantilla, /Próximo paso, responsable y fecha/);
   // Lo que queda sigue siendo una nota válida al guardar.
   assert.equal(sinCompromisoDeRelleno(conPlantilla), conPlantilla.trimEnd());
   const suelta = anadirTemaANota('**Estado:** bien', tema);
@@ -221,4 +221,10 @@ test('sin perfil ni estructura, la reunión recorre todo como antes', () => {
   assert.strictEqual(equipoDeLaReunion(data), null);
   assert.strictEqual(proyectosDelRecorrido(data).aprobados.length, 2);
   assert.deepStrictEqual(proyectosDelRecorrido(data).otros, []);
+});
+
+test('el compromiso de ejemplo se retira al guardar, también con la redacción anterior', () => {
+  assert.equal(sinCompromisoDeRelleno('**Estado:** bien\n\n- [ ] Próximo paso, responsable y fecha'), '**Estado:** bien');
+  assert.equal(sinCompromisoDeRelleno('**Estado:** bien\n\n- [ ] Próximo paso — responsable — fecha'), '**Estado:** bien');
+  assert.doesNotMatch(PLANTILLA_REUNION_PROYECTO, /—/);
 });

@@ -202,3 +202,22 @@ test('lo que el acta deja sin dueño o sin cuándo queda a la vista, y nada más
   assert.deepEqual(sueltos.map((item) => item.id), [suelto.id, esperando.id]);
   assert.deepEqual(sueltos[0].faltas, ['sin responsable', 'sin plazo']);
 });
+
+test('«esta semana» anotado en fin de semana apunta al viernes que viene, no al que pasó', async () => {
+  const { viernesDeLaSemana } = await import('./compromisos.js');
+  assert.equal(viernesDeLaSemana('2026-09-27'), '2026-10-02'); // domingo
+  assert.equal(viernesDeLaSemana('2026-09-26'), '2026-10-02'); // sábado
+  assert.equal(viernesDeLaSemana('2026-09-25'), '2026-09-25'); // viernes: el mismo día
+  assert.equal(viernesDeLaSemana('2026-09-21'), '2026-09-25'); // lunes
+});
+
+test('Equipo no cuenta los compromisos abiertos de un proyecto finalizado', () => {
+  const data = {
+    proyectos: [{ id: 'p-1', estado: 'activo' }, { id: 'p-2', estado: 'finalizado' }],
+    bitacora: [
+      { id: 'b-1', proyectoId: 'p-1', fecha: '2026-09-21', texto: '- [ ] Revisar @[Ana](persona:r-1)' },
+      { id: 'b-2', proyectoId: 'p-2', fecha: '2026-09-21', texto: '- [ ] Cerrar @[Ana](persona:r-1)' },
+    ],
+  };
+  assert.deepEqual(compromisosPorResponsable(data).get('r-1').map((c) => c.proyectoId), ['p-1']);
+});
