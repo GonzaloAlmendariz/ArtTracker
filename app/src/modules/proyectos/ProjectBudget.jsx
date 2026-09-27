@@ -143,7 +143,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
                   <td className="col-num"><input className="tnum" aria-label="Horas reales" type="number" min="0" disabled={lectura} value={registro.reales} onChange={(event) => actualizarHoras(registro.id, { reales: event.target.value })} /></td>
                   <td className="col-accion">{!lectura && <IconButton danger label="Eliminar registro de horas" Icon={IconEliminar} onClick={() => guardar({ ...presupuesto, horas: presupuesto.horas.filter((item) => item.id !== registro.id) })} />}</td>
                 </tr>)}
-                {presupuesto.horas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Aún no hay horas registradas.</td></tr>}
+                {presupuesto.horas.length === 0 && <tr><td colSpan={5} className="celda-vacia">Aún no hay horas registradas. Agrega las de cada persona para comparar lo planificado con lo trabajado.</td></tr>}
               </tbody>
             </AppDataTable>
           </ViewRegion>

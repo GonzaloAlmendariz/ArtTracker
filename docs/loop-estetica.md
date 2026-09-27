@@ -122,6 +122,16 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U26 | Gestión del área · Datos de indicadores | a 900: región aplastada (40 px) · nombre del indicador cortado | hecho |
 | U27 | Pasada completa (26 destinos × 4 tamaños) → Vista general a 900×560 | aplastadas 3 (regiones de 94–102 px, cuerpo 21–40); resto en 0 (excepciones: fechas, tooltip de Astryx); sin columnas desparejas a 1440×1100 | hecho |
 
+## Ronda 2 (2026-09-26)
+
+Mide las dos lecturas de la vara que la ronda 1 no contó: estados vacíos que
+no dicen qué hacer, y el tema oscuro.
+
+| # | Unidad | Medida antes | Estado |
+|---|---|---|---|
+| U28 | Estados vacíos en los 26 destinos | 18 textos «Sin…/Aún no…» sin guía en su zona; revisados a mano: 15 son valores de campo o ya tienen acción en su región; 3 vacíos sin guía (horas en Presupuesto, actividades de una persona en Carga actual, actas en Cierre) | hecho |
+| U29 | Tema oscuro: 7 cifras y contraste de texto en los 26 destinos | — | pendiente |
+
 ## Decisiones abiertas
 
 - Campos de fecha y hora: hoy abren el calendario de macOS (cuentan en
@@ -150,4 +160,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U20–U21 · Calendario | 4673e47 | «Próximos eventos» con relleno sin borde y filas con anillo por dentro; nombre del evento hasta dos líneas. Flechas anterior/siguiente comprobadas con Tab real: −2 px (el arreglo de U2 aplica). El runner trata los campos de búsqueda como controles. 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U22 · Bitácora (+ lista de pendientes de U23, U24 sin cambios) | 565f59d | Entradas con relleno sin borde ni sombra; borde transparente para que la entrada señalada se marque sin moverse (cajas 4 → 0). Lista de pendientes de Reuniones con 4 px de aire: focos 3 → 0. Bitácora y Decisiones en 0 a 1440, 1180, 900 y 1440×1100. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U23, U25, U26 · Reuniones, Actas, Datos | 4e95b6d | `.gestion-grid`: región principal mín. 288 px y la grilla se desplaza (aplastadas 3 → 0 a 900×560). Encabezado común: el título toma su ancho natural (`minmax(max-content, 1fr)`) y las acciones pasan a otra fila si no caben (Reuniones: h1 17 → 120 px). Nombre del indicador hasta dos líneas. Gestión del área en 0 a 900, 1180 y 1440. Build PASS, lib 501, tokens ok, visual-kit 38 |
-| 2026-09-26 | U27 · Pasada completa + Vista general compacta | (en el commit siguiente) | Pasada completa: 26 destinos en 0 a 1440×900 y 1180×720; a 900×560 solo Vista general (aplastadas 3) y la excepción de Insumos; 1440×1100 sin columnas desparejas. Resumen de Panorama en ≤ 860 px: regiones mín. 240 px y desplazamiento (94 → 240 px). Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U27 · Pasada completa + Vista general compacta | 70eb931 | Pasada completa: 26 destinos en 0 a 1440×900 y 1180×720; a 900×560 solo Vista general (aplastadas 3) y la excepción de Insumos; 1440×1100 sin columnas desparejas. Resumen de Panorama en ≤ 860 px: regiones mín. 240 px y desplazamiento (94 → 240 px). Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U28 · Estados vacíos | (en el commit siguiente) | Tres vacíos dicen ahora qué hacer: horas de Presupuesto («Agrega las de cada persona…», como la tabla vecina), actividades de una persona («Se le asignan desde el Plan de trabajo…») y actas de Cierre («queda guardada al finalizar el proyecto»). qa:jerga limpio. Build PASS, lib 501, visual-kit 38 |

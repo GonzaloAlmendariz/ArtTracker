@@ -298,7 +298,7 @@ export default function ProjectClosurePanel({
           </ul>
           <footer>
             <strong>{estaFinalizado && cierre ? 'Acta registrada' : `${camposCompletos} de 2 campos obligatorios`}</strong>
-            <span>{historial.length ? `${historial.length} ${historial.length === 1 ? 'acta conservada' : 'actas conservadas'}.` : 'Aún no hay cierres registrados.'}</span>
+            <span>{historial.length ? `${historial.length} ${historial.length === 1 ? 'acta conservada' : 'actas conservadas'}.` : 'Aún no hay actas: el acta queda guardada al finalizar el proyecto.'}</span>
           </footer>
         </section>
       </aside>
