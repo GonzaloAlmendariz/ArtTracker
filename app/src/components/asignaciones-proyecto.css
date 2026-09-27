@@ -38,6 +38,9 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  /* Aire para el anillo de foco de lo que queda en el borde del scroll. */
+  padding: var(--space-1); margin: calc(-1 * var(--space-1));
+  scroll-padding: var(--space-1);
 }
 .asignacion-fila:nth-child(3n+1):last-child { grid-column: 1 / -1; }
 .asignaciones-readonly {
@@ -54,16 +57,15 @@
   align-items: start;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--role-color) 12%, var(--contenedor-borde));
   border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--role-color) 3%, var(--surface-paper));
+  background: color-mix(in srgb, var(--role-color) 5%, var(--contenedor-interior));
+  transition: background var(--dur-fast) var(--ease-std);
 }
-.asignacion-fila:hover { border-color: color-mix(in srgb, var(--role-color) 38%, var(--border)); background: color-mix(in srgb, var(--role-color) 5%, var(--surface-paper)); }
-/* Sin asignar: borde discontinuo y fondo neutro; el aviso lo da el rótulo
-   «Cobertura pendiente», no siete tarjetas teñidas de ámbar. */
-/* Función sin responsable: hueca (relleno hundido, borde de pelo). El aviso
-   «Sin responsable» ya lo dice; siete bordes punteados solo sumaban ruido. */
-.asignacion-fila[data-empty] { border-color: var(--contenedor-borde); background: var(--contenedor-interior); }
+/* Dentro del panel, cada función es un relleno suave sin segundo borde (antes,
+   caja con borde en caja); el tinte de su color la distingue. */
+.asignacion-fila:hover { background: color-mix(in srgb, var(--role-color) 9%, var(--contenedor-interior)); }
+/* Función sin responsable: relleno neutro; el aviso «Sin responsable» lo dice. */
+.asignacion-fila[data-empty] { background: var(--contenedor-interior); }
 .asignacion-fila[data-responsabilidad="coordina"] { --role-color: var(--primary); }
 .asignacion-fila[data-responsabilidad="ejecuta"] { --role-color: var(--module-proyectos); }
 .asignacion-fila[data-responsabilidad="campo"] { --role-color: var(--module-carga); }
@@ -135,6 +137,13 @@
   background: var(--surface); overflow: hidden;
 }
 .asignacion-resource-add:focus-within { border-color: var(--role-color); }
+/* El campo recorta su contenido: el anillo del texto rodea al campo entero y
+   el del botón va por dentro (en la layer del anillo global). */
+@layer arttracker {
+  .asignacion-resource-add input:focus-visible { outline: none !important; }
+  .asignacion-resource-add:has(input:focus-visible) { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+  .asignacion-resource-add button:focus-visible { outline-offset: -2px !important; }
+}
 .asignacion-resource-add input {
   min-width: 0; padding: 0 var(--space-2); border: 0; outline: 0;
   background: transparent; color: var(--text); font-size: var(--text-kpi-label);

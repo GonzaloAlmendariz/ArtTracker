@@ -100,7 +100,7 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U5 | Panorama · Indicadores | 7 cifras en 0 a 1440, 1180 y 900; sin estados vacíos (una región, 26 filas) | hecho sin cambios (revisión a ojo pendiente: panel oculto) |
 | U6 | Proyectos · Ficha del proyecto | 7 cifras en 0 a 1440, 1180 y 900 | hecho sin cambios |
 | U7 | Proyectos · Etapa del estudio | aplastadas 1 a 900×560 (historial 2 px) · cortados 1 a 1180 (nombre del proyecto en el marcador) | hecho |
-| U8 | Proyectos · Funciones del proyecto | a 900: cajas 7 (tarjetas de función en la matriz con borde) · focos 6 (campos de agregar recurso contra la matriz) | pendiente |
+| U8 | Proyectos · Funciones del proyecto | a 900: cajas 7 (tarjetas de función con borde dentro del panel) · focos 6 (campo de agregar recurso y bordes del scroll de la matriz) | hecho |
 | U9 | Proyectos · Plan de trabajo | a 900: cajas 4 (tarjetas de macro dentro del panel) | pendiente |
 | U10 | Proyectos · Cronograma | — | pendiente |
 | U11 | Proyectos · Insumos y entregables | — | pendiente |
@@ -136,4 +136,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U3 · Coordinación | 467e27e | En dos columnas o una, cada región ocupa al menos 192 px y la grilla se desplaza: a 900×560 cuerpos de 0–20 → 119–130 px, a 1100×560 de ~70 → 119–130 px; 1440 y 1180 sin cambio. Runner 0 en las 6 cifras. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U4 · Estado y alertas | 0bc0f23 | Listas de alertas sin caja propia (filas con divisor y franja de prioridad): cajas 3 → 0. Descripción hasta dos líneas: cortados 2 (1180) y 1 (900) → 0; filas 76–77 px. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U5 · Indicadores | (este commit) | Runner en 0 en los tres tamaños, sin cambios de código. Con el panel oculto la captura queda vieja: queda pendiente mirarlo a ojo cuando el panel esté visible |
-| 2026-09-26 | U6 · Ficha + U7 · Etapa del estudio | (en el commit de U8) | U6: runner en 0 sin cambios. U7: en una columna el historial toma al menos 192 px y el conjunto se desplaza (2 → 192 px a 900×560); nombre del proyecto en el marcador hasta 3 líneas (cortado → 0 a 1180). El runner trata `[draggable]` como control. 7 cifras en 0 en los tres tamaños. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U6 · Ficha + U7 · Etapa del estudio | 03d57b2 | U6: runner en 0 sin cambios. U7: en una columna el historial toma al menos 192 px y el conjunto se desplaza (2 → 192 px a 900×560); nombre del proyecto en el marcador hasta 3 líneas (cortado → 0 a 1180). El runner trata `[draggable]` como control. 7 cifras en 0 en los tres tamaños. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U8 · Funciones del proyecto | (en el commit de U9) | Tarjetas de función con relleno teñido y sin borde (cajas 7 → 0); matriz con 4 px de aire y scroll-padding; campo de recurso: anillo alrededor del campo al escribir y por dentro en el «+» (@layer arttracker) — focos 6 → 0. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
