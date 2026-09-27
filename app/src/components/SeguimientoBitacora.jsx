@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
-import { textoPlano } from '../lib/bitacora-format.js';
+import { alternarCompromiso, textoPlano } from '../lib/bitacora-format.js';
+import { compromisosDelArea } from '../lib/compromisos.js';
+import { useToast } from '@astryxdesign/core/Toast';
+import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
 import * as mut from '../lib/mutators.js';
 import {
   IconAbrir, IconBandera, IconParticipantes,
@@ -43,6 +46,24 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
 
   const actualizar = (id, patch) => mutate(mut.updEntrada(id, patch));
 
+  // Compromisos abiertos de estas entradas (casillas con responsable y
+  // plazo): lo que alguien quedó en hacer, para cerrarlo aquí mismo. Vencidos
+  // primero, luego por fecha; sin fecha al final.
+  const toast = useToast();
+  const compromisos = useMemo(() => {
+    if (verResueltos) return [];
+    const ids = new Set(entradas.map((entrada) => entrada.id));
+    return compromisosDelArea(data, hoy).abiertos
+      .filter((compromiso) => ids.has(compromiso.entradaId))
+      .sort((a, b) => (a.fecha ?? '9999-12-31').localeCompare(b.fecha ?? '9999-12-31') || a.id.localeCompare(b.id));
+  }, [data, entradas, hoy, verResueltos]);
+  const cumplir = (compromiso) => {
+    const entrada = data.bitacora.find((item) => item.id === compromiso.entradaId);
+    if (!entrada) return;
+    mutate(mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, compromiso.indice) }));
+    toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
+  };
+
   useEffect(() => {
     if (!entradaSeleccionadaId) return;
     const entrada = entradas.find((item) => item.id === entradaSeleccionadaId);
@@ -70,6 +91,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
         </div>
       </header>
       <div className="seguimiento-metricas">
+        {!verResueltos && <span><strong className="tnum">{compromisos.length}</strong> {compromisos.length === 1 ? 'compromiso' : 'compromisos'}</span>}
         <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
         <span className={resumen.vencidas ? 'is-alerta' : ''}><strong className="tnum">{resumen.vencidas}</strong> vencidos</span>
         <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
@@ -78,6 +100,38 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
       </div>
 
       <div className="seguimiento-lista" ref={listaRef}>
+        {compromisos.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
+        {compromisos.map((compromiso) => {
+          const proyecto = data.proyectos.find((p) => p.id === compromiso.proyectoId);
+          const vencido = Boolean(compromiso.fecha && compromiso.fecha < hoy);
+          return (
+            <article key={compromiso.id} className={`seguimiento-compromiso ${vencido ? 'is-vencida' : ''}`.trim()}>
+              <button
+                type="button"
+                className="seguimiento-cumplir"
+                aria-label={`Marcar como cumplido: ${compromiso.etiqueta || 'compromiso sin texto'}`}
+                onClick={() => cumplir(compromiso)}
+              >
+                <span className="bitacora-tarea-check" aria-hidden="true" />
+              </button>
+              <div className="seguimiento-fila-asunto">
+                <header>
+                  {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
+                  {vencido && <span className="seguimiento-vencida-chip">Vencido</span>}
+                  {/* La fecha ya va en el texto como ficha; solo se dice si falta. */}
+                  {!compromiso.fecha && <time>Sin fecha</time>}
+                </header>
+                <BitacoraFormattedContent texto={compromiso.texto} className="seguimiento-compromiso-texto" />
+              </div>
+              <span className="seguimiento-fila-accion">
+                {proyecto && <button className="seguimiento-abrir" onClick={() => abrirProyecto(proyecto.id)}>
+                  Abrir proyecto <IconAbrir aria-hidden="true" />
+                </button>}
+              </span>
+            </article>
+          );
+        })}
+        {compromisos.length > 0 && asuntos.length > 0 && <h3 className="seguimiento-grupo">Asuntos de la bitácora</h3>}
         {asuntos.map((entrada) => {
           const proyecto = data.proyectos.find((p) => p.id === entrada.proyectoId);
           const vencida = entrada.seguimientoFecha && entrada.seguimientoFecha < hoy && entrada.estadoReal !== 'resuelto';
@@ -136,7 +190,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
             </article>
           );
         })}
-        {asuntos.length === 0 && <div className="seguimiento-vacio">
+        {asuntos.length === 0 && compromisos.length === 0 && <div className="seguimiento-vacio">
           <IconBandera aria-hidden="true" />
           <strong>{verResueltos ? 'Aún no hay seguimientos resueltos' : 'No hay seguimientos abiertos'}</strong>
           <p>{verResueltos ? 'Aquí verás los seguimientos que se resuelvan.' : 'Las dificultades nuevas aparecerán aquí.'}</p>

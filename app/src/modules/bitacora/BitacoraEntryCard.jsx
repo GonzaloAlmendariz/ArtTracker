@@ -18,7 +18,7 @@ function metricasLectura(texto) {
 
 // `resaltada`: la entrada a la que se llegó desde otra vista (el Registro de
 // decisiones); se muestra completa y marcada para encontrarla de un vistazo.
-export default function BitacoraEntryCard({ entrada, resp, proyecto, acciones, resaltada = false }) {
+export default function BitacoraEntryCard({ entrada, resp, proyecto, acciones, resaltada = false, onToggleTarea = null }) {
   const [expandida, setExpandida] = useState(resaltada);
   const contenidoId = useId();
   const metricas = useMemo(() => metricasLectura(entrada.texto), [entrada.texto]);
@@ -32,14 +32,14 @@ export default function BitacoraEntryCard({ entrada, resp, proyecto, acciones, r
       aria-current={resaltada ? 'true' : undefined}
     >
       <div id={contenidoId} className="bitacora-item-contenido">
-        <LogEntry entrada={entrada} resp={resp} proyecto={proyecto} />
+        <LogEntry entrada={entrada} resp={resp} proyecto={proyecto} onToggleTarea={onToggleTarea} />
       </div>
       {acciones}
       {metricas.esExtensa && (
         <footer className="bitacora-item-lectura">
           <span className="bitacora-item-metrica">
             <span className="bitacora-item-metrica-dot" aria-hidden="true" />
-            {metricas.bloques} bloques · {metricas.palabras} palabras
+            {metricas.bloques} bloques, {metricas.palabras} palabras
           </span>
           <button
             type="button"

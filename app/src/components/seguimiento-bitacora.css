@@ -103,6 +103,38 @@
   }
   .seguimiento-fila-asunto { grid-column: 1 / -1; }
 }
+/* Compromisos: casilla, qué se quedó en hacer y para cuándo. */
+.seguimiento-grupo {
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--text-kpi-label);
+  font-weight: 760;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+.seguimiento-compromiso {
+  --seguimiento-rail: transparent;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  box-shadow: inset var(--active-rail-w) 0 0 var(--seguimiento-rail);
+}
+.seguimiento-compromiso.is-vencida { --seguimiento-rail: color-mix(in srgb, var(--danger) 62%, transparent); }
+.seguimiento-compromiso:hover { background: color-mix(in srgb, var(--primary-soft) 30%, transparent); }
+.seguimiento-cumplir { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.seguimiento-cumplir:hover .bitacora-tarea-check { border-color: var(--success); }
+.seguimiento-compromiso-texto { font-size: var(--text-caption); }
+.seguimiento-compromiso .seguimiento-fila-accion { align-self: center; }
+/* Comparte `.seguimiento-fila-asunto` con los asuntos, pero aquí no baja a una
+   franja propia: la casilla y la acción flanquean el texto. */
+.seguimiento-compromiso > .seguimiento-fila-asunto { grid-column: auto; }
+.seguimiento-cumplir { margin-top: var(--space-1); }
 .seguimiento-vacio { min-height: calc(var(--column-context) - 2px); display: grid; place-items: center; align-content: center; gap: var(--space-1); padding: var(--space-4); text-align: center; color: var(--text-faint); }
 .seguimiento-vacio > svg { width: var(--space-6); height: var(--space-6); color: var(--primary); }
 .seguimiento-vacio strong { color: var(--text-soft); font-size: var(--text-caption); }

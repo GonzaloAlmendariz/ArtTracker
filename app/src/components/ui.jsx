@@ -577,7 +577,8 @@ export function EsfuerzoNivel({ esfuerzo, mixto = false }) {
   );
 }
 
-export function LogEntry({ entrada, resp, proyecto }) {
+// `onToggleTarea`: con él, las casillas de la entrada se marcan ahí mismo.
+export function LogEntry({ entrada, resp, proyecto, onToggleTarea = null }) {
   return (
     <article className="log-entry" data-tipo={entrada.tipo}>
       {/* Cabecera por bloques (sin «·»): tipo, quién y cuándo, y el proyecto
@@ -598,7 +599,7 @@ export function LogEntry({ entrada, resp, proyecto }) {
         )}
         {entrada.importSource?.importId && <span className="log-entry-source" title="Entrada creada al confirmar una importación de cronograma">Importación Excel</span>}
       </div>
-      <BitacoraFormattedContent texto={entrada.texto} />
+      <BitacoraFormattedContent texto={entrada.texto} onToggleTarea={onToggleTarea} />
     </article>
   );
 }

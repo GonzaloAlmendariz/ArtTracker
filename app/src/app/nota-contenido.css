@@ -62,3 +62,29 @@
 }
 .bitacora-tareas .is-completada { color: var(--text-faint); text-decoration: line-through; }
 .bitacora-tareas .is-completada .bitacora-tarea-check { border-color: var(--success); background: var(--success); }
+
+/* Compromiso marcable dentro de una nota (acta de Reuniones, tarjeta de
+   Bitácora): toda la línea es el objetivo, porque el texto del compromiso es
+   más fácil de acertar que una casilla suelta. */
+/* El `li` de una tarea ya es un grid de dos columnas (marca + texto). El botón
+   ocupa ambas y replica esa misma grilla, para que el control envuelva la línea
+   completa sin alterar el layout heredado. */
+.bitacora-tarea-toggle {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--icon-standard) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1);
+  margin: calc(var(--space-1) * -1);
+  border-radius: var(--radius-control);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std);
+}
+.bitacora-tarea-texto { min-width: 0; }
+.bitacora-tarea-toggle:hover { background: var(--surface-subtle); }
+.bitacora-tarea-toggle:hover .bitacora-tarea-check { border-color: var(--module-accent); }

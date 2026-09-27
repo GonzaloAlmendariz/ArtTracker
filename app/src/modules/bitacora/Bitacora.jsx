@@ -20,7 +20,8 @@ import AppDateField from '../../components/AppDateField.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
 import { responsablesActivos } from '../../lib/team-management.js';
-import { PLANTILLA_REUNION } from '../../lib/bitacora-format.js';
+import { alternarCompromiso, PLANTILLA_REUNION } from '../../lib/bitacora-format.js';
+import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import { proyectoOperativo, proyectosOperativos } from '../../lib/project-lifecycle.js';
 import BitacoraEditor from './BitacoraEditor.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -156,6 +157,16 @@ export default function Bitacora({
   abrirProyecto, bitacoraProyectoId, bitacoraEntradaId = null, bitacoraSeccion = 'registro', onCambiarSeccion,
 }) {
   const { data, mutate } = useStore();
+  const toastBitacora = useToast();
+  // Marcar un compromiso desde la tarjeta es un cambio de un clic, como en el
+  // acta de Reuniones: no hace falta abrir la entrada para cerrarlo.
+  const alternarTarea = (entrada, indice) => {
+    const texto = alternarCompromiso(entrada.texto, indice);
+    if (texto === entrada.texto) return;
+    mutate(mut.updEntrada(entrada.id, { texto }));
+    const cumplido = compromisosDeEntrada({ ...entrada, texto }).find((item) => item.indice === indice)?.completada;
+    toastBitacora({ body: cumplido ? 'Compromiso marcado como cumplido' : 'Compromiso abierto de nuevo', uniqueID: 'compromiso-cumplido' });
+  };
   const seccion = bitacoraSeccion === 'seguimiento' ? 'seguimiento' : 'registro';
   // Llega pre-filtrada cuando se salta desde Proyectos.
   const [filtroProyecto, setFiltroProyecto] = useState(bitacoraProyectoId ?? 'todos');
@@ -363,6 +374,7 @@ export default function Bitacora({
                           resp={data.responsables.find((r) => r.id === e.autorId)}
                           proyecto={p}
                           resaltada={e.id === bitacoraEntradaId}
+                          onToggleTarea={(indice) => alternarTarea(e, indice)}
                           acciones={<div className="bitacora-item-acciones">
                             {!entradaEditable(e) ? (
                               <span className="chip bitacora-origen" title="Esta entrada la creó otra sección de ArtTracker, como la reunión de estatus de proyectos, y no se puede editar.">Entrada automática</span>

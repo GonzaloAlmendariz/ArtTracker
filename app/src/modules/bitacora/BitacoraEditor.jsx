@@ -13,7 +13,7 @@ export default function BitacoraEditor({ value, onChange, tipo, personas = [], e
       <header className="bitacora-editor-cabecera">
         <div>
           <span className="micro-label">Contenido</span>
-          <p>Escribe con formato desde la barra o los atajos; así quedará guardada la entrada.</p>
+          <p>Usa la barra o las teclas: @ persona, $ fecha, # plan y / tipo de línea.</p>
         </div>
         <span className="tnum bitacora-editor-limite">{value.length} / {LIMITE_TEXTO}</span>
       </header>
