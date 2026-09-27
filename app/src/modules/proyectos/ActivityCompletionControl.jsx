@@ -38,9 +38,9 @@ export default function ActivityCompletionControl({
   const tituloEstado = cierreBloqueado
     ? 'Cierre bloqueado'
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
-    ? 'Realizado · Pulso'
+    ? 'Realizado por Pulso'
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
-      ? 'Realizado · Cliente'
+      ? 'Realizado por el cliente'
       : esRealizada ? 'Realizado' : 'Confirmar realizado';
   const detalleEstado = cierreBloqueado
     ? completionBlockedReason
@@ -96,7 +96,7 @@ export default function ActivityCompletionControl({
       className={`activity-completion-trigger is-${esRealizada ? 'done' : actividad?.estado ?? 'pending'} ${cierreBloqueado ? 'is-blocked' : ''} ${compacto ? 'is-compacto' : ''}`}
       aria-haspopup="dialog"
       aria-label={`${tituloEstado}: ${actividad?.nombre ?? 'actividad'}. ${detalleEstado}`}
-      title={compacto ? `${tituloEstado} · ${detalleEstado}` : undefined}
+      title={compacto ? `${tituloEstado}. ${detalleEstado}` : undefined}
       onClick={abrirConfirmacion}
     >
       <span className="activity-completion-mark"><IconHecha aria-hidden="true" /></span>
@@ -146,7 +146,7 @@ export default function ActivityCompletionControl({
         >
           <AppDialogHeader
             title={esRealizada ? 'Editar confirmación' : 'Confirmar actividad realizada'}
-            subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} · ${actividad.nombre}`}
+            subtitle={`${kind === 'macro' ? 'Macro' : 'Micro'} «${actividad.nombre}»`}
             onClose={() => setAbierto(false)}
           />
           <div className="astryx-dialog-cuerpo activity-completion-dialog">

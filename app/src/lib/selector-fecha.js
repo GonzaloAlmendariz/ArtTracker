@@ -64,6 +64,16 @@ export function acotarRango(inicio, fin, limite) {
   return [inicio, fin];
 }
 
+// El límite efectivo: el contexto (macro o fase) recortado por min/max. Un
+// «Fin» dentro de una fase tampoco puede ir antes de su «Inicio».
+export function intersectarLimites(contexto, limite) {
+  if (!contexto) return limite;
+  if (!limite) return contexto;
+  const inicio = [contexto.inicio, limite.inicio].filter(Boolean).sort().pop() ?? null;
+  const fin = [contexto.fin, limite.fin].filter(Boolean).sort()[0] ?? null;
+  return { ...contexto, inicio, fin };
+}
+
 export const esHabil = (iso, feriados) => !esFinDeSemana(iso) && !feriados?.has(iso);
 const siguienteHabil = (iso) => { let d = iso; while (esFinDeSemana(d)) d = addDays(d, 1); return d; };
 
@@ -118,7 +128,7 @@ export function primerDiaLibre({ limite, ocupados = new Set(), hoy, feriados }) 
 // Atajos del globo. Los del contexto van primero; los generales que caerían
 // fuera del límite no se ofrecen.
 export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango = false, fechaFinal = null, feriados = null }) {
-  const lim = contexto ?? limite;
+  const lim = intersectarLimites(contexto, limite);
   const ocupados = new Set([...(contexto?.micros ?? []), ...(contexto?.otras ?? [])].map((item) => item.fecha));
   const lunesQueViene = proximoDia(hoy, 1);
   const propios = !contexto ? []

@@ -125,7 +125,7 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
         <p className="panel-hint">Asigna responsables para declarar cuánto pesa la actividad a cada uno.</p>
       ) : (
         <>
-          <p className="panel-hint">Del 1 al 10, cuánto pesa cada día de la actividad para cada persona. El 5 es una jornada normal; 8 pesa un poco más de día y medio, 3 algo más de medio día.</p>
+          <p className="panel-hint">Cuánto pesa cada día para cada persona; 5 es una jornada normal.</p>
           <ul className="form-esfuerzo-persona-lista">
             {/* Con varias personas, el mismo nivel para todas de una vez. */}
             {responsableIds.length > 1 && (() => {
@@ -525,10 +525,12 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Inicio" value={formMacro.inicio}
+                contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
                 fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
                 onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
               <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
+                contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
                 fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda="No antes del inicio; sus entregables toman esta fecha"
                 onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
@@ -542,17 +544,10 @@ export default function Proyectos({
                   onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
-            {(ventanaFaseDeMacro || microsDeMacroFormLista.length > 0) && (
+            {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
-                {ventanaFaseDeMacro && (
-                  <div className="form-contexto-fila">
-                    <span className="form-contexto-rol">Fase</span>
-                    <strong>{ventanaFaseDeMacro.nombre}</strong>
-                    <span className="form-contexto-rango tnum">{fmtCorto(ventanaFaseDeMacro.inicio)} → {fmtCorto(ventanaFaseDeMacro.fin)}</span>
-                  </div>
-                )}
                 {macroFueraDeFase && (
-                  <p className="form-contexto-aviso">Esta macro ({fmtCorto(formMacro.inicio)} → {fmtCorto(formMacro.fin)}) se sale de las fechas de su fase.</p>
+                  <p className="form-contexto-aviso">Esta macro (del {fmtCorto(formMacro.inicio)} al {fmtCorto(formMacro.fin)}) se sale de las fechas de su fase.</p>
                 )}
                 {microsDeMacroFormLista.length > 0 && (
                   <div className="form-contexto-grupo">
@@ -561,7 +556,8 @@ export default function Proyectos({
                       {microsDeMacroFormLista.map((mi) => (
                         <li key={mi.id}>
                           <strong>{mi.nombre}</strong>
-                          <span className="form-contexto-rango tnum">{fmtCorto(mi.rango.inicio)}{mi.rango.inicio !== mi.rango.fin ? ` → ${fmtCorto(mi.rango.fin)}` : ''} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                          <span className="form-contexto-rango tnum">{fmtCorto(mi.rango.inicio)}{mi.rango.inicio !== mi.rango.fin ? ` al ${fmtCorto(mi.rango.fin)}` : ''}</span>
+                          <span className="form-contexto-rango tnum">{mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                         </li>
                       ))}
                     </ul>
@@ -591,7 +587,6 @@ export default function Proyectos({
                 onChange={(v) => setFormMacro({ ...formMacro, predecesoraClave: v ?? null })} />
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
             </div>}
-            {formMacro.editor === 'plan' && <p className="panel-hint">Puedes definir inicio y fin aquí o en Cronograma. Las dependencias se editan solo en Cronograma.</p>}
             <div className="dialog-actions">
               {formMacro.id && (
                 <Button label="Eliminar" variant="destructive"
@@ -616,7 +611,7 @@ export default function Proyectos({
                 // Dice qué es una micro y, sobre todo, de qué macro forma parte.
                 const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
                 return macroPadre
-                  ? `Actividad de 1 o 2 días dentro de «${macroPadre.nombre}»`
+                  ? `Actividad de 1 o 2 días dentro de «${macroPadre.nombre}»; las dependencias se definen en Cronograma`
                   : 'Actividad de 1 o 2 días · elige su macro abajo';
               })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} · ${proyectoFormMicro.codigo}` : undefined}
@@ -631,6 +626,10 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Fecha" value={formMicro.fecha}
+                contexto={ventanaMacroDeMicro?.inicio ? {
+                  tipo: 'macro', nombre: ventanaMacroDeMicro.nombre, inicio: ventanaMacroDeMicro.inicio, fin: ventanaMacroDeMicro.fin,
+                  micros: data.micros.filter((mi) => mi.macroId === formMicro.macroId && mi.id !== formMicro.id && mi.fecha).map((mi) => ({ fecha: mi.fecha, nombre: mi.nombre })),
+                } : null}
                 fechaFinal={data.proyectos.find((p) => p.id === (formMicro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda={rangoTexto('Dentro de la macro', data.macros.find((m) => m.id === formMicro.macroId), 'Dentro de las fechas de su macro')}
                 onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
@@ -648,16 +647,9 @@ export default function Proyectos({
                   onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
-            {ventanaMacroDeMicro && (
-              <div className="form-contexto" data-warn={microFueraDeMacro || undefined}>
-                <div className="form-contexto-fila">
-                  <span className="form-contexto-rol">Macro</span>
-                  <strong>{ventanaMacroDeMicro.nombre}</strong>
-                  <span className="form-contexto-rango tnum">{fmtCorto(ventanaMacroDeMicro.inicio)} → {fmtCorto(ventanaMacroDeMicro.fin)}</span>
-                </div>
-                {microFueraDeMacro && rangoMicroForm && (
-                  <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` → ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>
-                )}
+            {ventanaMacroDeMicro && microFueraDeMacro && rangoMicroForm && (
+              <div className="form-contexto" data-warn>
+                <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` al ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>
               </div>
             )}
             {formMicro.editor !== 'cronograma' && (
@@ -678,7 +670,6 @@ export default function Proyectos({
                 onChange={(v) => setFormMicro({ ...formMicro, predecesoraClave: v ?? null })} />
               <p className="panel-hint">La dependencia permite identificar macros y micros sin margen antes de la fecha final; no mueve las fechas automáticamente.</p>
             </div>}
-            {formMicro.editor === 'plan' && <p className="panel-hint">Puedes definir fecha y duración aquí o en Cronograma. Las dependencias se editan solo en Cronograma.</p>}
             <div className="dialog-actions">
               {formMicro.id && (
                 <Button label="Eliminar" variant="destructive"
@@ -1250,7 +1241,7 @@ function BotonFijarProyecto({ proyecto, fijado, onAlternar }) {
 
 // Ayuda de un campo de fecha (U16): el rango en que debe caer.
 const rangoTexto = (prefijo, contenedor, sinRango) => (contenedor?.inicio && contenedor?.fin
-  ? `${prefijo}: ${fmtCorto(contenedor.inicio)} → ${fmtCorto(contenedor.fin)}`
+  ? `${prefijo}: del ${fmtCorto(contenedor.inicio)} al ${fmtCorto(contenedor.fin)}`
   : sinRango);
 
 
@@ -1924,7 +1915,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>Macro · {esHoja ? 'sin micros' : `${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>{esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                   <MarcaFueraDeFase macro={m} fase={e} />
@@ -2040,7 +2031,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>Macro · sin fase</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>Macro sin fase</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                 </button>
@@ -2137,7 +2128,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         <DetailPanel
           // Sin el código: ya está en el encabezado y partía el antetítulo en
           // «SAT-» / «2026» a 1180 (V15).
-          eyebrow={inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro · con inicio y fin' : 'Micro · de 1 o 2 días'}
+          eyebrow={inspeccion.kind === 'etapa' ? 'Fase' : inspeccion.kind === 'macro' ? 'Macro con inicio y fin' : 'Micro de 1 o 2 días'}
           title={itemInspeccion.nombre}
           onClose={() => setInspeccion(null)}
           returnFocusRef={disparadorInspeccionRef}

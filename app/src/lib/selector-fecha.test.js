@@ -92,3 +92,11 @@ test('atajos: sin días repetidos y «En dos semanas» en día hábil', () => {
   assert.deepEqual(generales.map((a) => a.etiqueta), ['Hoy', 'Mañana', 'Este viernes', 'En dos semanas']);
   assert.equal(generales.find((a) => a.etiqueta === 'En dos semanas').inicio, '2026-10-12');
 });
+
+test('intersectarLimites: el contexto recortado por min y max', async () => {
+  const { intersectarLimites } = await import('./selector-fecha.js');
+  const fase = { tipo: 'fase', nombre: 'Campo', inicio: '2026-10-01', fin: '2026-10-31' };
+  assert.deepEqual(intersectarLimites(fase, { inicio: '2026-10-10', fin: null }), { ...fase, inicio: '2026-10-10' });
+  assert.deepEqual(intersectarLimites(fase, null), fase);
+  assert.deepEqual(intersectarLimites(null, { inicio: '2026-10-10' }), { inicio: '2026-10-10' });
+});

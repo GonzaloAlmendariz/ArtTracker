@@ -16,7 +16,7 @@ export default function GanttInspector({
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
-  const tipo = esEtapa ? 'Fase del proyecto' : detalle.kind === 'macro' ? 'Macro · con inicio y fin' : 'Micro · de 1 o 2 días';
+  const tipo = esEtapa ? 'Fase del proyecto' : detalle.kind === 'macro' ? 'Macro con inicio y fin' : 'Micro de 1 o 2 días';
   const entregablesPendientes = entregables.filter((item) => item.estado !== 'entregado');
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
     ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`

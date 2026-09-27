@@ -1215,7 +1215,7 @@ export default function Gantt({
             )}
           >
             <button ref={ventanaTriggerRef} type="button" className="btn-ghost gantt-ventana"
-              title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'} · ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? ' · hoy queda fuera de estas fechas' : ''}`}>
+              title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'}: ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? '. Hoy queda fuera de estas fechas' : ''}`}>
               <IconCronograma aria-hidden="true" />
               <span className="tnum">{fmtCorto(modelo.desdeReal)} — {fmtCorto(modelo.hastaReal)}</span>
               {hoyFueraDeVentana && <IconBandera aria-label="Hoy queda fuera de las fechas visibles" className="gantt-ventana-aviso" />}

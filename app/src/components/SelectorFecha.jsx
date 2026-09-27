@@ -12,7 +12,7 @@ import { Popover } from '@astryxdesign/core/Popover';
 import { hoyISO } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import {
-  INICIALES_SEMANA, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, mesDe, mesMas,
+  INICIALES_SEMANA, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, intersectarLimites, mesDe, mesMas,
   nombreDeMes, permitido, rangoCorto, relativo,
 } from '../lib/selector-fecha.js';
 import { IconAnterior, IconCalendario, IconDesplegar, IconSiguiente } from '../lib/icons.js';
@@ -38,7 +38,7 @@ function Ficha({ ficha }) {
 
 function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados, fechaFinal, permiteVaciar, onUsar, onCerrar }) {
   const modoRango = Array.isArray(rango);
-  const lim = contexto ?? limite;
+  const lim = intersectarLimites(contexto, limite);
   const [pendiente, setPendiente] = useState(modoRango ? null : valor || null);
   const [seleccion, setSeleccion] = useState(modoRango && rango[0] && rango[1] ? [rango[0], rango[1]] : null);
   const [enCurso, setEnCurso] = useState(null);
