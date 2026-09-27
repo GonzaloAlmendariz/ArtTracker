@@ -578,7 +578,12 @@
 .cal-pulse-metrics dd { color: var(--text); font-size: var(--text-kpi); font-weight: 800; line-height: 1; }
 .cal-pulse-metrics > div.has-alert { border-color: color-mix(in srgb, var(--warn) 32%, var(--border)); background: color-mix(in srgb, var(--warn-bg) 44%, var(--surface-paper)); }
 .cal-pulse-metrics > div.has-alert dd { color: var(--warn-fg); }
-.cal-pulse-next { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--contenedor-borde); border-radius: var(--radius-control); background: var(--surface); }
+/* Próximos eventos dentro del panel: relleno suave sin segundo borde; sus
+   filas ocupan todo el ancho del scroll, así que el anillo va por dentro. */
+.cal-pulse-next { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-control); background: var(--contenedor-interior); }
+@layer arttracker {
+  .cal-pulse-next button:focus-visible { outline-offset: -2px !important; }
+}
 .cal-pulse-next > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--h-nav-item); padding: 0 var(--space-2); border-bottom: 1px solid var(--border); }
 .cal-pulse-next > header span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 830; letter-spacing: .05em; text-transform: uppercase; }
 .cal-pulse-next > header small { color: var(--text-faint); font-size: var(--text-micro); }
@@ -588,7 +593,8 @@
 .cal-pulse-next button:hover, .cal-pulse-next button:focus-visible { background: color-mix(in srgb, var(--event-color) 7%, var(--surface-paper)); }
 .cal-pulse-next button > i { width: var(--indicator-dot); height: var(--space-6); border-radius: var(--radius-pill); background: var(--event-color); }
 .cal-pulse-next button > span { min-width: 0; display: grid; gap: 2px; }
-.cal-pulse-next button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); }
+/* Nombre del evento: hasta dos líneas antes de cortar (a 1180 px se perdía). */
+.cal-pulse-next button strong { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: var(--text-micro); line-height: 1.3; }
 /* Una sola línea: la fecha nunca se corta; el proyecto cede con puntos
    suspensivos cuando el panel se estrecha. */
 .cal-pulse-next button small { min-width: 0; display: flex; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }

@@ -113,8 +113,8 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U17 | Equipo · Funciones por proyecto | 0 salvo el estado del encabezado a 900 (mismo arreglo de U16) | hecho |
 | U18 | Equipo · Disponibilidad | «Cargo por confirmar» cortado a 1180 y 900; 1 fecha del sistema (decisión abierta) | hecho |
 | U19 | Equipo · Proyección de carga | a 1440: cajas 5 (tarjetas de nivel con borde) · focos 1 (mapa con scroll: su `outline: none` perdía contra el anillo global) | hecho |
-| U20 | Calendario · Calendario | — | pendiente |
-| U21 | Calendario · Cruces de agenda | — | pendiente |
+| U20 | Calendario · Calendario | a 1440: cajas 2 (buscador = falso positivo; «Próximos eventos» con borde en el panel) · focos 4 (filas de próximos eventos en su scroll) · a 1180: nombre del evento cortado | hecho |
+| U21 | Calendario · Cruces de agenda | mismo panel lateral que U20: cajas 1 · focos 4 | hecho |
 | U22 | Gestión del área · Bitácora | — | pendiente |
 | U23 | Gestión del área · Reuniones | — | pendiente |
 | U24 | Gestión del área · Registro de decisiones | — | pendiente |
@@ -145,4 +145,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U11–U13 · Insumos, Presupuesto, Controles | ec3ce23 | Presupuesto en una columna: comparativo mín. 240 px, cada tabla mín. 192 px y el cuerpo se desplaza (aplastadas 3 → 0 a 900×560). Insumos y Controles sin cambios (excepción: tooltip de Astryx; fechas: decisión abierta). Columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U14 · Cierre + U15 · Integrantes | fb51c2d | Cierre en 0 sin cambios. Tarjeta de grupo con relleno sin borde: cajas 1 → 0. Ambas en 0 a 1440, 1180, 900 y 1440×1100 (columnas de Integrantes parejas, hueco 0). Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U16–U18 · Carga actual, Funciones, Disponibilidad | 063c50a | Leyenda de estados como filas con divisor (cajas 3 → 0); nombre de tarea y cargo hasta dos líneas; estado del encabezado compacto hasta tres líneas (antes dos, no alcanzaba en Equipo). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100, salvo la fecha. Build PASS, lib 501, visual-kit 38 |
-| 2026-09-26 | U19 · Proyección de carga | (en el commit siguiente) | Tarjetas de nivel con relleno y su raya de color, sin borde (cajas 5 → 0); anillo del mapa por dentro en @layer arttracker (focos 1 → 0). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U19 · Proyección de carga | 053a88c | Tarjetas de nivel con relleno y su raya de color, sin borde (cajas 5 → 0); anillo del mapa por dentro en @layer arttracker (focos 1 → 0). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U20–U21 · Calendario | (en el commit siguiente) | «Próximos eventos» con relleno sin borde y filas con anillo por dentro; nombre del evento hasta dos líneas. Flechas anterior/siguiente comprobadas con Tab real: −2 px (el arreglo de U2 aplica). El runner trata los campos de búsqueda como controles. 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
