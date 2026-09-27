@@ -72,7 +72,10 @@
 .compuerta-fila p { margin-top: 2px; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .compuerta-criterio { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
 .compuerta-criterio strong { color: var(--text-soft); }
-.compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(calc(var(--column-label) + var(--space-2) + 2px), 1fr) calc(var(--column-label) + var(--space-1) + 2px); gap: var(--space-2); }
+.compuerta-campos { display: grid; grid-template-columns: calc(var(--column-label) - var(--space-2)) minmax(0, 1fr) calc(var(--column-label) + var(--space-6)); gap: var(--space-2); }
+/* «Elegir fecha» en una línea: partido en dos no se leía como un campo. */
+.compuerta-campos .sf-disparador { font-size: var(--text-caption); }
+.compuerta-campos .sf-disparador-texto b { white-space: nowrap; }
 /* Región angosta: estado y fecha comparten línea; el responsable (con su
    sugerencia) toma la línea completa en vez de estrujarse. */
 @container compuertas (max-width: 480px) {
@@ -140,6 +143,7 @@
 .risk-heatmap-cell[data-nivel="alto"] { --risk-cell-color: var(--danger); }
 .risk-heatmap-cell[data-occupied] { background: color-mix(in srgb, var(--risk-cell-color) 22%, var(--surface-paper)); border-color: color-mix(in srgb, var(--risk-cell-color) 58%, var(--border)); }
 .risk-heatmap > small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); text-align: right; }
+.risk-heatmap > small > span + span { margin-left: var(--space-2); }
 .riesgos-lista { display: grid; gap: var(--space-2); }
 .riesgo-card { --nivel-color: var(--warn); display: grid; gap: var(--space-2); padding: var(--space-2); border: 1px solid color-mix(in srgb, var(--nivel-color) 30%, var(--border)); border-radius: var(--radius-small); background: color-mix(in srgb, var(--nivel-color) 3.5%, var(--surface-paper)); }
 .riesgo-card[data-nivel="alto"] { --nivel-color: var(--danger); }
@@ -161,7 +165,7 @@
 .riesgo-nuevo > input { height: var(--h-control-standard); padding: 0 var(--space-2); }
 .riesgo-nuevo > div.riesgo-nuevo-criterios { display: grid; grid-template-columns: 1fr 1fr minmax(calc(var(--column-label) - 2px), 1.1fr); align-items: end; gap: var(--space-1); }
 .riesgo-nuevo > div.riesgo-nuevo-criterios label,
-.riesgo-nuevo-campo { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
+.riesgo-nuevo-campo, .riesgo-revision { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
 .riesgo-nuevo select { height: var(--h-control); padding: 0 var(--space-1); }
 .riesgo-nuevo textarea { min-height: var(--row-relaxed); padding: var(--space-1); resize: vertical; }
 .riesgo-nuevo-ayuda { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }

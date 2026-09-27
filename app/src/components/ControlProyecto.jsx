@@ -11,7 +11,7 @@ import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
-import { fmtFechaHora } from '../lib/domain.js';
+import { fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 
@@ -149,8 +149,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
         <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
           <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
           <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
-          <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Nivel de riesgo: suma de probabilidad × impacto de los riesgos abiertos">
-            <dd className="tnum">{exposicion}</dd><dt>de nivel de riesgo · {riesgosAbiertos.length} {riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt>
+          <div><dd className="tnum">{riesgosAbiertos.length}</dd><dt>{riesgosAbiertos.length === 1 ? 'riesgo abierto' : 'riesgos abiertos'}</dt></div>
+          <div data-tono={exposicion >= 15 ? 'warn' : undefined} title="Suma de probabilidad × impacto de los riesgos abiertos">
+            <dd className="tnum">{exposicion}</dd><dt>{exposicion === 1 ? 'punto de riesgo' : 'puntos de riesgo'}</dt>
           </div>
         </dl>
       </header>
@@ -185,7 +186,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                         {control.sugerido && <small title="ArtTracker calcula este estado con la ficha y el cronograma. Cámbialo para fijarlo.">Calculado con los datos</small>}
                       </span>
                     </header>
-                    <div className="compuerta-criterio"><strong>Evidencia esperada</strong><span>{control.evidencia}</span></div>
+                    <div className="compuerta-criterio"><strong>Evidencia esperada</strong><span>{String(control.evidencia ?? '').split(/\s+·\s+/).join(', ')}</span></div>
                     <div className="compuerta-campos">
                       <label>Estado
                         <select value={control.estado} onChange={(e) => actualizarControl(control, { estado: e.target.value }, `Estado: ${ESTADOS[e.target.value].label}`)}>
@@ -251,7 +252,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   })}
                 </span>
               ))}
-              <small>Probabilidad ↑ · Impacto →</small>
+              <small><span>Probabilidad ↑</span> <span>Impacto →</span></small>
             </div>
             <div className="riesgos-lista">
               {riesgos.map((riesgo) => {
@@ -262,7 +263,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 return (
                   <article className="riesgo-card" data-nivel={nivel} data-cerrado={riesgo.estado === 'cerrado' || undefined} key={riesgo.id}>
                     <header>
-                      <span className="riesgo-nivel"><IconExposicion aria-hidden="true" /> {NIVEL_LABEL[nivel]} · <b className="tnum">{probabilidad * impacto}</b></span>
+                      <span className="riesgo-nivel"><IconExposicion aria-hidden="true" /> {NIVEL_LABEL[nivel]} <b className="tnum">{probabilidad * impacto}</b></span>
                       <IconButton danger label={`Eliminar riesgo ${riesgo.titulo}`} tooltip="Eliminar riesgo" Icon={IconEliminar} onClick={() => setRiesgoEliminar(riesgo)} />
                     </header>
                     <input className="riesgo-titulo" value={riesgo.titulo} aria-label="Título del riesgo"
@@ -287,6 +288,12 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                       </select>
                       {responsable && <Avatar resp={responsable} />}
                     </footer>
+                    {/* Revisar el riesgo en una fecha: las alertas avisan cuando
+                        pasa, así que tiene que poder escribirse aquí. */}
+                    <label className="riesgo-revision">Próxima revisión
+                      <SelectorFecha etiqueta={`Próxima revisión de ${riesgo.titulo}`} permiteVaciar valor={riesgo.fechaRevision || null}
+                        onCambio={(v) => cambiarRiesgo(riesgo, { fechaRevision: v ?? '' }, v ? `revisión el ${fmtCorto(v)}` : 'sin fecha de revisión')} />
+                    </label>
                   </article>
                 );
               })}
@@ -316,6 +323,10 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 </label>
               </div>
               <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
+              <label className="riesgo-nuevo-campo">Próxima revisión
+                <SelectorFecha etiqueta="Próxima revisión del nuevo riesgo" permiteVaciar valor={nuevoRiesgo.fechaRevision || null}
+                  onCambio={(v) => setNuevoRiesgo({ ...nuevoRiesgo, fechaRevision: v ?? '' })} />
+              </label>
               <label className="riesgo-nuevo-campo">Mitigación
                 <textarea value={nuevoRiesgo.mitigacion} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
               </label>
