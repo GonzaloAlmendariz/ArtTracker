@@ -116,10 +116,10 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U20 | Calendario · Calendario | a 1440: cajas 2 (buscador = falso positivo; «Próximos eventos» con borde en el panel) · focos 4 (filas de próximos eventos en su scroll) · a 1180: nombre del evento cortado | hecho |
 | U21 | Calendario · Cruces de agenda | mismo panel lateral que U20: cajas 1 · focos 4 | hecho |
 | U22 | Gestión del área · Bitácora | a 1440: cajas 4 (entradas con borde y sombra dentro de la región) | hecho |
-| U23 | Gestión del área · Reuniones | a 1440: focos 3 (chips de proyecto contra el borde del scroll, arreglado aquí) · a 900: título «Reuniones» cortado y 1 región aplastada | pendiente |
+| U23 | Gestión del área · Reuniones | a 1440: focos 3 (chips; arreglado en U22) · a 900: título «Reuniones» en 17 px y región aplastada (2 px) | hecho |
 | U24 | Gestión del área · Registro de decisiones | 0 en los cuatro tamaños | hecho sin cambios |
-| U25 | Gestión del área · Actas de cierre del año | a 900: 1 región aplastada («2026») | pendiente |
-| U26 | Gestión del área · Datos de indicadores | a 900: 1 región aplastada y 2 cortados (nombre del indicador) | pendiente |
+| U25 | Gestión del área · Actas de cierre del año | a 900: región «2026» aplastada (40 px, cuerpo 0) | hecho |
+| U26 | Gestión del área · Datos de indicadores | a 900: región aplastada (40 px) · nombre del indicador cortado | hecho |
 
 ## Decisiones abiertas
 
@@ -147,4 +147,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U16–U18 · Carga actual, Funciones, Disponibilidad | 063c50a | Leyenda de estados como filas con divisor (cajas 3 → 0); nombre de tarea y cargo hasta dos líneas; estado del encabezado compacto hasta tres líneas (antes dos, no alcanzaba en Equipo). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100, salvo la fecha. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U19 · Proyección de carga | 053a88c | Tarjetas de nivel con relleno y su raya de color, sin borde (cajas 5 → 0); anillo del mapa por dentro en @layer arttracker (focos 1 → 0). 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U20–U21 · Calendario | 4673e47 | «Próximos eventos» con relleno sin borde y filas con anillo por dentro; nombre del evento hasta dos líneas. Flechas anterior/siguiente comprobadas con Tab real: −2 px (el arreglo de U2 aplica). El runner trata los campos de búsqueda como controles. 0 a 1440, 1180, 900 y columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
-| 2026-09-26 | U22 · Bitácora (+ lista de pendientes de U23, U24 sin cambios) | (en el commit siguiente) | Entradas con relleno sin borde ni sombra; borde transparente para que la entrada señalada se marque sin moverse (cajas 4 → 0). Lista de pendientes de Reuniones con 4 px de aire: focos 3 → 0. Bitácora y Decisiones en 0 a 1440, 1180, 900 y 1440×1100. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U22 · Bitácora (+ lista de pendientes de U23, U24 sin cambios) | 565f59d | Entradas con relleno sin borde ni sombra; borde transparente para que la entrada señalada se marque sin moverse (cajas 4 → 0). Lista de pendientes de Reuniones con 4 px de aire: focos 3 → 0. Bitácora y Decisiones en 0 a 1440, 1180, 900 y 1440×1100. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U23, U25, U26 · Reuniones, Actas, Datos | (en el commit siguiente) | `.gestion-grid`: región principal mín. 288 px y la grilla se desplaza (aplastadas 3 → 0 a 900×560). Encabezado común: el título toma su ancho natural (`minmax(max-content, 1fr)`) y las acciones pasan a otra fila si no caben (Reuniones: h1 17 → 120 px). Nombre del indicador hasta dos líneas. Gestión del área en 0 a 900, 1180 y 1440. Build PASS, lib 501, tokens ok, visual-kit 38 |
