@@ -711,12 +711,14 @@
   padding: 1px var(--space-2); border: 1px solid var(--border);
   border-radius: 999px; white-space: nowrap;
 }
+/* Cada macro con sus micros: relleno suave sin segundo borde dentro del panel
+   (antes, caja con borde en caja). Los destinos de arrastre siguen marcándose
+   con contorno y fondo propios. */
 .acts-macro {
   display: grid; gap: 0;
-  border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-control);
   padding: var(--space-1) var(--space-2);
-  background: var(--surface);
+  background: var(--contenedor-interior);
 }
 .acts-fila {
   display: flex; align-items: center; gap: var(--space-2);
