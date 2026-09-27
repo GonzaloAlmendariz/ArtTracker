@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import * as mut from '../lib/mutators.js';
 import {
@@ -105,6 +105,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   });
   const [riesgoEliminar, setRiesgoEliminar] = useState(null);
   const nuevoRiesgoRef = useRef(null);
+  const nuevoRiesgoId = useId();
   const controles = useMemo(() => new Map((proyecto.controles ?? []).map((c) => [c.id, c])), [proyecto.controles]);
   const compuertas = COMPUERTAS.map((c) => {
     const registro = controles.get(c.id);
@@ -301,8 +302,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               )}
             </div>
             <form className="riesgo-nuevo" onSubmit={crearRiesgo}>
-              <span className="micro-label">Nuevo riesgo</span>
-              <input ref={nuevoRiesgoRef} value={nuevoRiesgo.titulo} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, titulo: e.target.value })} placeholder="Riesgo, penalidad o supuesto crítico" aria-label="Nuevo riesgo" />
+              {/* Rótulos visibles: el texto de ejemplo desaparece al escribir. */}
+              <label className="micro-label" htmlFor={nuevoRiesgoId}>Nuevo riesgo</label>
+              <input id={nuevoRiesgoId} ref={nuevoRiesgoRef} value={nuevoRiesgo.titulo} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, titulo: e.target.value })} placeholder="Riesgo, penalidad o supuesto crítico" />
               <div className="riesgo-nuevo-criterios">
                 <label>Probabilidad<select value={nuevoRiesgo.probabilidad} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, probabilidad: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n}>{n} · {PROBABILIDAD_LABEL[n - 1]}</option>)}</select></label>
                 <label>Impacto<select value={nuevoRiesgo.impacto} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, impacto: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n}>{n} · {IMPACTO_LABEL[n - 1]}</option>)}</select></label>
@@ -313,7 +315,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 </label>
               </div>
               <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
-              <textarea value={nuevoRiesgo.mitigacion} aria-label="Mitigación del nuevo riesgo" onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
+              <label className="riesgo-nuevo-campo">Mitigación
+                <textarea value={nuevoRiesgo.mitigacion} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, mitigacion: e.target.value })} placeholder="Mitigación o plan de contingencia" />
+              </label>
               <button className="btn-cta" disabled={!nuevoRiesgo.titulo.trim()}
                 title={nuevoRiesgo.titulo.trim() ? undefined : 'Escribe el riesgo arriba para registrarlo'}><IconAgregar aria-hidden="true" /> Registrar riesgo</button>
             </form>
