@@ -1,0 +1,372 @@
+<title>ArtTracker · Línea de identidad</title>
+<style>
+:root{
+  --primary:#134E4A;--primary-vivo:#0F766E;--signal:#0E7490;
+  --bg:#F9FCFB;--surface:#FFFFFF;--surface-2:#F1F6F5;--border:#DCE7E5;--border-strong:#C3D4D1;
+  --ink:#162320;--ink-2:#5A6B67;--ink-3:#637370;
+  --ok:#16A34A;--warn:#D97706;--danger:#BE123C;
+  --mark-bg:#134E4A;--mark-fg:#FFFFFF;
+  --ui:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;
+  --bg:#0E1716;--surface:#142120;--surface-2:#1A2A28;--border:#263936;--border-strong:#34504C;
+  --ink:#E6F0EE;--ink-2:#A9BCB8;--ink-3:#8FA39F;--primary:#5EB8AC;--mark-bg:#1B5F59;}}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0E1716;--surface:#142120;--surface-2:#1A2A28;--border:#263936;--border-strong:#34504C;
+  --ink:#E6F0EE;--ink-2:#A9BCB8;--ink-3:#8FA39F;--primary:#5EB8AC;--mark-bg:#1B5F59;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--ui);padding-inline:16px;padding-block:32px 64px}
+main{max-width:1080px;margin:0 auto;display:grid;gap:56px}
+h1,h2,h3{text-wrap:balance;margin:0}
+h1{font-size:28px;line-height:1.2;font-weight:680;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.25;font-weight:640}
+h3{font-size:17px;line-height:1.3;font-weight:600}
+p{margin:0;max-width:66ch}
+.micro{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.nota{font-size:13px;color:var(--ink-2)}
+section{display:grid;gap:20px}
+.head{display:grid;gap:8px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+code,.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+.hero svg{width:112px;height:112px}
+.hero .tag{font-size:17px;color:var(--ink-2);margin-top:6px}
+@media (max-width:560px){.hero{grid-template-columns:1fr}}
+
+/* qué hace */
+.modulos{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.modulos .panel{display:grid;gap:6px;align-content:start}
+.modulos b{font-size:15px}
+.modulos span{font-size:13px;color:var(--ink-2)}
+
+/* comparativa */
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.opcion{display:grid;gap:16px;align-content:start}
+.opcion[data-rec]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.opcion header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.chip{font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.opcion[data-rec] .chip{background:var(--primary);color:var(--surface)}
+.escala{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:16px;border-radius:10px;background:var(--surface-2)}
+.escala.oscuro{background:#0B1312}
+.escala figure{margin:0;display:grid;gap:4px;justify-items:center}
+.escala figcaption{font:11px var(--mono);color:var(--ink-3)}
+.escala.oscuro figcaption{color:#8FA39F}
+.opcion ul{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2);display:grid;gap:4px}
+
+/* construcción */
+.construccion{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:24px;align-items:center}
+@media (max-width:720px){.construccion{grid-template-columns:1fr}}
+.construccion svg{width:100%;max-width:300px;height:auto}
+.leyenda{display:grid;gap:12px}
+.leyenda div{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.leyenda i{display:block;width:28px;height:10px;border-radius:5px;margin-top:6px;background:var(--primary)}
+
+/* aplicaciones */
+.apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.app-card{display:grid;gap:12px;align-content:start}
+.sidebar-mock{display:flex;border:1px solid var(--border);border-radius:12px;overflow:hidden;height:220px;background:var(--surface)}
+.riel{width:56px;background:var(--surface-2);border-right:1px solid var(--border);display:grid;justify-items:center;align-content:start;gap:14px;padding-top:12px}
+.riel .ico{width:22px;height:22px;border-radius:6px;background:var(--border-strong)}
+.riel .ico.on{background:var(--primary)}
+.sidebar-mock .contenido{flex:1;padding:14px;display:grid;gap:8px;align-content:start}
+.fila{height:10px;border-radius:5px;background:var(--surface-2)}
+.gantt{display:grid;gap:6px;margin-top:8px;position:relative}
+.gantt span{height:9px;border-radius:5px;background:var(--primary)}
+.dock{display:flex;align-items:flex-end;justify-content:center;gap:10px;padding:14px 18px;border-radius:18px;background:linear-gradient(180deg,#d9e3e1,#b9c9c6)}
+.dock .otro{width:48px;height:48px;border-radius:12px;background:#ffffff99}
+.lockup{display:flex;align-items:center;gap:12px;padding:20px;border-radius:12px;background:var(--surface-2);flex-wrap:wrap}
+.lockup b{font-size:28px;font-weight:800;letter-spacing:-.01em;color:var(--primary)}
+.lockup.inv{background:#134E4A}.lockup.inv b{color:#fff}
+.vacio{display:grid;justify-items:center;gap:8px;padding:28px 16px;border:1px dashed var(--border-strong);border-radius:12px;text-align:center}
+.vacio svg{width:40px;height:40px;opacity:.35}
+.boot{display:grid;place-items:center;height:140px;border-radius:12px;background:var(--surface-2)}
+.boot svg{width:72px;height:72px}
+.boot .b{animation:llega .52s cubic-bezier(.32,1.2,.5,1) both;transform-box:fill-box;transform-origin:left center}
+.boot .b:nth-child(2){animation-delay:.08s}.boot .b:nth-child(3){animation-delay:.16s}.boot .b:nth-child(4){animation-delay:.24s}.boot .b:nth-child(5){animation-delay:.34s;transform-origin:center}
+@keyframes llega{from{transform:scaleX(.2);opacity:.2}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.boot .b{animation:none}}
+button.repetir{font:500 13px var(--ui);color:var(--primary);background:none;border:1px solid var(--border-strong);border-radius:10px;padding:4px 12px;cursor:pointer;justify-self:start}
+button.repetir:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+
+/* paleta */
+.paleta{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.sw{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.sw div{height:64px}
+.sw p{padding:10px 12px;font-size:13px;display:grid}
+.sw p span{color:var(--ink-3)}
+.proporcion{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--border-strong)}
+.tipo{display:grid;gap:10px}
+.tipo div{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:baseline;border-bottom:1px solid var(--border);padding-bottom:8px}
+@media (max-width:520px){.tipo div{grid-template-columns:1fr}}
+
+/* voz */
+.voz{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.voz .panel{display:grid;gap:10px;align-content:start}
+.par{display:grid;gap:4px;font-size:14px}
+.par .no{color:var(--ink-3);text-decoration:line-through}
+.par .si{color:var(--ink)}
+.pasos{margin:0;padding-left:20px;display:grid;gap:8px}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:560px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{font-weight:600;color:var(--ink-2)}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="grad-icono" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#134E4A"/></linearGradient>
+    <symbol id="cascada" viewBox="0 0 64 64">
+      <rect x="11" y="40" width="21" height="7.5" rx="3.75" fill="#fff" opacity=".5"/>
+      <rect x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="#fff" opacity=".78"/>
+      <rect x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="#fff"/>
+      <rect x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="#fff"/>
+    </symbol>
+    <symbol id="hoy" viewBox="0 0 64 64">
+      <rect x="11" y="18" width="28" height="7" rx="3.5" fill="#fff"/>
+      <rect x="19" y="29" width="18" height="7" rx="3.5" fill="#fff" opacity=".7"/>
+      <rect x="11" y="40" width="14" height="7" rx="3.5" fill="#fff" opacity=".7"/>
+      <line x1="45" y1="18" x2="45" y2="50" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="45" cy="14" r="4.5" fill="#fff"/>
+    </symbol>
+    <symbol id="actual" viewBox="0 0 64 64">
+      <polyline points="14,48 26,40 34,44 46,26" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="14" cy="48" r="3.25" fill="#fff"/><circle cx="34" cy="44" r="3.25" fill="#fff"/>
+      <polygon points="52,20 49.78,30.54 43.12,26.1" fill="#fff"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main>
+  <header class="hero">
+    <svg viewBox="0 0 64 64" role="img" aria-label="Isotipo propuesto Cascada"><rect width="64" height="64" rx="15.36" fill="#134E4A"/><use href="#cascada"/></svg>
+    <div class="head">
+      <span class="micro">Propuesta de identidad · 27 sep 2026 · pendiente de aprobación</span>
+      <h1>ArtTracker: del plan al cierre, a la vista</h1>
+      <p class="tag">Una línea de identidad que sale de lo que la app hace todos los días: ordenar macros y micros en el tiempo, repartir la carga del equipo y dejar constancia de lo decidido.</p>
+    </div>
+  </header>
+
+  <section>
+    <div class="head">
+      <span class="micro">Punto de partida</span>
+      <h2>Qué hace la app hoy</h2>
+      <p class="nota">Revisión de los cinco módulos del riel y sus secciones. La identidad debe representar este trabajo, no una metáfora ajena.</p>
+    </div>
+    <div class="modulos">
+      <div class="panel"><b>Panorama</b><span>Vista general, línea de tiempo de la cartera, coordinación, estado y alertas, indicadores.</span></div>
+      <div class="panel"><b>Proyectos</b><span>Ficha, etapa del estudio, plan de trabajo con macros y micros, cronograma, entregables, presupuesto, riesgos y cierre.</span></div>
+      <div class="panel"><b>Equipo</b><span>Integrantes, carga actual, funciones por proyecto, disponibilidad y proyección de carga.</span></div>
+      <div class="panel"><b>Calendario</b><span>Agenda del área y cruces entre reuniones, entregas y ausencias.</span></div>
+      <div class="panel"><b>Gestión del área</b><span>Bitácora, reuniones con acta, registro de decisiones y actas de cierre del año.</span></div>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>Lo que eso dice de la marca</h3>
+      <p>El objeto central de ArtTracker es la <b>barra del cronograma</b>: aparece en el plan, en el Gantt, en la línea de tiempo de la cartera y en la carga del equipo. El isotipo actual (una ruta que sube con flecha) viene de la etapa «Rumbo» y hoy se lee como un gráfico de acciones genérico. La propuesta cambia la figura y conserva todo lo demás: Petróleo, squircle de radio 24 %, dos tintas, tipografía del sistema y voz operativa.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Isotipo</span>
+      <h2>Tres figuras, a tamaño real</h2>
+      <p class="nota">Cada una se muestra a 64, 32, 24 (riel) y 16 px (favicon y pestaña), sobre claro y sobre oscuro. Descarté las variantes con una «A» porque se confundían con el ícono de la App Store.</p>
+    </div>
+    <div class="opciones" id="opciones"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Construcción · Cascada</span>
+      <h2>Tres barras y un hito</h2>
+    </div>
+    <div class="panel construccion">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Retícula de construcción del isotipo Cascada">
+        <rect width="64" height="64" rx="15.36" fill="#134E4A"/>
+        <g stroke="#5EB8AC" stroke-width=".25" opacity=".6">
+          <path d="M0 16.5H64M0 24H64M0 28.25H64M0 35.75H64M0 40H64M0 47.5H64M11 0V64M20 0V64M30 0V64M45 0V64M55 0V64"/>
+        </g>
+        <use href="#cascada"/>
+      </svg>
+      <div class="leyenda">
+        <div><i style="opacity:.5"></i><p><b>Micro</b> · 21 × 7,5, blanco al 50 %. Lo pequeño y ya encaminado.</p></div>
+        <div><i style="opacity:.78"></i><p><b>Macro</b> · 23 × 7,5, blanco al 78 %. Agrupa y empuja el siguiente paso.</p></div>
+        <div><i></i><p><b>Tramo en curso</b> · 15 × 7,5, blanco pleno. Lo que se mira hoy.</p></div>
+        <div><i style="width:10px;height:10px;border-radius:2px;transform:rotate(45deg);margin-left:9px"></i><p><b>Hito</b> · rombo de 8,5 con radio 1,6: la entrega. Es la misma marca que usa el cronograma para los entregables.</p></div>
+        <p class="nota">Retícula 64 · alto de barra 7,5 · interlínea 11,75 · desfase horizontal 9–10 · margen óptico 11 a la izquierda y 9 a la derecha para compensar el rombo. Los blancos translúcidos cuentan como una sola tinta: la regla «dos tintas máximo» se mantiene.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Aplicaciones</span>
+      <h2>La Cascada en la app</h2>
+    </div>
+    <div class="apps">
+      <div class="panel app-card">
+        <h3>Riel de navegación</h3>
+        <div class="sidebar-mock" aria-label="Maqueta del riel con el isotipo arriba">
+          <div class="riel">
+            <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="#134E4A"/><use href="#cascada"/></svg>
+            <span class="ico on"></span><span class="ico"></span><span class="ico"></span><span class="ico"></span><span class="ico"></span>
+          </div>
+          <div class="contenido">
+            <span class="micro">Plan de trabajo</span>
+            <div class="fila" style="width:60%"></div>
+            <div class="gantt">
+              <span style="width:44%;margin-left:0;opacity:.5"></span>
+              <span style="width:52%;margin-left:18%;opacity:.78"></span>
+              <span style="width:36%;margin-left:40%"></span>
+              <span style="width:28%;margin-left:8%;opacity:.5"></span>
+              <span style="width:40%;margin-left:30%;opacity:.78"></span>
+            </div>
+          </div>
+        </div>
+        <p class="nota">El isotipo repite la forma de las barras que el usuario ve justo al lado.</p>
+      </div>
+
+      <div class="panel app-card">
+        <h3>Ícono de la app en macOS</h3>
+        <div class="dock">
+          <span class="otro"></span>
+          <svg width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Ícono de app con gradiente"><rect width="64" height="64" rx="15.36" fill="url(#grad-icono)"/><use href="#cascada"/></svg>
+          <span class="otro"></span>
+        </div>
+        <p class="nota">Gradiente Petróleo Vivo → Petróleo, único uso del gradiente en la marca (sin cambios).</p>
+      </div>
+
+      <div class="panel app-card">
+        <h3>Firma de arranque</h3>
+        <div class="boot" id="boot">
+          <svg viewBox="0 0 64 64" role="img" aria-label="Animación de arranque">
+            <rect width="64" height="64" rx="15.36" fill="#134E4A"/>
+            <rect class="b" x="11" y="40" width="21" height="7.5" rx="3.75" fill="#fff" opacity=".5"/>
+            <rect class="b" x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="#fff" opacity=".78"/>
+            <rect class="b" x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="#fff"/>
+            <rect class="b" x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="#fff"/>
+          </svg>
+        </div>
+        <button type="button" class="repetir" id="repetir">Repetir animación</button>
+        <p class="nota">Las barras crecen de izquierda a derecha con la curva de llegada del riel y el hito aparece al final. Con movimiento reducido se muestra quieta.</p>
+      </div>
+
+      <div class="panel app-card">
+        <h3>Logotipo horizontal</h3>
+        <div class="lockup"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="#134E4A"/><use href="#cascada"/></svg><b>ArtTracker</b></div>
+        <div class="lockup inv"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="#0F766E"/><use href="#cascada"/></svg><b>ArtTracker</b></div>
+        <p class="nota">Wordmark sin cambios: sistema, peso 800, −0,01 em. Separación entre isotipo y palabra: ¼ del alto del isotipo.</p>
+      </div>
+
+      <div class="panel app-card">
+        <h3>Estado vacío</h3>
+        <div class="vacio">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="var(--ink-3)"/><use href="#cascada"/></svg>
+          <b>Este proyecto aún no tiene macros</b>
+          <span class="nota">Agrega la primera macro o importa el cronograma desde Excel.</span>
+        </div>
+        <p class="nota">Versión monocroma al 35 %, como hoy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Color</span>
+      <h2>Paleta: se conserva</h2>
+      <p class="nota">El color vive en los datos de cada proyecto; el chrome va en Petróleo. Proporción 60 / 30 / 10.</p>
+    </div>
+    <div class="proporcion" aria-label="Proporción 60 superficies, 30 tinta y bordes, 10 primario">
+      <span style="flex:60;background:#F1F6F5"></span><span style="flex:30;background:#5A6B67"></span><span style="flex:10;background:#134E4A"></span>
+    </div>
+    <div class="paleta">
+      <div class="sw"><div style="background:#134E4A"></div><p><b>Petróleo</b><span class="num">#134E4A · primario</span></p></div>
+      <div class="sw"><div style="background:#0F766E"></div><p><b>Petróleo Vivo</b><span class="num">#0F766E · solo ícono</span></p></div>
+      <div class="sw"><div style="background:#0E7490"></div><p><b>Marea</b><span class="num">#0E7490 · interactivo</span></p></div>
+      <div class="sw"><div style="background:#162320"></div><p><b>Tinta de Bordo</b><span class="num">#162320 · texto</span></p></div>
+      <div class="sw"><div style="background:#F1F6F5"></div><p><b>Superficie</b><span class="num">#F1F6F5</span></p></div>
+      <div class="sw"><div style="background:#16A34A"></div><p><b>Avance</b><span class="num">#16A34A</span></p></div>
+      <div class="sw"><div style="background:#D97706"></div><p><b>Dificultad</b><span class="num">#D97706</span></p></div>
+      <div class="sw"><div style="background:#BE123C"></div><p><b>Bloqueo</b><span class="num">#BE123C</span></p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Tipografía</span>
+      <h2>Voz nativa del sistema</h2>
+    </div>
+    <div class="panel tipo">
+      <div><span class="micro">Display 28</span><span style="font-size:28px;font-weight:680;line-height:1.2">Cartera 2026</span></div>
+      <div><span class="micro">Título 22</span><span style="font-size:22px;font-weight:640">Plan de trabajo</span></div>
+      <div><span class="micro">Sección 17</span><span style="font-size:17px;font-weight:600">Macro: Trabajo de campo</span></div>
+      <div><span class="micro">Cuerpo 15</span><span>La micro «Codificar abiertas» vence el 3 de octubre.</span></div>
+      <div><span class="micro">Datos</span><span class="num">Esfuerzo 5/10 · 12 micros · 68 %</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Voz</span>
+      <h2>Cómo habla ArtTracker</h2>
+      <p class="nota">Literal en lo operativo; las acciones dicen lo que pasa y las que cambian el plan piden confirmación.</p>
+    </div>
+    <div class="voz">
+      <div class="panel"><h3>Nombrar</h3>
+        <div class="par"><span class="no">Dup.</span><span class="si">Duplicar micro</span></div>
+        <div class="par"><span class="no">Hito cumplido OK</span><span class="si">Entregable enviado el 12 de septiembre</span></div>
+      </div>
+      <div class="panel"><h3>Confirmar</h3>
+        <div class="par"><span class="no">¿Seguro?</span><span class="si">Se creará «Encuesta piloto (copia)» justo debajo de la original.</span></div>
+        <div class="par"><span class="no">Hecho</span><span class="si">Se creó «Encuesta piloto (copia)» · Deshacer</span></div>
+      </div>
+      <div class="panel"><h3>Avisar</h3>
+        <div class="par"><span class="no">Error de sincronización</span><span class="si">No se pudo copiar el acta. Selecciona el texto y cópialo a mano.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="head">
+      <span class="micro">Si se aprueba</span>
+      <h2>Qué cambia en el repositorio</h2>
+      <p class="nota">La identidad está congelada; cambiar el isotipo reabre el freeze y requiere tu aprobación. No toqué ningún archivo de marca.</p>
+    </div>
+    <div class="tabla panel">
+      <table>
+        <thead><tr><th>Pieza</th><th>Archivo</th><th>Cambio</th></tr></thead>
+        <tbody>
+          <tr><td>Decisión</td><td><code>branding/identity.json</code>, <code>CHANGELOG-identidad.md</code></td><td>D24 «Isotipo Cascada», nuevo hash</td></tr>
+          <tr><td>Contrato</td><td><code>branding/direccion-creativa.md</code></td><td>Geometría del isotipo</td></tr>
+          <tr><td>SVG de marca</td><td><code>branding/logo/*</code>, <code>app/public/brand/*</code></td><td>Isotipo, mono, oscuro, app icon, lockups</td></tr>
+          <tr><td>Arranque</td><td><code>app/src/components/BrandBootMark.jsx</code></td><td>Barras en lugar de la ruta</td></tr>
+          <tr><td>Ícono macOS</td><td><code>app/build/icon.png</code></td><td>Regenerar desde el app icon</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const opciones=[
+  {id:'cascada',nombre:'Cascada',chip:'Recomendada',rec:true,
+   puntos:['Es la barra del cronograma: macros, micros y el rombo del entregable.','Se reconoce a 16 px por el escalón diagonal.','Da una animación de arranque natural: las barras crecen.']},
+  {id:'hoy',nombre:'Hoy',chip:'Alternativa',
+   puntos:['Barras más la línea de «hoy» del Gantt.','Muy literal y ligada al cronograma.','A 16 px la línea vertical se pierde junto al borde.']},
+  {id:'actual',nombre:'Ruta (actual)',chip:'Referencia',
+   puntos:['Viene de la etapa «Rumbo», con su metáfora de travesía.','Se lee como un gráfico de acciones al alza.','Cuatro piezas con flecha: se empasta a 16 px.']}
+];
+const mark=(id,s,bg='#134E4A')=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="${bg}"/><use href="#${id}"/></svg>`;
+const escala=(id,cls,bg)=>`<div class="escala ${cls}">${[64,32,24,16].map(s=>`<figure>${mark(id,s,bg)}<figcaption>${s}</figcaption></figure>`).join('')}</div>`;
+document.getElementById('opciones').innerHTML=opciones.map(o=>`
+  <article class="panel opcion"${o.rec?' data-rec':''} aria-label="${o.nombre}">
+    <header><h3>${o.nombre}</h3><span class="chip">${o.chip}</span></header>
+    ${escala(o.id,'')}${escala(o.id,'oscuro','#0F766E')}
+    <ul>${o.puntos.map(p=>`<li>${p}</li>`).join('')}</ul>
+  </article>`).join('');
+document.getElementById('repetir').addEventListener('click',()=>{
+  document.querySelectorAll('#boot .b').forEach(el=>{el.style.animation='none';void el.getBBox();el.style.animation='';});
+});
+</script>
