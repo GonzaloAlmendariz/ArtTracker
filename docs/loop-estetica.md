@@ -97,7 +97,7 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U2 | Panorama · Línea de tiempo | focos 26 (23 asas de estirar dentro de barras que recortan, 2 botones de zoom en grupo pegado, el área del cronograma) | hecho |
 | U3 | Panorama · Coordinación | 6 cifras en 0 a 1440 y 1180; a 900×560 las 6 regiones medían 59 px (cuerpo 0–20 px) y a 1100×560 unos 130 px | hecho |
 | U4 | Panorama · Estado y alertas | cajas 3 (listas de alertas con caja propia en la región) · cortados 2 a 1180 y 1 a 900 (descripción de la alerta) | hecho |
-| U5 | Panorama · Indicadores | — | pendiente |
+| U5 | Panorama · Indicadores | 7 cifras en 0 a 1440, 1180 y 900; sin estados vacíos (una región, 26 filas) | hecho sin cambios (revisión a ojo pendiente: panel oculto) |
 | U6 | Proyectos · Ficha del proyecto | — | pendiente |
 | U7 | Proyectos · Etapa del estudio | — | pendiente |
 | U8 | Proyectos · Funciones del proyecto | — | pendiente |
@@ -134,4 +134,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U1 · Vista general | 17ad0b4 | Anillo de foco: el workbench pasa a `overflow: clip` + 4 px y dentro de `.view-region-body` el anillo va por dentro (−2 px); focos 11 → 0 a 1440 y 1180 (comprobado con Tab real: offset −2 px). «Código · cliente» hasta dos líneas: cortados 4 → 0 a 1180, filas siguen en 72 px. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U2 · Línea de tiempo | d4051ad | Asas, zoom y área del cronograma con anillo por dentro en `@layer arttracker` (comprobado con Tab real: −2 px); también corrige las flechas del Calendario, cuyo arreglo no aplicaba. focos 26 → 0 a 1440 y 1180. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U3 · Coordinación | 467e27e | En dos columnas o una, cada región ocupa al menos 192 px y la grilla se desplaza: a 900×560 cuerpos de 0–20 → 119–130 px, a 1100×560 de ~70 → 119–130 px; 1440 y 1180 sin cambio. Runner 0 en las 6 cifras. Build PASS, lib 501, tokens ok, visual-kit 38 |
-| 2026-09-26 | U4 · Estado y alertas | (en el commit de U5) | Listas de alertas sin caja propia (filas con divisor y franja de prioridad): cajas 3 → 0. Descripción hasta dos líneas: cortados 2 (1180) y 1 (900) → 0; filas 76–77 px. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U4 · Estado y alertas | 0bc0f23 | Listas de alertas sin caja propia (filas con divisor y franja de prioridad): cajas 3 → 0. Descripción hasta dos líneas: cortados 2 (1180) y 1 (900) → 0; filas 76–77 px. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U5 · Indicadores | (este commit) | Runner en 0 en los tres tamaños, sin cambios de código. Con el panel oculto la captura queda vieja: queda pendiente mirarlo a ojo cuando el panel esté visible |
