@@ -83,3 +83,12 @@ test('fichas del pie: fecha con avisos, macro, fase y lo que había antes', () =
   assert.deepEqual(rango.map((f) => f.etiqueta), ['Rango', 'Antes']);
   assert.deepEqual(rango[0].pastillas.map((p) => p.texto), ['Pasa la fecha final']);
 });
+
+test('atajos: sin días repetidos y «En dos semanas» en día hábil', () => {
+  const domingo = '2026-09-27';
+  const { generales } = atajosDeFecha({ hoy: domingo });
+  const dias = generales.map((a) => a.inicio);
+  assert.equal(new Set(dias).size, dias.length);
+  assert.deepEqual(generales.map((a) => a.etiqueta), ['Hoy', 'Mañana', 'Este viernes', 'En dos semanas']);
+  assert.equal(generales.find((a) => a.etiqueta === 'En dos semanas').inicio, '2026-10-12');
+});

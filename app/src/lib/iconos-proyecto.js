@@ -45,6 +45,30 @@ const SINONIMOS = {
   brujula: 'compass', barco: 'ship', ancla: 'anchor',
 };
 
+// Nombre para mostrar (y para el lector de pantalla) de un icono: el de la
+// selección curada en español; si no, la palabra en español que lo encuentra
+// en la búsqueda; si no hay, el término en minúsculas y separado.
+const NOMBRES_ES = {
+  ClipboardList: 'Encuesta', BarChart3: 'Gráfico de barras', ChartPie: 'Gráfico circular', TrendingUp: 'Tendencia',
+  Phone: 'Teléfono', Headset: 'Auricular', Users: 'Personas', UserRound: 'Persona', Building2: 'Edificio',
+  Landmark: 'Institución', School: 'Escuela', GraduationCap: 'Universidad', BookOpen: 'Libro', Library: 'Biblioteca',
+  FlaskConical: 'Laboratorio', Microscope: 'Investigación', Stethoscope: 'Salud', HeartPulse: 'Pulso',
+  Sprout: 'Planta', TreePine: 'Árbol', Globe: 'Mundo', Map: 'Mapa', MapPin: 'Lugar', Compass: 'Brújula',
+  Bus: 'Transporte', Truck: 'Camión', Factory: 'Fábrica', Pickaxe: 'Minería', HardHat: 'Obra', Wrench: 'Herramienta',
+  Vote: 'Voto', Scale: 'Justicia', Shield: 'Protección', Gavel: 'Ley', Baby: 'Niñez', PersonStanding: 'Persona de pie',
+  Home: 'Hogar', Store: 'Tienda', Coins: 'Dinero', PiggyBank: 'Ahorro', Wheat: 'Agro', Fish: 'Pesca',
+  Palette: 'Arte', Camera: 'Foto', Radio: 'Radio', Newspaper: 'Noticias', MessageCircle: 'Mensaje', Tent: 'Campamento',
+};
+export function nombreDeIcono(nombre) {
+  if (NOMBRES_ES[nombre]) return NOMBRES_ES[nombre];
+  const kebab = nombre.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  // El término más largo que calza gana: «smartphone» es celular, no teléfono.
+  const es = Object.entries(SINONIMOS).filter(([, en]) => kebab.includes(en))
+    .sort((a, b) => b[1].length - a[1].length)[0];
+  if (es) return es[0][0].toUpperCase() + es[0].slice(1);
+  return kebab.replace(/-/g, ' ');
+}
+
 const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const aKebab = (nombre) => nombre.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 

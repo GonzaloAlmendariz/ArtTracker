@@ -592,6 +592,7 @@ label.astryx-field-label {
 .view-bar .view-filter select { width: auto; field-sizing: content; }
 .view-filter.is-active select { border-color: var(--brand-primary-border); background-color: var(--brand-primary-soft); color: var(--brand-primary); }
 
+.chip-relativo { margin-left: var(--space-1); font-weight: 500; opacity: .8; }
 .section-title {
   font-size: var(--text-section); font-weight: 600; line-height: 1.3; color: var(--text);
 }

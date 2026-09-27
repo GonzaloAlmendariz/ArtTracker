@@ -16,3 +16,10 @@ test('el buscador del catálogo conserva sinónimos en español', () => {
   assert.deepEqual(buscarIconos(catalogo, 'escuela'), ['School']);
   assert.deepEqual(buscarIconos(catalogo, 'mapa'), ['MapPin']);
 });
+
+test('nombreDeIcono: en español para la selección curada y por sinónimo', async () => {
+  const { nombreDeIcono } = await import('./iconos-proyecto.js');
+  assert.equal(nombreDeIcono('ClipboardList'), 'Encuesta');
+  assert.equal(nombreDeIcono('Smartphone'), 'Celular');
+  assert.equal(nombreDeIcono('Zzzz'), 'zzzz');
+});

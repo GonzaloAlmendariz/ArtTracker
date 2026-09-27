@@ -6,7 +6,7 @@ import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
-import { fechaParaNuevaMicro, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
+import { fechaParaNuevaMicro, fechasParaNuevaFase, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
@@ -210,6 +210,7 @@ export default function Proyectos({
   nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
   const { data, mutate } = useStore();
+  const toastProyecto = useToast();
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
   // en modo crear (sin id) o editar (con id).
@@ -481,11 +482,25 @@ export default function Proyectos({
             let nuevoId = null;
             mutate((d) => {
               const nd = mut.addProyecto(campos)(d);
-              nuevoId = nd._nuevoProyectoId;
+              // React puede volver a correr esta función (modo estricto) y
+              // crear otro id: vale el primero, que es el que queda guardado.
+              nuevoId ??= nd._nuevoProyectoId;
               const { _nuevoProyectoId, ...limpio } = nd;
               return limpio;
             });
-            if (nuevoId) navegar(`/proyectos/${nuevoId}/ficha`);
+            const idCreado = nuevoId;
+            if (idCreado) {
+              navegar(`/proyectos/${idCreado}/ficha`);
+              // El siguiente paso de un proyecto nuevo es su plan: se ofrece
+              // en el aviso, sin sacar al dueño de la ficha.
+              let cerrar = null;
+              cerrar = toastProyecto({
+                body: 'Proyecto creado. El siguiente paso es definir sus fases.',
+                uniqueID: 'proyecto-creado',
+                autoHideDuration: 8000,
+                endContent: <Button label="Definir fases" variant="ghost" onClick={() => { cerrar?.(); navegar(`/proyectos/${idCreado}/plan-trabajo`); }} />,
+              });
+            }
             setDialogoNuevo(false);
           }}
           onCerrar={() => setDialogoNuevo(false)}
@@ -497,7 +512,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
             subtitle={formMacro.editor === 'plan'
-              ? 'Actividad con inicio y fin dentro de una fase · las dependencias se editan en Cronograma'
+              ? 'Actividad con inicio y fin dentro de una fase; las dependencias se definen en Cronograma'
               : proyectoFormMacro ? `${proyectoFormMacro.nombre} · ${proyectoFormMacro.codigo}` : undefined}
             onClose={() => setFormMacro(null)}
           />
@@ -505,14 +520,16 @@ export default function Proyectos({
             {formMacro.editor !== 'cronograma' && <TextInput
               label="Nombre"
               value={formMacro.nombre}
-              placeholder="Despliegue de campo — zona norte"
+              placeholder="Despliegue de campo en la zona norte"
               onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
             />}
             <div className="form-inline">
               <AppDateField label="Inicio" value={formMacro.inicio}
+                fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
                 onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
               <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
+                fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda="No antes del inicio; sus entregables toman esta fecha"
                 onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
@@ -614,6 +631,7 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Fecha" value={formMicro.fecha}
+                fechaFinal={data.proyectos.find((p) => p.id === (formMicro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda={rangoTexto('Dentro de la macro', data.macros.find((m) => m.id === formMicro.macroId), 'Dentro de las fechas de su macro')}
                 onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
               <Selector label="Duración"
@@ -681,7 +699,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formEtapaCronograma.id ? 'Editar fase del proyecto' : 'Nueva fase del proyecto'}
             subtitle={formEtapaCronograma.editor === 'plan'
-              ? 'Nombre y fechas · dependencias en Cronograma'
+              ? 'Nombre y fechas; las dependencias se definen en Cronograma'
               : 'Cambiar las fechas de la fase no mueve sus macros ni micros'}
             onClose={() => setFormEtapaCronograma(null)}
           />
@@ -694,8 +712,10 @@ export default function Proyectos({
             />}
             <div className="form-inline">
               <AppDateField label="Inicio" value={formEtapaCronograma.inicio}
+                fechaFinal={data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.deadline ?? null}
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, inicio: value ?? '' })} />
               <AppDateField label="Fin" value={formEtapaCronograma.fin} min={formEtapaCronograma.inicio || undefined}
+                fechaFinal={data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.deadline ?? null}
                 ayuda="No antes del inicio; las macros de la fase deben caber"
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, fin: value ?? '' })} />
             </div>
@@ -1803,7 +1823,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         <div className="acts-barra" role="toolbar" aria-label="Acciones del plan">
           <span className="acts-barra-grupo">
             <button className="btn-ghost" onClick={() => setFormEtapa({
-              id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
+              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
             })}>
               <IconAgregar aria-hidden="true" /> Nueva fase
             </button>
@@ -1990,7 +2010,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <p className={`celda-vacia acts-fase-vacia ${arrastre?.tipo === 'macro' ? 'is-receptora' : ''}`}>
               {arrastre?.tipo === 'macro'
                 ? 'Suelta aquí para llevar la macro a esta fase'
-                : 'Sin macros en esta fase · arrastra una aquí o usa «+ Macro»'}
+                : 'Sin macros en esta fase. Arrastra una aquí o usa «+ Macro».'}
             </p>
           )}
         </section>
@@ -2105,7 +2125,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           description="Las macros se agrupan en fases. Crea la primera, o importa el cronograma de Excel y revisa sus fases, macros y fechas antes de aplicarlo."
           actions={<>
             <button className="btn-cta" onClick={() => setFormEtapa({
-              id: null, proyectoId: proyecto.id, nombre: '', inicio: hoyISO(), fin: hoyISO(), editor: 'plan',
+              id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
             })}><IconAgregar aria-hidden="true" /> Nueva fase</button>
             {onImportarExcel && <button className="btn-ghost" onClick={onImportarExcel}><IconImportar aria-hidden="true" /> Importar cronograma Excel</button>}
           </>}
@@ -2235,7 +2255,11 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 /* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad ArtTracker, D6) ---------- */
 function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
   const [form, setForm] = useState({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: '' });
+  // Un campo recién abierto no está «mal»: su error se muestra después de
+  // escribir en él. Lo que falta para crear ya lo dice el aviso del pie.
+  const [tocados, setTocados] = useState({});
   const validacion = validarIdentidadProyecto(data, form, { exceptoId: null });
+  const errorDe = (campo) => (tocados[campo] ? validacion.errores[campo] : null);
   const valido = validacion.valido && form.deadline;
   const faltantes = [
     !validacion.valor.nombre && 'nombre',
@@ -2250,13 +2274,13 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
           label="Nombre"
           value={form.nombre}
           placeholder="Encuesta de satisfacción de usuarios"
-          status={validacion.errores.nombre ? { type: 'error', message: validacion.errores.nombre } : undefined}
-          onChange={(v) => setForm({ ...form, nombre: v })}
+          status={errorDe('nombre') ? { type: 'error', message: errorDe('nombre') } : undefined}
+          onChange={(v) => { setForm({ ...form, nombre: v }); setTocados((t) => ({ ...t, nombre: true })); }}
         />
         <div className="form-inline">
           <TextInput label="Código" value={form.codigo} placeholder="ESU-2026"
-            status={validacion.errores.codigo ? { type: 'error', message: validacion.errores.codigo } : undefined}
-            onChange={(v) => setForm({ ...form, codigo: v })} />
+            status={errorDe('codigo') ? { type: 'error', message: errorDe('codigo') } : undefined}
+            onChange={(v) => { setForm({ ...form, codigo: v }); setTocados((t) => ({ ...t, codigo: true })); }} />
           <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
             <TextInput label="Cliente" value={form.cliente} placeholder="Nombre del cliente"
               onChange={(v) => setForm({ ...form, cliente: v })} />
@@ -2289,7 +2313,7 @@ function MarcaVencida({ estado, fin }) {
   const dias = diffDays(fin, hoy);
   return (
     <span className="acts-vencida tnum" title={`Terminaba el ${fmtLargo(fin)} y sigue abierta`}>
-      Vencida · {dias} {dias === 1 ? 'día' : 'días'}
+      Vencida hace {dias} {dias === 1 ? 'día' : 'días'}
     </span>
   );
 }

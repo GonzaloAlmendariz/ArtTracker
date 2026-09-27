@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';
-import { cargarCatalogoIconos, TOTAL_ICONOS, buscarIconos } from '../lib/iconos-proyecto.js';
+import { cargarCatalogoIconos, TOTAL_ICONOS, buscarIconos, nombreDeIcono } from '../lib/iconos-proyecto.js';
 import './personalizar.css';
 
 export default function SelectorIconoColor({ icono, color, onCambiar }) {
@@ -67,7 +67,8 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
                 role="option"
                 aria-selected={icono === nombre}
                 className={`pers-icono ${icono === nombre ? 'is-activo' : ''}`}
-                title={nombre}
+                title={nombreDeIcono(nombre)}
+                aria-label={nombreDeIcono(nombre)}
                 onClick={() => onCambiar({ icono: nombre })}
               >
                 <Icono strokeWidth={1.75} />
@@ -77,7 +78,7 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
         </div>
         {!catalogo && <p className="pers-vacio" role="status">Preparando el catálogo de iconos…</p>}
         {catalogo && query && resultados.length === 0 && (
-          <p className="pers-vacio">Nada con «{query}» — prueba en inglés (lucide) o con otro término.</p>
+          <p className="pers-vacio">Nada con «{query}». Prueba con otro término, también en inglés.</p>
         )}
       </section>
     </>

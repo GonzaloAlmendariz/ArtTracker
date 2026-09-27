@@ -30,3 +30,11 @@ test('fechasParaNuevaMacro: sin macros ocupa la fase; si hay, sigue a la última
   // Fase llena → su último día.
   assert.deepEqual(fechasParaNuevaMacro(fase, [{ fin: '2026-09-11' }]), { inicio: '2026-09-11', fin: '2026-09-11' });
 });
+
+test('fechasParaNuevaFase: la primera va del próximo día hábil a la fecha final', async () => {
+  const { fechasParaNuevaFase } = await import('./sugerencias-plan.js');
+  assert.deepEqual(fechasParaNuevaFase([], '2026-09-27', '2026-10-11'), { inicio: '2026-09-28', fin: '2026-10-11' });
+  // La siguiente empieza tras la última fase; sin fecha final útil, una semana.
+  assert.deepEqual(fechasParaNuevaFase([{ fin: '2026-10-02' }], '2026-09-27', '2026-09-30'), { inicio: '2026-10-05', fin: '2026-10-09' });
+  assert.deepEqual(fechasParaNuevaFase([{ fin: '2026-08-01' }], '2026-09-28', null), { inicio: '2026-09-28', fin: '2026-10-02' });
+});

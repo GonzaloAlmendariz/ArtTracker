@@ -30,3 +30,14 @@ export function fechasParaNuevaMacro(fase, macrosDeLaFase = []) {
   if (inicio > fase.fin) inicio = fase.fin;
   return { inicio, fin: fase.fin };
 }
+
+// Una fase nueva empieza el día hábil siguiente a la última fase (o a hoy, si
+// es la primera) y llega hasta la fecha final del proyecto. Si esa fecha ya
+// pasó o no existe, se propone una semana hábil.
+export function fechasParaNuevaFase(etapas = [], hoy, fechaFinal = null) {
+  const ultimoFin = etapas.map((etapa) => etapa.fin).filter(Boolean).sort().pop();
+  let inicio = ultimoFin && ultimoFin >= hoy ? addDays(ultimoFin, 1) : hoy;
+  while (esFinDeSemana(inicio)) inicio = addDays(inicio, 1);
+  const fin = fechaFinal && fechaFinal > inicio ? fechaFinal : addDays(inicio, 4);
+  return { inicio, fin };
+}

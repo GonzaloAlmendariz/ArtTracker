@@ -83,7 +83,7 @@ recorrido feliz.
 
 | # | Flujo | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
-| F1 | Crear un proyecto nuevo: Nuevo proyecto → ficha → fecha final → fases | P1 | — | pendiente |
+| F1 | Crear un proyecto nuevo: Nuevo proyecto → ficha → fecha final → fases | P1 | 9 hallazgos, ~11 clics | hecha (ver Registro) |
 | F2 | Planificar una macro con micros: Plan de trabajo → + Macro (fechas, esfuerzo, responsables) → + Micro → dependencia | P1 | — | pendiente |
 | F3 | Reprogramar: editar en fila, mover en el cronograma, ventana de fechas visible | P1 | — | pendiente |
 | F4 | Reunión de estatus completa: notas con / @ $ # → Revisar lo acordado → registrar → ver lo creado en el plan y en Equipo | P1 | — | pendiente |
@@ -108,4 +108,5 @@ recorrido feliz.
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
-| 2026-09-27 | Apertura | — | Vara «flujos reales completos», cadencia 60 s; línea de base medida tras 994fa25 |
+| 2026-09-27 | Apertura | 1eb5049 | Vara «flujos reales completos», cadencia 60 s; línea de base medida tras 994fa25 |
+| 2026-09-27 | F1 | (este commit) | 9 → 0 hallazgos. Texto: «·» en el chip de fecha final, el subtítulo de fase y macro, la fase vacía y «Vencida»; placeholder de macro con «—»; íconos anunciados en inglés («ClipboardList» → «Encuesta») y mensaje sin resultados con «—» y «lucide». Visual: errores de nombre y código visibles al abrir el diálogo (ahora tras escribir). Fricción: atajos repetidos un domingo («Mañana» = «Lunes que viene») y «En dos semanas» en fin de semana; fase nueva de un día hoy (ahora del próximo hábil a la fecha final); la ficha no decía el siguiente paso (aviso «Definir fases»); calendarios de fase, macro y micro sin la fecha final del proyecto. Bug propio hallado al volver a recorrer: el aviso llevaba al plan de otro proyecto (id reescrito por la segunda pasada del modo estricto); corregido. Recorrido otra vez a 1440×900 por DOM: 0 hallazgos. Pendiente: QA visual a ojo y 1180×720 (panel del navegador oculto en esta vuelta). Gates: lib 532, electron 20, visual-kit 36, tokens 417, dialogos 0, choques 1, estética ok, jerga ok. |

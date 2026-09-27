@@ -482,13 +482,15 @@ export function ChipDeadline({ proyecto }) {
   // punteado y la ayuda, y el lector de pantalla lo oye completo.
   const nDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
   const texto =
-    dias < 0 ? `Venció hace ${nDias(-dias)}` : dias === 0 ? 'Vence hoy' : `${fmtCorto(proyecto.deadline)} · en ${nDias(dias)}`;
+    dias < 0 ? `Venció hace ${nDias(-dias)}` : dias === 0 ? 'Vence hoy'
+      // Fecha y cuánto falta en dos piezas, sin «·» entre ellas.
+      : <><span>{fmtCorto(proyecto.deadline)}</span><span className="chip-relativo">en {nDias(dias)}</span></>;
   return (
     <span
       className={`chip tnum ${tono} ${estimada ? 'chip--estimada' : ''}`}
       title={estimada ? 'Fecha estimada, aún sin confirmar con el cliente' : undefined}
     >
-      {texto}{estimada && <span className="sr-only"> · fecha estimada</span>}
+      {texto}{estimada && <span className="sr-only">. Fecha estimada</span>}
     </span>
   );
 }

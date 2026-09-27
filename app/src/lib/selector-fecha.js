@@ -65,6 +65,7 @@ export function acotarRango(inicio, fin, limite) {
 }
 
 export const esHabil = (iso, feriados) => !esFinDeSemana(iso) && !feriados?.has(iso);
+const siguienteHabil = (iso) => { let d = iso; while (esFinDeSemana(d)) d = addDays(d, 1); return d; };
 
 export function diasHabiles(inicio, fin, feriados) {
   let n = 0;
@@ -142,14 +143,24 @@ export function atajosDeFecha({ hoy, contexto = null, limite = null, modoRango =
       { etiqueta: 'Mañana', inicio: addDays(hoy, 1) },
       { etiqueta: 'Este viernes', inicio: proximoDia(addDays(hoy, -1), 5) },
       { etiqueta: 'Lunes que viene', inicio: lunesQueViene },
-      { etiqueta: 'En dos semanas', inicio: addDays(hoy, 14) },
+      // En dos semanas, en día hábil: un plazo no cae en fin de semana.
+      { etiqueta: 'En dos semanas', inicio: siguienteHabil(addDays(hoy, 14)) },
       fechaFinal && { etiqueta: 'Fecha final', inicio: fechaFinal },
     ];
+  // Un atajo no repite un día que ya ofrece otro («Mañana» y «Lunes que
+  // viene» coinciden un domingo), ni el de un atajo propio.
+  const vistos = new Set(propios.map((a) => `${a.inicio}|${a.fin ?? ''}`));
   return {
     propios,
     generales: generales.filter(Boolean)
       .filter((a) => a.inicio <= (a.fin ?? a.inicio))
-      .filter((a) => permitido(a.inicio, lim) && permitido(a.fin ?? a.inicio, lim)),
+      .filter((a) => permitido(a.inicio, lim) && permitido(a.fin ?? a.inicio, lim))
+      .filter((a) => {
+        const clave = `${a.inicio}|${a.fin ?? ''}`;
+        if (vistos.has(clave)) return false;
+        vistos.add(clave);
+        return true;
+      }),
   };
 }
 
