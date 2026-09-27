@@ -1,15 +1,14 @@
-// Reunión particular (F4c): una reunión sobre un tema concreto, grabada y
-// resumida por una IA fuera de ArtTracker, o anotada a mano con las mismas
-// teclas de las notas (@ $ / #). El dueño pega o escribe aquí el texto;
-// ArtTracker lo lee con reglas locales (lib/transcripcion.js) y le ofrece
-// los datos clave línea por línea —decisiones, compromisos, envíos, fechas,
-// reuniones acordadas— ya escritos en el formato de la nota.
+// Reunión particular: una reunión sobre un tema concreto que se escribe
+// mientras sucede, con las mismas teclas de la reunión de estatus (/ @ $ #) y
+// una nota por proyecto relacionado (F5b de docs/loop-flujos.md).
 //
-// Nada se aplica solo. Cada línea se añade, se corrige o se descarta con un
-// botón, y nada se guarda hasta «Registrar reunión particular»: entonces cada
-// proyecto relacionado recibe una nota tipo reunión en su bitácora, todas con
-// el mismo `reunionId`, el título y el texto pegado como fuente.
-import { useMemo, useState } from 'react';
+// Si además hay una transcripción, se pega aparte: ArtTracker la lee con
+// reglas locales (lib/transcripcion.js) y ofrece los datos clave línea por
+// línea; cada línea añadida se suma a la nota de su proyecto. Nada se guarda
+// hasta «Registrar reunión particular»: entonces cada proyecto con nota recibe
+// una entrada tipo reunión en su bitácora, todas con el mismo `reunionId`, el
+// título y la transcripción (si la hubo) como fuente.
+import { Fragment, useMemo, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -25,7 +24,7 @@ import { estiloAsignable } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import {
-  ETIQUETA_TIPO, lineasCandidatas, notasPorProyecto, proyectosParaReunionParticular, tipoDeLinea,
+  ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
 } from '../../lib/transcripcion.js';
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
@@ -35,6 +34,21 @@ const LIMITE_NOTA = 3000;
 const LIMITE_FUENTE = 60_000;
 
 const claveDeBusqueda = (texto, fecha, proyectoIds) => JSON.stringify([texto.trim(), fecha, [...proyectoIds].sort()]);
+
+// La nota guardada lleva el título de la reunión como encabezado, igual que
+// las que se armaban desde la transcripción.
+const notaConTitulo = (titulo, cuerpo) => {
+  const encabezado = String(titulo ?? '').replace(/\s+/g, ' ').trim();
+  const texto = String(cuerpo ?? '').trim();
+  return encabezado ? `### ${encabezado}\n\n${texto}` : texto;
+};
+// Una línea de la transcripción añadida o quitada de la nota del proyecto.
+const sumarLinea = (cuerpo, linea) => {
+  const base = String(cuerpo ?? '').replace(/\s+$/, '');
+  return base ? `${base}\n\n${linea}` : linea;
+};
+const quitarLinea = (cuerpo, linea) => String(cuerpo ?? '')
+  .split('\n\n').filter((bloque) => bloque.trim() !== linea.trim()).join('\n\n');
 
 export default function ReunionParticular({ data, mutate, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
@@ -46,6 +60,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
     () => autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
   );
   const [proyectoIds, setProyectoIds] = useState([]);
+  // Lo escrito en vivo, por proyecto.
+  const [textos, setTextos] = useState({});
+  // La transcripción pegada, si la hay: fuente de datos clave, no la nota.
   const [texto, setTexto] = useState('');
   // `null` = todavía no se buscó. Cada candidata lleva su estado de revisión
   // ('propuesta' | 'aceptada' | 'descartada') y su línea, que se puede corregir.
@@ -71,23 +88,34 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   };
 
   const cambiar = (id, patch) => setCandidatas((actual) => actual.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const escribir = (proyectoId, valor) => setTextos((previos) => ({ ...previos, [proyectoId]: valor }));
+  // Añadir una línea de la transcripción la escribe en la nota de su proyecto;
+  // quitarla la saca de ahí.
+  const anadir = (item) => {
+    cambiar(item.id, { estado: 'aceptada' });
+    setTextos((previos) => ({ ...previos, [item.proyectoId]: sumarLinea(previos[item.proyectoId], item.linea) }));
+  };
+  const quitar = (item) => {
+    cambiar(item.id, { estado: 'propuesta' });
+    setTextos((previos) => ({ ...previos, [item.proyectoId]: quitarLinea(previos[item.proyectoId], item.linea) }));
+  };
   // Corregida a mano, la línea ya no es una propuesta de ArtTracker: los motivos
   // (lo que faltaba, lo que se interpretó) dejan de valer.
   const cambiarLinea = (id, linea) => cambiar(id, { linea, tipo: tipoDeLinea(linea) ?? 'otra', motivos: [], editada: true });
 
-  const altas = (candidatas ?? []).filter((item) => item.estado === 'propuesta' && item.confianza === 'alta');
-  const aceptarAltas = () => setCandidatas((actual) => actual.map((item) => (
-    item.estado === 'propuesta' && item.confianza === 'alta' ? { ...item, estado: 'aceptada' } : item
-  )));
+  const altas = (candidatas ?? []).filter((item) => item.estado === 'propuesta' && item.confianza === 'alta'
+    && proyectoIds.includes(item.proyectoId) && item.linea.trim());
+  const aceptarAltas = () => altas.forEach(anadir);
 
-  // Solo cuentan las aceptadas cuyo destino sigue entre los proyectos
-  // relacionados: quitar un proyecto no debe dejar una nota huérfana.
   const aceptadas = (candidatas ?? []).filter((item) => item.estado === 'aceptada');
-  const sinDestino = aceptadas.filter((item) => !proyectoIds.includes(item.proyectoId));
-  const notas = notasPorProyecto(titulo, aceptadas.filter((item) => proyectoIds.includes(item.proyectoId)));
+  // Una nota por proyecto marcado que tenga algo escrito. Desmarcar un
+  // proyecto no borra lo escrito: vuelve al marcarlo de nuevo.
+  const notas = proyectoIds
+    .filter((id) => (textos[id] ?? '').trim())
+    .map((id) => ({ proyectoId: id, texto: notaConTitulo(titulo, textos[id]) }));
   const excedidas = notas.filter((nota) => nota.texto.length > LIMITE_NOTA);
   const tituloValido = titulo.trim().length > 0;
-  const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && Boolean(autorId) && sinDestino.length === 0;
+  const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && Boolean(autorId);
 
   // Paso final, como en la reunión de estatus: lo acordado como propuestas
   // para el plan, nada marcado, y el registro se puede deshacer.
@@ -98,7 +126,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   const registrar = () => {
     if (!valido) return;
     const cambio = acordado.cambioConPlan(mut.addEntradasReunion({
-      fecha, autorId, notas, titulo: titulo.trim(), fuente: texto.slice(0, LIMITE_FUENTE),
+      fecha, autorId, notas, titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE),
     }));
     mutate(cambio.aplicar);
     let cerrarAviso = null;
@@ -119,17 +147,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
 
   const faltaParaRegistrar = !tituloValido
     ? 'Escribe el título de la reunión'
-    : candidatas === null
-      ? 'Busca los datos clave y añade los que correspondan'
-      : sinDestino.length
-        ? `${sinDestino.length === 1 ? 'Una línea añadida no tiene' : `${sinDestino.length} líneas añadidas no tienen`} proyecto`
-        : notas.length === 0
-          ? 'Todavía no añadiste ninguna línea'
-          : excedidas.length
-            ? 'Una nota supera el largo permitido; descarta o acorta líneas'
-            : notas.length === 1
-              ? 'Se creará 1 nota tipo reunión'
-              : `Se crearán ${notas.length} notas tipo reunión, una por proyecto`;
+    : proyectoIds.length === 0
+      ? 'Marca el proyecto del que se habla'
+      : notas.length === 0
+        ? 'Escribe la nota de al menos un proyecto'
+        : excedidas.length
+          ? 'Una nota supera el largo permitido; acórtala'
+          : notas.length === 1
+            ? 'Se creará 1 nota tipo reunión'
+            : `Se crearán ${notas.length} notas tipo reunión, una por proyecto`;
 
   const aprobados = proyectos.filter((proyecto) => proyecto.aprobado);
   const sinAprobar = proyectos.filter((proyecto) => !proyecto.aprobado);
@@ -159,7 +185,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
     >
       <AppDialogHeader
         title="Registrar reunión particular"
-        subtitle="Pega la transcripción o escribe un resumen; ArtTracker te ofrece los datos clave y tú decides cuáles van a la nota"
+        subtitle="Escribe la nota mientras sucede; al final revisas lo acordado"
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -200,7 +226,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
 
         <fieldset className="estatus-participantes particular-proyectos">
           <legend>
-            Proyectos relacionados <span className="tnum">· {proyectoIds.length} de {proyectos.length}</span>
+            Proyectos relacionados <span className="tnum">({proyectoIds.length} de {proyectos.length})</span>
           </legend>
           {proyectos.length === 0 ? (
             <p className="particular-vacio">No hay proyectos en curso para relacionar.</p>
@@ -212,24 +238,62 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
           )}
         </fieldset>
 
+        {proyectoIds.length === 0 ? (
+          <p className="particular-vacio">Marca el proyecto del que se habla para escribir su nota.</p>
+        ) : (
+          <section className="particular-vista" aria-label="Notas de la reunión">
+            {proyectoIds.map((id) => {
+              const proyecto = nombreProyecto(id);
+              const nota = notas.find((item) => item.proyectoId === id);
+              const largo = nota?.texto.length ?? 0;
+              return (
+                <article key={id} className="particular-nota">
+                  <header>
+                    <strong>{proyecto?.nombre ?? 'Proyecto'}</strong>
+                    {proyecto?.codigo && (
+                      <span className="chip" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
+                    )}
+                    <small className="tnum" data-excede={largo > LIMITE_NOTA ? '' : undefined}>
+                      {largo} / {LIMITE_NOTA}
+                    </small>
+                  </header>
+                  <EditorRico
+                    value={textos[id] ?? ''}
+                    onChange={(valor) => escribir(id, valor)}
+                    limite={LIMITE_NOTA}
+                    compacto
+                    captura
+                    personas={autores}
+                    entregables={proyecto?.entregables ?? []}
+                    actividades={actividadesDeProyecto(data, id)}
+                    etiqueta={`Nota de la reunión para ${proyecto?.nombre ?? 'el proyecto'}`}
+                    placeholder="Una línea por tema: / tipo, @ persona, $ fecha, # plan"
+                  />
+                </article>
+              );
+            })}
+          </section>
+        )}
+
+        <details className="particular-transcripcion" open={texto ? true : undefined}>
+          <summary>¿Tienes una transcripción? Pégala y elige qué sumar a la nota</summary>
         <div className="field particular-fuente">
-          <label htmlFor="particular-texto">Pega la transcripción o escribe el resumen</label>
+          <label htmlFor="particular-texto">Transcripción</label>
           <textarea
             id="particular-texto"
             className="textarea"
             rows={candidatas === null ? 9 : 4}
             value={texto}
             maxLength={LIMITE_FUENTE}
-            placeholder={'Una transcripción:\n[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.\n\nO un resumen con las mismas teclas de las notas (@ persona, $ fecha, / acción, # plan):\n/revisar cuestionario @Kamila $viernes #Trabajo de campo\n/decision ampliar la muestra a 1200 casos'}
+            placeholder={'[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.'}
             onChange={(evento) => setTexto(evento.target.value)}
           />
           <div className="particular-fuente-pie">
             <small>
-              Se lee aquí mismo, sin conexión. El texto se guarda con la nota como fuente, pero solo
-              cambian los datos que tú añadas.
+              Se lee aquí mismo, sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
             </small>
             <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
-              title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción o el resumen para buscar' : 'Marca al menos un proyecto para buscar'}>
+              title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>
               <IconBuscar aria-hidden="true" />
               {candidatas === null ? 'Buscar datos clave' : 'Volver a buscar'}
             </button>
@@ -253,7 +317,10 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                 <p>
                   {candidatas.length === 0
                     ? 'No se encontraron decisiones, compromisos ni fechas en el texto.'
-                    : `${candidatas.length} ${candidatas.length === 1 ? 'línea propuesta' : 'líneas propuestas'} · ${aceptadas.length} ${aceptadas.length === 1 ? 'añadida' : 'añadidas'}`}
+                    : `${candidatas.length} ${candidatas.length === 1 ? 'línea propuesta' : 'líneas propuestas'}`}
+                  {aceptadas.length > 0 && (
+                    <>{' '}<span className="chip">{aceptadas.length} {aceptadas.length === 1 ? 'añadida' : 'añadidas'}</span></>
+                  )}
                 </p>
               </div>
               {altas.length > 0 && (
@@ -312,7 +379,11 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                           <BitacoraFormattedContent texto={item.linea} className="particular-linea-render" />
                         )}
                         {item.motivos.length > 0 && item.estado !== 'descartada' && (
-                          <small className="particular-motivos">{item.motivos.join(' · ')}</small>
+                          <small className="particular-motivos">
+                            {item.motivos.map((motivo, indice) => (
+                              <Fragment key={motivo}>{indice > 0 && ' '}<span>{motivo}</span></Fragment>
+                            ))}
+                          </small>
                         )}
                         {item.estado !== 'descartada' && (
                           <details className="particular-original">
@@ -322,7 +393,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                         )}
                       </div>
                       <div className="particular-linea-acciones">
-                        {item.estado !== 'descartada' && (
+                        {/* Una vez en la nota, la línea se corrige ahí mismo. */}
+                        {item.estado === 'propuesta' && (
                           <button
                             type="button"
                             className="particular-btn"
@@ -339,7 +411,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                               type="button"
                               className="particular-btn is-principal"
                               disabled={!item.linea.trim() || !destinoValido}
-                              onClick={() => cambiar(item.id, { estado: 'aceptada' })}
+                              onClick={() => { anadir(item); if (enEdicion) setEditando(null); }}
                             >
                               Añadir
                             </button>
@@ -355,7 +427,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
                         {item.estado === 'aceptada' && (
                           <>
                             <span className="particular-estado"><IconHecha aria-hidden="true" /> Añadida</span>
-                            <button type="button" className="particular-btn" onClick={() => cambiar(item.id, { estado: 'propuesta' })}>
+                            <button type="button" className="particular-btn" onClick={() => quitar(item)}>
                               Quitar
                             </button>
                           </>
@@ -377,30 +449,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
           </section>
         )}
 
-        {notas.length > 0 && (
-          <section className="particular-vista" aria-label="Notas que se guardarán">
-            <span className="micro-label">Así quedará en la bitácora</span>
-            {notas.map((nota) => {
-              const proyecto = nombreProyecto(nota.proyectoId);
-              const largo = nota.texto.length;
-              return (
-                <article key={nota.proyectoId} className="particular-nota">
-                  <header>
-                    <strong>{proyecto?.nombre ?? 'Proyecto'}</strong>
-                    {proyecto?.codigo && (
-                      <span className="chip" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
-                    )}
-                    <small className="tnum" data-excede={largo > LIMITE_NOTA ? '' : undefined}>
-                      {largo} de {LIMITE_NOTA} caracteres
-                    </small>
-                  </header>
-                  <BitacoraFormattedContent texto={nota.texto} />
-                </article>
-              );
-            })}
-            <p className="particular-vista-pie">El texto pegado se guarda aparte como fuente y se puede leer desde Reuniones.</p>
-          </section>
-        )}
+        </details>
 
         </>)}
 

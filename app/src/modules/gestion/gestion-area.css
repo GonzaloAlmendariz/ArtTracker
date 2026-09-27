@@ -822,8 +822,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  height: var(--space-7);
-  padding: 0 var(--space-2);
+  min-height: var(--space-7);
+  padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius-small);
   color: var(--text-soft);
@@ -833,7 +833,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .estatus-participantes label:hover { background: var(--surface-subtle); }
 .estatus-participantes label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
 .estatus-participantes input { accent-color: var(--primary); }
-.estatus-participantes label > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre entero, en dos líneas si hace falta: cortado con «…» no se sabía
+   qué proyecto quedaba marcado. */
+.estatus-participantes label > span:last-child { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 
 /* La nota se escribe con `EditorRico` en su variante compacta: el marco, la
    barra y el lienzo salen de `app/editor-rico.css`. */
@@ -1011,6 +1013,18 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-fuente-pie .btn-ghost { flex: none; }
 .particular-aviso { color: var(--warn-fg); font-size: var(--text-micro); }
 
+/* La transcripción es la vía secundaria: plegada bajo las notas en vivo. */
+.particular-transcripcion { display: grid; gap: var(--space-3); }
+.particular-transcripcion > summary {
+  width: max-content;
+  max-width: 100%;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  cursor: pointer;
+}
+.particular-transcripcion[open] > summary { color: var(--text); }
+
 .particular-resultados {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -1067,7 +1081,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-linea-render { font-size: var(--text-note); overflow-wrap: anywhere; }
 .particular-linea-render > :first-child { margin-top: 0; }
 .particular-linea-render > :last-child { margin-bottom: 0; }
-.particular-motivos { color: var(--text-soft); font-size: var(--text-micro); }
+.particular-motivos { display: flex; flex-wrap: wrap; column-gap: var(--space-2); color: var(--text-soft); font-size: var(--text-micro); }
 .particular-original { color: var(--text-faint); font-size: var(--text-micro); }
 .particular-original summary { cursor: pointer; }
 .particular-original q { display: block; margin-top: var(--space-1); color: var(--text-soft); font-style: italic; }
