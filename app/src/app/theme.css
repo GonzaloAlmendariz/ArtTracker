@@ -574,6 +574,10 @@ label.astryx-field-label {
   color: var(--text); font-size: var(--text-caption); font-weight: 600;
   text-overflow: ellipsis;
 }
+/* En las barras, la lista mide lo que dice su opción elegida (no la más
+   larga): «Agenda» ocupaba el ancho de «Reuniones y recordatorios» y le
+   quitaba espacio a «Todos los proyectos», que se cortaba (Calendario, 1343). */
+.view-bar .view-filter select { width: auto; field-sizing: content; }
 .view-filter.is-active select { border-color: var(--brand-primary-border); background-color: var(--brand-primary-soft); color: var(--brand-primary); }
 
 .section-title {

@@ -1518,8 +1518,12 @@
    y «Opciones» quedaba fuera de la ventana. */
 @container page-frame (max-width: 1080px) {
   .gantt-filtro-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .gantt-barra .gantt-owner-filter select,
-  .gantt-barra .view-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
+  .gantt-barra .gantt-owner-filter select { max-width: calc(var(--column-project) - var(--space-5)); }
+  /* Cartera (con filtro de proyecto): el responsable pasa a «Opciones ›
+     Filtrar» para que «Todos los proyectos» se lea entero; angostar las dos
+     listas cortaba su texto a 1180 px. */
+  .gantt-barra.con-filtro-proyecto .gantt-barra-filtros > .gantt-owner-filter { display: none; }
+  .gantt-barra.con-filtro-proyecto .gantt-opciones > .gantt-opciones-filtrar { display: flex; }
 }
 .gantt-opciones > .gantt-opciones-filtrar { display: none; }
 .gantt-opciones-filtrar .gantt-owner-filter { flex: 1 1 100%; display: grid; }
