@@ -38,6 +38,7 @@ import EstructuraEquipo from './EstructuraEquipo.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './equipo.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { ISOTIPO_MONO } from '../../lib/marca.js';
 
 const ESTADO_ICON = { pendiente: IconPendiente, en_curso: IconEnCurso, hecha: IconHecha };
 
@@ -622,7 +623,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
       <div className="page-frame-body equipo-body es-workbench">
         {activos.length === 0 && vista !== 'integrantes' ? (
         <div className="empty-state empty-brand">
-          <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+          <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
           <h3>No hay integrantes activos</h3>
           <p>Reactiva o agrega integrantes para ver esta sección.</p>
           <div className="empty-actions">
@@ -633,7 +634,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
         </div>
         ) : activos.length === 0 && retirados.length === 0 ? (
         <div className="empty-state empty-brand">
-          <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+          <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
           <h3>Aún no hay integrantes</h3>
           <p>Registra integrantes y confirma sus cargos para repartir actividades y seguir su carga.</p>
           <div className="empty-actions">

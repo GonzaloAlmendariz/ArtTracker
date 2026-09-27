@@ -22,6 +22,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CapacityDiagnosis from './CapacityDiagnosis.jsx';
 import './carga.css';
 import './capacity-planning.css';
+import { ISOTIPO_MONO } from '../../lib/marca.js';
 
 const HORIZONTES = [4, 8, 12];
 const MODOS = [
@@ -182,14 +183,14 @@ export default function Carga({
       <div className="page-frame-body carga-body es-workbench">
         {responsablesFiltrados.length === 0 && datosOperativos.responsables.length > 0 && (
           <div className="empty-state empty-brand">
-            <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+            <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
             <h3>Nadie en el Equipo cuantitativo</h3>
             <p>La proyección de carga se calcula solo para el grupo Equipo cuantitativo. Asigna ese grupo a los integrantes desde Equipo › Integrantes.</p>
           </div>
         )}
         {responsablesFiltrados.length === 0 && datosOperativos.responsables.length === 0 && (
           <div className="empty-state empty-brand">
-            <img className="empty-mark" src="./brand/isotipo-mono.svg" alt="" />
+            <img className="empty-mark" src={ISOTIPO_MONO} alt="" />
             <h3>Sin integrantes activos</h3>
             <p>Registra o reactiva integrantes desde Equipo para proyectar su carga.</p>
           </div>

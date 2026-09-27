@@ -8,6 +8,7 @@ import {
 import RielC from './RielC.jsx';
 import RielVistaPrevia from './RielVistaPrevia.jsx';
 import './app-rail.css';
+import { ISOTIPO } from '../lib/marca.js';
 
 // Vista previa de otro módulo: aparece si el puntero se detiene sobre él y se
 // va poco después de retirarlo (tiempo para cruzar hasta la tarjeta).
@@ -88,7 +89,7 @@ export function AppSidebar({
     <aside ref={railRef} className={`app-sidebar app-rail is-collapsed ${traffic ? 'has-traffic-lights' : ''}`}>
       {traffic && <div className="app-titlebar-drag" aria-hidden="true" />}
       <div className="rail-marca">
-        <img src="./brand/isotipo.svg" alt="ArtTracker" />
+        <img src={ISOTIPO} alt="ArtTracker" />
       </div>
 
       <nav className="rail-nav" aria-label="Módulos">
