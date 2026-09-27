@@ -1,0 +1,111 @@
+# Loop de funcionalidad y estética: flujos reales completos
+
+Estado vivo del loop indefinido declarado el 2026-09-27 a pedido del dueño
+(`/preparar-loop-indefinido de funcionalidad y estética`). Vara elegida por él:
+**flujos reales completos** — recorrer tareas de punta a punta en `?demo`
+(crear proyecto, planificar macros y micros, registrar reunión y lo acordado,
+reprogramar, cerrar…) y tratar cada fricción, error o detalle visual del camino
+como un hallazgo. **Una unidad pasa cuando su flujo se completa sin hallazgos
+abiertos y sin que suba ningún chequeo.** Cadencia del reloj: cada minuto (60 s).
+
+Sucede a `loop-estetica.md` (pulido destino por destino, cerrado el 26 set):
+aquél medía pantallas quietas; éste mide tareas en movimiento.
+
+## Reglas de cada vuelta
+
+1. **Leer** el encargo, este archivo y `git status --short`; preservar cambios
+   ajenos.
+2. **Elegir** la primera unidad `pendiente` del tablero. Si depende de una
+   decisión del dueño, pasarla a «Decisiones abiertas» y seguir.
+3. **Acotar** con `scope-lock` breve: el flujo, sus pasos y qué cuenta como
+   hallazgo.
+4. **Recorrer el flujo antes de tocar nada** en `http://localhost:5199/?demo`,
+   panel visible, 1440×900, con el puntero y el teclado reales (no solo eventos
+   simulados). Anotar por paso: clics, errores de consola, y los hallazgos por
+   categoría (ver «Medición»). La cifra de la unidad es el total de hallazgos.
+5. **Corregir** lo mínimo con tokens y componentes existentes (SelectorFecha,
+   SelectorEsfuerzo, OpcionTarjeta, MenuDeSeleccion, recetas `--contenedor-*`).
+   Una receta compartida antes que un arreglo local.
+6. **Mutante** si el arreglo trae regla de gate: revertir y ver el gate en rojo.
+7. **Gates** (ver «Línea de base»): ninguna cifra puede empeorar.
+8. **Recorrer de nuevo** en 1440×900 y 1180×720: hallazgos en 0 (o la excepción
+   justificada en la fila).
+9. **Commit** atómico en español, sin push. El hash se anota en el «Registro»
+   dentro del commit de la unidad siguiente.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un recorrido completo no encuentra
+nada pendiente.
+
+## Límites que vienen del producto
+
+- Macros y micros como vocabulario del cronograma; leer ≠ editar.
+- Sin segunda navegación: el riel en C es la única (D23; clic en módulo muestra
+  sus secciones, clic en sección navega; franja de título arriba).
+- Datos Pulso, trazabilidad, responsables históricos y bitácora intactos.
+- **Nunca datos reales** (`~/Library/Application Support/ArtTracker/`); solo
+  `?demo`. Acciones destructivas: se cancelan antes de confirmar.
+- `branding/identity.json` solo con decisión del dueño.
+- Preferencias del dueño que valen en cada hallazgo: sin «·» ni «—» como
+  separadores; nada cortado con «…» ni desbordado; textos de menú como
+  instrucción corta; información en fichas, no en frases con comas; sin hover
+  que muestre tarjetas; nada se aplica sin confirmar en los selectores; radios
+  concéntricos; lenguaje llano (`qa:jerga`).
+
+## Medición
+
+Por flujo, en cada paso:
+
+| Categoría | Qué cuenta |
+|---|---|
+| Error | Excepción en consola, acción que no hace lo que dice, dato que no se guarda o se guarda mal |
+| Callejón | Paso sin salida visible, botón deshabilitado sin motivo, falta un camino obvio |
+| Fricción | Clics o pasos de más frente a lo razonable; confirmación que sobra o que falta |
+| Texto | Jerga, abreviatura ambigua, «·»/«—» como separador, mensaje que no dice qué hacer |
+| Visual | Texto cortado o desbordado, radios que no cierran, alineación rota, estado vacío pobre, choque en tema oscuro |
+
+La cifra de la unidad es la suma. Se anota también el total de clics del
+recorrido feliz.
+
+## Línea de base (2026-09-27, tras 994fa25)
+
+- `cd app && npm run build` → PASS · bundle productivo sin Kit visual.
+- `node --test app/src/lib/*.test.js` → **529** pasan, 0 fallan.
+- `node --test app/electron/*.test.cjs` → **20** pasan.
+- `npm run check:visual-kit` → **36** fallas preexistentes (no puede subir).
+- `npm run check:tokens` → 418 usados, todos definidos.
+- `qa:jerga` sin términos vetados · `qa:dialogos` 0 fallos · `qa:estetica`
+  reglas exigidas en orden · `qa:choques` **1** hallazgo aceptado
+  (estado-alertas, 9 px) · `qa:truncados` 25 en 15 rutas, 0 sin forma de
+  leerlos.
+
+## Tablero
+
+| # | Flujo | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| F1 | Crear un proyecto nuevo: Nuevo proyecto → ficha → fecha final → fases | P1 | — | pendiente |
+| F2 | Planificar una macro con micros: Plan de trabajo → + Macro (fechas, esfuerzo, responsables) → + Micro → dependencia | P1 | — | pendiente |
+| F3 | Reprogramar: editar en fila, mover en el cronograma, ventana de fechas visible | P1 | — | pendiente |
+| F4 | Reunión de estatus completa: notas con / @ $ # → Revisar lo acordado → registrar → ver lo creado en el plan y en Equipo | P1 | — | pendiente |
+| F5 | Reunión particular: pegar transcripción → aceptar candidatas → notas → registrar | P2 | — | pendiente |
+| F6 | Bitácora: registrar entrada con @persona y fecha, seguimiento, marcar compromiso cumplido | P1 | — | pendiente |
+| F7 | Calendario: nuevo evento, repetición, reprogramar, revisar cruces | P2 | — | pendiente |
+| F8 | Equipo: agregar integrante, asignar funciones, disponibilidad, leer la carga | P2 | — | pendiente |
+| F9 | Insumos y entregables: registrar envío, confirmar entregable, fechas | P2 | — | pendiente |
+| F10 | Controles y riesgos: registrar riesgo y control con fecha límite | P2 | — | pendiente |
+| F11 | Presupuesto y oportunidad: nueva oportunidad → propuesta → proyecto | P3 | — | pendiente |
+| F12 | Etapa del estudio: avanzar y regresar etapa | P2 | — | pendiente |
+| F13 | Cierre del proyecto y actas de cierre del año | P3 | — | pendiente |
+| F14 | Panorama: de una alerta en Estado y alertas a resolverla | P2 | — | pendiente |
+| F15 | Búsqueda ⌘K y atajos: encontrar un proyecto, una persona y una sección | P3 | — | pendiente |
+| F16 | Tema oscuro sobre F1, F2, F4 y F6 | P3 | — | pendiente |
+
+## Decisiones abiertas
+
+(ninguna)
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
+| 2026-09-27 | Apertura | — | Vara «flujos reales completos», cadencia 60 s; línea de base medida tras 994fa25 |
