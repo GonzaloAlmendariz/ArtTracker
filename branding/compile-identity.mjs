@@ -210,23 +210,24 @@ ${Object.entries(mods).map(([slug, v]) => {
 `;
 
 // ---------- suite de marca SVG ----------
-// Geometría congelada (systems.brand): retícula 64, squircle rx 24% = 15.36,
-// ruta (14,48)→(26,40)→(34,44)→(46,26), trazo 4.5 round, escalas r3.25 en
-// (14,48) y (34,44), aguja: vértice (52,20), base ⊥ al último tramo, largo 10, ancho 8.
+// Geometría congelada (systems.brand, D24 «Cascada»): retícula 64, squircle
+// rx 24% = 15.36; tres barras de cronograma de alto 7.5 y extremos redondos
+// (micro, macro y tramo en curso, blanco al 50/78/100%) escalonadas hacia
+// arriba a la derecha, y un hito: rombo de lado 8.5 (radio 1.6) al final de
+// la barra superior. Los blancos translúcidos cuentan como una sola tinta.
 const fix = n => Number(n.toFixed(2));
-const seg = { x: 46 - 34, y: 26 - 44 };
-const len = Math.hypot(seg.x, seg.y);
-const u = { x: seg.x / len, y: seg.y / len };
-const perp = { x: -u.y, y: u.x };
-const tip = { x: 52, y: 20 };
-const baseC = { x: tip.x - 10 * u.x, y: tip.y - 10 * u.y };
-const b1 = { x: fix(baseC.x + 4 * perp.x), y: fix(baseC.y + 4 * perp.y) };
-const b2 = { x: fix(baseC.x - 4 * perp.x), y: fix(baseC.y - 4 * perp.y) };
-const needle = `${tip.x},${tip.y} ${b1.x},${b1.y} ${b2.x},${b2.y}`;
-const figure = (ink) => `  <polyline points="14,48 26,40 34,44 46,26" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="14" cy="48" r="3.25" fill="${ink}"/>
-  <circle cx="34" cy="44" r="3.25" fill="${ink}"/>
-  <polygon points="${needle}" fill="${ink}"/>`;
+const cascada = Object.freeze([
+  { x: 11, y: 40, w: 21, opacidad: 0.5 },
+  { x: 20, y: 28.25, w: 23, opacidad: 0.78 },
+  { x: 30, y: 16.5, w: 15, opacidad: 1 },
+]);
+const hito = { x: 46.6, y: 16, lado: 8.5, r: 1.6 };
+const altoBarra = 7.5;
+const hitoCentro = { x: fix(hito.x + hito.lado / 2), y: fix(hito.y + hito.lado / 2) };
+const figure = (ink) => [
+  ...cascada.map(({ x, y, w, opacidad }) => `  <rect x="${x}" y="${y}" width="${w}" height="${altoBarra}" rx="${altoBarra / 2}" fill="${ink}"${opacidad < 1 ? ` opacity="${opacidad}"` : ''}/>`),
+  `  <rect x="${hito.x}" y="${hito.y}" width="${hito.lado}" height="${hito.lado}" rx="${hito.r}" transform="rotate(45 ${hitoCentro.x} ${hitoCentro.y})" fill="${ink}"/>`,
+].join('\n');
 
 const svgHead = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">`;
 const isotipo = `${svgHead}

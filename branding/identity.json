@@ -487,6 +487,22 @@
         "El resorte solo aplica a lo que llega en la navegación; cerrar usa la salida sin rebote y reduced-motion lo anula",
         "La forma de la C se dibuja por cuadro en SVG leyendo los tokens del CSS: excepción gobernada a «CSS puro», sin librerías de animación"
       ]
+    },
+    {
+      "id": "d24-isotipo-cascada",
+      "gate": "brand",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-27T00:00:00-05:00",
+      "rationale": "Decisión del dueño tras revisar una maqueta con tres figuras (Cascada, Hoy y la ruta vigente) a 64/32/24/16 px en claro y oscuro. La ruta con aguja venía de la etapa «Rumbo» y se leía como un gráfico de acciones al alza. Cascada toma el objeto central de la app —la barra del cronograma— con micro, macro, tramo en curso y el rombo del entregable. Se descartaron figuras con «A» por su parecido con el ícono de la App Store. No cambian paleta, squircle, wordmark, gradiente del app icon ni clearspace.",
+      "status": "approved",
+      "evidence_ids": [
+        "branding/propuestas/linea-identidad-2026-09.html"
+      ],
+      "conditions": [
+        "La firma de arranque hace crecer las barras de izquierda a derecha y el hito llega al final; reduced-motion la muestra quieta",
+        "El splash (BrandBootMark) reproduce la geometría canónica y verificar-marca lo comprueba",
+        "El icono macOS (app/build/icon.png) se regenera desde el app icon"
+      ]
     }
   ],
   "territories": [
@@ -825,7 +841,7 @@
     "brand": {
       "principle": "Toda reproducción parte de los SVG canónicos; dos tintas máximo (Petróleo + blanco); el color vivo pertenece al sistema, nunca al logo",
       "rules": [
-        "Isotipo en retícula de 64: squircle Petróleo rx 15.36; figura interior blanca: ruta con una virada — polilínea (14,48)→(26,40)→(34,44)→(46,26), trazo 4.5 round; escalas: círculos r3.25 en (14,48) y (34,44); aguja: triángulo sólido con vértice en (52,20), base perpendicular al último tramo, largo 10, ancho 8",
+        "Isotipo «Cascada» en retícula de 64 (D24): squircle Petróleo rx 15.36; figura interior blanca: tres barras de cronograma de alto 7.5 y extremos redondos, escalonadas hacia arriba a la derecha — micro (11,40) ancho 21 al 50%, macro (20,28.25) ancho 23 al 78%, tramo en curso (30,16.5) ancho 15 pleno — y un hito: rombo de lado 8.5, radio 1.6, centrado en (50.85,20.25). Los blancos translúcidos cuentan como una sola tinta",
         "Suite SVG generada (identity/brand para la app; logo/ producción): isotipo · isotipo-oscuro · isotipo-mono · app icon con gradiente vertical (Petróleo Vivo arriba → Petróleo abajo; único uso del gradiente) · wordmark y wordmark-blanco (stack del sistema 800/−0.01em, requiere fuente del OS al rasterizar) · lockups horizontal/vertical en claro y oscuro · contact sheet [v1.0.2, D7]. En la app el lockup del shell sigue siendo la receta HTML .brand-lockup",
         "Wordmark «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en Petróleo; sobre fondos oscuros, blanco",
         "Clearspace: ¼ de la altura del isotipo",

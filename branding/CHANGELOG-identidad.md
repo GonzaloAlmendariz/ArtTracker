@@ -6,6 +6,19 @@ humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
 
+## D24 — 2026-09-27 · Isotipo «Cascada»
+
+Decisión del dueño tras revisar la maqueta
+`branding/propuestas/linea-identidad-2026-09.html` (Cascada, Hoy y la ruta
+vigente a 64/32/24/16 px, en claro y oscuro). La ruta con aguja venía de la
+etapa «Rumbo» y se leía como un gráfico de acciones al alza. El isotipo pasa a
+**tres barras de cronograma** —micro al 50 %, macro al 78 % y tramo en curso
+pleno— y el **rombo del entregable**. No cambian paleta, squircle, wordmark,
+gradiente del app icon ni clearspace. La firma de arranque hace crecer las
+barras de izquierda a derecha y el hito llega al final; `verificar-marca`
+compara ahora rectángulos. Se regeneraron la suite SVG, `app/public/brand` y
+`app/build/icon.png`.
+
 ## D23 — 2026-09-26 · Riel en C
 
 Decisión del dueño tras probar un prototipo interactivo. Los módulos se
