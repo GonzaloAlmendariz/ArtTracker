@@ -149,6 +149,9 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   outline: 2px solid var(--brand-primary) !important;
   outline-offset: 2px !important;
 }
+/* Dentro del cuerpo con scroll de una región, el anillo va por dentro: filas y
+   enlaces que ocupan todo el ancho tocan el borde y el scroll lo recortaba. */
+.view-region-body :focus-visible { outline-offset: -2px !important; }
 .tnum { font-variant-numeric: tabular-nums; }
 .sr-only {
   position: absolute !important;
@@ -804,7 +807,10 @@ svg.lucide { stroke-width: 1.5; }
 [data-nav-dir="back"] .page-frame-body { animation-name: route-back; }
 /* Workbenches que administran su propio alto: el cuerpo no scrollea; las
    regiones internas sí (un dueño de scroll visible por pantalla). */
-.page-frame-body.es-workbench { overflow: hidden; padding-bottom: 0; display: grid; }
+/* El workbench no se desplaza (cada región tiene su scroll), pero recorta con
+   margen: `clip` + 4 px deja ver entero el anillo de foco (2 + 2 px) de filas
+   y botones que tocan el borde; `hidden` lo cortaba. */
+.page-frame-body.es-workbench { overflow: clip; overflow-clip-margin: var(--space-1); padding-bottom: 0; display: grid; }
 
 /* ---------- Patrón 9: Armonía compositiva (Contrato v1.0.0) ---------- */
 /* view-grid reparte TODO el alto restante del workbench. Las filas flexibles

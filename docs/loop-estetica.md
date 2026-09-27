@@ -57,7 +57,7 @@ y ejemplos:
 | Cifra | Qué cuenta |
 |---|---|
 | `cajasDobles` | Caja con borde completo y radio dentro de otro contenedor con borde (sin contar controles) |
-| `focosRecortados` | Control enfocable a menos de 4 px del borde de un ancestro que recorta |
+| `focosRecortados` | Control enfocable a menos de 4 px del borde de un ancestro que recorta (hidden, auto, scroll o clip sin margen); dentro de `.view-region-body` el anillo va por dentro y no cuenta |
 | `cortadosSinCompleto` | Texto con elipsis que no ofrece el completo (ni `title` ni `aria-label`) |
 | `controlesDelSistema` | Fecha, hora, color o select con `data-menu-nativo` que abren UI de macOS |
 | `botonesSinNombre` | Botón o enlace sin nombre accesible |
@@ -67,8 +67,9 @@ Más dos lecturas a ojo que se anotan con número: **estado vacío** (¿dice qu�
 falta y qué hacer?, sí/no por región vacía) y **fricción** (clics hasta la
 tarea principal del destino).
 
-Falso positivo conocido: `focosRecortados` cuenta `page-frame-body.es-workbench`
-cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
+Desde U1 el workbench recorta con margen (`overflow: clip` + 4 px) y el
+runner lo respeta. El completo de un texto cortado sale al pasar el mouse
+(U39), pero se busca que el dato no se corte cuando cabe en dos líneas.
 
 ## Línea de base (2026-09-26)
 
@@ -84,7 +85,7 @@ cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
 | # | Destino | Medida antes | Estado |
 |---|---|---|---|
 | U0 | Íconos de proyecto «más arriba de lo normal» (pedido del dueño) | glifo 2,5 px arriba y a la izquierda en «En qué van» (Coordinación); 1 de 26 destinos | hecho |
-| U1 | Panorama · Vista general | — | pendiente |
+| U1 | Panorama · Vista general | focos 11 (filas y enlaces a 0 px del borde de su región con scroll, más 5 contra el workbench) · cortados 4 a 1180 («código · cliente») | hecho |
 | U2 | Panorama · Línea de tiempo | — | pendiente |
 | U3 | Panorama · Coordinación | focos 1 (falso positivo workbench); a 900×560 los paneles se aplastan a su encabezado y el contenido queda detrás | pendiente |
 | U4 | Panorama · Estado y alertas | — | pendiente |
@@ -121,4 +122,5 @@ cuando un workbench llena el cuerpo; confirmar a ojo antes de corregir.
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
-| 2026-09-26 | U0 · chip de proyecto descentrado | (en el commit de U1) | `.coord-flujo-nombre > span` atrapaba al chip (también un span) y le cambiaba el display: glifo dy −2,5 / dx −2,5. Ahora excluye `.icono-proyecto`; revisión de los 26 destinos: 0 descentrados. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U0 · chip de proyecto descentrado | 47ec13f | `.coord-flujo-nombre > span` atrapaba al chip (también un span) y le cambiaba el display: glifo dy −2,5 / dx −2,5. Ahora excluye `.icono-proyecto`; revisión de los 26 destinos: 0 descentrados. Build PASS, lib 501, tokens ok, visual-kit 38 |
+| 2026-09-26 | U1 · Vista general | (en el commit de U2) | Anillo de foco: el workbench pasa a `overflow: clip` + 4 px y dentro de `.view-region-body` el anillo va por dentro (−2 px); focos 11 → 0 a 1440 y 1180 (comprobado con Tab real: offset −2 px). «Código · cliente» hasta dos líneas: cortados 4 → 0 a 1180, filas siguen en 72 px. Build PASS, lib 501, tokens ok, visual-kit 38 |
