@@ -66,6 +66,14 @@
 /* Región dominante: matriz con scroll interno y cabecera sticky. La fila
    implícita se clampa a 1fr para que el scroll viva en la región (H-4). */
 .indicadores-main { grid-auto-rows: minmax(0, 1fr); }
+/* La matriz conserva al menos cinco módulos de alto bajo la banda de
+   resumen; en una ventana baja la página se desplaza (900×560: cuerpo 35 px
+   y la nota del pie recortada). */
+.indicadores-page {
+  grid-template-rows: auto minmax(calc(var(--space-9) * 5), 1fr);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-1); margin: calc(-1 * var(--space-1));
+}
 .indicadores-matriz .view-region-head { flex-wrap: wrap; }
 .indicadores-matriz .view-region-actions { flex-wrap: wrap; justify-content: flex-end; }
 /* El body reparte: zona de datos (1fr, dueña del scroll) + nota como pie fijo.

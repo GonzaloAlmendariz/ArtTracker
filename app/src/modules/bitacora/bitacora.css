@@ -1,6 +1,13 @@
 /* Bitácora — Contrato de Armonía v1.0.0 (arquetipo Workbench): banda de pulso
    en fila auto y diario cronológico como región dominante con scroll propio. */
-.bitacora-grid { min-width: 0; }
+/* La lista de entradas conserva al menos cuatro módulos de alto; en una
+   ventana baja la grilla se desplaza en vez de aplastarla (900×560). */
+.bitacora-grid {
+  min-width: 0;
+  grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: var(--space-1); margin: calc(-1 * var(--space-1));
+}
 .bitacora-region { min-width: 0; }
 .bitacora-pulso {
   display: grid; gap: var(--space-3);
@@ -23,9 +30,12 @@
 /* Leyenda del kit (LeyendaDistribucion) en dos columnas dentro del raíl. */
 .bitacora-pulso-visual > aside .leyenda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-2); }
 .bitacora-pulso-visual > aside .leyenda-item { min-width: 0; overflow: hidden; font-size: var(--text-micro); white-space: nowrap; }
-/* Raíl angosto (900 px): una columna; en dos, «Observación 0» se cortaba. */
+/* Raíl angosto (900 px): cada ítem con su ancho natural, repartidos en
+   líneas; en dos columnas «Observación 0» se cortaba y en una sola la banda
+   crecía hasta aplastar la lista de entradas. */
 @container pulso-leyenda (max-width: 200px) {
-  .bitacora-pulso-visual > aside .leyenda { grid-template-columns: minmax(0, 1fr); }
+  .bitacora-pulso-visual > aside .leyenda { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+  .bitacora-pulso-visual > aside .leyenda-item { overflow: visible; }
 }
 
 /* Diálogo de registro: tipo como segmentos con acento semántico */
