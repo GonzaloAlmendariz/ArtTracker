@@ -955,7 +955,7 @@
         "Persistencia en archivo JSON en userData; export/import manual"
       ],
       "adaptations": [
-        "Peso de trabajo de controles 500; titlebar hiddenInset con traffic lights respetados por el bloque superior del sidebar"
+        "Peso de trabajo de controles 500; titlebar hiddenInset: los traffic lights viven en una franja de título que cruza toda la ventana (--window-titlebar-height); el riel en C y el contenido empiezan debajo (decisión del dueño, 27 sep 2026)"
       ],
       "status": "verified"
     },

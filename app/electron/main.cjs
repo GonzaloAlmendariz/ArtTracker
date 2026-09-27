@@ -153,8 +153,9 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     titleBarStyle: 'hiddenInset',
-    // Centrado en la franja de titlebar de 40px (--window-titlebar-height):
-    // (40 - 12) / 2 = 14. Mantener sincronizado si cambia esa altura.
+    // Centrado en la franja de título de 40px que cruza la ventana
+    // (--window-titlebar-height, .app-titlebar): (40 - 12) / 2 = 14.
+    // Mantener sincronizado si cambia esa altura.
     trafficLightPosition: { x: 16, y: 14 },
     backgroundColor: '#F1F6F5',
     webPreferences: {

@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial,
   IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
-import RielVistaPrevia from './RielVistaPrevia.jsx';
 import './app-rail.css';
 import { ISOTIPO } from '../lib/marca.js';
-
-// Vista previa de otro módulo: aparece si el puntero se detiene sobre él y se
-// va poco después de retirarlo (tiempo para cruzar hasta la tarjeta).
-const PREVIA_ABRIR_MS = 450;
-const PREVIA_CERRAR_MS = 220;
 
 // Navegación primaria (D23): un riel fijo de módulos con icono, centrados, y
 // a su lado el riel en C con las secciones del módulo activo. Hacer clic en
@@ -21,41 +14,32 @@ const PREVIA_CERRAR_MS = 220;
 // teclado: flechas arriba/abajo recorren módulos, derecha entra a la C y
 // izquierda o Escape vuelven al módulo.
 export function AppSidebar({
-  modulos, moduloActivo, proyectoActivoId, objeto = null, traffic, urgentes = null,
+  modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
   onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
 }) {
   const railRef = useRef(null);
-  const navigate = useNavigate();
-  const moduloC = modulos.find((m) => m.id === moduloActivo) ?? null;
+  // Módulo cuyas secciones muestra la C. Hacer clic en un módulo solo muestra
+  // sus secciones; se navega recién al elegir una. Al cambiar de página, la C
+  // vuelve al módulo donde uno está.
+  const [moduloMostrado, setModuloMostrado] = useState(moduloActivo);
+  useEffect(() => { setModuloMostrado(moduloActivo); }, [moduloActivo]);
+  const moduloC = modulos.find((m) => m.id === moduloMostrado) ?? null;
   const abierta = rielVisible && Boolean(moduloC);
 
   const anclaDe = useCallback(
     (id) => railRef.current?.querySelector(`.rail-nav [data-module-id="${id}"]`) ?? null,
     [],
   );
-  const volverAlModulo = useCallback(() => anclaDe(moduloActivo)?.focus(), [anclaDe, moduloActivo]);
-
-  const [previa, setPrevia] = useState(null);
-  const previaTimer = useRef(null);
-  const programarPrevia = (id, espera) => {
-    window.clearTimeout(previaTimer.current);
-    previaTimer.current = window.setTimeout(() => setPrevia(id), espera);
-  };
-  const cerrarPrevia = useCallback(() => {
-    window.clearTimeout(previaTimer.current);
-    setPrevia(null);
-  }, []);
-  useEffect(() => () => window.clearTimeout(previaTimer.current), []);
-  // Cambiar de módulo o pulsar Escape la retira.
-  useEffect(() => { cerrarPrevia(); }, [moduloActivo, cerrarPrevia]);
+  const volverAlModulo = useCallback(() => anclaDe(moduloMostrado)?.focus(), [anclaDe, moduloMostrado]);
+  // Escape devuelve la C al módulo donde uno está, si mostraba otro.
   useEffect(() => {
-    if (!previa) return undefined;
-    const alTeclear = (event) => { if (event.key === 'Escape') cerrarPrevia(); };
+    if (moduloMostrado === moduloActivo) return undefined;
+    const alTeclear = (event) => { if (event.key === 'Escape') setModuloMostrado(moduloActivo); };
     document.addEventListener('keydown', alTeclear);
     return () => document.removeEventListener('keydown', alTeclear);
-  }, [previa, cerrarPrevia]);
-  const moduloPrevia = previa ? modulos.find((m) => m.id === previa) ?? null : null;
+  }, [moduloMostrado, moduloActivo]);
+
 
   // Lleva el foco a la sección activa (o a la primera) cuando la C ya muestra
   // las secciones de ese módulo: al cambiar de módulo la lista se rehace.
@@ -79,15 +63,14 @@ export function AppSidebar({
       modulosDom[(indice + paso + modulosDom.length) % modulosDom.length]?.focus();
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
-      if (m.id !== moduloActivo) navigate(m.path);
+      if (m.id !== moduloMostrado) setModuloMostrado(m.id);
       if (!rielVisible) onRielVisible?.(true);
       entrarALaC(m.id);
     }
   };
 
   return (
-    <aside ref={railRef} className={`app-sidebar app-rail is-collapsed ${traffic ? 'has-traffic-lights' : ''}`}>
-      {traffic && <div className="app-titlebar-drag" aria-hidden="true" />}
+    <aside ref={railRef} className="app-sidebar app-rail is-collapsed">
       <div className="rail-marca">
         <img src={ISOTIPO} alt="ArtTracker" />
       </div>
@@ -96,33 +79,27 @@ export function AppSidebar({
         <ul>
           {modulos.map((m) => {
             const activo = m.id === moduloActivo;
+            const mostrado = m.id === moduloMostrado;
             const esProyectos = m.id === 'proyectos' && Boolean(objeto);
             const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
             return (
-              <li
-                key={m.id}
-                onPointerEnter={() => {
-                  if (activo) programarPrevia(null, previa ? 0 : PREVIA_CERRAR_MS);
-                  else programarPrevia(m.id, previa ? 0 : PREVIA_ABRIR_MS);
-                }}
-                onPointerLeave={() => programarPrevia(null, PREVIA_CERRAR_MS)}
-              >
-                <NavLink
-                  to={m.path}
-                  className={`rail-modulo ${activo ? 'is-active' : ''}`}
+              <li key={m.id}>
+                <button
+                  type="button"
+                  className={`rail-modulo ${activo ? 'is-active' : ''} ${mostrado ? 'is-mostrado' : ''}`}
                   data-module-id={m.id}
-                  aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo} · ${urgentes.total} para atender hoy` : m.titulo}
+                  aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo}: ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
-                  aria-expanded={activo ? abierta : undefined}
-                  // Inactivo: la tarjeta de vista previa ya muestra el nombre y sus
-                  // secciones; un title encima daba dos globos a la vez.
-                  title={activo ? `${m.titulo} · ${abierta ? 'ocultar' : 'mostrar'} secciones` : undefined}
-                  onClick={(event) => {
-                    cerrarPrevia();
-                    // El módulo activo no navega: muestra u oculta sus secciones.
-                    if (!activo || event.metaKey || event.ctrlKey || event.shiftKey) return;
-                    event.preventDefault();
-                    onRielVisible?.(!rielVisible);
+                  aria-expanded={mostrado && abierta}
+                  // El cursor sobre un módulo no abre nada: solo el nombre del
+                  // sistema. Las secciones se ven al hacer clic.
+                  title={mostrado ? `${m.titulo}: ${abierta ? 'ocultar' : 'mostrar'} secciones` : `${m.titulo}: ver sus secciones`}
+                  onClick={() => {
+                    // Un módulo no navega: muestra sus secciones en la C (o, si
+                    // ya las muestra, las oculta). Se navega al elegir una.
+                    if (mostrado) { onRielVisible?.(!rielVisible); return; }
+                    setModuloMostrado(m.id);
+                    if (!rielVisible) onRielVisible?.(true);
                   }}
                   onMouseEnter={m.cargar}
                   onFocus={m.cargar}
@@ -135,7 +112,7 @@ export function AppSidebar({
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
                   {m.id === 'panorama' && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
-                </NavLink>
+                </button>
               </li>
             );
           })}
@@ -175,17 +152,6 @@ export function AppSidebar({
           ]}
         />
       </div>
-
-      <RielVistaPrevia
-        hostRef={railRef}
-        modulo={moduloPrevia}
-        ancla={moduloPrevia ? anclaDe(moduloPrevia.id) : null}
-        proyectoActivoId={proyectoActivoId}
-        proyecto={objeto?.proyecto ?? null}
-        onEntrar={() => window.clearTimeout(previaTimer.current)}
-        onSalir={() => programarPrevia(null, PREVIA_CERRAR_MS)}
-        onElegir={cerrarPrevia}
-      />
 
       <RielC
         hostRef={railRef}

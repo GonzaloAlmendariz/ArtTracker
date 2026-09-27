@@ -24,7 +24,9 @@ function leerMedidas(host) {
     margen: px('--riel-c-margen'),
     radio: px('--radius-control'),
     filete: px('--riel-c-filete'),
-    inicio: host.classList.contains('has-traffic-lights') ? px('--window-titlebar-height') : 0,
+    // El semáforo vive en la franja de título, fuera del riel: la forma
+    // empieza en el borde superior del riel.
+    inicio: 0,
     panel: ms('--dur-panel'),
     base: ms('--dur-base'),
     desfase: ms('--dur-rail-offset'),
@@ -75,9 +77,19 @@ export default function RielC({
   // posterior al montaje, vuelve a correr el dibujo con el riel ya listo.
   const [rielListo, setRielListo] = useState(false);
   useEffect(() => { setRielListo(true); }, []);
+  // Solo la C se ensancha al pasar el puntero: muestra los nombres completos
+  // de las secciones del módulo elegido.
   const expandida = abierto && (puntero || foco || selectorAbierto);
   const expandidaRef = useRef(expandida);
   expandidaRef.current = expandida;
+  // En la app de escritorio, las zonas que arrastran la ventana (franja de
+  // título y cabecera de página) no avisan a la página cuando el puntero entra
+  // en ellas: al salir de la C por ahí, nunca llegaba el «pointerleave» y la C
+  // quedaba ensanchada. Mientras está ensanchada, esas zonas dejan de arrastrar.
+  useEffect(() => {
+    document.documentElement.classList.toggle('riel-c-ensanchada', expandida);
+    return () => document.documentElement.classList.remove('riel-c-ensanchada');
+  }, [expandida]);
 
   const esProyectos = m?.id === 'proyectos' && Boolean(objeto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;

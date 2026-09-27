@@ -109,7 +109,6 @@
   --size-mark-large: var(--row-relaxed);
   --size-mark-brand: var(--row-comfortable);
   --scrollbar-size: var(--radius-control);
-  --window-controls-safe-width: calc(var(--space-9) + var(--space-6));
   --window-titlebar-height: var(--space-8);
 
   /* Contrato de Armonía v1.0.0 §6.3 — derivaciones propuestas a ratificación.
@@ -239,49 +238,36 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   height: 100%;
   padding: var(--space-2);
 }
-.app-sidebar.has-traffic-lights { padding-top: var(--window-titlebar-height); }
-
-/* Solo la franja superior (la del titlebar nativo) mueve la ventana; el resto
-   del panel deja de comportarse como zona de arrastre. Vive junto a los
-   semáforos de macOS, que el sistema marca como no-drag automáticamente. */
-.app-titlebar-drag {
-  position: absolute;
-  top: 0; left: 0; right: 0;
+/* ---------- Franja de título (macOS) ----------
+   Decisión del dueño (27 sep 2026): el semáforo vive en una franja propia que
+   cruza toda la ventana, del color del riel; el riel en C y el contenido
+   empiezan debajo, sin esquivar los botones. Toda la franja mueve la ventana. */
+.app-shell.has-native-window-controls { grid-template-rows: var(--window-titlebar-height) minmax(0, 1fr); }
+.app-titlebar {
+  grid-column: 1 / -1;
   height: var(--window-titlebar-height);
-  z-index: 2;
+  display: grid; place-items: center;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--text-caption); font-weight: 650; letter-spacing: .02em;
+  user-select: none;
   -webkit-app-region: drag;
 }
-.app-titlebar-drag button, .app-titlebar-drag a { -webkit-app-region: no-drag; }
 
-/* La franja superior del contenido también mueve la ventana: el encabezado de
-   cada módulo actúa como barra de título nativa. Sus controles quedan no-drag
-   para seguir siendo clicables; los espacios vacíos del encabezado arrastran. */
+/* Con la C ensanchada, nada arrastra: así la salida del puntero se detecta y
+   la C vuelve a su ancho (ver RielC). */
+.riel-c-ensanchada .app-titlebar,
+.riel-c-ensanchada .has-native-window-controls .page-frame-header { -webkit-app-region: no-drag; }
+
+/* El encabezado de cada módulo también mueve la ventana; sus controles quedan
+   no-drag para seguir siendo clicables. */
 .has-native-window-controls .app-main { position: relative; }
 .has-native-window-controls .page-frame-header { -webkit-app-region: drag; }
 .has-native-window-controls .page-frame-header
   :where(button, a, input, select, textarea, label, [role="button"],
     [role="tab"], [role="switch"], [role="menuitem"], [contenteditable], [tabindex]) {
   -webkit-app-region: no-drag;
-}
-/* El borde mismo de la ventana (el margen sobre el encabezado) queda cubierto
-   por una franja propia; no hay controles ahí, así que arrastra sin conflicto. */
-.has-native-window-controls .app-main-drag {
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: var(--content-margin);
-  z-index: 1;
-  -webkit-app-region: drag;
-}
-
-/* Los controles nativos de macOS son más anchos que el riel fijo.
-   La franja superior pertenece al titlebar completo: el canto del riel (que
-   dibuja el riel en C) empieza debajo de ella y el encabezado reserva el
-   ancho restante del semáforo. */
-.app-shell.has-native-window-controls.is-collapsed .page-frame-header {
-  padding-left: calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed));
-}
-.app-shell.has-native-window-controls.is-collapsed.has-riel-c .page-frame-header {
-  padding-left: max(0px, calc(var(--window-controls-safe-width) - var(--sidebar-w-collapsed) - var(--riel-c-ancho)));
 }
 
 .app-error-banner {

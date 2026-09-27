@@ -576,12 +576,14 @@ function Shell({ tema, onCambiarTema }) {
       className={`app-shell scope-${moduloActivo} is-collapsed ${rielConSecciones ? 'has-riel-c' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
+      {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
+          riel y el contenido empiezan debajo. Arrastra la ventana. */}
+      {traffic && <div className="app-titlebar" aria-hidden="true"><span>ArtTracker</span></div>}
       <AppSidebar
         modulos={modulosContextuales}
         moduloActivo={moduloActivo}
         proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
-        traffic={traffic}
         urgentes={urgentes}
         onBuscar={abrirPaleta}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
@@ -599,7 +601,6 @@ function Shell({ tema, onCambiarTema }) {
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
       <main className="app-main">
-        {traffic && <div className="app-main-drag" aria-hidden="true" />}
         {aviso && (
           <div className="app-error-banner" role="alert">
             <span><strong>{aviso.mensaje}</strong> {aviso.paso}{aviso.detalle && <> <code>{aviso.detalle}</code></>}</span>
