@@ -19,6 +19,13 @@ barras de izquierda a derecha y el hito llega al final; `verificar-marca`
 compara ahora rectángulos. Se regeneraron la suite SVG, `app/public/brand` y
 `app/build/icon.png`.
 
+Afinado el mismo día: el rombo tocaba la barra superior y a 16–24 px se
+fundían; la figura estaba cargada arriba a la derecha y sus medidas no caían
+en píxeles enteros. Ahora las barras miden 8 de alto sobre la retícula de 4
+(nítidas a 16 y 32 px), el rombo queda separado, la figura está centrada
+ópticamente y los blancos suben a 55/80 % para que la micro se lea en el
+favicon.
+
 ## D23 — 2026-09-26 · Riel en C
 
 Decisión del dueño tras probar un prototipo interactivo. Los módulos se
