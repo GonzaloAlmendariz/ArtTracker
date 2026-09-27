@@ -6,6 +6,7 @@ import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
 import { errorConPaso } from './mensaje-error.js';
+import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -38,17 +39,17 @@ export function StoreProvider({ children }) {
   const loaded = useRef(false);
   const latestData = useRef(null);
   const skipNextSave = useRef(false);
+  // Si no se pudieron leer los datos, no se guarda nada hasta que el usuario
+  // restaure un respaldo o importe datos (lib/carga-datos.js).
+  const cargaFallida = useRef(false);
+  const puedeGuardar = () => guardadoPermitido({ cargado: loaded.current, cargaFallida: cargaFallida.current });
 
   useEffect(() => {
-    backend
-      .load()
-      .then((d) => {
-        setData(migrarDatos(d ?? seedData()));
-        loaded.current = true;
-      })
-      .catch((e) => {
-        setError(String(e?.message ?? e));
-        setData(migrarDatos(seedData()));
+    cargarDatosIniciales(() => backend.load(), { vacio: seedData, migrar: migrarDatos })
+      .then(({ data: inicial, cargaFallida: fallo, error: errorCarga }) => {
+        cargaFallida.current = fallo;
+        if (fallo) setError(avisoCargaFallida(errorCarga));
+        setData(inicial);
         loaded.current = true;
       });
   }, []);
@@ -56,6 +57,11 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     if (!loaded.current || !data) return;
     latestData.current = data;
+    if (cargaFallida.current) {
+      // Sin guardar: el aviso vuelve a mostrarse si lo cerraron y siguen cambiando cosas.
+      setError((actual) => actual ?? avisoCargaFallida());
+      return;
+    }
     if (skipNextSave.current) {
       skipNextSave.current = false;
       clearTimeout(saveTimer.current);
@@ -88,7 +94,7 @@ export function StoreProvider({ children }) {
   // síncrono (localStorage); en Electron el IPC se envía antes de descargar.
   useEffect(() => {
     const flush = () => {
-      if (!loaded.current || !latestData.current || !saveTimer.current) return;
+      if (!puedeGuardar() || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
       backend.save(latestData.current).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
@@ -128,7 +134,12 @@ export function StoreProvider({ children }) {
     if (window.arttracker) {
       try {
         const d = await window.arttracker.import();
-        if (d) setData(migrarDatos(d));
+        if (d) {
+          // Importar es una recuperación elegida: vuelve a guardar normalmente.
+          cargaFallida.current = false;
+          setError(null);
+          setData(migrarDatos(d));
+        }
         return !!d;
       } catch (e) {
         setError(errorConPaso('No se pudieron importar los datos.', 'Tus datos actuales no cambiaron. Elige un archivo creado con Más opciones › Exportar datos.', e));
@@ -143,7 +154,10 @@ export function StoreProvider({ children }) {
         const file = input.files?.[0];
         if (!file) return resolve(false);
         try {
-          setData(migrarDatos(JSON.parse(await file.text())));
+          const importados = migrarDatos(JSON.parse(await file.text()));
+          cargaFallida.current = false;
+          setError(null);
+          setData(importados);
           resolve(true);
         } catch {
           setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
@@ -155,7 +169,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   const flushPending = useCallback(async () => {
-    if (!loaded.current || !latestData.current || !saveTimer.current) return true;
+    if (!puedeGuardar() || !latestData.current || !saveTimer.current) return true;
     clearTimeout(saveTimer.current);
     saveTimer.current = null;
     await backend.save(latestData.current);
@@ -184,6 +198,8 @@ export function StoreProvider({ children }) {
       // punto previo. Evita que el efecto de React lo guarde por segunda vez.
       skipNextSave.current = true;
       latestData.current = migrated;
+      cargaFallida.current = false;
+      setError(null);
       setData(migrated);
       return true;
     } catch (e) {
