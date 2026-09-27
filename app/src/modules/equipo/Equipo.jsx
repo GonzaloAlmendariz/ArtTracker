@@ -1,5 +1,5 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
@@ -75,6 +75,15 @@ const ALIASES_EQUIPO = {
 };
 
 function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
+  // Llegada desde la paleta (?persona=…): la fila de esa persona se muestra
+  // y recibe el foco.
+  const filaRef = useRef(null);
+  useEffect(() => {
+    const consulta = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+    if (consulta.get('persona') !== resp.id) return;
+    filaRef.current?.scrollIntoView({ block: 'start' });
+    filaRef.current?.focus({ preventScroll: true });
+  }, [resp.id]);
   const hoy = hoyISO();
   const semana = lunesDe(hoy);
   const [verHechas, setVerHechas] = useState(false);
@@ -106,7 +115,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   ];
 
   return (
-    <article className="equipo-work-row">
+    <article className="equipo-work-row" ref={filaRef} tabIndex={-1} data-persona-id={resp.id}>
       <header className="equipo-work-row-head">
         <div className="equipo-work-person">
           <Avatar resp={resp} />

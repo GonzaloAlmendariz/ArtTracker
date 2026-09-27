@@ -3,7 +3,8 @@
 import { useMemo } from 'react';
 import { CommandPalette, CommandPaletteInput } from '@astryxdesign/core/CommandPalette';
 import { createStaticSource } from '@astryxdesign/core/Typeahead';
-import { ESTADO_PROYECTO_LABEL, fmtCorto } from '../lib/domain.js';
+import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
+import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
@@ -19,6 +20,11 @@ const DESCRIPCION_MODULO = {
   'gestion-area': 'bitácora, reuniones y decisiones',
 };
 
+// La búsqueda de Astryx compara letra por letra: «bitacora» no encontraba
+// «Bitácora». Cada palabra clave va también sin tildes.
+const sinTildes = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const conVariantes = (lista) => [...new Set(lista.flatMap((texto) => [texto, sinTildes(texto)]))];
+
 const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
   item.kind === 'group' ? item.items : [item]
 ));
@@ -30,30 +36,32 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       // Fijados (U23): su grupo encabeza la paleta; el resto va en «Proyectos».
       ...data.proyectos.filter((p) => fijados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
-        label: `${p.nombre} · ${p.codigo}`,
+        label: `${p.nombre} (${p.codigo})`,
         auxiliaryData: {
           tarjeta: opcionProyecto(p),
           group: 'Proyectos fijados',
           aliases: [p.codigo, p.cliente ?? '', ESTADO_PROYECTO_LABEL[p.estado] ?? ''],
         },
       })),
-      ...NAVIGATION_MODULES.map((modulo) => ({
-        id: `mod:${modulo.id}`,
-        label: `${modulo.label} — ${DESCRIPCION_MODULO[modulo.id]}`,
-        auxiliaryData: { tarjeta: { label: modulo.label, detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Módulos', aliases: navigationSearchTerms(modulo) },
-      })),
+      // Las secciones antes que los módulos: «decisiones» debe abrir el
+      // Registro de decisiones y no el módulo que lo contiene.
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).map((seccion) => ({
         id: `nav:${modulo.id}:${seccion.id}`,
-        label: `${seccion.label} — ${modulo.label}`,
+        label: `${seccion.label} en ${modulo.label}`,
         auxiliaryData: {
           tarjeta: { label: seccion.label, detalle: `En ${modulo.label}` },
           group: 'Destinos',
           aliases: [...navigationSearchTerms(seccion), ...navigationSearchTerms(modulo)],
         },
       }))),
+      ...NAVIGATION_MODULES.map((modulo) => ({
+        id: `mod:${modulo.id}`,
+        label: `${modulo.label}: ${DESCRIPCION_MODULO[modulo.id]}`,
+        auxiliaryData: { tarjeta: { label: modulo.label, detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Módulos', aliases: navigationSearchTerms(modulo) },
+      })),
       ...data.proyectos.filter((p) => !fijados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
-        label: `${p.nombre} · ${p.codigo}`,
+        label: `${p.nombre} (${p.codigo})`,
         auxiliaryData: {
           tarjeta: opcionProyecto(p),
           group: 'Proyectos',
@@ -65,7 +73,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       ...proyectosOperativos(data.proyectos).flatMap((p) => [
         ...(data.macros ?? []).filter((m) => m.proyectoId === p.id).map((m) => ({
           id: `macro:${p.id}:${m.id}`,
-          label: `${m.nombre} — macro de ${p.codigo} · ${fmtCorto(m.inicio)} → ${fmtCorto(m.fin)}`,
+          label: `${m.nombre}, macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`,
           auxiliaryData: {
             tarjeta: { label: m.nombre, detalle: `Macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`, marca: 'macro' },
             group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'macro'],
@@ -73,7 +81,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         })),
         ...(data.micros ?? []).filter((mi) => mi.proyectoId === p.id).map((mi) => ({
           id: `micro:${p.id}:${mi.id}`,
-          label: `${mi.nombre} — micro de ${p.codigo} · ${fmtCorto(mi.fecha)}`,
+          label: `${mi.nombre}, micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`,
           auxiliaryData: {
             tarjeta: { label: mi.nombre, detalle: `Micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`, marca: 'micro' },
             group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'micro'],
@@ -81,7 +89,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         })),
         ...(p.entregables ?? []).map((e) => ({
           id: `ent:${p.id}:${e.id}`,
-          label: `${e.nombre} — entregable de ${p.codigo}${e.fecha ? ` · ${fmtCorto(e.fecha)}` : ''}`,
+          label: `${e.nombre}, entregable de ${p.codigo}${e.fecha ? `, el ${fmtCorto(e.fecha)}` : ''}`,
           auxiliaryData: {
             tarjeta: { label: e.nombre, detalle: `Entregable de ${p.codigo}${e.fecha ? `, el ${fmtCorto(e.fecha)}` : ''}`, marca: 'proyecto', proyecto: p },
             group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable'],
@@ -90,7 +98,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       ]),
       ...(data.oportunidades ?? []).map((o) => ({
         id: `opp:${o.id}`,
-        label: `${o.nombre} · ${o.cliente || 'Cliente por definir'}`,
+        label: `${o.nombre} (${o.cliente || 'cliente por definir'})`,
         auxiliaryData: {
           tarjeta: { label: o.nombre, detalle: o.cliente || 'Cliente por definir' },
           group: 'Oportunidades',
@@ -105,13 +113,19 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
       { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
+      // Personas: llevan a su fila en Carga actual, con lo que tienen abierto.
+      ...responsablesActivos(data).map((persona) => ({
+        id: `per:${persona.id}`,
+        label: persona.nombre,
+        auxiliaryData: { group: 'Personas', aliases: [ROL_LABEL[persona.rol] ?? '', 'persona', 'integrante'] },
+      })),
       { id: 'act:exportar', label: 'Exportar datos a JSON', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:importar', label: 'Importar datos desde JSON', auxiliaryData: { group: 'Acciones' } },
     ];
     return createStaticSource(items, {
-      keywords: (item) => item.auxiliaryData?.aliases ?? [],
+      keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
     });
-  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados]);
+  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.responsables]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
@@ -120,6 +134,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (tipo === 'nav') acciones.abrirSeccion(valor, detalle);
     else if (tipo === 'proy') acciones.abrirProyecto(valor);
     else if (tipo === 'opp') acciones.abrirPuerto('oportunidades', valor);
+    else if (tipo === 'per') acciones.navegar(`/equipo/carga-actual?persona=${encodeURIComponent(valor)}`);
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
@@ -155,9 +170,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       onOpenChange={onOpenChange}
       searchSource={source}
       label="Paleta de comandos"
-      input={<CommandPaletteInput placeholder="Busca un proyecto, macro, micro, entregable o acción…" />}
-      footer={<span className="paleta-pie tnum">↑↓ navegar · ⏎ abrir · esc cerrar</span>}
-      emptySearchText="Nada con ese nombre — prueba con el código del proyecto."
+      input={<CommandPaletteInput placeholder="Busca un proyecto, una persona, una sección o una acción…" />}
+      footer={<span className="paleta-pie tnum"><span>↑↓ navegar</span> <span>⏎ abrir</span> <span>Esc cerrar</span></span>}
+      emptySearchText="Nada con ese nombre. Prueba con el código del proyecto o el nombre de una persona."
       emptyBootstrapText="Escribe para buscar."
       onValueChange={ejecutar}
       renderItem={(item) => (item.auxiliaryData?.tarjeta ? <OpcionTarjeta opcion={item.auxiliaryData.tarjeta} /> : item.label)}

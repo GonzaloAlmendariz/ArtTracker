@@ -147,7 +147,7 @@ const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area'
     legacyPaths: ['/bitacora', '/bitacora/registro', '/bitacora/seguimiento'],
   }),
   section('reuniones', 'Reuniones', '/gestion-area/reuniones', {
-    aliases: ['Reunión semanal', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
+    aliases: ['Reunión semanal', 'Reunión de estatus', 'Reunión particular', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
   }),
   section('decisiones', 'Registro de decisiones', '/gestion-area/decisiones', {
     aliases: ['Decisiones', 'Reunión de estatus de proyectos', 'Reunión de estatus', 'Estatus de proyectos', 'Comité de cartera', 'Comité', 'Puntos de decisión'],
