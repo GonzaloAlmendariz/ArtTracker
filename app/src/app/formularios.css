@@ -32,4 +32,11 @@
    cierran. Solo la capa `arttracker` puede anularlo. */
 @layer arttracker {
   .astryx-text-input input:focus-visible { outline: 0 !important; }
+  /* El área de texto no marca el foco en su contenedor: se lo damos aquí
+     (borde y anillo redondeados) y se quita el rectángulo interior. */
+  .astryx-textarea textarea:focus-visible { outline: 0 !important; }
+  .astryx-textarea:has(textarea:focus-visible) {
+    border-color: var(--brand-primary);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 24%, transparent);
+  }
 }

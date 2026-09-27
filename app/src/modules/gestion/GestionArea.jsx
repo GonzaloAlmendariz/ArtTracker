@@ -134,7 +134,7 @@ function CierresAnio({ data, abrirProyecto }) {
                     <td>
                       <span className="gestion-cell-main">
                         <strong>{proyecto.nombre}</strong>
-                        <small>{proyecto.codigo} · {proyecto.cliente || 'Sin cliente'}</small>
+                        <small>{proyecto.codigo}, {proyecto.cliente || 'sin cliente'}</small>
                       </span>
                     </td>
                     <td>
@@ -142,7 +142,7 @@ function CierresAnio({ data, abrirProyecto }) {
                       <PeopleGroup
                         people={coordinadoresDeProyecto(proyecto).map((id) => data.responsables.find((persona) => persona.id === id)).filter(Boolean)}
                         limit={2}
-                        empty="Sin coordinación"
+                        empty="Sin coordinador"
                       />
                     </td>
                     <td className="tnum">{fmtCorto(proyecto.deadline)}</td>

@@ -87,7 +87,9 @@ function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReap
       )}
 
       <footer className="project-closure-history-footer">
-        <span className="project-closure-contract tnum">Formato v{cierre.versionContrato}</span>
+        {/* La versión del formato del acta queda en los datos; en pantalla no
+            decía nada a quien la lee («Formato v1»). */}
+        <span />
         {proyectoFinalizado(proyecto) && (
           <Button
             label="Reabrir proyecto"
@@ -106,6 +108,7 @@ function CierreHistorico({ cierre, historial, proyecto, titleId, onSolicitarReap
 
 export default function ProjectClosurePanel({
   proyecto,
+  pendientes = null,
   onFormalizar,
   onReabrir,
   formalizando = false,
@@ -120,6 +123,8 @@ export default function ProjectClosurePanel({
   const [borrador, setBorrador] = useState(inicial);
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   const [confirmandoReapertura, setConfirmandoReapertura] = useState(false);
+  const [confirmandoCierre, setConfirmandoCierre] = useState(null);
+  const hayPendientes = Boolean(pendientes && (pendientes.entregables > 0 || pendientes.actividades > 0));
   const [accionInterna, setAccionInterna] = useState(null);
   const validacion = validarBorradorCierreProyecto(borrador);
   const estaFinalizado = proyectoFinalizado(proyecto);
@@ -152,9 +157,21 @@ export default function ProjectClosurePanel({
       return;
     }
     if (typeof onFormalizar !== 'function') return;
+    // Con entregables o actividades abiertos, se pide confirmar viéndolos:
+    // antes el proyecto pasaba a Finalizado con un clic aunque tuviera un
+    // entregable atrasado.
+    if (hayPendientes) {
+      setConfirmandoCierre(validacion.valor);
+      return;
+    }
+    await ejecutarCierre(validacion.valor);
+  };
+
+  const ejecutarCierre = async (valor) => {
     setAccionInterna('formalizar');
     try {
-      await onFormalizar(validacion.valor);
+      await onFormalizar(valor);
+      setConfirmandoCierre(null);
     } finally {
       setAccionInterna(null);
     }
@@ -184,7 +201,7 @@ export default function ProjectClosurePanel({
         <section className="project-closure-detail" aria-label="Acta del proyecto seleccionado">
           <header className="project-closure-detail-header">
             <span>
-              <p>{proyecto?.cliente || 'Sin cliente'} · Fecha final {formatearFecha(proyecto?.deadline)}</p>
+              <p>{proyecto?.cliente || 'Sin cliente'}, fecha final {formatearFecha(proyecto?.deadline)}</p>
             </span>
             <span className="project-closure-status" data-status={estadoCierreProyecto(proyecto)}>
               <i aria-hidden="true" />{ETIQUETA_ESTADO_CIERRE[estadoCierreProyecto(proyecto)]}
@@ -291,7 +308,7 @@ export default function ProjectClosurePanel({
 
       <aside className="documento-aside" aria-label="Requisitos para cerrar">
         <section className="panel project-closure-readiness" aria-label={`Avance del acta: ${preparacionCierre}%`}>
-          <header><span><span className="micro-label">Requisitos para cerrar</span><strong>Avance del acta</strong></span><b className="tnum">{preparacionCierre}%</b></header>
+          <header><span><span className="micro-label">{estaFinalizado && cierre ? 'Cierre' : 'Requisitos para cerrar'}</span><strong>Avance del acta</strong></span><b className="tnum">{preparacionCierre}%</b></header>
           <span className="project-closure-readiness-bar" role="progressbar" aria-valuenow={preparacionCierre} aria-valuemin="0" aria-valuemax="100"><i style={{ '--closure-progress': preparacionCierre / 100 }} /></span>
           <ul>
             <li data-complete={String(borrador.resultado ?? '').trim() ? '' : undefined}><i aria-hidden="true" /><span><strong>Resultado</strong><small>Obligatorio</small></span></li>
@@ -305,10 +322,29 @@ export default function ProjectClosurePanel({
         </section>
       </aside>
 
+      {confirmandoCierre && (
+        <ConfirmActionDialog
+          title="Finalizar con pendientes"
+          subtitle={`Cierre de ${proyecto.codigo ?? proyecto.nombre ?? 'el proyecto'}`}
+          eyebrow="Revisa lo que sigue abierto"
+          confirmLabel="Finalizar de todos modos"
+          busy={ocupadoFormalizando}
+          onClose={() => setConfirmandoCierre(null)}
+          onConfirm={() => ejecutarCierre(confirmandoCierre)}
+          details={[
+            { label: 'Entregables sin entregar', value: String(pendientes.entregables) },
+            { label: 'Actividades sin terminar', value: String(pendientes.actividades) },
+          ]}
+          note="El proyecto dejará las vistas diarias. Se puede reabrir desde aquí; el acta se conserva."
+        >
+          El proyecto pasará a Finalizado aunque todavía tiene trabajo abierto.
+        </ConfirmActionDialog>
+      )}
+
       {confirmandoReapertura && (cierre || estaFinalizado) && (
         <ConfirmActionDialog
           title={cierre ? 'Reabrir proyecto' : 'Reactivar proyecto'}
-          subtitle={`${proyecto.codigo ?? proyecto.nombre ?? 'Proyecto'} · cambio de estado`}
+          subtitle={`Cambio de estado de ${proyecto.codigo ?? proyecto.nombre ?? 'el proyecto'}`}
           eyebrow={cierre ? 'El acta se conservará en el historial' : 'El proyecto volverá a Ejecución'}
           confirmLabel={cierre ? 'Reabrir proyecto' : 'Reactivar proyecto'}
           busy={ocupadoReabriendo}

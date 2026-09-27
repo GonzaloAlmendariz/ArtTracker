@@ -464,6 +464,17 @@ export default function Proyectos({
               {seccionVisible === 'cierre' && (
                 <ProjectClosurePanel
                   proyecto={proyecto}
+                  pendientes={(() => {
+                    // Lo que sigue abierto al cerrar: se muestra antes de
+                    // confirmar, para no finalizar sin haberlo visto.
+                    const macrosDelProyecto = (data.macros ?? []).filter((m) => m.proyectoId === proyecto.id);
+                    const idsMacros = new Set(macrosDelProyecto.map((m) => m.id));
+                    const microsDelProyecto = (data.micros ?? []).filter((m) => idsMacros.has(m.macroId));
+                    return {
+                      entregables: (proyecto.entregables ?? []).filter((e) => e.estado !== 'entregado').length,
+                      actividades: [...macrosDelProyecto, ...microsDelProyecto].filter((a) => a.estado !== 'hecha').length,
+                    };
+                  })()}
                   onFormalizar={(borrador) => {
                     const cerrado = formalizarCierreProyecto(proyecto, borrador, new Date().toISOString());
                     mutate(mut.aplicarCierreProyecto({ proyectoId: proyecto.id, proyectoCerrado: cerrado }));
