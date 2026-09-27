@@ -5,7 +5,7 @@
 // Lectura pura y sin `Date.now()` implícito: `hoy` siempre entra como
 // argumento, para que las pruebas fijen el calendario en vez de depender del
 // día en que se ejecuten.
-import { addDays, fmtLargo, hoyISO } from './domain.js';
+import { addDays, fmtCorto, fmtLargo, hoyISO } from './domain.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -28,16 +28,22 @@ const distancia = (hoy, iso) => Math.round((aFecha(iso) - aFecha(hoy)) / 8640000
 function detalleDe(hoy, iso) {
   const dias = distancia(hoy, iso);
   const nombre = DIAS[diaSemana(iso)];
-  if (dias === 0) return `${nombre} · hoy`;
-  if (dias === 1) return `${nombre} · mañana`;
-  if (dias === -1) return `${nombre} · ayer`;
-  if (dias < 0) return `${nombre} · hace ${Math.abs(dias)} días`;
-  if (dias < 7) return `${nombre} · en ${dias} días`;
-  if (dias < 14) return `${nombre} · en una semana`;
-  return `${nombre} · en ${Math.round(dias / 7)} semanas`;
+  if (dias === 0) return `${nombre}, hoy`;
+  if (dias === 1) return `${nombre}, mañana`;
+  if (dias === -1) return `${nombre}, ayer`;
+  if (dias < 0) return `${nombre}, hace ${Math.abs(dias)} días`;
+  if (dias < 7) return `${nombre}, en ${dias} días`;
+  if (dias < 14) return `${nombre}, en una semana`;
+  return `${nombre}, en ${Math.round(dias / 7)} semanas`;
 }
 
-const candidato = (hoy, iso) => ({ valor: iso, etiqueta: fmtLargo(iso), detalle: detalleDe(hoy, iso) });
+// El año solo cuando no es el que corre: en una nota de reunión «2 oct» se lee
+// sin dudas y la pieza queda corta.
+const candidato = (hoy, iso) => ({
+  valor: iso,
+  etiqueta: iso.slice(0, 4) === hoy.slice(0, 4) ? fmtCorto(iso) : fmtLargo(iso),
+  detalle: detalleDe(hoy, iso),
+});
 
 // Próxima vez que cae ese día de la semana, contando hoy como válido: si es
 // viernes y alguien dice «viernes», lo más probable es que hable de hoy. La
@@ -68,6 +74,35 @@ function fechaEnCifras(consulta, hoy) {
   return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
 
+// Atajos con nombre. El orden importa: es el que verá el menú.
+const atajosDe = (hoy) => [
+  { claves: ['hoy'], iso: hoy },
+  { claves: ['manana'], iso: addDays(hoy, 1) },
+  { claves: ['pasado manana', 'pasado'], iso: addDays(hoy, 2) },
+  { claves: ['proxima semana', 'semana que viene', 'la otra semana'], iso: proximoDia(addDays(hoy, 1), 1) },
+  { claves: ['fin de mes', 'fin del mes'], iso: finDeMes(hoy) },
+  { claves: ['ayer'], iso: addDays(hoy, -1) },
+];
+const PALABRAS_COMPLETAS = [
+  ...atajosDe('2000-01-01').flatMap((atajo) => atajo.claves),
+  ...DIAS.map(normalizar),
+];
+
+// ¿Lo escrito tras «$» ya es una fecha entera? Sirve para escribir de corrido
+// en una reunión: «$viernes» y un espacio dejan la fecha puesta sin detenerse a
+// elegir. Solo cuando no hay nada más largo que se esté empezando a escribir:
+// «pasado» espera, porque puede venir «pasado mañana»; «30» espera, porque
+// puede venir «30 set». Devuelve la primera fecha que ofrecería el menú.
+export function fechaCompleta(consulta = '', hoy = hoyISO()) {
+  const texto = normalizar(consulta).replace(/\s+/g, ' ');
+  if (!texto) return null;
+  const entera = /^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$/.test(texto)
+    || /^en \d{1,3} ?(d|dia|dias|semana|semanas)$/.test(texto)
+    || (PALABRAS_COMPLETAS.includes(texto) && !PALABRAS_COMPLETAS.some((palabra) => palabra.startsWith(`${texto} `)));
+  if (!entera) return null;
+  return sugerenciasDeFecha(texto, hoy)[0] ?? null;
+}
+
 export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
   const texto = normalizar(consulta);
   const encontradas = [];
@@ -89,16 +124,7 @@ export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
     return encontradas.map((iso) => candidato(hoy, iso));
   }
 
-  // Atajos con nombre. El orden importa: es el que verá el menú.
-  const atajos = [
-    { claves: ['hoy'], iso: hoy },
-    { claves: ['manana'], iso: addDays(hoy, 1) },
-    { claves: ['pasado manana', 'pasado'], iso: addDays(hoy, 2) },
-    { claves: ['proxima semana', 'semana que viene', 'la otra semana'], iso: proximoDia(addDays(hoy, 1), 1) },
-    { claves: ['fin de mes', 'fin del mes'], iso: finDeMes(hoy) },
-    { claves: ['ayer'], iso: addDays(hoy, -1) },
-  ];
-  for (const atajo of atajos) {
+  for (const atajo of atajosDe(hoy)) {
     if (texto && atajo.claves.some((clave) => clave.startsWith(texto) || texto.startsWith(clave))) sumar(atajo.iso);
   }
 

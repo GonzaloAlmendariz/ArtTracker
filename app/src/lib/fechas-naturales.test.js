@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sugerenciasDeFecha } from './fechas-naturales.js';
+import { fechaCompleta, sugerenciasDeFecha } from './fechas-naturales.js';
 
 // Viernes 14 de agosto de 2026. Todo el archivo se apoya en esta fecha: fijarla
 // es lo que hace que las pruebas signifiquen lo mismo cualquier día del año.
@@ -69,14 +69,16 @@ test('sin nada escrito se ofrece lo que se usa casi siempre', () => {
 
 test('cada sugerencia trae etiqueta legible y a qué distancia queda', () => {
   const [hoy] = sugerenciasDeFecha('hoy', VIERNES);
-  assert.equal(hoy.etiqueta, '14 ago 2026');
-  assert.equal(hoy.detalle, 'viernes · hoy');
+  // Sin año cuando es el que corre; con año si es otro.
+  assert.equal(hoy.etiqueta, '14 ago');
+  assert.equal(sugerenciasDeFecha('5/1/2027', VIERNES)[0].etiqueta.endsWith('2027'), true);
+  assert.equal(hoy.detalle, 'viernes, hoy');
 
   const [manana] = sugerenciasDeFecha('mañana', VIERNES);
-  assert.equal(manana.detalle, 'sábado · mañana');
+  assert.equal(manana.detalle, 'sábado, mañana');
 
   const [lunes] = sugerenciasDeFecha('lunes', VIERNES);
-  assert.equal(lunes.detalle, 'lunes · en 3 días');
+  assert.equal(lunes.detalle, 'lunes, en 3 días');
 });
 
 test('cruzar fin de mes y fin de año no descuadra la cuenta', () => {
@@ -89,4 +91,22 @@ test('cruzar fin de mes y fin de año no descuadra la cuenta', () => {
 test('una consulta que no es fecha no inventa nada', () => {
   assert.deepEqual(valores('kamila'), []);
   assert.deepEqual(valores('informe final'), []);
+});
+
+test('una fecha escrita entera se reconoce para ponerla sin elegir', () => {
+  const valor = (consulta) => fechaCompleta(consulta, VIERNES)?.valor ?? null;
+  assert.equal(valor('viernes'), '2026-08-14');
+  assert.equal(valor('mañana'), '2026-08-15');
+  assert.equal(valor('Miercoles'), '2026-08-19');
+  assert.equal(valor('fin de mes'), '2026-08-31');
+  assert.equal(valor('30/9'), '2026-09-30');
+  assert.equal(valor('en 3 días'), '2026-08-17');
+  // A medio escribir o ambiguo: se espera a que la persona elija o siga.
+  assert.equal(valor('vier'), null);
+  assert.equal(valor('pasado'), null);
+  assert.equal(valor('fin'), null);
+  assert.equal(valor('30'), null);
+  assert.equal(valor('en 3'), null);
+  assert.equal(valor('5000'), null);
+  assert.equal(valor(''), null);
 });

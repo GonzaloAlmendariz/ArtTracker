@@ -865,6 +865,12 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reunion-sueltos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .reunion-suelto-texto { color: var(--text); font-size: var(--text-caption); }
 .reunion-sueltos small { color: var(--warn-fg); font-size: var(--text-micro); }
+.reunion-sueltos .reunion-suelto-falta {
+  padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--warn-fg) 28%, transparent);
+  border-radius: var(--radius-pill);
+  font-weight: 650;
+}
 
 /* ---------- Revisar lo acordado: de la nota al plan ---------- */
 /* Cada compromiso es una tarjeta: la frase dicha arriba, cómo queda en el plan

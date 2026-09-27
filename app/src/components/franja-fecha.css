@@ -45,8 +45,10 @@
 .franja-nueva { z-index: 4; background: var(--primary); cursor: grab; touch-action: none; transition: left var(--dur-base) var(--ease-arrive); }
 .franja-nueva em { color: var(--on-primary); }
 .franja [data-sin-espacio] { visibility: hidden; }
+/* Sobre el borde inferior de la barra, no en su línea media: ahí va el nombre
+   de la macro y los puntos lo tapaban («Tr•ajo de campo»). */
 .franja-punto {
-  z-index: 3; top: calc(var(--space-4) + var(--space-1) + var(--space-2) - var(--indicator-dot) / 2 + 2px);
+  z-index: 3; top: calc(var(--space-4) + var(--space-1) + var(--space-5) - var(--indicator-dot) / 2);
   width: var(--indicator-dot); height: var(--indicator-dot); margin-left: calc(var(--indicator-dot) / -2);
   border-radius: 50%; background: var(--franja-color); box-shadow: 0 0 0 2px var(--surface);
 }

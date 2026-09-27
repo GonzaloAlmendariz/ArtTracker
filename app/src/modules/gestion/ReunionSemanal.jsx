@@ -10,7 +10,7 @@
 // Con `sesion` el diálogo entra en modo completar: la sesión ya existe, su fecha
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
 // sin nota. Corregir una nota ya escrita es trabajo de la bitácora del proyecto.
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -25,7 +25,7 @@ import EditorRico from '../../components/EditorRico.jsx';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
 import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
-import { PLACEHOLDER_COMPROMISO, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
+import { PLACEHOLDER_COMPROMISO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
@@ -92,11 +92,11 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
       else siguiente.add(proyectoId);
       return siguiente;
     });
-    // La plantilla corta solo se siembra la primera vez: reincorporar un
-    // proyecto recupera lo que ya se había escrito.
+    // La nota empieza en blanco para escribir en vivo, sin plantilla que
+    // recorrer; reincorporar un proyecto recupera lo que ya se había escrito.
     setTextos((previos) => (
       previos[proyectoId] === undefined
-        ? { ...previos, [proyectoId]: PLANTILLA_REUNION_PROYECTO }
+        ? { ...previos, [proyectoId]: '' }
         : previos
     ));
   };
@@ -126,7 +126,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
 
   const anadirTema = (proyectoId, tema) => {
     setTextos((previos) => {
-      const actual = previos[proyectoId] ?? PLANTILLA_REUNION_PROYECTO;
+      const actual = previos[proyectoId] ?? '';
       const siguiente = anadirTemaANota(actual, tema);
       if (siguiente.length > LIMITE_TEXTO) {
         toast({ body: 'La nota ya está en su límite; acorta el texto para añadir el tema.', uniqueID: 'reunion-tema-limite' });
@@ -254,7 +254,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                   // suficiente para que el proyecto entre a la sesión.
                   setIncluidos((actual) => new Set(actual).add(proyecto.id));
                   setTextos((previos) => {
-                    const base = previos[proyecto.id] ?? PLANTILLA_REUNION_PROYECTO;
+                    const base = previos[proyecto.id] ?? '';
                     // Compromisos reales sustituyen al placeholder
                     // de la plantilla en vez de apilarse sobre él.
                     const limpio = base.includes(PLACEHOLDER_COMPROMISO)
@@ -293,13 +293,14 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               }))}
               limite={LIMITE_TEXTO}
               compacto
+              captura
               // Escribir «@» durante la reunión ofrece al equipo
               // activo y las fechas cercanas: es donde más se usa.
               personas={autores}
               entregables={proyecto.entregables ?? []}
               actividades={actividadesDeProyecto(data, proyecto.id)}
               etiqueta={`Nota de la reunión para ${proyecto.nombre}`}
-              placeholder="Estado, acuerdos y próximos pasos de este proyecto…"
+              placeholder="Una línea por tema: / tipo, @ persona, $ fecha, # plan"
             />
             {vacio && (
               <p className="reunion-proyecto-aviso" role="note">
@@ -474,8 +475,13 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             <ul>
               {sueltos.map((suelto) => (
                 <li key={suelto.id}>
-                  <span className="reunion-suelto-texto">{suelto.etiqueta || 'Compromiso sin texto'}</span>
-                  <small>{[nombreProyecto(suelto.proyectoId), ...suelto.faltas].filter(Boolean).join(' · ')}</small>
+                  <span className="reunion-suelto-texto">{suelto.etiqueta || 'Compromiso sin texto'}</span>{' '}
+                  <small>{nombreProyecto(suelto.proyectoId)}</small>
+                  {/* Lo que falta, en fichas; el espacio real separa las piezas
+                      también para el lector de pantalla. */}
+                  {suelto.faltas.map((falta) => (
+                    <Fragment key={falta}>{' '}<small className="reunion-suelto-falta">{falta}</small></Fragment>
+                  ))}
                 </li>
               ))}
             </ul>

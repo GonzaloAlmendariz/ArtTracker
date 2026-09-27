@@ -1,7 +1,14 @@
 # Loop de funcionalidad y estética: flujos reales completos
 
-**Loop cerrado el 2026-09-27 (~14:55) a pedido del dueño** («vamos cerrando el
-reloj»). Ver «Cierre» al final.
+**Loop reabierto el 2026-09-27 (~20:00) a pedido del dueño** («sigue con el loop
+indefinido»), en una sesión en la nube (Linux). Se había cerrado a las ~14:55;
+ver «Cierre» al final. Al reabrir, el dueño cambió F5: «las reuniones ya no las
+transcribo, ahora lo que voy a buscar es poder tipearlas en la app mientras
+suceden y usando los códigos rápidos como $, # o / o @ … tener un editor tipo
+Word no nos ayuda mucho en ese sentido porque es muy flimsy». Eligió el **modo
+captura** (sin barra de formato; cada línea es un tema; Enter abre línea
+limpia; `/` da el tipo; `@ $ #` se vuelven ficha al teclear espacio si hay una
+sola coincidencia).
 
 Estado vivo del loop indefinido declarado el 2026-09-27 a pedido del dueño
 (`/preparar-loop-indefinido de funcionalidad y estética`). Vara elegida por él:
@@ -90,7 +97,8 @@ recorrido feliz.
 | F2 | Planificar una macro con micros: Plan de trabajo → + Macro (fechas, esfuerzo, responsables) → + Micro → dependencia | P1 | 6 hallazgos, ~9 clics | hecha (ver Registro); la dependencia pasa a F3 |
 | F3 | Reprogramar: editar en fila, mover en el cronograma, ventana de fechas visible | P1 | 8 hallazgos | hecha (ver Registro) |
 | F4 | Reunión de estatus completa: notas con / @ $ # → Revisar lo acordado → registrar → ver lo creado en el plan y en Equipo | P1 | 5 hallazgos | hecha (ver Registro) |
-| F5 | Reunión particular: pegar transcripción → aceptar candidatas → notas → registrar | P2 | — | pendiente |
+| F5 | Tomar notas en vivo en la reunión de estatus con `/ @ $ #` (modo captura) → Revisar lo acordado | P1 | 11 hallazgos | hecha (ver Registro) |
+| F5b | Reunión particular tipeada en vivo con el mismo modo captura (hoy parte de pegar una transcripción) | P1 | — | pendiente |
 | F6 | Bitácora: registrar entrada con @persona y fecha, seguimiento, marcar compromiso cumplido | P1 | — | pendiente |
 | F7 | Calendario: nuevo evento, repetición, reprogramar, revisar cruces | P2 | — | pendiente |
 | F8 | Equipo: agregar integrante, asignar funciones, disponibilidad, leer la carga | P2 | — | pendiente |
@@ -105,7 +113,19 @@ recorrido feliz.
 
 ## Decisiones abiertas
 
-(ninguna)
+- **Micro sugerida en fecha pasada** (F5): si la nota cita una macro que ya
+  terminó (`#Trabajo de campo`, vencida en agosto), «Revisar lo acordado»
+  propone la micro en el último día de la macro (5 ago, con hoy 27 set).
+  ¿Proponerla hoy y avisar que alarga la macro, o mantenerla dentro de la macro?
+  `fechaParaNuevaMicro` en `app/src/lib/sugerencias-plan.js`.
+
+## Línea de base en la nube (2026-09-27, Linux, tras ba436f4)
+
+Mismo código, otras cifras por el entorno: lib **532 + 1 falla** (falta
+`referencias/Drive_Proyectos_2026/…xlsx`, no versionado), electron **19 + 1
+omitida** (solo macOS), `qa:choques` **11** (fuentes de Linux; en el Mac, 1).
+Visual-kit 36, tokens 417, jerga, diálogos y estética igual que en el Mac.
+Chromium de Playwright: `ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium-1194/chrome-linux/chrome`.
 
 ## Registro
 
@@ -115,6 +135,7 @@ recorrido feliz.
 | 2026-09-27 | F1 | d177f3d | 9 → 0 hallazgos. Texto: «·» en el chip de fecha final, el subtítulo de fase y macro, la fase vacía y «Vencida»; placeholder de macro con «—»; íconos anunciados en inglés («ClipboardList» → «Encuesta») y mensaje sin resultados con «—» y «lucide». Visual: errores de nombre y código visibles al abrir el diálogo (ahora tras escribir). Fricción: atajos repetidos un domingo («Mañana» = «Lunes que viene») y «En dos semanas» en fin de semana; fase nueva de un día hoy (ahora del próximo hábil a la fecha final); la ficha no decía el siguiente paso (aviso «Definir fases»); calendarios de fase, macro y micro sin la fecha final del proyecto. Bug propio hallado al volver a recorrer: el aviso llevaba al plan de otro proyecto (id reescrito por la segunda pasada del modo estricto); corregido. Recorrido otra vez a 1440×900 por DOM: 0 hallazgos. Pendiente: QA visual a ojo y 1180×720 (panel del navegador oculto en esta vuelta). Gates: lib 532, electron 20, visual-kit 36, tokens 417, dialogos 0, choques 1, estética ok, jerga ok. |
 | 2026-09-27 | F2 | c9a1452 | 6 → 0 hallazgos. Fricción: los calendarios de macro y micro no mostraban ni respetaban su fase o macro (ahora con banda, micros existentes, «Último día» y límite; `intersectarLimites` combina el contexto con el mín/máx del «Fin»). Visual: la fase se veía dos veces en la macro y la macro dos veces en la micro (queda el selector y la ayuda con su rango). Texto: la nota de dependencias repetida en subtítulo y pie; la explicación larga del esfuerzo (la regleta ya dice el factor); rangos con «→» en ayudas y avisos (ahora «del … al …»); «·» en «Macro · N micros», «Macro · sin fase», los rótulos del detalle, «Realizado · Pulso/Cliente», el título de la ventana del cronograma, el subtítulo del control de realizado y el tipo de actividad en Calendario. Recorrido otra vez por DOM a 1440×900: 0 hallazgos. Sin QA a ojo ni 1180×720 (panel oculto). La dependencia (Depende de) se recorre en F3. Gates: lib 533, electron 20, visual-kit 36, tokens 417, dialogos 0, choques 1, estética ok, jerga ok. Queda un «·» fuera del flujo: `lib/schedule-publish.js` (cronograma publicado), para F3. |
 | 2026-09-27 | F3 | 792c809 | 8 → 0 hallazgos. Error: Escape dentro del calendario (o del globo de esfuerzo) cancelaba toda la edición en fila; ahora el globo detiene el Escape y la fila ignora lo tecleado dentro de él (probado también en un diálogo y en el calendario anidado de la ventana del cronograma: cierra solo el calendario). Fricción: la edición en fila no mostraba ni respetaba la fase/macro (ahora con contexto y fecha final). Texto: «—» en la ventana visible («6 jul al 31 dic») y en las fechas del detalle; «·» en subtítulos «Proyecto · CÓDIGO» (ahora «Proyecto (CÓDIGO)»), títulos «Editar fechas · X», resumen de proyecto y fase, filas de entregables, avisos de línea base, dependencias y ayuda de teclado; tooltips y etiquetas accesibles con punto seguido; cronograma publicado sin «·» ni «→» (piezas con espacio, «del … al …», «1 micro» en singular) y sin «…» en sus rótulos. Texto visible del cronograma: 0 separadores. «Depende de» revisado en «Editar programación»: funciona. Sin QA a ojo ni 1180×720 (panel oculto). Gates: lib 533, electron 20, visual-kit 36, tokens 417, dialogos 0, choques 1, estética ok, jerga ok. |
+| 2026-09-27 | Reapertura | ba436f4 | Hash de F4 anotado en el cierre. Reabierto en la nube; F5 cambiada por el dueño a notas en vivo (modo captura). |
 | 2026-09-27 | F4 | 2d1ff0b | 5 → 0 hallazgos. Recorrido: marcar SAT, nota con tokens, Revisar lo acordado (2 tarjetas sin separadores, persona con etiqueta oculta), registrar («1 actividad nueva en el plan»), Reuniones, Equipo y Bitácora. Texto: «·» en las fechas clave de la nota («18 ago · venció hace 40 días»), en los temas sugeridos (vienen de los títulos de alertas: los 14 títulos de `attention.js` pasan a «Tipo: nombre», lo que también arregla Estado y alertas), en el nombre de la reunión particular («Reunión particular: X»), en el origen de las decisiones («Reunión de estatus del 28 set») y en la cabecera del pulso de Bitácora. Bug propio (también de F3): las piezas separadas por margen quedaban pegadas para el lector de pantalla («18 agovenció»); ahora llevan un espacio real. Pendiente para F8: textos de asignación de funciones en `mutators.js` (~300, ~345) y los «detalle» de `attention.js` para F14. Sin QA a ojo (panel oculto). Gates: lib 533, electron 20, visual-kit 36, tokens 417, dialogos 0, choques 1, estética ok, jerga ok. |
 
 ## Cierre (2026-09-27)
@@ -128,3 +149,4 @@ Pendientes, en orden: F5 a F16 del tablero. Deudas anotadas para retomar:
   «·» fuera de los flujos recorridos.
 - Línea de base al cierre: lib 533, electron 20, visual-kit 36, tokens 417,
   dialogos 0, choques 1 aceptado, estética ok, jerga ok.
+| 2026-09-27 | F5 | (este commit) | 11 → 0 hallazgos, recorrido tipeado con teclado real a 3–8 ms por tecla. Error: «@Diana revisa» de corrido no dejaba la persona (texto suelto, compromiso sin dueño); «@Kamila⏎» al final ponía la ficha sin bajar de línea; tras un Pendiente, Enter creaba otra casilla y «# » o «- » quedaban literales dentro; una viñeta vacía se guardaba como «-» suelto. Fricción: barra de formato tipo Word; plantilla Estado/Acuerdos/casilla de ejemplo que obligaba a navegar antes de escribir. Visual: «# tema» como título gigante; la nota sin viñetas ni estilos al entrar directo a Reuniones (`.bitacora-contenido` vivía en bitacora.css, que es perezosa; ahora `app/nota-contenido.css`, siempre cargada, y `list-style` repuesto); anillo de foco recortado en las esquinas (el `:focus-visible !important` de Astryx está en capa y ganaba); puntos de micros tapando el nombre de la macro en «Revisar lo acordado». Texto: «·» en el resumen de compromisos sueltos (ahora fichas) y en el detalle de fechas del menú; fechas con año del año en curso («2 oct 2026» → «2 oct»). Nuevo: `EditorRico captura`; `lib/piezas-de-corrido.js` (ficha al espacio solo con coincidencia entera y única; absorbe el resto del nombre si se sigue tecleando); `fechaCompleta` en `fechas-naturales.js`. Mutantes: unicidad de `piezaPorNombre` y viñeta vacía, en rojo. 1440×900 y 1180×720 por captura. Gates: lib 539 (+7) con la falla de entorno, electron 19, visual-kit 36, tokens 417, dialogos 0, choques 11 (base de la nube), estética ok, jerga ok. Pendiente: F5b y la decisión de la micro en fecha pasada. |

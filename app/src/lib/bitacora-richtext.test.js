@@ -282,3 +282,17 @@ test('responsables colectivos, plazos sin día y cierres viajan intactos por el 
     .map((nodo) => nodo.attrs.clase);
   assert.deepEqual(piezas, ['responsable', 'plazo', 'responsable', 'plazo', 'estado']);
 });
+
+test('la viñeta vacía que deja el último Enter no se guarda como un guion suelto', () => {
+  const documento = {
+    type: 'doc',
+    content: [{
+      type: 'bulletList',
+      content: [
+        { type: 'listItem', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'llamar al cliente' }] }] },
+        { type: 'listItem', content: [{ type: 'paragraph' }] },
+      ],
+    }],
+  };
+  assert.equal(documentoATexto(documento), '- llamar al cliente');
+});

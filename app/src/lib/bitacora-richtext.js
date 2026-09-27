@@ -130,11 +130,14 @@ function nodoABloque(nodo) {
         .split('\n')
         .map((linea) => `> ${linea}`.trimEnd())
         .join('\n');
+    // Una viñeta vacía (el Enter que quedó al final de la lista) no es
+    // contenido: guardada como «-» se releía como un guion suelto.
     case 'bulletList':
-      return (nodo.content ?? []).map((item) => `- ${contenidoDeItem(item)}`.trimEnd()).join('\n');
+      return (nodo.content ?? []).map(contenidoDeItem).filter(Boolean)
+        .map((texto) => `- ${texto}`).join('\n');
     case 'orderedList':
-      return (nodo.content ?? [])
-        .map((item, posicion) => `${posicion + 1}. ${contenidoDeItem(item)}`.trimEnd())
+      return (nodo.content ?? []).map(contenidoDeItem).filter(Boolean)
+        .map((texto, posicion) => `${posicion + 1}. ${texto}`)
         .join('\n');
     case 'taskList':
       return (nodo.content ?? [])

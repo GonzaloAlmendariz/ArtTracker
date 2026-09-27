@@ -18,8 +18,9 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   arma el encargo y el reloj de fondo; cada vuelta sigue su `docs/loop-<tema>.md`.
 - Loop de estética y funcionalidad (cerrado el 2026-09-26): `docs/loop-estetica.md`
   guarda sus medidas, el registro y las decisiones abiertas para retomarlo.
-- Loop de funcionalidad y estética por flujos reales (cerrado el 2026-09-27 con
-  F1–F4 hechas): `docs/loop-flujos.md` guarda el tablero y lo pendiente.
+- Loop de funcionalidad y estética por flujos reales (reabierto el 2026-09-27;
+  F5 pasó a notas en vivo con `/ @ $ #`): `docs/loop-flujos.md` guarda el
+  tablero y lo pendiente.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

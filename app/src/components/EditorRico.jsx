@@ -16,6 +16,7 @@ import { Placeholder } from '@tiptap/extensions';
 import { ACCIONES_EN_LINEA, CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LINEA } from '../lib/bitacora-format.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
+import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEtiqueta } from '../lib/piezas-de-corrido.js';
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
 import { CasillaDeEjemplo, HuecosDePendiente, Referencia, TeclaDeMenu } from './editor-referencias.js';
 import MenuReferencias from './MenuReferencias.jsx';
@@ -79,11 +80,37 @@ function noPegarSecciones(editor, haciaAtras) {
   return true;
 }
 
+function lineaLimpia(editor, captura) {
+  if (!captura || !editor.isActive('taskItem')) return false;
+  const { selection } = editor.state;
+  // Una casilla vacía ya sale de la lista con el Enter de siempre.
+  if (!selection.empty || selection.$from.parent.content.size === 0) return false;
+  // En pasos separados: encadenado tras splitListItem, liftListItem no hace
+  // nada (igual que en `darTipoALinea`) y quedaba una casilla vacía.
+  if (!editor.commands.splitListItem('taskItem')) return false;
+  editor.chain().liftListItem('taskItem').scrollIntoView().run();
+  return true;
+}
+
+// El Enter que sigue a una pieza puesta desde el menú. No se simula la tecla
+// (`commands.enter`): volvería a pasar por el menú que se acaba de cerrar.
+function bajarDeLinea(editor, captura) {
+  if (lineaLimpia(editor, captura)) return;
+  editor.chain().first(({ commands }) => [
+    () => commands.splitListItem('taskItem'),
+    () => commands.splitListItem('listItem'),
+    () => commands.splitBlock(),
+  ]).scrollIntoView().run();
+}
+
 const AtajosDeArtTracker = Extension.create({
   name: 'atajosDeArtTracker',
   // Por encima de Bold y Highlight: sus atajos nativos aplicarían la marca sin
   // retirar la contraria y romperían la exclusión.
   priority: 1000,
+  addOptions() {
+    return { captura: false };
+  },
   addKeyboardShortcuts() {
     // El formato guardado no tiene listas anidadas. Dejar que Tab las cree
     // sería prometer una jerarquía que se pierde al guardar.
@@ -104,6 +131,10 @@ const AtajosDeArtTracker = Extension.create({
       Delete: () => noPegarSecciones(this.editor, false),
       'Mod-b': () => negrita(this.editor),
       'Mod-Shift-h': () => resaltar(this.editor),
+      // En la toma de notas en vivo cada línea es un tema: tras un Pendiente,
+      // Enter abre una línea limpia y no otra casilla. Otra casilla se pide
+      // con «/pendiente». Con el menú abierto, Enter elige (va antes).
+      Enter: () => lineaLimpia(this.editor, this.options.captura),
     };
   },
   // Lo que se escribe tras «Estado:» es el contenido, no la etiqueta: sin
@@ -124,6 +155,50 @@ const AtajosDeArtTracker = Extension.create({
             .removeMark(desde, desde + escrito.length, state.schema.marks.bold);
           view.dispatch(tr.scrollIntoView());
           return true;
+        },
+      },
+    })];
+  },
+});
+
+// Tras una pieza puesta al teclear espacio («@Diana» → «Diana Rivas»), quien
+// siga escribiendo el nombre completo no lo duplica: lo que coincide con el
+// resto de la etiqueta se absorbe. Si deja de coincidir, se devuelve lo
+// absorbido y el texto queda tal como se tecleó.
+const EscrituraDeCorrido = Extension.create({
+  name: 'escrituraDeCorrido',
+  // Una función y no el objeto: `configure` copia las opciones en profundidad
+  // y el plugin quedaría leyendo una copia que nadie actualiza.
+  addOptions() {
+    return { resto: () => ({ current: null }) };
+  },
+  addProseMirrorPlugins() {
+    const resto = this.options.resto();
+    return [new Plugin({
+      key: new PluginKey('escrituraDeCorrido'),
+      props: {
+        handleTextInput(view, desde, hasta, texto) {
+          const actual = resto.current;
+          if (!actual) return false;
+          if (desde !== hasta || desde !== actual.posicion) {
+            resto.current = null;
+            return false;
+          }
+          if (actual.indice < actual.resto.length) {
+            const tecleado = normalizarPieza(texto) || texto;
+            if (actual.resto.startsWith(tecleado, actual.indice)) {
+              actual.indice += tecleado.length;
+              actual.absorbido += texto;
+              return true;
+            }
+            resto.current = null;
+            if (!actual.absorbido) return false;
+            view.dispatch(view.state.tr.insertText(actual.absorbido + texto, desde).scrollIntoView());
+            return true;
+          }
+          // Nombre completo: el espacio que sigue ya lo puso la pieza.
+          resto.current = null;
+          return texto === ' ';
         },
       },
     })];
@@ -303,7 +378,7 @@ function buscarCierres(consulta) {
     .map((cierre) => ({
       clase: 'estado',
       valor: `${cierre.valor}@${hoy}`,
-      etiqueta: `${cierre.etiqueta} · ${fmtCorto(hoy)}`,
+      etiqueta: `${cierre.etiqueta} ${fmtCorto(hoy)}`,
       detalle: cierre.cierra ? 'Da el compromiso por cumplido' : 'Lo matiza; sigue abierto',
       grupo: 'Cierre',
     }));
@@ -323,6 +398,9 @@ export default function EditorRico({
   placeholder = 'Escribe aquí…',
   etiqueta = 'Editor de texto con formato',
   compacto = false,
+  // Toma de notas en vivo (reuniones): sin barra de formato, cada línea es un
+  // tema y el formato sale de «/», «@», «$» y «#», no de botones.
+  captura = false,
   acciones = null,
   personas = [],
   entregables = [],
@@ -339,6 +417,12 @@ export default function EditorRico({
   const actividadesRef = useRef(actividades);
   const comandoRef = useRef(null);
   const menuRef = useRef(null);
+  // Consulta y opciones del menú al instante: el estado de React puede ir un
+  // tecleo atrasado cuando se escribe rápido.
+  const consultaRef = useRef('');
+  const opcionesRef = useRef(null);
+  const editorRef = useRef(null);
+  const restoRef = useRef(null);
   useEffect(() => {
     personasRef.current = personas;
     entregablesRef.current = entregables;
@@ -365,13 +449,20 @@ export default function EditorRico({
   // traduce su ciclo de vida a estado. Lo comparten «@», «/» y «$»: solo uno
   // puede estar abierto a la vez. `command` se guarda en una referencia porque
   // cambia en cada actualización de la sugerencia.
-  const puente = () => ({
+  // `completar(consulta, opciones)` devuelve la opción que lo escrito ya nombra
+  // entera: al teclear espacio se pone sola (ver piezas-de-corrido.js).
+  const puente = (completar) => ({
     onStart: (props) => {
+      editorRef.current = props.editor;
       comandoRef.current = props.command;
+      consultaRef.current = props.query ?? '';
+      opcionesRef.current = props.items;
       setMenu({ items: props.items, indice: 0, rect: props.clientRect?.() ?? null });
     },
     onUpdate: (props) => {
       comandoRef.current = props.command;
+      consultaRef.current = props.query ?? '';
+      opcionesRef.current = props.items;
       setMenu((actual) => ({
         items: props.items,
         // Si la lista cambió, volver al principio; si no, respetar por
@@ -380,8 +471,21 @@ export default function EditorRico({
         rect: props.clientRect?.() ?? null,
       }));
     },
-    onKeyDown: ({ event }) => {
+    onKeyDown: ({ event, view }) => {
       const actual = menuRef.current;
+      // Con el menú cerrado a propósito (Escape) no se pone nada solo.
+      if (event.key === ' ' && completar && !event.isComposing && comandoRef.current && opcionesRef.current) {
+        const consulta = consultaRef.current;
+        const pieza = completar(consulta, opcionesRef.current);
+        if (pieza) {
+          comandoRef.current(pieza);
+          const resto = restoDeEtiqueta(consulta, pieza.etiqueta);
+          restoRef.current = resto
+            ? { posicion: view.state.selection.from, resto, indice: 0, absorbido: '' }
+            : null;
+          return true;
+        }
+      }
       if (!actual?.items?.length) return false;
       const total = actual.items.length;
       if (event.key === 'ArrowDown') {
@@ -393,19 +497,37 @@ export default function EditorRico({
         return true;
       }
       if (event.key === 'Enter' || event.key === 'Tab') {
+        // «@Kamila» y Enter: el nombre ya está entero, así que además de
+        // ponerlo se baja de línea, como al tipear de corrido. «@Kam» y
+        // Enter, o una opción elegida con las flechas, solo eligen.
+        const entera = event.key === 'Enter' && actual.indice === 0 && completar && opcionesRef.current
+          ? completar(consultaRef.current, opcionesRef.current)
+          : null;
+        if (entera && editorRef.current) {
+          comandoRef.current?.(entera);
+          bajarDeLinea(editorRef.current, captura);
+          return true;
+        }
         elegir(actual.indice);
         return true;
       }
       if (event.key === 'Escape') {
+        opcionesRef.current = null;
         setMenu(null);
         return true;
       }
       return false;
     },
-    onExit: () => setMenu(null),
+    onExit: () => {
+      opcionesRef.current = null;
+      setMenu(null);
+    },
   });
 
   const editor = useEditor({
+    // En la captura no hay títulos ni citas que aparezcan al teclear «# » o
+    // «> »: «#» es el plan. Viñetas y casillas sí, que es lo que se escribe.
+    enableInputRules: captura ? ['bulletList', 'orderedList', 'taskItem'] : true,
     extensions: [
       StarterKit.configure({
         heading: { levels: [1, 2, 3] },
@@ -429,26 +551,27 @@ export default function EditorRico({
       }),
       Placeholder.configure({ placeholder }),
       LimiteDeTexto.configure({ limite }),
-      AtajosDeArtTracker,
+      AtajosDeArtTracker.configure({ captura }),
+      EscrituraDeCorrido.configure({ resto: () => restoRef }),
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
       TeclaDeMenu.extend({ name: 'teclaBarra' }).configure({
         char: '/', nombre: 'barra',
-        buscar: buscarBarra, elegir: elegirDeBarra, render: puente,
+        buscar: buscarBarra, elegir: elegirDeBarra, render: () => puente(null),
       }),
       TeclaDeMenu.extend({ name: 'teclaFecha' }).configure({
         char: '$', nombre: 'fecha', permitirEspacios: true,
-        buscar: buscarFechas, elegir: insertarPieza, render: puente,
+        buscar: buscarFechas, elegir: insertarPieza, render: () => puente((consulta, opciones) => piezaDeFecha(consulta, opciones)),
       }),
       TeclaDeMenu.extend({ name: 'teclaPlan' }).configure({
         char: '#', nombre: 'plan', permitirEspacios: true,
         buscar: (consulta) => buscarEnElPlan(consulta, entregablesRef.current, actividadesRef.current),
-        elegir: insertarPieza, render: puente,
+        elegir: insertarPieza, render: () => puente(piezaPorNombre),
       }),
       HuecosDePendiente,
       CasillaDeEjemplo,
       Referencia.configure({
         buscar: (consulta) => buscarPersonas(consulta, personasRef.current),
-        render: puente,
+        render: () => puente(piezaPorNombre),
       }),
     ],
     content: textoADocumento(value),
@@ -512,37 +635,39 @@ export default function EditorRico({
   if (!editor) return null;
 
   return (
-    <div className={`editor-rico ${compacto ? 'is-compacto' : ''}`.trim()} ref={raizRef}>
-      <div className="editor-rico-barra" role="toolbar" aria-label="Formato del texto">
-        {construirAcciones(editor, compacto).map((grupo, indice) => (
-          <div className="editor-rico-grupo" key={grupo[0].id}>
-            {indice > 0 && <span className="editor-rico-division" aria-hidden="true" />}
-            {grupo.map(({ id, label, atajo, Icon, activo, ejecutar, inactivo }) => {
-              const encendido = Array.isArray(activo)
-                ? editor.isActive(...activo)
-                : Boolean(activo) && editor.isActive(activo);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  className={`editor-rico-btn ${encendido ? 'is-activo' : ''}`.trim()}
-                  aria-pressed={activo ? encendido : undefined}
-                  aria-label={atajo ? `${label} (${atajo})` : label}
-                  title={atajo ? `${label} · ${atajo}` : label}
-                  disabled={inactivo}
-                  // El clic no debe robarle el foco al editor: sin esto se
-                  // pierde la selección justo antes de aplicar el formato.
-                  onMouseDown={(evento) => evento.preventDefault()}
-                  onClick={ejecutar}
-                >
-                  <Icon aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
-        ))}
-        {acciones && <div className="editor-rico-extra">{acciones}</div>}
-      </div>
+    <div className={`editor-rico ${compacto ? 'is-compacto' : ''} ${captura ? 'is-captura' : ''}`.replace(/\s+/g, ' ').trim()} ref={raizRef}>
+      {!captura && (
+        <div className="editor-rico-barra" role="toolbar" aria-label="Formato del texto">
+          {construirAcciones(editor, compacto).map((grupo, indice) => (
+            <div className="editor-rico-grupo" key={grupo[0].id}>
+              {indice > 0 && <span className="editor-rico-division" aria-hidden="true" />}
+              {grupo.map(({ id, label, atajo, Icon, activo, ejecutar, inactivo }) => {
+                const encendido = Array.isArray(activo)
+                  ? editor.isActive(...activo)
+                  : Boolean(activo) && editor.isActive(activo);
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`editor-rico-btn ${encendido ? 'is-activo' : ''}`.trim()}
+                    aria-pressed={activo ? encendido : undefined}
+                    aria-label={atajo ? `${label} (${atajo})` : label}
+                    title={atajo ? `${label} · ${atajo}` : label}
+                    disabled={inactivo}
+                    // El clic no debe robarle el foco al editor: sin esto se
+                    // pierde la selección justo antes de aplicar el formato.
+                    onMouseDown={(evento) => evento.preventDefault()}
+                    onClick={ejecutar}
+                  >
+                    <Icon aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {acciones && <div className="editor-rico-extra">{acciones}</div>}
+        </div>
+      )}
       <EditorContent editor={editor} className="editor-rico-lienzo" />
       <MenuReferencias
         items={menu?.items}

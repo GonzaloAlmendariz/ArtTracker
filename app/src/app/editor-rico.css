@@ -100,9 +100,30 @@
   border-radius: var(--radius-control);
   background: var(--surface);
 }
-/* El anillo de foco lo pone el contenedor: aquí sería un doble borde. */
-.editor-rico-superficie:focus,
-.editor-rico-superficie:focus-visible { outline: 0 !important; }
+/* Toma de notas en vivo: sin barra, el lienzo ocupa todo. Un «# tema» que
+   llegue al guardar se lee como una línea de sección, no como un título de
+   documento que parte la nota en dos. */
+.editor-rico.is-captura {
+  grid-template-rows: minmax(0, 1fr);
+  padding-top: var(--space-3);
+}
+.editor-rico.is-captura .editor-rico-superficie :is(h1, h2, h3) {
+  margin-block: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+/* El anillo de foco lo pone el contenedor: aquí sería un doble borde. Va en la
+   capa de Astryx porque su `:focus-visible !important` está en capa y le gana
+   a cualquier regla suelta: el anillo quedaba recortado y solo asomaban las
+   esquinas. En la nota compacta, sin marco propio, el anillo va por dentro. */
+@layer arttracker {
+  .editor-rico-superficie:focus,
+  .editor-rico-superficie:focus-visible { outline: 0 !important; }
+  .editor-rico.is-compacto .editor-rico-superficie:focus-visible {
+    outline: 1px solid var(--brand-primary) !important;
+    outline-offset: -1px !important;
+  }
+}
 
 /* Texto guía del primer párrafo vacío. Va como pseudo-elemento para que no
    forme parte del documento ni viaje al texto guardado. */

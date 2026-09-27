@@ -1,0 +1,64 @@
+/* Cómo se lee una nota (`components/BitacoraFormattedContent.jsx` y el lienzo
+ * de `components/EditorRico.jsx`): párrafos, títulos, viñetas, resaltado y
+ * compromisos con su casilla.
+ *
+ * Vivía en bitacora.css, que solo se carga al abrir Bitácora: entrando directo
+ * a Reuniones la nota salía sin viñetas y un «# tema» como título de página, y
+ * al volver de Bitácora cambiaba de aspecto. Se carga siempre desde `main.jsx`,
+ * por el mismo motivo que `editor-rico.css`.
+ */
+
+.bitacora-contenido {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+.bitacora-contenido p { white-space: pre-wrap; }
+.bitacora-contenido h2,
+.bitacora-contenido h3,
+.bitacora-contenido h4 { color: var(--text); line-height: 1.3; }
+.bitacora-contenido h2 { font-size: var(--text-title); }
+.bitacora-contenido h3 { margin-top: var(--space-1); font-size: var(--text-body); font-weight: 750; }
+.bitacora-contenido h4 { font-size: var(--text-caption); text-transform: uppercase; letter-spacing: .04em; }
+.bitacora-contenido ul:not(.bitacora-tareas),
+.bitacora-contenido ol { display: grid; gap: var(--space-1); padding-left: var(--space-5); }
+/* El reset de Astryx quita el estilo de lista: sin esto la viñeta era solo
+   una sangría y el `::marker` de abajo no tenía qué pintar. */
+.bitacora-contenido ul:not(.bitacora-tareas) { list-style: disc; }
+.bitacora-contenido ol { list-style: decimal; }
+.bitacora-contenido li::marker { color: var(--module-accent); font-weight: 800; }
+.bitacora-contenido mark {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-compact);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.bitacora-contenido blockquote {
+  padding: var(--space-2) var(--space-3);
+  border-left: var(--space-1) solid var(--module-accent);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--module-soft);
+  color: var(--text-soft);
+}
+.bitacora-contenido hr { border: 0; border-top: 1px solid var(--border-strong); }
+.bitacora-tareas { display: grid; gap: var(--space-2); padding: 0; list-style: none; }
+.bitacora-tareas li { display: grid; grid-template-columns: var(--icon-standard) minmax(0, 1fr); align-items: start; gap: var(--space-2); }
+.bitacora-tarea-check {
+  display: grid;
+  place-items: center;
+  width: var(--icon-standard);
+  height: var(--icon-standard);
+  margin-top: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-compact);
+  color: var(--on-primary);
+  font-size: var(--text-micro);
+  line-height: 1;
+}
+.bitacora-tareas .is-completada { color: var(--text-faint); text-decoration: line-through; }
+.bitacora-tareas .is-completada .bitacora-tarea-check { border-color: var(--success); background: var(--success); }
