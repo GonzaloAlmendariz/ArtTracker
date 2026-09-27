@@ -107,7 +107,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     if (plazo) agregar({
       id: `proyecto:${proyecto.id}`, tipo: 'proyecto', origen: 'Cronograma',
       proyectoId: proyecto.id, responsableId, responsableIds, fecha: proyecto.deadline, ...plazo,
-      titulo: plazo.dias < 0 ? `Proyecto vencido · ${proyecto.nombre}` : `Fecha final próxima · ${proyecto.nombre}`,
+      titulo: plazo.dias < 0 ? `Proyecto vencido: ${proyecto.nombre}` : `Fecha final próxima: ${proyecto.nombre}`,
       detalle: plazo.dias < 0 ? `${Math.abs(plazo.dias)} días fuera del plazo contractual.` : `Faltan ${plazo.dias} días para la fecha final.`,
     });
 
@@ -138,7 +138,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableId: entregable.responsableId ?? responsableId,
         responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
         fecha: entregable.fecha, ...ventana,
-        titulo: ventana.dias < 0 ? `Entregable vencido · ${entregable.nombre}` : `Entregable próximo · ${entregable.nombre}`,
+        titulo: ventana.dias < 0 ? `Entregable vencido: ${entregable.nombre}` : `Entregable próximo: ${entregable.nombre}`,
         detalle: `${proyecto.nombre} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días de atraso` : `${ventana.dias} días restantes`}.`,
       });
     }
@@ -151,7 +151,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo || null, prioridad: 'critica', dias: control.fechaObjetivo ? diffDays(hoy, control.fechaObjetivo) : null,
-          titulo: `Control bloqueado · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          titulo: `Control bloqueado: ${CONTROL_LABEL[control.id] ?? control.id}`,
           detalle: `${proyecto.nombre} requiere una decisión o evidencia para continuar.`,
         });
       } else if (control.fechaObjetivo && control.fechaObjetivo < hoy) {
@@ -160,7 +160,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
           proyectoId: proyecto.id, responsableId: control.responsableId ?? responsableId,
           responsableIds: control.responsableId ? [control.responsableId] : responsableIds,
           fecha: control.fechaObjetivo, prioridad: 'alta', dias: diffDays(hoy, control.fechaObjetivo),
-          titulo: `Control fuera de fecha · ${CONTROL_LABEL[control.id] ?? control.id}`,
+          titulo: `Control fuera de fecha: ${CONTROL_LABEL[control.id] ?? control.id}`,
           detalle: `${proyecto.nombre} aún figura como ${control.estado?.replace('_', ' ') ?? 'pendiente'}.`,
         });
       }
@@ -180,7 +180,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         fecha: riesgo.fechaRevision || null,
         prioridad: exposicion >= 15 || revisionVencida ? 'alta' : 'media',
         dias: riesgo.fechaRevision ? diffDays(hoy, riesgo.fechaRevision) : null,
-        titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo expuesto'} · ${riesgo.titulo}`,
+        titulo: `${revisionVencida ? 'Revisión vencida' : 'Riesgo expuesto'}: ${riesgo.titulo}`,
         detalle: `${proyecto.nombre} · exposición ${exposicion}/25${riesgo.mitigacion ? ' · con mitigación registrada' : ' · sin mitigación registrada'}.`,
       });
     }
@@ -243,7 +243,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         id: `dependencia:${dependencia.entradaId}:${dependencia.actividadId}`, tipo: 'dependencia', origen: 'Reunión',
         proyectoId: proyecto.id, responsableIds: macroOMicro?.responsableIds ?? [],
         fecha: dependencia.inicioPlan, dias: faltan, prioridad: faltan <= 7 ? 'critica' : 'alta',
-        titulo: `Dependencia tardía · ${dependencia.nombre}`,
+        titulo: `Dependencia tardía: ${dependencia.nombre}`,
         detalle: `${proyecto.nombre} · ${dependencia.texto || 'Dependencia externa'} llega el ${fmtCorto(dependencia.fechaExterna)}, ${dependencia.dias} ${dependencia.dias === 1 ? 'día' : 'días'} después del inicio planificado.`,
       });
     }
@@ -260,7 +260,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       id: `compromiso:${compromiso.id}`, tipo: 'compromiso', origen: compromiso.reunionId ? 'Reunión' : 'Bitácora',
       compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
       responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
-      titulo: `Compromiso vencido · ${compromiso.etiqueta}`,
+      titulo: `Compromiso vencido: ${compromiso.etiqueta}`,
       detalle: `${proyecto.nombre} · ${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? ' · lo asumió el equipo' : ''}.`,
     });
   }
@@ -272,7 +272,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     agregar({
       id: `oportunidad:${oportunidad.id}`, tipo: 'oportunidad', origen: 'Oportunidades',
       responsableId: oportunidad.responsableId, fecha: oportunidad.fechaLimitePropuesta, ...ventana,
-      titulo: ventana.dias < 0 ? `Propuesta fuera de fecha · ${oportunidad.nombre}` : `Propuesta próxima · ${oportunidad.nombre}`,
+      titulo: ventana.dias < 0 ? `Propuesta fuera de fecha: ${oportunidad.nombre}` : `Propuesta próxima: ${oportunidad.nombre}`,
       detalle: `${oportunidad.cliente || 'Cliente por definir'} · ${ventana.dias < 0 ? `${Math.abs(ventana.dias)} días vencida` : `${ventana.dias} días restantes`}.`,
     });
   }
@@ -295,7 +295,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableIds: evento.responsableIds ?? [],
         responsableId: (evento.responsableIds ?? []).length === 1 ? evento.responsableIds[0] : null,
         fecha, dias, prioridad: dias <= 1 ? 'alta' : 'media',
-        titulo: dias === 0 ? `Compromiso hoy · ${evento.titulo}` : `Próximo compromiso · ${evento.titulo}`,
+        titulo: dias === 0 ? `Compromiso hoy: ${evento.titulo}` : `Próximo compromiso: ${evento.titulo}`,
         detalle: [horario, proyecto?.nombre, evento.descripcion].filter(Boolean).join(' · '),
       });
     }
@@ -310,7 +310,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     agregar({
       id: `carga:${semana}:${responsableId}`, tipo: 'carga', origen: 'Capacidad',
       responsableId, fecha: semana, prioridad: carga.dias >= 8 ? 'alta' : 'media', dias: 0,
-      titulo: `Sobrecarga semanal · ${responsable?.nombre ?? 'Responsable'}`,
+      titulo: `Sobrecarga semanal: ${responsable?.nombre ?? 'Responsable'}`,
       detalle: `${carga.dias} días de carga asignados para una capacidad de ${carga.capacidadDias} días.`,
     });
   }
@@ -331,7 +331,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       id: `capacidad-futura:${pico.semana}:${pico.responsableId}`,
       tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
       fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
-      titulo: `Pico de capacidad previsto · ${responsable?.nombre ?? 'Responsable'}`,
+      titulo: `Pico de capacidad previsto: ${responsable?.nombre ?? 'Responsable'}`,
       detalle: `Semana del ${fmtCorto(pico.semana)} · ${pico.dias}/${pico.capacidadDias} días de carga · +${pico.exceso} d sobre capacidad${ajuste ? ` · ajuste seguro: −${ajuste.beneficio} d.` : ' · sin ajuste seguro disponible.'}`,
     });
   }
@@ -347,7 +347,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableId: coordinacion?.sugerido?.responsableId ?? responsabilidadDeProyecto(proyecto).responsableId,
         responsableIds: coordinacion?.sugerido?.responsableId
           ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
-        prioridad: 'media', titulo: `Funciones sin asignar · ${proyecto?.nombre ?? 'Proyecto'}`,
+        prioridad: 'media', titulo: `Funciones sin asignar: ${proyecto?.nombre ?? 'Proyecto'}`,
         detalle: 'Falta asignar quién coordina, quién ejecuta y quién informa en este proyecto.',
       });
     } else if (!coordinacion?.cubierta) {
@@ -358,7 +358,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableIds: coordinacion?.sugerido?.responsableId
           ? [coordinacion.sugerido.responsableId] : responsabilidadDeProyecto(proyecto).responsableIds,
         prioridad: lectura.estado === 'sin_conduccion' ? 'critica' : 'alta',
-        titulo: `Coordinación sin asignar · ${proyecto?.nombre ?? 'Proyecto'}`,
+        titulo: `Coordinación sin asignar: ${proyecto?.nombre ?? 'Proyecto'}`,
         detalle: 'El estudio no tiene una persona explícitamente responsable de conducir decisiones, plazo y comunicación.',
       });
     }
@@ -368,7 +368,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     agregar({
       id: `gobernanza:concentracion:${fila.responsableId}`, tipo: 'gobernanza', origen: 'Responsabilidades',
       responsableId: fila.responsableId, prioridad: 'alta',
-      titulo: `Concentración de coordinación · ${fila.nombre}`,
+      titulo: `Concentración de coordinación: ${fila.nombre}`,
       detalle: `${fila.coordinaciones} coordinaciones explícitas en ${fila.proyectos} proyectos y ${fila.funciones} funciones simultáneas; conviene validar capacidad de decisión y respaldo.`,
     });
   }

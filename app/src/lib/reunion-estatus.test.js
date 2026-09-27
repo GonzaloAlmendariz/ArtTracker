@@ -65,24 +65,24 @@ test('las fechas clave del recorrido dejan fuera lo cumplido', () => {
 
 test('los temas sugeridos salen de las alertas del proyecto, sin su nombre y como mucho cinco', () => {
   const atenciones = [
-    { id: 'x1', tipo: 'entregable', prioridad: 'critica', proyectoId: 'a', titulo: 'Entregable vencido · Informe final', detalle: '' },
-    { id: 'x2', tipo: 'proyecto', prioridad: 'alta', proyectoId: 'a', titulo: 'Fecha final próxima · Proyecto a', detalle: '' },
-    { id: 'x3', tipo: 'gobernanza', prioridad: 'alta', proyectoId: 'a', titulo: 'Coordinación sin asignar · Proyecto a', detalle: '' },
+    { id: 'x1', tipo: 'entregable', prioridad: 'critica', proyectoId: 'a', titulo: 'Entregable vencido: Informe final', detalle: '' },
+    { id: 'x2', tipo: 'proyecto', prioridad: 'alta', proyectoId: 'a', titulo: 'Fecha final próxima: Proyecto a', detalle: '' },
+    { id: 'x3', tipo: 'gobernanza', prioridad: 'alta', proyectoId: 'a', titulo: 'Coordinación sin asignar: Proyecto a', detalle: '' },
     { id: 'x4', tipo: 'bitacora', prioridad: 'media', proyectoId: 'a', titulo: 'Seguimiento abierto en bitácora', detalle: 'Proyecto a · Confirmar **muestra** con el cliente' },
-    { id: 'x5', tipo: 'riesgo', prioridad: 'media', proyectoId: 'a', titulo: 'Riesgo expuesto · Retraso de campo', detalle: '' },
+    { id: 'x5', tipo: 'riesgo', prioridad: 'media', proyectoId: 'a', titulo: 'Riesgo expuesto: Retraso de campo', detalle: '' },
     { id: 'x6', tipo: 'actividad', prioridad: 'media', proyectoId: 'a', titulo: '2 macros o micros fuera de fecha', detalle: '' },
-    { id: 'x7', tipo: 'carga', prioridad: 'critica', proyectoId: null, titulo: 'Sobrecarga semanal · Ana', detalle: '' },
+    { id: 'x7', tipo: 'carga', prioridad: 'critica', proyectoId: null, titulo: 'Sobrecarga semanal: Ana', detalle: '' },
     { id: 'x8', tipo: 'entregable', prioridad: 'alta', proyectoId: 'b', titulo: 'Entregable próximo · Base', detalle: '' },
   ];
   const temas = temasSugeridosPorProyecto(datos([proyecto('a'), proyecto('b')]), HOY, { atenciones });
   const deA = temas.get('a');
   assert.equal(deA.length, 5);
   assert.deepEqual(deA.map((tema) => tema.texto), [
-    'Entregable vencido · Informe final',
+    'Entregable vencido: Informe final',
     'Fecha final próxima',
     'Coordinación sin asignar',
     'Seguimiento abierto en bitácora: Confirmar muestra con el cliente',
-    'Riesgo expuesto · Retraso de campo',
+    'Riesgo expuesto: Retraso de campo',
   ]);
   assert.deepEqual(deA.map((tema) => tema.linea), ['estado', 'estado', 'pendiente', 'estado', 'pendiente']);
   assert.equal(temas.get('b').length, 1);
@@ -95,7 +95,7 @@ test('los temas sugeridos se calculan con las alertas reales del proyecto', () =
     entregables: [{ id: 'e-1', nombre: 'Informe final', fecha: '2026-09-20', estado: 'pendiente' }],
   })]);
   const temas = temasSugeridosPorProyecto(data, HOY).get('a') ?? [];
-  assert.ok(temas.some((tema) => tema.texto === 'Entregable vencido · Informe final' && tema.linea === 'estado'));
+  assert.ok(temas.some((tema) => tema.texto === 'Entregable vencido: Informe final' && tema.linea === 'estado'));
 });
 
 test('qué línea escribe cada tipo de alerta', () => {
@@ -106,14 +106,14 @@ test('qué línea escribe cada tipo de alerta', () => {
 });
 
 test('añadir un tema de estado completa la línea «Estado» de la plantilla y luego suma', () => {
-  const tema = { texto: 'Entregable vencido · Informe final', linea: 'estado' };
+  const tema = { texto: 'Entregable vencido: Informe final', linea: 'estado' };
   const primero = anadirTemaANota(PLANTILLA_REUNION_PROYECTO, tema);
-  assert.match(primero, /^\*\*Estado:\*\* Entregable vencido · Informe final$/m);
+  assert.match(primero, /^\*\*Estado:\*\* Entregable vencido: Informe final$/m);
   assert.ok(temaEnNota(primero, tema));
   // Idempotente: el botón queda «Añadido».
   assert.equal(anadirTemaANota(primero, tema), primero);
   const segundo = anadirTemaANota(primero, { texto: 'Fecha final próxima', linea: 'estado' });
-  assert.match(segundo, /^\*\*Estado:\*\* Entregable vencido · Informe final; Fecha final próxima$/m);
+  assert.match(segundo, /^\*\*Estado:\*\* Entregable vencido: Informe final; Fecha final próxima$/m);
   assert.equal(segundo.split('\n').filter((linea) => linea.startsWith('**Estado:**')).length, 1);
 });
 

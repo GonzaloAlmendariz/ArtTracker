@@ -21,7 +21,7 @@ import { REPORT_VISUAL_TOKENS } from './report-visual-kit.js';
 
 // Datos cortos lado a lado, sin «·» entre ellos: cada pieza en su span y un
 // espacio amplio las separa (estilo .pz).
-const piezas = (...partes) => partes.filter(Boolean).map((parte) => `<span class="pz">${parte}</span>`).join('');
+const piezas = (...partes) => partes.filter(Boolean).map((parte) => `<span class="pz">${parte}</span>`).join(' ');
 const contarTexto = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 const NIVEL_PUBLICADO = {
@@ -296,7 +296,7 @@ export function generarCronogramaPublicado(data, {
     .fila.is-micro .rotulo{padding-left:var(--r-space-4)}
     .fila.is-micro .rotulo strong{font-weight:600}
     .rotulo small{color:var(--muted);font-size:var(--r-text-micro);white-space:normal;overflow-wrap:anywhere}
-    .pz+.pz{margin-left:.9em}
+    .pz+.pz{margin-left:.6em}
     .linea{position:relative;min-height:var(--r-space-4);margin:var(--r-space-2);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(8.333% - 1px),var(--r-chart-grid) calc(8.333% - 1px),var(--r-chart-grid) 8.333%)}
     .bar{position:absolute;top:50%;height:var(--r-timeline-bar);transform:translateY(-50%);border-radius:var(--r-radius-small);background:var(--brand2)}
     .bar.is-proyecto{background:var(--brand);opacity:.85}

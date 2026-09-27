@@ -38,7 +38,7 @@ export default function GanttDeliverableRow({
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
           <span className="gantt-deliverable-label">
             <strong>{fila.nombre}</strong>
-            <small><span className="gantt-pieza">{fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span><span className="gantt-pieza">{estado}</span></small>
+            <small><span className="gantt-pieza">{fila.esExterno ? 'Entregable sin macro' : 'Entregable'}</span>{' '}<span className="gantt-pieza">{estado}</span></small>
           </span>
         </button>
       </span>
@@ -54,7 +54,7 @@ export default function GanttDeliverableRow({
           />
           <span className="gantt-deliverable-event-copy">
             <strong>{fila.nombre}</strong>
-            <small><span className="gantt-pieza">{fecha}</span><span className="gantt-pieza">{estado}</span></small>
+            <small><span className="gantt-pieza">{fecha}</span>{' '}<span className="gantt-pieza">{estado}</span></small>
           </span>
         </span>
       </span>

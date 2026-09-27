@@ -83,7 +83,7 @@ test('publica actividades con sus rangos y fases con contenido agregado', () => 
   assert.ok(html.includes('Piloto en sede norte'));
   assert.ok(html.includes('Trabajo de campo'));
   assert.ok(html.includes(`${fmtLargo('2026-07-10')} al ${fmtLargo('2026-07-24')}`));
-  assert.ok(html.includes('<span class="pz">2 macros</span><span class="pz">1 micro</span>'));
+  assert.ok(html.includes('<span class="pz">2 macros</span> <span class="pz">1 micro</span>'));
   assert.ok(html.includes('Informe final de campo'));
   assert.ok(html.includes('Pendiente'));
 });

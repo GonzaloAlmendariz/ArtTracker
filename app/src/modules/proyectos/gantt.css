@@ -1543,4 +1543,4 @@
 .gantt-row.is-proyecto .gantt-label-proyecto small { color: var(--text-soft); }
 
 /* Datos cortos lado a lado sin «·»: un espacio amplio los separa. */
-.gantt-pieza + .gantt-pieza { margin-left: var(--space-2); }
+.gantt-pieza + .gantt-pieza { margin-left: var(--space-1); }

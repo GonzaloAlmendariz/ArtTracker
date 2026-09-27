@@ -361,3 +361,6 @@
   .bitacora-item-toggle,
   .bitacora-item-toggle svg { transition-duration: 0ms; }
 }
+
+/* Entradas y días activos lado a lado, sin «·» entre ellos. */
+.bitacora-pulso-pieza { margin-left: var(--space-2); }

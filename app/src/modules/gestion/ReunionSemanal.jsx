@@ -544,7 +544,7 @@ function ContextoDelProyecto({ proyecto, fechas, temas, texto, onAnadir }) {
               <li key={`${item.tipo}:${item.id}`} data-estado={item.estado}>
                 <span className="reunion-fecha-titulo" title={item.titulo}>{item.titulo}</span>
                 <span className="tnum reunion-fecha-plazo">
-                  {fmtCorto(item.fecha)} · {item.plazo}
+                  <span>{fmtCorto(item.fecha)}</span>{' '}<span className="reunion-fecha-cuando">{item.plazo}</span>
                 </span>
               </li>
             ))}

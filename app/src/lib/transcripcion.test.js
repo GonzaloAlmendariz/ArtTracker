@@ -391,7 +391,7 @@ test('Reuniones distingue la reunión particular y no la cuenta como de estatus'
   assert.deepEqual(sesiones.map((s) => s.tipo), ['particular', 'estatus']);
   assert.equal(sesiones[0].titulo, 'Muestra con el cliente');
   assert.equal(sesiones[0].fuente, TRANSCRIPCION.trim());
-  assert.equal(nombreDeSesion(sesiones[0]), 'Reunión particular · Muestra con el cliente');
+  assert.equal(nombreDeSesion(sesiones[0]), 'Reunión particular: Muestra con el cliente');
   assert.equal(nombreDeSesion(sesiones[1]), 'Reunión de estatus');
 
   const resumen = resumenReuniones(estado);
@@ -407,7 +407,7 @@ test('Reuniones distingue la reunión particular y no la cuenta como de estatus'
   assert.equal(resumenReuniones(soloParticular).total, 0);
   // La reunión siguiente retoma lo último de estatus, no la particular.
   assert.equal(notasPreviasPorProyecto(estado).get('p-sat').texto, 'Nota de estatus');
-  assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular · Muestra con el cliente — 25 set 2026/);
+  assert.match(actaComoTexto(sesiones[0], estado), /^Reunión particular: Muestra con el cliente — 25 set 2026/);
 });
 
 test('la decisión de una reunión particular llega al Registro con su origen', () => {
@@ -416,9 +416,9 @@ test('la decisión de una reunión particular llega al Registro con su origen', 
   assert.equal(decision.texto, 'ampliar la muestra a 1200 casos');
   assert.equal(decision.reunion.tipo, 'sesion');
   assert.equal(decision.reunion.titulo, 'Muestra con el cliente');
-  assert.equal(origenDeDecision(decision), 'Reunión particular · Muestra con el cliente · 2026-09-25');
+  assert.equal(origenDeDecision(decision), 'Reunión particular «Muestra con el cliente» del 2026-09-25');
   const fmt = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
-  assert.equal(origenDeDecision(decision, fmt), 'Reunión particular · Muestra con el cliente · 25/09');
+  assert.equal(origenDeDecision(decision, fmt), 'Reunión particular «Muestra con el cliente» del 25/09');
 });
 
 test('leerMarcasDeResumen: las teclas del editor escritas a mano se leen como pistas', async () => {

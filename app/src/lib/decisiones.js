@@ -187,15 +187,15 @@ export function ultimasDecisionesDeProyecto(data, proyectoId, { limite = 3 } = {
   return registroDeDecisiones(data, { proyectoId }).slice(0, Math.max(0, limite));
 }
 
-// Cómo se nombra el origen en pantalla: «Reunión de estatus · 28 set»,
+// Cómo se nombra el origen en pantalla: «Reunión de estatus del 28 set»,
 // «Reunión particular · Muestra con el cliente · 25 set», «Acta del 3 set»,
 // «Nota del 12 ago». `fmt` formatea una fecha ISO.
 export function origenDeDecision(item, fmt = (fecha) => fecha) {
   if (item?.origen === 'acta') return `Acta del ${fmt(item.fecha)}`;
   if (item?.reunion?.tipo === 'sesion' && item.reunion.titulo) {
-    return `Reunión particular · ${item.reunion.titulo} · ${fmt(item.reunion.fecha ?? item.fecha)}`;
+    return `Reunión particular «${item.reunion.titulo}» del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   }
-  if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
-  if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus · ${fmt(item.reunion.fecha ?? item.fecha)}`;
+  if (item?.reunion?.tipo === 'sesion') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;
+  if (item?.reunion?.tipo === 'estatus') return `Reunión de estatus del ${fmt(item.reunion.fecha ?? item.fecha)}`;
   return `Nota del ${fmt(item?.fecha)}`;
 }

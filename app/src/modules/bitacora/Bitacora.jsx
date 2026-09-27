@@ -305,12 +305,11 @@ export default function Bitacora({
             <section className="bitacora-pulso" aria-label="Entradas de los últimos 14 días">
               <div className="bitacora-pulso-head">
                 <div className="bitacora-pulso-copy">
-                  <span className="micro-label">Actividad · últimos 14 días</span>
+                  <span className="micro-label">Actividad de los últimos 14 días</span>
                   <span className="bitacora-pulso-resumen">
                     <strong className="tnum">{resumenPulso.entradas}</strong>
                     {resumenPulso.entradas === 1 ? ' entrada' : ' entradas'}
-                    <span aria-hidden="true"> · </span>
-                    <strong className="tnum">{resumenPulso.diasActivos}</strong>
+                    {' '}<strong className="tnum bitacora-pulso-pieza">{resumenPulso.diasActivos}</strong>
                     {resumenPulso.diasActivos === 1 ? ' día activo' : ' días activos'}
                   </span>
                 </div>

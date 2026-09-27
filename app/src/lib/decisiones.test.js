@@ -140,6 +140,6 @@ test('filtra por proyecto, responsable y fecha, y ordena de la más reciente a l
 test('nombra el origen en lenguaje llano', () => {
   const fmt = (fecha) => fecha.slice(5);
   assert.equal(origenDeDecision({ origen: 'acta', fecha: '2026-09-03' }, fmt), 'Acta del 09-03');
-  assert.equal(origenDeDecision({ origen: 'nota', fecha: '2026-09-29', reunion: { tipo: 'sesion', fecha: '2026-09-28' } }, fmt), 'Reunión de estatus · 09-28');
+  assert.equal(origenDeDecision({ origen: 'nota', fecha: '2026-09-29', reunion: { tipo: 'sesion', fecha: '2026-09-28' } }, fmt), 'Reunión de estatus del 09-28');
   assert.equal(origenDeDecision({ origen: 'nota', fecha: '2026-08-12', reunion: null }, fmt), 'Nota del 08-12');
 });

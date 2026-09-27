@@ -665,6 +665,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--text);
   line-height: 1.35;
 }
+.reunion-fecha-cuando { margin-left: var(--space-1); }
 .reunion-fecha-plazo { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
 .reunion-fechas li[data-estado='vencida'] .reunion-fecha-plazo { color: var(--danger-fg); font-weight: 700; }
 /* Una fila por tema: texto (y cuáles son) a la izquierda, «+» a la derecha. */

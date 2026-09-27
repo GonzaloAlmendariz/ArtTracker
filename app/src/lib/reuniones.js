@@ -52,7 +52,7 @@ export function sesionesDeReunion(data) {
 
 // Cómo se nombra una sesión en el historial y en el acta.
 export const nombreDeSesion = (sesion) => (sesion?.tipo === 'particular'
-  ? `Reunión particular · ${sesion.titulo}`
+  ? `Reunión particular: ${sesion.titulo}`
   : 'Reunión de estatus');
 
 // Solo las reuniones de estatus: son las que miden la cobertura de la cartera

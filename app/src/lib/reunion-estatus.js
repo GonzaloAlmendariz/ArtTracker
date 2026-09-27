@@ -107,7 +107,7 @@ function textoDeTema(alerta, proyecto) {
     const resumen = textoPlano(cuerpo, { unaLinea: true }).replace(/\s+/g, ' ').trim();
     return recortar(`${alerta.titulo}: ${resumen || 'sin texto'}`);
   }
-  const sufijo = proyecto?.nombre ? ` · ${proyecto.nombre}` : null;
+  const sufijo = proyecto?.nombre ? `: ${proyecto.nombre}` : null;
   const titulo = sufijo && alerta.titulo.endsWith(sufijo)
     ? alerta.titulo.slice(0, -sufijo.length)
     : alerta.titulo;
