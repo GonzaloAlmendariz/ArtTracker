@@ -300,7 +300,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               entregables={proyecto.entregables ?? []}
               actividades={actividadesDeProyecto(data, proyecto.id)}
               etiqueta={`Nota de la reunión para ${proyecto.nombre}`}
-              placeholder="Una línea por tema: / tipo, @ persona, $ fecha, # plan"
+              placeholder="Escribe libre; / abre una sección, @ persona, $ fecha, # plan"
             />
             {vacio && (
               <p className="reunion-proyecto-aviso" role="note">

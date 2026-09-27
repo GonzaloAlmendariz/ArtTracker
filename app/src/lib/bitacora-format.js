@@ -152,6 +152,61 @@ export const TIPOS_DE_LINEA = [
   { tipo: 'hito', etiqueta: 'Hito', detalle: 'Fecha clave del cronograma' },
 ];
 
+// Secciones de la nota: «/decisiones» escribe un encabezado y debajo una lista;
+// cada ítem cuenta como una línea de ese tipo sin repetir la etiqueta. Se
+// guarda como `### Decisiones` seguido de `- …`, que la bitácora ya muestra.
+export const SECCIONES_DE_NOTA = [
+  { tipo: 'estado', titulo: 'Estado', detalle: 'Cada línea, un punto del avance' },
+  { tipo: 'decision', titulo: 'Decisiones', detalle: 'Cada línea, una decisión' },
+  { tipo: 'acuerdo', titulo: 'Acuerdos', detalle: 'Cada línea, un acuerdo de trabajo' },
+  { tipo: 'pendiente', titulo: 'Pendientes', detalle: 'Cada línea, una casilla con responsable y plazo' },
+];
+const sinTildesMinus = (texto) => String(texto).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+const SECCION_POR_TITULO = new Map(SECCIONES_DE_NOTA.flatMap((seccion) => {
+  const etiqueta = TIPOS_DE_LINEA.find((tipo) => tipo.tipo === seccion.tipo)?.etiqueta ?? seccion.titulo;
+  return [[sinTildesMinus(seccion.titulo), seccion.tipo], [sinTildesMinus(etiqueta), seccion.tipo]];
+}));
+const ETIQUETA_POR_TIPO = new Map(TIPOS_DE_LINEA.map((tipo) => [tipo.tipo, tipo.etiqueta]));
+
+// Tipo de la sección que abre esta línea de encabezado, o null.
+export function seccionDeEncabezado(linea = '') {
+  const titulo = String(linea).match(/^#{1,3}\s+(.+?)\s*:?\s*$/)?.[1];
+  return titulo ? SECCION_POR_TITULO.get(sinTildesMinus(titulo)) ?? null : null;
+}
+
+// Escribe cada ítem de una sección como la línea tipada equivalente
+// («- x» bajo «### Decisiones» → «- **Decisión:** x»; bajo «Pendientes», una
+// casilla), para que quien lee línea por línea (registro de decisiones, lo
+// acordado) no tenga que conocer las secciones. La sección es la lista que
+// sigue al encabezado: termina en la primera línea que no es un ítem. Conserva
+// el número de líneas, así los índices siguen apuntando a la nota original.
+export function expandirSecciones(texto = '') {
+  let tipo = null;
+  let enLista = false;
+  return String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').map((linea) => {
+    if (/^#{1,3}\s/.test(linea)) {
+      tipo = seccionDeEncabezado(linea);
+      enLista = false;
+      return linea;
+    }
+    if (!tipo) return linea;
+    if (!linea.trim()) {
+      if (enLista) tipo = null;
+      return linea;
+    }
+    const item = linea.match(/^(\s*)([-*]|\d+[.)])\s+(\[[ xX]\]\s*)?(.*)$/);
+    if (!item) {
+      tipo = null;
+      return linea;
+    }
+    enLista = true;
+    const [, sangria, marca, casilla, contenido] = item;
+    if (tipo === 'pendiente') return casilla ? linea : `${sangria}- [ ] ${contenido}`;
+    if (casilla || /^\*\*[^*\n]+?:\*\*/.test(contenido)) return linea;
+    return `${sangria}${marca} **${ETIQUETA_POR_TIPO.get(tipo)}:** ${contenido}`;
+  }).join('\n');
+}
+
 // Un cierre se guarda como `estado:<valor>@<fecha>`: qué pasó y cuándo se dijo.
 export function leerCierre(valor = '') {
   const [estado, fecha = null] = String(valor).split('@');

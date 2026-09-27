@@ -321,7 +321,7 @@
 .editor-ref-marca--fecha,
 .editor-ref-marca--plazo { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
 .editor-ref-marca--responsable { background: var(--module-soft); color: var(--module-accent); }
-.editor-ref-marca--bloque { background: var(--surface-subtle); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.editor-ref-marca--bloque, .editor-ref-marca--seccion { background: var(--surface-subtle); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .editor-ref-marca--macro,
 .editor-ref-marca--micro { background: var(--info-bg, var(--surface-subtle)); color: var(--info-fg, var(--text-soft)); }
 .editor-ref-marca--estado { background: var(--success-bg); color: var(--success-fg); }

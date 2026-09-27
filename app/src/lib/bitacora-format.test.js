@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  alternarCompromiso, bloquesBitacora, fragmentosInline, PLANTILLA_REUNION,
+  alternarCompromiso, bloquesBitacora, expandirSecciones, seccionDeEncabezado, fragmentosInline, PLANTILLA_REUNION,
   referenciasDeTexto, textoPlano, PLANTILLA_REUNION_PROYECTO, sinCompromisoDeRelleno, TIPOS_DE_LINEA,
 } from './bitacora-format.js';
 
@@ -79,4 +79,24 @@ test('«Decisión» es un tipo de línea y se lee como las demás líneas tipada
     ['negrita', 'Decisión:'], ['texto', ' ampliar la muestra, la lleva '],
   ]);
   assert.equal(textoPlano(linea), 'Decisión: ampliar la muestra, la lleva Kamila Ruiz al 20 ago 2026');
+});
+
+test('los ítems de una sección se leen como líneas de su tipo sin repetir la etiqueta', () => {
+  const nota = [
+    '### Muestra con el cliente', '', 'nota libre', '',
+    '### Decisiones', '', '- muestra a 400 casos', '- **Acuerdo:** ya tipada', '', 'libre otra vez', '',
+    '### Pendientes', '', '- [ ] @[Ana](persona:r-1) revisa', '- sin casilla', '',
+    '- una viñeta suelta',
+  ].join('\n');
+  const lineas = expandirSecciones(nota).split('\n');
+  assert.equal(lineas.length, nota.split('\n').length);
+  assert.equal(lineas[2], 'nota libre');
+  assert.equal(lineas[6], '- **Decisión:** muestra a 400 casos');
+  assert.equal(lineas[7], '- **Acuerdo:** ya tipada');
+  assert.equal(lineas[9], 'libre otra vez');
+  assert.equal(lineas[13], '- [ ] @[Ana](persona:r-1) revisa');
+  assert.equal(lineas[14], '- [ ] sin casilla');
+  assert.equal(lineas[16], '- una viñeta suelta');
+  assert.equal(seccionDeEncabezado('### Decisión'), 'decision');
+  assert.equal(seccionDeEncabezado('### Muestra con el cliente'), null);
 });

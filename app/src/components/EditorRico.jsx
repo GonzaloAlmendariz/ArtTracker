@@ -13,7 +13,9 @@ import StarterKit from '@tiptap/starter-kit';
 import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
-import { ACCIONES_EN_LINEA, CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, TIPOS_DE_LINEA } from '../lib/bitacora-format.js';
+import {
+  ACCIONES_EN_LINEA, CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
+} from '../lib/bitacora-format.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEtiqueta } from '../lib/piezas-de-corrido.js';
@@ -80,8 +82,22 @@ function noPegarSecciones(editor, haciaAtras) {
   return true;
 }
 
+// ¿La lista donde está el cursor es la de una sección («### Pendientes»)? Ahí
+// Enter sí agrega otro ítem: para eso se abrió la sección.
+function enSeccion(editor) {
+  const { $from } = editor.state.selection;
+  for (let nivel = $from.depth; nivel > 0; nivel -= 1) {
+    const nodo = $from.node(nivel);
+    if (nodo.type.name !== 'taskList' && nodo.type.name !== 'bulletList') continue;
+    const indice = $from.index(nivel - 1);
+    const previo = indice > 0 ? $from.node(nivel - 1).child(indice - 1) : null;
+    return previo?.type.name === 'heading' && Boolean(seccionDeEncabezado(`### ${previo.textContent}`));
+  }
+  return false;
+}
+
 function lineaLimpia(editor, captura) {
-  if (!captura || !editor.isActive('taskItem')) return false;
+  if (!captura || !editor.isActive('taskItem') || enSeccion(editor)) return false;
   const { selection } = editor.state;
   // Una casilla vacía ya sale de la lista con el Enter de siempre.
   if (!selection.empty || selection.$from.parent.content.size === 0) return false;
@@ -311,13 +327,21 @@ function buscarEnElPlan(consulta, entregables = [], actividades = []) {
 
 // «/»: en cualquier parte de la línea. Primero las acciones (lo que alguien
 // se compromete a hacer), luego el tipo de la línea y los cierres.
-function buscarBarra(consulta) {
+// En la toma de notas en vivo, el tipo va por secciones y no por línea: una
+// sección junta varias decisiones o pendientes sin repetir la etiqueta.
+function buscarBarra(consulta, captura = false) {
   const aguja = NORMALIZAR(String(consulta ?? '').trim());
   const coincide = (etiqueta) => !aguja || NORMALIZAR(etiqueta).includes(aguja);
   const acciones = ACCIONES_EN_LINEA.filter((accion) => coincide(accion.etiqueta)).map((accion) => ({
     clase: 'accion', valor: accion.valor, etiqueta: accion.etiqueta, detalle: accion.detalle, grupo: 'Acciones',
   }));
-  return [...acciones, ...buscarTiposDeLinea(consulta), ...buscarCierres(consulta)];
+  const tipos = captura
+    ? SECCIONES_DE_NOTA.filter((seccion) => coincide(seccion.titulo)).map((seccion) => ({
+      clase: 'seccion', valor: seccion.tipo, etiqueta: seccion.titulo, detalle: seccion.detalle, grupo: 'Sección',
+    }))
+    : buscarTiposDeLinea(consulta);
+  // En la captura las secciones son lo que más se usa: van primero.
+  return captura ? [...tipos, ...acciones, ...buscarCierres(consulta)] : [...acciones, ...tipos, ...buscarCierres(consulta)];
 }
 
 // Inserta la pieza elegida en el lugar de lo tecleado («$vier» → «viernes»).
@@ -328,7 +352,36 @@ function insertarPieza({ editor, range, props }) {
   ]).run();
 }
 
+// «/decisiones»: un encabezado y una lista vacía debajo, con el cursor en el
+// primer ítem. Si la línea tenía texto, la sección se abre debajo de ella.
+function abrirSeccion({ editor, range, props }) {
+  editor.chain().focus().deleteRange(range).run();
+  if (editor.isActive('taskItem') && !editor.state.selection.$from.parent.content.size) {
+    editor.commands.liftListItem('taskItem');
+  } else if (editor.isActive('listItem') && !editor.state.selection.$from.parent.content.size) {
+    editor.commands.liftListItem('listItem');
+  }
+  const { $from } = editor.state.selection;
+  const bloque = $from.node(1);
+  const vacio = $from.depth === 1 && bloque.type.name === 'paragraph' && bloque.content.size === 0;
+  const desde = vacio ? $from.before(1) : $from.after(1);
+  const hasta = vacio ? $from.after(1) : desde;
+  const item = props.valor === 'pendiente'
+    ? { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: false }, content: [{ type: 'paragraph' }] }] }
+    : { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] };
+  editor.chain()
+    .insertContentAt({ from: desde, to: hasta }, [
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: props.etiqueta }] },
+      item,
+    ])
+    // Encabezado (texto + 2) y la apertura de lista, ítem y párrafo (3).
+    .setTextSelection(desde + props.etiqueta.length + 2 + 3)
+    .scrollIntoView()
+    .run();
+}
+
 function elegirDeBarra({ editor, range, props }) {
+  if (props.clase === 'seccion') return abrirSeccion({ editor, range, props });
   if (props.clase === 'bloque') return darTipoALinea({ editor, range, props });
   if (props.clase === 'estado') return anotarCierre({ editor, range, props });
   return insertarPieza({ editor, range, props });
@@ -556,7 +609,7 @@ export default function EditorRico({
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
       TeclaDeMenu.extend({ name: 'teclaBarra' }).configure({
         char: '/', nombre: 'barra',
-        buscar: buscarBarra, elegir: elegirDeBarra, render: () => puente(null),
+        buscar: (consulta) => buscarBarra(consulta, captura), elegir: elegirDeBarra, render: () => puente(null),
       }),
       TeclaDeMenu.extend({ name: 'teclaFecha' }).configure({
         char: '$', nombre: 'fecha', permitirEspacios: true,

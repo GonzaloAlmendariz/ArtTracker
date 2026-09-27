@@ -4,7 +4,7 @@
 // de tipo decisión y las resoluciones de las actas de la reunión de estatus que
 // quedaron en sus eventos. Este módulo solo las junta y las ordena; no crea,
 // corrige ni completa nada.
-import { fragmentosInline, textoPlano } from './bitacora-format.js';
+import { expandirSecciones, fragmentosInline, textoPlano } from './bitacora-format.js';
 import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -25,7 +25,8 @@ const referencias = (texto, clase) => [...new Set(fragmentosInline(texto)
 // Líneas «Decisión:» de una nota, en el orden en que se escribieron.
 export function lineasDeDecision(texto = '') {
   const salida = [];
-  String(texto ?? '').replace(/\r\n?/g, '\n').split('\n').forEach((linea, indice) => {
+  // Los ítems bajo «### Decisiones» cuentan igual que «Decisión:» suelta.
+  expandirSecciones(texto).split('\n').forEach((linea, indice) => {
     const resto = linea.match(LINEA_DECISION)?.[1];
     if (!resto?.trim()) return;
     const textoLinea = limpiar(resto);

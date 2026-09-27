@@ -143,3 +143,10 @@ test('nombra el origen en lenguaje llano', () => {
   assert.equal(origenDeDecision({ origen: 'nota', fecha: '2026-09-29', reunion: { tipo: 'sesion', fecha: '2026-09-28' } }, fmt), 'Reunión de estatus del 09-28');
   assert.equal(origenDeDecision({ origen: 'nota', fecha: '2026-08-12', reunion: null }, fmt), 'Nota del 08-12');
 });
+
+test('cada ítem bajo «Decisiones» es una decisión del registro', () => {
+  const nota = '### Decisiones\n\n- muestra a 400 casos\n- piloto una semana antes @[Ana](persona:r-1)\n\notra cosa';
+  const lineas = lineasDeDecision(nota);
+  assert.deepEqual(lineas.map((linea) => linea.texto), ['muestra a 400 casos', 'piloto una semana antes Ana']);
+  assert.deepEqual(lineas[1].responsableIds, ['r-1']);
+});

@@ -5,7 +5,7 @@
 // (entradas de bitácora tipo `reunion` que comparten `reunionId`); esta capa las
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
-import { bloquesBitacora, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
 import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
@@ -501,7 +501,8 @@ export const nombreComparable = (nombre) => sinTildes(nombre).replace(/[^a-z0-9�
 export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = hoy } = {}) {
   const macros = new Map((data.macros ?? []).map((macro) => [macro.id, macro]));
   const micros = new Map((data.micros ?? []).map((micro) => [micro.id, micro]));
-  return String(texto).replace(/\r\n?/g, '\n').split('\n').flatMap((linea, indice) => {
+  // Un ítem bajo «### Decisiones» se lee como su línea «Decisión:».
+  return expandirSecciones(texto).split('\n').flatMap((linea, indice) => {
     const fragmentos = fragmentosInline(linea);
     const piezas = fragmentos.filter((fragmento) => fragmento.tipo === 'referencia');
     const primera = (clase) => piezas.find((pieza) => pieza.clase === clase) ?? null;

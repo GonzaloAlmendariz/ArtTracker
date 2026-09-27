@@ -15,7 +15,7 @@ const ALTO_FILA = 44;
 // La marca repite la tecla que abrió el menú, para que se aprenda sola.
 const MARCA_POR_CLASE = {
   persona: '@', responsable: '@', fecha: '$', plazo: '$',
-  accion: '/', bloque: '/', estado: '/', entregable: '#', macro: '#', micro: '#',
+  accion: '/', bloque: '/', seccion: '/', estado: '/', entregable: '#', macro: '#', micro: '#',
 };
 const ALTO_GRUPO = 22;
 

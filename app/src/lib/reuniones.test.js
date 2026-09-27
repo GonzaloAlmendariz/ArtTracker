@@ -576,3 +576,13 @@ test('propuestasDeAcuerdos: «esta semana» es el viernes de la reunión y «Equ
   const [otra] = propuestasDeAcuerdos('- [ ] Cerrar la base @[Tras la reunión](plazo:tras-reunion)', {}, '2026-09-28');
   assert.equal(otra.fin, null);
 });
+
+test('en secciones, las decisiones no se vuelven tareas y los pendientes sí', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const nota = [
+    '### Decisiones', '', '- muestra a 400 casos @[Kamila](persona:r-2)', '',
+    '### Pendientes', '', '- [ ] enviar la base @[Kamila](persona:r-2) @[2 oct](fecha:2026-10-02)',
+  ].join('\n');
+  const propuestas = propuestasDeAcuerdos(nota, {}, '2026-09-27');
+  assert.deepEqual(propuestas.map((item) => item.nombre), ['Enviar la base']);
+});
