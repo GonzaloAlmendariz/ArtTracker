@@ -8,7 +8,7 @@ import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import BrandBootMark from '../components/BrandBootMark.jsx';
-import { IconButton } from '../components/ui.jsx';
+import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
   IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecAlertas, IconSecIndicadores,
@@ -531,15 +531,18 @@ function Shell({ tema, onCambiarTema }) {
       : '/proyectos'}?nuevo=1`),
   }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos]);
 
-  const hacerExport = async () => {
+  // Exportar, importar y el informe PDF corren de a uno: un segundo clic
+  // mientras el primero trabaja no abre otro diálogo ni otro PDF.
+  const [, correrAccion] = useAccionEnCurso();
+  const hacerExport = () => correrAccion('exportar', async () => {
     const ok = await exportar();
     if (ok) toast({ body: 'Datos exportados', uniqueID: 'export' });
-  };
-  const hacerImport = async () => {
+  });
+  const hacerImport = () => correrAccion('importar', async () => {
     const ok = await importar();
     if (ok) toast({ body: 'Datos importados', uniqueID: 'import' });
-  };
-  const hacerCorteEjecutivo = async () => {
+  });
+  const hacerCorteEjecutivo = () => correrAccion('informe', async () => {
     try {
       const { generarCorteEjecutivo, nombreCorteEjecutivo } = await import('../lib/portfolio-report.js');
       const contenido = generarCorteEjecutivo(data);
@@ -560,7 +563,7 @@ function Shell({ tema, onCambiarTema }) {
     } catch (e) {
       setError(`No se pudo exportar el informe de cartera: ${e?.message ?? e}`);
     }
-  };
+  });
 
   if (!data) return <Splash />;
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
 import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
@@ -232,6 +232,26 @@ function hayDialogoVisible() {
     const estilo = getComputedStyle(nodo);
     return estilo.display !== 'none' && estilo.visibility !== 'hidden' && Number(estilo.opacity) > 0;
   });
+}
+
+// Acción lenta (PDF, exportar, importar): una a la vez. La ref frena el
+// segundo clic antes del próximo render; el estado bloquea el botón y cambia
+// su texto mientras corre. Devuelve [clave en curso o null, correr(clave, fn)].
+export function useAccionEnCurso() {
+  const [enCurso, setEnCurso] = useState(null);
+  const enCursoRef = useRef(null);
+  const correr = useCallback(async (clave, accion) => {
+    if (enCursoRef.current) return undefined;
+    enCursoRef.current = clave;
+    setEnCurso(clave);
+    try {
+      return await accion();
+    } finally {
+      enCursoRef.current = null;
+      setEnCurso(null);
+    }
+  }, []);
+  return [enCurso, correr];
 }
 
 export function useInspectorEscape(onClose, active = true) {

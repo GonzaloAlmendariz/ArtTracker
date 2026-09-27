@@ -97,7 +97,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   }, [existingCount, projectId]);
 
   const receiveFile = async (nextFile) => {
-    if (!nextFile) return;
+    // Mientras interpreta un archivo, soltar o elegir otro no arranca otra lectura.
+    if (!nextFile || loading) return;
     setLoading(true);
     setError('');
     setPlan(null);

@@ -27,7 +27,7 @@ import {
 } from '../../lib/icons.js';
 import {
   Avatar, AppViewSwitcher, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
-  ViewGrid, ViewRegion, ViewToolbar, abrirEnlace,
+  ViewGrid, ViewRegion, ViewToolbar, abrirEnlace, useAccionEnCurso,
 } from '../../components/ui.jsx';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -819,7 +819,8 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
               <IconSiguiente aria-hidden="true" />{accionHogar.label}
             </button>
-            <IconButton label="Exportar informe de la reunión de estatus" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)} />
+            <IconButton label="Exportar informe de la reunión de estatus" Icon={IconExportar} onClick={() => accionesComite.exportar(comite.eventoId)}
+              disabled={accionesComite.exportando} disabledReason="Preparando el informe…" />
           </div>
           {comite.estado === 'programado' && <>
             <div className="cal-committee-acciones">
@@ -1243,6 +1244,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setAncla(fecha);
     setVista('agenda');
   };
+  const [accionEnCurso, correrAccion] = useAccionEnCurso();
   const exportarComite = async (eventoId) => {
     try {
       const fuente = data.eventos.find((evento) => evento.id === eventoId);
@@ -1371,7 +1373,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               <strong className="cal-periodo" aria-live="polite">{titulo}</strong>
             </div>
             <IconButton className="cal-export-btn" label={`Exportar ${periodoLabel} (${exportables.length}) como archivo de calendario (.ics)`} Icon={IconExportar}
-              onClick={exportarVista} disabled={!exportables.length} disabledReason="No hay eventos visibles para exportar" />
+              onClick={() => correrAccion('ics', exportarVista)} disabled={!exportables.length || accionEnCurso === 'ics'}
+              disabledReason={accionEnCurso === 'ics' ? 'Exportando el archivo de calendario…' : 'No hay eventos visibles para exportar'} />
           </>
         )}
       />
@@ -1622,7 +1625,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
                     }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
-                      verVinculado: abrirComiteVinculado, exportar: exportarComite,
+                      verVinculado: abrirComiteVinculado,
+                      exportar: (eventoId) => correrAccion('comite', () => exportarComite(eventoId)),
+                      exportando: accionEnCurso === 'comite',
                     }} />
       </ViewGrid>
       </div>

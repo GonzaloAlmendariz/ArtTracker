@@ -17,7 +17,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
-import { EmptyState, FiltroProyecto, IconButton, ViewSwitch } from '../../components/ui.jsx';
+import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, useAccionEnCurso } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
@@ -108,6 +108,7 @@ export default function Gantt({
   // Proyectos/Fases quedan como lecturas ejecutivas a un clic.
   const nivelInicial = 'detalle';
   const [nivel, setNivel] = useState(nivelInicial);
+  const [accionEnCurso, correrAccion] = useAccionEnCurso();
   const [zoom, setZoom] = useState(() => alcanceInicial === 'todos' ? 0 : 2);
   const [ocultarHechas, setOcultarHechas] = useState(false);
   const [responsableFiltro, setResponsableFiltro] = useState('todos');
@@ -1279,11 +1280,13 @@ export default function Gantt({
                   {puedeRevertirImportacion && <button className="btn-ghost" onClick={() => setConfirmarReversionImportacion(true)} title="Restaurar el cronograma anterior a la última importación">
                     <IconHistorial aria-hidden="true" /> Revertir última importación
                   </button>}
-                  <button className="btn-ghost" onClick={exportarCronograma} title="Exportar la vista actual a PDF">
-                    <IconInforme aria-hidden="true" /> Exportar PDF
+                  <button className="btn-ghost" onClick={() => correrAccion('exportar', exportarCronograma)} title="Exportar la vista actual a PDF"
+                    disabled={accionEnCurso !== null} aria-busy={accionEnCurso === 'exportar' || undefined}>
+                    <IconInforme aria-hidden="true" /> {accionEnCurso === 'exportar' ? 'Exportando…' : 'Exportar PDF'}
                   </button>
-                  <button className="btn-ghost" onClick={publicarCronograma} title="Compartir la vista actual con el equipo (solo lectura, con agenda por persona)">
-                    <IconExportar aria-hidden="true" /> Publicar cronograma
+                  <button className="btn-ghost" onClick={() => correrAccion('publicar', publicarCronograma)} title="Compartir la vista actual con el equipo (solo lectura, con agenda por persona)"
+                    disabled={accionEnCurso !== null} aria-busy={accionEnCurso === 'publicar' || undefined}>
+                    <IconExportar aria-hidden="true" /> {accionEnCurso === 'publicar' ? 'Publicando…' : 'Publicar cronograma'}
                   </button>
                 </section>
               )}
