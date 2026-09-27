@@ -224,7 +224,9 @@ export const OPORTUNIDAD_ESTADOS = [
 export const OPORTUNIDAD_ESTADO_LABEL = {
   identificada: 'Identificada',
   evaluacion: 'Evaluación',
-  expediente: 'Expediente',
+  // «Expediente» era jerga administrativa (vetada en qa:jerga): es la etapa
+  // en que se arma la propuesta.
+  expediente: 'Propuesta en preparación',
   presentada: 'Presentada',
   ganada: 'Ganada',
   no_continuar: 'No continuar',

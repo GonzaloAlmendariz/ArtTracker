@@ -423,7 +423,8 @@ export function MetadataList({ items = [], className = '', label }) {
       {items.map((item) => (
         <div className="metadata-list-row" key={item.id ?? item.label}>
           <dt>{item.label}</dt>
-          <dd className={item.numeric ? 'tnum' : undefined}>{item.value ?? '—'}</dd>
+          {/* Sin dato: dicho con palabras, no con un «—» suelto. */}
+          <dd className={item.numeric ? 'tnum' : undefined} data-vacio={item.value == null || undefined}>{item.value ?? 'Sin registrar'}</dd>
         </div>
       ))}
     </dl>

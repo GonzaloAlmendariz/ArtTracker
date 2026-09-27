@@ -103,7 +103,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           <Dato etiqueta="Categoría">{categoria?.nombre ?? null}</Dato>
           <div className="ficha-dato"><dt>Etapa del estudio</dt><dd>{etapa}</dd></div>
           <Dato etiqueta="Fecha final">
-            {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} · ${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'}` : null}
+            {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
           </Dato>
           <Dato etiqueta="Aprobado el">
             {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? ` · ${proyecto.aprobacionReferencia}` : ''}` : null}

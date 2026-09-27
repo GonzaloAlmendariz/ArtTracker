@@ -48,14 +48,15 @@
 .oportunidad-notas p { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.5; white-space: pre-wrap; }
 .oportunidad-inspector-grid, .oportunidad-form-nueva { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 /* Mismo rótulo que `.field > label` (V18). */
-.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; align-content: start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .oportunidad-inspector-grid .ancho, .oportunidad-form-nueva .ancho { grid-column: 1 / -1; }
 .oportunidad-inspector-grid input, .oportunidad-inspector-grid select, .oportunidad-inspector-grid textarea,
 .oportunidad-form-nueva input, .oportunidad-form-nueva select { width: 100%; min-width: 0; height: var(--space-7); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface); color: var(--text); font-size: var(--text-micro); text-transform: none; letter-spacing: 0; }
 .oportunidad-inspector-grid textarea { min-height: calc(var(--grid-module) + var(--space-1) + 2px); padding: var(--space-2); resize: vertical; line-height: 1.35; }
 .oportunidad-inspector-grid input:focus, .oportunidad-inspector-grid select:focus, .oportunidad-inspector-grid textarea:focus,
 .oportunidad-form-nueva input:focus, .oportunidad-form-nueva select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
-.oportunidad-edicion-acciones { display: flex; gap: var(--space-2); margin-left: auto; }
+.oportunidad-edicion-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-left: auto; }
+.oportunidad-edicion-acciones > button { white-space: nowrap; }
 .oportunidad-eliminar { color: var(--danger-fg); }
 .oportunidades-empty {
   position: relative; isolation: isolate; min-height: 0; overflow: hidden;
@@ -131,3 +132,4 @@
 
 /* Ayuda de campo (U16): una línea con la regla, en caja normal. */
 .oportunidad-ayuda { color: var(--text-soft); font-size: var(--text-micro); font-weight: 500; line-height: 1.35; text-transform: none; letter-spacing: 0; }
+.oportunidad-aviso { margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption); }

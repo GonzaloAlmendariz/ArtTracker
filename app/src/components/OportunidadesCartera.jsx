@@ -18,10 +18,13 @@ import AvisoFaltante, { motivoFaltante } from './AvisoFaltante.jsx';
 import './oportunidades-cartera.css';
 
 const TIPO_CLIENTE = {
-  interno: 'Interno', externo_publico: 'Externo · sector público',
-  externo_privado: 'Externo · sector privado', externo_otro: 'Externo · otros',
+  interno: 'Interno', externo_publico: 'Sector público',
+  externo_privado: 'Sector privado', externo_otro: 'Otro externo',
 };
 const ENFOQUE = { cualitativo: 'Cualitativo', cuantitativo: 'Cuantitativo', mixto: 'Mixto' };
+// El paso siguiente del flujo comercial; los cierres (ganada, no continuar,
+// no ganada) no tienen siguiente.
+const SIGUIENTE_ESTADO = { identificada: 'evaluacion', evaluacion: 'expediente', expediente: 'presentada', presentada: 'ganada' };
 const MOTIVOS_NO_PRESENTADA = {
   plazo: 'Plazo insuficiente', experiencia_presupuestal: 'Experiencia / presupuesto',
   equipo_consultor: 'Equipo consultor', alcance: 'Alcance', otro: 'Otro',
@@ -144,13 +147,13 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
   return (
     <ViewGrid template="rows-band-main" className="oportunidades-page">
       <header className="view-toolbar oportunidades-toolbar">
-        <div className="oportunidades-context"><IconOportunidades aria-hidden="true" /><span><small>Oportunidades comerciales</small><strong>{oportunidades.length ? `${oportunidades.length} oportunidades registradas` : 'Sin oportunidades registradas'}</strong></span></div>
+        <div className="oportunidades-context"><IconOportunidades aria-hidden="true" /><span><small>Oportunidades comerciales</small><strong>{oportunidades.length ? `${oportunidades.length} ${oportunidades.length === 1 ? 'oportunidad registrada' : 'oportunidades registradas'}` : 'Sin oportunidades registradas'}</strong></span></div>
         <div className="oportunidades-kpis">
           <span><small>Activas</small><strong className="tnum">{stats.activas}</strong></span>
           <span><small>Presentadas</small><strong className="tnum">{stats.presentadas}</strong></span>
           <span><small>Ganadas</small><strong className="tnum">{stats.ganadas}</strong></span>
           <span><small>Valor abierto</small><strong className="tnum">{MONEDA.format(stats.valor)}</strong></span>
-          <span><small>Próxima propuesta</small><strong className="tnum">{stats.proxima ? fmtCorto(stats.proxima.fechaLimitePropuesta) : '—'}</strong></span>
+          <span><small>Próxima propuesta</small><strong className="tnum">{stats.proxima ? fmtCorto(stats.proxima.fechaLimitePropuesta) : 'Ninguna'}</strong></span>
         </div>
         <button ref={nuevaOportunidadRef} className="btn-cta" onClick={abrirNueva}><IconAgregar aria-hidden="true" /> Nueva oportunidad</button>
       </header>
@@ -208,7 +211,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
                     >
                       <span className="oportunidad-card-top"><strong>{o.nombre}</strong>{responsable && <Avatar resp={responsable} />}</span>
                       <span>{o.cliente || 'Cliente por definir'}</span>
-                      <span className="oportunidad-card-tags"><i>{ENFOQUE[o.enfoque] ?? 'Sin enfoque'}</i><i>{TIPO_CLIENTE[o.tipoCliente]?.replace('Externo · ', '') ?? 'Sin segmento'}</i></span>
+                      <span className="oportunidad-card-tags"><i>{ENFOQUE[o.enfoque] ?? 'Sin enfoque'}</i><i>{TIPO_CLIENTE[o.tipoCliente] ?? 'Sin segmento'}</i></span>
                       <span className="oportunidad-card-foot"><b className="tnum">{o.valorEstimado ? MONEDA.format(Number(o.valorEstimado)) : 'Sin monto'}</b><em className="tnum">{o.fechaLimitePropuesta ? fmtCorto(o.fechaLimitePropuesta) : 'Sin fecha'}</em></span>
                     </button>;
                   })}
@@ -233,11 +236,23 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
                 : <button className="btn-ghost oportunidad-eliminar" onClick={() => setOportunidadEliminar(seleccionada)}><IconEliminar aria-hidden="true" /> Eliminar</button>}
               <span className="oportunidad-edicion-acciones">
                 <button className="btn-ghost" onClick={abrirEdicion}><IconEditar aria-hidden="true" /> Editar</button>
+                {/* Avanzar al paso siguiente sin abrir la edición: antes solo
+                    se podía con el select de Estado o arrastrando la tarjeta. */}
+                {!seleccionada.proyectoId && SIGUIENTE_ESTADO[seleccionada.estado] && (
+                  <button className="btn-ghost" onClick={() => cambiarEstado(seleccionada, SIGUIENTE_ESTADO[seleccionada.estado])}>
+                    Pasar a {OPORTUNIDAD_ESTADO_LABEL[SIGUIENTE_ESTADO[seleccionada.estado]].toLocaleLowerCase('es')}
+                  </button>
+                )}
                 {seleccionada.proyectoId ? <button className="btn-cta" onClick={() => abrirProyecto(seleccionada.proyectoId)}><IconProyecto aria-hidden="true" /> Abrir proyecto</button>
                   : seleccionada.estado === 'ganada' && <button className="btn-cta" disabled={!seleccionada.fechaEntregaEstimada || Object.keys(erroresGuardados).length > 0} title={seleccionada.fechaEntregaEstimada && Object.keys(erroresGuardados).length === 0 ? 'Crear ficha del proyecto' : 'Edita la oportunidad: define la entrega estimada y corrige los datos'} onClick={() => convertir(seleccionada)}><IconProyecto aria-hidden="true" /> Convertir en proyecto</button>}
               </span>
             </>}
           >
+            {/* Por qué no se puede convertir todavía, a la vista y no solo en
+                el tooltip del botón deshabilitado. */}
+            {!seleccionada.proyectoId && seleccionada.estado === 'ganada' && !seleccionada.fechaEntregaEstimada && (
+              <p className="oportunidad-aviso" role="note">Para convertirla en proyecto falta la entrega estimada: usa «Editar».</p>
+            )}
             <MetadataList
               className="oportunidad-expediente"
               label="Datos de la oportunidad"

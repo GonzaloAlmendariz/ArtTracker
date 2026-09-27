@@ -187,6 +187,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
 .metadata-list-row:last-child { border-bottom: 0; }
 .metadata-list-row dt { color: var(--text-soft); font-size: var(--text-note); }
 .metadata-list-row dd { min-width: 0; font-size: var(--text-note); font-weight: 600; overflow-wrap: break-word; }
+.metadata-list-row dd[data-vacio] { color: var(--text-faint); font-weight: 500; }
 /* En un inspector angosto la etiqueta cede su ancho mínimo: el valor no se
    parte a mitad de palabra («Identificad-a»). */
 @container (max-width: 360px) {
