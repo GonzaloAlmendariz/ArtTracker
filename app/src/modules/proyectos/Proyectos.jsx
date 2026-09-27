@@ -16,7 +16,7 @@ import {
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
   RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
-  ESFUERZO_NIVELES, ESFUERZO_NORMAL, nivelDeEsfuerzo,
+  ESFUERZO_NORMAL, nivelDeEsfuerzo,
   esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
   macroTieneMicros, responsablesDeActividad, entregablesDeMicro,
 } from '../../lib/domain.js';
@@ -52,6 +52,7 @@ import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import Gantt from './Gantt.jsx';
 import ProjectClosurePanel from './ProjectClosurePanel.jsx';
@@ -96,13 +97,8 @@ const opcionesResponsables = (data) =>
 
 // Esfuerzo declarado de la actividad, del 1 al 10: la duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
-// una jornada normal (cada día cuenta como un día de carga).
-const OPCIONES_ESFUERZO = ESFUERZO_NIVELES.map((nivel) => ({
-  value: String(nivel),
-  label: nivel === ESFUERZO_NORMAL
-    ? `${nivel} · normal`
-    : `${nivel} · ×${textoFactorEsfuerzo(nivel).split(' ')[0]}`,
-}));
+// una jornada normal (cada día cuenta como un día de carga). Se elige con la
+// regleta de SelectorEsfuerzo.
 
 // Mantiene el mapa de esfuerzo por persona en sincronía con los responsables
 // elegidos: siembra 5 (jornada normal) a los nuevos y descarta a los que salieron.
@@ -137,14 +133,11 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
               return (
                 <li className="form-esfuerzo-persona-fila is-todos">
                   <span className="form-esfuerzo-persona-nombre">Todos</span>
-                  <Selector
-                    label="Esfuerzo para todos los responsables"
-                    isLabelHidden
-                    size="sm"
-                    placeholder="Distinto por persona"
-                    options={OPCIONES_ESFUERZO}
-                    value={niveles.size === 1 ? String([...niveles][0]) : undefined}
-                    onChange={(v) => onChange(Object.fromEntries(responsableIds.map((rid) => [rid, Number(v)])))}
+                  <SelectorEsfuerzo
+                    etiqueta="Esfuerzo para todos los responsables"
+                    vacio="Distinto por persona"
+                    valor={niveles.size === 1 ? [...niveles][0] : null}
+                    onCambio={(v) => onChange(Object.fromEntries(responsableIds.map((rid) => [rid, v])))}
                   />
                 </li>
               );
@@ -152,13 +145,10 @@ function EditorEsfuerzoPersona({ nombres, responsableIds, valor, onChange }) {
             {responsableIds.map((rid) => (
               <li key={rid} className="form-esfuerzo-persona-fila">
                 <span className="form-esfuerzo-persona-nombre">{nombres.get(rid) ?? 'Responsable'}</span>
-                <Selector
-                  label={`Esfuerzo de ${nombres.get(rid) ?? 'responsable'}`}
-                  isLabelHidden
-                  size="sm"
-                  options={OPCIONES_ESFUERZO}
-                  value={String(nivelDeEsfuerzo(valor?.[rid]) ?? ESFUERZO_NORMAL)}
-                  onChange={(v) => onChange({ ...valor, [rid]: Number(v) })}
+                <SelectorEsfuerzo
+                  etiqueta={`Esfuerzo de ${nombres.get(rid) ?? 'responsable'}`}
+                  valor={nivelDeEsfuerzo(valor?.[rid]) ?? ESFUERZO_NORMAL}
+                  onCambio={(v) => onChange({ ...valor, [rid]: v })}
                 />
               </li>
             ))}
