@@ -200,8 +200,9 @@
      alcance y, al final, los datos que se editan poco. Cada región mide lo
      que necesita y la columna se desplaza; así «Lo conversado» no queda
      recortado en una caja de pocos píxeles. */
-  grid-template-rows: repeat(3, max-content);
-  align-content: start;
+  /* La última región (Datos del proyecto) se estira hasta el pie: las dos
+     columnas terminan a la misma altura aunque la principal sea más corta. */
+  grid-template-rows: max-content max-content minmax(max-content, 1fr);
   gap: var(--view-gap);
   overflow-y: auto;
 }
