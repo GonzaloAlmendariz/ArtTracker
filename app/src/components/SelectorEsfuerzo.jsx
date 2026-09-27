@@ -108,7 +108,8 @@ export default function SelectorEsfuerzo({ valor = null, onCambio, variante = 'c
       closeButtonLabel="Cerrar esfuerzo"
       className="se-popover"
       content={abierto ? (
-        <div className="se-globo">
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div className="se-globo" onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); setAbierto(false); } }}>
           <LecturaEsfuerzo valor={n} />
           <Regleta valor={n} onCambio={onCambio} etiqueta={etiqueta} autoFocus />
         </div>

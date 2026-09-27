@@ -19,6 +19,11 @@ import {
 } from './domain.js';
 import { REPORT_VISUAL_TOKENS } from './report-visual-kit.js';
 
+// Datos cortos lado a lado, sin «·» entre ellos: cada pieza en su span y un
+// espacio amplio las separa (estilo .pz).
+const piezas = (...partes) => partes.filter(Boolean).map((parte) => `<span class="pz">${parte}</span>`).join('');
+const contarTexto = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
 const NIVEL_PUBLICADO = {
   resumen: 'Proyectos',
   etapas: 'Fases',
@@ -164,7 +169,7 @@ export function generarCronogramaPublicado(data, {
       ...lista(proyecto.etapas).flatMap((fase) => [fase.inicio, fase.fin]),
     ]);
     filas.push(`<div class="fila is-proyecto">
-      <span class="rotulo"><strong>${texto(proyecto.nombre, 'Proyecto sin nombre')}</strong><small>${texto(proyecto.codigo, 'S/C')} · ${avance}% de avance · fecha final ${texto(fechaLegible(proyecto.deadline))}</small></span>
+      <span class="rotulo"><strong>${texto(proyecto.nombre, 'Proyecto sin nombre')}</strong><small>${piezas(texto(proyecto.codigo, 'S/C'), `${avance}% de avance`, `fecha final ${texto(fechaLegible(proyecto.deadline))}`)}</small></span>
       ${linea(`${rangoTotal ? barra(rangoTotal.inicio, rangoTotal.fin, 'is-proyecto') : ''}${fechaValida(proyecto.deadline) ? rombo(proyecto.deadline, 'deadline', proyecto.deadline < hoy) : ''}`)}
     </div>`);
 
@@ -178,18 +183,18 @@ export function generarCronogramaPublicado(data, {
         const puntos = items.reduce((suma, item) => suma + (item.estado === 'hecha' ? 1 : item.estado === 'en_curso' ? 0.5 : 0), 0);
         const avanceFase = items.length ? Math.round((puntos / items.length) * 100) : 0;
         filas.push(`<div class="fila is-fase">
-          <span class="rotulo"><strong>${texto(fase.nombre, 'Fase sin nombre')}</strong><small>${macrosFase.length} macros · ${microsFase.length} micros · ${avanceFase}%</small></span>
+          <span class="rotulo"><strong>${texto(fase.nombre, 'Fase sin nombre')}</strong><small>${piezas(contarTexto(macrosFase.length, 'macro', 'macros'), contarTexto(microsFase.length, 'micro', 'micros'), `${avanceFase}%`)}</small></span>
           ${linea(rangoReal ? barra(rangoReal.inicio, rangoReal.fin, 'is-fase') : '')}
         </div>`);
         if (nivelNormalizado === 'detalle') {
           for (const macro of macrosFase.filter(visible)) {
             filas.push(`<div class="fila is-actividad">
-              <span class="rotulo"><strong>${texto(macro.nombre, 'Macro sin nombre')}</strong><small>Macro · ${texto(ESTADO_LABEL[macro.estado], 'Estado por definir')} · ${texto(fechaLegible(macro.inicioReal))} → ${texto(fechaLegible(macro.finReal))}</small></span>
+              <span class="rotulo"><strong>${texto(macro.nombre, 'Macro sin nombre')}</strong><small>${piezas('Macro', texto(ESTADO_LABEL[macro.estado], 'Estado por definir'), `${texto(fechaLegible(macro.inicioReal))} al ${texto(fechaLegible(macro.finReal))}`)}</small></span>
               ${linea(barra(macro.inicioReal, macro.finReal, `is-macro estado-${escapar(macro.estado ?? 'pendiente')}`))}
             </div>`);
             for (const micro of microsFase.filter((item) => item.macroId === macro.id).filter(visible)) {
               filas.push(`<div class="fila is-actividad is-micro">
-                <span class="rotulo"><strong>${texto(micro.nombre, 'Micro sin nombre')}</strong><small>Micro · ${texto(ESTADO_LABEL[micro.estado], 'Estado por definir')} · ${texto(fechaLegible(micro.inicioReal))} → ${texto(fechaLegible(micro.finReal))}</small></span>
+                <span class="rotulo"><strong>${texto(micro.nombre, 'Micro sin nombre')}</strong><small>${piezas('Micro', texto(ESTADO_LABEL[micro.estado], 'Estado por definir'), `${texto(fechaLegible(micro.inicioReal))} al ${texto(fechaLegible(micro.finReal))}`)}</small></span>
                 ${linea(barra(micro.inicioReal, micro.finReal, `is-micro estado-${escapar(micro.estado ?? 'pendiente')}`))}
               </div>`);
             }
@@ -203,7 +208,7 @@ export function generarCronogramaPublicado(data, {
       .filter(entregableVisible);
     if (compromisos.length) {
       filas.push(`<div class="fila is-compromisos">
-        <span class="rotulo"><strong>Compromisos</strong><small>${compromisos.length} ${compromisos.length === 1 ? 'entregable' : 'entregables'} · rombo por estado</small></span>
+        <span class="rotulo"><strong>Compromisos</strong><small>${piezas(contarTexto(compromisos.length, 'entregable', 'entregables'), 'rombo por estado')}</small></span>
         ${linea(compromisos.map((entregable) => rombo(
           entregable.fecha,
           entregable.estado,
@@ -237,19 +242,19 @@ export function generarCronogramaPublicado(data, {
     <header><strong>${texto(persona.nombre, 'Persona sin nombre')}</strong><span>${texto(ROL_LABEL[persona.rol], 'Cargo por confirmar')}</span></header>
     ${actividades.length ? `<ul class="tareas">${actividades.map((item) => `<li>
       <span class="cuando">${item.finReal < hoy ? '<b class="fuera">Fuera de fecha</b>' : `<b>${texto(fmtCorto(item.inicioReal))}</b>`}</span>
-      <span class="que"><strong>${texto(item.nombre, 'Actividad sin nombre')}</strong><small>${texto(item.proyectoCodigo)} · ${item.kind === 'macro' ? 'Macro' : 'Micro'} · ${texto(ESTADO_LABEL[item.estado], 'Estado por definir')}</small></span>
-      <span class="cuanto"><strong>${texto(fmtCorto(item.inicioReal))} → ${texto(fmtCorto(item.finReal))}</strong><small>${escapar(etiquetaDuracion(item.inicioReal, item.finReal))}</small></span>
+      <span class="que"><strong>${texto(item.nombre, 'Actividad sin nombre')}</strong><small>${piezas(texto(item.proyectoCodigo), item.kind === 'macro' ? 'Macro' : 'Micro', texto(ESTADO_LABEL[item.estado], 'Estado por definir'))}</small></span>
+      <span class="cuanto"><strong>${texto(fmtCorto(item.inicioReal))} al ${texto(fmtCorto(item.finReal))}</strong><small>${escapar(etiquetaDuracion(item.inicioReal, item.finReal))}</small></span>
     </li>`).join('')}</ul>` : '<p class="sin-items">Sin macros ni micros en la ventana publicada.</p>'}
     ${entregables.length ? `<ul class="compromisos">${entregables.map((item) => `<li>
-      <span class="que"><strong>${texto(item.nombre, 'Entregable sin nombre')}</strong><small>${texto(item.proyectoCodigo)} · entregable comprometido</small></span>
-      <span class="cuanto"><strong>${texto(fechaLegible(item.fecha))}</strong><small class="${item.fecha < hoy ? 'fuera' : ''}">${item.fecha < hoy ? 'Fuera de fecha · ' : ''}${texto(ESTADO_ENTREGABLE_LABEL[item.estado], 'Estado por definir')}</small></span>
+      <span class="que"><strong>${texto(item.nombre, 'Entregable sin nombre')}</strong><small>${piezas(texto(item.proyectoCodigo), 'entregable comprometido')}</small></span>
+      <span class="cuanto"><strong>${texto(fechaLegible(item.fecha))}</strong><small class="${item.fecha < hoy ? 'fuera' : ''}">${piezas(item.fecha < hoy ? 'Fuera de fecha' : '', texto(ESTADO_ENTREGABLE_LABEL[item.estado], 'Estado por definir'))}</small></span>
     </li>`).join('')}</ul>` : ''}
   </article>`;
 
   const proyectoUnico = proyectos.length === 1 ? proyectos[0] : null;
   const identidad = proyectoUnico
-    ? `${texto(proyectoUnico.codigo, 'S/C')} · ${texto(proyectoUnico.nombre, 'Proyecto sin nombre')}${proyectoUnico.cliente ? ` · ${texto(proyectoUnico.cliente)}` : ''}`
-    : `Cartera · ${proyectos.length} ${proyectos.length === 1 ? 'proyecto' : 'proyectos'}`;
+    ? piezas(texto(proyectoUnico.codigo, 'S/C'), texto(proyectoUnico.nombre, 'Proyecto sin nombre'), proyectoUnico.cliente ? texto(proyectoUnico.cliente) : '')
+    : `Cartera de ${contarTexto(proyectos.length, 'proyecto', 'proyectos')}`;
   const fechaGeneracion = fechaLegible(fechaValida(hoy) ? hoy : hoyISO());
 
   return `<!doctype html>
@@ -258,7 +263,7 @@ export function generarCronogramaPublicado(data, {
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data:">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cronograma publicado · ArtTracker</title>
+  <title>Cronograma publicado de ArtTracker</title>
   <style>
     :root{${REPORT_VISUAL_TOKENS}--ink:var(--r-ink);--muted:var(--r-muted);--line:var(--r-line);--paper:var(--r-paper);--wash:var(--r-wash);--brand:var(--r-brand);--brand2:var(--r-brand-bright);--warn:var(--r-warn);--danger:var(--r-danger);--ok:var(--r-ok)}
     *{box-sizing:border-box}
@@ -290,7 +295,8 @@ export function generarCronogramaPublicado(data, {
     .fila.is-fase .rotulo strong{color:var(--brand)}
     .fila.is-micro .rotulo{padding-left:var(--r-space-4)}
     .fila.is-micro .rotulo strong{font-weight:600}
-    .rotulo small{color:var(--muted);font-size:var(--r-text-micro);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .rotulo small{color:var(--muted);font-size:var(--r-text-micro);white-space:normal;overflow-wrap:anywhere}
+    .pz+.pz{margin-left:.9em}
     .linea{position:relative;min-height:var(--r-space-4);margin:var(--r-space-2);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(8.333% - 1px),var(--r-chart-grid) calc(8.333% - 1px),var(--r-chart-grid) 8.333%)}
     .bar{position:absolute;top:50%;height:var(--r-timeline-bar);transform:translateY(-50%);border-radius:var(--r-radius-small);background:var(--brand2)}
     .bar.is-proyecto{background:var(--brand);opacity:.85}
@@ -335,21 +341,21 @@ export function generarCronogramaPublicado(data, {
 <body>
 <main>
   <header class="masthead">
-    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker · cronograma publicado</span><h1>Plan de trabajo del equipo</h1><p>${identidad}</p></div></div>
+    <div class="brand"><span class="mark">R</span><div><span class="eyebrow">ArtTracker: cronograma publicado</span><h1>Plan de trabajo del equipo</h1><p>${identidad}</p></div></div>
     <div class="metadata"><strong>${texto(fechaLegible(ventana.inicio))} — ${texto(fechaLegible(ventana.fin))}</strong><p>Detalle: ${texto(NIVEL_PUBLICADO[nivelNormalizado])}</p><p>Generado ${texto(fechaGeneracion)}</p></div>
   </header>
 
   <section>
-    <header><div><span class="section-kicker">01 · Plan visible</span><h2>Cronograma en la ventana publicada</h2></div><p>Barra por trabajo · rombo por compromiso · línea roja: hoy</p></header>
+    <header><div><span class="section-kicker">01 Plan visible</span><h2>Cronograma en la ventana publicada</h2></div><p>Barra por trabajo, rombo por compromiso y línea roja para hoy</p></header>
     ${porProyecto.length ? `${escala}${porProyecto.map(bloqueProyecto).join('')}` : '<div class="empty">No hay proyectos operativos en el alcance publicado.</div>'}
   </section>
 
   <section>
-    <header><div><span class="section-kicker">02 · Agenda por persona</span><h2>Qué le espera a cada responsable</h2></div><p>Macros y micros abiertos en la ventana, con duración esperada</p></header>
+    <header><div><span class="section-kicker">02 Agenda por persona</span><h2>Qué le espera a cada responsable</h2></div><p>Macros y micros abiertos en la ventana, con duración esperada</p></header>
     ${agenda.length ? `<div class="agenda-grid">${agenda.map(tarjetaPersona).join('')}</div>` : '<div class="empty">Ninguna persona tiene macros, micros ni entregables abiertos en la ventana publicada.</div>'}
   </section>
 
-  <footer class="report-footer"><span><strong>Documento de lectura</strong> · publicado desde el cronograma de ArtTracker</span><span>Refleja el estado operativo al momento de publicar; no reemplaza el workbench.</span></footer>
+  <footer class="report-footer"><span><strong>Documento de lectura</strong> publicado desde el cronograma de ArtTracker</span><span>Refleja el estado operativo al momento de publicar; no reemplaza el workbench.</span></footer>
 </main>
 </body>
 </html>`;

@@ -186,7 +186,15 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
   };
 
   return (
-    <div className="sf-panel" data-dos={dosMeses || undefined} ref={panelRef}>
+    // Escape cierra solo el calendario: no debe llegar a la fila o el diálogo
+    // que lo contiene (cancelaba toda la edición en fila).
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+    <div
+      className="sf-panel"
+      data-dos={dosMeses || undefined}
+      ref={panelRef}
+      onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onCerrar(); } }}
+    >
       <div className="sf-atajos" role="listbox" aria-label="Atajos">
         {propios.length > 0 && (
           <>

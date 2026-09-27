@@ -82,8 +82,8 @@ test('publica actividades con sus rangos y fases con contenido agregado', () => 
   assert.ok(html.includes('Levantamiento de campo'));
   assert.ok(html.includes('Piloto en sede norte'));
   assert.ok(html.includes('Trabajo de campo'));
-  assert.ok(html.includes(`${fmtLargo('2026-07-10')} → ${fmtLargo('2026-07-24')}`));
-  assert.ok(html.includes('2 macros · 1 micros'));
+  assert.ok(html.includes(`${fmtLargo('2026-07-10')} al ${fmtLargo('2026-07-24')}`));
+  assert.ok(html.includes('<span class="pz">2 macros</span><span class="pz">1 micro</span>'));
   assert.ok(html.includes('Informe final de campo'));
   assert.ok(html.includes('Pendiente'));
 });
@@ -93,7 +93,7 @@ test('la agenda por persona declara rango esperado, duración y compromisos; omi
   assert.ok(html.includes('Lucia Paredes'));
   assert.ok(html.includes('Marco Diaz'));
   assert.ok(!html.includes('Persona Sin Tareas'), 'sin actividades no aparece en la agenda');
-  assert.ok(html.includes(`${fmtCorto('2026-07-10')} → ${fmtCorto('2026-07-24')}`));
+  assert.ok(html.includes(`${fmtCorto('2026-07-10')} al ${fmtCorto('2026-07-24')}`));
   assert.ok(html.includes('15 días'), 'duración esperada de la macro en días');
   assert.ok(html.includes(fmtLargo('2026-08-20')), 'fecha del entregable comprometido');
   assert.ok(!html.includes('Base entregada'), 'los entregables ya entregados no son compromisos pendientes');

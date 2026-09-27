@@ -1541,3 +1541,6 @@
 /* Filas de proyecto (teñidas): WBS y resumen en tinta secundaria para 4,5:1. */
 .gantt-row.is-proyecto .gantt-wbs,
 .gantt-row.is-proyecto .gantt-label-proyecto small { color: var(--text-soft); }
+
+/* Datos cortos lado a lado sin «·»: un espacio amplio los separa. */
+.gantt-pieza + .gantt-pieza { margin-left: var(--space-2); }

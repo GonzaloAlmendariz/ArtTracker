@@ -47,14 +47,14 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
 export default function GanttScheduleDialogs({ data, form, onChange, onClose, mutate }) {
   if (!form) return null;
   const proyecto = data.proyectos.find((p) => p.id === form.proyectoId) ?? null;
-  const subtitulo = proyecto ? `${proyecto.nombre} · ${proyecto.codigo}` : undefined;
+  const subtitulo = proyecto ? `${proyecto.nombre} (${proyecto.codigo})` : undefined;
   const set = (campos) => onChange({ ...form, ...campos });
 
   if (form.kind === 'macro') {
     const invalida = !form.inicio || !form.fin || form.inicio > form.fin;
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-        <AppDialogHeader title={`Editar fechas · ${form.nombre}`} subtitle={subtitulo} onClose={onClose} />
+        <AppDialogHeader title={`Editar fechas de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
             <AppDateField label="Inicio" value={form.inicio} onChange={(v) => set({ inicio: v ?? '' })} />
@@ -86,7 +86,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   if (form.kind === 'micro') {
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-        <AppDialogHeader title={`Editar programación · ${form.nombre}`} subtitle={subtitulo} onClose={onClose} />
+        <AppDialogHeader title={`Editar programación de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
             <AppDateField label="Fecha" value={form.fecha} onChange={(v) => set({ fecha: v ?? '' })} />
@@ -123,7 +123,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-medium)">
       <AppDialogHeader
-        title={`Editar fase · ${form.nombre}`}
+        title={`Editar la fase «${form.nombre}»`}
         subtitle="Los cambios actualizan las fechas de la fase sin modificar automáticamente sus macros y micros"
         onClose={onClose}
       />

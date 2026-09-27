@@ -513,7 +513,7 @@ export default function Proyectos({
             title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
             subtitle={formMacro.editor === 'plan'
               ? 'Actividad con inicio y fin dentro de una fase; las dependencias se definen en Cronograma'
-              : proyectoFormMacro ? `${proyectoFormMacro.nombre} · ${proyectoFormMacro.codigo}` : undefined}
+              : proyectoFormMacro ? `${proyectoFormMacro.nombre} (${proyectoFormMacro.codigo})` : undefined}
             onClose={() => setFormMacro(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
@@ -614,7 +614,7 @@ export default function Proyectos({
                   ? `Actividad de 1 o 2 días dentro de «${macroPadre.nombre}»; las dependencias se definen en Cronograma`
                   : 'Actividad de 1 o 2 días · elige su macro abajo';
               })()
-              : proyectoFormMicro ? `${proyectoFormMicro.nombre} · ${proyectoFormMicro.codigo}` : undefined}
+              : proyectoFormMicro ? `${proyectoFormMicro.nombre} (${proyectoFormMicro.codigo})` : undefined}
             onClose={() => setFormMicro(null)}
           />
           <div className="astryx-dialog-cuerpo form-stack">
@@ -1616,10 +1616,25 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     onDoubleClick: () => empezarEdicion(kind, actividad),
     onKeyDown: (event) => { if (event.key === 'F2') { event.preventDefault(); empezarEdicion(kind, actividad); } },
   });
+  // Dónde vive la actividad editada en la fila: su fase o su macro.
+  const contextoDeFila = (kind, actividad) => {
+    if (kind === 'macro') {
+      const fase = (proyecto.etapas ?? []).find((e) => e.id === actividad.etapaId);
+      return fase?.inicio && fase?.fin ? { tipo: 'fase', nombre: fase.nombre, inicio: fase.inicio, fin: fase.fin } : null;
+    }
+    const macro = macros.find((m) => m.id === actividad.macroId);
+    if (!macro?.inicio || !macro?.fin) return null;
+    return {
+      tipo: 'macro', nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin,
+      micros: micros.filter((mi) => mi.macroId === macro.id && mi.id !== actividad.id && mi.fecha).map((mi) => ({ fecha: mi.fecha, nombre: mi.nombre })),
+    };
+  };
   const infoOEdicion = (kind, actividad, boton) => (editandoFila?.id === actividad.id ? (
     <EdicionEnFila
       kind={kind}
       actividad={actividad}
+      contexto={contextoDeFila(kind, actividad)}
+      fechaFinal={proyecto.deadline ?? null}
       responsables={responsablesActivos(data)}
       onGuardar={(borrador) => guardarEnFila(kind, actividad, borrador)}
       onCancelar={() => { setEditandoFila(null); enfocarFila(actividad.id); }}

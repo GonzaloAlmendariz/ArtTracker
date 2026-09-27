@@ -80,20 +80,20 @@ export default function GanttInspector({
           <header><IconEntregable aria-hidden="true" /><span><small>Resultados de la macro</small><strong>{entregables.length ? `${entregables.length} ${entregables.length === 1 ? 'entregable' : 'entregables'}` : 'Sin entregables asociados'}</strong></span></header>
           {entregables.length ? <div>{entregables.map((entregable) => (
             <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
-              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso · bloquea el cierre' : 'Pendiente · bloquea el cierre'}</small></span>
+              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
             </button>
           ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Insumos y entregables.</p>}
         </section>
       )}
 
       <dl className="gantt-inspector-details">
-        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">{fmtLargo(detalle.inicio)} — {fmtLargo(detalle.fin)}</strong>{duracion != null && <span>{duracion} {duracion === 1 ? 'día calendario' : 'días calendario'}</span>}</dd></div>
-        <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /><span>Fecha final · {fmtLargo(proyecto.deadline)}</span></dd></div>
+        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">del {fmtLargo(detalle.inicio)} al {fmtLargo(detalle.fin)}</strong>{duracion != null && <span>{duracion} {duracion === 1 ? 'día calendario' : 'días calendario'}</span>}</dd></div>
+        <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /><span>Fecha final: {fmtLargo(proyecto.deadline)}</span></dd></div>
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
           <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
           <dd>
             {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong><small>Conducción de esta {detalle.kind}</small></span></span>}
-            {!responsable && <strong>— · Sin responsable</strong>}
+            {!responsable && <strong>Sin responsable</strong>}
             <span className="gantt-inspector-connection">
               {responsable
                 ? 'Viene del Plan de trabajo; allí se cambia la asignación.'
@@ -108,7 +108,7 @@ export default function GanttInspector({
         <header><IconHistorial aria-hidden="true" /><span><small>Origen del cronograma</small><strong>Importada desde Excel</strong></span></header>
         <dl>
           <div><dt>Archivo</dt><dd title={archivoFuente}>{archivoFuente ?? 'Archivo no identificado'}</dd></div>
-          <div><dt>Ubicación</dt><dd>{hojaFuente ?? 'Hoja no identificada'}{fuente.row ? ` · fila ${fuente.row}` : ''}</dd></div>
+          <div><dt>Ubicación</dt><dd>{hojaFuente ?? 'Hoja no identificada'}{fuente.row ? `, fila ${fuente.row}` : ''}</dd></div>
           {versionFuente && <div><dt>Versión fuente</dt><dd className="tnum">{fmtLargo(versionFuente)}</dd></div>}
           {importacion?.appliedAt && <div><dt>Incorporada</dt><dd className="tnum">{fmtLargo(importacion.appliedAt.slice(0, 10))}</dd></div>}
           {fuente.responsibleRaw && <div><dt>Responsable original</dt><dd>{fuente.responsibleRaw}</dd></div>}

@@ -6,7 +6,9 @@ import { useEffect, useRef, useState } from 'react';
 import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 
-export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones }) {
+// `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
+// calendario la muestra y no deja salir de ella, como en el formulario.
+export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones, contexto = null, fechaFinal = null }) {
   const [borrador, setBorrador] = useState(() => borradorDeFila(kind, actividad));
   const nombreRef = useRef(null);
   useEffect(() => { nombreRef.current?.focus(); nombreRef.current?.select(); }, []);
@@ -17,6 +19,8 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
   };
   const guardar = () => { if (!faltan.length) onGuardar(borrador); };
   const alTeclear = (event) => {
+    // Lo que se teclea dentro de un globo (calendario, esfuerzo) es de él.
+    if (event.target.closest?.('.sf-panel, .se-globo')) return;
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onCancelar(); }
     else if (event.key === 'Enter' && event.target.tagName !== 'BUTTON') { event.preventDefault(); guardar(); }
   };
@@ -30,13 +34,13 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
       </label>
       {kind === 'macro' ? (
         <>
-          <SelectorFecha etiqueta="Inicio" valor={borrador.inicio || null} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, inicio: v }))} />
+          <SelectorFecha etiqueta="Inicio" valor={borrador.inicio || null} contexto={contexto} fechaFinal={fechaFinal} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, inicio: v }))} />
           <span className="acts-edicion-flecha" aria-hidden="true">→</span>
-          <SelectorFecha etiqueta="Fin" valor={borrador.fin || null} min={borrador.inicio || undefined} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fin: v }))} />
+          <SelectorFecha etiqueta="Fin" valor={borrador.fin || null} min={borrador.inicio || undefined} contexto={contexto} fechaFinal={fechaFinal} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fin: v }))} />
         </>
       ) : (
         <>
-          <SelectorFecha etiqueta="Fecha" valor={borrador.fecha || null} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fecha: v }))} />
+          <SelectorFecha etiqueta="Fecha" valor={borrador.fecha || null} contexto={contexto} fechaFinal={fechaFinal} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, fecha: v }))} />
           <label>
             <span className="sr-only">Duración</span>
             <select className="input" value={borrador.dias} onChange={cambiar('dias')}>

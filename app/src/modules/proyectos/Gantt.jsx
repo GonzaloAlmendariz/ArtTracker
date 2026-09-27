@@ -658,8 +658,8 @@ export default function Gantt({
       setMostrarLineaBase(true);
       setConfirmarLineaBase(false);
       setMensajeLineaBase(confirmacionCartera
-        ? `${cambiosPendientesCartera} cambios confirmados · ${proyectosAConfirmar.length} ${proyectosAConfirmar.length === 1 ? 'proyecto actualizado' : 'proyectos actualizados'}`
-        : 'Cambios confirmados · las fechas actuales son la referencia');
+        ? `${cambiosPendientesCartera} cambios confirmados en ${proyectosAConfirmar.length} ${proyectosAConfirmar.length === 1 ? 'proyecto' : 'proyectos'}`
+        : 'Cambios confirmados: las fechas actuales son la referencia');
       return;
     }
     if (!proyecto) return;
@@ -936,7 +936,7 @@ export default function Gantt({
     setColapsadas(new Set());
     setSeleccion(null);
     setImportarCronograma(false);
-    setMensajeLineaBase(`${mode === 'integrate' ? 'Cronograma actualizado' : 'Cronograma creado'} · ${count} macros y micros`);
+    setMensajeLineaBase(`${mode === 'integrate' ? 'Cronograma actualizado' : 'Cronograma creado'} con ${count} macros y micros`);
     setTimeout(() => setMensajeLineaBase(''), 3200);
   };
   const importacionVigente = proyecto?.cronogramaImportaciones?.[0];
@@ -952,7 +952,7 @@ export default function Gantt({
     }));
     setConfirmarReversionImportacion(false);
     setSeleccion(null);
-    setMensajeLineaBase('Importación revertida · cronograma anterior restaurado');
+    setMensajeLineaBase('Importación revertida: se restauró el cronograma anterior');
     setTimeout(() => setMensajeLineaBase(''), 3200);
   };
 
@@ -1164,8 +1164,8 @@ export default function Gantt({
             onClick={alternarRutaCritica} aria-pressed={mostrarRutaCritica}
             title={mostrarRutaCritica
               ? (dependencias
-                ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'} · ${conflictosDependencia ? `${conflictosDependencia} por revisar` : 'plan consistente'}`
-                : 'Riesgo a fecha final · define dependencias al editar')
+                ? `${dependencias} ${dependencias === 1 ? 'vínculo' : 'vínculos'}: ${conflictosDependencia ? `${conflictosDependencia} por revisar` : 'plan consistente'}`
+                : 'Riesgo a fecha final: define dependencias al editar')
               : 'Identificar macros y micros que no pueden retrasarse sin comprometer la fecha final'}>
             <IconDependencia aria-hidden="true" /> <span className="gantt-filtro-texto">Fechas críticas</span>
             <span className={`gantt-focus-count tnum ${mostrarRutaCritica && conflictosDependencia ? 'is-alerta' : ''}`} aria-label={`${fechasCriticas} actividades críticas`}>{fechasCriticas}</span>
@@ -1217,7 +1217,7 @@ export default function Gantt({
             <button ref={ventanaTriggerRef} type="button" className="btn-ghost gantt-ventana"
               title={`${ventanaManual ? 'Fechas elegidas' : ventanaPredeterminada ? 'Año en curso' : 'Todo el plan'}: ${modelo.dias.length} ${modelo.dias.length === 1 ? 'día visible' : 'días visibles'}${hoyFueraDeVentana ? '. Hoy queda fuera de estas fechas' : ''}`}>
               <IconCronograma aria-hidden="true" />
-              <span className="tnum">{fmtCorto(modelo.desdeReal)} — {fmtCorto(modelo.hastaReal)}</span>
+              <span className="tnum">{fmtCorto(modelo.desdeReal)} al {fmtCorto(modelo.hastaReal)}</span>
               {hoyFueraDeVentana && <IconBandera aria-label="Hoy queda fuera de las fechas visibles" className="gantt-ventana-aviso" />}
               <IconDesplegar aria-hidden="true" />
             </button>
@@ -1295,7 +1295,7 @@ export default function Gantt({
                 <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
                   <span><i className="estructura-macro" />Macro <em>con inicio y fin</em></span>
                   <span><i className="estructura-micro" />Micro <em>de 1 o 2 días</em></span>
-                  <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno · tono por estado</em></span>
+                  <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno con el tono de su estado</em></span>
                   <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
                 </span>
                 <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
@@ -1305,7 +1305,7 @@ export default function Gantt({
                   {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan inicial</span>}
                   {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
                 </span>
-                <span className="gantt-toolbar-hint">Clic abre el detalle · arrastra para mover · Alt + flechas ajusta fechas</span>
+                <span className="gantt-toolbar-hint">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
               </section>
             </div>
           )}
@@ -1316,7 +1316,7 @@ export default function Gantt({
         </Popover>
 
         <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
-        <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle · arrastra para mover · Alt + flechas ajusta fechas</span>
+        <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
       </section>
 
       {!readOnly && (
@@ -1392,15 +1392,15 @@ export default function Gantt({
                           cat && alcance === 'todos' ? cat.nombre : null,
                           `${f.actividades} ${f.actividades === 1 ? 'actividad' : 'actividades'}`,
                           `${f.p.entregables.length} ${f.p.entregables.length === 1 ? 'entregable' : 'entregables'}`,
-                        ].filter(Boolean).join(' · ')}</small>
+                        ].filter(Boolean).map((parte) => <span key={parte} className="gantt-pieza">{parte}</span>)}</small>
                       </button>
                     </div>
                     <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''}`}>
                       {mostrarLineaBase && baseProyectoPos && (
                         <div className="gantt-baseline is-project" style={{ '--col': baseProyectoPos.ini, '--span': baseProyectoSpan }}
-                          title={`Línea base · ${fmtCorto(baseProyecto.inicio)} → ${fmtCorto(baseProyecto.fin)}`} />
+                          title={`Línea base. ${fmtCorto(baseProyecto.inicio)} al ${fmtCorto(baseProyecto.fin)}`} />
                       )}
-                      {posProyecto && <div className={`gantt-project-range ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} style={{ '--col': posProyecto.ini, '--span': spanProyecto }} title={`${f.p.nombre} · ${fmtCorto(f.inicio)} → ${fmtCorto(f.fin)} · ${f.avance}%${mostrarRutaCritica ? ` · ${f.criticas} críticas` : ''}`}>
+                      {posProyecto && <div className={`gantt-project-range ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} style={{ '--col': posProyecto.ini, '--span': spanProyecto }} title={`${f.p.nombre}. ${fmtCorto(f.inicio)} al ${fmtCorto(f.fin)}. ${f.avance}%${mostrarRutaCritica ? `. ${f.criticas} críticas` : ''}`}>
                         <i style={{ '--avance': `${f.avance}%` }} /><span className="tnum">{f.avance}%</span>
                       </div>}
                       {recortarAPeriodo(f.p.deadline) && <div
@@ -1426,9 +1426,15 @@ export default function Gantt({
                 const spanEtapa = posEtapa ? posEtapa.fin - posEtapa.ini + 1 : 0;
                 const baseEtapa = lineaBasePorActividad.get(claveCronograma(f.proyectoId, 'etapa', f.id));
                 const baseEtapaPos = baseEtapa ? recortarAPeriodo(baseEtapa.inicio, baseEtapa.fin) : null;
-                const conteoFase = f.macrosCount != null
-                  ? `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'} · ${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}${(f.entregablesFase?.length ?? 0) > 0 ? ` · ${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? 'entregable' : 'entregables'}` : ''}`
-                  : `${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`;
+                // Conteos lado a lado, sin «·»: cada uno en su pieza.
+                const conteoFase = (f.macrosCount != null
+                  ? [
+                    `${f.macrosCount} ${f.macrosCount === 1 ? 'macro' : 'macros'}`,
+                    `${f.microsCount} ${f.microsCount === 1 ? 'micro' : 'micros'}`,
+                    (f.entregablesFase?.length ?? 0) > 0 ? `${f.entregablesFase.length} ${f.entregablesFase.length === 1 ? 'entregable' : 'entregables'}` : null,
+                  ]
+                  : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
+                  .filter(Boolean).map((parte) => <span key={parte} className="gantt-pieza">{parte}</span>);
                 return (
                   <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
                     <div className="gantt-label">
@@ -1450,17 +1456,17 @@ export default function Gantt({
                       )}
                       {f.agrupador
                         ? <span className="gantt-stage-meta tnum">{f.actividades} {f.actividades === 1 ? 'fila' : 'filas'}</span>
-                        : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'} · ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>}
+                        : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}. ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>}
                     </div>
                     <div className="gantt-track">
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"
                         style={{ '--col': baseEtapaPos.ini, '--span': baseEtapaPos.fin - baseEtapaPos.ini + 1 }}
-                        title={`Línea base · ${fmtCorto(baseEtapa.inicio)} → ${fmtCorto(baseEtapa.fin)}`} />}
+                        title={`Línea base. ${fmtCorto(baseEtapa.inicio)} al ${fmtCorto(baseEtapa.fin)}`} />}
                       {posEtapa && <div className="gantt-pieza is-etapa" style={{ '--col': posEtapa.ini, '--span': spanEtapa }}>
                         <div className={`gantt-barra is-etapa ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} role="button" tabIndex={0} data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
                           onClick={(event) => seleccionarFila(f, event.currentTarget)} onKeyDown={(event) => {
                             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); seleccionarFila(f, event.currentTarget); }
-                          }} title={`${f.nombre} · ${fmtCorto(rangoBanda.inicio)} → ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? ' · rango real de la fase' : ''} · ${f.avance ?? 0}% · clic para ver detalle`}>
+                          }} title={`${f.nombre}. ${fmtCorto(rangoBanda.inicio)} al ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? '. rango real de la fase' : ''}. ${f.avance ?? 0}%. clic para ver detalle`}>
                           <i style={{ '--avance': `${f.avance ?? 0}%` }} />
                           {ejecutiva && <span className="gantt-fase-avance tnum" aria-hidden="true">{f.avance ?? 0}%</span>}
                         </div>
@@ -1476,7 +1482,7 @@ export default function Gantt({
                           <button key={`fase-ent-${entregable.id}`} type="button"
                             className={`gantt-fase-rombo ${vinculo?.claves.includes(`${f.proyectoId}:${entregable.id}`) ? 'is-linked' : ''}`}
                             style={{ '--col': col(entregable.fecha) }}
-                            title={`${entregable.nombre} · ${fmtCorto(entregable.fecha)} · ${estadoFase}`}
+                            title={`${entregable.nombre}. ${fmtCorto(entregable.fecha)}. ${estadoFase}`}
                             aria-label={`Abrir entregable ${entregable.nombre} de la fase ${f.nombre}. ${estadoFase}. Fecha ${fmtCorto(entregable.fecha)}`}
                             onMouseEnter={resaltarFase}
                             onMouseLeave={liberarVinculo}
@@ -1551,7 +1557,7 @@ export default function Gantt({
                     {mostrarLineaBase && basePos && (
                       <div className={`gantt-baseline is-${f.kind}`}
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
-                        title={`Línea base · ${fmtCorto(baseItem.inicio)} → ${fmtCorto(baseItem.fin)}`} />
+                        title={`Línea base. ${fmtCorto(baseItem.inicio)} al ${fmtCorto(baseItem.fin)}`} />
                     )}
                     {pos && (
                       <div
@@ -1568,8 +1574,8 @@ export default function Gantt({
                           role="button"
                           tabIndex={0}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre} · ${ESTADO_LABEL[f.estado] ?? f.estado} · ${fechas}${r ? ` · ${r.nombre}` : ''}${fueraDeFecha ? ' · fuera de fecha' : ''}${textoVariacion ? ` · ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? ` · ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
-                          title={`${f.nombre} · ${fechas}${fueraDeFecha ? ' · fuera de fecha' : ''} · clic para ver detalle`}
+                          aria-label={`${f.nombre}. ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          title={`${f.nombre}. ${fechas}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
@@ -1646,7 +1652,7 @@ export default function Gantt({
                   const vencido = items.some((item) => item.estado !== 'entregado' && fecha < hoy);
                   const estadoCinta = estadoGrupoCinta(items);
                   const principal = items.find((item) => item.estado !== 'entregado') ?? items[0];
-                  const detalle = items.map((item) => `${item.nombre} · ${item.proyectoCodigo} · ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`).join(' · ');
+                  const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`).join('. ');
                   const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
                   const etiqueta = `${items.length === 1 ? 'Entregable' : `${items.length} entregables`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
                   const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;
@@ -1661,7 +1667,7 @@ export default function Gantt({
                       {items.length === 1 ? (
                         <button type="button"
                           className="gantt-ribbon-mark"
-                          title={`${fmtCorto(fecha)} · ${lectura} · ${detalle}`}
+                          title={`${fmtCorto(fecha)}. ${lectura}. ${detalle}`}
                           aria-label={`${etiqueta}. Clic para abrir en Insumos y entregables`}
                           onClick={() => onAbrirEntregables?.(principal.proyectoId, principal.id)}>
                           {rombo}
@@ -1681,7 +1687,7 @@ export default function Gantt({
                           hasChevron={false}
                           menuWidth="var(--popover-menu-width)"
                           items={items.map((item) => ({
-                            label: `${item.nombre} · ${item.proyectoCodigo} · ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`,
+                            label: `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`,
                             onClick: () => onAbrirEntregables?.(item.proyectoId, item.id),
                           }))}
                         />
@@ -1758,7 +1764,7 @@ export default function Gantt({
             { label: 'Actividades nuevas', value: resumenCambiosCartera.nuevas },
             { label: 'Actividades retiradas', value: resumenCambiosCartera.eliminadas },
           ] : [
-            { label: 'Proyecto', value: `${proyecto.codigo} · ${proyecto.nombre}` },
+            { label: 'Proyecto', value: `${proyecto.nombre} (${proyecto.codigo})` },
             { label: 'Cambios pendientes', value: cambiosPendientesPlan },
             { label: 'Atrasos', value: analisisProyectoActual?.atrasadas ?? 0 },
             { label: 'Adelantos', value: analisisProyectoActual?.adelantadas ?? 0 },
@@ -1773,7 +1779,7 @@ export default function Gantt({
               <ul className="gantt-baseline-project-list">
                 {proyectosConCambiosPlan.map(({ proyectoId, analisis }) => {
                   const item = proyectosVisibles.find((candidate) => candidate.id === proyectoId);
-                  return <li key={proyectoId}><span>{item?.codigo} · {item?.nombre}</span><strong className="tnum">{analisis.desviadas}</strong></li>;
+                  return <li key={proyectoId}><span>{item?.nombre} ({item?.codigo})</span><strong className="tnum">{analisis.desviadas}</strong></li>;
                 })}
               </ul>
             </>
@@ -1783,7 +1789,7 @@ export default function Gantt({
       {!readOnly && confirmarReversionImportacion && proyecto && importacionVigente && (
         <ConfirmActionDialog
           title="Revertir última importación"
-          subtitle={`${proyecto.codigo} · ${importacionVigente.fileName}`}
+          subtitle={`${proyecto.codigo}. ${importacionVigente.fileName}`}
           eyebrow="Vuelve al cronograma anterior"
           confirmLabel="Revertir importación"
           onClose={() => setConfirmarReversionImportacion(false)}
