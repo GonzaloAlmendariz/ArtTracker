@@ -103,7 +103,7 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U7 | Proyectos · Etapa del estudio | aplastadas 1 a 900×560 (historial 2 px) · cortados 1 a 1180 (nombre del proyecto en el marcador) | hecho |
 | U8 | Proyectos · Funciones del proyecto | a 900: cajas 7 (tarjetas de función con borde dentro del panel) · focos 6 (campo de agregar recurso y bordes del scroll de la matriz) | hecho |
 | U9 | Proyectos · Plan de trabajo | a 900: cajas 4 (tarjetas de macro con borde dentro del panel) | hecho |
-| U10 | Proyectos · Cronograma | — | pendiente |
+| U10 | Proyectos · Cronograma | 0 a 1440, 1180 y 1440×1100 (el cronograma llega al pie); a 900: cortados 1 (antetítulo «SAT-2026 · Encuesta de satisfa…», común a las 9 secciones) | hecho |
 | U11 | Proyectos · Insumos y entregables | — | pendiente |
 | U12 | Proyectos · Presupuesto | — | pendiente |
 | U13 | Proyectos · Controles y riesgos | — | pendiente |
@@ -140,4 +140,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U6 · Ficha + U7 · Etapa del estudio | 03d57b2 | U6: runner en 0 sin cambios. U7: en una columna el historial toma al menos 192 px y el conjunto se desplaza (2 → 192 px a 900×560); nombre del proyecto en el marcador hasta 3 líneas (cortado → 0 a 1180). El runner trata `[draggable]` como control. 7 cifras en 0 en los tres tamaños. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U8 · Funciones del proyecto | 271925e | Tarjetas de función con relleno teñido y sin borde (cajas 7 → 0); matriz con 4 px de aire y scroll-padding; campo de recurso: anillo alrededor del campo al escribir y por dentro en el «+» (@layer arttracker) — focos 6 → 0. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U9 · Plan de trabajo | 4ae2ec1 | Macros con relleno suave sin borde (el arrastre sigue con contorno y fondo propios): cajas 4 → 0. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, visual-kit 38 |
-| 2026-09-26 | U6b · Ficha, columnas parejas | (en el commit siguiente) | La última fila de la columna principal es `minmax(max-content, 1fr)`: «Datos del proyecto» se estira hasta el pie. A 1440×1100 las dos columnas terminan en 1080 px (antes la principal terminaba unos 100 px antes); a 1440×900 ambas se desplazan como antes. Runner en 0. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U6b · Ficha, columnas parejas | e08a7e1 | La última fila de la columna principal es `minmax(max-content, 1fr)`: «Datos del proyecto» se estira hasta el pie. A 1440×1100 las dos columnas terminan en 1080 px (antes la principal terminaba unos 100 px antes); a 1440×900 ambas se desplazan como antes. Runner en 0. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U10 · Cronograma | (en el commit siguiente) | En anchos ≤ 960 px del marco, el estado del encabezado usa hasta dos líneas (tope 176 px): el antetítulo del proyecto pasa de 222/304 px a 304/304; encabezado sigue en 38 px. Vale para las 9 secciones de Proyectos. Runner en 0 en los cuatro tamaños. Build PASS, lib 501, visual-kit 38 |

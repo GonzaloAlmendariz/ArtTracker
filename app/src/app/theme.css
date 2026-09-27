@@ -343,6 +343,15 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   color: var(--text-soft); font-size: var(--text-caption); font-weight: 600;
   white-space: nowrap; font-variant-numeric: tabular-nums;
 }
+/* En anchos compactos el estado se parte en dos líneas y deja lugar al
+   antetítulo: a 900 px el nombre del proyecto se cortaba en la mitad. */
+@container page-frame (max-width: 960px) {
+  .page-header-meta {
+    max-width: calc(var(--column-project) + var(--space-6));
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    white-space: normal; text-align: right; line-height: 1.3;
+  }
+}
 
 /* ---------- Capa 4: segmented / tabs locales (control único) ----------
    Selector "elige uno de N" dentro de un módulo (vistas, horizontes). Radio
