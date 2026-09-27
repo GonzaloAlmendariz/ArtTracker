@@ -20,7 +20,7 @@ import { resumirPresupuestoCartera } from '../../lib/project-budget.js';
 import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline,
+  Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline, Cifras,
   EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
 } from '../../components/ui.jsx';
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
@@ -190,7 +190,13 @@ export default function Puerto({
       <PageHeader
         eyebrow="Panorama"
         title={tituloSeccion}
-        meta={`${stats.activos} activos · ${stats.sobrecargados} con sobrecarga · próximo hito ${stats.proximo ? fmtCorto(stats.proximo.deadline) : '—'}`}
+        meta={<Cifras items={[
+          { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
+          { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
+          stats.proximo
+            ? { etiqueta: 'próximo hito', valor: fmtCorto(stats.proximo.deadline), etiquetaPrimero: true }
+            : { etiqueta: 'sin hitos próximos' },
+        ]} />}
         action={(esLineaTiempo || seccion === 'estado-alertas') && proyectoFiltrado ? (
           <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}
             title={`Ir al cronograma de ${proyectoFiltrado.nombre}`}>

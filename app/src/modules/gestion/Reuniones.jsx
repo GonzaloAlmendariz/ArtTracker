@@ -16,7 +16,7 @@ import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDelArea } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
-import { PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada } from '../../lib/icons.js';
@@ -226,9 +226,11 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             // Mientras no haya reuniones particulares, el historial se lee igual
             // que siempre; con ellas, junta ambas clases y lo dice.
             title={resumen.particulares ? 'Reuniones registradas' : 'Reuniones de estatus registradas'}
-            meta={`${resumen.total} ${resumen.total === 1 ? 'reunión' : 'reuniones'}${resumen.particulares
-              ? ` de estatus · ${resumen.particulares} ${resumen.particulares === 1 ? 'particular' : 'particulares'}`
-              : ''} · ${semanaCubierta ? 'esta semana registrada' : 'falta la de esta semana'}`}
+            meta={<Cifras items={[
+              { valor: resumen.total, etiqueta: `${resumen.total === 1 ? 'reunión' : 'reuniones'}${resumen.particulares ? ' de estatus' : ''}` },
+              resumen.particulares && { valor: resumen.particulares, etiqueta: resumen.particulares === 1 ? 'particular' : 'particulares' },
+              { etiqueta: semanaCubierta ? 'Esta semana registrada' : 'Falta la de esta semana' },
+            ]} />}
             label="Historial de reuniones de estatus"
             className="gestion-region"
             center={resumen.historial.length === 0}
@@ -286,7 +288,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                       <IconDesplegar aria-hidden="true" className="reuniones-sesion-caret" />
                       <span className="reuniones-sesion-fecha">
                         <strong>{fmtLargo(sesion.fecha)}</strong>
-                        <small>{autor ? `${autor.nombre} — ${ROL_LABEL[autor.rol] ?? 'equipo'}` : 'Autor no registrado'}</small>
+                        <small>{autor ? `Registró ${autor.nombre} (${(ROL_LABEL[autor.rol] ?? 'equipo').toLocaleLowerCase('es')})` : 'Autor no registrado'}</small>
                       </span>
                       <span className="reuniones-sesion-clase" data-clase={sesion.tipo} title={nombreDeSesion(sesion)}>
                         {nombreDeSesion(sesion)}

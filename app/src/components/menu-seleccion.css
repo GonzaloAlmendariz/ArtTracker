@@ -45,6 +45,16 @@
 .menu-seleccion-marca { flex: none; display: grid; place-items: center; width: var(--icon-compact); height: var(--icon-compact); }
 .menu-seleccion-marca svg { width: var(--icon-compact); height: var(--icon-compact); stroke-width: 2.25; }
 .menu-seleccion-texto { min-width: 0; overflow-wrap: anywhere; }
+/* Opción como tarjeta: nombre y, debajo, su detalle; marca de color delante. */
+.menu-seleccion-texto.es-tarjeta { display: grid; gap: 1px; line-height: 1.25; }
+.menu-seleccion-texto.es-tarjeta small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 550; }
+.menu-seleccion-color { flex: none; display: grid; place-items: center; width: var(--size-control-compact); }
+.menu-seleccion-punto {
+  width: var(--space-4); height: var(--space-4);
+  border-radius: var(--radius-compact);
+  background: color-mix(in srgb, var(--opcion-color, var(--primary)) 22%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--opcion-color, var(--primary)) 60%, transparent);
+}
 
 @keyframes menu-seleccion-entra {
   from { opacity: 0; transform: translateY(calc(-1 * var(--space-1))) scale(var(--press-tarjeta)); }

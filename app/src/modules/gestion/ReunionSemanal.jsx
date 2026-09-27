@@ -11,11 +11,12 @@
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
 // sin nota. Corregir una nota ya escrita es trabajo de la bitácora del proyecto.
 import { useMemo, useRef, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
+import { marcaElegida, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
-import { fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -376,10 +377,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
               <Selector
                 label="Quién registra"
-                options={autores.map((persona) => ({
-                  value: persona.id,
-                  label: `${persona.nombre} — ${ROL_LABEL[persona.rol]}`,
-                }))}
+                options={autores.map((persona) => opcionPersona(persona))}
+                renderOption={renderOpcionTarjeta}
+                startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
                 value={autorId}
                 onChange={setAutorId}
               />

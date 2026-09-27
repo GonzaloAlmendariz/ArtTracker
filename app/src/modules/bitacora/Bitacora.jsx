@@ -3,14 +3,14 @@
 // agrupado por día llenando todo el alto disponible.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
-import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto, ROL_LABEL } from '../../lib/domain.js';
+import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
 import { filtrarPorEnfoque } from '../../lib/enfoque.js';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -27,6 +27,7 @@ import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './bitacora.css';
+import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 
 // Diálogo profesional de registro: tipo como segmentos semánticos, detalle
 // multilínea, proyecto/autor/fecha explícitos.
@@ -45,6 +46,13 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
     fecha: entrada?.fecha ?? hoyISO(),
     texto: entrada?.texto ?? '',
   });
+  // Opciones como tarjeta: chip del proyecto con su color; avatar con el
+  // color del cargo (sin «nombre — detalle» en una sola línea).
+  const opcionesProyecto = proyectosVivos.map(opcionProyecto);
+  const opcionesAutor = [
+    ...autoresActivos.map((r) => opcionPersona(r)),
+    ...(autorHistorico ? [opcionPersona(autorHistorico, 'Ya no está en el equipo')] : []),
+  ];
   const registrar = () => {
     const campos = { ...form, texto: form.texto.trim() };
     mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
@@ -108,16 +116,17 @@ function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCe
         <div className="form-inline bitacora-form-meta">
           <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
             <Selector label="Proyecto"
-              options={proyectosVivos.map((p) => ({ value: p.id, label: `${p.nombre} — ${p.codigo}` }))}
+              options={opcionesProyecto}
+              renderOption={renderOpcionTarjeta}
+              startIcon={marcaElegida(opcionesProyecto, form.proyectoId)}
               value={form.proyectoId}
               onChange={(v) => setForm({ ...form, proyectoId: v })} />
           </div>
           <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
             <Selector label="Autor"
-              options={[
-                ...autoresActivos.map((r) => ({ value: r.id, label: `${r.nombre} — ${ROL_LABEL[r.rol]}` })),
-                ...(autorHistorico ? [{ value: autorHistorico.id, label: `${autorHistorico.nombre} — histórico` }] : []),
-              ]}
+              options={opcionesAutor}
+              renderOption={renderOpcionTarjeta}
+              startIcon={marcaElegida(opcionesAutor, form.autorId)}
               value={form.autorId}
               onChange={(v) => setForm({ ...form, autorId: v })} />
           </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtLargo } from '../../lib/domain.js';
@@ -212,7 +212,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         <div className="schedule-source-grid">
           <label className="schedule-field"><span><IconProyecto aria-hidden="true" />Proyecto de destino</span>
             <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
-              {data.proyectos.map((item) => <option key={item.id} value={item.id}>{item.codigo} · {item.nombre}</option>)}
+              {data.proyectos.map((item) => <option key={item.id} value={item.id} data-detalle={item.codigo} data-color={item.color ?? undefined}>{item.nombre}</option>)}
             </select>
             <small>{existingCount ? `${existingCount} macros y micros actuales; se propondrá una actualización.` : 'Sin programación actual; se propondrá crear el cronograma.'}</small>
           </label>
@@ -238,7 +238,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </div>
         {candidateSheets.length > 1 && <label className="schedule-field is-sheet"><span>Hoja de cronograma</span>
           <select value={selectedSheet} onChange={(event) => { const value = event.target.value; setSelectedSheet(value); reanalyze({ sheet: value }); }}>
-            {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name}>{sheet.name} · {sheet.activities} macros y micros</option>)}
+            {candidateSheets.map((sheet) => <option key={sheet.name} value={sheet.name} data-detalle={`${sheet.activities} macros y micros`}>{sheet.name}</option>)}
           </select>
         </label>}
         <DetectionSummary plan={plan} />

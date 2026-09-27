@@ -123,3 +123,23 @@ test('filtra responsables y actividades con el mismo contrato que usa Carga', ()
   assert.deepEqual(cuanti.micros.map((actividad) => actividad.id), ['mi-1']);
   assert.deepEqual(datosCargaPorGrupo(data, FILTRO_EQUIPO_SIN_GRUPO).responsables.map((persona) => persona.id), ['r-2']);
 });
+
+test('proyectosDeTrabajo une funciones asignadas y actividades abiertas, sin proyectos finalizados', async () => {
+  const { proyectosDeTrabajo } = await import('./team-management.js');
+  const datos = {
+    proyectos: [
+      { id: 'p1', nombre: 'Alfa', asignaciones: [] },
+      { id: 'p2', nombre: 'Beta', asignaciones: [{ responsableId: 'r1', responsabilidad: 'coordina' }] },
+      { id: 'p3', nombre: 'Gama', estado: 'finalizado', asignaciones: [] },
+    ],
+    macros: [
+      { id: 'm1', proyectoId: 'p1', responsableIds: ['r1'], estado: 'pendiente' },
+      { id: 'm2', proyectoId: 'p1', responsableId: 'r1', estado: 'en_curso' },
+      { id: 'm3', proyectoId: 'p3', responsableId: 'r1', estado: 'pendiente' },
+    ],
+    micros: [{ id: 'u1', proyectoId: 'p1', responsableId: 'r1', estado: 'hecha' }],
+  };
+  const r = proyectosDeTrabajo(datos, 'r1');
+  assert.deepEqual(r.map((x) => [x.proyecto.id, x.actividades]), [['p1', 2], ['p2', 0]]);
+  assert.deepEqual(proyectosDeTrabajo(datos, 'otra'), []);
+});

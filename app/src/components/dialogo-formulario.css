@@ -1,0 +1,3 @@
+/* Envoltorio sin caja: solo escucha si se escribió algo; el diálogo
+   conserva su maquetación. */
+.dialogo-formulario-contenido { display: contents; }

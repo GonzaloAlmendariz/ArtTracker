@@ -9,15 +9,17 @@ import {
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  AppDataTable, Avatar, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
+  AppDataTable, Avatar, Cifras, EmptyState, EsfuerzoNivel, IconButton, PageHeader, ViewGrid, ViewRegion, ViewToolbar,
 } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import MatrizResponsabilidades from '../../components/MatrizResponsabilidades.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { construirMatrizResponsabilidades } from '../../lib/responsibility-governance.js';
 import {
   referenciasHistoricasResponsable, referenciasOperativasResponsable, responsablesActivos,
+  proyectosDeTrabajo,
 } from '../../lib/team-management.js';
 import { compromisosPorResponsable } from '../../lib/compromisos.js';
 import { miPerfil } from '../../lib/enfoque.js';
@@ -25,7 +27,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import {
   IconAgregar, IconPendiente, IconEnCurso, IconHecha, IconEditar, IconEliminar, IconEquipo, IconVolver, IconOrganigrama,
 } from '../../lib/icons.js';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -282,7 +284,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
       nombre: (persona) => persona.nombre,
       cargo: (persona) => ROL_LABEL[persona.rol] ?? null,
       grupo: (persona) => grupos.get(persona.grupoId) ?? null,
-      proyectos: (persona) => referenciasOperativasResponsable(data, persona.id).proyectos,
+      proyectos: (persona) => proyectosDeTrabajo(data, persona.id).length,
       actividades: (persona) => [...data.macros, ...data.micros]
         .filter((item) => responsablesDeActividad(item).includes(persona.id) && item.estado !== 'hecha').length,
     };
@@ -311,7 +313,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
             <ColumnaOrdenable clave="nombre" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-persona">Integrante</ColumnaOrdenable>
             <ColumnaOrdenable clave="cargo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-rol">Cargo</ColumnaOrdenable>
             <ColumnaOrdenable clave="grupo" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-grupo">Grupo</ColumnaOrdenable>
-            <ColumnaOrdenable clave="proyectos" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica">Proyectos</ColumnaOrdenable>
+            <ColumnaOrdenable clave="proyectos" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-proyectos">Proyectos</ColumnaOrdenable>
             <ColumnaOrdenable clave="actividades" orden={ordenIntegrantes.orden} onOrdenar={ordenIntegrantes.alternar} className="equipo-col-metrica equipo-col-trabajo">Actividades</ColumnaOrdenable>
             <th scope="col" className="equipo-col-acciones"><span className="sr-only">Acciones</span></th>
           </tr>
@@ -319,6 +321,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
         <tbody>
         {ordenIntegrantes.ordenadas.map((persona) => {
           const operativas = referenciasOperativasResponsable(data, persona.id);
+          const trabajo = proyectosDeTrabajo(data, persona.id);
           const historicas = referenciasHistoricasResponsable(data, persona.id);
           const retirada = persona.estado === 'retirado';
           // Responsables múltiples: la actividad compartida cuenta para cada
@@ -362,8 +365,22 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
                   </em>
                 )}
               </td>
-              <td className="equipo-col-metrica">
-                <div className="equipo-gestion-metric tnum"><strong>{operativas.proyectos}</strong><small>{operativas.proyectos === 1 ? 'activo' : 'activos'}</small></div>
+              <td className="equipo-gestion-proyectos-cell">
+                {/* Dónde trabaja: sus proyectos abiertos (función asignada o
+                    macros y micros sin terminar), con su chip y código. */}
+                {trabajo.length === 0 ? <span className="equipo-gestion-sin">Sin proyectos abiertos</span> : (
+                  <ul className="equipo-gestion-proyectos" aria-label={`Proyectos de ${persona.nombre}`}>
+                    {/* Tres lugares fijos: con más de tres (raro), dos chips y
+                        «+N más» con los nombres restantes al pasar el mouse. */}
+                    {trabajo.slice(0, trabajo.length > 3 ? 2 : 3).map(({ proyecto, actividades }) => (
+                      <li key={proyecto.id} title={`${proyecto.nombre}: ${actividades} ${actividades === 1 ? 'actividad abierta' : 'actividades abiertas'}`}>
+                        <IconoProyecto proyecto={proyecto} size="micro" />
+                        <span className="tnum">{proyecto.codigo}</span>
+                      </li>
+                    ))}
+                    {trabajo.length > 3 && <li className="equipo-gestion-mas" title={trabajo.slice(2).map(({ proyecto }) => proyecto.nombre).join('\n')}>+{trabajo.length - 2} más</li>}
+                  </ul>
+                )}
               </td>
               <td className="equipo-col-metrica">
                 <div className="equipo-gestion-metric tnum">
@@ -421,9 +438,6 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
         </tbody>
       </AppDataTable>
       )}
-      <footer className="equipo-gestion-foot">
-        <span>Para retirar a un integrante, primero reasigna todo lo que tiene activo. Su historial se conserva y se puede reactivar.</span>
-      </footer>
     </ViewRegion>
   );
 }
@@ -556,13 +570,29 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
       <PageHeader
         eyebrow="Equipo"
         title={vista === 'carga-actual' ? 'Carga actual' : vista === 'cobertura' ? 'Funciones por proyecto' : vista === 'disponibilidad' ? 'Disponibilidad' : 'Integrantes'}
-        meta={vista === 'carga-actual'
-          ? `${stats.total} ${stats.total === 1 ? 'integrante' : 'integrantes'} · ${stats.abiertas} ${stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas'} · ${stats.enCurso} en curso`
+        meta={<Cifras items={vista === 'carga-actual'
+          ? [
+            { valor: stats.total, etiqueta: stats.total === 1 ? 'integrante' : 'integrantes' },
+            { valor: stats.abiertas, etiqueta: stats.abiertas === 1 ? 'actividad abierta' : 'actividades abiertas' },
+            { valor: stats.enCurso, etiqueta: 'en curso' },
+          ]
           : vista === 'cobertura'
-            ? `${matriz.funciones} ${matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas'} · ${matriz.historicas} sin función · ${matriz.proyectosSinCoordinacion} ${matriz.proyectosSinCoordinacion === 1 ? 'proyecto' : 'proyectos'} sin coordinador`
+            ? [
+              { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
+              { valor: matriz.historicas, etiqueta: 'sin función' },
+              { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
+            ]
             : vista === 'disponibilidad'
-              ? `Capacidad: ${resumenDisponibilidad.dias} ${resumenDisponibilidad.dias === 1 ? 'día' : 'días'} · ${resumenDisponibilidad.excepciones} ${resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario'}`
-              : `${stats.total} activos · ${stats.retirados} retirados · ${gestion.grupos} ${gestion.grupos === 1 ? 'grupo' : 'grupos'} · ${gestion.sinGrupo} sin grupo`}
+              ? [
+                { valor: resumenDisponibilidad.dias, etiqueta: resumenDisponibilidad.dias === 1 ? 'día de capacidad' : 'días de capacidad' },
+                { valor: resumenDisponibilidad.excepciones, etiqueta: resumenDisponibilidad.excepciones === 1 ? 'cambio de horario' : 'cambios de horario' },
+              ]
+              : [
+                { valor: stats.total, etiqueta: stats.total === 1 ? 'activo' : 'activos' },
+                { valor: stats.retirados, etiqueta: stats.retirados === 1 ? 'retirado' : 'retirados' },
+                { valor: gestion.grupos, etiqueta: gestion.grupos === 1 ? 'grupo' : 'grupos' },
+                { valor: gestion.sinGrupo, etiqueta: 'sin grupo', tono: 'alerta' },
+              ]} />}
         action={vista === 'integrantes' ? (
           <span className="equipo-acciones-cabecera">
             {/* Jerarquía (U33): ventana interactiva, no una sección propia. */}

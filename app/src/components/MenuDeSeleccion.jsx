@@ -5,6 +5,7 @@ import {
   buscarPorTipeo, filasDeOpciones, primeraElegible, siguienteElegible, ubicarMenu, usaMenuPropio,
 } from '../lib/menu-seleccion.js';
 import './menu-seleccion.css';
+import './opcion-tarjeta.css';
 
 // Menú de la app para todos los <select>. El select sigue siendo el dueño del
 // valor, del onChange y del estilo del control; al abrirlo (clic, Espacio,
@@ -22,7 +23,12 @@ function califica(el) {
 }
 
 function nodosDeSelect(select) {
-  const opcion = (o) => ({ valor: o.value, etiqueta: o.label || o.textContent, indice: o.index, disabled: o.disabled });
+  // Tarjeta opcional: el <option> puede traer su detalle y una marca de color
+  // (color del proyecto o nivel de una escala) en data-*.
+  const opcion = (o) => ({
+    valor: o.value, etiqueta: o.dataset.titulo || o.label || o.textContent, indice: o.index, disabled: o.disabled,
+    detalle: o.dataset.detalle || null, color: o.dataset.color || null, nivel: o.dataset.nivel || null,
+  });
   return [...select.children].flatMap((el) => {
     if (el.tagName === 'OPTGROUP') {
       return [{
@@ -213,7 +219,19 @@ export default function MenuDeSeleccion() {
           <span className="menu-seleccion-marca" aria-hidden="true">
             {i === menu.elegida && <IconActual />}
           </span>
-          <span className="menu-seleccion-texto">{fila.etiqueta || ' '}</span>
+          {(fila.color || fila.nivel) && (
+            <span className="menu-seleccion-color" aria-hidden="true">
+              {fila.nivel
+                ? <span className="opcion-marca-nivel" data-nivel={fila.nivel}>{fila.nivel}</span>
+                : <span className="menu-seleccion-punto" style={{ '--opcion-color': fila.color }} />}
+            </span>
+          )}
+          {fila.detalle ? (
+            <span className="menu-seleccion-texto es-tarjeta">
+              <span>{fila.etiqueta || ' '}</span>
+              <small>{fila.detalle}</small>
+            </span>
+          ) : <span className="menu-seleccion-texto">{fila.etiqueta || ' '}</span>}
         </div>
       )))}
     </div>,

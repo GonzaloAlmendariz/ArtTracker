@@ -23,18 +23,19 @@ import {
 import * as mut from '../../lib/mutators.js';
 import {
   ChipDeadline, ChipCategoria, DetailPanel, EmptyState, EsfuerzoNivel, textoFactorEsfuerzo,
-  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader,
+  IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
   IconActividades, IconAgregar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
+import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { detectarProyecto } from '../../lib/domain.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
@@ -91,7 +92,7 @@ const siguienteEstadoEntregable = (estado) => {
 // guarda `responsableIds`: varias personas pueden hacer juntas una actividad y
 // cada asignada carga el esfuerzo completo (regla del dominio).
 const opcionesResponsables = (data) =>
-  responsablesActivos(data).map((r) => ({ value: r.id, label: `${r.nombre} — ${ROL_LABEL[r.rol]}` }));
+  responsablesActivos(data).map((r) => opcionPersona(r));
 
 // Esfuerzo declarado de la actividad, del 1 al 10: la duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
@@ -172,11 +173,11 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
   const actividades = [
     ...macrosDe(data, proyectoId).map((item) => ({
       key: claveActividadCronograma('macro', item.id), predecesoraClave: item.predecesoraClave,
-      fecha: item.inicio, label: `Actividad · ${item.nombre}`,
+      fecha: item.inicio, label: item.nombre, tipo: 'macro',
     })),
     ...microsDe(data, proyectoId).map((item) => ({
       key: claveActividadCronograma('micro', item.id), predecesoraClave: item.predecesoraClave,
-      fecha: item.fecha, label: `Micro · ${item.nombre}`,
+      fecha: item.fecha, label: item.nombre, tipo: 'micro',
     })),
   ];
   const porClave = new Map(actividades.map((item) => [item.key, item]));
@@ -193,7 +194,7 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
   return actividades
     .filter((item) => item.key !== propiaClave && !generariaCiclo(item.key))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.label.localeCompare(b.label, 'es'))
-    .map((item) => ({ value: item.key, label: item.label }));
+    .map((item) => opcionActividad(item.tipo, item.key, item.label));
 };
 
 // La bitácora NO es sección de este módulo: su dueño único es el módulo
@@ -356,7 +357,15 @@ export default function Proyectos({
 
   const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
   const estadoProyecto = proyecto
-    ? `${estadoCicloProyecto(proyecto.estado).label}${proyectoEnPausa(proyecto) ? ' · en pausa' : ''}${proyecto.fechaAprobacion ? ` · aprobado el ${fmtCorto(proyecto.fechaAprobacion)}` : ' · sin aprobar'} · ${progresoProyecto(data, proyecto.id)}% · fecha final ${fmtCorto(proyecto.deadline)}`
+    ? <Cifras items={[
+      { etiqueta: estadoCicloProyecto(proyecto.estado).label },
+      proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
+      proyecto.fechaAprobacion
+        ? { etiqueta: 'aprobado el', valor: fmtCorto(proyecto.fechaAprobacion), etiquetaPrimero: true }
+        : { etiqueta: 'sin aprobar' },
+      { valor: `${progresoProyecto(data, proyecto.id)}%`, etiqueta: 'de avance' },
+      { etiqueta: 'fecha final', valor: fmtCorto(proyecto.deadline), etiquetaPrimero: true },
+    ]} />
     : null;
 
   return (
@@ -521,6 +530,7 @@ export default function Proyectos({
                   triggerDisplay="badges"
                   description="Cada responsable declara abajo cuánto le pesa la actividad."
                   options={opcionesResponsables(data)}
+                  renderOption={renderOpcionTarjeta}
                   value={formMacro.responsableIds ?? []}
                   onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
               </div>}
@@ -568,7 +578,7 @@ export default function Proyectos({
                 onChange={(v) => setFormMacro({ ...formMacro, etapaId: v })} />
             )}
             {formMacro.editor !== 'plan' && <div className="form-dependency">
-              <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+              <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
                 options={opcionesPredecesoras(data, proyectoFormMacro?.id ?? '', formMacro.id ? claveActividadCronograma('macro', formMacro.id) : null)}
                 value={formMacro.predecesoraClave ?? undefined}
                 onChange={(v) => setFormMacro({ ...formMacro, predecesoraClave: v ?? null })} />
@@ -625,6 +635,7 @@ export default function Proyectos({
                   triggerDisplay="badges"
                   description="Cada responsable declara abajo cuánto le pesa la actividad."
                   options={opcionesResponsables(data)}
+                  renderOption={renderOpcionTarjeta}
                   value={formMicro.responsableIds ?? []}
                   onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
               </div>}
@@ -653,7 +664,7 @@ export default function Proyectos({
               value={formMicro.macroId ?? undefined}
               onChange={(v) => setFormMicro({ ...formMicro, macroId: v })} />}
             {formMicro.editor !== 'plan' && <div className="form-dependency">
-              <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+              <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
                 options={opcionesPredecesoras(data, proyectoFormMicro?.id ?? '', formMicro.id ? claveActividadCronograma('micro', formMicro.id) : null)}
                 value={formMicro.predecesoraClave ?? undefined}
                 onChange={(v) => setFormMicro({ ...formMicro, predecesoraClave: v ?? null })} />

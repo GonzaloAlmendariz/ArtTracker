@@ -27,10 +27,10 @@ import {
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
 import {
-  Avatar, AppViewSwitcher, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
+  Avatar, AppViewSwitcher, Cifras, DetailPanel, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup,
   ViewGrid, ViewRegion, ViewToolbar, abrirEnlace, useAccionEnCurso,
 } from '../../components/ui.jsx';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
@@ -372,7 +372,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         <label htmlFor="cal-proyecto">Proyecto asociado</label>
         <select id="cal-proyecto" className="select" value={form.proyectoId ?? ''} onChange={(e) => set('proyectoId', e.target.value || null)}>
           <option value="">Cartera general</option>
-          {proyectosOperativos(data.proyectos).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.codigo}</option>)}
+          {proyectosOperativos(data.proyectos).map((p) => <option key={p.id} value={p.id} data-detalle={p.codigo} data-color={p.color ?? undefined}>{p.nombre}</option>)}
         </select>
       </div>
       <fieldset className="cal-participants">
@@ -1316,7 +1316,11 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         eyebrow="Calendario"
         title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
         meta={seccion === 'conflictos'
-          ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'} · ${resumenConflictos.personas} ${resumenConflictos.personas === 1 ? 'persona' : 'personas'} · ${resumenConflictos.fechas} ${resumenConflictos.fechas === 1 ? 'fecha' : 'fechas'}`
+          ? <Cifras items={[
+            { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
+            { valor: resumenConflictos.personas, etiqueta: resumenConflictos.personas === 1 ? 'persona' : 'personas' },
+            { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
+          ]} />
           : (
             <output className="cal-result-count" aria-live="polite">
               <strong className="tnum">{resumenPeriodo.compromisos}</strong> en {periodoLabel}

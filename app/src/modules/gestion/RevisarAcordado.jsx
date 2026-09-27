@@ -80,13 +80,13 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
                 >
                   <optgroup label="Como macro en la fase">
                     {etapasDe(propuesta.proyectoId).map((etapa) => (
-                      <option key={etapa.id} value={`fase:${etapa.id}`}>Macro · {etapa.nombre}</option>
+                      <option key={etapa.id} value={`fase:${etapa.id}`} data-titulo={etapa.nombre} data-detalle="Como macro en esta fase">Macro en {etapa.nombre}</option>
                     ))}
                   </optgroup>
                   {macrosDe(propuesta.proyectoId).length > 0 && (
                     <optgroup label="Como micro dentro de la macro">
                       {macrosDe(propuesta.proyectoId).map((item) => (
-                        <option key={item.id} value={`macro:${item.id}`}>Micro · {item.nombre}</option>
+                        <option key={item.id} value={`macro:${item.id}`} data-titulo={item.nombre} data-detalle="Como micro dentro de esta macro">Micro en {item.nombre}</option>
                       ))}
                     </optgroup>
                   )}

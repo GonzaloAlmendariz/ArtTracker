@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Button } from '@astryxdesign/core/Button';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, hoyISO, lunesDe, addDays, fmtCorto, SOBRECARGA_DIAS,
@@ -16,7 +16,7 @@ import {
 import { responsablesActivos } from '../../lib/team-management.js';
 import * as mut from '../../lib/mutators.js';
 import { IconAlerta, IconCronograma, IconHistorial } from '../../lib/icons.js';
-import { PageHeader, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
+import { Cifras, PageHeader, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CapacityDiagnosis from './CapacityDiagnosis.jsx';
@@ -140,9 +140,17 @@ export default function Carga({
       <PageHeader
         eyebrow="Equipo"
         title="Proyección de carga"
-        meta={modo === 'carga'
-          ? `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)} días esta semana · ${stats.ocupacion}% de capacidad · ${stats.sobrecargas} ${stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas'}`
-          : `${fmtDias(planCapacidad.excesoTotal)} ${planCapacidad.excesoTotal === 1 ? 'día' : 'días'} de sobrecarga · ${planCapacidad.celdasSobrecargadas} ${planCapacidad.celdasSobrecargadas === 1 ? 'sobrecarga' : 'sobrecargas'} por resolver · ${planCapacidad.sugerencias.length} ${planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos'}`}
+        meta={<Cifras items={modo === 'carga'
+          ? [
+            { valor: `${fmtDias(stats.diasSemana)} de ${fmtDias(stats.capacidad)}`, etiqueta: 'días esta semana' },
+            { valor: `${stats.ocupacion}%`, etiqueta: 'de capacidad' },
+            { valor: stats.sobrecargas, etiqueta: stats.sobrecargas === 1 ? 'sobrecarga' : 'sobrecargas', tono: 'critica' },
+          ]
+          : [
+            { valor: fmtDias(planCapacidad.excesoTotal), etiqueta: planCapacidad.excesoTotal === 1 ? 'día de sobrecarga' : 'días de sobrecarga', tono: 'critica' },
+            { valor: planCapacidad.celdasSobrecargadas, etiqueta: 'por resolver' },
+            { valor: planCapacidad.sugerencias.length, etiqueta: planCapacidad.sugerencias.length === 1 ? 'ajuste sugerido' : 'ajustes sugeridos' },
+          ]} />}
       />
       <ViewToolbar
         className="page-frame-toolbar"

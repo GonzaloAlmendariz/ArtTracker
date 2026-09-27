@@ -1,6 +1,7 @@
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosDeEntrada } from './compromisos.js';
+import { responsablesDeActividad } from './domain.js';
 
 export const FILTRO_EQUIPO_TODOS = 'todos-los-equipos';
 export const FILTRO_EQUIPO_SIN_GRUPO = 'sin-grupo';
@@ -50,6 +51,22 @@ const resumir = ({ proyectos, actividades, agenda, oportunidades, bitacora, comp
   const total = proyectos + actividades + agenda + oportunidades + bitacora + compromisos;
   return { proyectos, actividades, agenda, oportunidades, bitacora, compromisos, total };
 };
+
+// Proyectos abiertos donde la persona trabaja hoy: tiene una función asignada
+// o alguna macro o micro sin terminar (también compartida). Ordenados por
+// cuántas actividades abiertas tiene en cada uno.
+export function proyectosDeTrabajo(data, responsableId) {
+  const abiertas = new Map();
+  for (const item of [...lista(data?.macros), ...lista(data?.micros)]) {
+    if (item.estado === 'hecha' || !responsablesDeActividad(item).includes(responsableId)) continue;
+    abiertas.set(item.proyectoId, (abiertas.get(item.proyectoId) ?? 0) + 1);
+  }
+  return lista(data?.proyectos)
+    .filter((proyecto) => !proyectoFinalizado(proyecto)
+      && (abiertas.has(proyecto.id) || contieneResponsable(proyecto?.asignaciones, responsableId)))
+    .map((proyecto) => ({ proyecto, actividades: abiertas.get(proyecto.id) ?? 0 }))
+    .sort((a, b) => b.actividades - a.actividades || a.proyecto.nombre.localeCompare(b.proyecto.nombre, 'es'));
+}
 
 export function referenciasOperativasResponsable(data, responsableId) {
   const proyectosAbiertos = new Set(lista(data?.proyectos)

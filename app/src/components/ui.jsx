@@ -49,6 +49,34 @@ export function ModuleHeading({ eyebrow, title, description, Icon, className = '
 // objeto (código y nombre del proyecto, con su color); título = la sección.
 // A la derecha, como mucho una línea de estado y una acción principal. Los
 // indicadores no van aquí: son la primera región de la superficie.
+// Un meta de texto «a · b · c» se dibuja como cifras: cada tramo es una
+// cifra y, si empieza con número, ese número va destacado.
+export function metaComoCifras(meta) {
+  if (typeof meta !== 'string' || !meta.includes(' · ')) return meta;
+  const items = meta.split(' · ').map((tramo) => {
+    const m = tramo.match(/^([\d.,]+%?(?:\s+de\s+[\d.,]+)?)\s+(.+)$/);
+    return m ? { valor: m[1], etiqueta: m[2] } : { etiqueta: tramo };
+  });
+  return <Cifras items={items} />;
+}
+
+// Cifras de cabecera: número destacado + etiqueta, separadas por un divisor
+// fino (en vez de «5 activos · 0 retirados · …»). `tono: 'alerta'` marca la
+// cifra que pide atención cuando no es cero.
+export function Cifras({ items }) {
+  return (
+    <span className="cifras">
+      {items.filter(Boolean).map((item, i) => (
+        <span key={`${i}-${item.etiqueta}`} className="cifra" data-tono={item.tono && item.valor ? item.tono : undefined}>
+          {item.etiquetaPrimero ? <>{item.etiqueta} <strong className="tnum">{item.valor}</strong></> : (
+            <>{item.valor != null && <><strong className="tnum">{item.valor}</strong> </>}{item.etiqueta}</>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function PageHeader({ eyebrow, objeto = null, title, meta, action, className = '' }) {
   return (
     <header
@@ -61,7 +89,7 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, classN
             <>
               <IconoProyecto proyecto={objeto} size="micro" />
               <span className="page-header-objeto">
-                <span className="tnum">{objeto.codigo}</span> · {objeto.nombre}
+                <span className="page-header-codigo tnum">{objeto.codigo}</span> {objeto.nombre}
               </span>
             </>
           ) : eyebrow}
@@ -70,7 +98,7 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, classN
       </div>
       {(meta || action) && (
         <div className="page-header-end">
-          {meta && <span className="page-header-meta">{meta}</span>}
+          {meta && <span className="page-header-meta">{metaComoCifras(meta)}</span>}
           {action}
         </div>
       )}
@@ -109,7 +137,7 @@ export function FiltroProyecto({ proyectos = [], value = 'todos', onChange, labe
       <select value={value} onChange={(event) => onChange?.(event.target.value)} aria-label={label}>
         <option value="todos">Todos los proyectos</option>
         {proyectos.map((proyecto) => (
-          <option key={proyecto.id} value={proyecto.id}>{proyecto.codigo} · {proyecto.nombre}</option>
+          <option key={proyecto.id} value={proyecto.id} data-detalle={proyecto.codigo} data-color={proyecto.color ?? undefined}>{proyecto.nombre}</option>
         ))}
       </select>
     </label>
@@ -303,7 +331,7 @@ export function ViewRegion({
             {title && <h3 className="section-title">{title}</h3>}
             {description && <p className="view-region-head-description">{description}</p>}
           </div>
-          {meta && <span className="view-region-head-meta">{meta}</span>}
+          {meta && <span className="view-region-head-meta">{metaComoCifras(meta)}</span>}
           {actions && <div className="view-region-actions">{actions}</div>}
         </header>
       )}
@@ -549,11 +577,22 @@ export function EsfuerzoNivel({ esfuerzo, mixto = false }) {
 export function LogEntry({ entrada, resp, proyecto }) {
   return (
     <article className="log-entry" data-tipo={entrada.tipo}>
+      {/* Cabecera por bloques (sin «·»): tipo, quién y cuándo, y el proyecto
+          como píldora teñida con su color. */}
       <div className="log-entry-meta">
         <ChipTipo tipo={entrada.tipo} />
-        <time dateTime={entrada.fecha}>{fmtCorto(entrada.fecha)}</time>
-        {resp && <span>{resp.iniciales}</span>}
-        {proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />}
+        <span className="log-entry-quien">
+          {resp && <Avatar resp={resp} title="" />}
+          <span className="log-entry-quien-texto">
+            {resp && <strong>{resp.nombre}</strong>}
+            <time dateTime={entrada.fecha}>{fmtCorto(entrada.fecha)}</time>
+          </span>
+        </span>
+        {proyecto && (
+          <span className="log-entry-proyecto" style={{ '--p-color': proyecto.color ?? 'var(--primary)' }}>
+            <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />
+          </span>
+        )}
         {entrada.importSource?.importId && <span className="log-entry-source" title="Entrada creada al confirmar una importación de cronograma">Importación Excel</span>}
       </div>
       <BitacoraFormattedContent texto={entrada.texto} />

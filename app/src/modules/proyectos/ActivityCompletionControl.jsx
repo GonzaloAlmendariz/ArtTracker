@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { fmtLargo, ROL_LABEL } from '../../lib/domain.js';
 import {

@@ -27,10 +27,13 @@
 /* Tabla compartida (AppDataTable): columnas fijas para que la elipsis de
    rol y grupo funcione; la persona toma el ancho restante. */
 .equipo-gestion-table { table-layout: fixed; }
-.equipo-col-rol { width: 15%; }
-.equipo-col-grupo { width: 18%; }
+.equipo-col-persona { width: 24%; }
+.equipo-col-rol { width: 13%; }
+.equipo-col-grupo { width: 17%; }
 .equipo-col-metrica { width: calc(var(--grid-module) + var(--space-9)); } /* cabe el título y la flecha de orden (U24) */
 .equipo-col-trabajo { width: calc(var(--grid-module) + var(--space-9) + var(--space-2)); }
+/* Proyectos: sus chips van en línea (antes, ancho de métrica y uno por fila). */
+.equipo-col-proyectos { width: 18%; }
 .equipo-col-acciones { width: calc(var(--space-7) + var(--space-7) + var(--space-1) + var(--space-2) + var(--space-4)); }
 /* La persona es la cabecera de fila: conserva la voz de celda, no la del
    encabezado de columna (micro en mayúsculas). */
@@ -56,9 +59,8 @@
 .equipo-gestion-persona strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); }
 .equipo-gestion-rol {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Hasta dos líneas: «Cargo por confirmar» se cortaba en una. */
+  overflow-wrap: anywhere;
   color: var(--text-soft);
   font-size: var(--text-caption);
 }
@@ -118,15 +120,6 @@
    rojo al pasar o con foco (IconButton danger). */
 .equipo-remove-btn:disabled,
 .equipo-remove-btn[aria-disabled="true"] { opacity: .3; cursor: not-allowed; }
-.equipo-gestion-foot {
-  min-height: var(--h-cta);
-  display: flex;
-  align-items: center;
-  padding: var(--space-2) var(--space-4);
-  color: var(--text-faint);
-  background: color-mix(in srgb, var(--surface-mist) 40%, var(--surface));
-  font-size: var(--text-micro);
-}
 
 /* El raíl del directorio decide sus columnas por su propio ancho (no por la
    página): al estrecharse retira las métricas y conserva la lectura densa. */
@@ -311,9 +304,11 @@
   /* Su columna tiene ancho para el nombre del proyecto más largo. */
   display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
   justify-self: start;
-  height: var(--h-chip);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  /* Radio concéntrico con el chip del proyecto (4,8 + 5 ≈ 10 px): la píldora
+     entera no «cerraba» con la esquina del ícono. */
+  height: var(--h-control);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface-paper);
   transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
@@ -424,3 +419,28 @@
 
 /* Cabecera de Integrantes: la ventana de estructura junto a agregar (U33). */
 .equipo-acciones-cabecera { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Proyectos donde trabaja cada integrante: chip del proyecto + código. */
+.equipo-gestion-proyectos-cell { min-width: 0; }
+/* Apilados en tres lugares fijos: todas las filas miden lo mismo. */
+.equipo-gestion-proyectos {
+  margin: 0; padding: 0; list-style: none;
+  --chip-proyecto-alto: var(--h-control);
+  min-height: calc(var(--chip-proyecto-alto) * 3 + var(--space-1) * 2);
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--space-1);
+}
+.equipo-gestion-proyectos li {
+  height: var(--chip-proyecto-alto);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  /* Radio concéntrico con el chip del proyecto: 30% de 16 px + 5 px de
+     separación ≈ 10 px (radio de control). Una píldora entera no «cerraba»
+     con su esquina. */
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 650;
+  /* El código no se parte en el guion («SAT-/2026»): el chip tiene alto fijo. */
+  white-space: nowrap;
+}
+.equipo-gestion-proyectos li.equipo-gestion-mas { padding: var(--space-1) var(--space-2); color: var(--text-faint); }
+.equipo-gestion-sin { min-height: calc(var(--h-control) * 3 + var(--space-1) * 2); display: flex; align-items: center; color: var(--text-faint); font-size: var(--text-caption); }

@@ -1,0 +1,35 @@
+/* Opción de lista como tarjeta: marca con significado + nombre + detalle. */
+.opcion-tarjeta {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: var(--size-control-compact) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 2px;
+}
+.opcion-tarjeta-marca { display: grid; place-items: center; }
+.opcion-tarjeta-texto { min-width: 0; display: grid; gap: 1px; line-height: 1.25; }
+.opcion-tarjeta-nombre { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.opcion-tarjeta-detalle { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Macro y micro: la misma barra que las distingue en el cronograma. */
+.opcion-marca-actividad {
+  width: var(--size-control-compact); height: var(--size-control-compact);
+  display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: var(--radius-compact);
+  background: var(--surface);
+}
+.opcion-marca-actividad i { width: var(--space-4); height: var(--space-2); border-radius: var(--radius-compact); background: var(--primary); }
+.opcion-marca-actividad[data-tipo="micro"] i { width: var(--space-3); height: var(--indicator-dot); border: 1px solid var(--primary-border); background: var(--primary-soft); }
+
+/* Nivel en una escala de 1 a 5 (riesgo): tranquilo → ámbar → rojo. */
+.opcion-marca-nivel {
+  width: var(--size-control-compact); height: var(--size-control-compact);
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft); color: var(--primary);
+  font-size: var(--text-micro); font-weight: 800;
+}
+.opcion-marca-nivel[data-nivel="3"] { background: var(--warn-bg); color: var(--warn-fg); }
+.opcion-marca-nivel[data-nivel="4"],
+.opcion-marca-nivel[data-nivel="5"] { background: var(--danger-bg); color: var(--danger-fg); }

@@ -2,7 +2,7 @@
 // de proyecto (nombre y color; los ids son fijos porque cargan semántica de
 // flujo). Los colores salen de la paleta profesional asignable de la identidad.
 import { useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from './DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { PALETA_ASIGNABLE } from '../lib/domain.js';

@@ -3,7 +3,7 @@
 // datos aquí y solo ocurre al confirmar; editar o cancelar la serie después
 // es trabajo del Calendario.
 import { useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { fmtLargo, hoyISO } from '../../lib/domain.js';

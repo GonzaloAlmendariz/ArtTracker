@@ -216,16 +216,30 @@
 
 /* Leyenda del nivel de esfuerzo: centrada y en columna (escala + definición),
    debajo de la leyenda de integrantes de la Trayectoria. */
+/* «Cómo leer el mapa»: qué cuenta cada casilla y, en tarjetas, qué
+   significa cada nivel con sus umbrales vigentes. */
 .capacity-heatmap-legend {
   display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-4) 0;
-  color: var(--text-faint);
-  font-size: var(--text-caption);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) 0;
+  border-top: 1px solid var(--border);
 }
-.capacity-legend-scale { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
-.capacity-legend-def { margin: 0; display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); text-align: center; }
+.capacity-legend-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+.capacity-legend-head p { flex: 1 1 var(--column-inspector-roomy); margin: 0; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
+.capacity-legend-scale {
+  margin: 0; padding: 0; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(var(--column-label), 1fr)); gap: var(--space-2);
+}
+.capacity-legend-scale li {
+  min-width: 0;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--contenedor-interior);
+}
+.capacity-legend-scale li > span { min-width: 0; display: grid; line-height: 1.25; }
+.capacity-legend-scale li strong { color: var(--text); font-size: var(--text-caption); font-weight: 650; }
+.capacity-legend-scale li small { color: var(--text-faint); font-size: var(--text-micro); }
 .capacity-niveles-btn { padding: 0; border: 0; background: none; color: var(--module-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .capacity-niveles-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-control); }
 
@@ -277,24 +291,22 @@
    pico y de macros/micros está en su aria-label, en la tabla y en el
    inspector. */
 .capacity-horizon-card {
+  position: relative;
   min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  padding-left: calc(var(--space-3) + var(--active-rail-w));
+  padding: var(--space-2) var(--space-3) var(--space-3);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  /* Dentro del panel: relleno suave sin segundo borde; la raya de color del
-     nivel sigue marcando a la persona. */
-  border-radius: var(--radius-control);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  overflow: hidden;
+  /* Dentro del panel: relleno suave sin segundo borde ni raya lateral; el
+     nivel lo dicen la píldora, la cifra y el medidor. */
+  border-radius: var(--radius-card);
   background: var(--contenedor-interior);
-  box-shadow: inset var(--active-rail-w) 0 0 var(--chz-color, var(--border));
   --chz-color: var(--text-faint);
   --chz-bar: var(--border-strong);
   --chz-soft: var(--surface-mist);
 }
-.capacity-horizon-card > header { grid-column: 1 / -1; min-width: 0; }
-.capacity-horizon-card .chz-ocupacion small,
+.capacity-horizon-card > header { min-width: 0; }
 .capacity-horizon-card .chz-meta,
 .capacity-horizon-card > footer { display: none; }
 .capacity-horizon-card.nivel-1,
@@ -305,7 +317,9 @@
 .capacity-horizon-card header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .chz-persona { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .chz-nivel { white-space: nowrap; }
+.chz-persona-texto { min-width: 0; display: grid; line-height: 1.2; }
 .chz-persona strong { font-size: var(--text-note); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chz-persona small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
 .chz-nivel {
   flex: 0 0 auto; padding: 1px var(--space-2);
   border-radius: var(--radius-pill);
@@ -313,26 +327,26 @@
   color: var(--chz-color); background: var(--chz-soft);
   border: 1px solid color-mix(in srgb, var(--chz-color) 34%, transparent);
 }
-.chz-ocupacion { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; }
+.chz-ocupacion { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .chz-ocupacion > strong { font-size: var(--text-section); letter-spacing: -.02em; line-height: 1; color: var(--chz-color); }
 .chz-ocupacion > strong span { font-size: var(--text-note); margin-left: 1px; }
 .chz-ocupacion small { color: var(--text-faint); font-size: var(--text-caption); }
 .chz-medidor {
-  position: relative; height: var(--space-2);
+  position: absolute; left: 0; right: 0; bottom: 0;
+  height: var(--space-1);
   display: flex; overflow: hidden;
-  border-radius: var(--radius-pill);
   background: var(--surface-mist);
 }
 .chz-medidor-dentro { background: color-mix(in srgb, var(--seq-1) 72%, var(--surface)); }
 .chz-medidor-sobre { background: var(--chz-bar); }
-.chz-medidor-ref { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--text-soft); }
+.chz-medidor-ref { position: absolute; left: 50%; top: 0; bottom: 0; width: 0; border-left: 1.5px solid var(--surface); }
 .chz-meta { color: var(--text-soft); font-size: var(--text-caption); }
 .chz-meta strong { color: var(--text-body); }
 
-.capacity-legend-scale > span:not(.micro-label) { display: inline-flex; align-items: center; gap: var(--space-1); }
+
 /* Muestra de la leyenda: radio compacto de la escalera, en proporción con la
    celda del mapa (antes un token de espacio usado como radio). */
-.capacity-legend-scale i { position: relative; width: var(--space-4); height: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-ice); }
+.capacity-legend-scale i { position: relative; width: var(--space-5); height: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface-ice); }
 .capacity-legend-scale i.nivel-2 { background: var(--seq-1); border-color: color-mix(in srgb, var(--seq-2) 55%, var(--border)); }
 .capacity-legend-scale i.nivel-3 { background: var(--warn-bg); border-color: color-mix(in srgb, var(--warn) 48%, var(--border)); }
 .capacity-legend-scale i.nivel-4 { background: var(--danger-bg); border-color: color-mix(in srgb, var(--danger) 52%, var(--border)); }
@@ -345,7 +359,7 @@
 }
 /* La leyenda reproduce la marca de forma para enseñar su significado. */
 .capacity-legend-scale i.nivel-3::after,
-.capacity-legend-scale i.nivel-4::after { content: ""; position: absolute; top: 50%; right: 1px; transform: translateY(-50%); width: 6px; height: 6px; border-radius: var(--radius-pill); }
+.capacity-legend-scale i.nivel-4::after { content: ""; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); }
 .capacity-legend-scale i.nivel-3::after { border: 1.5px solid var(--warn-fg); background: var(--surface); }
 .capacity-legend-scale i.nivel-4::after { background: var(--danger); }
 
@@ -436,7 +450,7 @@
 
 @media (min-height: 741px) and (max-height: 850px) {
   .capacity-horizon-summary { padding: var(--space-1) var(--space-4); }
-  .capacity-horizon-card { padding: var(--space-2); padding-left: calc(var(--space-2) + var(--active-rail-w)); gap: var(--space-1); }
+  .capacity-horizon-card { padding: var(--space-2); gap: var(--space-1); }
   .chz-meta { display: none; }
   .chz-ocupacion > strong { font-size: var(--text-section); }
 }

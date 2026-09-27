@@ -6,6 +6,7 @@ import { createStaticSource } from '@astryxdesign/core/Typeahead';
 import { ESTADO_PROYECTO_LABEL, fmtCorto } from '../lib/domain.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
+import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
 import './paleta.css';
 
 const DESCRIPCION_MODULO = {
@@ -31,6 +32,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         id: `proy:${p.id}`,
         label: `${p.nombre} · ${p.codigo}`,
         auxiliaryData: {
+          tarjeta: opcionProyecto(p),
           group: 'Proyectos fijados',
           aliases: [p.codigo, p.cliente ?? '', ESTADO_PROYECTO_LABEL[p.estado] ?? ''],
         },
@@ -38,12 +40,13 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       ...NAVIGATION_MODULES.map((modulo) => ({
         id: `mod:${modulo.id}`,
         label: `${modulo.label} — ${DESCRIPCION_MODULO[modulo.id]}`,
-        auxiliaryData: { group: 'Módulos', aliases: navigationSearchTerms(modulo) },
+        auxiliaryData: { tarjeta: { label: modulo.label, detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Módulos', aliases: navigationSearchTerms(modulo) },
       })),
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).map((seccion) => ({
         id: `nav:${modulo.id}:${seccion.id}`,
         label: `${seccion.label} — ${modulo.label}`,
         auxiliaryData: {
+          tarjeta: { label: seccion.label, detalle: `En ${modulo.label}` },
           group: 'Destinos',
           aliases: [...navigationSearchTerms(seccion), ...navigationSearchTerms(modulo)],
         },
@@ -52,6 +55,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         id: `proy:${p.id}`,
         label: `${p.nombre} · ${p.codigo}`,
         auxiliaryData: {
+          tarjeta: opcionProyecto(p),
           group: 'Proyectos',
           aliases: [p.codigo, p.cliente ?? '', ESTADO_PROYECTO_LABEL[p.estado] ?? ''],
         },
@@ -62,23 +66,33 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         ...(data.macros ?? []).filter((m) => m.proyectoId === p.id).map((m) => ({
           id: `macro:${p.id}:${m.id}`,
           label: `${m.nombre} — macro de ${p.codigo} · ${fmtCorto(m.inicio)} → ${fmtCorto(m.fin)}`,
-          auxiliaryData: { group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'macro'] },
+          auxiliaryData: {
+            tarjeta: { label: m.nombre, detalle: `Macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`, marca: 'macro' },
+            group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'macro'],
+          },
         })),
         ...(data.micros ?? []).filter((mi) => mi.proyectoId === p.id).map((mi) => ({
           id: `micro:${p.id}:${mi.id}`,
           label: `${mi.nombre} — micro de ${p.codigo} · ${fmtCorto(mi.fecha)}`,
-          auxiliaryData: { group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'micro'] },
+          auxiliaryData: {
+            tarjeta: { label: mi.nombre, detalle: `Micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`, marca: 'micro' },
+            group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'micro'],
+          },
         })),
         ...(p.entregables ?? []).map((e) => ({
           id: `ent:${p.id}:${e.id}`,
           label: `${e.nombre} — entregable de ${p.codigo}${e.fecha ? ` · ${fmtCorto(e.fecha)}` : ''}`,
-          auxiliaryData: { group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable'] },
+          auxiliaryData: {
+            tarjeta: { label: e.nombre, detalle: `Entregable de ${p.codigo}${e.fecha ? `, el ${fmtCorto(e.fecha)}` : ''}`, marca: 'proyecto', proyecto: p },
+            group: 'Entregables', aliases: [p.nombre, p.codigo, 'entregable'],
+          },
         })),
       ]),
       ...(data.oportunidades ?? []).map((o) => ({
         id: `opp:${o.id}`,
         label: `${o.nombre} · ${o.cliente || 'Cliente por definir'}`,
         auxiliaryData: {
+          tarjeta: { label: o.nombre, detalle: o.cliente || 'Cliente por definir' },
           group: 'Oportunidades',
           aliases: [o.estado ?? '', o.tipoCliente ?? '', o.enfoque ?? ''],
         },
@@ -146,6 +160,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       emptySearchText="Nada con ese nombre — prueba con el código del proyecto."
       emptyBootstrapText="Escribe para buscar."
       onValueChange={ejecutar}
+      renderItem={(item) => (item.auxiliaryData?.tarjeta ? <OpcionTarjeta opcion={item.auxiliaryData.tarjeta} /> : item.label)}
     />
     </div>
   );

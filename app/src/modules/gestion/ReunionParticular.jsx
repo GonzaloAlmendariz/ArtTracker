@@ -10,9 +10,10 @@
 // proyecto relacionado recibe una nota tipo reunión en su bitácora, todas con
 // el mismo `reunionId`, el título y el texto pegado como fuente.
 import { useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
+import { marcaElegida, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
@@ -188,10 +189,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
           <div className="particular-autor">
             <Selector
               label="Quién registra"
-              options={autores.map((persona) => ({
-                value: persona.id,
-                label: `${persona.nombre} — ${ROL_LABEL[persona.rol] ?? 'equipo'}`,
-              }))}
+              options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
+              renderOption={renderOpcionTarjeta}
+              startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
               value={autorId}
               onChange={setAutorId}
             />

@@ -13,7 +13,7 @@ import { useStore } from '../../lib/store.jsx';
 import {
   contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
-  ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, ROL_LABEL, entregablesDeMacro, entregablesDeMicro,
+  ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
@@ -45,6 +45,7 @@ import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
+import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import './gantt.css';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -1020,10 +1021,7 @@ export default function Gantt({
     return 'pendiente';
   };
   const resp = (id) => data.responsables.find((r) => r.id === id);
-  const opcionesResponsables = responsablesActivos(data).map((persona) => ({
-    value: persona.id,
-    label: `${persona.nombre} — ${ROL_LABEL[persona.rol] ?? 'Cargo por confirmar'}`,
-  }));
+  const opcionesResponsables = responsablesActivos(data).map((persona) => opcionPersona(persona));
   const redesCriticas = [...rutaCriticaPorProyecto.values()];
   const dependencias = redesCriticas.reduce((total, red) => total + red.dependencias, 0);
   const conflictosDependencia = redesCriticas.reduce((total, red) => total + red.conflictos, 0);

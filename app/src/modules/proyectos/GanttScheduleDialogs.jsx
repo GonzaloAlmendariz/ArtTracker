@@ -3,9 +3,10 @@
 // responsable se editan únicamente en Plan de trabajo (Proyectos.jsx conserva
 // hoy su propia instancia de estos formularios; este componente es la versión
 // autónoma que usa el cronograma maestro para editar sin salir de Panorama).
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
+import { opcionActividad, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { macrosDe, microsDe } from '../../lib/domain.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import * as mut from '../../lib/mutators.js';
@@ -18,11 +19,11 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
   const actividades = [
     ...macrosDe(data, proyectoId).map((item) => ({
       key: claveActividadCronograma('macro', item.id), predecesoraClave: item.predecesoraClave,
-      fecha: item.inicio, label: `Actividad · ${item.nombre}`,
+      fecha: item.inicio, label: item.nombre, tipo: 'macro',
     })),
     ...microsDe(data, proyectoId).map((item) => ({
       key: claveActividadCronograma('micro', item.id), predecesoraClave: item.predecesoraClave,
-      fecha: item.fecha, label: `Micro · ${item.nombre}`,
+      fecha: item.fecha, label: item.nombre, tipo: 'micro',
     })),
   ];
   const porClave = new Map(actividades.map((item) => [item.key, item]));
@@ -39,7 +40,7 @@ const opcionesPredecesoras = (data, proyectoId, propiaClave = null) => {
   return actividades
     .filter((item) => item.key !== propiaClave && !generariaCiclo(item.key))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.label.localeCompare(b.label, 'es'))
-    .map((item) => ({ value: item.key, label: item.label }));
+    .map((item) => opcionActividad(item.tipo, item.key, item.label));
 };
 
 // form = { kind: 'macro'|'micro'|'etapa', id, proyectoId, nombre, ...campos temporales }
@@ -60,7 +61,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
             <AppDateField label="Fin" value={form.fin} onChange={(v) => set({ fin: v ?? '' })} />
           </div>
           <div className="form-dependency">
-            <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+            <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('macro', form.id))}
               value={form.predecesoraClave ?? undefined}
               onChange={(v) => set({ predecesoraClave: v ?? null })} />
@@ -95,7 +96,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               onChange={(v) => set({ dias: Number(v) })} />
           </div>
           <div className="form-dependency">
-            <Selector label="Depende de" placeholder="Sin dependencia" hasClear
+            <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('micro', form.id))}
               value={form.predecesoraClave ?? undefined}
               onChange={(v) => set({ predecesoraClave: v ?? null })} />

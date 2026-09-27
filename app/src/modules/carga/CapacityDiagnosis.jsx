@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import {
   capacidadDisponibleDias, capacidadEfectivaPorSemana, diagnosticoEsfuerzoDiario, nivelCargaDiaria,
@@ -43,6 +43,23 @@ const NIVEL_BADGE = ['Disponible', 'Normal', 'Normal', 'Alta', 'Crítica'];
 const fmtDias = (valor) => (Number.isInteger(valor) ? String(valor) : valor.toFixed(1).replace('.', ','));
 // Unidad legible: "día" en singular, "días" en plural (evita la abreviatura "d").
 const unidadDias = (valor) => (valor === 1 ? 'día' : 'días');
+
+// Leyenda con lo que significa cada nivel, con los umbrales vigentes
+// (capacity-planning.js › nivelCargaDiaria).
+function nivelesLeyenda(ajustes = {}) {
+  const margenAlto = ajustes.margenAlto ?? AJUSTES_CARGA_DEFAULT.margenAlto;
+  const margenCritico = ajustes.margenCritico ?? AJUSTES_CARGA_DEFAULT.margenCritico;
+  // Actividades por encima de su capacidad diaria, en frases cortas.
+  const altaDesde = margenAlto + 1;
+  const alta = altaDesde >= margenCritico ? `${margenCritico} por encima` : `${altaDesde} a ${margenCritico} por encima`;
+  return [
+    { clave: 'nivel-0', nombre: 'Sin asignación', significa: 'Nada activo ese día' },
+    { clave: 'nivel-2', nombre: 'Normal', significa: margenAlto > 0 ? `Hasta ${margenAlto} por encima` : 'Hasta su capacidad' },
+    { clave: 'nivel-3', nombre: 'Alta', significa: alta },
+    { clave: 'nivel-4', nombre: 'Crítica', significa: `${margenCritico + 1} o más por encima` },
+    { clave: 'is-feriado', nombre: 'Feriado', significa: 'No suma carga' },
+  ];
+}
 
 function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
   // Días-persona reales por semana (matriz vigente) contra la capacidad
@@ -115,7 +132,6 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           <span className="micro-label">Por día</span>
           <h2 id="capacity-heatmap-title" className="section-title">Carga diaria por integrante</h2>
         </span>
-        <span className="capacity-unit-note">Cada número = actividades activas ese día hábil</span>
       </header>
       <section className="capacity-heatmap-scroll" tabIndex="0" aria-label="Carga diaria por integrante">
         <table className="capacity-heatmap">
@@ -182,15 +198,18 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
           return (
             <article key={resumen.persona.id} className={`capacity-horizon-card nivel-${resumen.nivel}`}
               aria-label={`${resumen.persona.nombre}: ${NIVEL_ARIA[resumen.nivel]}, ${resumen.ocupacionMedia}% de su capacidad en promedio. ${plural(resumen.total, 'día de carga', 'días de carga')}${resumen.total > 0 ? `, pico de ${plural(resumen.pico.esfuerzo, 'actividad', 'actividades')} el ${fmtLargo(resumen.pico.dia)}` : ''}. ${resumen.macros} macros, ${resumen.micros} micros.`}>
+              {/* Quién arriba; su ocupación y su nivel juntos debajo; el medidor
+                  es una barra fina al pie (no roba alto al mapa). El cargo ya está
+                  en la fila del mapa. */}
               <header>
-                <span className="chz-persona"><Avatar resp={resumen.persona} /><strong>{resumen.persona.nombre}</strong></span>
+                <span className="chz-persona">
+                  <Avatar resp={resumen.persona} title="" />
+                  <strong title={resumen.persona.nombre}>{resumen.persona.nombre}</strong>
+                </span>
               </header>
-              {/* El nivel va junto a la cifra: al lado del nombre lo cortaba
-                  («Gonz…», «Dian…»). */}
-              <div className="chz-ocupacion">
+              <div className="chz-ocupacion" title="Porcentaje de su capacidad, en promedio">
                 <strong className="tnum">{resumen.ocupacionMedia}<span>%</span></strong>
                 <span className="chz-nivel">{NIVEL_BADGE[resumen.nivel]}</span>
-                <small>de capacidad (promedio)</small>
               </div>
               <div className="chz-medidor" aria-hidden="true">
                 <span className="chz-medidor-dentro" style={{ width: `${dentro}%` }} />
@@ -198,26 +217,27 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
                 <i className="chz-medidor-ref" title="Capacidad (100%)" />
               </div>
               <p className="chz-meta">{resumen.total > 0
-                ? <><strong className="tnum">{resumen.total}</strong> {unidadDias(resumen.total)} de carga · pico <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
+                ? <><strong className="tnum">{resumen.total}</strong> {unidadDias(resumen.total)} de carga; el pico, <strong className="tnum">{resumen.pico.esfuerzo}</strong> el {fmtCorto(resumen.pico.dia)}</>
                 : 'Sin asignación futura'}</p>
-              <footer><span>Macro · <b className="tnum">{resumen.macros}</b></span><span>Micro · <b className="tnum">{resumen.micros}</b></span></footer>
+              <footer><span>Macros <b className="tnum">{resumen.macros}</b></span><span>Micros <b className="tnum">{resumen.micros}</b></span></footer>
             </article>
           );
         })}
       </section>
-      <footer className="capacity-heatmap-legend" aria-label="Escala de carga">
-        <div className="capacity-legend-scale">
-          <span className="micro-label">Carga</span>
-          <span><i className="nivel-0" />Sin asignación</span>
-          <span><i className="nivel-2" />Normal</span>
-          <span><i className="nivel-3" />Alta</span>
-          <span><i className="nivel-4" />Crítica</span>
-          <span><i className="is-feriado" />Feriado</span>
-        </div>
-        <p className="capacity-legend-def">
-          Según la capacidad diaria de cada integrante.
+      <footer className="capacity-heatmap-legend" aria-label="Cómo leer el mapa">
+        <div className="capacity-legend-head">
+          <span className="micro-label">Cómo leer el mapa</span>
+          <p>Cada casilla cuenta las actividades activas de la persona ese día hábil; el nivel dice cuántas pasan su capacidad diaria.</p>
           {onEditarNiveles && <button type="button" className="capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
-        </p>
+        </div>
+        <ul className="capacity-legend-scale">
+          {nivelesLeyenda(ajustes).map((item) => (
+            <li key={item.clave}>
+              <i className={item.clave} aria-hidden="true" />
+              <span><strong>{item.nombre}</strong><small>{item.significa}</small></span>
+            </li>
+          ))}
+        </ul>
       </footer>
     </section>
   );

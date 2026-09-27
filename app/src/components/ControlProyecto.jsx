@@ -269,10 +269,10 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                     <div className="riesgo-matriz">
                       <label>Probabilidad<select value={probabilidad} onChange={(e) => {
                         const valor = Number(e.target.value); cambiarRiesgo(riesgo, { probabilidad: valor, nivel: nivelRiesgo(valor, impacto) }, `probabilidad ${valor}`);
-                      }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {PROBABILIDAD_LABEL[n - 1]}</option>)}</select></label>
+                      }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n} data-titulo={PROBABILIDAD_LABEL[n - 1]} data-detalle={`Nivel ${n} de 5`} data-nivel={n}>{PROBABILIDAD_LABEL[n - 1]} ({n})</option>)}</select></label>
                       <label>Impacto<select value={impacto} onChange={(e) => {
                         const valor = Number(e.target.value); cambiarRiesgo(riesgo, { impacto: valor, nivel: nivelRiesgo(probabilidad, valor) }, `impacto ${valor}`);
-                      }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n}>{n} · {IMPACTO_LABEL[n - 1]}</option>)}</select></label>
+                      }}>{ESCALA_RIESGO.map((n) => <option value={n} key={n} data-titulo={IMPACTO_LABEL[n - 1]} data-detalle={`Nivel ${n} de 5`} data-nivel={n}>{IMPACTO_LABEL[n - 1]} ({n})</option>)}</select></label>
                     </div>
                     <textarea value={riesgo.mitigacion ?? ''} aria-label="Plan de mitigación" placeholder="Mitigación o contingencia…"
                       onChange={(e) => mutate(mut.updRiesgo(proyecto.id, riesgo.id, { mitigacion: e.target.value }))} />
@@ -306,8 +306,8 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               <label className="micro-label" htmlFor={nuevoRiesgoId}>Nuevo riesgo</label>
               <input id={nuevoRiesgoId} ref={nuevoRiesgoRef} value={nuevoRiesgo.titulo} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, titulo: e.target.value })} placeholder="Riesgo, penalidad o supuesto crítico" />
               <div className="riesgo-nuevo-criterios">
-                <label>Probabilidad<select value={nuevoRiesgo.probabilidad} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, probabilidad: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n}>{n} · {PROBABILIDAD_LABEL[n - 1]}</option>)}</select></label>
-                <label>Impacto<select value={nuevoRiesgo.impacto} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, impacto: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n}>{n} · {IMPACTO_LABEL[n - 1]}</option>)}</select></label>
+                <label>Probabilidad<select value={nuevoRiesgo.probabilidad} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, probabilidad: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n} data-titulo={PROBABILIDAD_LABEL[n - 1]} data-detalle={`Nivel ${n} de 5`} data-nivel={n}>{PROBABILIDAD_LABEL[n - 1]} ({n})</option>)}</select></label>
+                <label>Impacto<select value={nuevoRiesgo.impacto} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, impacto: e.target.value })}>{ESCALA_RIESGO.map((n) => <option key={n} value={n} data-titulo={IMPACTO_LABEL[n - 1]} data-detalle={`Nivel ${n} de 5`} data-nivel={n}>{IMPACTO_LABEL[n - 1]} ({n})</option>)}</select></label>
                 <label>Responsable
                   <select aria-label="Responsable del nuevo riesgo" value={nuevoRiesgo.responsableId} onChange={(e) => setNuevoRiesgo({ ...nuevoRiesgo, responsableId: e.target.value })}>
                     <option value="">Sin responsable</option>{personasActivas.map((r) => <option key={r.id} value={r.id}>{r.nombre}</option>)}
