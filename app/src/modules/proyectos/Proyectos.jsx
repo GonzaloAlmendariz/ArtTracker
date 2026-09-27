@@ -534,7 +534,7 @@ export default function Proyectos({
               placeholder="Despliegue de campo en la zona norte"
               onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
             />}
-            <div className="form-inline">
+            <div className="form-inline is-arriba">
               <AppDateField label="Inicio" value={formMacro.inicio}
                 contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
                 fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
@@ -635,7 +635,7 @@ export default function Proyectos({
               placeholder="Supervisión de ruta"
               onChange={(v) => setFormMicro({ ...formMicro, nombre: v })}
             />}
-            <div className="form-inline">
+            <div className="form-inline is-arriba">
               <AppDateField label="Fecha" value={formMicro.fecha}
                 contexto={ventanaMacroDeMicro?.inicio ? {
                   tipo: 'macro', nombre: ventanaMacroDeMicro.nombre, inicio: ventanaMacroDeMicro.inicio, fin: ventanaMacroDeMicro.fin,
@@ -648,7 +648,7 @@ export default function Proyectos({
                 options={[{ value: '1', label: '1 día' }, { value: '2', label: '2 días' }]}
                 value={String(formMicro.dias)}
                 onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />
-              {formMicro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
+              {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
                   triggerDisplay="badges"
                   description="Cada responsable declara abajo cuánto le pesa la actividad."

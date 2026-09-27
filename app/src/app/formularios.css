@@ -11,6 +11,9 @@
  */
 
 .form-inline { display: flex; align-items: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+/* Campos con ayuda debajo de distinto largo (Inicio/Fin, Fecha/Duración): por
+   abajo, la ayuda más larga subía su rótulo y quedaban a distinta altura. */
+.form-inline.is-arriba { align-items: flex-start; }
 /* MultiSelector de responsables con triggerDisplay="badges": el trigger de
    Astryx tiene altura fija, pero los badges usan flex-wrap. Con 3+ personas los
    badges pasan a una segunda línea y se desbordan hacia arriba, encimándose con
