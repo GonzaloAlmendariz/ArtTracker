@@ -30,6 +30,7 @@ import { urgentesDeMiEquipo } from '../lib/bandeja.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
+import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -357,6 +358,7 @@ function contextoDePathname(pathname) {
 
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError } = useStore();
+  const aviso = avisoDeError(error);
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -561,7 +563,7 @@ function Shell({ tema, onCambiarTema }) {
       }
       if (ok) toast({ body: 'Informe de cartera exportado', uniqueID: 'portfolio-report' });
     } catch (e) {
-      setError(`No se pudo exportar el informe de cartera: ${e?.message ?? e}`);
+      setError(errorConPaso('No se pudo exportar el informe de cartera.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', e));
     }
   });
 
@@ -598,9 +600,9 @@ function Shell({ tema, onCambiarTema }) {
       <MenuDeSeleccion />
       <main className="app-main">
         {traffic && <div className="app-main-drag" aria-hidden="true" />}
-        {error && (
+        {aviso && (
           <div className="app-error-banner" role="alert">
-            <span>Algo salió mal. Vuelve a intentarlo; si se repite, anota este detalle: <code>{error}</code></span>
+            <span><strong>{aviso.mensaje}</strong> {aviso.paso}{aviso.detalle && <> <code>{aviso.detalle}</code></>}</span>
             <IconButton className="btn-ghost" label="Cerrar aviso" Icon={IconCerrar} onClick={() => setError(null)} />
           </div>
         )}

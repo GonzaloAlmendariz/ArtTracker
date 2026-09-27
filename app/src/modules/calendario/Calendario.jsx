@@ -18,6 +18,7 @@ import {
 import { alternativasReprogramacionComite } from '../../lib/committee-planning.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
+import { errorConPaso } from '../../lib/mensaje-error.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
@@ -1264,7 +1265,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       }
       if (ok) toast({ body: 'Informe de la reunión de estatus exportado', uniqueID: 'committee-report' });
     } catch (error) {
-      setError(`No se pudo exportar el informe de la reunión de estatus: ${error?.message ?? error}`);
+      setError(errorConPaso('No se pudo exportar el informe de la reunión de estatus.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
     }
   };
   const eliminar = (evento) => setEventoEliminar(evento);
@@ -1294,7 +1295,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       }
       if (ok) toast({ body: `${exportables.length} eventos de ${periodoLabel} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
     } catch (error) {
-      setError(`No se pudo exportar el calendario: ${error?.message ?? error}`);
+      setError(errorConPaso('No se pudo exportar el calendario.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
     }
   };
 

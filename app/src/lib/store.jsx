@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useCal
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
+import { errorConPaso } from './mensaje-error.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -64,7 +65,7 @@ export function StoreProvider({ children }) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      backend.save(data).catch((e) => setError(String(e?.message ?? e)));
+      backend.save(data).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
     }, 400);
   }, [data]);
 
@@ -72,7 +73,7 @@ export function StoreProvider({ children }) {
     if (!data || !window.arttracker?.syncReminders) return undefined;
     let active = true;
     const sync = () => window.arttracker.syncReminders(construirRecordatorios(data))
-      .catch((e) => { if (active) setError(`No se pudieron sincronizar los recordatorios: ${e?.message ?? e}`); });
+      .catch((e) => { if (active) setError(errorConPaso('No se pudieron programar los recordatorios.', 'Los eventos siguen en el Calendario; el próximo cambio vuelve a programarlos.', e)); });
     sync();
     const timer = setInterval(sync, 12 * 60 * 60 * 1000);
     return () => {
@@ -90,7 +91,7 @@ export function StoreProvider({ children }) {
       if (!loaded.current || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      backend.save(latestData.current).catch((e) => setError(String(e?.message ?? e)));
+      backend.save(latestData.current).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
@@ -118,7 +119,7 @@ export function StoreProvider({ children }) {
       URL.revokeObjectURL(a.href);
       return true;
     } catch (e) {
-      setError(`No se pudieron exportar los datos: ${e?.message ?? e}`);
+      setError(errorConPaso('No se pudieron exportar los datos.', 'Elige otra carpeta y vuelve a intentarlo.', e));
       return false;
     }
   }, [data]);
@@ -130,7 +131,7 @@ export function StoreProvider({ children }) {
         if (d) setData(migrarDatos(d));
         return !!d;
       } catch (e) {
-        setError(`No se pudieron importar los datos: ${e?.message ?? e}`);
+        setError(errorConPaso('No se pudieron importar los datos.', 'Tus datos actuales no cambiaron. Elige un archivo creado con Más opciones › Exportar datos.', e));
         return false;
       }
     }
@@ -145,7 +146,7 @@ export function StoreProvider({ children }) {
           setData(migrarDatos(JSON.parse(await file.text())));
           resolve(true);
         } catch {
-          setError('El archivo no es un JSON válido de ArtTracker.');
+          setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
           resolve(false);
         }
       };
@@ -167,7 +168,7 @@ export function StoreProvider({ children }) {
       await flushPending();
       return await window.arttracker.listBackups();
     } catch (e) {
-      setError(`No se pudo leer el historial de recuperación: ${e?.message ?? e}`);
+      setError(errorConPaso('No se pudo leer el historial de recuperación.', 'Cierra el historial y vuelve a abrirlo.', e));
       throw e;
     }
   }, [flushPending]);
@@ -186,7 +187,7 @@ export function StoreProvider({ children }) {
       setData(migrated);
       return true;
     } catch (e) {
-      setError(`No se pudo restaurar el respaldo: ${e?.message ?? e}`);
+      setError(errorConPaso('No se pudo restaurar el respaldo.', 'Vuelve a intentarlo o elige otro respaldo de la lista.', e));
       return false;
     }
   }, [flushPending]);

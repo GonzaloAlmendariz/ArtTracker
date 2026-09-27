@@ -548,12 +548,12 @@ function analyzeSheet(sheet, fileName, defaultYear) {
 }
 
 export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Date().getFullYear() }) {
-  if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El archivo no tiene hojas que se puedan leer.');
+  if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El archivo no tiene hojas que se puedan leer. Ábrelo en Excel, revisa que tenga el cronograma y vuelve a guardarlo como .xlsx.');
   const analyzed = sheets.map((sheet) => analyzeSheet(sheet, fileName, defaultYear));
   const candidates = analyzed.filter((sheet) => sheet.activities.length > 0)
     .sort((a, b) => b.candidateScore - a.candidateScore || b.activities.length - a.activities.length);
   if (candidates.length === 0) {
-    throw new TypeError('No se encontró una hoja con macros o micros, responsables y fechas de cronograma.');
+    throw new TypeError('No se encontró una hoja con macros o micros, responsables y fechas de cronograma. Revisa que sea el archivo del cronograma y que tenga columnas de actividad, responsable y fechas.');
   }
   const selected = candidates[0];
   const warnings = [...selected.warnings];

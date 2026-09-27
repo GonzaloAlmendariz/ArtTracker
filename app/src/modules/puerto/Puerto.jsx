@@ -34,6 +34,7 @@ import CentroAtencion from './CentroAtencion.jsx';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
 import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
+import { errorConPaso } from '../../lib/mensaje-error.js';
 import Gantt from '../proyectos/Gantt.jsx';
 import './puerto.css';
 
@@ -119,9 +120,9 @@ export default function Puerto({
     try {
       const res = await window.arttracker.publicarSnapshot(redactarSnapshot(data));
       if (res?.ok) toast({ body: 'Cronograma actualizado en la web', uniqueID: 'publicar-web' });
-      else setError?.(res?.error ?? 'No se pudo actualizar el cronograma en la web. Revisa tu conexión e inténtalo de nuevo.');
+      else setError?.(errorConPaso('No se pudo actualizar el cronograma en la web.', 'Revisa tu conexión e inténtalo de nuevo.', res?.error));
     } catch (e) {
-      setError?.(`No se pudo actualizar el cronograma en la web: ${e?.message ?? e}`);
+      setError?.(errorConPaso('No se pudo actualizar el cronograma en la web.', 'Revisa tu conexión e inténtalo de nuevo.', e));
     } finally {
       setPublicandoWeb(false);
     }

@@ -44,6 +44,7 @@ import GanttInspector from './GanttInspector.jsx';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { responsablesActivos } from '../../lib/team-management.js';
+import { errorConPaso } from '../../lib/mensaje-error.js';
 import './gantt.css';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
@@ -1073,7 +1074,7 @@ export default function Gantt({
         setTimeout(() => setMensajeLineaBase(''), 2400);
       }
     } catch (error) {
-      setError(`No se pudo exportar el cronograma: ${error?.message ?? error}`);
+      setError(errorConPaso('No se pudo exportar el cronograma.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
     }
   };
 
@@ -1108,7 +1109,7 @@ export default function Gantt({
       }
       if (ok) toast({ body: 'Cronograma publicado para el equipo', uniqueID: 'schedule-publish' });
     } catch (error) {
-      setError(`No se pudo publicar el cronograma: ${error?.message ?? error}`);
+      setError(errorConPaso('No se pudo publicar el cronograma.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
     }
   };
 
