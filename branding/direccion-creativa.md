@@ -18,11 +18,12 @@ operativos son literales** (deadline es deadline, etapa es etapa).
 ## Marca
 
 - **Isotipo «Cascada»** (retícula 64, D24): squircle Petróleo `rx 15.36` (24%
-  del lado); figura blanca = tres barras de cronograma de alto 7.5 y extremos
-  redondos, escalonadas hacia arriba a la derecha: micro `(11,40)` ancho 21 al
-  50 %, macro `(20,28.25)` ancho 23 al 78 %, tramo en curso `(30,16.5)` ancho 15
-  pleno; hito: rombo de lado 8.5, radio 1.6, centrado en `(50.85,20.25)`. Dos
-  tintas máximo (los blancos translúcidos cuentan como una).
+  del lado); figura blanca = tres barras de cronograma de alto 8 y extremos
+  redondos sobre la retícula de 4, escalonadas hacia arriba a la derecha: micro
+  `(8,40)` ancho 20 al 55 %, macro `(16,28)` ancho 20 al 80 %, tramo en curso
+  `(26,16)` ancho 16 pleno; hito: rombo de lado 8, radio 1.5, centrado en
+  `(50,20)` y separado de la barra superior. La figura queda centrada
+  ópticamente. Dos tintas máximo (los blancos translúcidos cuentan como una).
 - **Wordmark** «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en
   Petróleo (blanco sobre fondos oscuros).
 - **App icon**: gradiente vertical Petróleo Vivo → Petróleo — único uso del

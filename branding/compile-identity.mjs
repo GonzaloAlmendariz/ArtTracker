@@ -210,20 +210,22 @@ ${Object.entries(mods).map(([slug, v]) => {
 `;
 
 // ---------- suite de marca SVG ----------
-// Geometría congelada (systems.brand, D24 «Cascada»): retícula 64, squircle
-// rx 24% = 15.36; tres barras de cronograma de alto 7.5 y extremos redondos
-// (micro, macro y tramo en curso, blanco al 50/78/100%) escalonadas hacia
-// arriba a la derecha, y un hito: rombo de lado 8.5 (radio 1.6) al final de
-// la barra superior. Los blancos translúcidos cuentan como una sola tinta.
+// Geometría congelada (systems.brand, D24 «Cascada», afinada 2026-09-27):
+// retícula 64, squircle rx 24% = 15.36; tres barras de cronograma de alto 8 y
+// extremos redondos (micro, macro y tramo en curso, blanco al 55/80/100%)
+// escalonadas hacia arriba a la derecha sobre la retícula de 4, y un hito:
+// rombo de lado 8 (radio 1.5) centrado en (50,20), separado de la barra
+// superior. La figura queda centrada ópticamente en el squircle. Los blancos
+// translúcidos cuentan como una sola tinta.
 const fix = n => Number(n.toFixed(2));
 const cascada = Object.freeze([
-  { x: 11, y: 40, w: 21, opacidad: 0.5 },
-  { x: 20, y: 28.25, w: 23, opacidad: 0.78 },
-  { x: 30, y: 16.5, w: 15, opacidad: 1 },
+  { x: 8, y: 40, w: 20, opacidad: 0.55 },
+  { x: 16, y: 28, w: 20, opacidad: 0.8 },
+  { x: 26, y: 16, w: 16, opacidad: 1 },
 ]);
-const hito = { x: 46.6, y: 16, lado: 8.5, r: 1.6 };
-const altoBarra = 7.5;
-const hitoCentro = { x: fix(hito.x + hito.lado / 2), y: fix(hito.y + hito.lado / 2) };
+const altoBarra = 8;
+const hitoCentro = { x: 50, y: 20 };
+const hito = { lado: 8, r: 1.5, x: fix(hitoCentro.x - 4), y: fix(hitoCentro.y - 4) };
 const figure = (ink) => [
   ...cascada.map(({ x, y, w, opacidad }) => `  <rect x="${x}" y="${y}" width="${w}" height="${altoBarra}" rx="${altoBarra / 2}" fill="${ink}"${opacidad < 1 ? ` opacity="${opacidad}"` : ''}/>`),
   `  <rect x="${hito.x}" y="${hito.y}" width="${hito.lado}" height="${hito.lado}" rx="${hito.r}" transform="rotate(45 ${hitoCentro.x} ${hitoCentro.y})" fill="${ink}"/>`,

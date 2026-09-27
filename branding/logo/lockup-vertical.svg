@@ -2,10 +2,10 @@
   <title>ArtTracker — lockup vertical</title>
   <g transform="translate(68,0) scale(1)">
     <rect width="64" height="64" rx="15.36" fill="#134E4A"/>
-    <rect x="11" y="40" width="21" height="7.5" rx="3.75" fill="#FFFFFF" opacity="0.5"/>
-    <rect x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="#FFFFFF" opacity="0.78"/>
-    <rect x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="#FFFFFF"/>
-    <rect x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="#FFFFFF"/>
+    <rect x="8" y="40" width="20" height="8" rx="4" fill="#FFFFFF" opacity="0.55"/>
+    <rect x="16" y="28" width="20" height="8" rx="4" fill="#FFFFFF" opacity="0.8"/>
+    <rect x="26" y="16" width="16" height="8" rx="4" fill="#FFFFFF"/>
+    <rect x="46" y="16" width="8" height="8" rx="1.5" transform="rotate(45 50 20)" fill="#FFFFFF"/>
   </g>
   <text x="12" y="108" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" font-size="34" font-weight="800" letter-spacing="-0.01em" fill="#134E4A">ArtTracker</text>
 </svg>

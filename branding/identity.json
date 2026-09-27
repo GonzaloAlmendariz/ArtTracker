@@ -841,7 +841,7 @@
     "brand": {
       "principle": "Toda reproducción parte de los SVG canónicos; dos tintas máximo (Petróleo + blanco); el color vivo pertenece al sistema, nunca al logo",
       "rules": [
-        "Isotipo «Cascada» en retícula de 64 (D24): squircle Petróleo rx 15.36; figura interior blanca: tres barras de cronograma de alto 7.5 y extremos redondos, escalonadas hacia arriba a la derecha — micro (11,40) ancho 21 al 50%, macro (20,28.25) ancho 23 al 78%, tramo en curso (30,16.5) ancho 15 pleno — y un hito: rombo de lado 8.5, radio 1.6, centrado en (50.85,20.25). Los blancos translúcidos cuentan como una sola tinta",
+        "Isotipo «Cascada» en retícula de 64 (D24): squircle Petróleo rx 15.36; figura interior blanca: tres barras de cronograma de alto 8 y extremos redondos sobre la retícula de 4, escalonadas hacia arriba a la derecha — micro (8,40) ancho 20 al 55%, macro (16,28) ancho 20 al 80%, tramo en curso (26,16) ancho 16 pleno — y un hito: rombo de lado 8, radio 1.5, centrado en (50,20), separado de la barra superior; la figura queda centrada ópticamente. Los blancos translúcidos cuentan como una sola tinta",
         "Suite SVG generada (identity/brand para la app; logo/ producción): isotipo · isotipo-oscuro · isotipo-mono · app icon con gradiente vertical (Petróleo Vivo arriba → Petróleo abajo; único uso del gradiente) · wordmark y wordmark-blanco (stack del sistema 800/−0.01em, requiere fuente del OS al rasterizar) · lockups horizontal/vertical en claro y oscuro · contact sheet [v1.0.2, D7]. En la app el lockup del shell sigue siendo la receta HTML .brand-lockup",
         "Wordmark «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en Petróleo; sobre fondos oscuros, blanco",
         "Clearspace: ¼ de la altura del isotipo",

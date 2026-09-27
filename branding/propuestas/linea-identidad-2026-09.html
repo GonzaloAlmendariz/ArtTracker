@@ -119,10 +119,10 @@ th{font-weight:600;color:var(--ink-2)}
   <defs>
     <linearGradient id="grad-icono" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F766E"/><stop offset="1" stop-color="#134E4A"/></linearGradient>
     <symbol id="cascada" viewBox="0 0 64 64">
-      <rect x="11" y="40" width="21" height="7.5" rx="3.75" fill="#fff" opacity=".5"/>
-      <rect x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="#fff" opacity=".78"/>
-      <rect x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="#fff"/>
-      <rect x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="#fff"/>
+      <rect x="8" y="40" width="20" height="8" rx="4" fill="#fff" opacity=".55"/>
+      <rect x="16" y="28" width="20" height="8" rx="4" fill="#fff" opacity=".8"/>
+      <rect x="26" y="16" width="16" height="8" rx="4" fill="#fff"/>
+      <rect x="46" y="16" width="8" height="8" rx="1.5" transform="rotate(45 50 20)" fill="#fff"/>
     </symbol>
     <symbol id="hoy" viewBox="0 0 64 64">
       <rect x="11" y="18" width="28" height="7" rx="3.5" fill="#fff"/>
@@ -186,16 +186,16 @@ th{font-weight:600;color:var(--ink-2)}
       <svg viewBox="0 0 64 64" role="img" aria-label="Retícula de construcción del isotipo Cascada">
         <rect width="64" height="64" rx="15.36" fill="#134E4A"/>
         <g stroke="#5EB8AC" stroke-width=".25" opacity=".6">
-          <path d="M0 16.5H64M0 24H64M0 28.25H64M0 35.75H64M0 40H64M0 47.5H64M11 0V64M20 0V64M30 0V64M45 0V64M55 0V64"/>
+          <path d="M0 16H64M0 24H64M0 28H64M0 36H64M0 40H64M0 48H64M8 0V64M16 0V64M26 0V64M42 0V64M50 0V64M56 0V64M32 0V64"/>
         </g>
         <use href="#cascada"/>
       </svg>
       <div class="leyenda">
-        <div><i style="opacity:.5"></i><p><b>Micro</b> · 21 × 7,5, blanco al 50 %. Lo pequeño y ya encaminado.</p></div>
-        <div><i style="opacity:.78"></i><p><b>Macro</b> · 23 × 7,5, blanco al 78 %. Agrupa y empuja el siguiente paso.</p></div>
-        <div><i></i><p><b>Tramo en curso</b> · 15 × 7,5, blanco pleno. Lo que se mira hoy.</p></div>
-        <div><i style="width:10px;height:10px;border-radius:2px;transform:rotate(45deg);margin-left:9px"></i><p><b>Hito</b> · rombo de 8,5 con radio 1,6: la entrega. Es la misma marca que usa el cronograma para los entregables.</p></div>
-        <p class="nota">Retícula 64 · alto de barra 7,5 · interlínea 11,75 · desfase horizontal 9–10 · margen óptico 11 a la izquierda y 9 a la derecha para compensar el rombo. Los blancos translúcidos cuentan como una sola tinta: la regla «dos tintas máximo» se mantiene.</p>
+        <div><i style="opacity:.55"></i><p><b>Micro</b> · 20 × 8, blanco al 55 %. Lo pequeño y ya encaminado.</p></div>
+        <div><i style="opacity:.8"></i><p><b>Macro</b> · 20 × 8, blanco al 80 %. Agrupa y empuja el siguiente paso.</p></div>
+        <div><i></i><p><b>Tramo en curso</b> · 16 × 8, blanco pleno. Lo que se mira hoy.</p></div>
+        <div><i style="width:10px;height:10px;border-radius:2px;transform:rotate(45deg);margin-left:9px"></i><p><b>Hito</b> · rombo de 8 con radio 1,5, centrado en (50, 20) y separado de la barra: la entrega. Es la misma marca que usa el cronograma para los entregables.</p></div>
+        <p class="nota">Retícula 64 con subdivisión de 4 · alto de barra 8 · interlínea 12 · cada barra empieza 8–10 más a la derecha · la figura ocupa de 8 a 56 en horizontal y de 14 a 48 en vertical, centrada ópticamente. A 16 y 32 px las barras caen en píxeles enteros. Los blancos translúcidos cuentan como una sola tinta: la regla «dos tintas máximo» se mantiene.</p>
       </div>
     </div>
   </section>
@@ -243,10 +243,10 @@ th{font-weight:600;color:var(--ink-2)}
         <div class="boot" id="boot">
           <svg viewBox="0 0 64 64" role="img" aria-label="Animación de arranque">
             <rect width="64" height="64" rx="15.36" fill="#134E4A"/>
-            <rect class="b" x="11" y="40" width="21" height="7.5" rx="3.75" fill="#fff" opacity=".5"/>
-            <rect class="b" x="20" y="28.25" width="23" height="7.5" rx="3.75" fill="#fff" opacity=".78"/>
-            <rect class="b" x="30" y="16.5" width="15" height="7.5" rx="3.75" fill="#fff"/>
-            <rect class="b" x="46.6" y="16" width="8.5" height="8.5" rx="1.6" transform="rotate(45 50.85 20.25)" fill="#fff"/>
+            <rect class="b" x="8" y="40" width="20" height="8" rx="4" fill="#fff" opacity=".55"/>
+            <rect class="b" x="16" y="28" width="20" height="8" rx="4" fill="#fff" opacity=".8"/>
+            <rect class="b" x="26" y="16" width="16" height="8" rx="4" fill="#fff"/>
+            <rect class="b" x="46" y="16" width="8" height="8" rx="1.5" transform="rotate(45 50 20)" fill="#fff"/>
           </svg>
         </div>
         <button type="button" class="repetir" id="repetir">Repetir animación</button>
@@ -355,7 +355,7 @@ const opciones=[
    puntos:['Es la barra del cronograma: macros, micros y el rombo del entregable.','Se reconoce a 16 px por el escalón diagonal.','Da una animación de arranque natural: las barras crecen.']},
   {id:'hoy',nombre:'Hoy',chip:'Alternativa',
    puntos:['Barras más la línea de «hoy» del Gantt.','Muy literal y ligada al cronograma.','A 16 px la línea vertical se pierde junto al borde.']},
-  {id:'actual',nombre:'Ruta (actual)',chip:'Referencia',
+  {id:'actual',nombre:'Ruta (anterior)',chip:'Referencia',
    puntos:['Viene de la etapa «Rumbo», con su metáfora de travesía.','Se lee como un gráfico de acciones al alza.','Cuatro piezas con flecha: se empasta a 16 px.']}
 ];
 const mark=(id,s,bg='#134E4A')=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15.36" fill="${bg}"/><use href="#${id}"/></svg>`;
