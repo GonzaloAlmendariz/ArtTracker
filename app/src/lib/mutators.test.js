@@ -772,8 +772,9 @@ test('confirma responsabilidades manuales, conserva equipo histórico y registra
   assert.deepEqual(actualizado.proyectos[0].responsableIds, ['r-1', 'r-2']);
   assert.equal(actualizado.bitacora.length, 1);
   assert.equal(actualizado.bitacora[0].tipo, 'decision');
-  assert.match(actualizado.bitacora[0].texto, /asignadas coordina: Luis, ejecuta: Luis/);
-  assert.match(actualizado.bitacora[0].texto, /retiradas coordina: Ana/);
+  assert.match(actualizado.bitacora[0].texto, /- Asignada: Coordina, Luis\n- Asignada: Ejecuta, Luis/);
+  assert.match(actualizado.bitacora[0].texto, /- Retirada: Coordina, Ana/);
+  assert.doesNotMatch(actualizado.bitacora[0].texto, /·/);
   assert.deepEqual(actualizado.bitacora[0].origenGobernanza, {
     tipo: 'actualizacion-manual',
     agregadas: ['coordina:r-2', 'ejecuta:r-2'],
@@ -809,7 +810,7 @@ test('formaliza funciones vacantes dentro del equipo y registra la decisión', (
     { responsabilidad: 'informa', responsableId: 'r-a' },
   ]);
   assert.equal(actualizado.bitacora.length, 1);
-  assert.match(actualizado.bitacora[0].texto, /coordina: Ana · ejecuta: Paula · informa: Ana/);
+  assert.match(actualizado.bitacora[0].texto, /- Coordina, Ana\n- Ejecuta, Paula\n- Informa, Ana/);
 });
 
 test('rechaza sugerencias ajenas al equipo y no reemplaza funciones cubiertas', () => {

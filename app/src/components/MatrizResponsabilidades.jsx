@@ -69,14 +69,25 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
             <th>Estado</th>
           </tr></thead>
           <tbody>
+            {/* Sin funciones todavía: cada columna lleva a asignarlas en su
+                proyecto, en vez de decir dónde se hace y dejar sin camino. */}
             {matriz.filas.length === 0 && (
-              <tr><td className="matriz-sin-filas" colSpan={matriz.proyectos.length + 2}>
-                Nadie tiene todavía una función asignada en un proyecto. Las funciones se asignan en Funciones del proyecto.
-              </td></tr>
+              <tr className="matriz-sin-filas-fila">
+                <th scope="row" className="matriz-sin-filas">Nadie tiene todavía una función asignada.</th>
+                {matriz.proyectos.map((proyecto) => (
+                  <td key={proyecto.id}>
+                    <button type="button" className="matriz-asignar" onClick={() => abrirProyecto(proyecto.id)}
+                      aria-label={`Asignar funciones en ${proyecto.nombre}`}>
+                      Asignar funciones <IconAbrir aria-hidden="true" />
+                    </button>
+                  </td>
+                ))}
+                <td />
+              </tr>
             )}
             {matriz.filas.map((fila) => (
               <tr data-estado={fila.estado} key={fila.responsableId}>
-                <th scope="row"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'} · {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></th>
+                <th scope="row"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}, {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></th>
                 {matriz.proyectos.map((proyecto) => {
                   const celda = fila.celdas.get(proyecto.id);
                   return <td key={proyecto.id}>
@@ -86,7 +97,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
                     </button> : <span className="matriz-vacia" aria-hidden="true">·</span>}
                   </td>;
                 })}
-                <td><span className="matriz-estado"><i aria-hidden="true" /><strong>{ESTADO[fila.estado]}</strong><small className="tnum">{fila.coordinaciones} {fila.coordinaciones === 1 ? 'coordinación' : 'coordinaciones'} · {fila.funciones} {fila.funciones === 1 ? 'función' : 'funciones'}</small></span></td>
+                <td><span className="matriz-estado"><i aria-hidden="true" /><strong>{ESTADO[fila.estado]}</strong><small className="tnum">{fila.coordinaciones} {fila.coordinaciones === 1 ? 'coordinación' : 'coordinaciones'}, {fila.funciones} {fila.funciones === 1 ? 'función' : 'funciones'}</small></span></td>
               </tr>
             ))}
           </tbody>

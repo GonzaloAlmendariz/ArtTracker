@@ -37,7 +37,10 @@
 .matriz-historica svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-abrir { position: absolute; top: 50%; right: var(--active-rail-w); width: var(--indicator-node); height: var(--indicator-node); color: var(--text-faint); transform: translateY(-50%); }
 .matriz-vacia { color: var(--border-strong); }
-.matriz-responsabilidades tbody td.matriz-sin-filas { height: auto; padding: var(--space-6) var(--space-4); color: var(--text-faint); font-size: var(--text-caption); text-align: left; position: static; }
+.matriz-responsabilidades tbody th.matriz-sin-filas { display: block; white-space: normal; color: var(--text-faint); font-size: var(--text-caption); font-weight: 500; line-height: 1.4; }
+/* Sin funciones todavía: el camino a asignarlas, en cada proyecto. */
+.matriz-responsabilidades td button.matriz-asignar { gap: var(--space-1); padding-inline: var(--space-2); color: var(--primary); font-size: var(--text-micro); font-weight: 720; }
+.matriz-asignar svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-responsabilidades tbody td:last-child { position: sticky; right: 0; z-index: 2; border-right: 0; background: var(--surface); }
 .matriz-estado { display: grid; grid-template-columns: calc(var(--space-2) - 2px) 1fr; align-items: center; gap: 1px var(--space-1); text-align: left; }
 .matriz-estado i { grid-row: 1 / 3; width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--matrix-color); }

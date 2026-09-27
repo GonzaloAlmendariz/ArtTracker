@@ -1,5 +1,5 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
@@ -179,11 +179,17 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
               </button>
               <div className="equipo-tarea-info">
                 <span className="equipo-tarea-nombre">{t.nombre}</span>
+                {/* Piezas con espacio real, sin «·» ni «→». */}
                 <span className="equipo-tarea-meta tnum">
-                  {t.kind === 'macro'
-                    ? `${fmtCorto(t.inicio)} → ${fmtCorto(t.fin)} · macro`
-                    : `${fmtCorto(t.fecha)} · ${t.dias} ${t.dias === 1 ? 'día' : 'días'} · micro`}
-                  {medible && ` · ${diasDeCarga(diasPonderados(t, resp.id, feriados))}`}
+                  {[
+                    t.kind === 'macro' ? 'Macro' : 'Micro',
+                    t.kind === 'macro'
+                      ? `del ${fmtCorto(t.inicio)} al ${fmtCorto(t.fin)}`
+                      : `${fmtCorto(t.fecha)}, ${t.dias} ${t.dias === 1 ? 'día' : 'días'}`,
+                    medible && diasDeCarga(diasPonderados(t, resp.id, feriados)),
+                  ].filter(Boolean).map((pieza, indice) => (
+                    <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
+                  ))}
                 </span>
               </div>
               <EsfuerzoNivel esfuerzo={esfuerzoDeActividadPersona(t, resp.id)} />
@@ -194,7 +200,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                 return (
                   <span className={`equipo-tarea-estado estado-${t.estado} ${vencida ? 'is-vencida' : ''}`}
                     title={vencida ? `Debía terminar el ${fmtCorto(fin)}` : undefined}>
-                    {ESTADO_LABEL[t.estado]}{vencida ? ' · vencida' : ''}
+                    {ESTADO_LABEL[t.estado]}{vencida ? ', vencida' : ''}
                   </span>
                 );
               })()}
@@ -545,7 +551,12 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
       personas: activos.filter((persona) => !persona.grupoId),
     },
   ].filter((seccion) => seccion.personas.length > 0), [data.gruposEquipo, activos]);
-  const abrirNuevo = () => setFormPersona({ id: null, nombre: '', rol: 'sin_definir', grupoId: null });
+  // Con un solo grupo, la persona nueva entra en él: dejarla «Sin grupo» la
+  // sacaba de la carga medida sin que nadie lo decidiera.
+  const abrirNuevo = () => setFormPersona({
+    id: null, nombre: '', rol: 'sin_definir',
+    grupoId: (data.gruposEquipo ?? []).length === 1 ? data.gruposEquipo[0].id : null,
+  });
   const abrirEdicion = (persona) => setFormPersona({
     id: persona.id, nombre: persona.nombre, rol: persona.rol, grupoId: persona.grupoId ?? null,
   });
@@ -581,7 +592,7 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
           : vista === 'cobertura'
             ? [
               { valor: matriz.funciones, etiqueta: matriz.funciones === 1 ? 'función asignada' : 'funciones asignadas' },
-              { valor: matriz.historicas, etiqueta: 'sin función' },
+              { valor: matriz.historicas, etiqueta: matriz.historicas === 1 ? 'participó sin función' : 'participaron sin función' },
               { valor: matriz.proyectosSinCoordinacion, etiqueta: matriz.proyectosSinCoordinacion === 1 ? 'proyecto sin coordinador' : 'proyectos sin coordinador', tono: 'alerta' },
             ]
             : vista === 'disponibilidad'

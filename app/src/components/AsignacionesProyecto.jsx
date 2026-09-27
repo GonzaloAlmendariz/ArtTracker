@@ -96,9 +96,10 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
           <p>Asigna aquí quién o qué herramienta cubre cada función. Es el único lugar donde se cambia.</p>
         </div>
         <div className="asignaciones-resumen" title={`${rolesCubiertos} funciones con responsables`}>
-          <span className="asignaciones-stack">
+          {/* Sin nadie asignado, el grupo vacío pintaba un «—» suelto. */}
+          {personasAsignadas.length > 0 && <span className="asignaciones-stack">
             <PeopleGroup people={personasAsignadas} limit={4} />
-          </span>
+          </span>}
           <span><strong className="tnum">{personasAsignadas.length}</strong> personas</span>
           {recursosAsignados.length > 0 && <span><strong className="tnum">{recursosAsignados.length}</strong> recursos</span>}
           <span><strong className="tnum">{rolesCubiertos}</strong> funciones</span>
@@ -193,7 +194,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     {!lectura && confirmando && (
       <ConfirmActionDialog
         title="Guardar funciones"
-        subtitle={`${proyecto.codigo} · revisa los cambios antes de guardar`}
+        subtitle={`Revisa los cambios de ${proyecto.codigo} antes de guardar`}
         confirmLabel="Confirmar y registrar"
         onClose={() => setConfirmando(false)}
         onConfirm={guardar}

@@ -25,3 +25,11 @@
 /* Acciones destructivas (U22): el rojo de «borrar» también aparece con el
    foco del teclado, no solo al pasar el mouse. */
 .icon-btn--danger:focus-visible:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
+
+/* Campo de texto de Astryx: el contenedor ya marca el foco con su borde. El
+   `:focus-visible` global (en capa, con !important) dibujaba además un
+   rectángulo recto dentro del borde redondeado: dos anillos, radios que no
+   cierran. Solo la capa `arttracker` puede anularlo. */
+@layer arttracker {
+  .astryx-text-input input:focus-visible { outline: 0 !important; }
+}

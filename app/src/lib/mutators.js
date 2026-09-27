@@ -1,6 +1,6 @@
 // Producers inmutables para mutate(fn) del store.
 import {
-  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, RESPONSABILIDADES_PROYECTO,
+  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
   fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, referenciaComoTexto } from './bitacora-format.js';
@@ -293,11 +293,14 @@ export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha
     ...(proyecto.responsableIds ?? []),
     ...limpias.map((item) => item.responsableId).filter(Boolean),
   ])];
-  const describir = (item) => `${item.responsabilidad}: ${personas.get(item.responsableId)?.nombre ?? item.recurso ?? item.responsableId}`;
+  // Una línea por movimiento, con el nombre de la función como se lee en la
+  // app («Coordina»), no su clave interna, y sin «·» de separador.
+  const quien = (item) => personas.get(item.responsableId)?.nombre ?? item.recurso ?? item.responsableId;
+  const funcion = (item) => RESPONSABILIDAD_LABEL[item.responsabilidad] ?? item.responsabilidad;
   const movimientos = [
-    agregadas.length && `asignadas ${agregadas.map(describir).join(', ')}`,
-    retiradas.length && `retiradas ${retiradas.map(describir).join(', ')}`,
-  ].filter(Boolean).join(' · ');
+    ...agregadas.map((item) => `- Asignada: ${funcion(item)}, ${quien(item)}`),
+    ...retiradas.map((item) => `- Retirada: ${funcion(item)}, ${quien(item)}`),
+  ].join('\n');
   const autorId = limpias.find((item) => item.responsabilidad === 'coordina')?.responsableId
     ?? actuales.find((item) => item.responsabilidad === 'coordina')?.responsableId
     ?? responsableIds[0]
@@ -309,7 +312,7 @@ export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha
       : item),
     bitacora: [...(d.bitacora ?? []), {
       id: uid('b'), proyectoId, tipo: 'decision', fecha, autorId,
-      texto: `Responsabilidades del proyecto actualizadas · ${movimientos}.`,
+      texto: `Funciones del proyecto actualizadas.\n\n${movimientos}`,
       origenGobernanza: {
         tipo: 'actualizacion-manual',
         agregadas: agregadas.map(clave),
@@ -342,14 +345,16 @@ export const formalizarGobernanzaProyecto = ({ proyectoId, propuestas, fecha }) 
   const asignaciones = [...actuales, ...limpias];
   const responsableIds = [...new Set([...(proyecto.responsableIds ?? []), ...asignaciones.map((item) => item.responsableId)])];
   const nombres = new Map((d.responsables ?? []).map((persona) => [persona.id, persona.nombre]));
-  const detalle = limpias.map((item) => `${item.responsabilidad}: ${nombres.get(item.responsableId) ?? item.responsableId}`).join(' · ');
+  const detalle = limpias
+    .map((item) => `- ${RESPONSABILIDAD_LABEL[item.responsabilidad] ?? item.responsabilidad}, ${nombres.get(item.responsableId) ?? item.responsableId}`)
+    .join('\n');
   const autorId = asignaciones.find((item) => item.responsabilidad === 'coordina')?.responsableId ?? limpias[0].responsableId;
   return {
     ...d,
     proyectos: d.proyectos.map((item) => item.id === proyectoId ? { ...item, asignaciones, responsableIds } : item),
     bitacora: [...(d.bitacora ?? []), {
       id: uid('b'), proyectoId, tipo: 'decision', fecha, autorId,
-      texto: `Funciones del proyecto asignadas · ${detalle}.`,
+      texto: `Funciones del proyecto asignadas.\n\n${detalle}`,
       origenGobernanza: { tipo: 'formalizacion-asistida', funciones: limpias.map((item) => item.responsabilidad) },
     }],
   };
