@@ -1462,6 +1462,10 @@
   min-width: 0;
   padding: var(--space-1) var(--space-2);
   overflow: hidden;
+  /* Hereda de .gantt-barra (actividades) la mano de arrastrar: la barra de
+     herramientas no se arrastra. */
+  cursor: auto;
+  touch-action: auto;
 }
 .gantt-toolbar.gantt-barra > * { flex: none; }
 .gantt-barra-sep { width: 1px; height: var(--space-5); background: var(--border); }
