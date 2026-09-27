@@ -104,9 +104,9 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | U8 | Proyectos · Funciones del proyecto | a 900: cajas 7 (tarjetas de función con borde dentro del panel) · focos 6 (campo de agregar recurso y bordes del scroll de la matriz) | hecho |
 | U9 | Proyectos · Plan de trabajo | a 900: cajas 4 (tarjetas de macro con borde dentro del panel) | hecho |
 | U10 | Proyectos · Cronograma | 0 a 1440, 1180 y 1440×1100 (el cronograma llega al pie); a 900: cortados 1 (antetítulo «SAT-2026 · Encuesta de satisfa…», común a las 9 secciones) | hecho |
-| U11 | Proyectos · Insumos y entregables | — | pendiente |
-| U12 | Proyectos · Presupuesto | — | pendiente |
-| U13 | Proyectos · Controles y riesgos | — | pendiente |
+| U11 | Proyectos · Insumos y entregables | 0 a 1440, 1180 y 1440×1100; a 900: cortados 1 = botón «próximo entregable» de Astryx que ya muestra el nombre en su tooltip (excepción) | hecho sin cambios |
+| U12 | Proyectos · Presupuesto | a 900×560: aplastadas 3 (comparativo 71 px con cuerpo 20; tablas 38 px con cuerpo 0); fecha del sistema 1 (decisión abierta) | hecho |
+| U13 | Proyectos · Controles y riesgos | 0 en los cuatro tamaños salvo 7 campos de fecha del sistema (decisión abierta) | hecho sin cambios |
 | U14 | Proyectos · Cierre | — | pendiente |
 | U15 | Equipo · Integrantes | — | pendiente |
 | U16 | Equipo · Carga actual | — | pendiente |
@@ -141,4 +141,5 @@ runner lo respeta. El completo de un texto cortado sale al pasar el mouse
 | 2026-09-26 | U8 · Funciones del proyecto | 271925e | Tarjetas de función con relleno teñido y sin borde (cajas 7 → 0); matriz con 4 px de aire y scroll-padding; campo de recurso: anillo alrededor del campo al escribir y por dentro en el «+» (@layer arttracker) — focos 6 → 0. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, tokens ok, visual-kit 38 |
 | 2026-09-26 | U9 · Plan de trabajo | 4ae2ec1 | Macros con relleno suave sin borde (el arrastre sigue con contorno y fondo propios): cajas 4 → 0. 7 cifras en 0 a 1440, 1180 y 900. Build PASS, lib 501, visual-kit 38 |
 | 2026-09-26 | U6b · Ficha, columnas parejas | e08a7e1 | La última fila de la columna principal es `minmax(max-content, 1fr)`: «Datos del proyecto» se estira hasta el pie. A 1440×1100 las dos columnas terminan en 1080 px (antes la principal terminaba unos 100 px antes); a 1440×900 ambas se desplazan como antes. Runner en 0. Build PASS, lib 501, visual-kit 38 |
-| 2026-09-26 | U10 · Cronograma | (en el commit siguiente) | En anchos ≤ 960 px del marco, el estado del encabezado usa hasta dos líneas (tope 176 px): el antetítulo del proyecto pasa de 222/304 px a 304/304; encabezado sigue en 38 px. Vale para las 9 secciones de Proyectos. Runner en 0 en los cuatro tamaños. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U10 · Cronograma | c0a7406 | En anchos ≤ 960 px del marco, el estado del encabezado usa hasta dos líneas (tope 176 px): el antetítulo del proyecto pasa de 222/304 px a 304/304; encabezado sigue en 38 px. Vale para las 9 secciones de Proyectos. Runner en 0 en los cuatro tamaños. Build PASS, lib 501, visual-kit 38 |
+| 2026-09-26 | U11–U13 · Insumos, Presupuesto, Controles | (en el commit siguiente) | Presupuesto en una columna: comparativo mín. 240 px, cada tabla mín. 192 px y el cuerpo se desplaza (aplastadas 3 → 0 a 900×560). Insumos y Controles sin cambios (excepción: tooltip de Astryx; fechas: decisión abierta). Columnas parejas a 1440×1100. Build PASS, lib 501, visual-kit 38 |
