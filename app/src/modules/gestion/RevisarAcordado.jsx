@@ -1,164 +1,243 @@
-// «Revisar lo acordado»: el paso final de la reunión. Lo que se escribió
-// rápido con / @ $ # se lee como propuestas para el plan; ninguna viene
-// marcada, y solo se crea lo que el dueño marque al registrar.
-import { ESFUERZO_NIVELES, ESFUERZO_NORMAL, fmtCorto } from '../../lib/domain.js';
-import { textoFactorEsfuerzo } from '../../components/ui.jsx';
+// «Revisar lo acordado»: el paso final de la reunión. Cada compromiso de la
+// nota es una tarjeta: arriba, la frase tal como se escribió; abajo, cómo
+// quedaría en el plan (nombre, dónde va, quién, esfuerzo y fecha). Ninguna
+// viene marcada, y solo se crea lo que el dueño marque al registrar.
+//
+// La fecha se elige en su contexto: una franja del cronograma muestra la fase
+// y la macro donde cae, y ni el calendario ni el arrastre dejan salir de ahí.
+import { useMemo, useState } from 'react';
+import { Popover } from '@astryxdesign/core/Popover';
+import { Selector } from '@astryxdesign/core/Selector';
+import { addDays, ESFUERZO_NORMAL, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { contextoDePropuesta } from '../../lib/acordado.js';
+import { acotar, acotarRango, diasHabiles, relativo } from '../../lib/selector-fecha.js';
 import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
+import { ContenidoInline } from '../../components/BitacoraFormattedContent.jsx';
+import { opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
+import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
+import FranjaFecha, { fueraDelContexto } from '../../components/FranjaFecha.jsx';
+import { Cifras } from '../../components/ui.jsx';
+import { IconDesplegar } from '../../lib/icons.js';
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
-  const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo');
-  const macrosDe = (proyectoId) => (data.macros ?? []).filter((item) => item.proyectoId === proyectoId);
-  // Pasar de macro a micro la deja en un día (el último que tenía); de micro a
-  // macro conserva ese día como inicio y fin, para ampliarlo si hace falta.
-  const cambiarDestino = (propuesta, valor) => {
+const SIN_RESPONSABLE = 'sin-responsable';
+
+// La línea de la nota sin su viñeta ni su casilla.
+const sinViñeta = (linea = '') => String(linea).replace(/^\s*[-*]\s+(?:\[[ xX]\]\s+)?/, '');
+
+function MenuDestino({ data, propuesta, onCambiar }) {
+  const [abierto, setAbierto] = useState(false);
+  const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
+  const macros = (data.macros ?? []).filter((item) => item.proyectoId === propuesta.proyectoId);
+  const etapas = proyecto?.etapas ?? [];
+  const esMicro = propuesta.tipo === 'micro';
+  const macro = macros.find((item) => item.id === propuesta.macroId);
+  const etapa = etapas.find((item) => item.id === propuesta.etapaId);
+  const titulo = esMicro ? `Micro en ${macro?.nombre ?? 'una macro'}` : `Macro nueva en ${etapa?.nombre ?? 'una fase'}`;
+  const elegir = (valor) => { onCambiar(valor); setAbierto(false); };
+  return (
+    <Popover
+      isOpen={abierto}
+      onOpenChange={setAbierto}
+      placement="below"
+      alignment="start"
+      label={`Dónde va ${propuesta.nombre}`}
+      closeButtonLabel="Cerrar"
+      className="acordado-destino-popover"
+      content={abierto ? (
+        <div className="acordado-destino-menu">
+          <p className="acordado-destino-cab">¿Dónde va «{propuesta.nombre}»?</p>
+          {macros.length > 0 && (
+            <>
+              <p className="acordado-destino-grupo">Selecciona la macro donde irá la micro</p>
+              {macros.map((item) => (
+                <button key={item.id} type="button" className="acordado-opcion" aria-pressed={esMicro && item.id === propuesta.macroId} onClick={() => elegir(`macro:${item.id}`)}>
+                  <i className="acordado-marca" data-tipo="macro" aria-hidden="true" />
+                  <b>{item.nombre}</b>
+                  {item.inicio && <span className="tnum">{fmtCorto(item.inicio)} al {fmtCorto(item.fin)}</span>}
+                </button>
+              ))}
+            </>
+          )}
+          {etapas.length > 0 && (
+            <>
+              <p className="acordado-destino-grupo">{macros.length > 0 ? 'O selecciona la fase donde irá como macro' : 'Selecciona la fase donde irá como macro'}</p>
+              {etapas.map((item) => (
+                <button key={item.id} type="button" className="acordado-opcion" aria-pressed={!esMicro && item.id === propuesta.etapaId} onClick={() => elegir(`fase:${item.id}`)}>
+                  <i className="acordado-marca" data-tipo="fase" aria-hidden="true" />
+                  <b>{item.nombre}</b>
+                  {item.inicio && <span className="tnum">{fmtCorto(item.inicio)} al {fmtCorto(item.fin)}</span>}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      ) : <span />}
+    >
+      {(trigger) => (
+        <button {...trigger} type="button" className="acordado-disparador" aria-label={`Dónde va: ${titulo}`}>
+          <i className="acordado-marca" data-tipo={esMicro ? 'micro' : 'nueva'} aria-hidden="true" />
+          <span className="acordado-disparador-texto"><b>{titulo}</b><span>{esMicro ? 'Un día' : 'Con su propio rango'}</span></span>
+          <IconDesplegar className="acordado-chev" aria-hidden="true" />
+        </button>
+      )}
+    </Popover>
+  );
+}
+
+function Tarjeta({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
+  const esMicro = propuesta.tipo === 'micro';
+  const { contexto, fechaFinal } = useMemo(() => contextoDePropuesta(data, propuesta, propuestas), [data, propuesta, propuestas]);
+  const sinNombre = !propuesta.nombre.trim();
+  const fuera = fueraDelContexto(contexto, propuesta.inicio, propuesta.fin);
+
+  // Cambiar el destino re-ancla la fecha dentro de la macro o la fase nueva.
+  const cambiarDestino = (valor) => {
     const [clase, id] = valor.split(':');
     if (clase === 'macro') {
       const destino = (data.macros ?? []).find((item) => item.id === id);
-      // Sin fecha dicha, el mismo día que propondría «+ Micro» en esa macro.
+      const limite = destino?.inicio ? { inicio: destino.inicio, fin: destino.fin } : null;
       const dia = propuesta.sinFecha
-        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id)) ?? propuesta.fin
-        : propuesta.fin;
-      return onAjustar(propuesta.id, {
-        tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia,
-      });
+        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id)) ?? acotar(propuesta.fin, limite)
+        : acotar(propuesta.fin, limite);
+      return onAjustar(propuesta.id, { tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia });
     }
-    return onAjustar(propuesta.id, { tipo: 'macro', macroId: null, etapaId: id || null, dias: null });
+    const etapa = ((data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.etapas ?? []).find((item) => item.id === id);
+    // Una micro que pasa a macro arranca con una semana de trabajo.
+    const [a, b] = propuesta.inicio === propuesta.fin ? [propuesta.inicio, addDays(propuesta.inicio, 4)] : [propuesta.inicio, propuesta.fin];
+    const [inicio, fin] = etapa?.inicio ? acotarRango(a, b, etapa) : [a, b];
+    return onAjustar(propuesta.id, { tipo: 'macro', macroId: null, etapaId: id || null, dias: null, inicio, fin });
   };
-  const etapasDe = (proyectoId) => (data.proyectos ?? []).find((item) => item.id === proyectoId)?.etapas ?? [];
-  // Cambiar una fecha la da por decidida; en una macro, el fin nunca queda
-  // antes del inicio.
-  const cambiarFecha = (propuesta, campo, valor) => {
+  const cambiarFecha = (valor) => {
     if (!valor) return;
-    if (propuesta.tipo === 'micro') return onAjustar(propuesta.id, { inicio: valor, fin: valor, sinFecha: false });
-    const inicio = campo === 'inicio' ? valor : propuesta.inicio;
-    const fin = campo === 'fin' ? valor : propuesta.fin;
-    return onAjustar(propuesta.id, {
-      inicio: campo === 'fin' && fin < inicio ? fin : inicio,
-      fin: campo === 'inicio' && fin < inicio ? inicio : fin,
-      sinFecha: false,
-    });
+    if (Array.isArray(valor)) onAjustar(propuesta.id, { inicio: valor[0], fin: valor[1], sinFecha: false });
+    else onAjustar(propuesta.id, { inicio: valor, fin: valor, sinFecha: false });
   };
+  const aviso = fuera ? (esMicro ? 'Fuera de la macro' : 'Sale de la fase')
+    : propuesta.sinFecha ? 'Sugerida, no se dijo' : null;
+  const detalle = esMicro ? relativo(propuesta.fin, hoy) : `${diasHabiles(propuesta.inicio, propuesta.fin, feriados)} días hábiles`;
+  const color = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.color;
+  const opcionesPersona = [
+    { value: SIN_RESPONSABLE, label: propuesta.responsableColectivo === 'equipo' ? 'Equipo' : 'Sin responsable', detalle: propuesta.responsableColectivo === 'equipo' ? 'Lo asume el equipo del proyecto' : 'Falta decidir quién' },
+    ...personas.map((persona) => opcionPersona(persona)),
+  ];
+
+  return (
+    <li
+      className="acordado-tarjeta"
+      data-marcada={marcada || undefined}
+      style={color ? { '--p-color': color } : undefined}
+      onClick={(event) => { if (!sinNombre && !event.target.closest('button, input, [role="slider"], .acordado-crea')) onAlternar(propuesta.id); }}
+    >
+      <button
+        type="button"
+        className="acordado-check"
+        aria-pressed={marcada && !sinNombre}
+        disabled={sinNombre}
+        onClick={() => onAlternar(propuesta.id)}
+        aria-label={`Agregar al plan: ${propuesta.nombre || 'sin nombre'}`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+      </button>
+      <div className="acordado-cuerpo">
+        <p className="acordado-frase">
+          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
+        </p>
+        <div className="acordado-crea">
+          <input
+            className="acordado-nombre"
+            value={propuesta.nombre}
+            onChange={(event) => onAjustar(propuesta.id, { nombre: event.target.value })}
+            aria-label="Nombre en el plan"
+            maxLength={120}
+          />
+          <div className="acordado-controles">
+            <MenuDestino data={data} propuesta={propuesta} onCambiar={cambiarDestino} />
+            <div className="acordado-persona">
+              <Selector
+                label={`Responsable de ${propuesta.nombre}`}
+                isLabelHidden
+                options={opcionesPersona}
+                renderOption={renderOpcionTarjeta}
+                value={propuesta.responsableId ?? SIN_RESPONSABLE}
+                onChange={(valor) => onAjustar(propuesta.id, { responsableId: valor && valor !== SIN_RESPONSABLE ? valor : null })}
+              />
+            </div>
+            <SelectorEsfuerzo
+              etiqueta={`Esfuerzo de ${propuesta.nombre}`}
+              valor={propuesta.esfuerzo ?? ESFUERZO_NORMAL}
+              onCambio={(valor) => onAjustar(propuesta.id, { esfuerzo: valor })}
+            />
+          </div>
+          <div className="acordado-fecha" data-aviso={fuera || propuesta.sinFecha || undefined}>
+            <SelectorFecha
+              variante="doble"
+              etiqueta={esMicro ? `Día de ${propuesta.nombre}` : `Rango de ${propuesta.nombre}`}
+              valor={esMicro ? propuesta.fin : null}
+              rango={esMicro ? null : [propuesta.inicio, propuesta.fin]}
+              contexto={contexto}
+              fechaFinal={fechaFinal}
+              aviso={aviso}
+              detalle={detalle}
+              onCambio={cambiarFecha}
+            />
+            <FranjaFecha
+              contexto={contexto}
+              valor={esMicro ? propuesta.fin : null}
+              rango={esMicro ? null : [propuesta.inicio, propuesta.fin]}
+              hoy={hoy}
+              feriados={feriados}
+              fechaFinal={fechaFinal}
+              onCambio={cambiarFecha}
+            />
+            <div className="acordado-leyenda" aria-hidden="true">
+              {esMicro
+                ? <span><i className="acordado-ley-marca" />Esta micro, arrástrala</span>
+                : <span><i className="acordado-ley-nueva" />Macro nueva, arrástrala</span>}
+              {(contexto?.micros ?? []).length > 0 && <span><i className="acordado-ley-punto" />Micros de la macro</span>}
+              {(contexto?.otras ?? []).length > 0 && <span><i className="acordado-ley-punto" data-otra />Otras propuestas</span>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
+  const hoy = hoyISO();
+  const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
+  const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
+  const aPlan = propuestas.filter((p) => marcadas.has(p.id) && p.nombre.trim());
+  const micros = aPlan.filter((p) => p.tipo === 'micro').length;
   return (
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
         <span className="micro-label">Revisar lo acordado</span>
-        <p>
-          Estas líneas de la nota comprometen a alguien: tienen una acción, una persona o un
-          plazo. Lo que ya se cumplió o ya está en el plan no aparece. Marca las que quieras
-          agregar y ajusta lo que haga falta; las demás quedan solo en la nota.
-        </p>
+        <p>Marca los compromisos que quieres agregar al plan y ajusta lo que haga falta; los demás quedan solo en la nota.</p>
+        <Cifras items={[
+          { valor: propuestas.length, etiqueta: propuestas.length === 1 ? 'compromiso' : 'compromisos' },
+          { valor: aPlan.length, etiqueta: aPlan.length === 1 ? 'irá al plan' : 'irán al plan' },
+          micros > 0 && { valor: micros, etiqueta: micros === 1 ? 'micro' : 'micros' },
+          aPlan.length - micros > 0 && { valor: aPlan.length - micros, etiqueta: aPlan.length - micros === 1 ? 'macro nueva' : 'macros nuevas' },
+        ]} />
       </header>
       <ul className="acordado-lista">
-        {propuestas.map((propuesta) => {
-          const marcada = marcadas.has(propuesta.id);
-          const sinNombre = !propuesta.nombre.trim();
-          return (
-            <li key={propuesta.id} className="acordado-item" data-marcada={marcada || undefined}>
-              <div className="acordado-marca">
-                <input
-                  type="checkbox"
-                  checked={marcada && !sinNombre}
-                  disabled={sinNombre}
-                  onChange={() => onAlternar(propuesta.id)}
-                  aria-label={`Agregar al plan: ${propuesta.nombre || 'sin nombre'}`}
-                />
-                <input
-                  className="acordado-nombre"
-                  value={propuesta.nombre}
-                  onChange={(event) => onAjustar(propuesta.id, { nombre: event.target.value })}
-                  aria-label="Nombre en el plan"
-                  maxLength={120}
-                />
-              </div>
-              <span className="acordado-detalle">
-                {/* Dónde va: como macro en una fase, o como micro dentro de una
-                    macro. La nota sugiere uno; aquí se puede cambiar. */}
-                <select
-                  className="acordado-campo"
-                  value={propuesta.tipo === 'micro' ? `macro:${propuesta.macroId}` : `fase:${propuesta.etapaId ?? ''}`}
-                  onChange={(event) => cambiarDestino(propuesta, event.target.value)}
-                  aria-label={`Dónde va ${propuesta.nombre}`}
-                >
-                  <optgroup label="Como macro en la fase">
-                    {etapasDe(propuesta.proyectoId).map((etapa) => (
-                      <option key={etapa.id} value={`fase:${etapa.id}`} data-titulo={etapa.nombre} data-detalle="Como macro en esta fase">Macro en {etapa.nombre}</option>
-                    ))}
-                  </optgroup>
-                  {macrosDe(propuesta.proyectoId).length > 0 && (
-                    <optgroup label="Como micro dentro de la macro">
-                      {macrosDe(propuesta.proyectoId).map((item) => (
-                        <option key={item.id} value={`macro:${item.id}`} data-titulo={item.nombre} data-detalle="Como micro dentro de esta macro">Micro en {item.nombre}</option>
-                      ))}
-                    </optgroup>
-                  )}
-                </select>
-                <select
-                  className="acordado-campo"
-                  value={propuesta.responsableId ?? ''}
-                  onChange={(event) => onAjustar(propuesta.id, { responsableId: event.target.value || null })}
-                  aria-label={`Responsable de ${propuesta.nombre}`}
-                >
-                  <option value="">{propuesta.responsableColectivo === 'equipo' ? 'Equipo' : 'Sin responsable'}</option>
-                  {personas.map((persona) => (
-                    <option key={persona.id} value={persona.id}>{persona.nombre}</option>
-                  ))}
-                </select>
-                <select
-                  className="acordado-campo"
-                  value={String(propuesta.esfuerzo ?? ESFUERZO_NORMAL)}
-                  onChange={(event) => onAjustar(propuesta.id, { esfuerzo: Number(event.target.value) })}
-                  aria-label={`Esfuerzo de ${propuesta.nombre}, del 1 al 10`}
-                  title="Esfuerzo del 1 al 10: cuánto pesa cada día en la carga"
-                >
-                  {ESFUERZO_NIVELES.map((nivel) => (
-                    <option key={nivel} value={nivel}>
-                      Esfuerzo {nivel}{nivel === ESFUERZO_NORMAL ? ' · normal' : ` · ×${textoFactorEsfuerzo(nivel).split(' ')[0]}`}
-                    </option>
-                  ))}
-                </select>
-                <span className="acordado-fechas" data-aviso={propuesta.sinFecha || undefined}>
-                  {propuesta.sinFecha && <span>Sin fecha dicha:</span>}
-                  {propuesta.tipo === 'micro' ? (
-                    <input
-                      type="date"
-                      className="acordado-campo tnum"
-                      value={propuesta.fin}
-                      onChange={(event) => cambiarFecha(propuesta, 'fin', event.target.value)}
-                      aria-label={`Día de ${propuesta.nombre}`}
-                    />
-                  ) : (
-                    <>
-                      <input
-                        type="date"
-                        className="acordado-campo tnum"
-                        value={propuesta.inicio}
-                        onChange={(event) => cambiarFecha(propuesta, 'inicio', event.target.value)}
-                        aria-label={`Inicio de ${propuesta.nombre}`}
-                      />
-                      <span>al</span>
-                      <input
-                        type="date"
-                        className="acordado-campo tnum"
-                        value={propuesta.fin}
-                        onChange={(event) => cambiarFecha(propuesta, 'fin', event.target.value)}
-                        aria-label={`Fin de ${propuesta.nombre}`}
-                      />
-                    </>
-                  )}
-                </span>
-                {(() => {
-                  // Una micro fuera de las fechas de su macro: se avisa aquí, antes
-                  // de crearla, igual que lo marcaría el plan.
-                  if (propuesta.tipo !== 'micro') return null;
-                  const destino = (data.macros ?? []).find((item) => item.id === propuesta.macroId);
-                  if (!destino?.inicio || (propuesta.fin >= destino.inicio && propuesta.fin <= destino.fin)) return null;
-                  return <span data-aviso="">Fuera de su macro ({fmtCorto(destino.inicio)} al {fmtCorto(destino.fin)})</span>;
-                })()}
-                <span className="acordado-proyecto">{propuesta.proyectoNombre}</span>
-              </span>
-            </li>
-          );
-        })}
+        {propuestas.map((propuesta) => (
+          <Tarjeta
+            key={propuesta.id}
+            data={data}
+            propuesta={propuesta}
+            propuestas={propuestas}
+            marcada={marcadas.has(propuesta.id)}
+            hoy={hoy}
+            feriados={feriados}
+            personas={personas}
+            onAlternar={onAlternar}
+            onAjustar={onAjustar}
+          />
+        ))}
       </ul>
     </section>
   );

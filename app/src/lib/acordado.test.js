@@ -84,3 +84,22 @@ test('registrarConLoAcordado: cada actividad guarda de qué reunión y línea sa
   const nueva = final.macros.find((macro) => macro.nombre === 'Preparar guía');
   assert.deepEqual(nueva.origen, { reunionId: nota.reunionId, entradaId: nota.id, linea: 1 });
 });
+
+test('contextoDePropuesta: la micro vive en su macro (con su fase) y la macro nueva en su fase', async () => {
+  const { contextoDePropuesta } = await import('./acordado.js');
+  const data = { ...base(), micros: [{ id: 'mi-1', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Piloto', fecha: '2026-10-05', dias: 1 }] };
+  data.proyectos[0].deadline = '2026-10-30';
+  const notas = [{ proyectoId: 'p-1', texto: '- [ ] @[Revisar](accion:revisar) avance @[Ana](persona:r-1) @[6 oct](fecha:2026-10-06)\n- [ ] @[Preparar](accion:preparar) informe @[3 set](fecha:2026-09-03)' }];
+  const propuestas = propuestasDeLaReunion(data, notas, '2026-09-25');
+  const [micro, macro] = propuestas;
+  assert.equal(micro.textoLinea, '- [ ] @[Revisar](accion:revisar) avance @[Ana](persona:r-1) @[6 oct](fecha:2026-10-06)');
+  const ctxMicro = contextoDePropuesta(data, micro, propuestas);
+  assert.equal(ctxMicro.fechaFinal, '2026-10-30');
+  assert.deepEqual(
+    [ctxMicro.contexto.tipo, ctxMicro.contexto.nombre, ctxMicro.contexto.inicio, ctxMicro.contexto.fin, ctxMicro.contexto.fase.nombre],
+    ['macro', 'Encuestas', '2026-10-01', '2026-10-20', 'Campo'],
+  );
+  assert.deepEqual(ctxMicro.contexto.micros, [{ fecha: '2026-10-05', nombre: 'Piloto' }]);
+  const ctxMacro = contextoDePropuesta(data, macro, propuestas);
+  assert.deepEqual([ctxMacro.contexto.tipo, ctxMacro.contexto.nombre, ctxMacro.contexto.inicio], ['fase', 'Diseño', '2026-09-01']);
+});

@@ -866,63 +866,120 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reunion-sueltos small { color: var(--warn-fg); font-size: var(--text-micro); }
 
 /* ---------- Revisar lo acordado: de la nota al plan ---------- */
-.acordado { display: grid; gap: var(--space-2); min-height: 0; }
-.acordado-head p { margin: var(--space-1) 0 0; color: var(--text-soft); font-size: var(--text-caption); }
-.acordado-lista {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-compact);
+/* Cada compromiso es una tarjeta: la frase dicha arriba, cómo queda en el plan
+   abajo. La tarjeta entera se marca con un clic. */
+.acordado { display: grid; gap: var(--space-3); min-height: 0; }
+.acordado-head { display: grid; gap: var(--space-1); }
+.acordado-head p { margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.acordado-lista { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.acordado-tarjeta {
+  display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-3);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
-.acordado-item {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border-left: 2px solid transparent;
+.acordado-tarjeta:hover { border-color: var(--border-strong); box-shadow: var(--shadow-low); }
+.acordado-tarjeta[data-marcada] { border-color: var(--primary-border); background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); }
+.acordado-check {
+  width: var(--space-6); height: var(--space-6); margin-top: 2px; padding: 0;
+  display: grid; place-items: center; border: 1.5px solid var(--border-strong); border-radius: var(--radius-compact);
+  background: var(--surface); color: transparent; cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
-.acordado-item + .acordado-item { border-top: 1px solid var(--border); }
-.acordado-item[data-marcada] { border-left-color: var(--brand-primary); background: var(--brand-primary-soft); }
-.acordado-marca { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.acordado-check svg { width: var(--space-3); height: var(--space-3); fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transform: scale(.4); transition: transform var(--dur-pop) var(--ease-arrive); }
+.acordado-check[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.acordado-check[aria-pressed="true"] svg { transform: scale(1); }
+.acordado-check:disabled { opacity: .4; cursor: not-allowed; }
+.acordado-cuerpo { display: grid; gap: var(--space-3); min-width: 0; }
+.acordado-frase {
+  margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--border-strong);
+  color: var(--text-soft); font-size: var(--text-note); line-height: 1.8;
+}
+.acordado-origen { display: block; color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; }
+.acordado-crea {
+  display: grid; gap: var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-ice); cursor: default;
+}
 .acordado-nombre {
-  flex: 1;
-  min-width: 0;
-  padding: 2px var(--space-1);
-  border: 1px solid transparent;
-  border-radius: var(--radius-compact);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--text-body);
-  font-weight: 600;
-  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+  width: 100%; min-width: 0; padding: 2px 0;
+  border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;
+  color: var(--text); font: inherit; font-size: var(--text-body); font-weight: 650;
 }
-.acordado-nombre:hover { border-color: var(--border); }
-.acordado-nombre:focus-visible { border-color: var(--brand-primary-border); background: var(--surface); outline: none; }
-.acordado-detalle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding-left: calc(var(--space-2) + 1rem);
-  color: var(--text-soft);
-  font-size: var(--text-caption);
+.acordado-nombre:hover { border-bottom-color: var(--border-strong); }
+.acordado-nombre:focus-visible { outline: none; border-bottom-color: var(--primary); }
+.acordado-controles { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); }
+.acordado-controles > * { min-width: 0; }
+.acordado-persona { min-width: calc(var(--space-9) * 4); }
+.acordado-disparador {
+  max-width: 100%; min-height: var(--h-cta); display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-.acordado-detalle [data-aviso] { color: var(--warn-fg); }
-.acordado-proyecto { color: var(--text-faint); }
-.acordado-fechas { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-.acordado-campo {
-  padding: 0 var(--space-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-compact);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
+.acordado-disparador:hover { border-color: var(--primary-border); }
+.acordado-disparador[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.acordado-disparador-texto { display: grid; min-width: 0; line-height: 1.2; }
+.acordado-disparador-texto b { font-size: var(--text-note); font-weight: 650; white-space: normal; overflow-wrap: anywhere; }
+.acordado-disparador-texto span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.acordado-chev { width: var(--space-3); height: var(--space-3); flex: none; color: var(--text-faint); }
+/* Marcas: barra = macro, punto = micro, barra punteada = macro nueva,
+   píldora = fase. Las mismas del cronograma. */
+.acordado-marca {
+  --marca-color: var(--p-color, var(--primary));
+  width: var(--space-6); height: var(--space-6); flex: none; position: relative;
+  border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface);
+}
+.acordado-marca::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: var(--space-4); height: var(--radius-compact); border-radius: 2px; background: var(--marca-color);
+}
+.acordado-marca[data-tipo="micro"]::after { width: var(--space-2); height: var(--space-2); border-radius: 50%; }
+.acordado-marca[data-tipo="nueva"]::after { background: transparent; border: 1.5px dashed var(--marca-color); height: var(--space-2); }
+.acordado-marca[data-tipo="fase"]::after {
+  height: calc(var(--space-2) - 1px); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--marca-color) 38%, var(--surface)); border: 1px solid color-mix(in srgb, var(--marca-color) 42%, var(--border));
+}
+.acordado-destino-menu { width: calc(var(--space-9) * 9); max-width: calc(100vw - var(--space-7)); display: grid; gap: 2px; padding: var(--space-1); }
+.acordado-destino-cab {
+  margin: 0 0 var(--space-1); padding: var(--radius-compact) var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border); font-size: var(--text-note); font-weight: 700; overflow-wrap: anywhere;
+}
+.acordado-destino-grupo { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 650; }
+.acordado-opcion {
+  display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding: var(--radius-compact) var(--space-2); border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.acordado-opcion:hover { background: var(--surface-mist); }
+.acordado-opcion[aria-pressed="true"] { background: var(--primary-soft); }
+.acordado-opcion b { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.acordado-opcion span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
+/* Fecha a todo el ancho: el selector, la franja del cronograma y su leyenda. */
+.acordado-fecha {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface);
+}
+.acordado-fecha[data-aviso] { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); }
+.acordado-fecha > :first-child, .acordado-fecha .sf-disparador { border: 0; border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.acordado-fecha .sf-disparador { height: 100%; min-width: calc(var(--space-9) * 3); border-right: 1px solid var(--border); }
+.acordado-leyenda {
+  display: grid; align-content: center; gap: var(--space-1); padding: var(--space-2) var(--space-3);
+  border-left: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+}
+.acordado-leyenda span { display: inline-flex; align-items: center; gap: var(--radius-compact); }
+.acordado-leyenda i { flex: none; display: inline-block; }
+.acordado-ley-marca { width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--primary); }
+.acordado-ley-nueva { width: var(--space-4); height: var(--space-2); border-radius: 2px; background: var(--primary); }
+.acordado-ley-punto { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--p-color, var(--primary)); }
+.acordado-ley-punto[data-otra] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--p-color, var(--primary)); }
+@media (max-width: 760px) {
+  .acordado-fecha { grid-template-columns: minmax(0, 1fr); }
+  .acordado-fecha .sf-disparador { border-right: 0; border-bottom: 1px solid var(--border); border-radius: var(--radius-control) var(--radius-control) 0 0; }
+  .acordado-leyenda { border-left: 0; border-top: 1px solid var(--border); grid-auto-flow: column; justify-content: start; gap: var(--space-3); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .acordado-item, .acordado-nombre { transition: none; }
+  .acordado-tarjeta, .acordado-check, .acordado-check svg { transition: none; }
 }
 
 /* ---------- Reunión particular: de la transcripción a la nota ---------- */

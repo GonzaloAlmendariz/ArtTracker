@@ -1,6 +1,6 @@
 import { bloquesBitacora, fragmentosInline } from '../lib/bitacora-format.js';
 
-function ContenidoInline({ texto }) {
+export function ContenidoInline({ texto }) {
   return fragmentosInline(texto).map((fragmento, index) => {
     if (fragmento.tipo === 'negrita') return <strong key={index}>{fragmento.texto}</strong>;
     if (fragmento.tipo === 'resaltado') return <mark key={index}>{fragmento.texto}</mark>;

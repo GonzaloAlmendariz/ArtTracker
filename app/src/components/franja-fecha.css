@@ -1,0 +1,81 @@
+/* Franja del cronograma junto a un campo de fecha. Fase como píldora, macro
+   como barra, micros como puntos: el mismo idioma que el cronograma. */
+.franja {
+  --franja-color: var(--p-color, var(--primary));
+  --franja-fase-relleno: color-mix(in srgb, var(--franja-color) 38%, var(--surface));
+  --franja-fase-borde: color-mix(in srgb, var(--franja-color) 42%, var(--border));
+  --franja-eje: var(--space-4);
+  position: relative; min-width: 0; min-height: calc(var(--space-9) + var(--space-3));
+  margin: var(--radius-compact) var(--space-3) var(--space-1);
+}
+.franja-zona { position: absolute; inset: 0 0 var(--franja-eje) 0; }
+.franja-zona > * { position: absolute; left: var(--x); }
+.franja-fuera {
+  top: 0; bottom: 0; width: var(--w); z-index: 2; pointer-events: none;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px var(--radius-compact));
+}
+.franja-semana { top: 0; bottom: 0; width: 1px; background: var(--border); }
+.franja-feriado { top: 0; bottom: 0; width: var(--w); background: var(--warn-bg); }
+.franja-hoy { z-index: 3; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--primary); }
+.franja-final { z-index: 3; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--danger); }
+.franja-fase {
+  top: 0; width: var(--w); height: calc(var(--space-4) - 1px);
+  display: flex; align-items: center; overflow: hidden;
+  border-radius: var(--radius-pill); background: var(--franja-fase-relleno); border: 1px solid var(--franja-fase-borde);
+}
+.franja-fase[data-corte-izq] { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+.franja-fase[data-corte-der] { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
+.franja-fase em {
+  min-width: 0; padding: 0 var(--space-2); font-style: normal; white-space: nowrap; overflow: hidden;
+  font-size: var(--text-kpi-label); font-weight: 760; letter-spacing: .03em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--franja-color) 76%, var(--text-soft));
+}
+.franja-barra, .franja-nueva {
+  top: calc(var(--space-4) + var(--space-1)); width: var(--w); height: var(--space-5);
+  display: flex; align-items: center; overflow: hidden; border-radius: var(--radius-compact);
+}
+.franja-barra[data-corte-izq] { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
+.franja-barra[data-corte-der] { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
+.franja-barra { background: color-mix(in srgb, var(--franja-color) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--franja-color) 34%, var(--border)); }
+.franja-barra em, .franja-nueva em {
+  min-width: 0; padding: 0 var(--space-2); font-style: normal; white-space: nowrap; overflow: hidden;
+  font-size: var(--text-micro); font-weight: 650; color: var(--text-soft);
+}
+.franja-nueva { z-index: 4; background: var(--primary); cursor: grab; touch-action: none; transition: left var(--dur-base) var(--ease-arrive); }
+.franja-nueva em { color: var(--on-primary); }
+.franja [data-sin-espacio] { visibility: hidden; }
+.franja-punto {
+  z-index: 3; top: calc(var(--space-4) + var(--space-1) + var(--space-2) - var(--indicator-dot) / 2 + 2px);
+  width: var(--indicator-dot); height: var(--indicator-dot); margin-left: calc(var(--indicator-dot) / -2);
+  border-radius: 50%; background: var(--franja-color); box-shadow: 0 0 0 2px var(--surface);
+}
+.franja-punto[data-otra] { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--franja-color), 0 0 0 2px var(--surface); }
+.franja-marca {
+  z-index: 5; top: calc(var(--space-4) + var(--space-1) + 1px);
+  width: calc(var(--space-4) + 2px); height: calc(var(--space-4) + 2px); margin-left: calc((var(--space-4) + 2px) / -2);
+  border-radius: 50%; background: var(--primary);
+  box-shadow: 0 0 0 var(--space-1) var(--surface), var(--shadow-low);
+  cursor: grab; touch-action: none;
+  transition: left var(--dur-base) var(--ease-arrive), transform var(--dur-press) var(--ease-out);
+}
+.franja-marca:hover { transform: scale(1.1); }
+.franja-marca:focus-visible, .franja-nueva:focus-visible { outline: 2px solid var(--primary); outline-offset: var(--space-1); }
+.franja-marca[data-arrastrando], .franja-nueva[data-arrastrando] { transition: none; cursor: grabbing; }
+.franja[data-fuera] .franja-marca, .franja[data-fuera] .franja-nueva { background: var(--warn); }
+.franja-marca-dia {
+  position: absolute; bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%);
+  padding: 0 var(--radius-compact); border-radius: var(--radius-compact);
+  background: var(--text); color: var(--surface); font-size: var(--text-micro); font-weight: 700; white-space: nowrap;
+}
+.franja-eje { position: absolute; left: 0; right: 0; bottom: 0; height: var(--franja-eje); }
+.franja-eje span {
+  position: absolute; left: var(--x); top: 0; padding-left: 2px;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
+}
+.franja-eje .eje-marca { padding: 0; transform: translateX(-50%); font-weight: 750; }
+.franja-eje .eje-hoy { color: var(--primary); }
+.franja-eje .eje-final { color: var(--danger-fg); }
+@media (prefers-reduced-motion: reduce) {
+  .franja-marca, .franja-nueva { transition: none; }
+}

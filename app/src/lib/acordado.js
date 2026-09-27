@@ -1,6 +1,6 @@
 // «Revisar lo acordado»: las propuestas de toda la reunión, listas para
 // mostrarse, y lo que se crea en el plan con las que el dueño marque.
-import { addDays } from './domain.js';
+import { addDays, rangoMicro } from './domain.js';
 import * as mut from './mutators.js';
 import { nombreComparable, propuestasDeAcuerdos } from './reuniones.js';
 import { fechaParaNuevaMicro } from './sugerencias-plan.js';
@@ -9,8 +9,12 @@ import { fechaParaNuevaMicro } from './sugerencias-plan.js';
 // macro de una semana. Queda escrito en la fila para que no pase inadvertido.
 const DIAS_MACRO_SIN_FECHA = 6;
 
+// La fase que cubre la fecha; si ninguna, la siguiente que empieza; si la
+// fecha es posterior a todas, la más reciente (no la última de la lista, que
+// no siempre está en orden).
 function faseDeLaFecha(proyecto, fecha) {
-  const etapas = proyecto?.etapas ?? [];
+  const etapas = [...(proyecto?.etapas ?? [])].filter((etapa) => etapa.inicio && etapa.fin)
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
   return etapas.find((etapa) => etapa.inicio <= fecha && fecha <= etapa.fin)
     ?? etapas.find((etapa) => fecha < etapa.inicio)
     ?? etapas[etapas.length - 1]
@@ -47,6 +51,8 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
       const base = {
         ...propuesta,
         id: `${nota.proyectoId}:${propuesta.linea}`,
+        // La línea tal como se escribió, para mostrarla junto a la propuesta.
+        textoLinea: String(nota.texto).replace(/\r\n?/g, '\n').split('\n')[propuesta.linea] ?? '',
         proyectoId: nota.proyectoId,
         proyectoNombre: proyecto?.nombre ?? '',
         sinFecha,
@@ -120,4 +126,32 @@ export function registrarConLoAcordado(registro, propuestas) {
       .map((entrada) => [entrada.proyectoId, entrada]));
     return crearLoAcordado(propuestas, entradas).reduce((acc, crear) => crear(acc), registrado);
   };
+}
+
+// Dónde vive la fecha de una propuesta, para el selector y la franja: la macro
+// existente (con las micros que ya tiene y las otras propuestas que van ahí) y
+// su fase, o la fase donde nace la macro nueva. Con la fecha final del
+// proyecto. Una micro no sale de su macro; una macro no sale de su fase.
+export function contextoDePropuesta(data, propuesta, propuestas = []) {
+  const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
+  const fechaFinal = proyecto?.deadline ?? null;
+  const etapa = (id) => (proyecto?.etapas ?? []).find((item) => item.id === id) ?? null;
+  const comoFase = (e) => (e?.inicio && e?.fin ? { nombre: e.nombre, inicio: e.inicio, fin: e.fin } : null);
+  if (propuesta.tipo === 'micro') {
+    const macro = (data.macros ?? []).find((item) => item.id === propuesta.macroId);
+    if (!macro?.inicio || !macro?.fin) return { contexto: null, fechaFinal };
+    return {
+      fechaFinal,
+      contexto: {
+        tipo: 'macro', nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin,
+        fase: comoFase(etapa(macro.etapaId)),
+        micros: (data.micros ?? []).filter((item) => item.macroId === macro.id && item.fecha)
+          .map((item) => ({ fecha: rangoMicro(item).inicio ?? item.fecha, nombre: item.nombre })),
+        otras: propuestas.filter((otra) => otra.id !== propuesta.id && otra.tipo === 'micro' && otra.macroId === macro.id && otra.fin)
+          .map((otra) => ({ fecha: otra.fin, nombre: otra.nombre })),
+      },
+    };
+  }
+  const fase = comoFase(etapa(propuesta.etapaId));
+  return { fechaFinal, contexto: fase ? { tipo: 'fase', ...fase, micros: [], otras: [] } : null };
 }
