@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
@@ -86,10 +86,21 @@ const inicioMes = (iso) => {
   return toISO(new Date(d.getFullYear(), d.getMonth(), 1));
 };
 const rangoTexto = (evento) => {
-  if (evento.fechaInicio !== evento.fechaFin) return `${fmtLargo(evento.fechaInicio)} — ${fmtLargo(evento.fechaFin)}`;
-  if (evento.horaInicio) return `${fmtLargo(evento.fechaInicio)} · ${evento.horaInicio}${evento.horaFin ? `–${evento.horaFin}` : ''}`;
+  if (evento.fechaInicio !== evento.fechaFin) return `del ${fmtLargo(evento.fechaInicio)} al ${fmtLargo(evento.fechaFin)}`;
+  if (evento.horaInicio) return evento.horaFin
+    ? `${fmtLargo(evento.fechaInicio)} de ${evento.horaInicio} a ${evento.horaFin}`
+    : `${fmtLargo(evento.fechaInicio)} a las ${evento.horaInicio}`;
   return fmtLargo(evento.fechaInicio);
 };
+// Datos cortos uno al lado del otro sin «·»: cada pieza en su span, con un
+// espacio real entre ellas para que el lector de pantalla no las pegue.
+function Piezas({ items }) {
+  return items.filter(Boolean).map((texto, indice) => (
+    <Fragment key={indice}>{indice > 0 && ' '}<span className="cal-pieza">{texto}</span></Fragment>
+  ));
+}
+// Tooltip de un evento: una línea por dato.
+const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
   if (filtro === 'operativo') return ['evento', 'micro', 'deadline', 'compromiso'].includes(evento.sourceKind) || evento.esEntregable;
@@ -231,7 +242,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
       className={`cal-event is-kind-${evento.sourceKind} ${activo ? 'is-selected' : ''} ${compacto ? 'is-compact' : ''} ${conflicto ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`}
       style={{ '--event-color': evento.color }}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
-      title={`${evento.titulo} · ${rangoTexto(evento)} · ${fuente} · ${estadoLabel}`}
+      title={tituloDeEvento(evento, fuente, estadoLabel)}
       aria-label={`${evento.titulo}, ${rangoTexto(evento)}. ${contextoAccesible}${conflicto ? ' Tiene un cruce de horario.' : ''}`}
     >
       <Glifo className="cal-event-glyph" aria-hidden="true" />
@@ -261,7 +272,7 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
         '--block-width': `${100 / bloque.columnas}%`,
       }}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
-      title={`${evento.titulo} · ${rangoTexto(evento)} · ${fuente} · ${estadoLabel}`}
+      title={tituloDeEvento(evento, fuente, estadoLabel)}
       aria-label={`${evento.titulo}, ${rangoTexto(evento)}. Fuente ${fuente}. Estado ${estadoLabel}.${conflicto ? ' Tiene un cruce de horario.' : ''}`}
     >
       <span className="cal-timed-head">
@@ -406,11 +417,11 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       {conflictosPrevistos.length > 0 && <div className="cal-form-conflict" role="status">
         <IconAlerta aria-hidden="true" />
         <div><strong>{conflictosPrevistos.length === 1 ? 'Este horario tiene un cruce' : `Este horario tiene ${conflictosPrevistos.length} cruces`}</strong>
-          <span>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
+          <ul>{[...new Set(conflictosPrevistos.slice(0, 3).map((conflicto) => {
             const otra = conflicto.eventos.find((item) => item.eventId !== (form.id || '__arttracker_draft__'));
             const responsable = data.responsables.find((item) => item.id === conflicto.responsableId);
-            return `${responsable?.nombre ?? 'Responsable'} · ${otra?.title ?? 'otro evento'}`;
-          }))].join(' · ')}</span>
+            return `${responsable?.nombre ?? 'Responsable'} ya está en «${otra?.title ?? 'otro evento'}»`;
+          }))].map((texto) => <li key={texto}>{texto}</li>)}</ul>
         </div>
       </div>}
       <div className="cal-form-actions">
@@ -443,7 +454,7 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
     <form className="cal-form cal-reschedule-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(form); }}>
       <div className="cal-reschedule-context">
         <span className="cal-committee-mark"><IconCompuerta aria-hidden="true" /></span>
-        <div><strong>{evento.titulo}</strong><span>{agenda.length} decisiones · {evento.responsableIds?.length ?? 0} participantes · aviso de {recordatorioLabel(evento.recordatorioMinutos).toLocaleLowerCase('es')}</span></div>
+        <div><strong>{evento.titulo}</strong><span><Piezas items={[`${agenda.length} ${agenda.length === 1 ? 'decisión' : 'decisiones'}`, `${evento.responsableIds?.length ?? 0} participantes`, `Aviso ${recordatorioLabel(evento.recordatorioMinutos).toLocaleLowerCase('es')}`]} /></span></div>
       </div>
       {alternativas.length > 0 && <fieldset className="cal-slot-options">
         <legend>Próximos horarios libres</legend>
@@ -496,7 +507,7 @@ function FormularioCancelacionComite({ evento, onCancelar, onGuardar }) {
     <form className="cal-form cal-cancel-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar(motivo.trim()); }}>
       <div className="cal-reschedule-context is-cancel">
         <span className="cal-committee-mark"><IconCompuerta aria-hidden="true" /></span>
-        <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })} · {agenda.length} decisiones archivadas</span></div>
+        <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })}</span><span>{agenda.length} {agenda.length === 1 ? 'decisión archivada' : 'decisiones archivadas'}</span></div>
       </div>
       <div className="cal-cancel-warning" role="note">
         <IconAlerta aria-hidden="true" />
@@ -506,7 +517,7 @@ function FormularioCancelacionComite({ evento, onCancelar, onGuardar }) {
         <label htmlFor="cal-cancelar-motivo">Motivo de cancelación</label>
         <textarea id="cal-cancelar-motivo" className="textarea" autoFocus value={motivo} maxLength={500}
           onChange={(e) => setMotivo(e.target.value)} placeholder="Explica la causa y, si corresponde, el siguiente paso…" />
-        <small>{motivo.trim().length}/500 · mínimo 8 caracteres</small>
+        <small>{motivo.trim().length} de 500 caracteres, mínimo 8</small>
       </div>
       <p className="cal-reschedule-note"><IconRecordatorio aria-hidden="true" />La fecha, la agenda y los cambios de horario anteriores quedan en el historial.</p>
       <div className="cal-form-actions">
@@ -528,7 +539,7 @@ function FormularioLogisticaComite({ evento, onCancelar, onGuardar }) {
     <form className="cal-form cal-logistics-form" onSubmit={(e) => { e.preventDefault(); if (valido) onGuardar({ ubicacion, enlace }); }}>
       <div className="cal-reschedule-context is-logistics">
         <span className="cal-committee-mark"><IconUbicacion aria-hidden="true" /></span>
-        <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })} · la agenda y los participantes no cambian</span></div>
+        <div><strong>{evento.titulo}</strong><span>{rangoTexto({ fechaInicio: evento.fecha, fechaFin: evento.fecha, horaInicio: evento.horaInicio, horaFin: evento.horaFin })}</span><span>La agenda y los participantes no cambian</span></div>
       </div>
       <div className="field">
         <label htmlFor="cal-comite-ubicacion">Ubicación presencial</label>
@@ -579,10 +590,10 @@ function AgendaComite({ comite }) {
               <strong>{item.resolucion.estadoLabel}</strong>
               <p>{item.resolucion.acuerdo}</p>
               <span>{item.resolucion.responsableNombre ?? 'Responsable registrado'}
-                {item.resolucion.seguimientoFecha ? ` · seguimiento ${fmtCorto(item.resolucion.seguimientoFecha)}` : ''}
+                {item.resolucion.seguimientoFecha ? `, seguimiento el ${fmtCorto(item.resolucion.seguimientoFecha)}` : ''}
               </span>
             </div>}
-            {!item.resolucion && item.conductorNombre && <span className="cal-committee-owner">Conduce · {item.conductorNombre}</span>}
+            {!item.resolucion && item.conductorNombre && <span className="cal-committee-owner">Conduce {item.conductorNombre}</span>}
           </div>
         </li>)}
       </ol>
@@ -590,16 +601,16 @@ function AgendaComite({ comite }) {
       {cancelado && <footer>Reunión cancelada el <time dateTime={comite.canceladaEn}>{fmtLargo(comite.canceladaEn)}</time><span>{comite.motivoCancelacion}</span></footer>}
       {!cerrado && !cancelado && comite.reconvocadaDe && <footer>Retoma la reunión cancelada del <time dateTime={comite.reconvocadaDe.fecha}>{fmtLargo(comite.reconvocadaDe.fecha)}</time></footer>}
       {!cerrado && !cancelado && comite.ultimaReprogramacion && <footer>
-        Reprogramada {comite.reprogramaciones.length} {comite.reprogramaciones.length === 1 ? 'vez' : 'veces'} · último cambio {fmtCorto(comite.ultimaReprogramacion.fechaCambio)}
+        Reprogramada {comite.reprogramaciones.length} {comite.reprogramaciones.length === 1 ? 'vez' : 'veces'}, la última el {fmtCorto(comite.ultimaReprogramacion.fechaCambio)}
         <span>De {fmtCorto(comite.ultimaReprogramacion.desde.fecha)} {comite.ultimaReprogramacion.desde.horaInicio} a {fmtCorto(comite.ultimaReprogramacion.hasta.fecha)} {comite.ultimaReprogramacion.hasta.horaInicio}</span>
       </footer>}
       {!cerrado && !cancelado && comite.ultimaLogistica && <footer>
-        Lugar y enlace cambiados {comite.logisticaHistorial.length} {comite.logisticaHistorial.length === 1 ? 'vez' : 'veces'} · último cambio {fmtCorto(comite.ultimaLogistica.fechaCambio)}
+        Lugar y enlace cambiados {comite.logisticaHistorial.length} {comite.logisticaHistorial.length === 1 ? 'vez' : 'veces'}, la última el {fmtCorto(comite.ultimaLogistica.fechaCambio)}
         <span>{comite.ultimaLogistica.hasta.ubicacion || 'Reunión por enlace'}</span>
       </footer>}
       {!cerrado && !cancelado && comite.ultimaReasignacion && <footer>
-        Quién conduce cambió {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'} · último cambio {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
-        <span>{comite.ultimaReasignacion.desdeNombre} → {comite.ultimaReasignacion.hastaNombre}</span>
+        Quién conduce cambió {comite.conduccionHistorial.length} {comite.conduccionHistorial.length === 1 ? 'vez' : 'veces'}, la última el {fmtCorto(comite.ultimaReasignacion.fechaCambio)}
+        <span>De {comite.ultimaReasignacion.desdeNombre} a {comite.ultimaReasignacion.hastaNombre}</span>
       </footer>}
     </section>
   );
@@ -669,7 +680,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       return (
         <DetailPanel
           className="cal-inspector is-day"
-          eyebrow={`${cap(diaSemana)}${feriadoDia ? ' · feriado' : ''}`}
+          eyebrow={`${cap(diaSemana)}${feriadoDia ? ' feriado' : ''}`}
           title={fmtLargo(fechaElegida)}
           footer={<>{feriadoFooter}{cta}</>}
         >
@@ -683,7 +694,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
                   <i aria-hidden="true" />
                   <span>
                     <strong>{item.titulo}</strong>
-                    <small>{[proyecto?.nombre, item.horaInicio || 'Todo el día', tipoEventoLabel(item)].filter(Boolean).join(' · ')}</small>
+                    <small><Piezas items={[item.horaInicio || 'Todo el día', tipoEventoLabel(item), proyecto?.nombre]} /></small>
                   </span>
                   <IconSiguiente aria-hidden="true" />
                 </button>
@@ -723,8 +734,8 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
               {/* En la fecha final lo que importa es qué proyecto termina (como en
                   Coordinación): el proyecto es el título y «Fecha final» va abajo. */}
               {item.sourceKind === 'deadline' && proyecto
-                ? <span><strong>{proyecto.nombre}</strong><small><b className="tnum">Fecha final · {fmtCorto(item.fechaInicio)}</b></small></span>
-                : <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` · ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
+                ? <span><strong>{proyecto.nombre}</strong><small><b className="tnum">Fecha final el {fmtCorto(item.fechaInicio)}</b></small></span>
+                : <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` a las ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
               <IconSiguiente aria-hidden="true" />
             </button>;
           })}</div> : <p>No hay eventos próximos en este periodo con los filtros actuales.</p>}
@@ -782,7 +793,8 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
         {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconCalendario aria-hidden="true" />Serie</dt><dd>
           <b>{RECURRENCIA_EVENTO_LABEL[evento.recurrencia]}</b>
-          <span>Hasta {fmtLargo(evento.recurrenciaHasta)}{evento.esRecurrencia ? ' · una fecha de la serie' : ''}</span>
+          <span>Hasta el {fmtLargo(evento.recurrenciaHasta)}</span>
+          {evento.esRecurrencia && <span>Esta es una de sus fechas</span>}
         </dd></div>}
         {evento.recordatorioMinutos > 0 && <div><dt><IconRecordatorio aria-hidden="true" />Aviso</dt><dd>{recordatorioLabel(evento.recordatorioMinutos)}</dd></div>}
         {proyecto && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
@@ -831,7 +843,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             </div>
             <button className="cal-danger-btn" onClick={() => accionesComite.cancelar(comite.eventoId)}><IconCerrar aria-hidden="true" />Cancelar reunión</button>
           </>}
-          {comite.estado === 'cancelado' && comite.reconvocadaComo && <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión · {fmtCorto(comite.reconvocadaComo.fecha)}</button>}
+          {comite.estado === 'cancelado' && comite.reconvocadaComo && <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión del {fmtCorto(comite.reconvocadaComo.fecha)}</button>}
           <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
         </> : accionHogar ? <>
           <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
@@ -903,12 +915,12 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
                       <span className="cal-conflict-event-time tnum">{bloque.horaInicio}–{bloque.horaFin || horaDesdeMinutos(bloque.fin)}</span>
                       <span className="cal-conflict-event-copy">
                         <strong>{evento.titulo}</strong>
-                        <small>{[
+                        <small><Piezas items={[
                           proyecto?.nombre,
                           fuenteEventoLabel(evento),
                           tipoEventoLabel(evento),
                           evento.esRecurrencia ? 'Evento que se repite' : null,
-                        ].filter(Boolean).join(' · ')}</small>
+                        ]} /></small>
                       </span>
                       <IconSiguiente aria-hidden="true" />
                     </button>
@@ -1128,9 +1140,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   ), [filtrados, periodoVisible, conflictos]);
   const exportables = resumenPeriodo.eventos;
   const titulo = vista === 'mes' ? mesTitulo(ancla)
-    : vista === 'semana' ? `${fmtCorto(rangoSemana[0])} — ${fmtLargo(rangoSemana[6])}`
+    : vista === 'semana' ? `${fmtCorto(rangoSemana[0])} al ${fmtLargo(rangoSemana[6])}`
       : vista === 'dia' ? fmtLargo(ancla)
-      : `Agenda · ${fmtCorto(ancla)}`;
+      : `Agenda desde el ${fmtCorto(ancla)}`;
   const periodoLabel = vista === 'mes' ? mesTitulo(ancla)
     : vista === 'semana' ? `la semana del ${fmtCorto(periodoVisible.inicio)} al ${fmtCorto(periodoVisible.fin)}`
       : vista === 'dia' ? fmtLargo(ancla)
@@ -1190,7 +1202,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     else if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) abrirCronograma?.(evento.proyectoId);
     else seleccionarDesdeConflictos(evento);
   };
-  const nuevoEvento = (fecha = fechaElegida, trigger) => {
+  const nuevoEvento = (fechaPedida, trigger) => {
+    // Con «Nuevo evento» y el día de hoy en fin de semana, se propone el
+    // próximo día hábil: nadie agenda la reunión del equipo para el domingo.
+    // Un día elegido a propósito (doble clic en la celda) se respeta.
+    let fecha = fechaPedida ?? fechaElegida;
+    if (!fechaPedida && fecha === hoyISO()) while (esFinDeSemana(fecha)) fecha = addDays(fecha, 1);
     recordarDisparadorInspector(trigger);
     cerrarFormulariosComite();
     setFormulario({
@@ -1323,11 +1340,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
           ]} />
           : (
-            <output className="cal-result-count" aria-live="polite">
-              <strong className="tnum">{resumenPeriodo.compromisos}</strong> en {periodoLabel}
-              <span aria-hidden="true"> · </span>
-              <strong className="tnum">{resumenPeriodo.totalFiltrado}</strong> en la agenda filtrada
-              {conflictos.length > 0 && <> · <span className="cal-conflict-summary"><IconAlerta aria-hidden="true" />{conflictos.length} {conflictos.length === 1 ? 'cruce' : 'cruces'}</span></>}
+            <output aria-live="polite">
+              <Cifras items={[
+                { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
+                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en la agenda filtrada' },
+                conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
+              ]} />
             </output>
           )}
         action={seccion === 'principal' ? (
@@ -1409,7 +1427,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           bodyClassName="cal-canvas"
           flush
           center={seccion === 'conflictos' && conflictos.length === 0}
-          label={seccion === 'conflictos' ? 'Cruces de agenda' : `Calendario · ${titulo}`}
+          label={seccion === 'conflictos' ? 'Cruces de agenda' : `Calendario, ${titulo}`}
           eyebrow={seccion === 'conflictos' ? 'Por persona y horario' : undefined}
           title={seccion === 'conflictos' ? 'Cruces detectados' : undefined}
           meta={seccion === 'conflictos' ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'}` : undefined}
@@ -1602,12 +1620,12 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       ? <><b>{e.horaInicio}</b>{e.horaFin && <small>{e.horaFin}</small>}</>
                       : <small>Todo el día</small>}</span>
                     <span className="cal-agenda-glyph" aria-hidden="true"><Glifo /></span>
-                    <span className="cal-agenda-copy"><strong>{e.titulo}</strong><small>{[
+                    <span className="cal-agenda-copy"><strong>{e.titulo}</strong><small><Piezas items={[
                       p?.nombre,
                       fuenteEventoLabel(e),
                       tipoEventoLabel(e),
-                      e.fechaFin > fecha ? `hasta ${fmtCorto(e.fechaFin)}` : null,
-                    ].filter(Boolean).join(' · ')}</small></span>
+                      e.fechaFin > fecha ? `hasta el ${fmtCorto(e.fechaFin)}` : null,
+                    ]} /></small></span>
                     {estado && <span className="cal-agenda-state">{estado.label}</span>}
                     <PeopleGroup className="cal-agenda-avatars" limit={3} empty="" people={e.responsableIds.map((id) => data.responsables.find((x) => x.id === id))} />
                     <IconSiguiente aria-hidden="true" />
@@ -1619,7 +1637,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           </>}
         </ViewRegion>
 
-        {formulario && <DialogoEditor titulo={formulario.id ? 'Editar evento' : 'Nuevo evento'} subtitulo="Calendario" onCancelar={() => cancelarInspector(setFormulario)}>
+        {formulario && <DialogoEditor titulo={formulario.id ? 'Editar evento' : 'Nuevo evento'} subtitulo={(() => {
+          // Desde una fecha de la serie se edita la serie entera: dicho antes
+          // de mover la fecha, para no correr todas creyendo mover una.
+          const original = formulario.id ? data.eventos.find((e) => e.id === formulario.id) : null;
+          return original && original.recurrencia && original.recurrencia !== 'ninguna'
+            ? `Los cambios se aplican a toda la serie, que empieza el ${fmtCorto(original.fecha)}`
+            : 'Calendario';
+        })()} onCancelar={() => cancelarInspector(setFormulario)}>
           <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} />
         </DialogoEditor>}
         {reprogramacion && <DialogoEditor titulo="Reprogramar reunión de estatus" subtitulo="La agenda no cambia" onCancelar={() => cancelarInspector(setReprogramacion)}>
