@@ -51,7 +51,9 @@
 .oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; align-content: start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 .oportunidad-inspector-grid .ancho, .oportunidad-form-nueva .ancho { grid-column: 1 / -1; }
 .oportunidad-inspector-grid input, .oportunidad-inspector-grid select, .oportunidad-inspector-grid textarea,
-.oportunidad-form-nueva input, .oportunidad-form-nueva select { width: 100%; min-width: 0; height: var(--space-7); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface); color: var(--text); font-size: var(--text-micro); text-transform: none; letter-spacing: 0; }
+.oportunidad-form-nueva input, .oportunidad-form-nueva select { width: 100%; min-width: 0; height: var(--space-7); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-micro); text-transform: none; letter-spacing: 0; }
+/* La flecha propia de las listas necesita su margen. */
+.oportunidad-form-nueva select { padding-right: var(--space-6); }
 .oportunidad-inspector-grid textarea { min-height: calc(var(--grid-module) + var(--space-1) + 2px); padding: var(--space-2); resize: vertical; line-height: 1.35; }
 .oportunidad-inspector-grid input:focus, .oportunidad-inspector-grid select:focus, .oportunidad-inspector-grid textarea:focus,
 .oportunidad-form-nueva input:focus, .oportunidad-form-nueva select:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }

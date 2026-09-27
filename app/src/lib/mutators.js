@@ -209,12 +209,16 @@ export const aplicarCierreProyecto = ({ proyectoId, proyectoCerrado }) => (d) =>
   return { ...d, proyectos: d.proyectos.map((item) => item.id === proyectoId ? proyectoCerrado : item) };
 };
 
+// El color que recibe un proyecto nuevo si no se elige otro. El diálogo de
+// creación lo muestra marcado desde el inicio.
+export const colorSugeridoProyecto = (d) => PALETA_ASIGNABLE[(d.proyectos.length + 2) % (PALETA_ASIGNABLE.length - 2)].hex;
+
 export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color }) => (d) => {
   const identidad = validarIdentidadProyecto(d, { nombre, codigo });
   if (!identidad.valido) return d;
   const colorElegido = PALETA_ASIGNABLE.some((c) => c.hex === color)
     ? color
-    : PALETA_ASIGNABLE[(d.proyectos.length + 2) % (PALETA_ASIGNABLE.length - 2)].hex;
+    : colorSugeridoProyecto(d);
   const p = {
     id: uid('p'),
     ...identidad.valor, cliente: String(cliente ?? '').trim(), deadline,

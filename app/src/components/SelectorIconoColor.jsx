@@ -15,7 +15,16 @@ export default function SelectorIconoColor({ icono, color, onCambiar }) {
     cargarCatalogoIconos().then((iconos) => vigente && setCatalogo(iconos));
     return () => { vigente = false; };
   }, []);
-  const resultados = useMemo(() => catalogo ? buscarIconos(catalogo, query) : [], [catalogo, query]);
+  // El icono elegido va primero aunque no esté entre los sugeridos: sin eso
+  // el diálogo abría sin ninguno marcado y no se sabía cuál quedaría.
+  // Es el de la apertura: si siguiera al elegido, la grilla se correría a cada clic.
+  const [iconoInicial] = useState(icono);
+  const resultados = useMemo(() => {
+    if (!catalogo) return [];
+    const hallados = buscarIconos(catalogo, query);
+    const fijo = !query && iconoInicial && catalogo[iconoInicial] && !hallados.includes(iconoInicial);
+    return fijo ? [iconoInicial, ...hallados] : hallados;
+  }, [catalogo, query, iconoInicial]);
 
   return (
     <>

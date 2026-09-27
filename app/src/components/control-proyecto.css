@@ -106,7 +106,7 @@
 .compuerta-fila label, .riesgo-matriz label { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .035em; }
 .compuerta-fila select, .compuerta-fila input, .compuerta-fila textarea,
 .riesgo-card input, .riesgo-card select, .riesgo-card textarea, .riesgo-nuevo input, .riesgo-nuevo select, .riesgo-nuevo textarea {
-  width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background: var(--surface); color: var(--text); font-size: var(--text-micro); font-weight: 400; text-transform: none; letter-spacing: 0;
+  width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-micro); font-weight: 400; text-transform: none; letter-spacing: 0;
 }
 .compuerta-fila select, .compuerta-fila input { height: var(--h-control); padding: 0 var(--space-1); }
 .compuerta-fila textarea { min-height: var(--row-standard); resize: vertical; padding: var(--space-1); line-height: 1.35; }
@@ -168,6 +168,8 @@
 .riesgo-nuevo-campo, .riesgo-revision { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
 .riesgo-nuevo select { height: var(--h-control); padding: 0 var(--space-1); }
 .riesgo-nuevo textarea { min-height: var(--row-relaxed); padding: var(--space-1); resize: vertical; }
+/* La flecha propia de las listas necesita su margen. */
+.compuerta-fila select, .riesgo-card select, .riesgo-nuevo select { padding-right: var(--space-6); }
 .riesgo-nuevo-ayuda { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
 .riesgo-nuevo .btn-cta { justify-self: stretch; justify-content: center; }
 .control-vacio { padding: var(--space-3) var(--space-2); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; text-align: center; }

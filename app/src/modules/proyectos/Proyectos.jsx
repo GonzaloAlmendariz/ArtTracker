@@ -729,12 +729,12 @@ export default function Proyectos({
                     {macrosDeFaseForm.map((m) => (
                       <li key={m.id}>
                         <strong>{m.nombre}</strong>
-                        <span className="form-contexto-rango tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                        <span className="form-contexto-rango tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                       </li>
                     ))}
                   </ul>
                   {!faseCubreMacros && (
-                    <p className="form-contexto-aviso">Amplía las fechas para incluirlas: sus macros van del {fmtCorto(rangoMacrosDeFase.inicio)} → {fmtCorto(rangoMacrosDeFase.fin)}.</p>
+                    <p className="form-contexto-aviso">Amplía las fechas para incluirlas: sus macros van del {fmtCorto(rangoMacrosDeFase.inicio)} al {fmtCorto(rangoMacrosDeFase.fin)}.</p>
                   )}
                 </div>
               )
@@ -1174,7 +1174,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     se dice «vencido», no «próximo». */}
                 <span className="micro-label">{hitoVencido ? 'Hito vencido' : 'Próximo hito'}</span>
                 <strong>{proximoHito.nombre}</strong>
-                <small className="tnum">{proximoHito.tipo} · {fmtCorto(proximoHito.fecha)}{hitoVencido ? ` · vencido hace ${contar(diasHito, 'día', 'días')}` : ''}</small>
+                <small className="tnum">{proximoHito.tipo} del {fmtCorto(proximoHito.fecha)}{hitoVencido ? `, venció hace ${contar(diasHito, 'día', 'días')}` : ''}</small>
               </p>
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
@@ -1875,7 +1875,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           </dl>
         </div>
         <PistaPrimerUso id="plan">
-          Fase → macro (con inicio y fin) → micro (1 o 2 días). Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+          Cada fase agrupa macros con inicio y fin, y cada macro agrupa micros de 1 o 2 días. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
         </PistaPrimerUso>
       </header>
 
@@ -1910,7 +1910,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               ...macros.filter((m) => m.etapaId === e.id),
               ...micros.filter((mi) => macros.some((m) => m.id === mi.macroId && m.etapaId === e.id)),
             ])} />}
-            <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} → {fmtCorto(e.fin)}</span>
+            <span className="acts-etapa-rango tnum">{fmtCorto(e.inicio)} a {fmtCorto(e.fin)}</span>
             <button className="btn-ghost" title="Agregar una macro: actividad con inicio y fin dentro de esta fase" onClick={() => setFormMacro({ proyectoId: proyecto.id, etapaId: e.id, nombre: '', ...(fechasParaNuevaMacro(e, macros.filter((m) => m.etapaId === e.id)) ?? { inicio: e.inicio, fin: e.fin }), responsableIds: responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [], esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : []), predecesoraClave: null, editor: 'plan' })}>
               <IconAgregar aria-hidden="true" /> Macro
             </button>
@@ -1942,7 +1942,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>{esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
-                  <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                  <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                   <MarcaFueraDeFase macro={m} fase={e} />
                 </button>
@@ -1976,7 +1976,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
-                      <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                      <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
@@ -2058,7 +2058,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro sin fase</small><strong>{m.nombre}</strong></span>
-                  <span className="tnum">{fmtCorto(m.inicio)} → {fmtCorto(m.fin)}</span>
+                  <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                 </button>
 ))}
@@ -2072,7 +2072,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
-                      <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                      <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                       <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                     </button>
 ))}
@@ -2115,7 +2115,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                   title="Ver detalle de la micro · F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
-                  <span className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
+                  <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
                   <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>
 ))}
@@ -2176,7 +2176,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
               <div>
                 <dt>Fechas</dt>
                 <dd className="tnum">{inspeccion.kind === 'micro'
-                  ? `${fmtLargo(itemInspeccion.fecha)} · ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
+                  ? `${fmtLargo(itemInspeccion.fecha)}, ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
                   : `${fmtLargo(itemInspeccion.inicio)} — ${fmtLargo(itemInspeccion.fin)}`}
                   {avisoVencida && <small className="acts-inspector-aviso">{avisoVencida}</small>}</dd>
               </div>
@@ -2194,7 +2194,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   return (
                     <ul className="acts-inspector-micros">
                       {propias.map((mi) => (
-                        <li key={mi.id}><span>{mi.nombre}</span><small className="tnum">{fmtCorto(mi.fecha)} · {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</small></li>
+                        <li key={mi.id}><span>{mi.nombre}</span><small className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</small></li>
                       ))}
                     </ul>
                   );
@@ -2271,7 +2271,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 
 /* ---------- Diálogo: nuevo proyecto (Astryx bajo la identidad ArtTracker, D6) ---------- */
 function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
-  const [form, setForm] = useState({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: '' });
+  const [form, setForm] = useState(() => ({ nombre: '', codigo: '', cliente: '', deadline: '', icono: 'FolderKanban', color: mut.colorSugeridoProyecto(data) }));
   // Un campo recién abierto no está «mal»: su error se muestra después de
   // escribir en él. Lo que falta para crear ya lo dice el aviso del pie.
   const [tocados, setTocados] = useState({});

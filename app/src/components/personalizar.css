@@ -10,7 +10,7 @@
 }
 .pers-swatch:hover { transform: scale(1.12); }
 .pers-swatch.is-activo {
-  box-shadow: 0 0 0 2px var(--surface), 0 0 0 var(--space-1) var(--primary-border);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 var(--space-1) var(--primary);
   transform: scale(1.06);
 }
 .pers-iconos {

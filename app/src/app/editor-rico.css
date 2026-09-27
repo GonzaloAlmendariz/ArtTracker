@@ -328,9 +328,9 @@
 .editor-ref-marca--entregable { background: var(--surface-subtle); color: var(--text-soft); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .editor-ref-texto { display: grid; min-width: 0; }
 .editor-ref-texto strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* El nombre entero, aunque ocupe dos líneas: cortado con «…» no se sabía
+     cuál de dos micros parecidas se estaba eligiendo. */
+  overflow-wrap: anywhere;
   font-size: var(--text-caption);
   font-weight: 650;
 }
