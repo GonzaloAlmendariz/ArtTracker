@@ -228,8 +228,17 @@
 @container page-frame (max-width: 1240px) {
   .coordinacion-metricas > div { min-width: 0; padding-inline: var(--space-2); }
 }
+/* Dos columnas o una: las regiones ya no caben en el alto del workbench.
+   Cada una ocupa al menos cuatro filas de alto y reparte lo que sobre; si no
+   alcanza, la grilla se desplaza (antes se repartían el alto y en una ventana
+   baja quedaban solo en su encabezado). */
 @container page-frame (max-width: 1000px) {
-  .coordinacion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); }
+  .coordinacion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none;
+    grid-auto-rows: minmax(calc(var(--space-9) * 4), 1fr);
+    overflow-y: auto; overscroll-behavior: contain;
+    padding: var(--space-1); margin: calc(-1 * var(--space-1));
+  }
 }
 
 @container page-frame (max-width: 900px) {
