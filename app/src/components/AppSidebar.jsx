@@ -152,6 +152,7 @@ export function AppSidebar({
             variant: 'ghost',
             size: 'sm',
             className: 'rail-modulo rail-utilidad',
+            tooltip: 'Más opciones',
             isIconOnly: true,
           }}
           hasChevron={false}
