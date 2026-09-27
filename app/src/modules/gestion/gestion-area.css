@@ -133,8 +133,9 @@
   grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-1) var(--space-2);
   min-height: 0;
-  margin: 0;
-  padding: 0;
+  /* Aire para el anillo de foco de los chips que tocan el borde del scroll. */
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
   list-style: none;
   overflow-y: auto;
 }

@@ -215,13 +215,15 @@
 }
 .bitacora-dia-linea { flex: 1; height: 1px; background: var(--border-strong); }
 .bitacora-lista { display: grid; gap: var(--space-3); }
+/* Cada entrada dentro de la región: relleno suave sin segundo borde ni
+   sombra. El borde queda transparente para que la entrada señalada (a la que
+   se llega desde otra vista) se marque sin mover nada. */
 .bitacora-item {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--contenedor-borde);
+  border: 1px solid transparent;
   border-radius: var(--radius-card);
-  background: var(--surface);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-shadow) 35%, transparent);
+  background: var(--contenedor-interior);
   transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
 /* Entrada a la que se llegó desde otra vista (Registro de decisiones). */
@@ -232,8 +234,8 @@
 .bitacora-item[aria-current="true"]:focus { outline: none; }
 .bitacora-item[data-tipo="reunion"] {
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--module-accent) 5%, transparent), transparent 38%),
-    var(--surface);
+    linear-gradient(135deg, color-mix(in srgb, var(--module-accent) 6%, transparent), transparent 38%),
+    var(--contenedor-interior);
 }
 .bitacora-item .log-entry {
   border: 0;
