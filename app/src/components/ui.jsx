@@ -12,6 +12,7 @@ import {
   ESFUERZO_NIVELES, factorDeEsfuerzo, nivelDeEsfuerzo,
 } from '../lib/domain.js';
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
+import { ISOTIPO } from '../lib/marca.js';
 
 // Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
 export function abrirEnlace(url) {
@@ -359,7 +360,7 @@ export function EmptyState({
   return (
     <div className={`empty-state ${variantClass} ${className}`.trim()}>
       {variant === 'brand'
-        ? <img className="empty-mark" src="./brand/isotipo.svg" alt="" />
+        ? <img className="empty-mark" src={ISOTIPO} alt="" />
         : Icon && <Icon aria-hidden="true" />}
       <h3>{title}</h3>
       {description && <p>{description}</p>}
