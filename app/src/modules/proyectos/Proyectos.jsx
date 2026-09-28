@@ -448,7 +448,7 @@ export default function Proyectos({
                     id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
                     inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
                   })}
-                  onIrAFicha={(actividad) => proyecto && irA(`/proyectos/${proyecto.id}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
+                  onIrAFicha={(actividad, pid) => (pid ?? proyecto?.id) && irA(`/proyectos/${encodeURIComponent(pid ?? proyecto.id)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onAbrirEntregables={(pid, id) => irA(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
                   onSeleccionarProyecto={setProyectoId}
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}

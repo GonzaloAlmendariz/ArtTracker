@@ -1007,7 +1007,7 @@ export default function Gantt({
         actions={sinCoincidencias
           ? <button className="btn-cta" onClick={limpiarFiltros}>Limpiar foco operativo</button>
           : !modelo ? null : <div className="gantt-vacio-acciones">
-            <button className="btn-ghost" onClick={() => onIrAFicha?.(null)}>Abrir Plan de trabajo</button>
+            <button className="btn-ghost" onClick={() => onIrAFicha?.(null, proyecto?.id)}>Abrir Plan de trabajo</button>
             <button className="btn-cta" onClick={() => setImportarCronograma(true)}>
               <IconImportar aria-hidden="true" /> Importar cronograma Excel
             </button>
@@ -1797,9 +1797,11 @@ export default function Gantt({
           onCambiarEstado={readOnly ? undefined : realizacion.cambiarEstado}
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
-            onSeleccionarProyecto?.(proyectoSeleccionado.id);
-            // Lleva la actividad del detalle para señalarla en el Plan.
-            onIrAFicha?.(['macro', 'micro'].includes(detalleSeleccionado?.kind) ? `${detalleSeleccionado.kind}:${detalleSeleccionado.id}` : null);
+            // Va al Plan de trabajo de ese proyecto con la actividad del
+            // detalle, para señalarla. Sin ese enlace, al menos abre el proyecto.
+            const actividad = ['macro', 'micro'].includes(detalleSeleccionado?.kind) ? `${detalleSeleccionado.kind}:${detalleSeleccionado.id}` : null;
+            if (onIrAFicha) onIrAFicha(actividad, proyectoSeleccionado.id);
+            else onSeleccionarProyecto?.(proyectoSeleccionado.id);
           }}
           onAbrirEntregable={(entregableId) => proyectoSeleccionado && onAbrirEntregables?.(proyectoSeleccionado.id, entregableId)}
         />

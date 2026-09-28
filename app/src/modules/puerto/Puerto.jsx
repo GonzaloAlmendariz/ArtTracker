@@ -247,6 +247,7 @@ export default function Puerto({
             proyectoFiltro={panoramaProyecto}
             onFiltrarProyecto={filtrarProyecto}
             onSeleccionarProyecto={(proyectoId) => abrirProyecto?.(proyectoId, 'cronograma')}
+            onIrAFicha={(actividad, proyectoId) => proyectoId && navegar?.(`/proyectos/${encodeURIComponent(proyectoId)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
             onAbrirEntregables={(proyectoId, entregableId) => navegar?.(
               `/proyectos/${proyectoId}/insumos-entregables${entregableId ? `?entregable=${encodeURIComponent(entregableId)}` : ''}`
             )}

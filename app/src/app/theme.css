@@ -1105,41 +1105,49 @@ svg.lucide { stroke-width: 1.5; }
 }
 
 /* Señal al llegar (R2): el elemento del que hablaba el enlace se eleva un
-   poco, se tiñe suave y un halo difuso de su color se expande y se apaga; al
-   final el tinte se desvanece. Sin bordes duros. Con movimiento reducido
-   queda solo el tinte, fijo mientras dura la señal. */
+   poco, se tiñe suave y un halo difuso de su color se expande y se apaga.
+   Entra rápido y se va despacio: la mitad final solo desvanece el tinte y
+   la sombra con una curva suave, sin saltos. Sin bordes duros. Con
+   movimiento reducido queda solo el tinte, fijo mientras dura la señal. */
 [data-llegada] {
   --llegada-color: var(--p-color, var(--primary-deep));
   --llegada-tinte: color-mix(in srgb, var(--llegada-color) 11%, transparent);
   position: relative;
   z-index: 2;
   border-radius: var(--radius-control);
-  animation: llegada-levita calc(var(--dur-slow) * 6) var(--ease-out) both;
+  animation: llegada-levita calc(var(--dur-slow) * 8) both;
 }
 [data-llegada]:focus,
 [data-llegada]:focus-visible { outline: none; }
 @keyframes llegada-levita {
   0% {
     translate: 0 0;
-    box-shadow: inset 0 0 0 100vmax var(--llegada-tinte), 0 0 0 0 color-mix(in srgb, var(--llegada-color) 28%, transparent);
+    box-shadow: inset 0 0 0 100vmax transparent, 0 0 0 0 color-mix(in srgb, var(--llegada-color) 30%, transparent), 0 0 0 0 transparent;
+    animation-timing-function: var(--ease-out);
   }
-  18% {
+  12% {
     translate: 0 calc(var(--space-1) * -0.5);
     box-shadow:
       inset 0 0 0 100vmax var(--llegada-tinte),
       0 0 0 var(--space-1) color-mix(in srgb, var(--llegada-color) 16%, transparent),
-      0 var(--space-2) var(--space-6) color-mix(in srgb, var(--llegada-color) 18%, transparent);
+      0 var(--space-2) var(--space-6) color-mix(in srgb, var(--llegada-color) 16%, transparent);
+    animation-timing-function: var(--ease-out);
   }
-  55% {
+  38% {
     translate: 0 calc(var(--space-1) * -0.5);
     box-shadow:
       inset 0 0 0 100vmax var(--llegada-tinte),
       0 0 0 var(--space-3) color-mix(in srgb, var(--llegada-color) 0%, transparent),
       0 var(--space-2) var(--space-6) color-mix(in srgb, var(--llegada-color) 14%, transparent);
+    animation-timing-function: var(--ease-inout);
   }
-  80% {
+  60% {
     translate: 0 0;
-    box-shadow: inset 0 0 0 100vmax var(--llegada-tinte), 0 0 0 0 transparent, 0 0 0 0 transparent;
+    box-shadow:
+      inset 0 0 0 100vmax var(--llegada-tinte),
+      0 0 0 0 transparent,
+      0 var(--space-1) var(--space-4) color-mix(in srgb, var(--llegada-color) 8%, transparent);
+    animation-timing-function: var(--ease-std);
   }
   100% {
     translate: 0 0;

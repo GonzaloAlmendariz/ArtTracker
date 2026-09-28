@@ -5,8 +5,9 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-// Igual a la animación: calc(var(--dur-slow) * 6) = 2520 ms.
-export const DURACION_LLEGADA_MS = 2520;
+// Igual a la animación: calc(var(--dur-slow) * 8) = 3360 ms. La marca se
+// quita al terminar la animación (sin corte), con este tope de respaldo.
+export const DURACION_LLEGADA_MS = 3360;
 const ESPERA_MAXIMA_MS = 3000;
 
 export const selectorDestacable = ({ tipo, id }) => `[data-destacable="${CSS.escape(`${tipo}:${id}`)}"]`;
@@ -41,7 +42,17 @@ export function senalar(el, { nombre } = {}) {
   // Reinicia la animación si ya estaba marcado.
   void el.offsetWidth; // eslint-disable-line no-void
   el.setAttribute('data-llegada', '');
-  window.setTimeout(() => el.removeAttribute('data-llegada'), DURACION_LLEGADA_MS);
+  let quitado = false;
+  const quitar = () => {
+    if (quitado) return;
+    quitado = true;
+    el.removeAttribute('data-llegada');
+    el.removeEventListener('animationend', alTerminar);
+  };
+  const alTerminar = (event) => { if (event.target === el && event.animationName === 'llegada-levita') quitar(); };
+  el.addEventListener('animationend', alTerminar);
+  // Con movimiento reducido no hay animación: el tinte dura lo mismo.
+  window.setTimeout(quitar, DURACION_LLEGADA_MS + 200);
   if (nombre) anunciar(`Aquí: ${nombre}`);
 }
 
