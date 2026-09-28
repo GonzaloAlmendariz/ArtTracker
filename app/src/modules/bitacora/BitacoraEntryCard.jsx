@@ -28,6 +28,7 @@ export default function BitacoraEntryCard({ entrada, resp, proyecto, acciones, r
       className={`bitacora-item ${metricas.esExtensa ? 'is-collapsible' : ''} ${expandida ? 'is-expanded' : ''}`.trim()}
       data-tipo={entrada.tipo}
       data-entrada-id={entrada.id}
+      data-destacable={`entrada:${entrada.id}`}
       tabIndex={resaltada ? -1 : undefined}
       aria-current={resaltada ? 'true' : undefined}
     >

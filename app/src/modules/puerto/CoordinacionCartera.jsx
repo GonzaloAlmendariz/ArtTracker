@@ -112,6 +112,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
     else if (item.tipo === 'control') {
       navegar?.(`/proyectos/${encodeURIComponent(item.proyectoId)}/control-riesgos?control=${encodeURIComponent(item.id)}`);
     } else if (item.tipo === 'fecha-final') abrirProyecto?.(item.proyectoId, 'ficha');
+    else if (item.tipo === 'actividad' && ['macro', 'micro'].includes(item.kind)) abrirProyecto?.(item.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${item.kind}:${item.id}`)}`);
     else abrirProyecto?.(item.proyectoId, 'plan-trabajo');
   };
   const soloClave = alcanceHorizonte === 'clave';
@@ -173,7 +174,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                         <li key={`${actividad.kind}:${actividad.id}`}>
                           <button
                             type="button"
-                            onClick={() => abrirProyecto?.(actividad.proyectoId, 'plan-trabajo')}
+                            onClick={() => abrirProyecto?.(actividad.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${actividad.kind}:${actividad.id}`)}`)}
                             title={`Abrir el plan de trabajo de ${proyecto?.nombre ?? 'este proyecto'}`}
                           >
                             <span className="coord-actividad-nombre">{actividad.nombre}</span>

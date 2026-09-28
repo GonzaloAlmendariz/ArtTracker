@@ -51,8 +51,6 @@
 .seguimiento-fila:hover { background: color-mix(in srgb, var(--primary-soft) 30%, transparent); }
 .seguimiento-fila.is-vencida { --seguimiento-rail: color-mix(in srgb, var(--danger) 62%, transparent); }
 /* Asunto de origen (llegada desde otra vista): fila marcada, no tarjeta. */
-.seguimiento-fila.is-causal { --seguimiento-rail: var(--primary); background: color-mix(in srgb, var(--primary-soft) 55%, transparent); }
-.seguimiento-fila.is-causal.is-vencida { --seguimiento-rail: color-mix(in srgb, var(--danger) 62%, transparent); }
 /* La fila va de borde a borde dentro de un scroll: el anillo global (offset
    exterior) quedaría recortado a una línea suelta; aquí se dibuja hacia dentro.
    El anillo global es !important dentro del layer `arttracker`: solo otra regla

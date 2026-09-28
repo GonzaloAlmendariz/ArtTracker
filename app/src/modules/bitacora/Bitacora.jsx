@@ -1,6 +1,7 @@
 // Bitácora — dueño único del registro transversal. Registro por diálogo
 // profesional, filtros como chips con conteo, pulso de 14 días y el diario
 // agrupado por día llenando todo el alto disponible.
+import { senalar } from '../../app/llegada.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto } from '../../lib/domain.js';
@@ -229,13 +230,17 @@ export default function Bitacora({
 
   // Al llegar con una entrada en la URL (p. ej. «Abrir la nota» del Registro
   // de decisiones), se lleva la vista hasta ella y se le da el foco.
+  // La señal de llegada una sola vez por entrada: si luego cambian los datos,
+  // no vuelve a saltar.
+  const entradaSenaladaRef = useRef(null);
   useEffect(() => {
-    if (seccion !== 'registro' || !bitacoraEntradaId) return undefined;
+    if (seccion !== 'registro' || !bitacoraEntradaId || entradaSenaladaRef.current === bitacoraEntradaId) return undefined;
     const frame = requestAnimationFrame(() => {
       const objetivo = [...(document.querySelectorAll('.bitacora-diario [data-entrada-id]'))]
         .find((elemento) => elemento.dataset.entradaId === bitacoraEntradaId);
-      objetivo?.scrollIntoView({ block: 'center' });
-      objetivo?.focus({ preventScroll: true });
+      if (!objetivo) return;
+      entradaSenaladaRef.current = bitacoraEntradaId;
+      senalar(objetivo);
     });
     return () => cancelAnimationFrame(frame);
   }, [seccion, bitacoraEntradaId, porDia]);

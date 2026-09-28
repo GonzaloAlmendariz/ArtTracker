@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { senalar } from '../app/llegada.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
 import { alternarCompromiso, textoPlano } from '../lib/bitacora-format.js';
 import { compromisosDelArea } from '../lib/compromisos.js';
@@ -71,13 +72,16 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
     setVerResueltos(estadoDe(entrada) === 'resuelto');
   }, [entradaSeleccionadaId, entradas]);
 
+  // Señal de llegada una sola vez por entrada.
+  const senaladaRef = useRef(null);
   useEffect(() => {
     if (!entradaSeleccionadaId) return;
     const frame = requestAnimationFrame(() => {
       const objetivo = [...(listaRef.current?.querySelectorAll('[data-entrada-id]') ?? [])]
         .find((elemento) => elemento.dataset.entradaId === entradaSeleccionadaId);
-      objetivo?.scrollIntoView({ block: 'nearest' });
-      objetivo?.focus({ preventScroll: true });
+      if (!objetivo || senaladaRef.current === entradaSeleccionadaId) return;
+      senaladaRef.current = entradaSeleccionadaId;
+      senalar(objetivo);
     });
     return () => cancelAnimationFrame(frame);
   }, [asuntos, entradaSeleccionadaId]);
@@ -140,9 +144,10 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
             <article
               key={entrada.id}
               data-entrada-id={entrada.id}
+              data-destacable={`entrada:${entrada.id}`}
               tabIndex={entrada.id === entradaSeleccionadaId ? -1 : undefined}
               aria-current={entrada.id === entradaSeleccionadaId ? 'true' : undefined}
-              className={`seguimiento-fila ${vencida ? 'is-vencida' : ''} ${entrada.id === entradaSeleccionadaId ? 'is-causal' : ''}`}
+              className={`seguimiento-fila ${vencida ? 'is-vencida' : ''}`}
             >
               <div className="seguimiento-fila-asunto">
                 <header>

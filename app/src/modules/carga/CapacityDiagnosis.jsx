@@ -275,7 +275,7 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
           <ol className="capacity-activity-list">
             {celda.actividades.map((actividad) => (
               <li key={`${actividad.kind}-${actividad.id}`}>
-                <button type="button" onClick={() => abrirProyecto(actividad.proyectoId)}>
+                <button type="button" onClick={() => abrirProyecto(actividad.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${actividad.kind}:${actividad.id}`)}`)}>
                   <span className="capacity-activity-topline">
                     <span className={`capacity-kind is-${actividad.kind}`}>{actividad.kind === 'macro' ? 'Macro' : 'Micro'}</span>
                     <span className={`capacity-effort-tag is-${actividad.nivel.id}`}>{actividad.nivel.label}</span>
