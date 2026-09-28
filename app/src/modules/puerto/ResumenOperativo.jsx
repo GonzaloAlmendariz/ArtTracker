@@ -131,6 +131,17 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
   // Las reuniones son semanales: el periodo se amplía o se acorta de a una
   // semana a partir de la última reunión de estatus, solo para esta lectura.
   const [semanasExtra, setSemanasExtra] = useState(0);
+  // Al llegar a un extremo el botón se deshabilita y el foco se perdía en la
+  // página: pasa al otro botón del periodo.
+  const ampliarRef = useRef(null);
+  const acortarRef = useRef(null);
+  const moverPeriodo = (paso) => {
+    const siguiente = Math.min(MAX_SEMANAS_EXTRA, Math.max(0, semanasExtra + paso));
+    setSemanasExtra(siguiente);
+    const enFoco = document.activeElement;
+    if (siguiente === 0 && enFoco === acortarRef.current) ampliarRef.current?.focus();
+    if (siguiente === MAX_SEMANAS_EXTRA && enFoco === ampliarRef.current) acortarRef.current?.focus();
+  };
   // Los enlaces de esta vista llevan a lugares concretos: guardan el retorno.
   const irA = useIrA();
   const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
@@ -191,8 +202,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
         <div className="resumen-periodo" role="group" aria-label="Periodo de «Qué pasó»">
           <span className="micro-label">Qué pasó en</span>
           <div className="resumen-periodo-control">
-            <button type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana"
-              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => setSemanasExtra((n) => n + 1)}>
+            <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana"
+              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => moverPeriodo(1)}>
               <IconAnterior aria-hidden="true" />
             </button>
             <span className="resumen-periodo-texto" aria-live="polite">
@@ -203,8 +214,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   : `Desde el ${fmtCorto(referencia.desde)}`}
               </small>
             </span>
-            <button type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
-              disabled={semanasExtra === 0} onClick={() => setSemanasExtra((n) => Math.max(0, n - 1))}>
+            <button ref={acortarRef} type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
+              disabled={semanasExtra === 0} onClick={() => moverPeriodo(-1)}>
               <IconSiguiente aria-hidden="true" />
             </button>
           </div>
