@@ -39,6 +39,9 @@
 
 .selector-objeto-panel { width: var(--selector-objeto-ancho); max-width: calc(100vw - var(--space-6)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; max-height: min(70vh, calc(var(--space-9) * 9)); }
 .selector-objeto-panel { margin: calc(-1 * var(--space-3)); }
+/* El texto no hereda el color del contenedor emergente de Astryx: si su tema
+   no coincide con el de la app, el nombre quedaba blanco sobre blanco. */
+.selector-objeto-panel { color: var(--text); }
 /* Buscador: un campo propio (fondo hundido y borde) en vez de una franja
    con línea inferior; el foco lo marca el borde en marca y un halo suave. */
 .selector-objeto-busqueda {
@@ -95,7 +98,7 @@
 .selector-objeto-opcion-copy { min-width: 0; display: grid; gap: 1px; }
 .selector-objeto-opcion-copy strong,
 .selector-objeto-opcion-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.selector-objeto-opcion-copy strong { font-size: var(--text-note); font-weight: 600; }
+.selector-objeto-opcion-copy strong { color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .selector-objeto-opcion-copy small { font-size: var(--text-micro); color: var(--text-soft); }
 .selector-objeto-vacio { padding: var(--space-3); color: var(--text-soft); font-size: var(--text-note); }
 .selector-objeto-pie .btn-ghost, .selector-objeto-pie .btn-quiet { white-space: nowrap; }
