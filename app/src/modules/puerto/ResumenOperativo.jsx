@@ -2,7 +2,7 @@
 // tus proyectos?». Arriba, la frase de apertura de la cartera y desde cuándo
 // se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
 import { fechaDeReferencia, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
@@ -109,10 +109,22 @@ function Detalle({ id, proyecto, referenciaTexto, navegar }) {
   );
 }
 
+// Los proyectos abiertos se recuerdan durante la sesión: ir a «Ver proyecto»
+// o a «Ir a …» y volver no debe cerrar lo que se estaba leyendo.
+const CLAVE_ABIERTOS = 'arttracker:resumen-abiertos';
+function leerAbiertos() {
+  try {
+    const guardados = JSON.parse(sessionStorage.getItem(CLAVE_ABIERTOS) ?? '[]');
+    return new Set(Array.isArray(guardados) ? guardados.filter((id) => typeof id === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', abrirProyecto, navegar }) {
   // La fecha de referencia se puede cambiar solo para esta lectura.
   const [desdeElegido, setDesdeElegido] = useState(null);
-  const [abiertos, setAbiertos] = useState(() => new Set());
+  const [abiertos, setAbiertos] = useState(leerAbiertos);
   const [arrastrado, setArrastrado] = useState(null);
   // El id arrastrado se lee al soltar: el estado puede no haberse pintado aún.
   const arrastradoRef = useRef(null);
@@ -121,6 +133,14 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     [data, hoy, desdeElegido, orden],
   );
   const { proyectos, referencia } = resumen;
+  useEffect(() => {
+    const existentes = new Set(proyectos.map((p) => p.proyectoId));
+    try {
+      sessionStorage.setItem(CLAVE_ABIERTOS, JSON.stringify([...abiertos].filter((id) => existentes.has(id))));
+    } catch {
+      // Sin almacenamiento de sesión: solo se pierde el recuerdo.
+    }
+  }, [abiertos, proyectos]);
   // A dónde lleva «Volver»: la última reunión de estatus o, sin ella, la semana.
   const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
   const miOrden = orden === 'mio';
