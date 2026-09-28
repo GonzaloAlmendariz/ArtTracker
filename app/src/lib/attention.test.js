@@ -144,7 +144,7 @@ test('anticipa el mayor pico futuro por persona sin multiplicar alertas semanale
   assert.equal(items.length, 1);
   assert.equal(items[0].prioridad, 'alta');
   assert.equal(items[0].fecha, '2026-08-03');
-  assert.match(items[0].detalle, /4 días sobre la capacidad/);
+  assert.match(items[0].detalle, /\(4 días de más\)/);
 });
 
 test('un control de recuperación vive en calendario sin duplicar su seguimiento en atención', () => {

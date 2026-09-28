@@ -347,7 +347,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
       tipo: 'capacidad-futura', origen: 'Capacidad futura', responsableId: pico.responsableId,
       fecha: pico.semana, dias: diffDays(hoy, pico.semana), prioridad: pico.exceso >= 3 ? 'alta' : 'media',
       titulo: `Pico de capacidad previsto: ${responsable?.nombre ?? 'Responsable'}`,
-      detalle: `Semana del ${fmtCorto(pico.semana)}: ${pico.dias} de ${pico.capacidadDias} días de carga, ${pico.exceso} ${pico.exceso === 1 ? 'día' : 'días'} sobre la capacidad. ${ajuste ? `Un ajuste seguro libera ${ajuste.beneficio} ${ajuste.beneficio === 1 ? 'día' : 'días'}.` : 'Sin ajuste seguro disponible.'}`,
+      detalle: `Semana del ${fmtCorto(pico.semana)}: ${pico.dias} días de trabajo para ${pico.capacidadDias} disponibles (${pico.exceso} ${pico.exceso === 1 ? 'día' : 'días'} de más). ${ajuste ? `Un ajuste sugerido libera ${ajuste.beneficio} ${ajuste.beneficio === 1 ? 'día' : 'días'}.` : 'Sin ajuste sugerido por ahora.'}`,
     });
   }
 
