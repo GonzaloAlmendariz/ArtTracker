@@ -1555,10 +1555,73 @@
 .gantt-label-proyecto strong,
 .gantt-label-proyecto small,
 .gantt-fase-resumen strong,
-.gantt-fase-resumen small {
+.gantt-fase-resumen small,
+.gantt-deliverable-label small {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
   overflow-wrap: anywhere;
 }
 .gantt-row.is-proyecto { height: auto; min-height: var(--gantt-row-project); }
+
+/* ---------- Barra rediseñada (pedido del dueño) ----------
+   Todos los controles comparten alto, borde y tipografía: las listas de
+   proyecto y responsable se leen como listas (sin versalitas ni fondo gris) y
+   crecen con su texto en vez de cortarlo con «…». */
+.gantt-barra .gantt-owner-filter {
+  height: auto; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.gantt-barra .gantt-owner-filter:focus-within { box-shadow: none; }
+.gantt-barra .view-filter { min-width: 0; }
+.gantt-barra .view-filter select,
+.gantt-barra .gantt-owner-filter select,
+.gantt-opciones-filtrar .gantt-owner-filter select {
+  height: var(--gantt-toolbar-control);
+  width: auto; max-width: none; field-sizing: content;
+  padding: 0 var(--space-7) 0 var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--text); font-size: var(--text-caption); font-weight: 600;
+  text-overflow: clip;
+}
+.gantt-barra .gantt-owner-filter select:hover,
+.gantt-barra .view-filter select:hover { border-color: var(--primary-border); }
+.gantt-barra .gantt-owner-filter select:focus-visible,
+.gantt-barra .view-filter select:focus-visible { border-color: var(--primary); }
+.gantt-barra .gantt-owner-filter:has(select:not([value="todos"])) select { font-weight: 600; }
+
+.gantt-barra .btn-ghost.is-active { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.gantt-filtros-disparador .gantt-focus-count { background: var(--primary); color: var(--surface); }
+.gantt-barra .gantt-hoy:disabled { opacity: .45; }
+
+/* Paneles de Filtros y Acciones: secciones en columna, interruptores uno
+   bajo otro, acciones como filas de menú. */
+.gantt-filtros-panel,
+.gantt-acciones-panel { width: calc(var(--column-project) * 2); }
+.gantt-filtros-panel > section:not(.gantt-legend),
+.gantt-acciones-panel > section { display: grid; gap: var(--space-2); justify-items: stretch; }
+.gantt-filtros-panel > section.gantt-opciones-filtrar { display: none; }
+.gantt-acciones-panel > section { gap: 2px; }
+.gantt-acciones-panel .btn-ghost {
+  justify-content: flex-start; width: 100%;
+  border-color: transparent; background: none; color: var(--text);
+}
+.gantt-acciones-panel .btn-ghost:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary); }
+/* Los rótulos de los interruptores son texto de lectura: sin versalitas. */
+.gantt-filtros-panel label, .gantt-filtros-panel label * { text-transform: none; letter-spacing: 0; }
+.gantt-filtros-limpiar { justify-self: start; }
+.gantt-filtros-panel .gantt-legend { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+
+@container page-frame (max-width: 1080px) {
+  .gantt-barra.con-filtro-proyecto .gantt-filtros-panel > section.gantt-opciones-filtrar { display: grid; }
+}
+@container page-frame (max-width: 860px) {
+  .gantt-filtros-panel > section.gantt-opciones-filtrar { display: grid; }
+}
+/* Barras angostas: «Hoy» y «Acciones» quedan como icono (su nombre sigue en
+   aria-label) y, si aun así no cabe, la barra pasa a una segunda fila en vez
+   de cortar controles (la ventana mínima de la app es 1024 px). */
+@container page-frame (max-width: 1080px) {
+  .gantt-barra .gantt-barra-texto-opcional { display: none; }
+}
+.gantt-toolbar.gantt-barra { flex-wrap: wrap; row-gap: var(--space-1); overflow: visible; }

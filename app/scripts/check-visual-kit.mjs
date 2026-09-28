@@ -1202,7 +1202,7 @@ const iconActionConsumers = [
   ['components/OportunidadesCartera.jsx', ['closeLabel="Cerrar detalle"']],
   ['components/SaludCartera.jsx', ['className="salud-proyecto-abrir"']],
   ['modules/calendario/Calendario.jsx', ['label="Periodo anterior"', 'label="Periodo siguiente"', 'label="Limpiar búsqueda"']],
-  ['modules/proyectos/Gantt.jsx', ['disabledReason="Ya estás en la escala más global"', 'className={`gantt-toggle']],
+  ['modules/proyectos/Gantt.jsx', ['className={`gantt-toggle']],
   ['modules/proyectos/GanttInspector.jsx', ['closeLabel="Cerrar detalle"', '<ReadInspector']],
   ['modules/proyectos/Proyectos.jsx', ['tooltip="Eliminar fase"']],
   ['modules/proyectos/EntregablesLane.jsx', ['tooltip="Eliminar entregable"']],

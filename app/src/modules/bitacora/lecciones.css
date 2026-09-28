@@ -104,3 +104,4 @@
 
 /* El cuerpo de la vista es el que se desplaza: el marco de página recorta. */
 .bitacora-lecciones-body { min-height: 0; overflow-y: auto; }
+.leccion-form-tipo { justify-self: start; }

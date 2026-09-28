@@ -3,7 +3,6 @@
 // proceso. Leer es la tarjeta; editar pide el lápiz.
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
 import { Selector } from '@astryxdesign/core/Selector';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
@@ -14,7 +13,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import { EmptyState, IconButton, estiloAsignable } from '../../components/ui.jsx';
+import { EmptyState, IconButton, ViewSwitch, estiloAsignable } from '../../components/ui.jsx';
 import { ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { autorDeRegistro } from '../../lib/enfoque.js';
 import {
@@ -57,10 +56,13 @@ function FormularioLeccion({ data, mutate, leccion = null, proyectoInicial, onCe
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo leccion-form">
-        <SegmentedControl label="La lección es sobre algo que" value={form.tipo} onChange={(tipo) => cambiar({ tipo })}>
-          <SegmentedControlItem value="repetir" label="Funcionó bien" />
-          <SegmentedControlItem value="mejorar" label="Hay que mejorar" />
-        </SegmentedControl>
+        <ViewSwitch
+          className="leccion-form-tipo"
+          label="La lección es sobre algo que"
+          value={form.tipo}
+          onChange={(tipo) => cambiar({ tipo })}
+          options={[{ id: 'repetir', label: 'Funcionó bien' }, { id: 'mejorar', label: 'Hay que mejorar' }]}
+        />
         <TextInput label="Título" value={form.titulo} hasAutoFocus maxLength={140}
           placeholder={form.tipo === 'repetir' ? 'Por ejemplo: piloto en dos distritos antes del despliegue' : 'Por ejemplo: la base del cliente llegó tarde'}
           onChange={(titulo) => cambiar({ titulo })} />
@@ -162,11 +164,12 @@ export default function LeccionesAprendidas({
             );
           })}
         </ol>
-        <SegmentedControl label="Tipo de lección" size="sm" value={tipo} onChange={setTipo}>
-          <SegmentedControlItem value="todos" label="Todas" />
-          <SegmentedControlItem value="repetir" label="Funcionó bien" />
-          <SegmentedControlItem value="mejorar" label="Por mejorar" />
-        </SegmentedControl>
+        <ViewSwitch
+          label="Tipo de lección"
+          value={tipo}
+          onChange={setTipo}
+          options={[{ id: 'todos', label: 'Todas' }, { id: 'repetir', label: 'Funcionó bien' }, { id: 'mejorar', label: 'Por mejorar' }]}
+        />
       </nav>
 
       {lectura.total === 0 || lectura.grupos.length === 0 ? (
