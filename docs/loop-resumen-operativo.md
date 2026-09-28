@@ -82,6 +82,11 @@ encuentra nada pendiente.
 | U27 | Los controles nuevos (periodo semanal y «Ordenar por») a 900 px y 1180 px: sin desbordes, alineados | media | por medir | ☐ |
 | U28 | Pedido del dueño: «cada una [debería] tener no solo su color identitario sino su emoji» → ícono del proyecto en cada fila | alta | solo franja de color | ☑ |
 | U29 | Bug reportado por el dueño: nombres blancos e invisibles en el selector de proyecto; revisar otros contenedores emergentes con el mismo riesgo | alta | selector corregido; resto sin revisar | ◐ |
+| R1 | Ir y volver: `irA` + pila de retorno + píldora «Volver a …» + ⌘[; solo enlaces contextuales (nunca riel, menú, subtabs, selector de proyecto) | alta | no existe | ☐ |
+| R2 | Señal al llegar: `useLlegada` + efecto «levita» + `data-destacable` en entregables, macros y micros | alta | 7 lectores dispares, ninguno temporal | ☐ |
+| R3 | Controles y riesgos consumen su id; Estado y alertas y Por revisar migrados | alta | `?control=`/`?riesgo=` nadie los lee | ☐ |
+| R4 | Resto de enlaces cruzados migrados + selección de Estado y alertas recordada | media | ~40 enlaces sin origen | ☐ |
+| R5 | `qa:llegada` + tabla `docs/navegacion-ir-y-volver.md` + pruebas de cobertura | media | no existe | ☐ |
 
 ## Decisiones abiertas
 
@@ -120,3 +125,4 @@ encuentra nada pendiente.
 | 2026-09-28 | U24 | aac9bd8 | «Siguiente paso» era el mismo texto genérico en 4/4 proyectos y todos tenían 2–3 items en «Qué necesita». Ahora solo aparece cuando «Qué necesita» está vacío: 0/4 repetidos. |
 | 2026-09-28 | U29 (1.ª parte) | (commit anterior) | Selector de proyecto: el nombre heredaba el color del contenedor emergente de Astryx (blanco cuando su tema quedaba en oscuro con la app en claro). Ahora color: var(--text) en el panel y en el nombre; con los temas mezclados a propósito sale #162320. Pendiente: barrer otros popovers con texto sin color propio. |
 | 2026-09-28 | U28 | (en el commit siguiente) | Ícono del proyecto (IconoProyecto, tamaño estándar) junto al nombre en las 4 filas, centrado con el nombre; la frase alineada bajo el nombre (x=171). Prueba: el resumen entrega icono y color. |
+| 2026-09-28 | Demo | (commit anterior) | Demo anclada a la semana actual; salud SAT riesgo 69, CLI observación 78, DIG y SOC bien 88. |
