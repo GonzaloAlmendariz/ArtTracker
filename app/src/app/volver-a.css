@@ -5,7 +5,7 @@
   position: fixed; left: 50%; bottom: var(--space-5); z-index: 40;
   display: inline-flex; align-items: center; gap: 2px; max-width: calc(100vw - var(--space-9) * 4);
   padding: var(--space-1); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-pill);
-  background: var(--surface); box-shadow: var(--shadow-med);
+  background: var(--surface); box-shadow: var(--shadow-popover);
   transform: translateX(-50%);
   animation: volver-a-entra var(--dur-pop) var(--ease-arrive) both;
 }

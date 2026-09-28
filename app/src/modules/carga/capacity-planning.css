@@ -27,7 +27,7 @@
   border: 1px solid color-mix(in srgb, var(--plan-color) 25%, var(--border));
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--plan-color) 7%, var(--surface));
-  color: color-mix(in srgb, var(--plan-color) 78%, var(--text));
+  color: color-mix(in srgb, var(--plan-color) 62%, var(--text));
   font-size: var(--text-micro); font-weight: 760;
 }
 /* Ajustes en filas de borde a borde del panel, separadas por 1px (datos

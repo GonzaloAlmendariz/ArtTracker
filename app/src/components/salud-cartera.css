@@ -63,7 +63,8 @@
 .salud-proyecto:last-child { border-bottom: 0; }
 .salud-proyecto[data-estado="vigilado"] { --salud-color: var(--warn); }
 .salud-proyecto[data-estado="comprometido"], .salud-proyecto[data-estado="critico"] { --salud-color: var(--danger); }
-.salud-proyecto.is-selected { background: color-mix(in srgb, var(--salud-color) 5%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--salud-color) 26%, var(--border)); }
+/* Selección neutra, como en las alertas: el color de salud queda en su señal. */
+.salud-proyecto.is-selected { background: var(--surface-mist); box-shadow: inset 0 0 0 1px var(--border-strong); }
 .salud-proyecto-resumen {
   min-width: 0;
   display: grid;
@@ -91,6 +92,9 @@
 .salud-proyecto-senal > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
 .salud-proyecto-estado { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1); color: var(--salud-color); }
 .salud-proyecto-estado small { white-space: nowrap; color: inherit; font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+/* El texto del estado en su tono legible (el de la señal es para la franja). */
+.salud-proyecto[data-estado="vigilado"] .salud-proyecto-estado { color: var(--warn-fg); }
+.salud-proyecto[data-estado="comprometido"] .salud-proyecto-estado, .salud-proyecto[data-estado="critico"] .salud-proyecto-estado { color: var(--danger-fg); }
 .salud-proyecto-estado strong { font-size: var(--text-body); }
 .salud-proyecto-abrir { align-self: center; justify-self: center; border: 1px solid var(--border); background: var(--surface); }
 
