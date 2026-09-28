@@ -16,6 +16,7 @@ const NIVELES = [
   { id: 'vigilado', label: 'Con observaciones' },
   { id: 'comprometido', label: 'En riesgo' },
   { id: 'critico', label: 'En situación crítica' },
+  { id: 'pausa', label: 'En pausa', soloSiHay: true },
 ];
 
 function Bloque({ titulo, vacio, mas = 0, children }) {
@@ -128,7 +129,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
           {resumen.avanceDesde && <p className="resumen-apertura-desde">{resumen.avanceDesde}</p>}
         </div>
         <ul className="resumen-conteo" aria-label="Proyectos por salud">
-          {NIVELES.map((nivel) => (
+          {NIVELES.filter((nivel) => !nivel.soloSiHay || resumen.conteo[nivel.id]).map((nivel) => (
             <li key={nivel.id} data-nivel={nivel.id} data-vacio={!resumen.conteo[nivel.id] || undefined}>
               <b className="tnum">{resumen.conteo[nivel.id] ?? 0}</b><span>{nivel.label}</span>
             </li>

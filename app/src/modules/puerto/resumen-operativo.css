@@ -5,6 +5,7 @@
 .resumen-operativo [data-nivel="vigilado"] { --salud-color: var(--warn-fg); --salud-bg: var(--warn-bg); }
 .resumen-operativo [data-nivel="comprometido"],
 .resumen-operativo [data-nivel="critico"] { --salud-color: var(--danger-fg); --salud-bg: var(--danger-bg); }
+.resumen-operativo [data-nivel="pausa"] { --salud-color: var(--text-soft); --salud-bg: var(--surface-mist); }
 
 /* Apertura: la frase de la cartera, el conteo por salud y desde cuándo. */
 .resumen-apertura {
@@ -15,7 +16,7 @@
 .resumen-apertura-texto { display: grid; gap: var(--space-2); min-width: 0; }
 .resumen-apertura-frase { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
 .resumen-apertura-desde { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
-.resumen-conteo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(var(--space-9), auto)); gap: var(--space-2); }
+.resumen-conteo { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(var(--space-9), auto); gap: var(--space-2); }
 .resumen-conteo li {
   display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control);
   background: var(--salud-bg); color: var(--salud-color);
@@ -106,6 +107,6 @@
 
 @media (max-width: 900px) {
   .resumen-apertura { grid-template-columns: minmax(0, 1fr); }
-  .resumen-conteo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resumen-conteo { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resumen-detalle { grid-template-columns: minmax(0, 1fr); }
 }

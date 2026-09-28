@@ -66,3 +66,54 @@ test('el orden propio solo guarda proyectos que existen, sin repetir', () => {
   const data = guardarOrdenResumenOperativo(['p-2', 'x', 'p-2', 'p-1'])(base());
   assert.deepEqual(data.ajustes.ordenResumenOperativo, ['p-2', 'p-1']);
 });
+
+// Datos editados a mano o de versiones viejas: la vista no se cae ni dice
+// «undefined», «NaN» ni fechas falsas.
+test('datos rotos: sin excepciones ni textos vacíos o falsos', () => {
+  const proy = (extra = {}) => ({ id: 'p', nombre: 'P', estado: 'ejecucion', deadline: '2026-10-30', etapaEstudio: 'campo', entregables: [], ...extra });
+  const con = (extra = {}, datos = {}) => ({ proyectos: [proy(extra)], macros: [], micros: [], bitacora: [], ...datos });
+  const casos = [
+    con({ deadline: '' }), con({ deadline: null }), con({ deadline: '2026-13-40' }), con({ etapaEstudio: 'xyz' }),
+    con({ nombre: undefined }),
+    con({ entregables: [{ id: 'e', fecha: '2026-10-01', estado: 'pendiente' }] }),
+    con({ entregables: [{ id: 'e', nombre: 'E', fecha: 'mal', estado: 'en_curso', transiciones: 'x' }] }),
+    con({}, { macros: [{ id: 'm', proyectoId: 'p', inicio: '2026-09-30', fin: '2026-10-02', estado: 'pendiente' }] }),
+    con({}, { micros: [{ id: 'u', proyectoId: 'p', nombre: 'U', fecha: '2026-02-31', dias: 'x', estado: 'pendiente' }] }),
+    con({}, { macros: [{ id: 'm', proyectoId: 'p', nombre: 'M', inicio: '2026-09-01', fin: '2026-10-02', estado: 'pendiente', historial: [null, { cuando: 'x', cambios: 'y' }, { cambios: [{ campo: 'fin', de: 'a', a: 'b' }] }] }] }),
+    con({ historialEtapasEstudio: [null, { hacia: 'campo' }, { hacia: 'zzz', fecha: '2026-09-26' }] }),
+    con({}, { bitacora: [null, { tipo: 'reunion' }, { tipo: 'reunion', reunionId: 'r', proyectoId: 'p', fecha: '2026-09-21', texto: null }] }),
+    con({}, { ajustes: { ordenResumenOperativo: 'x' } }),
+    { proyectos: [proy()] },
+    {},
+  ];
+  for (const data of casos) {
+    for (const orden of ['atencion', 'fecha', 'etapa', 'mio']) {
+      const resumen = resumenOperativo(data, { hoy: '2026-09-28', orden });
+      const visible = [resumen.apertura, resumen.avanceDesde, ...resumen.proyectos.flatMap((p) => [
+        p.nombre, p.frase, ...p.paso.items.map((h) => h.texto), ...p.viene.items.map((h) => h.texto), ...p.necesita.items.map((h) => h.texto),
+      ])].join(' | ');
+      assert.doesNotMatch(visible, /undefined|NaN|null|Invalid/);
+    }
+  }
+  const [invalida] = resumenOperativo(con({ deadline: '2026-13-40' }), { hoy: '2026-09-28' }).proyectos;
+  assert.match(invalida.frase, /Sin fecha final registrada/);
+  const [sinEtapa] = resumenOperativo(con({ etapaEstudio: 'xyz' }), { hoy: '2026-09-28' }).proyectos;
+  assert.match(sinEtapa.frase, /Etapa sin registrar/);
+});
+
+test('los finalizados no entran; los pausados van al final, marcados y fuera de la salud', () => {
+  const data = { proyectos: [
+    { id: 'a', nombre: 'A', estado: 'ejecucion', condicionOperativa: 'pausado', deadline: '2026-10-30', etapaEstudio: 'campo' },
+    { id: 'b', nombre: 'B', estado: 'finalizado', deadline: '2026-10-30' },
+    { id: 'c', nombre: 'C', estado: 'ejecucion', deadline: '2026-12-30', etapaEstudio: 'inicio' },
+  ] };
+  const resumen = resumenOperativo(data, { hoy: '2026-09-28' });
+  assert.deepEqual(resumen.proyectos.map((p) => p.proyectoId), ['c', 'a']);
+  const pausado = resumen.proyectos[1];
+  assert.equal(pausado.salud.label, 'En pausa');
+  assert.match(pausado.frase, /^Está en pausa\. En campo/);
+  assert.doesNotMatch(pausado.frase, /Lo principal/);
+  assert.equal(resumen.conteo.pausa, 1);
+  assert.match(resumen.apertura, /1 va bien y 1 en pausa\.$/);
+  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos en curso.');
+});

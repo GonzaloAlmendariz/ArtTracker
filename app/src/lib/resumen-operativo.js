@@ -10,7 +10,7 @@ import { evaluarSaludProyecto } from './project-health.js';
 import { calcularAtenciones } from './attention.js';
 import { decisionRequerida } from './committee-planning.js';
 import { lineasDeHistorial } from './historial-actividad.js';
-import { proyectosOperativos } from './project-lifecycle.js';
+import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
 
 export const HORIZONTE_DIAS = 14;
@@ -30,22 +30,44 @@ const SALUD_DICHA = {
   vigilado: 'Va con observaciones',
   comprometido: 'Está en riesgo',
   critico: 'Está en situación crítica',
+  pausa: 'Está en pausa',
 };
 
 // Desde cuándo contar «qué pasó»: la última reunión de estatus anterior a
 // hoy (la de hoy es la que se está preparando). Sin reuniones, una semana.
 export function fechaDeReferencia(data, hoy) {
-  const previa = sesionesDeEstatus(data).find((sesion) => sesion.fecha < hoy);
+  const previa = sesionesDeEstatus(datosSeguros(data)).find((sesion) => sesion.fecha < hoy);
   return previa
     ? { desde: previa.fecha, origen: 'reunion', reunionId: previa.id }
     : { desde: addDays(hoy, -DIAS_SIN_REUNION), origen: 'semana', reunionId: null };
 }
 
-const nombre = (texto) => `«${texto}»`;
+const nombre = (texto) => `«${String(texto ?? '').trim() || 'sin nombre'}»`;
+const lista = (valor) => (Array.isArray(valor) ? valor.filter((item) => item && typeof item === 'object') : []);
+// Fecha ISO real (no «2026-13-40», que el calendario desbordaría a febrero).
+export const fechaValida = (valor) => {
+  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const fecha = new Date(`${valor}T00:00:00.000Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+};
+// Los datos llegan de un archivo que pudo editarse a mano: colecciones que
+// faltan o entradas rotas no deben tumbar la vista.
+function datosSeguros(data = {}) {
+  return {
+    ...data,
+    proyectos: lista(data.proyectos),
+    macros: lista(data.macros),
+    micros: lista(data.micros),
+    bitacora: lista(data.bitacora).filter((entrada) => fechaValida(entrada.fecha)),
+    eventos: lista(data.eventos),
+    responsables: lista(data.responsables),
+    ajustes: data.ajustes && typeof data.ajustes === 'object' ? data.ajustes : {},
+  };
+}
 const recortar = (lista) => ({ items: lista.slice(0, TOPE_POR_BLOQUE), mas: Math.max(0, lista.length - TOPE_POR_BLOQUE) });
 
 function textoCierre(deadline, hoy) {
-  if (!deadline) return 'Sin fecha final registrada';
+  if (!fechaValida(deadline)) return 'Sin fecha final registrada';
   const dias = diffDays(hoy, deadline);
   if (dias < 0) return `La fecha final venció hace ${-dias} ${dias === -1 ? 'día' : 'días'} (${fmtCorto(deadline)})`;
   if (dias === 0) return 'Cierra hoy';
@@ -57,16 +79,17 @@ function textoCierre(deadline, hoy) {
 // si no va bien, lo principal. «Está en riesgo. En campo, 40 % de avance (se
 // esperaba 60 %). Cierra el 30 set, en 12 días. Lo principal: …».
 export function fraseDeProyecto({ salud, proyecto, hoy }) {
-  const etapa = (ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio').toLocaleLowerCase('es');
+  const etiquetaEtapa = ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio];
+  const etapa = etiquetaEtapa ? `En ${etiquetaEtapa.toLocaleLowerCase('es')}` : 'Etapa sin registrar';
   const { real, esperado, brecha } = salud.avance;
   const esperadoTexto = esperado !== null && brecha >= 5 ? ` (se esperaba ${esperado} %)` : '';
-  const principal = salud.nivelSalud !== 'estable' && salud.principal
+  const principal = !['estable', 'pausa'].includes(salud.nivelSalud) && salud.principal
     ? ` Lo principal: ${salud.principal.label.toLocaleLowerCase('es')}.`
     : '';
-  return `${SALUD_DICHA[salud.nivelSalud] ?? salud.nivelSaludLabel}. En ${etapa}, ${real} % de avance${esperadoTexto}. ${textoCierre(proyecto.deadline, hoy)}.${principal}`;
+  return `${SALUD_DICHA[salud.nivelSalud] ?? salud.nivelSaludLabel}. ${etapa}, ${real} % de avance${esperadoTexto}. ${textoCierre(proyecto.deadline, hoy)}.${principal}`;
 }
 
-const dentro = (fecha, desde, hasta) => Boolean(fecha) && fecha >= desde && fecha <= hasta;
+const dentro = (fecha, desde, hasta) => fechaValida(fecha) && fecha >= desde && fecha <= hasta;
 
 // Qué pasó entre `desde` y hoy: lo terminado, lo entregado, los cambios de
 // etapa, las fechas movidas (con su motivo) y lo último conversado.
@@ -92,8 +115,8 @@ function queHaPasado(data, proyecto, desde, hoy) {
       });
     }
   }
-  for (const entregable of proyecto.entregables ?? []) {
-    const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
+  for (const entregable of lista(proyecto.entregables)) {
+    const transiciones = lista(entregable.transiciones);
     const ultima = [...transiciones].reverse().find((t) => dentro(String(t.fecha ?? '').slice(0, 10), desde, hoy));
     if (!ultima) continue;
     hechos.push({
@@ -104,9 +127,9 @@ function queHaPasado(data, proyecto, desde, hoy) {
         : `${nombre(entregable.nombre)} pasó a ${(ESTADO_ENTREGABLE_LABEL[ultima.a] ?? ultima.a).toLocaleLowerCase('es')}`,
     });
   }
-  for (const movimiento of proyecto.historialEtapasEstudio ?? []) {
-    if (!dentro(movimiento.fecha, desde, hoy)) continue;
-    hechos.push({ fecha: movimiento.fecha, tipo: 'etapa', texto: `Pasó a la etapa ${ETAPA_ESTUDIO_LABEL[movimiento.hacia] ?? movimiento.hacia}` });
+  for (const movimiento of lista(proyecto.historialEtapasEstudio)) {
+    if (!dentro(movimiento.fecha, desde, hoy) || !ETAPA_ESTUDIO_LABEL[movimiento.hacia]) continue;
+    hechos.push({ fecha: movimiento.fecha, tipo: 'etapa', texto: `Pasó a la etapa ${ETAPA_ESTUDIO_LABEL[movimiento.hacia]}` });
   }
   const lectura = lecturaDeProyecto(data, proyecto.id);
   const conversado = lectura.estado && dentro(lectura.estado.fecha, desde, hoy) ? lectura.estado : null;
@@ -123,11 +146,11 @@ function queViene(data, proyecto, hoy) {
     if (dentro(macro.inicio, hoy, hasta) && macro.inicio !== macro.fin) proximos.push({ fecha: macro.inicio, texto: `Empieza ${nombre(macro.nombre)}` });
     if (dentro(macro.fin, hoy, hasta)) proximos.push({ fecha: macro.fin, texto: `Termina ${nombre(macro.nombre)}` });
   }
-  for (const micro of (data.micros ?? []).filter((item) => item.proyectoId === proyecto.id && item.estado !== 'hecha' && item.fecha)) {
+  for (const micro of (data.micros ?? []).filter((item) => item.proyectoId === proyecto.id && item.estado !== 'hecha' && fechaValida(item.fecha))) {
     const { inicio } = rangoMicro(micro);
     if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: nombre(micro.nombre) });
   }
-  for (const entregable of proyecto.entregables ?? []) {
+  for (const entregable of lista(proyecto.entregables)) {
     if (entregable.estado === 'entregado') continue;
     if (dentro(entregable.fecha, hoy, hasta)) proximos.push({ fecha: entregable.fecha, texto: `Entrega de ${nombre(entregable.nombre)}` });
   }
@@ -145,24 +168,28 @@ function queNecesita(atenciones) {
   return recortar(necesarias);
 }
 
-export function resumenDeProyecto(data, proyecto, { hoy, desde, atenciones = null, planCapacidad } = {}) {
+export function resumenDeProyecto(dataOriginal, proyecto, { hoy, desde, atenciones = null, planCapacidad } = {}) {
+  const data = datosSeguros(dataOriginal);
   const salud = evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
+  // Un proyecto en pausa se nombra así: su salud no se juzga mientras espera.
+  const enPausa = proyectoEnPausa(proyecto);
   const propias = (atenciones ?? calcularAtenciones(data, hoy)).filter((item) => item.proyectoId === proyecto.id);
   return {
     proyectoId: proyecto.id,
-    nombre: proyecto.nombre,
+    nombre: String(proyecto.nombre ?? '').trim() || 'Proyecto sin nombre',
     codigo: proyecto.codigo ?? '',
     color: proyecto.color ?? null,
-    deadline: proyecto.deadline ?? null,
+    deadline: fechaValida(proyecto.deadline) ? proyecto.deadline : null,
     etapaEstudio: proyecto.etapaEstudio ?? 'inicio',
+    enPausa,
     salud: {
-      nivel: salud.nivelSalud,
-      label: salud.nivelSaludLabel,
+      nivel: enPausa ? 'pausa' : salud.nivelSalud,
+      label: enPausa ? 'En pausa' : salud.nivelSaludLabel,
       puntaje: salud.puntaje,
       avance: salud.avance,
       accionSiguiente: salud.accionSiguiente,
     },
-    frase: fraseDeProyecto({ salud, proyecto, hoy }),
+    frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias),
@@ -170,7 +197,8 @@ export function resumenDeProyecto(data, proyecto, { hoy, desde, atenciones = nul
 }
 
 const porFecha = (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');
-const porAtencion = (a, b) => a.salud.puntaje - b.salud.puntaje || porFecha(a, b);
+// En pausa, al final: no piden atención mientras esperan.
+const porAtencion = (a, b) => Number(Boolean(a.enPausa)) - Number(Boolean(b.enPausa)) || a.salud.puntaje - b.salud.puntaje || porFecha(a, b);
 const porEtapa = (a, b) => ETAPAS_ESTUDIO.indexOf(a.etapaEstudio) - ETAPAS_ESTUDIO.indexOf(b.etapaEstudio) || porFecha(a, b);
 
 // `ordenPropio`: ids en el orden que eligió el dueño; lo que no está (un
@@ -195,24 +223,26 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
 
 // La cartera: todos los proyectos en curso, la frase de apertura y lo de cada
 // uno.
-export function resumenOperativo(data, { hoy, desde = null, orden = 'atencion' } = {}) {
+export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'atencion' } = {}) {
+  const data = datosSeguros(dataOriginal);
   const referencia = desde ? { desde, origen: 'elegida', reunionId: null } : fechaDeReferencia(data, hoy);
   const atenciones = calcularAtenciones(data, hoy);
   const proyectos = proyectosOperativos(data.proyectos ?? [])
     .map((proyecto) => resumenDeProyecto(data, proyecto, { hoy, desde: referencia.desde, atenciones }));
-  const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0 };
+  const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
   const partes = [
     conteo.estable && `${conteo.estable} ${conteo.estable === 1 ? 'va bien' : 'van bien'}`,
     conteo.vigilado && `${conteo.vigilado} con observaciones`,
     conteo.comprometido && `${conteo.comprometido} en riesgo`,
     conteo.critico && `${conteo.critico} en situación crítica`,
+    conteo.pausa && `${conteo.pausa} en pausa`,
   ].filter(Boolean);
   const listaPartes = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
   const terminados = proyectos.reduce((total, p) => total + p.paso.items.filter((h) => h.tipo === 'terminado').length, 0);
   const entregados = proyectos.reduce((total, p) => total + p.paso.items.filter((h) => h.texto.startsWith('Se entregó')).length, 0);
-  const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica' };
-  const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica' };
+  const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica', pausa: 'están en pausa' };
+  const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica', pausa: 'está en pausa' };
   const nivelUnico = partes.length === 1 ? Object.keys(conteo).find((nivel) => conteo[nivel] === proyectos.length) : null;
   const apertura = proyectos.length === 0
     ? 'No tienes proyectos en curso.'
@@ -231,6 +261,6 @@ export function resumenOperativo(data, { hoy, desde = null, orden = 'atencion' }
     apertura,
     avanceDesde: desdeTexto ? `Desde el ${fmtCorto(referencia.desde)}: ${desdeTexto}.` : null,
     conteo,
-    proyectos: ordenarResumen(proyectos, orden, data.ajustes?.ordenResumenOperativo),
+    proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };
 }

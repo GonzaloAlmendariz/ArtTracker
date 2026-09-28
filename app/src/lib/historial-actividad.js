@@ -84,7 +84,10 @@ export function registrarEnColeccion(dAntes, dDespues, coleccion, id, meta) {
 // la serie (el motivo la explica); uno acordado en reunión va aparte.
 export function agruparMovimientosSeguidos(historial = []) {
   const grupos = [];
-  for (const entrada of historial) {
+  // Entradas rotas (sin cambios o sin fecha) no se leen.
+  const validas = (Array.isArray(historial) ? historial : [])
+    .filter((entrada) => entrada && Array.isArray(entrada.cambios) && entrada.cambios.length && !Number.isNaN(Date.parse(entrada.cuando)));
+  for (const entrada of validas) {
     const previo = grupos[grupos.length - 1];
     // Un motivo en el último paso explica toda la serie; una reunión, no.
     const juntar = previo && soloFechas(previo) && soloFechas(entrada) && sinNota(previo) && !entrada.origen

@@ -153,7 +153,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         responsableId: entregable.responsableId ?? responsableId,
         responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
         fecha: entregable.fecha, ...ventana,
-        titulo: ventana.dias < 0 ? `Entregable vencido: ${entregable.nombre}` : `Entregable próximo: ${entregable.nombre}`,
+        titulo: ventana.dias < 0 ? `Entregable vencido: ${entregable.nombre || 'sin nombre'}` : `Entregable próximo: ${entregable.nombre || 'sin nombre'}`,
         detalle: ventana.dias < 0 ? `${Math.abs(ventana.dias)} días de atraso.` : `Faltan ${ventana.dias} días.`,
       });
     }

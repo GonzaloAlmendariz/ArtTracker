@@ -53,7 +53,7 @@ encuentra nada pendiente.
 | # | Unidad | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
 | U1 | visual-kit: dejar en 0 las fallas propias (px → tokens; contrato de línea base) | alta | 24 propias | ☑ 60 → 36 |
-| U2 | Robustez de datos: proyecto sin fecha final, sin etapa, sin macros, entregables sin transiciones, fechas inválidas, historial corrupto, pausados, finalizados | alta | sin pruebas de borde | ☐ |
+| U2 | Robustez de datos: proyecto sin fecha final, sin etapa, sin macros, entregables sin transiciones, fechas inválidas, historial corrupto, pausados, finalizados | alta | 29/100 casos fallaban | ☑ 0/100 |
 | U3 | Fecha de referencia: reunión hoy, futura, solo particulares, «Contar desde» posterior a hoy, volver a la última reunión | alta | 1 prueba | ☐ |
 | U4 | Textos: frase en todos los niveles y plazos (vencido, hoy, mañana, sin fecha, 100 %), singular/plural de la apertura, sin «…» | media | por medir | ☐ |
 | U5 | Mi orden: arrastre con mouse, teclado, proyecto nuevo o eliminado, persistencia tras recargar | media | 1 prueba de lib | ☐ |
@@ -76,4 +76,5 @@ encuentra nada pendiente.
 |---|---|---|---|
 | 2026-09-28 | Base | db81d8a, 9b30f42 | Cronograma estricto/flexible e historial; Resumen operativo. |
 | 2026-09-28 | Tablero | 97c4157 | Loop abierto, cadencia 60 s. |
-| 2026-09-28 | U1 | (en el commit de U2) | visual-kit 60 → 36 (solo ajenas); mutante: volver a la condición vieja hace fallar el contrato. |
+| 2026-09-28 | U1 | 5923d22 | visual-kit 60 → 36 (solo ajenas); mutante: volver a la condición vieja hace fallar el contrato. |
+| 2026-09-28 | U2 | (en el commit de U3) | Sonda de 100 casos rotos: 29 → 0 fallas (excepciones y «undefined»). Fecha «2026-13-40» ya no se lee como 9 feb. Pausados: antes contaban como activos; ahora «En pausa», al final y fuera de la salud. Mutante: sin datosSeguros fallan 2 pruebas. |
