@@ -82,7 +82,7 @@ function actividadesDe(data, proyectoId) {
   if (!indice) {
     indice = new Map();
     for (const [clave, coleccion] of [['macros', data.macros], ['micros', data.micros]]) {
-      for (const item of coleccion) {
+      for (const item of coleccion ?? []) {
         const grupo = indice.get(item.proyectoId) ?? { macros: [], micros: [] };
         grupo[clave].push(item);
         indice.set(item.proyectoId, grupo);
@@ -256,13 +256,29 @@ function queNecesita(atenciones, proyectoId) {
 // Siguiente paso: el consejo del factor principal. Si es la sobrecarga del
 // equipo, dice a quién le sobra trabajo y en qué semana; el consejo general
 // se repetía igual en cada proyecto que comparte a esa persona.
-export function siguientePaso(data, salud) {
+export function siguientePaso(data, salud, proyectoId = null) {
   const pico = salud.principal?.id === 'capacidad' ? salud.capacidad?.pico : null;
-  const nombre = pico && (data.responsables ?? []).find((persona) => persona.id === pico.responsableId)?.nombre;
-  if (!nombre) return salud.accionSiguiente;
+  const persona = pico && (data.responsables ?? []).find((persona) => persona.id === pico.responsableId)?.nombre;
+  if (!persona) return salud.accionSiguiente;
   const dias = Math.round(pico.exceso * 10) / 10;
   const cantidad = `${String(dias).replace('.', ',')} ${dias === 1 ? 'día' : 'días'}`;
-  return `${nombre} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}: pasa actividades a quien tenga días libres o mueve las que pueden esperar.`;
+  // Qué le toca en este proyecto esa semana: dos proyectos que comparten a
+  // la persona decían exactamente lo mismo y no se sabía qué mover.
+  const finSemana = addDays(pico.semana, 6);
+  const suyas = proyectoId ? [
+    ...actividadesDe(data, proyectoId).macros.map((macro) => ({ nombre: macro.nombre, inicio: macro.inicio, fin: macro.fin, responsableId: macro.responsableId, estado: macro.estado })),
+    ...actividadesDe(data, proyectoId).micros.filter((micro) => fechaValida(micro.fecha)).map((micro) => ({ nombre: micro.nombre, ...rangoMicro(micro), responsableId: micro.responsableId, estado: micro.estado })),
+  ].filter((item) => item.responsableId === pico.responsableId && item.estado !== 'hecha'
+    && fechaValida(item.inicio) && fechaValida(item.fin) && item.inicio <= finSemana && item.fin >= pico.semana) : [];
+  const nombres = suyas.map((item) => nombre(item.nombre));
+  const aqui = nombres.length === 0 ? ''
+    : nombres.length === 1 ? `; aquí le toca ${nombres[0]}`
+      : nombres.length === 2 ? `; aquí le tocan ${nombres[0]} y ${nombres[1]}`
+        : `; aquí le tocan ${nombres[0]} y ${nombres.length - 1} más`;
+  const consejo = nombres.length === 1
+    ? 'pásala a quien tenga días libres o muévela si puede esperar'
+    : 'pasa actividades a quien tenga días libres o mueve las que pueden esperar';
+  return `${persona} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}${aqui}: ${consejo}.`;
 }
 
 export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {
@@ -288,7 +304,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
       label: enPausa ? 'En pausa' : salud.nivelSaludLabel,
       puntaje: salud.puntaje,
       avance: salud.avance,
-      accionSiguiente: siguientePaso(data, salud),
+      accionSiguiente: siguientePaso(data, salud, proyecto.id),
     },
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
     frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),

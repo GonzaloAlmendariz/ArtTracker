@@ -246,6 +246,21 @@ test('con la sobrecarga como factor principal, el siguiente paso dice a quién y
   };
   assert.equal(siguientePaso(data, salud), 'Renzo tiene 2,5 días de más la semana del 12 oct: pasa actividades a quien tenga días libres o mueve las que pueden esperar.');
   assert.match(siguientePaso(data, { ...salud, capacidad: { pico: { ...salud.capacidad.pico, exceso: 1 } } }), /tiene 1 día de más/);
+  // Con el proyecto, nombra lo que le toca esa semana (solo lo suyo, abierto y de esa semana).
+  const conActividades = {
+    ...data,
+    macros: [
+      { id: 'a', proyectoId: 'p-1', nombre: 'Campo', inicio: '2026-10-05', fin: '2026-10-20', responsableId: 'r-1', estado: 'en_curso' },
+      { id: 'b', proyectoId: 'p-1', nombre: 'Hecha', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-1', estado: 'hecha' },
+      { id: 'c', proyectoId: 'p-1', nombre: 'De otro', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-2', estado: 'pendiente' },
+      { id: 'd', proyectoId: 'p-2', nombre: 'Otro proyecto', inicio: '2026-10-12', fin: '2026-10-13', responsableId: 'r-1', estado: 'pendiente' },
+      { id: 'e', proyectoId: 'p-1', nombre: 'Después', inicio: '2026-10-19', fin: '2026-10-23', responsableId: 'r-1', estado: 'pendiente' },
+    ],
+    micros: [{ id: 'm', proyectoId: 'p-1', nombre: 'Piloto', fecha: '2026-10-16', dias: 2, responsableId: 'r-1', estado: 'pendiente' }],
+  };
+  assert.equal(siguientePaso(conActividades, salud, 'p-1'), 'Renzo tiene 2,5 días de más la semana del 12 oct; aquí le tocan «Campo» y «Piloto»: pasa actividades a quien tenga días libres o mueve las que pueden esperar.');
+  assert.equal(siguientePaso({ ...conActividades, micros: [] }, salud, 'p-1'), 'Renzo tiene 2,5 días de más la semana del 12 oct; aquí le toca «Campo»: pásala a quien tenga días libres o muévela si puede esperar.');
+  assert.match(siguientePaso(conActividades, salud, 'p-9'), /12 oct: pasa actividades/);
   // Otro factor principal, persona borrada o sin pico: el consejo general.
   assert.equal(siguientePaso(data, { ...salud, principal: { id: 'plazo' } }), 'Consejo general.');
   assert.equal(siguientePaso({ responsables: [] }, salud), 'Consejo general.');
