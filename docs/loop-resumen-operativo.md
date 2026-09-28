@@ -101,6 +101,19 @@ encuentra nada pendiente.
 | U42 | La apertura dice «1 actividad terminada» cuando en la cartera pasaron 6 cosas (solo contaba terminadas y entregadas) | media | 1 de 6 movimientos | ☑ 6 de 6 |
 | U43 | «Qué viene»: las micros van sin verbo («28 set «Capacitación…»») junto a «Empieza «Trabajo de campo»» | baja | 5 de 7 líneas de SAT sin verbo | ☑ 0 de 7 |
 
+## Reapertura en la nube (2026-09-28, noche)
+
+Reabierto con `/preparar-loop-indefinido` en la sesión en la nube, cadencia
+60 s («60 s») y la misma vara. Entorno: Linux, Chromium headless en
+`/opt/pw-browsers/chromium` (exportar `ARTTRACKER_QA_CHROME` para los `qa:*`);
+aquí las animaciones sí corren. Siguiente: U44.
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U44 | Sonda de casos rotos (como U2) sobre lo nuevo: `fraseDeTransicion`, campo `cambio`, apertura de U42 y micros de U43 (transiciones sin `de`, estados raros, micro sin `dias` o con 3, fechas inválidas) | alta | sin medir | ☐ |
+| U45 | Contraste en oscuro de las líneas nuevas de «Qué pasó» y de la apertura (U8 midió antes de U42) | media | sin medir | ☐ |
+| U46 | 900 px y compacta con la demo nueva (CLI y DIG con «Qué pasó»): desborde, cortes y alineación | media | sin medir | ☐ |
+
 ## Pendientes para la siguiente sesión (traspaso del 2026-09-28)
 
 El loop quedó en pausa a pedido del dueño («vamos cerrando el reloj, commit,
