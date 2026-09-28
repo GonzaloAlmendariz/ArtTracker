@@ -225,7 +225,10 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
 // uno.
 export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'atencion' } = {}) {
   const data = datosSeguros(dataOriginal);
-  const referencia = desde ? { desde, origen: 'elegida', reunionId: null } : fechaDeReferencia(data, hoy);
+  // Una fecha elegida inválida se ignora; una futura se acota a hoy.
+  const referencia = fechaValida(desde)
+    ? { desde: desde > hoy ? hoy : desde, origen: 'elegida', reunionId: null }
+    : fechaDeReferencia(data, hoy);
   const atenciones = calcularAtenciones(data, hoy);
   const proyectos = proyectosOperativos(data.proyectos ?? [])
     .map((proyecto) => resumenDeProyecto(data, proyecto, { hoy, desde: referencia.desde, atenciones }));

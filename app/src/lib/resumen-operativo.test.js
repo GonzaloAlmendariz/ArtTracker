@@ -117,3 +117,20 @@ test('los finalizados no entran; los pausados van al final, marcados y fuera de 
   assert.match(resumen.apertura, /1 va bien y 1 en pausa\.$/);
   assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos en curso.');
 });
+
+test('fecha de referencia: ignora la reunión de hoy, las futuras y las particulares', () => {
+  const nota = (reunionId, fecha, extra = {}) => ({ id: `b-${reunionId}`, tipo: 'reunion', reunionId, proyectoId: 'p', fecha, texto: 'x', ...extra });
+  const desde = (bitacora) => fechaDeReferencia({ bitacora }, '2026-09-28');
+  assert.equal(desde([nota('r1', '2026-09-28'), nota('r0', '2026-09-21')]).desde, '2026-09-21');
+  assert.equal(desde([nota('r2', '2026-10-05')]).origen, 'semana');
+  assert.equal(desde([nota('r3', '2026-09-25', { titulo: 'Con el cliente' })]).origen, 'semana');
+  assert.equal(desde([nota('r4', '2026-09-14'), nota('r5', '2026-09-24'), nota('r6', '2026-09-10')]).desde, '2026-09-24');
+  assert.equal(desde([nota('r7', '2026-09-26', { titulo: 'Tema' }), nota('r8', '2026-09-19')]).desde, '2026-09-19');
+});
+
+test('fecha elegida: futura se acota a hoy, inválida vuelve a la última reunión', () => {
+  const data = { proyectos: [], bitacora: [] };
+  assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-10-10' }).referencia.desde, '2026-09-28');
+  assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-02-31' }).referencia.origen, 'semana');
+  assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-09-01' }).referencia.origen, 'elegida');
+});

@@ -4,7 +4,7 @@
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
 import { useMemo, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
-import { resumenOperativo } from '../../lib/resumen-operativo.js';
+import { fechaDeReferencia, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -100,6 +100,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     [data, hoy, desdeElegido, orden],
   );
   const { proyectos, referencia } = resumen;
+  // A dónde lleva «Volver»: la última reunión de estatus o, sin ella, la semana.
+  const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
   const miOrden = orden === 'mio';
   const referenciaTexto = referencia.origen === 'reunion'
     ? `desde la reunión del ${fmtCorto(referencia.desde)}`
@@ -148,7 +150,9 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             onCambio={(valor) => valor && setDesdeElegido(valor)}
           />
           {desdeElegido && (
-            <button type="button" className="btn-ghost" onClick={() => setDesdeElegido(null)}>Volver a la última reunión</button>
+            <button type="button" className="btn-ghost" onClick={() => setDesdeElegido(null)}>
+              {referenciaBase.origen === 'reunion' ? `Volver a la reunión del ${fmtCorto(referenciaBase.desde)}` : 'Volver a la última semana'}
+            </button>
           )}
         </div>
       </section>
