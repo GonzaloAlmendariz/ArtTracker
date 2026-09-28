@@ -56,8 +56,9 @@
 .resumen-proyecto[draggable="true"] { cursor: grab; }
 .resumen-proyecto[data-arrastrando] { opacity: .5; }
 .resumen-proyecto-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; }
+.resumen-proyecto-titulo { grid-column: 2; min-width: 0; margin: 0; font: inherit; }
 .resumen-proyecto-cabeza {
-  grid-column: 2; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nombre salud chev" "frase frase frase";
+  width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nombre salud chev" "frase frase frase";
   gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
@@ -84,7 +85,7 @@
 .resumen-orden button:disabled { opacity: .3; cursor: default; }
 .resumen-orden svg { width: var(--space-3); height: var(--space-3); }
 .resumen-agarre { width: var(--space-4); height: var(--space-4); color: var(--text-faint); }
-.resumen-orden + .resumen-proyecto-cabeza { padding-left: var(--space-3); }
+.resumen-orden + .resumen-proyecto-titulo .resumen-proyecto-cabeza { padding-left: var(--space-3); }
 
 /* Detalle: cuatro bloques en rejilla. */
 .resumen-detalle {
@@ -93,7 +94,7 @@
 }
 /* Zonas con fondo suave, sin borde: una sola tarjeta, no cajas dentro de cajas. */
 .resumen-bloque { min-width: 0; display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface-ice); }
-.resumen-bloque h4 { margin: 0; color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.resumen-bloque h3 { margin: 0; color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .resumen-bloque-vacio, .resumen-bloque-mas { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
 .resumen-como-va { margin: 0; display: grid; gap: var(--space-2); }
 .resumen-como-va > div { display: grid; grid-template-columns: minmax(var(--space-9), auto) minmax(0, 1fr); gap: var(--space-2); align-items: baseline; }

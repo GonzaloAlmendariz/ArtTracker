@@ -60,7 +60,7 @@ encuentra nada pendiente.
 | U6 | Estética 1440×900 tema claro: jerarquía, espaciado, alineación, densidad; frente a las otras subtabs de Panorama | alta | contenido corrido 96 px; radio 14 vs 16; sin sombra | ☑ alineado a 116–1428 |
 | U7 | 1180×720 y ancho estrecho: sin desbordes ni choques (`qa:choques`) | alta | 0 desbordes, 0 choques; frase cortada en 502/658 px; controles 24×20 | ☑ |
 | U8 | Tema oscuro | media | 17 textos ≥5,85:1; crítico = riesgo (mismo color) | ☑ |
-| U9 | Accesibilidad: teclado, foco, `aria-expanded`, nombres, contraste | media | por medir | ☐ |
+| U9 | Accesibilidad: teclado, foco, `aria-expanded`, nombres, contraste | media | 11 focables con nombre y foco visible; 2 fallas | ☑ 0 fallas |
 | U10 | Rendimiento con cartera grande (40 proyectos, 2000 actividades): ms de `resumenOperativo` | media | por medir | ☐ |
 | U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | por medir | ☐ |
 | U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | por medir | ☐ |
@@ -83,4 +83,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U5 | abc9470 | Flechas: extremos deshabilitados y el foco queda en la fila movida. El arrastre no reordenaba si se soltaba antes de repintar (id en estado): ahora el id va en una ref y en dataTransfer; con drag simulado la última pasó a primera. Borrados ignorados, nuevos al final (prueba). |
 | 2026-09-28 | U6 | 08f0bdf | Antes: columna centrada de 72rem, contenido en x=212 frente a 116 de la barra y del resto de Panorama; radio 14 px y sin sombra. Ahora: dos columnas como Estado y alertas (lista 116–1076, panel fijo 1092–1428), radio y sombra de las regiones. Detalle sin cajas dentro de cajas. Pendiente para U7: el panel pasa arriba bajo 1100 px. |
 | 2026-09-28 | U7 | 1f9b9af | 1180×720 y 900×800, cerrado/abierto/Mi orden: desborde 0, fuera del contenedor 0, choques 0, cortes visibles 0. qa:choques: ruta sin choques en escritorio y compacta. Mejoras: la frase usaba 502 de 658 px por el balanceo de líneas (ahora text-wrap: pretty, llega a 789/827); controles de orden 24×24, centrados y con hover. |
-| 2026-09-28 | U8 | (en el commit de U9) | Oscuro: 17 textos medidos, mínimo 5,85:1. Etiquetas de salud en claro y oscuro ≥5,15:1. «En situación crítica» tenía el mismo color que «En riesgo»: ahora rojo sólido (--danger con --on-primary), 6,29:1 claro y 6,34:1 oscuro. |
+| 2026-09-28 | U8 | 46f274a | Oscuro: 17 textos medidos, mínimo 5,85:1. Etiquetas de salud en claro y oscuro ≥5,15:1. «En situación crítica» tenía el mismo color que «En riesgo»: ahora rojo sólido (--danger con --on-primary), 6,29:1 claro y 6,34:1 oscuro. |
+| 2026-09-28 | U9 | (en el commit de U10) | 11 elementos focables, todos con nombre y foco visible (outline 2px). Fallas corregidas: botón de proyecto sin aria-controls (ahora apunta al detalle cuando está abierto) y salto H1→H4 (ahora H2 por proyecto y H3 por bloque). «Cerrar calendario» parecía tabulable pero está en un popover con display:none (falso positivo). |

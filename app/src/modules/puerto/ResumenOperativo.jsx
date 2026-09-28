@@ -22,17 +22,17 @@ const NIVELES = [
 function Bloque({ titulo, vacio, mas = 0, children }) {
   return (
     <section className="resumen-bloque">
-      <h4>{titulo}</h4>
+      <h3>{titulo}</h3>
       {children ?? <p className="resumen-bloque-vacio">{vacio}</p>}
       {mas > 0 && <p className="resumen-bloque-mas">Y {mas} más</p>}
     </section>
   );
 }
 
-function Detalle({ proyecto, referenciaTexto }) {
+function Detalle({ id, proyecto, referenciaTexto }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
-    <div className="resumen-detalle">
+    <div className="resumen-detalle" id={id}>
       <Bloque titulo="Cómo va">
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
@@ -211,10 +211,12 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                     <button type="button" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
                   </span>
                 )}
+                <h2 className="resumen-proyecto-titulo">
                 <button
                   type="button"
                   className="resumen-proyecto-cabeza"
                   aria-expanded={abierto}
+                  aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
                   onClick={() => alternar(proyecto.proyectoId)}
                 >
                   <span className="resumen-proyecto-nombre">
@@ -225,11 +227,12 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
                   <IconDesplegar className="resumen-chev" aria-hidden="true" />
                 </button>
+                </h2>
                 <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Abrir ${proyecto.nombre}`}>
                   <IconAbrir aria-hidden="true" />
                 </button>
               </div>
-              {abierto && <Detalle proyecto={proyecto} referenciaTexto={referenciaTexto} />}
+              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} />}
             </li>
           );
         })}
