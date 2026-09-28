@@ -103,7 +103,8 @@ function guionDemo() {
   for (const p of proyectos) {
     d = addProyecto({ nombre: p.nombre, codigo: p.codigo, cliente: p.cliente, deadline: p.deadline, icono: p.icono })(d);
     pid[p.codigo] = ultimoProyecto(d);
-    d = cambiarEtapaEstudio({ proyectoId: pid[p.codigo], etapaEstudio: p.etapa, fecha: '2026-07-01' })(d);
+    // DIG entró a Planificación el lunes previo: un cambio de etapa en «Qué pasó».
+    d = cambiarEtapaEstudio({ proyectoId: pid[p.codigo], etapaEstudio: p.etapa, fecha: p.codigo === 'DIG-2026' ? '2026-07-20' : '2026-07-01' })(d);
     // Tres aprobados y el de «inicio» sin aprobar: el foco distingue ambos.
     if (p.etapa !== 'inicio') d = updProyecto(pid[p.codigo], { fechaAprobacion: '2026-06-24', aprobacionReferencia: `OS ${p.codigo}` })(d);
     d = addEtapa(pid[p.codigo], { nombre: 'Ejecución', inicio: '2026-07-20', fin: '2026-09-11' })(d);
@@ -178,6 +179,7 @@ function guionDemo() {
   // viernes y el lunes previos caen en la última semana sea cual sea el día real. ---
   const supervision = macroDe('SAT-2026', 'Supervisión de campo');
   d = enFecha('2026-07-17', updMacro(supervision, { fin: '2026-08-21' }, { motivo: 'El cliente amplió la muestra en Lima Sur' }))(d);
+  d = enFecha('2026-07-17', updMacro(macroDe('CLI-2026', 'Kickoff y plan de trabajo'), { fin: '2026-08-18' }, { motivo: 'La contraparte pidió dos días más para revisar el plan de trabajo' }))(d);
   d = enFecha('2026-07-20', confirmarActividadRealizada({
     kind: 'macro', id: macroDe('SOC-2026', 'Revisión de instrumentos'),
     ejecutor: 'pulso', responsableIds: [gonzalo], confirmadoEn: '2026-07-20T15:00:00.000Z',
