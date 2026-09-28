@@ -173,7 +173,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 ? null
                 : sugerirResponsableCompuerta(data, proyecto.id, control.id);
               return (
-                <article className="compuerta-fila" data-estado={estado.clase} key={control.id}>
+                <article className="compuerta-fila" data-estado={estado.clase} data-destacable={`control:${control.id}`} key={control.id}>
                   <span className="compuerta-paso tnum">{control.numero}</span>
                   <div className="compuerta-cuerpo">
                     <header>
@@ -261,7 +261,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                 const nivel = nivelRiesgo(probabilidad, impacto);
                 const responsable = data.responsables.find((r) => r.id === riesgo.responsableId);
                 return (
-                  <article className="riesgo-card" data-nivel={nivel} data-cerrado={riesgo.estado === 'cerrado' || undefined} key={riesgo.id}>
+                  <article className="riesgo-card" data-nivel={nivel} data-cerrado={riesgo.estado === 'cerrado' || undefined} data-destacable={`riesgo:${riesgo.id}`} key={riesgo.id}>
                     <header>
                       <span className="riesgo-nivel"><IconExposicion aria-hidden="true" /> {NIVEL_LABEL[nivel]} <b className="tnum">{probabilidad * impacto}</b></span>
                       <IconButton danger label={`Eliminar riesgo ${riesgo.titulo}`} tooltip="Eliminar riesgo" Icon={IconEliminar} onClick={() => setRiesgoEliminar(riesgo)} />

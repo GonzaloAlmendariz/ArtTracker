@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
-import { calcularAtenciones, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL } from '../lib/attention.js';
+import { calcularAtenciones, destacarDeAtencion, PRIORIDAD_ATENCION, PRIORIDAD_ATENCION_LABEL } from '../lib/attention.js';
+import { useIrA } from '../app/ir-a.jsx';
 import { contar, fmtCorto, hoyISO } from '../lib/domain.js';
 import {
   IconAbrir, IconAlerta, IconBitacora, IconCarga, IconCompuerta,
@@ -119,6 +120,8 @@ export default function CentroAtencion({
   onFiltrarProyecto = null,
 }) {
   const hoy = hoyISO();
+  // Abrir una alerta lleva a un lugar concreto: se guarda el retorno.
+  const irA = useIrA();
   const [vistaInterna, setVistaInterna] = useState('pendientes');
   const vista = vistaControlada ?? vistaInterna;
   const setVista = vistaControlada == null ? setVistaInterna : () => {};
@@ -215,8 +218,8 @@ export default function CentroAtencion({
   );
 
   const abrir = (item) => {
-    if (item.target?.path && navegar) {
-      navegar(item.target.path);
+    if (item.target?.path) {
+      irA(item.target.path, { destacar: destacarDeAtencion(item) });
       return;
     }
     if (item.tipo === 'agenda') abrirCalendario(item.eventoId ?? null);
@@ -452,6 +455,7 @@ export default function CentroAtencion({
 // Bloque «Por revisar» (F5): arriba de la cola cuando el alcance es «Mi equipo»
 // o «Yo». Cada fila abre su sección; sin datos, el bloque no aparece.
 function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
+  const irA = useIrA();
   return (
     <section className="atencion-grupo atencion-revisar" data-prioridad="revisar" aria-label="Por revisar">
       <header>
@@ -472,7 +476,7 @@ function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
               <button
                 type="button"
                 className="atencion-card-hit"
-                onClick={() => (navegar ? navegar(item.destino) : abrirProyecto?.(item.proyectoId))}
+                onClick={() => (item.destino ? irA(item.destino, { nombre: item.titulo }) : abrirProyecto?.(item.proyectoId))}
                 aria-label={`Abrir ${meta.label.toLocaleLowerCase('es')}: ${item.titulo}`}
               >
                 <span className="atencion-card-icon"><meta.Icon aria-hidden="true" /></span>

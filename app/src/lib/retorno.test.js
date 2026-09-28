@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { apilar, etiquetaDeRuta, leerPila, lugarDeRuta, pilaAlLlegar, TOPE_RETORNO } from './retorno.js';
+import { apilar, destacarDeRuta, etiquetaDeRuta, leerPila, lugarDeRuta, pilaAlLlegar, TOPE_RETORNO } from './retorno.js';
 
 const proyectos = [{ id: 'p-1', codigo: 'SAT-2026', nombre: 'Encuesta' }];
 
@@ -41,4 +41,13 @@ test('la pila guardada rota se ignora', () => {
   assert.deepEqual(leerPila(almacen('{roto')), []);
   assert.deepEqual(leerPila(almacen('"x"')), []);
   assert.equal(leerPila(almacen(JSON.stringify([{ origen: '/a', etiqueta: 'A' }, null, { origen: 3 }]))).length, 1);
+});
+
+test('qué señalar se lee de la dirección del enlace', () => {
+  assert.deepEqual(destacarDeRuta('/proyectos/p/insumos-entregables?entregable=en-1'), { tipo: 'entregable', id: 'en-1', nombre: null });
+  assert.deepEqual(destacarDeRuta('/proyectos/p/plan-trabajo?actividad=macro%3Ama-2', 'Piloto'), { tipo: 'macro', id: 'ma-2', nombre: 'Piloto' });
+  assert.deepEqual(destacarDeRuta('/proyectos/p/control-riesgos?riesgo=r-1'), { tipo: 'riesgo', id: 'r-1', nombre: null });
+  assert.deepEqual(destacarDeRuta('/gestion-area/bitacora?modo=pendientes&entrada=b-1'), { tipo: 'entrada', id: 'b-1', nombre: null });
+  assert.equal(destacarDeRuta('/proyectos/p/cronograma'), null);
+  assert.equal(destacarDeRuta('/panorama/estado-alertas?modo=proyecto'), null);
 });

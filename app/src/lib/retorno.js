@@ -71,3 +71,31 @@ export function guardarPila(pila, almacen = globalThis.sessionStorage) {
     // Sin almacenamiento de sesión: el retorno dura solo mientras la vista.
   }
 }
+
+// Qué señalar al llegar, leído de la dirección del enlace: la mayoría ya dice
+// su elemento (?entregable=, ?control=, ?actividad=macro:id…). Así cada enlace
+// migrado a irA señala sin código extra.
+const PARAMETRO_DESTACABLE = {
+  entregable: 'entregable',
+  control: 'control',
+  riesgo: 'riesgo',
+  entrada: 'entrada',
+  evento: 'evento',
+  persona: 'persona',
+  oportunidad: 'oportunidad',
+};
+export function destacarDeRuta(ruta = '', nombre = null) {
+  const consulta = String(ruta).split('?')[1];
+  if (!consulta) return null;
+  const params = new URLSearchParams(consulta.split('#')[0]);
+  const actividad = params.get('actividad');
+  if (actividad && /^(macro|micro):./.test(actividad)) {
+    const [tipo, ...resto] = actividad.split(':');
+    return { tipo, id: resto.join(':'), nombre };
+  }
+  for (const [param, tipo] of Object.entries(PARAMETRO_DESTACABLE)) {
+    const id = params.get(param);
+    if (id) return { tipo, id, nombre };
+  }
+  return null;
+}

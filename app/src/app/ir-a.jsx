@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
-import { apilar, etiquetaDeRuta, guardarPila, leerPila, lugarDeRuta, pilaAlLlegar } from '../lib/retorno.js';
+import { apilar, destacarDeRuta, etiquetaDeRuta, guardarPila, leerPila, lugarDeRuta, pilaAlLlegar } from '../lib/retorno.js';
 import { IconCerrar, IconVolver } from '../lib/icons.js';
 import './volver-a.css';
 
@@ -54,7 +54,9 @@ export function useIrA() {
   const navigate = useNavigate();
   const location = useLocation();
   const { data } = useStore();
-  return useCallback((ruta, { destacar = null } = {}) => {
+  return useCallback((ruta, { destacar: pedido = null, nombre = null } = {}) => {
+    // Sin marca explícita, la que dice la propia dirección.
+    const destacar = pedido ?? destacarDeRuta(ruta, nombre);
     const origen = `${location.pathname}${location.search}`;
     if (lugarDeRuta(origen) !== lugarDeRuta(ruta)) {
       fijarPila(apilar(pila, { origen, etiqueta: etiquetaDeRuta(origen, data?.proyectos ?? []), scroll: capturarScroll(), destino: ruta }));
