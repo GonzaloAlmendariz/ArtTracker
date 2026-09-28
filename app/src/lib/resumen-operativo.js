@@ -126,8 +126,9 @@ export function fraseDeProyecto({ salud, proyecto, hoy }) {
 
 // Una frase por estado del entregable; si retrocede, se dice que volvió.
 const ORDEN_ENTREGABLE = ['pendiente', 'en_curso', 'en_revision', 'aprobado', 'entregado'];
+const esRetroceso = (de, a) => ORDEN_ENTREGABLE.includes(de) && ORDEN_ENTREGABLE.indexOf(a) < ORDEN_ENTREGABLE.indexOf(de);
 export function fraseDeTransicion(quien, { de, a }) {
-  const retrocede = ORDEN_ENTREGABLE.includes(de) && ORDEN_ENTREGABLE.indexOf(a) < ORDEN_ENTREGABLE.indexOf(de);
+  const retrocede = esRetroceso(de, a);
   if (a === 'pendiente') return `${quien} volvió a pendiente`;
   if (a === 'en_curso') return retrocede ? `Se reabrió ${quien}` : `Empezó el trabajo en ${quien}`;
   if (a === 'en_revision') return retrocede ? `${quien} volvió a revisión` : `${quien} se envió a revisión`;
@@ -174,6 +175,8 @@ function queHaPasado(data, proyecto, desde, hoy) {
     hechos.push({
       fecha: String(ultima.fecha).slice(0, 10),
       tipo: 'entregable',
+      // Para el resumen de la cartera: qué pasó con el entregable.
+      cambio: esRetroceso(ultima.de, ultima.a) || !ORDEN_ENTREGABLE.includes(ultima.a) ? 'otro' : ultima.a,
       texto: fraseDeTransicion(nombre(entregable.nombre), ultima),
     });
   }
@@ -350,8 +353,12 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     conteo.pausa && `${conteo.pausa} ${conteo.pausa === 1 ? 'está' : 'están'} en pausa`,
   ].filter(Boolean);
   const listaPartes = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
-  const terminados = proyectos.reduce((total, p) => total + p.paso.items.filter((h) => h.tipo === 'terminado').length, 0);
-  const entregados = proyectos.reduce((total, p) => total + p.paso.items.filter((h) => h.texto.startsWith('Se entregó')).length, 0);
+  // Todo lo que pasó en la cartera, no solo lo terminado: la apertura resume
+  // las mismas líneas que muestra «Qué pasó» en cada proyecto.
+  const hechos = proyectos.flatMap((p) => p.paso.items);
+  const contar = (filtro) => hechos.filter(filtro).length;
+  const entregables = (cambio) => contar((h) => h.tipo === 'entregable' && h.cambio === cambio);
+  const plural = (n, uno, varios) => n && `${n} ${n === 1 ? uno : varios}`;
   const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica', pausa: 'están en pausa' };
   const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica', pausa: 'está en pausa' };
   const nivelUnico = partes.length === 1 ? Object.keys(conteo).find((nivel) => conteo[nivel] === proyectos.length) : null;
@@ -363,10 +370,16 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
       : nivelUnico
         ? `Tienes ${proyectos.length} proyectos a tu cargo y ${proyectos.length === 2 ? 'ambos' : 'todos'} ${todosIgual[nivelUnico]}.`
         : `Tienes ${proyectos.length} proyectos a tu cargo: ${listaPartes}.`;
-  const desdeTexto = [
-    terminados && `${terminados} ${terminados === 1 ? 'actividad terminada' : 'actividades terminadas'}`,
-    entregados && `${entregados} ${entregados === 1 ? 'entregable entregado' : 'entregables entregados'}`,
-  ].filter(Boolean).join(' y ');
+  const piezas = [
+    plural(contar((h) => h.tipo === 'terminado'), 'actividad terminada', 'actividades terminadas'),
+    plural(entregables('entregado'), 'entrega', 'entregas'),
+    plural(entregables('aprobado'), 'entregable aprobado', 'entregables aprobados'),
+    plural(entregables('en_revision'), 'entregable enviado a revisión', 'entregables enviados a revisión'),
+    plural(entregables('en_curso') + entregables('pendiente') + entregables('otro'), 'cambio en entregables', 'cambios en entregables'),
+    plural(contar((h) => h.tipo === 'etapa'), 'cambio de etapa', 'cambios de etapa'),
+    plural(contar((h) => h.tipo === 'fecha'), 'fecha movida', 'fechas movidas'),
+  ].filter(Boolean);
+  const desdeTexto = piezas.length > 1 ? `${piezas.slice(0, -1).join(', ')} y ${piezas.at(-1)}` : piezas[0] ?? '';
   return {
     hoy,
     referencia,

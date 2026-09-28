@@ -270,3 +270,14 @@ test('«Qué pasó» dice cada estado del entregable con su frase, y el retroces
   for (const [transicion, frase] of casos) assert.equal(fraseDeTransicion(q, transicion), frase);
   for (const [transicion] of casos) assert.doesNotMatch(fraseDeTransicion(q, transicion), /pasó a/);
 });
+
+test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado', () => {
+  const data = updMacro('ma-1', { fin: '2026-10-10' }, { motivo: 'Lluvias' })(base());
+  data.proyectos[0].entregables.push(
+    { id: 'en-2', nombre: 'Base', fecha: '2026-10-09', estado: 'entregado', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-09-26' }] },
+    { id: 'en-3', nombre: 'Guía', fecha: '2026-10-09', estado: 'en_revision', transiciones: [{ de: 'en_curso', a: 'en_revision', fecha: '2026-09-26' }] },
+  );
+  const { avanceDesde } = resumenOperativo(data, { hoy: '2026-09-28' });
+  assert.equal(avanceDesde, 'Desde el 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida.');
+  assert.equal(resumenOperativo({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }, { hoy: '2026-09-28' }).avanceDesde, null);
+});
