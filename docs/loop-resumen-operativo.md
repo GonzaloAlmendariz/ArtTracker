@@ -72,7 +72,7 @@ encuentra nada pendiente.
 | U17 | Cabecera de fila: chevron y botón «abrir» a la derecha se leen como dos controles sueltos; evaluar unificarlos o darles jerarquía | media | dos flechas a 12 px | ☑ |
 | U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | fecha final no aparecía | ☑ |
 | U19 | «Qué necesita» lleva a donde se actúa: cada alerta abre la sección del proyecto que la resuelve (plan, entregables, control y riesgos) | media | 13 tipos sin destino | ☑ 0 |
-| U20 | Estados de interacción de la fila: hover, foco y presionado de la cabecera; cursor; transición | baja | por medir | ☐ |
+| U20 | Estados de interacción de la fila: hover, foco y presionado de la cabecera; cursor; transición | baja | cabecera sin hover ni active | ☑ |
 
 ## Decisiones abiertas
 
@@ -102,4 +102,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U17 | (en el commit de U18) | Antes: flecha de desplegar (x=991) y botón «abrir» con otra flecha (x=1017) a 12 px, ambos solo ícono. Ahora la flecha de desplegar va a la izquierda del nombre (x=133, a la derecha cerrada y abajo abierta) y el botón dice «Ver proyecto →». Frase alineada con el nombre (x=155). qa:choques, qa:recorte, jerga y visual-kit en verde. |
 | 2026-09-28 | U17 | a0359d5 | (ver fila anterior) |
 | 2026-09-28 | U18 | (en el commit de U19) | La fecha final no tiene historial: se muestra en «Cómo va» frente a la del plan aprobado («se postergó 10 días frente al plan aprobado (20 oct)», en rojo si se posterga). Entregables: su fecha sigue a su macro o micro, así que ya aparece como «Se movió «Macro»»; su cambio de estado ya aparecía. Prueba con postergada, adelantada, sin plan y fecha inválida; mutante (signo invertido) falla. |
-| 2026-09-28 | U19 | (en el commit de U20) | Cada alerta de «Qué necesita» lleva un enlace «Ir a …» a la sección que la resuelve (13 tipos: cronograma, entregables, controles y riesgos, funciones, pendientes de bitácora, proyección de carga, calendario). La prueba lee los tipos de attention.js y exige destino para todos menos «oportunidad». En ?demo, «Ir al cronograma» llegó a /proyectos/<id>/cronograma. qa:choques y jerga en verde. |
+| 2026-09-28 | U19 | e93ba06 | Cada alerta de «Qué necesita» lleva un enlace «Ir a …» a la sección que la resuelve (13 tipos: cronograma, entregables, controles y riesgos, funciones, pendientes de bitácora, proyección de carga, calendario). La prueba lee los tipos de attention.js y exige destino para todos menos «oportunidad». En ?demo, «Ir al cronograma» llegó a /proyectos/<id>/cronograma. qa:choques y jerga en verde. |
+| 2026-09-28 | U20 | (en el commit de U21) | La cabecera de la fila (botón completo) no tenía hover ni active: solo cambiaba la flecha. Ahora fondo --surface-ice al pasar y --surface-mist al presionar, con transición --dur-fast (la app ya respeta prefers-reduced-motion). Frase sobre el fondo de hover: 5,45:1. «Ver proyecto» (btn-ghost), «Ir a …» y flechas de orden ya tenían hover y foco. Verificado por CSSOM: el panel del navegador sigue oculto. |

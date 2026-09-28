@@ -72,6 +72,10 @@
   gap: var(--space-1) var(--space-2); align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
+/* Toda la cabecera es el botón: se ilumina al pasar y responde al presionar. */
+.resumen-proyecto-cabeza { transition: background-color var(--dur-fast) ease; }
+.resumen-proyecto-cabeza:hover { background: var(--surface-ice); }
+.resumen-proyecto-cabeza:active { background: var(--surface-mist); }
 .resumen-proyecto-cabeza:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--radius-medium); }
 .resumen-proyecto-nombre { grid-area: nombre; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .resumen-proyecto-nombre strong { color: var(--text); font-size: var(--text-body); font-weight: 700; overflow-wrap: anywhere; }
