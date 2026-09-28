@@ -6,7 +6,7 @@
 import {
   addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, ESTADO_ENTREGABLE_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
-import { evaluarSaludProyecto } from './project-health.js';
+import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
 import { calcularAtenciones } from './attention.js';
 import { decisionRequerida } from './committee-planning.js';
 import { lineasDeHistorial } from './historial-actividad.js';
@@ -45,10 +45,19 @@ export function fechaDeReferencia(data, hoy) {
 const nombre = (texto) => `«${String(texto ?? '').trim() || 'sin nombre'}»`;
 const lista = (valor) => (Array.isArray(valor) ? valor.filter((item) => item && typeof item === 'object') : []);
 // Fecha ISO real (no «2026-13-40», que el calendario desbordaría a febrero).
+const DIAS_POR_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+const FECHA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+// Sin crear Date: se llama miles de veces con carteras grandes.
 export const fechaValida = (valor) => {
-  if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
-  const fecha = new Date(`${valor}T00:00:00.000Z`);
-  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+  if (typeof valor !== 'string') return false;
+  const partes = FECHA_ISO.exec(valor);
+  if (!partes) return false;
+  const anio = Number(partes[1]);
+  const mes = Number(partes[2]);
+  const dia = Number(partes[3]);
+  if (mes < 1 || mes > 12 || dia < 1) return false;
+  const bisiesto = (anio % 4 === 0 && anio % 100 !== 0) || anio % 400 === 0;
+  return dia <= (mes === 2 && bisiesto ? 29 : DIAS_POR_MES[mes - 1]);
 };
 // Los datos llegan de un archivo que pudo editarse a mano: colecciones que
 // faltan o entradas rotas no deben tumbar la vista.
@@ -63,6 +72,25 @@ function datosSeguros(data = {}) {
     responsables: lista(data.responsables),
     ajustes: data.ajustes && typeof data.ajustes === 'object' ? data.ajustes : {},
   };
+}
+
+// Actividades por proyecto, indexadas una vez: con carteras grandes, filtrar
+// todas las macros y micros por cada proyecto se nota.
+const indices = new WeakMap();
+function actividadesDe(data, proyectoId) {
+  let indice = indices.get(data);
+  if (!indice) {
+    indice = new Map();
+    for (const [clave, coleccion] of [['macros', data.macros], ['micros', data.micros]]) {
+      for (const item of coleccion) {
+        const grupo = indice.get(item.proyectoId) ?? { macros: [], micros: [] };
+        grupo[clave].push(item);
+        indice.set(item.proyectoId, grupo);
+      }
+    }
+    indices.set(data, indice);
+  }
+  return indice.get(proyectoId) ?? { macros: [], micros: [] };
 }
 const recortar = (lista) => ({ items: lista.slice(0, TOPE_POR_BLOQUE), mas: Math.max(0, lista.length - TOPE_POR_BLOQUE) });
 
@@ -103,13 +131,18 @@ const dentro = (fecha, desde, hasta) => fechaValida(fecha) && fecha >= desde && 
 function queHaPasado(data, proyecto, desde, hoy) {
   const hechos = [];
   const actividades = [
-    ...(data.macros ?? []).filter((item) => item.proyectoId === proyecto.id),
-    ...(data.micros ?? []).filter((item) => item.proyectoId === proyecto.id),
+    ...actividadesDe(data, proyecto.id).macros,
+    ...actividadesDe(data, proyecto.id).micros,
   ];
   for (const actividad of actividades) {
     const confirmado = actividad.estado === 'hecha' ? String(actividad.realizacion?.confirmadoEn ?? '').slice(0, 10) : '';
     if (dentro(confirmado, desde, hoy)) hechos.push({ fecha: confirmado, tipo: 'terminado', texto: `Se terminó ${nombre(actividad.nombre)}` });
-    for (const linea of lineasDeHistorial(actividad, { fmtFecha: (iso) => (iso ? fmtCorto(iso) : iso) })) {
+    // Solo el historial del periodo: formatear todo es caro con carteras grandes.
+    const historial = Array.isArray(actividad.historial)
+      ? actividad.historial.filter((entrada) => String(entrada?.cuando ?? '').slice(0, 10) >= desde)
+      : [];
+    if (!historial.length) continue;
+    for (const linea of lineasDeHistorial({ ...actividad, historial }, { fmtFecha: (iso) => (iso ? fmtCorto(iso) : iso) })) {
       const dia = String(linea.cuando).slice(0, 10);
       const fechas = linea.partes.filter((parte) => ['Fechas', 'Inicio', 'Fin', 'Fecha', 'Duración'].includes(parte.etiqueta));
       if (!dentro(dia, desde, hoy) || !fechas.length) continue;
@@ -149,11 +182,11 @@ function queHaPasado(data, proyecto, desde, hoy) {
 function queViene(data, proyecto, hoy) {
   const hasta = addDays(hoy, HORIZONTE_DIAS);
   const proximos = [];
-  for (const macro of (data.macros ?? []).filter((item) => item.proyectoId === proyecto.id && item.estado !== 'hecha')) {
+  for (const macro of actividadesDe(data, proyecto.id).macros.filter((item) => item.estado !== 'hecha')) {
     if (dentro(macro.inicio, hoy, hasta) && macro.inicio !== macro.fin) proximos.push({ fecha: macro.inicio, texto: `Empieza ${nombre(macro.nombre)}` });
     if (dentro(macro.fin, hoy, hasta)) proximos.push({ fecha: macro.fin, texto: `Termina ${nombre(macro.nombre)}` });
   }
-  for (const micro of (data.micros ?? []).filter((item) => item.proyectoId === proyecto.id && item.estado !== 'hecha' && fechaValida(item.fecha))) {
+  for (const micro of actividadesDe(data, proyecto.id).micros.filter((item) => item.estado !== 'hecha' && fechaValida(item.fecha))) {
     const { inicio } = rangoMicro(micro);
     if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: nombre(micro.nombre) });
   }
@@ -175,8 +208,11 @@ function queNecesita(atenciones) {
   return recortar(necesarias);
 }
 
-export function resumenDeProyecto(dataOriginal, proyecto, { hoy, desde, atenciones = null, planCapacidad } = {}) {
-  const data = datosSeguros(dataOriginal);
+export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {
+  return resumenDeProyectoSeguro(datosSeguros(dataOriginal), proyecto, opciones);
+}
+
+function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null, planCapacidad } = {}) {
   const salud = evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
   // Un proyecto en pausa se nombra así: su salud no se juzga mientras espera.
   const enPausa = proyectoEnPausa(proyecto);
@@ -238,8 +274,10 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     ? { desde: desde > hoy ? hoy : desde, origen: 'elegida', reunionId: null }
     : fechaDeReferencia(data, hoy);
   const atenciones = calcularAtenciones(data, hoy);
+  // La capacidad del equipo es la misma para todos: se calcula una vez.
+  const planCapacidad = contextoCapacidad(data, hoy);
   const proyectos = proyectosOperativos(data.proyectos ?? [])
-    .map((proyecto) => resumenDeProyecto(data, proyecto, { hoy, desde: referencia.desde, atenciones }));
+    .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad }));
   const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
   const partes = [

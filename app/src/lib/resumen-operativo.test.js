@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaDeReferencia, fraseDeProyecto, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
+import { fechaDeReferencia, fechaValida, fraseDeProyecto, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
 const base = () => ({
@@ -154,4 +154,10 @@ test('mi orden: ids de proyectos borrados se ignoran y los nuevos van al final',
   ];
   const orden = ordenarResumen(lista, 'mio', ['borrado', 'b', 'otro-borrado', 'a']).map((p) => p.proyectoId);
   assert.deepEqual(orden, ['b', 'a', 'nuevo']);
+});
+
+test('fechaValida: bisiestos, meses de 30 días y formatos incompletos', () => {
+  const casos = { '2026-02-28': true, '2024-02-29': true, '2026-02-29': false, '2000-02-29': true, '1900-02-29': false, '2026-13-01': false, '2026-04-31': false, '2026-12-31': true, '2026-1-01': false, '': false };
+  for (const [valor, esperado] of Object.entries(casos)) assert.equal(fechaValida(valor), esperado, valor);
+  assert.equal(fechaValida(null), false);
 });

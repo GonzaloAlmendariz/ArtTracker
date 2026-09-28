@@ -52,7 +52,7 @@ function agregarFactor(factores, factor) {
   factores.push({ prioridad: factor.penalizacion, ...factor, penalizacion: Math.round(factor.penalizacion) });
 }
 
-function contextoCapacidad(data, hoy) {
+export function contextoCapacidad(data, hoy) {
   const primera = lunesDe(hoy);
   const semanas = Array.from({ length: 4 }, (_, indice) => addDays(primera, indice * 7));
   return analizarPlanCapacidad({
