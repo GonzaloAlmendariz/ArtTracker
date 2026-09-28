@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { addLeccion, delLeccion, leccionesPorEtapa, normalizarLeccion, updLeccion } from './lecciones.js';
+import { migrarDatos } from './domain.js';
+
+const base = () => ({
+  proyectos: [{ id: 'p1', nombre: 'Encuesta' }],
+  responsables: [{ id: 'g', nombre: 'Gonzalo' }],
+  lecciones: [],
+});
+
+test('normalizarLeccion exige proyecto, etapa del proceso, tipo y título', () => {
+  const d = base();
+  const valida = { proyectoId: 'p1', etapa: 'campo', tipo: 'mejorar', titulo: '  Cuotas tarde  ', fecha: '2026-09-01' };
+  assert.equal(normalizarLeccion(d, valida).titulo, 'Cuotas tarde');
+  assert.equal(normalizarLeccion(d, { ...valida, proyectoId: 'nada' }), null);
+  assert.equal(normalizarLeccion(d, { ...valida, etapa: 'otra' }), null);
+  assert.equal(normalizarLeccion(d, { ...valida, tipo: 'quizas' }), null);
+  assert.equal(normalizarLeccion(d, { ...valida, titulo: '   ' }), null);
+  assert.equal(normalizarLeccion(d, { ...valida, autorId: 'desconocido' }).autorId, null);
+});
+
+test('agregar, editar y quitar una lección', () => {
+  let d = addLeccion({ proyectoId: 'p1', etapa: 'campo', tipo: 'repetir', titulo: 'Piloto de dos días', autorId: 'g' })(base());
+  assert.equal(d.lecciones.length, 1);
+  const id = d.lecciones[0].id;
+  d = updLeccion(id, { tipo: 'mejorar', aprendizaje: 'Tres días' })(d);
+  assert.equal(d.lecciones[0].tipo, 'mejorar');
+  assert.equal(d.lecciones[0].aprendizaje, 'Tres días');
+  assert.equal(updLeccion(id, { etapa: 'inventada' })(d), d, 'un cambio inválido no toca los datos');
+  d = delLeccion(id)(d);
+  assert.equal(d.lecciones.length, 0);
+});
+
+test('leccionesPorEtapa agrupa en el orden del proceso y cuenta por etapa', () => {
+  const lecciones = [
+    { id: 'a', proyectoId: 'p1', etapa: 'cierre', tipo: 'repetir', titulo: 'A', fecha: '2026-09-01' },
+    { id: 'b', proyectoId: 'p1', etapa: 'campo', tipo: 'mejorar', titulo: 'B', fecha: '2026-08-01' },
+    { id: 'c', proyectoId: 'p2', etapa: 'campo', tipo: 'repetir', titulo: 'C', fecha: '2026-09-10' },
+  ];
+  const todo = leccionesPorEtapa(lecciones);
+  assert.deepEqual(todo.grupos.map((g) => g.etapa), ['campo', 'cierre']);
+  assert.deepEqual(todo.grupos[0].lecciones.map((l) => l.id), ['c', 'b'], 'más recientes primero');
+  assert.equal(todo.conteos.campo, 2);
+  const soloMejorar = leccionesPorEtapa(lecciones, { tipo: 'mejorar' });
+  assert.equal(soloMejorar.total, 1);
+  const soloCierre = leccionesPorEtapa(lecciones, { etapa: 'cierre' });
+  assert.deepEqual(soloCierre.grupos.map((g) => g.etapa), ['cierre']);
+  assert.equal(soloCierre.conteos.campo, 2, 'los conteos no dependen del filtro de etapa');
+});
+
+test('migrarDatos conserva las lecciones y crea la lista si falta', () => {
+  assert.deepEqual(migrarDatos({ version: 7 }).lecciones, []);
+  const lista = [{ id: 'x' }];
+  assert.deepEqual(migrarDatos({ version: 7, lecciones: lista }).lecciones, lista);
+});

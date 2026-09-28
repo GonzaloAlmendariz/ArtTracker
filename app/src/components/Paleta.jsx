@@ -109,6 +109,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
       { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
       { id: 'act:registrar', label: 'Registrar entrada de bitácora', auxiliaryData: { group: 'Acciones' } },
+      { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
       { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
@@ -140,6 +141,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?registrar=estatus');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
+    else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');
     else if (valor === 'registrar') acciones.abrirBitacora(null);
     else if (valor === 'catalogos') acciones.abrirCatalogos();
     else if (valor === 'atajos') acciones.abrirAtajos?.();

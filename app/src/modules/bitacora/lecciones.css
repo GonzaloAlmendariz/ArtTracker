@@ -1,0 +1,106 @@
+/* Lecciones aprendidas: el proceso arriba como una franja de etapas y, debajo,
+   las lecciones agrupadas por etapa en tarjetas de lectura. Verde = funcionó,
+   ámbar = por mejorar; el color va en el filo y en la etiqueta, no en el texto. */
+.lecciones { display: grid; gap: var(--space-4); align-content: start; min-height: 0; }
+
+.lecciones-proceso {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.lecciones-proceso ol {
+  display: flex; flex-wrap: wrap; gap: var(--space-1);
+  margin: 0; padding: 0; list-style: none;
+}
+.lecciones-proceso li { display: flex; }
+.lecciones-proceso button {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--h-control-compact); padding: 0 var(--space-2);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text-soft);
+  font-size: var(--text-caption); font-weight: 600; white-space: nowrap;
+}
+.lecciones-proceso button:hover { border-color: var(--primary-border); color: var(--text); }
+.lecciones-proceso button[aria-pressed="true"] {
+  border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
+}
+.lecciones-proceso button[data-vacia] { color: var(--text-faint); }
+.lecciones-proceso button b { color: var(--text); font-weight: 750; }
+.lecciones-proceso button[data-vacia] b { color: var(--text-faint); font-weight: 600; }
+.lecciones-proceso-num {
+  display: inline-grid; place-items: center;
+  width: var(--space-4); height: var(--space-4); border-radius: 50%;
+  background: var(--surface-deep); color: var(--text-soft);
+  font-size: var(--text-kpi-label); font-weight: 750;
+}
+.lecciones-proceso button[aria-pressed="true"] .lecciones-proceso-num { background: var(--primary); color: var(--surface); }
+
+.lecciones-grupos { display: grid; gap: var(--space-5); }
+.lecciones-grupo { display: grid; gap: var(--space-2); }
+.lecciones-grupo-titulo {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 720;
+}
+.lecciones-grupo-num {
+  display: inline-grid; place-items: center;
+  width: var(--space-6); height: var(--space-6); border-radius: 50%;
+  border: 1px solid var(--primary-border); color: var(--primary);
+  font-size: var(--text-caption); font-weight: 780;
+}
+.lecciones-grupo-n { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
+
+.lecciones-tarjetas {
+  display: grid; gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--column-inspector-max) + var(--space-8))), 1fr));
+}
+.leccion-card {
+  --leccion-color: var(--warn);
+  display: grid; gap: var(--space-2); align-content: start;
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--leccion-color);
+  border-radius: var(--radius-card);
+  background: var(--surface); box-shadow: var(--shadow-low);
+}
+.leccion-card[data-tipo="repetir"] { --leccion-color: var(--success); }
+.leccion-card-cabeza { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.leccion-tipo {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  color: var(--warn-fg); font-size: var(--text-caption); font-weight: 720;
+}
+.leccion-card[data-tipo="repetir"] .leccion-tipo { color: var(--success-fg); }
+.leccion-tipo svg { width: var(--icon-micro); height: var(--icon-micro); }
+.leccion-proyecto {
+  display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--p-color, var(--primary)) 30%, var(--border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 9%, var(--surface));
+  color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
+  font-size: var(--text-micro); font-weight: 750;
+}
+.leccion-fecha { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); }
+.leccion-titulo { margin: 0; color: var(--text); font-size: var(--text-body); font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
+.leccion-cuerpo { display: grid; gap: var(--space-2); margin: 0; }
+.leccion-cuerpo > div { display: grid; gap: 2px; }
+.leccion-cuerpo dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 720; text-transform: uppercase; letter-spacing: .04em; }
+.leccion-cuerpo dd { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; overflow-wrap: anywhere; }
+.leccion-aprendizaje {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--leccion-color) 8%, var(--surface));
+}
+.leccion-aprendizaje dd { color: var(--text); }
+.leccion-card-pie {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+  padding-top: var(--space-1); border-top: 1px solid var(--border);
+}
+.leccion-autor { color: var(--text-faint); font-size: var(--text-caption); }
+.leccion-acciones { display: inline-flex; gap: var(--space-1); }
+
+.leccion-form { display: grid; gap: var(--space-3); }
+.leccion-form-proyecto { flex: 2 1 calc(var(--field-min-wide)); min-width: 0; }
+.leccion-form-etapa { flex: 1 1 var(--field-min-compact); min-width: 0; }
+
+/* El cuerpo de la vista es el que se desplaza: el marco de página recorta. */
+.bitacora-lecciones-body { min-height: 0; overflow-y: auto; }

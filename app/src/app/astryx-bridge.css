@@ -110,12 +110,14 @@
    lee entero al aparecer, pasada la mitad de su vida se va apagando y al
    pasar el mouse vuelve entero (Astryx pausa su reloj en ese momento). Los
    de error (role="alert") no se desvanecen: esperan a que se cierren. */
+/* 6 s, igual a DURACION_AVISO (lib/avisos.js), armado con un token de duración. */
+:root { --dur-aviso: calc(var(--dur-stagger) * 100); }
 @keyframes aviso-se-desvanece {
   0%, 45% { opacity: 1; }
   100% { opacity: .35; }
 }
 [data-toast-id]:has([role="status"]) > div {
-  animation: aviso-se-desvanece 6s linear forwards;
+  animation: aviso-se-desvanece var(--dur-aviso) linear forwards;
 }
 [data-toast-id]:has([role="status"]):hover > div,
 [data-toast-id]:has([role="status"]):focus-within > div {

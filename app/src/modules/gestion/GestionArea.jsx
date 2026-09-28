@@ -293,9 +293,9 @@ export default function GestionArea({
   if (seccion === 'bitacora') {
     return (
       <Bitacora
-        bitacoraSeccion={modo === 'pendientes' ? 'seguimiento' : 'registro'}
+        bitacoraSeccion={modo === 'pendientes' ? 'seguimiento' : modo === 'lecciones' ? 'lecciones' : 'registro'}
         onCambiarSeccion={cambiarParametro
-          ? (valor) => cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : 'diario')
+          ? (valor) => cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario')
           : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}

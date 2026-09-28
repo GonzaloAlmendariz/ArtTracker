@@ -14,6 +14,7 @@ export function seedData() {
     macros: [],
     micros: [],
     bitacora: [],
+    lecciones: [],
     eventos: [],
     oportunidades: [],
     gruposEquipo: [],

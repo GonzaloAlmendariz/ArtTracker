@@ -570,6 +570,7 @@ export function migrarDatos(d) {
     macros: lista(origen.macros),
     micros: lista(origen.micros),
     bitacora: lista(origen.bitacora),
+    lecciones: lista(origen.lecciones),
     eventos: lista(origen.eventos),
     feriados: lista(origen.feriados)
       .map((f) => ({ fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))

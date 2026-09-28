@@ -26,6 +26,7 @@ import { proyectoOperativo, proyectosOperativos } from '../../lib/project-lifecy
 import BitacoraEditor from './BitacoraEditor.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
+import LeccionesAprendidas from './LeccionesAprendidas.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './bitacora.css';
 import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
@@ -173,7 +174,8 @@ export default function Bitacora({
     const cumplido = compromisosDeEntrada({ ...entrada, texto }).find((item) => item.indice === indice)?.completada;
     toastBitacora({ body: cumplido ? 'Compromiso marcado como cumplido' : 'Compromiso abierto de nuevo', uniqueID: 'compromiso-cumplido' });
   };
-  const seccion = bitacoraSeccion === 'seguimiento' ? 'seguimiento' : 'registro';
+  const seccion = ['seguimiento', 'lecciones'].includes(bitacoraSeccion) ? bitacoraSeccion : 'registro';
+  const [registrandoLeccion, setRegistrandoLeccion] = useState(false);
   // Llega pre-filtrada cuando se salta desde Proyectos.
   const [filtroProyecto, setFiltroProyecto] = useState(bitacoraProyectoId ?? 'todos');
   const [filtroTipo, setFiltroTipo] = useState('todos');
@@ -275,10 +277,15 @@ export default function Bitacora({
       <PageHeader
         eyebrow="Gestión del área"
         title="Bitácora"
-        meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}` : null}
+        meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`
+          : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
           <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
             <IconAgregar aria-hidden="true" /> Registrar entrada
+          </button>
+        ) : seccion === 'lecciones' ? (
+          <button className="btn-cta" onClick={() => setRegistrandoLeccion(true)}>
+            <IconAgregar aria-hidden="true" /> Registrar lección
           </button>
         ) : null}
       />
@@ -291,7 +298,7 @@ export default function Bitacora({
             label="Modo de la bitácora"
             value={seccion}
             onChange={(valor) => onCambiarSeccion?.(valor)}
-            options={[{ id: 'registro', label: 'Entradas' }, { id: 'seguimiento', label: 'Seguimiento' }]}
+            options={[{ id: 'registro', label: 'Entradas' }, { id: 'seguimiento', label: 'Seguimiento' }, { id: 'lecciones', label: 'Lecciones aprendidas' }]}
           />
         )}
         filters={seccion === 'registro' ? (
@@ -312,6 +319,8 @@ export default function Bitacora({
             </span>
             <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
           </>
+        ) : seccion === 'lecciones' ? (
+          <FiltroProyecto proyectos={data.proyectos} value={filtroProyecto} onChange={setFiltroProyecto} />
         ) : (
           <FiltroEnfoque data={data} alcance={enfoque.alcance} onAlcance={enfoque.setAlcance} />
         )}
@@ -424,6 +433,17 @@ export default function Bitacora({
               )}
             </ViewRegion>
           </ViewGrid>
+        </div>
+      ) : seccion === 'lecciones' ? (
+        <div className="page-frame-body es-workbench bitacora-lecciones-body">
+          <LeccionesAprendidas
+            data={data}
+            mutate={mutate}
+            abrirProyecto={abrirProyecto}
+            filtroProyecto={filtroProyecto}
+            registrando={registrandoLeccion}
+            onCerrarRegistro={() => setRegistrandoLeccion(false)}
+          />
         </div>
       ) : (
         <div className="page-frame-body es-workbench bitacora-seguimiento-body">

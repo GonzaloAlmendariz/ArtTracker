@@ -143,7 +143,7 @@ const calendario = module('calendario', 'Calendario', '/calendario', 'calendario
 
 const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area', 'bitacora', [
   section('bitacora', 'Bitácora', '/gestion-area/bitacora', {
-    aliases: ['Diario', 'Pendientes', 'Registro', 'Seguimiento', 'Historial'],
+    aliases: ['Diario', 'Pendientes', 'Registro', 'Seguimiento', 'Historial', 'Lecciones aprendidas'],
     legacyPaths: ['/bitacora', '/bitacora/registro', '/bitacora/seguimiento'],
   }),
   section('reuniones', 'Reuniones', '/gestion-area/reuniones', {

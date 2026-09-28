@@ -14,6 +14,7 @@
 // (PRACTICANTES_CUANTITATIVOS: Renzo, Kamila, Ulises), así que el demo usa esos
 // nombres para poblar el mapa de esfuerzo.
 import { seedData } from './seed.js';
+import { addLeccion } from './lecciones.js';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID } from './domain.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
@@ -127,6 +128,11 @@ export function demoDataset() {
   // La decisión queda en seguimiento de Gonzalo (Por revisar · Yo).
   d = updEntrada(d.bitacora.at(-1).id, { seguimientoEstado: 'en_seguimiento', seguimientoResponsableId: gonzalo, seguimientoFecha: '2026-10-02' })(d);
   d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
+
+  // --- Lecciones aprendidas: una que funcionó y otras por mejorar ---
+  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'campo', tipo: 'repetir', titulo: 'Piloto en dos distritos antes del despliegue', quepaso: 'El piloto en Lima Norte y Lima Sur mostró dos preguntas filtro confusas antes de salir a campo completo.', aprendizaje: 'Hacer siempre un piloto corto en al menos dos zonas distintas y ajustar el instrumento antes del despliegue.', autorId: gonzalo, fecha: '2026-07-24' })(d);
+  d = addLeccion({ proyectoId: pid['SOC-2026'], etapa: 'preprocesamiento', tipo: 'mejorar', titulo: 'La base administrativa llegó tarde', quepaso: 'El cliente entregó la base con dos semanas de retraso y se comprimió la limpieza.', aprendizaje: 'Pedir la base en el acta de inicio con fecha comprometida y un responsable del lado del cliente.', autorId: kamila, fecha: '2026-08-06' })(d);
+  d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'planificacion', tipo: 'mejorar', titulo: 'Cuotas por distrito sin holgura', quepaso: 'Las cuotas de Lima Sur se cerraron al límite porque el plan no dejaba días de reserva.', aprendizaje: 'Reservar uno o dos días de holgura por zona en el plan de campo.', autorId: gonzalo, fecha: '2026-08-10' })(d);
 
   // --- Feriados: Fiestas Patrias (días hábiles que cruzan las macros) ---
   d = marcarFeriado({ fecha: '2026-07-28', nombre: 'Fiestas Patrias' })(d);
