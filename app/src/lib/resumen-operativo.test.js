@@ -281,3 +281,14 @@ test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado',
   assert.equal(avanceDesde, 'Desde el 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida.');
   assert.equal(resumenOperativo({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }, { hoy: '2026-09-28' }).avanceDesde, null);
 });
+
+test('«Qué viene» dice las micros con verbo y su duración si ocupan dos días', () => {
+  const data = base();
+  data.micros = [
+    { id: 'mi-1', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Piloto', fecha: '2026-09-29', dias: 1, estado: 'pendiente' },
+    { id: 'mi-2', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Cuotas', fecha: '2026-10-01', dias: 2, estado: 'pendiente' },
+  ];
+  const textos = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').viene.items.map((i) => i.texto);
+  assert.ok(textos.includes('Se hace «Piloto»'));
+  assert.ok(textos.includes('Se hace «Cuotas» (2 días)'));
+});

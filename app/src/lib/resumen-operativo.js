@@ -200,8 +200,9 @@ function queViene(data, proyecto, hoy) {
     if (dentro(macro.fin, hoy, hasta)) proximos.push({ fecha: macro.fin, texto: `Termina ${nombre(macro.nombre)}` });
   }
   for (const micro of actividadesDe(data, proyecto.id).micros.filter((item) => item.estado !== 'hecha' && fechaValida(item.fecha))) {
-    const { inicio } = rangoMicro(micro);
-    if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: nombre(micro.nombre) });
+    const { inicio, fin } = rangoMicro(micro);
+    // Con verbo, como las macros: el nombre solo no dice si empieza o vence.
+    if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: `Se hace ${nombre(micro.nombre)}${fin !== inicio ? ' (2 días)' : ''}` });
   }
   for (const entregable of lista(proyecto.entregables)) {
     if (entregable.estado === 'entregado') continue;

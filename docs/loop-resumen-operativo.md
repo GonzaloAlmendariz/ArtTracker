@@ -99,7 +99,7 @@ encuentra nada pendiente.
 | U40 | «Qué pasó» vacío en CLI y DIG en la demo | media | 0/7 días con movimientos | ☑ 6/7 días |
 | U41 | Diagnóstico completo en la nube: batería + capturas 1440 y 1180, claro y oscuro, todo abierto | alta | — | ☑ hallazgos U42–U43 |
 | U42 | La apertura dice «1 actividad terminada» cuando en la cartera pasaron 6 cosas (solo contaba terminadas y entregadas) | media | 1 de 6 movimientos | ☑ 6 de 6 |
-| U43 | «Qué viene»: las micros van sin verbo («28 set «Capacitación…»») junto a «Empieza «Trabajo de campo»» | baja | 5 de 7 líneas de SAT sin verbo | ☐ |
+| U43 | «Qué viene»: las micros van sin verbo («28 set «Capacitación…»») junto a «Empieza «Trabajo de campo»» | baja | 5 de 7 líneas de SAT sin verbo | ☑ 0 de 7 |
 
 ## Pendientes para la siguiente sesión (traspaso del 2026-09-28)
 
@@ -114,16 +114,16 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 2. ~~**U38 · redacción de estados en «Qué pasó»**~~ hecho (ver Registro).
 3. ~~**U39 · final de la señal al llegar**~~ hecho (ver Registro).
 4. ~~**U40 · Qué pasó en CLI y DIG**~~ hecho (ver Registro).
-5. ~~**U41 · nuevo diagnóstico completo**~~ hecho; sus hallazgos son U42 (hecho) y U43.
+5. ~~**U41 · nuevo diagnóstico completo**~~ hecho; sus hallazgos U42 y U43 también.
+6. **Fuera de esta subtab, anotado:** «Kickoff» es anglicismo en el nombre de
+   una macro de la demo (CLI); otros nombres de factores de salud («Exposición
+   de riesgos», «Conducción sin asignar») podrían decirse más llano.
 7. **qa:choques en Linux (sesión en la nube):** 8 hallazgos, los mismos con y
    sin U40 (Estado y alertas › Por proyecto: el puntaje «78» desborda 6 px y
    queda pegado al botón «Abrir», en escritorio y compacta; «casi cabe» en el
    Gantt, Proyección de carga y Coordinación compacta). En el Mac daba «Sin
    choques»: parecen métricas de las fuentes de Linux. Verlos en el Mac antes
    de tocar nada; si aparecen allí, cada uno es una unidad.
-6. **Fuera de esta subtab, anotado:** «Kickoff» es anglicismo en el nombre de
-   una macro de la demo (CLI); otros nombres de factores de salud («Exposición
-   de riesgos», «Conducción sin asignar») podrían decirse más llano.
 
 ## Decisiones abiertas
 
@@ -184,4 +184,5 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 | 2026-09-28 | U39 la señal al llegar se reiniciaba | 1183be0 | Muestreo cuadro a cuadro en Chromium headless (las animaciones sí corren): al llegar al Plan la señal subía a −1,8 px y a los ~190 ms volvía a 0 y arrancaba de nuevo, porque `senalar` se llamaba dos veces (el lector de `?actividad` y `useLlegada`) y cada llamado quitaba y reponía la marca; el temporizador del primero además cortaba el segundo al 94 %. Ahora `senalar` no reinicia una señal en curso (WeakSet). Después: 0 reinicios, marca quitada en animationend (3350/3360 ms); tras el pico, bajada y tinte monótonos (salto máx. 0,05 px por cuadro, 0 cuadros quietos): −2 → −1,43 → −0,51 → −0,14 → 0 px con tinte 0,11 → 0,08 → 0,03 → 0,01 → 0. `qa:llegada` detecta ahora el reinicio (tinte que baja y vuelve a subir); mutante (sin el arreglo): 2 de 10 en rojo («Ir al plan de trabajo» y «Abrir 2 macros o micros fuera de fecha»); con el arreglo 10/10. recorte ✓ · estética ✓ · diálogos ✓ · build PASS. |
 | 2026-09-28 | U40 movimientos de CLI y DIG en la demo | e4cfee2 | Medido con «hoy» de lunes a domingo: CLI y DIG tenían 0/7 días con «Qué pasó». Ahora DIG entra a Planificación el lunes previo («Pasó a la etapa Planificación») y el fin del Kickoff de CLI se mueve 2 días con motivo el viernes previo («fin del 23 oct al 27 oct · Motivo: La contraparte pidió dos días más para revisar el plan de trabajo»): 6/7 días cada uno (CLI falta el sábado, DIG el domingo). Salud idéntica los 7 días (p. ej. el 28 set 69/78/88/88) y frases iguales. Primer intento descartado: mover el inicio del Kickoff al 13 oct lo sacaba de «Qué viene» y bajaba la sobrecarga de Kamila de 7 a 6 días. lib 586/1 (xlsx ausente) · build PASS · jerga · recorte · llegada 10/10 · Sin choques en la ruta. `qa:choques` completo en la nube: 8 hallazgos que ya estaban antes del cambio (ver pendiente 7). |
 | 2026-09-28 | U41 diagnóstico | (en el commit de U42) | Nube (Linux, Chromium headless): build PASS 84 · lib 587/1 (solo pulso-reference: falta el .xlsx de `referencias/`, no versionado) · electron 19 + 1 omitida · sync ok · tokens 423 ok · visual-kit 36 (ajenas) · qa:jerga, recorte, estetica, dialogos en verde · llegada 10/10 · truncados 34 en 17 rutas, 0 ilegibles (en el Mac eran 18/14: fuentes) · choques de la ruta sin choques; completo, 8 que ya estaban (pendiente 7). Capturas 1440 y 1180 en claro y oscuro con todo abierto (3 y 4 alturas de desplazamiento): sin cortes, sin textos invisibles, sin errores de consola; jerarquía y alineación correctas. Hallazgos: U42, U43. Nota para QA: `goto('/?demo#/…')` tras `/?demo` solo cambia el hash; para aplicar el tema guardado hay que recargar. |
-| 2026-09-28 | U42 la apertura resume todo lo que pasó | (este commit) | Antes, con la demo el 28 set: «Desde el 21 set: 1 actividad terminada.» (1 de 6 líneas de «Qué pasó»). Ahora cuenta terminadas, entregas, aprobados, enviados a revisión, otros cambios en entregables, cambios de etapa y fechas movidas: «Desde el 21 set: 1 actividad terminada, 1 entregable enviado a revisión, 1 cambio de etapa y 2 fechas movidas.» Las entregas ya no se reconocen por el texto («Se entregó…») sino por el campo `cambio` del hecho. Cabe en el panel a 1440, 1180 y 900 (0 px de desborde). Prueba nueva; mutante (sin las fechas movidas): 1 falla. lib 587/1 · build PASS · Sin choques · jerga · recorte. |
+| 2026-09-28 | U42 la apertura resume todo lo que pasó | a1e324d | Antes, con la demo el 28 set: «Desde el 21 set: 1 actividad terminada.» (1 de 6 líneas de «Qué pasó»). Ahora cuenta terminadas, entregas, aprobados, enviados a revisión, otros cambios en entregables, cambios de etapa y fechas movidas: «Desde el 21 set: 1 actividad terminada, 1 entregable enviado a revisión, 1 cambio de etapa y 2 fechas movidas.» Las entregas ya no se reconocen por el texto («Se entregó…») sino por el campo `cambio` del hecho. Cabe en el panel a 1440, 1180 y 900 (0 px de desborde). Prueba nueva; mutante (sin las fechas movidas): 1 falla. lib 587/1 · build PASS · Sin choques · jerga · recorte. |
+| 2026-09-28 | U43 micros con verbo en «Qué viene» | (este commit) | Antes: 4 micros de SAT solo con su nombre («28 set «Capacitación de encuestadores»») entre «Empieza…» y «Termina…»: no se sabía si empezaban o vencían. Ahora «Se hace «X»» y, si ocupan dos días, «(2 días)». Cabe a 1180 (la más larga baja a una segunda línea alineada). Prueba nueva; mutante (sin la duración): 1 falla. lib 588/1 · build PASS · Sin choques · jerga · recorte. |
