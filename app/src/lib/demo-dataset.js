@@ -15,11 +15,11 @@
 // nombres para poblar el mapa de esfuerzo.
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
-import { GRUPO_EQUIPO_CUANTITATIVO_ID } from './domain.js';
+import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, hoyISO } from './domain.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
-  actualizarMiPerfil, updSub, updEntrada, setControlProyecto,
+  actualizarMiPerfil, updSub, updEntrada, setControlProyecto, actualizarAsignacionesProyecto,
 } from './mutators.js';
 
 // Pipe simple de producers inmutables (data) => data.
@@ -28,7 +28,32 @@ const ultimoResponsable = (d) => d.responsables.at(-1).id;
 const ultimoProyecto = (d) => d.proyectos.at(-1).id;
 const ultimaEtapa = (d, pid) => d.proyectos.find((p) => p.id === pid).etapas.at(-1).id;
 
-export function demoDataset() {
+// El guion se escribió con «hoy» = 22 jul 2026. Al cargarlo, todas sus fechas
+// se corren en semanas completas para que ese día caiga en la semana actual:
+// la demo siempre se ve en curso, no vencida (los días de la semana se
+// conservan). Los feriados no se mueven: son fechas reales.
+export const HOY_DEL_GUION = '2026-07-22';
+const FECHA_AL_INICIO = /^(\d{4}-\d{2}-\d{2})(.*)$/s;
+
+function correrFechas(valor, dias, clave = '') {
+  if (typeof valor === 'string') {
+    const partes = FECHA_AL_INICIO.exec(valor);
+    return partes ? `${addDays(partes[1], dias)}${partes[2]}` : valor;
+  }
+  if (Array.isArray(valor)) return valor.map((item) => correrFechas(item, dias, clave));
+  if (valor && typeof valor === 'object') {
+    if (clave === 'feriados') return valor;
+    return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, k === 'feriados' ? v : correrFechas(v, dias, k)]));
+  }
+  return valor;
+}
+
+export function demoDataset({ hoy = hoyISO() } = {}) {
+  const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
+  return semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
+}
+
+function guionDemo() {
   // El grupo debe existir antes de crear responsables (addResponsable valida
   // grupoId contra gruposEquipo).
   let d = {
@@ -65,6 +90,16 @@ export function demoDataset() {
     // Tres aprobados y el de «inicio» sin aprobar: el foco distingue ambos.
     if (p.etapa !== 'inicio') d = updProyecto(pid[p.codigo], { fechaAprobacion: '2026-06-24', aprobacionReferencia: `OS ${p.codigo}` })(d);
     d = addEtapa(pid[p.codigo], { nombre: 'Ejecución', inicio: '2026-07-20', fin: '2026-09-11' })(d);
+  }
+
+  // --- Funciones: los aprobados tienen quién coordina y quién ejecuta; el de
+  // «inicio» aún no (su conducción sin asignar es real). La salud queda
+  // variada: uno bien, otros en observación o en riesgo. ---
+  for (const [codigo, ejecuta] of [['SAT-2026', renzo], ['DIG-2026', ulises], ['SOC-2026', kamila]]) {
+    d = actualizarAsignacionesProyecto({
+      proyectoId: pid[codigo], fecha: '2026-06-24',
+      asignaciones: [{ responsabilidad: 'coordina', responsableId: gonzalo }, { responsabilidad: 'ejecuta', responsableId: ejecuta }],
+    })(d);
   }
 
   // --- Macros: carga deliberadamente desigual (hoy ≈ 2026-07-22) ---
