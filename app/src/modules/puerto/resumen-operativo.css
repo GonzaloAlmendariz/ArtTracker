@@ -68,8 +68,8 @@
 .resumen-proyecto-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; }
 .resumen-proyecto-titulo { grid-column: 2; min-width: 0; margin: 0; font: inherit; }
 .resumen-proyecto-cabeza {
-  width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nombre salud chev" "frase frase frase";
-  gap: var(--space-1) var(--space-3); align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "chev nombre salud" ". frase frase";
+  gap: var(--space-1) var(--space-2); align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
 .resumen-proyecto-cabeza:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--radius-medium); }
@@ -82,8 +82,10 @@
 }
 .resumen-frase { grid-area: frase; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; text-wrap: pretty; }
 .resumen-chev { grid-area: chev; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); transition: transform var(--dur-fast) ease; }
-.resumen-proyecto[data-abierto] .resumen-chev { transform: rotate(180deg); }
-.resumen-abrir { grid-column: 3; align-self: center; margin-right: var(--space-2); }
+.resumen-proyecto-cabeza .resumen-chev { transform: rotate(-90deg); }
+.resumen-proyecto[data-abierto] .resumen-chev { transform: none; }
+.resumen-proyecto-cabeza:hover .resumen-chev { color: var(--primary); }
+.resumen-abrir { grid-column: 3; align-self: center; margin-right: var(--space-3); gap: var(--space-1); white-space: nowrap; }
 .resumen-abrir svg { width: var(--icon-compact); height: var(--icon-compact); }
 .resumen-orden { grid-column: 1; align-self: center; display: grid; justify-items: center; gap: var(--space-1); padding-left: var(--space-4); }
 .resumen-orden button {

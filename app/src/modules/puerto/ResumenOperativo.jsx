@@ -9,7 +9,7 @@ import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { EmptyState } from '../../components/ui.jsx';
-import { IconAbrir, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconProyectos } from '../../lib/icons.js';
+import { IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos } from '../../lib/icons.js';
 import './resumen-operativo.css';
 
 const NIVELES = [
@@ -218,17 +218,17 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
                   onClick={() => alternar(proyecto.proyectoId)}
                 >
+                  <IconDesplegar className="resumen-chev" aria-hidden="true" />
                   <span className="resumen-proyecto-nombre">
                     <strong>{proyecto.nombre}</strong>
                     {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
                   </span>
                   <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
                   <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
-                  <IconDesplegar className="resumen-chev" aria-hidden="true" />
                 </button>
                 </h2>
-                <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Abrir ${proyecto.nombre}`}>
-                  <IconAbrir aria-hidden="true" />
+                <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
+                  Ver proyecto<IconPasaA aria-hidden="true" />
                 </button>
               </div>
               {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} />}
