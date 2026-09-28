@@ -4,7 +4,7 @@
 // estatus, qué viene en dos semanas y qué necesita. Todo sale de los datos
 // ya registrados; con los mismos datos, dice siempre lo mismo.
 import {
-  addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, ESTADO_ENTREGABLE_LABEL, fmtCorto, rangoMicro,
+  addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
 import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
 import { calcularAtenciones, destacarDeAtencion } from './attention.js';
@@ -124,6 +124,18 @@ export function fraseDeProyecto({ salud, proyecto, hoy }) {
   return `${SALUD_DICHA[salud.nivelSalud] ?? salud.nivelSaludLabel}. ${detalleDeFrase({ salud, proyecto, hoy })}`;
 }
 
+// Una frase por estado del entregable; si retrocede, se dice que volvió.
+const ORDEN_ENTREGABLE = ['pendiente', 'en_curso', 'en_revision', 'aprobado', 'entregado'];
+export function fraseDeTransicion(quien, { de, a }) {
+  const retrocede = ORDEN_ENTREGABLE.includes(de) && ORDEN_ENTREGABLE.indexOf(a) < ORDEN_ENTREGABLE.indexOf(de);
+  if (a === 'pendiente') return `${quien} volvió a pendiente`;
+  if (a === 'en_curso') return retrocede ? `Se reabrió ${quien}` : `Empezó el trabajo en ${quien}`;
+  if (a === 'en_revision') return retrocede ? `${quien} volvió a revisión` : `${quien} se envió a revisión`;
+  if (a === 'aprobado') return retrocede ? `Se deshizo la entrega de ${quien}` : `Se aprobó ${quien}`;
+  if (a === 'entregado') return `Se entregó ${quien}`;
+  return `${quien} cambió de estado`;
+}
+
 const dentro = (fecha, desde, hasta) => fechaValida(fecha) && fecha >= desde && fecha <= hasta;
 
 // Qué pasó entre `desde` y hoy: lo terminado, lo entregado, los cambios de
@@ -162,9 +174,7 @@ function queHaPasado(data, proyecto, desde, hoy) {
     hechos.push({
       fecha: String(ultima.fecha).slice(0, 10),
       tipo: 'entregable',
-      texto: ultima.a === 'entregado'
-        ? `Se entregó ${nombre(entregable.nombre)}`
-        : `${nombre(entregable.nombre)} pasó a ${(ESTADO_ENTREGABLE_LABEL[ultima.a] ?? ultima.a).toLocaleLowerCase('es')}`,
+      texto: fraseDeTransicion(nombre(entregable.nombre), ultima),
     });
   }
   for (const movimiento of lista(proyecto.historialEtapasEstudio)) {

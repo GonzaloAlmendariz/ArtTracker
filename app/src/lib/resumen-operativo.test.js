@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaDeReferencia, fechaValida, fraseDeProyecto, ordenarResumen, resumenOperativo, siguientePaso } from './resumen-operativo.js';
+import { fechaDeReferencia, fechaValida, fraseDeProyecto, fraseDeTransicion, ordenarResumen, resumenOperativo, siguientePaso } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
 const base = () => ({
@@ -40,7 +40,7 @@ test('por proyecto: frase, lo que pasó (con motivo), lo que viene y lo conversa
   assert.match(encuesta.frase, /Cierra el 30 oct, en 32 días\./);
   const textos = encuesta.paso.items.map((h) => h.texto);
   assert.ok(textos.includes('Pasó a la etapa Campo'));
-  assert.ok(textos.some((t) => t.startsWith('«Informe» pasó a en curso')));
+  assert.ok(textos.some((t) => t === 'Empezó el trabajo en «Informe»'));
   const movida = encuesta.paso.items.find((h) => h.tipo === 'fecha');
   assert.match(movida.texto, /Se movió «Campo»: fin del 8 oct al 10 oct/);
   assert.equal(movida.detalle, 'Motivo: Lluvias');
@@ -251,4 +251,22 @@ test('con la sobrecarga como factor principal, el siguiente paso dice a quién y
   assert.equal(siguientePaso({ responsables: [] }, salud), 'Consejo general.');
   assert.equal(siguientePaso(data, { ...salud, capacidad: { pico: null } }), 'Consejo general.');
   assert.equal(siguientePaso({}, { accionSiguiente: 'Consejo general.', principal: null }), 'Consejo general.');
+});
+
+test('«Qué pasó» dice cada estado del entregable con su frase, y el retroceso como vuelta', () => {
+  const q = '«Informe»';
+  const casos = [
+    [{ de: 'pendiente', a: 'en_curso' }, 'Empezó el trabajo en «Informe»'],
+    [{ de: 'en_curso', a: 'en_revision' }, '«Informe» se envió a revisión'],
+    [{ de: 'en_revision', a: 'aprobado' }, 'Se aprobó «Informe»'],
+    [{ de: 'aprobado', a: 'entregado' }, 'Se entregó «Informe»'],
+    [{ de: 'en_curso', a: 'pendiente' }, '«Informe» volvió a pendiente'],
+    [{ de: 'en_revision', a: 'en_curso' }, 'Se reabrió «Informe»'],
+    [{ de: 'aprobado', a: 'en_revision' }, '«Informe» volvió a revisión'],
+    [{ de: 'entregado', a: 'aprobado' }, 'Se deshizo la entrega de «Informe»'],
+    [{ a: 'en_curso' }, 'Empezó el trabajo en «Informe»'],
+    [{ de: 'x', a: 'raro' }, '«Informe» cambió de estado'],
+  ];
+  for (const [transicion, frase] of casos) assert.equal(fraseDeTransicion(q, transicion), frase);
+  for (const [transicion] of casos) assert.doesNotMatch(fraseDeTransicion(q, transicion), /pasó a/);
 });

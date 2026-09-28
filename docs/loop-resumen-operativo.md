@@ -94,6 +94,7 @@ encuentra nada pendiente.
 | R5 | `qa:llegada` + tabla `docs/navegacion-ir-y-volver.md` + pruebas de cobertura | media | no existe | ☑ 10/10 |
 | U31 | «Siguiente paso» del plan de recuperación de capacidad dice «reasignación segura… trabajo táctico»: jerga (lib/health-actions.js) | baja | 1 texto | ☑ 2bb9814 |
 | U32 | qa:choques con la demo al día: texto que desborda en la lista del día del Calendario (86/156 px) y «casi cabe» en Coordinación (10 px) | alta | 5 hallazgos | ☑ Sin choques |
+| U38 | «Qué pasó» dice «pasó a en revisión»: frase forzada para cada cambio de estado de un entregable | media | 5 estados con la misma plantilla | ☑ una frase por estado |
 
 ## Pendientes para la siguiente sesión (traspaso del 2026-09-28)
 
@@ -105,10 +106,7 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 
 1. **Decisión del dueño, no tocar sin respuesta:** ¿cambiar la barra de modos
    en las demás secciones de Panorama? (ver «Decisiones abiertas»).
-2. **U38 · redacción de estados en «Qué pasó»:** «“Informe de trabajo de
-   campo” pasó a en revisión» suena forzado. Usar una frase por estado
-   («se envió a revisión», «se entregó», «volvió a pendiente»). Está en
-   `queHaPasado` de `app/src/lib/resumen-operativo.js` (~160); agregar prueba.
+2. ~~**U38 · redacción de estados en «Qué pasó»**~~ hecho (ver Registro).
 3. **U39 · pendiente visual del final de la señal al llegar** (`[data-llegada]`
    en `app/src/app/theme.css`): verlo en pantalla con el panel del navegador
    visible (oculto congela las animaciones). Debe bajar y desvanecerse a la vez,
@@ -179,3 +177,4 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 | 2026-09-28 | U35 demo con fechas finales propias | 7bd534a | Antes: 1 fecha final para 4 proyectos (9 dic). Después, con hoy 28 set: SOC 20 nov, SAT 4 dic, DIG 18 dic, CLI 22 ene; «Fecha final» ordena SOC → SAT → DIG → CLI. DIG evitado en 25 dic (feriado). Salud sin cambios (88/69/88/78). Batería completa tras U34 y con la demo nueva: build PASS 84 · lib 585/0 · electron 20 · recorte ✓ · diálogos ✓ · jerga sin vetados · Sin choques · llegada 10/10 · estética en orden. |
 | 2026-09-28 | U36 siguiente paso con quién y cuándo | efde195 | Antes: 3 de 3 filas con el mismo consejo general. Después: «Kamila tiene 7 días de más la semana del 12 oct: …» (CLI) y «Renzo tiene 12 días de más la semana del 12 oct: …» (SOC y DIG, que comparten a Renzo). presionProyecto expone el pico (persona, semana, días de más); siguientePaso() cae al consejo general si el factor principal es otro, la persona no existe o no hay pico. Prueba nueva (6 casos; mutante: 1 falla). lib 586/0 · jerga sin vetados · Sin choques. El consejo guardado en planes de recuperación no cambia. |
 | 2026-09-28 | U37 demo con movimientos recientes | (este commit) | Causa: las marcas de hora de los mutadores salían del reloj real y, al correr la demo 10 semanas, quedaban en el futuro (7 dic): el informe en revisión nunca entraba en «Qué pasó». Arreglo: `enFecha(fecha, paso)` fija esas marcas en una fecha del guion; nuevos movimientos: «Supervisión de campo» movida un día con motivo (SAT) y «Revisión de instrumentos» terminada (SOC). Antes 0/4 proyectos con «Qué pasó»; después 2/4; 0 marcas en el futuro con hoy lunes, miércoles o viernes. Salud igual el 28 set. lib 586/0 · build PASS · jerga · Sin choques · llegada 10/10 · estética en orden. Captura 1440 claro revisada. |
+| 2026-09-28 | U38 frases de estado en «Qué pasó» | (este commit) | Antes: 5 estados con la plantilla «X pasó a <estado>» («pasó a en revisión»). Ahora `fraseDeTransicion`: «Empezó el trabajo en», «se envió a revisión», «Se aprobó», «Se entregó», y el retroceso como vuelta («volvió a pendiente», «Se reabrió», «volvió a revisión», «Se deshizo la entrega»). Prueba de 10 transiciones; mutante (retroceso invertido): 2 fallan. En ?demo (sesión en la nube, Chromium headless): «Informe de trabajo de campo» se envió a revisión, sin errores de consola. lib 586/1 (la falla es pulso-reference: el .xlsx de `referencias/` no está versionado y falta en la nube) · electron 19 + 1 omitida · build PASS 84 · sync ok · jerga sin vetados · Sin choques. |
