@@ -17,6 +17,7 @@
     "qa:jerga": "node scripts/qa-jerga.mjs",
     "qa:estetica": "node scripts/qa-estetica.mjs",
     "qa:truncados": "node scripts/qa-truncados.mjs",
+    "qa:recorte": "node scripts/qa-recorte.mjs",
     "qa:columnas": "node scripts/qa-columnas.mjs",
     "qa:saltos": "node scripts/qa-saltos.mjs",
     "qa:usabilidad": "node scripts/qa-usabilidad.mjs",

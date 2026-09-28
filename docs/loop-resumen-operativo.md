@@ -47,6 +47,7 @@ encuentra nada pendiente.
   por el cambio de condición en `aceptarCambiosLineasBaseCronograma`; resto
   ver U1).
 - qa:jerga: sin términos vetados.
+- qa:recorte (nuevo en U14): 86 composiciones, todo alcanzable.
 
 ## Tablero
 
@@ -65,7 +66,7 @@ encuentra nada pendiente.
 | U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | demo 4/4 iguales | ☑ prueba permanente |
 | U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | vacío = <p> suelto; pausa sin ver | ☑ |
 | U13 | Gates globales de UI sin regresión: `qa:estetica`, `qa:dialogos`, `qa:choques` | media | todos en verde; contenido recortado sin desplazamiento | ☑ |
-| U14 | Prueba automática que detecte contenido recortado sin desplazamiento en vistas es-workbench (ningún qa:* lo vio) | alta | no existe | ☐ |
+| U14 | Prueba automática que detecte contenido recortado sin desplazamiento en vistas es-workbench (ningún qa:* lo vio) | alta | no existe | ☑ `qa:recorte` 86/86 |
 | U15 | Pie del panel: la tarjeta final toca el borde inferior al desplazarse en ancho angosto (sin respiro) y revisar respiro a 1440 | baja | 0 px de respiro a 900 | ☐ |
 
 ## Decisiones abiertas
@@ -90,4 +91,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U10 | 062c9f2 | Cartera de 40 proyectos, 400 macros, 1600 micros con 20 cambios c/u, 300 notas: 325 → 59,5 ms (mediana de 5). Capacidad del equipo calculada una vez (238 ms → 2 ms en salud), datos normalizados e indexados por proyecto una vez, historial filtrado al periodo antes de formatear, fechaValida sin crear Date (perfil: parseISO/fechaValida dominaban). |
 | 2026-09-28 | U11 | f75a44f | En ?demo, salud y puntaje del Resumen = Estado y alertas en 4/4 (todos 68, poco discriminante). Prueba permanente con 8 proyectos de avance distinto: puntaje = evaluarSaludCartera, avance = progresoProyecto, etiqueta igual salvo «En pausa». Mutante (puntaje+1): falla. Sin diferencias que corregir. |
 | 2026-09-28 | U12 | 6b1750f | Sin proyectos: antes un <p> suelto bajo la cabecera de lista; ahora EmptyState de la app y sin cabecera ni lista vacía (no visto en pantalla: la demo no puede quedar sin proyectos; revisado en el JSX). Pausa verificada en ?demo pausando un proyecto: va al final, «En pausa», apertura «3 en riesgo y 1 está en pausa», conteo con 5.ª casilla a lo ancho (294/294 px). Textos de uno solo, todos iguales y dos: cubiertos por pruebas de U4. Crítico: color medido en U8. |
-| 2026-09-28 | U13 | (en el commit de U14) | qa:estetica, qa:dialogos, qa:choques y qa:jerga en verde; se agregaron ?modo=mio y ?modo=etapa a las rutas de QA (6 composiciones sin choques). Diagnóstico de cierre: .page-frame-body.es-workbench recorta (overflow: clip) y la vista crecía a 1689 px en 863 visibles SIN poder desplazarse: con «Abrir todos» los últimos proyectos eran inalcanzables. Ahora la lista tiene desplazamiento propio (1440: baja 818 px hasta la última) y en angosto todo baja junto. Ningún qa:* lo detectaba → U14. |
+| 2026-09-28 | U13 | 13a66bf | qa:estetica, qa:dialogos, qa:choques y qa:jerga en verde; se agregaron ?modo=mio y ?modo=etapa a las rutas de QA (6 composiciones sin choques). Diagnóstico de cierre: .page-frame-body.es-workbench recorta (overflow: clip) y la vista crecía a 1689 px en 863 visibles SIN poder desplazarse: con «Abrir todos» los últimos proyectos eran inalcanzables. Ahora la lista tiene desplazamiento propio (1440: baja 818 px hasta la última) y en angosto todo baja junto. Ningún qa:* lo detectaba → U14. |
+| 2026-09-28 | U14 | (en el commit de U15) | Nuevo `npm run qa:recorte` (scripts/qa-recorte.mjs): recorre todas las rutas a 1440×900 y 1180×720, y de nuevo tras «Abrir todos»; busca piezas bajo el recorte de .es-workbench sin ancestro desplazable. Toda la app: 86 composiciones en verde. Mutante (sin overflow-y en .resumen-principal): 6 rojas, 37–51 piezas fuera de alcance. |
