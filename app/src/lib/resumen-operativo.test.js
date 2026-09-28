@@ -161,3 +161,31 @@ test('fechaValida: bisiestos, meses de 30 días y formatos incompletos', () => {
   for (const [valor, esperado] of Object.entries(casos)) assert.equal(fechaValida(valor), esperado, valor);
   assert.equal(fechaValida(null), false);
 });
+
+// El Resumen no calcula su propia salud ni su propio avance: repite lo que
+// dicen Estado y alertas (evaluarSaludCartera) y el resto de la app
+// (progresoProyecto). Si alguno cambia, esta prueba avisa.
+test('coherencia: misma salud y mismo avance que el resto de la app', async () => {
+  const { evaluarSaludCartera } = await import('./project-health.js');
+  const { progresoProyecto } = await import('./domain.js');
+  const d = (n) => new Date(Date.UTC(2026, 7, 1) + n * 86400000).toISOString().slice(0, 10);
+  const proyectos = [];
+  const macros = [];
+  for (let p = 0; p < 8; p++) {
+    proyectos.push({ id: `p${p}`, nombre: `P${p}`, estado: 'ejecucion', condicionOperativa: p === 7 ? 'pausado' : 'operativo', deadline: d(40 + p * 9), etapaEstudio: 'campo', fechaAprobacion: '2026-06-01', etapas: [], riesgos: p === 3 ? [{ id: 'r', nivel: 'alto', estado: 'abierto' }] : [], controles: [], controlHistorial: [], entregables: [] });
+    for (let m = 0; m < 5; m++) macros.push({ id: `p${p}m${m}`, proyectoId: `p${p}`, nombre: `M${m}`, inicio: d(m * 10), fin: d(m * 10 + 12), estado: m < p % 5 ? 'hecha' : m === p % 5 ? 'en_curso' : 'pendiente' });
+  }
+  const data = { proyectos, macros, micros: [], bitacora: [], eventos: [], responsables: [], ajustes: {} };
+  const hoy = '2026-09-10';
+  const cartera = new Map(evaluarSaludCartera(data, hoy).proyectos.map((p) => [p.proyectoId, p]));
+  const resumen = resumenOperativo(data, { hoy });
+  assert.equal(resumen.proyectos.length, 8);
+  const avances = new Set();
+  for (const p of resumen.proyectos) {
+    assert.equal(p.salud.puntaje, cartera.get(p.proyectoId).puntaje, p.proyectoId);
+    assert.equal(p.salud.avance.real, progresoProyecto(data, p.proyectoId), p.proyectoId);
+    if (!p.enPausa) assert.equal(p.salud.label, cartera.get(p.proyectoId).nivelSaludLabel, p.proyectoId);
+    avances.add(p.salud.avance.real);
+  }
+  assert.ok(avances.size > 3, 'la cartera de prueba debe tener avances distintos');
+});

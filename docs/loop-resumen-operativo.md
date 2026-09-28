@@ -62,7 +62,7 @@ encuentra nada pendiente.
 | U8 | Tema oscuro | media | 17 textos ≥5,85:1; crítico = riesgo (mismo color) | ☑ |
 | U9 | Accesibilidad: teclado, foco, `aria-expanded`, nombres, contraste | media | 11 focables con nombre y foco visible; 2 fallas | ☑ 0 fallas |
 | U10 | Rendimiento con cartera grande (40 proyectos, 2000 actividades): ms de `resumenOperativo` | media | 325 ms | ☑ 59,5 ms |
-| U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | por medir | ☐ |
+| U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | demo 4/4 iguales | ☑ prueba permanente |
 | U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | por medir | ☐ |
 | U13 | Gates globales de UI sin regresión: `qa:estetica`, `qa:dialogos`, `qa:choques` | media | por medir | ☐ |
 
@@ -85,4 +85,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U7 | 1f9b9af | 1180×720 y 900×800, cerrado/abierto/Mi orden: desborde 0, fuera del contenedor 0, choques 0, cortes visibles 0. qa:choques: ruta sin choques en escritorio y compacta. Mejoras: la frase usaba 502 de 658 px por el balanceo de líneas (ahora text-wrap: pretty, llega a 789/827); controles de orden 24×24, centrados y con hover. |
 | 2026-09-28 | U8 | 46f274a | Oscuro: 17 textos medidos, mínimo 5,85:1. Etiquetas de salud en claro y oscuro ≥5,15:1. «En situación crítica» tenía el mismo color que «En riesgo»: ahora rojo sólido (--danger con --on-primary), 6,29:1 claro y 6,34:1 oscuro. |
 | 2026-09-28 | U9 | 4dbd67c | 11 elementos focables, todos con nombre y foco visible (outline 2px). Fallas corregidas: botón de proyecto sin aria-controls (ahora apunta al detalle cuando está abierto) y salto H1→H4 (ahora H2 por proyecto y H3 por bloque). «Cerrar calendario» parecía tabulable pero está en un popover con display:none (falso positivo). |
-| 2026-09-28 | U10 | (en el commit de U11) | Cartera de 40 proyectos, 400 macros, 1600 micros con 20 cambios c/u, 300 notas: 325 → 59,5 ms (mediana de 5). Capacidad del equipo calculada una vez (238 ms → 2 ms en salud), datos normalizados e indexados por proyecto una vez, historial filtrado al periodo antes de formatear, fechaValida sin crear Date (perfil: parseISO/fechaValida dominaban). |
+| 2026-09-28 | U10 | 062c9f2 | Cartera de 40 proyectos, 400 macros, 1600 micros con 20 cambios c/u, 300 notas: 325 → 59,5 ms (mediana de 5). Capacidad del equipo calculada una vez (238 ms → 2 ms en salud), datos normalizados e indexados por proyecto una vez, historial filtrado al periodo antes de formatear, fechaValida sin crear Date (perfil: parseISO/fechaValida dominaban). |
+| 2026-09-28 | U11 | (en el commit de U12) | En ?demo, salud y puntaje del Resumen = Estado y alertas en 4/4 (todos 68, poco discriminante). Prueba permanente con 8 proyectos de avance distinto: puntaje = evaluarSaludCartera, avance = progresoProyecto, etiqueta igual salvo «En pausa». Mutante (puntaje+1): falla. Sin diferencias que corregir. |
