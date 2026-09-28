@@ -1,0 +1,77 @@
+# Loop del Resumen operativo
+
+Estado vivo del loop indefinido declarado el 2026-09-28 a pedido del dueño:
+«afinar y mejorar esta subtab al máximo, haz todas las pruebas, sométela a
+todos los posibles casos y evalúa su robustez para mejorar, así como evalúa el
+apartado estético y dale un look profesional».
+
+Objeto: Panorama › Resumen operativo (`/panorama/resumen-operativo`),
+`app/src/lib/resumen-operativo.js`, `app/src/modules/puerto/ResumenOperativo.jsx`,
+`app/src/modules/puerto/resumen-operativo.css`. Incluye la tarjeta «Cambios
+recientes» (`components/HistorialActividad.jsx`, `historial-actividad.css`),
+que alimenta «Qué pasó».
+
+## Reglas de cada vuelta
+
+Una vuelta = una unidad del tablero: leer el encargo y `git status --short`
+→ primera unidad pendiente → alcance breve → **medir antes con un número** →
+corregir lo mínimo con tokens y componentes existentes → mutante si la unidad
+trae prueba o gate (revertir y verlo en rojo) → gates → QA visual en `?demo`
+→ commit atómico en español, sin push → línea en «Registro» (el hash de una
+unidad se anota en el commit de la siguiente).
+
+Casos de datos: se prueban con datos armados en `node --test`, nunca con los
+datos reales. En `?demo`, las acciones destructivas se cancelan.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un diagnóstico completo no
+encuentra nada pendiente.
+
+## Límites que vienen del producto
+
+- Macros y micros como vocabulario; lenguaje llano, sin jerga (`qa:jerga`).
+- Leer ≠ editar: la subtab es de lectura; solo «Mi orden» escribe (en ajustes).
+- Sin segunda navegación; la subtab vive en Panorama.
+- Identidad y tokens existentes; colores de salud iguales a Estado y alertas.
+- Sin «…» ni textos que se salgan de su contenedor.
+- Datos Pulso, trazabilidad y bitácora intactos.
+
+## Línea de base (2026-09-28, tras 9b30f42)
+
+- build: PASS · bundle productivo sin Kit visual (84 assets).
+- lib: 566 pasan, 0 fallan. electron: 20 pasan.
+- tokens: 422 usados, todos definidos.
+- visual-kit: 60 fallas = 36 ajenas + 24 propias (18 en
+  `resumen-operativo.css` y `historial-actividad.css` por literales px; 1
+  contrato «La línea base no conserva la aceptación atómica multi-proyecto»
+  por el cambio de condición en `aceptarCambiosLineasBaseCronograma`; resto
+  ver U1).
+- qa:jerga: sin términos vetados.
+
+## Tablero
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U1 | visual-kit: dejar en 0 las fallas propias (px → tokens; contrato de línea base) | alta | 24 propias | ☐ |
+| U2 | Robustez de datos: proyecto sin fecha final, sin etapa, sin macros, entregables sin transiciones, fechas inválidas, historial corrupto, pausados, finalizados | alta | sin pruebas de borde | ☐ |
+| U3 | Fecha de referencia: reunión hoy, futura, solo particulares, «Contar desde» posterior a hoy, volver a la última reunión | alta | 1 prueba | ☐ |
+| U4 | Textos: frase en todos los niveles y plazos (vencido, hoy, mañana, sin fecha, 100 %), singular/plural de la apertura, sin «…» | media | por medir | ☐ |
+| U5 | Mi orden: arrastre con mouse, teclado, proyecto nuevo o eliminado, persistencia tras recargar | media | 1 prueba de lib | ☐ |
+| U6 | Estética 1440×900 tema claro: jerarquía, espaciado, alineación, densidad; frente a las otras subtabs de Panorama | alta | por medir | ☐ |
+| U7 | 1180×720 y ancho estrecho: sin desbordes ni choques (`qa:choques`) | alta | por medir | ☐ |
+| U8 | Tema oscuro | media | por medir | ☐ |
+| U9 | Accesibilidad: teclado, foco, `aria-expanded`, nombres, contraste | media | por medir | ☐ |
+| U10 | Rendimiento con cartera grande (40 proyectos, 2000 actividades): ms de `resumenOperativo` | media | por medir | ☐ |
+| U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | por medir | ☐ |
+| U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | por medir | ☐ |
+| U13 | Gates globales de UI sin regresión: `qa:estetica`, `qa:dialogos`, `qa:choques` | media | por medir | ☐ |
+
+## Decisiones abiertas
+
+(ninguna)
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
+| 2026-09-28 | Base | db81d8a, 9b30f42 | Cronograma estricto/flexible e historial; Resumen operativo. |
