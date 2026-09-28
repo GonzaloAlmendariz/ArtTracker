@@ -76,13 +76,14 @@ encuentra nada pendiente.
 | U21 | Al volver de «Ir a …» o «Ver proyecto», los proyectos abiertos se cierran: recordar cuáles estaban abiertos durante la sesión | media | 2 abiertos → 0 al volver | ☑ 2 → 2 |
 | U22 | Desde Gestión › Reuniones, un acceso «Preparar con el Resumen operativo» antes de registrar la reunión de estatus | baja | no existe | ☑ |
 | U23 | Batería completa de gates tras U1–U22: lib, electron, sync agentic, tokens, visual-kit, qa:estetica, qa:dialogos, qa:choques, qa:recorte, qa:jerga, qa:truncados | media | por medir | ☑ todo verde |
-| U24 | «Siguiente paso» en «Cómo va» repite el plan de recuperación genérico y se solapa con «Qué necesita»: decidir si se muestra solo cuando aporta | baja | mismo texto en 4/4 proyectos de la demo | ☐ |
+| U24 | «Siguiente paso» en «Cómo va» repite el plan de recuperación genérico y se solapa con «Qué necesita»: decidir si se muestra solo cuando aporta | baja | mismo texto en 4/4 proyectos de la demo | ☑ 0/4 |
 | U25 | Pedido del dueño: «Este selector puede ser más elegante, además toma en cuenta que nuestras reuniones son semanales» → el periodo se elige por semanas | alta | selector de fecha genérico | ☑ |
 | U26 | Pedido del dueño: «Y este contenedor tampoco se ve muy profesional» (barra de modos de orden) → orden dentro de la cabecera de la lista | alta | barra de página con 4 pestañas sueltas | ☑ |
+| U27 | Los controles nuevos (periodo semanal y «Ordenar por») a 900 px y 1180 px: sin desbordes, alineados | media | por medir | ☐ |
 
 ## Decisiones abiertas
 
-(ninguna)
+- ¿Cambiar también la barra de pestañas de modos en las demás secciones de Panorama? El dueño la encontró poco profesional en el Resumen operativo; no se toca sin su decisión.
 
 ## Registro
 
@@ -113,4 +114,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U21 | 44a394f | Con 2 proyectos abiertos, «Ir al cronograma» y volver dejaba 0 abiertos; ahora 2 (sessionStorage arttracker:resumen-abiertos, con try/catch y filtrando proyectos que ya no existen). Con el dato guardado roto, la vista abre con todo cerrado sin fallar. qa:recorte y visual-kit en verde. |
 | 2026-09-28 | U22 | 19b283b | Botón «Preparar la reunión» (nombre accesible «Preparar la reunión con el Resumen operativo») junto a «Registrar reunión de estatus» en Gestión › Reuniones; navega a /panorama/resumen-operativo. Enlace contextual, no segunda navegación. qa:choques de /gestion-area/reuniones en escritorio y compacta sin choques; jerga y visual-kit en verde. |
 | 2026-09-28 | U23 | (en el commit de U25) | lib 576/0 · electron 20 · sync agentic ok · tokens 421 ok · visual-kit 36 (ajenas) · qa:estetica, qa:dialogos, qa:choques, qa:recorte, qa:jerga en verde · qa:truncados 18 en 14 rutas, 0 ilegibles (censo). Sin retrocesos. |
-| 2026-09-28 | U25 + U26 | (en el commit siguiente) | U25: el selector de fecha se reemplazó por un control semanal «Qué pasó en: ‹ La última semana · Desde el 21 set ›»; por defecto cuenta desde la última reunión de estatus y se amplía de a una semana (hasta 12 más); no avanza más allá de la última reunión. U26: se quitó la barra de modos de la página en esta sección; el orden va en «Ordenar por» en la cabecera de la lista, junto a «Abrir todos» (sigue en la URL ?modo=). Cabecera y panel arrancan a la misma altura (y=59). qa:choques, qa:recorte, qa:estetica, jerga y visual-kit en verde. Sin captura: el panel del navegador sigue oculto. |
+| 2026-09-28 | U25 + U26 | 4e8482f | U25: el selector de fecha se reemplazó por un control semanal «Qué pasó en: ‹ La última semana · Desde el 21 set ›»; por defecto cuenta desde la última reunión de estatus y se amplía de a una semana (hasta 12 más); no avanza más allá de la última reunión. U26: se quitó la barra de modos de la página en esta sección; el orden va en «Ordenar por» en la cabecera de la lista, junto a «Abrir todos» (sigue en la URL ?modo=). Cabecera y panel arrancan a la misma altura (y=59). qa:choques, qa:recorte, qa:estetica, jerga y visual-kit en verde. Sin captura: el panel del navegador sigue oculto. |
+| 2026-09-28 | U24 | (en el commit de U27) | «Siguiente paso» era el mismo texto genérico en 4/4 proyectos y todos tenían 2–3 items en «Qué necesita». Ahora solo aparece cuando «Qué necesita» está vacío: 0/4 repetidos. |

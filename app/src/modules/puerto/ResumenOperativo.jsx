@@ -47,7 +47,10 @@ function Detalle({ id, proyecto, referenciaTexto, navegar }) {
               )}
             </dd></div>
           )}
-          <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
+          {/* Con alertas, «Qué necesita» ya dice qué hacer; sin ellas, esta es la guía. */}
+          {necesita.items.length === 0 && (
+            <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
+          )}
         </dl>
       </Bloque>
       <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos registrados en este periodo." mas={paso.mas}>
