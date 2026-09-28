@@ -15,6 +15,7 @@ import {
   contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
+  cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
@@ -38,6 +39,8 @@ import {
 } from '../../lib/icons.js';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
+import MotivoCambioDialog from './MotivoCambioDialog.jsx';
+import { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import GanttDateHeader from './GanttDateHeader.jsx';
 import GanttDeliverableRow from './GanttDeliverableRow.jsx';
 import GanttInspector from './GanttInspector.jsx';
@@ -139,6 +142,8 @@ export default function Gantt({
   // maestro en Panorama), el Gantt edita fechas/duración/precedencia con los
   // mismos mutadores que el editor del módulo Proyectos.
   const [formTemporal, setFormTemporal] = useState(null);
+  // Motivo de un arrastre en cronograma estricto: se agrega desde el aviso.
+  const [motivoPendiente, setMotivoPendiente] = useState(null);
   // drag = { id, tipo: 'macro'|'micro', modo: 'mover'|'izq'|'der', delta }
   const [drag, setDrag] = useState(null);
   // Vínculo rombo↔entregable: al pasar el cursor o enfocar un rombo de la
@@ -269,7 +274,9 @@ export default function Gantt({
     return index;
   }, [analisisLineasBase]);
   const proyectosConLineaBase = analisisLineasBase.filter((item) => item.analisis.existe).length;
-  const proyectosConCambiosPlan = analisisLineasBase.filter((item) => item.analisis.existe && item.analisis.desviadas > 0);
+  // Un cronograma flexible no pide confirmar cambios: sus ajustes son normales
+  // y el plan original queda como referencia histórica.
+  const proyectosConCambiosPlan = analisisLineasBase.filter((item) => item.analisis.existe && !item.analisis.flexible && item.analisis.desviadas > 0);
   const cambiosPendientesCartera = proyectosConCambiosPlan.reduce((total, item) => total + item.analisis.desviadas, 0);
   const resumenCambiosCartera = proyectosConCambiosPlan.reduce((resumen, item) => ({
     atrasadas: resumen.atrasadas + item.analisis.atrasadas,
@@ -278,8 +285,11 @@ export default function Gantt({
     eliminadas: resumen.eliminadas + item.analisis.eliminadas,
   }), { atrasadas: 0, adelantadas: 0, nuevas: 0, eliminadas: 0 });
   const analisisProyectoActual = proyecto ? analisisPorProyecto.get(proyecto.id) : null;
-  const cambiosPendientesPlan = analisisProyectoActual?.existe
+  const cambiosPendientesPlan = analisisProyectoActual?.existe && !analisisProyectoActual.flexible
     ? analisisProyectoActual.desviadas
+    : 0;
+  const ajustesFlexibles = proyecto && cronogramaFlexible(proyecto) && analisisProyectoActual?.existe
+    ? analisisProyectoActual.ajustes
     : 0;
   const confirmacionCartera = alcance === 'todos';
   const cambiosPendientesControl = confirmacionCartera ? cambiosPendientesCartera : cambiosPendientesPlan;
@@ -850,6 +860,9 @@ export default function Gantt({
   // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17).
   const conDeshacer = (fila, cambio, inverso, mensaje) => aplicarConDeshacer({
     toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre',
+    acciones: pideMotivoCambio(data.proyectos.find((p) => p.id === fila.proyectoId))
+      ? [{ label: 'Agregar motivo', onClick: () => setMotivoPendiente({ kind: fila.kind, id: fila.id, nombre: fila.nombre }) }]
+      : [],
   });
   const confirmarDrag = (fila, modo, delta) => {
     if (fila.kind === 'macro') {
@@ -1245,6 +1258,13 @@ export default function Gantt({
 
         {/* Grupo derecho: baja entero y pegado al borde si no cabe en la fila. */}
         <div className="gantt-barra-derecha" role="group" aria-label="Fechas, escala y acciones">
+
+        {proyecto && cronogramaFlexible(proyecto) && (
+          <span className="gantt-flexible" title={TIPO_CRONOGRAMA_DETALLE.flexible}>
+            <b>Cronograma flexible</b>
+            {ajustesFlexibles > 0 && <span className="tnum">{contar(ajustesFlexibles, 'ajuste', 'ajustes')} al plan original</span>}
+          </span>
+        )}
 
         {!readOnly && mostrarControlLineaBase && cambiosPendientesControl > 0 && (
           <button className="btn-cta gantt-confirm-changes" onClick={fijarLineaBase}
@@ -1748,6 +1768,7 @@ export default function Gantt({
         </div>
         <GanttInspector
           readOnly={readOnly}
+          bitacora={data.bitacora}
           detalle={detalleSeleccionado}
           proyecto={proyectoSeleccionado}
           responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}
@@ -1790,6 +1811,16 @@ export default function Gantt({
           onChange={setFormTemporal}
           onClose={() => setFormTemporal(null)}
           mutate={mutate}
+        />
+      )}
+      {!readOnly && motivoPendiente && (
+        <MotivoCambioDialog
+          nombre={motivoPendiente.nombre}
+          onClose={() => setMotivoPendiente(null)}
+          onGuardar={(motivo) => {
+            mutate(mut.anotarMotivoUltimoCambio({ ...motivoPendiente, motivo }));
+            setMotivoPendiente(null);
+          }}
         />
       )}
       {!readOnly && confirmarLineaBase && (confirmacionCartera || proyecto) && (

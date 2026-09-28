@@ -1189,6 +1189,7 @@
   background: color-mix(in srgb, var(--warn-bg) 44%, var(--surface-paper));
 }
 .gantt-inspector-source { margin: var(--space-1) var(--space-4) var(--space-2); padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border)); border-radius: var(--radius-medium); background: color-mix(in srgb, var(--primary-soft) 34%, var(--surface-paper)); }
+.gantt-inspector-historial { margin: var(--space-1) var(--space-4) var(--space-2); }
 .gantt-inspector-results { margin: var(--space-1) var(--space-4) var(--space-2); padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border)); border-radius: var(--radius-medium); background: color-mix(in srgb, var(--primary-soft) 38%, var(--surface-paper)); }
 .gantt-inspector-results > header { display: grid; grid-template-columns: var(--h-control) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .gantt-inspector-results > header > svg { width: var(--size-control-compact); height: var(--size-control-compact); padding: var(--space-1); border-radius: var(--radius-small); background: var(--surface-paper); color: var(--primary); }
@@ -1477,6 +1478,14 @@
 .gantt-barra .btn-ghost svg { width: var(--icon-compact); height: var(--icon-compact); }
 .gantt-filtro.is-active .gantt-focus-count { background: var(--surface-paper); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-border); }
 .gantt-focus-count.is-alerta { background: var(--danger-bg); color: var(--danger-fg); }
+/* Cronograma flexible: se lee, no se pulsa. Borde punteado como la fecha
+   final estimada: el plan se va ajustando. */
+.gantt-barra .gantt-flexible {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: var(--gantt-toolbar-control);
+  padding: 0 var(--space-2); border: 1px dashed var(--border-strong); border-radius: var(--radius-control);
+  color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap;
+}
+.gantt-barra .gantt-flexible b { color: var(--text); font-weight: 650; }
 .gantt-barra .gantt-confirm-changes { height: var(--gantt-toolbar-control); padding: 0 var(--space-2); font-size: var(--text-caption); box-shadow: none; }
 .gantt-barra .gantt-confirm-changes svg { width: var(--icon-compact); height: var(--icon-compact); }
 .gantt-ventana .gantt-ventana-aviso { color: var(--warn-fg); }

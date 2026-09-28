@@ -67,7 +67,9 @@ function filaProyecto(data, proyecto, hoy, salud, gobernanza, tendencia) {
     : 'Plan bajo control';
   const senalesSecundarias = [
     salud?.resumen,
-    lineaBase.desviadas && `Base: ${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'variación' : 'variaciones'}`,
+    lineaBase.desviadas && (lineaBase.flexible
+      ? `Plan flexible: ${lineaBase.ajustes} ${lineaBase.ajustes === 1 ? 'ajuste' : 'ajustes'}`
+      : `Base: ${lineaBase.desviadas} ${lineaBase.desviadas === 1 ? 'variación' : 'variaciones'}`),
     proximo && `Próximo: ${texto(proximo.nombre)} · ${texto(fechaLegible(proximo.fecha))}`,
   ].filter(Boolean).join(' · ') || 'Sin entregables pendientes';
   const asignaciones = asignacionesDe(data, proyecto.id);
@@ -166,7 +168,7 @@ export function generarCorteEjecutivo(data, { hoy = hoyISO(), generadoEn = new D
   const gobernanzaPorProyecto = new Map(gobernanzaCartera.proyectos.map((lectura) => [lectura.proyectoId, lectura]));
   const lineasBase = activos.map((proyecto) => analizarLineaBaseCronograma(data, proyecto.id));
   const conLineaBase = lineasBase.filter((lineaBase) => lineaBase.existe).length;
-  const desviacionesLineaBase = lineasBase.reduce((total, lineaBase) => total + lineaBase.desviadas, 0);
+  const desviacionesLineaBase = lineasBase.reduce((total, lineaBase) => total + lineaBase.desviacionesQueCuentan, 0);
   const atenciones = calcularAtenciones(data, hoy);
   const criticas = atenciones.filter((item) => item.prioridad === 'critica');
   const altas = atenciones.filter((item) => item.prioridad === 'alta');

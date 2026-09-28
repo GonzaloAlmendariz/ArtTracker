@@ -31,8 +31,12 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
   // «Deshacer» los retira juntos.
   const cambioConPlan = (registro) => cambioDeshacible(registrarConLoAcordado(registro, aCrear));
-  const alPlan = aCrear.length === 0 ? ''
-    : aCrear.length === 1 ? '; 1 actividad nueva en el plan' : `; ${aCrear.length} actividades nuevas en el plan`;
+  const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover').length;
+  const movidas = aCrear.length - nuevas;
+  const alPlan = [
+    nuevas === 1 ? '1 actividad nueva en el plan' : nuevas > 1 ? `${nuevas} actividades nuevas en el plan` : '',
+    movidas === 1 ? '1 fecha movida' : movidas > 1 ? `${movidas} fechas movidas` : '',
+  ].filter(Boolean).map((parte) => `; ${parte}`).join('');
   return {
     propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan,
     enRevision: paso === 'revisar' && propuestas.length > 0,

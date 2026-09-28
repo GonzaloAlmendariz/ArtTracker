@@ -217,6 +217,18 @@ export const PIPELINE_LABEL = {
   cierre: 'Cierre',
 };
 export const CONFIANZA_LABEL = { estimada: 'Estimada', confirmada: 'Confirmada' };
+// Qué tan fijo es el cronograma. Todo proyecto tiene su cronograma completo;
+// esto solo cambia cómo se leen los cambios de fecha. Estricto: se sigue al
+// pie de la letra y mover una fecha es una desviación frente al plan
+// aprobado. Flexible: el plan se va ajustando (a menudo en reuniones) y mover
+// una fecha es un ajuste normal; la fecha final sigue siendo compromiso.
+export const TIPO_CRONOGRAMA = ['estricto', 'flexible'];
+export const TIPO_CRONOGRAMA_LABEL = { estricto: 'Estricto', flexible: 'Flexible' };
+export const TIPO_CRONOGRAMA_DETALLE = {
+  estricto: 'Se sigue al pie de la letra: mover una fecha es una desviación del plan aprobado.',
+  flexible: 'Se va ajustando, a menudo en reuniones: mover una fecha es un ajuste normal. La fecha final sigue siendo compromiso.',
+};
+export const cronogramaFlexible = (proyecto) => proyecto?.tipoCronograma === 'flexible';
 
 export const OPORTUNIDAD_ESTADOS = [
   'identificada', 'evaluacion', 'expediente', 'presentada', 'ganada', 'no_continuar', 'no_ganada',
@@ -413,6 +425,7 @@ const normalizarProyecto = (p, i = 0) => {
     icono: 'FolderKanban',
     color: PALETA_ASIGNABLE[(i + 2) % (PALETA_ASIGNABLE.length - 2)].hex,
     confianzaFin: 'estimada',
+    tipoCronograma: 'estricto',
     // Aprobación (orden de servicio o contrato): desde esta fecha el proyecto
     // entra en el foco de seguimiento. Vacía = aún no aprobado.
     fechaAprobacion: '',
@@ -440,6 +453,7 @@ const normalizarProyecto = (p, i = 0) => {
     etapaEstudioRevisionPendiente,
     etapaEstudioOrigen: etapaPersistida ? p.etapaEstudioOrigen ?? 'captura' : etapaFuente ? 'fuente' : 'default-revision',
     icono: migrarIcono(p.icono ?? 'FolderKanban'),
+    tipoCronograma: p.tipoCronograma === 'flexible' ? 'flexible' : 'estricto',
     etapas: lista(p.etapas),
     insumos: lista(p.insumos),
     entregables: lista(p.entregables),

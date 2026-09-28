@@ -1,35 +1,67 @@
 import { ESTADO_LABEL, fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import { lineasDeHistorial } from '../lib/historial-actividad.js';
-import './menciones-bitacora.css';
+import { IconCita, IconHistorial, IconPasaA, IconSecReuniones } from '../lib/icons.js';
+import './historial-actividad.css';
 
-// «Cambios recientes» de una macro o micro (U31): lectura, sin editar. Las
-// cinco últimas entradas y cuántas más hay.
+// «Cambios recientes» de una macro o micro (U31): lectura, sin editar. Una
+// línea de tiempo: cuándo y quién arriba; cada cambio de cómo estaba a cómo
+// quedó; el motivo o la reunión que lo explican. Las cinco últimas.
 const VISIBLES = 5;
 
-export default function HistorialActividad({ data, actividad }) {
+export default function HistorialActividad({ data, actividad, className = '' }) {
   const nombrePersona = (id) => (data.responsables ?? []).find((persona) => persona.id === id)?.nombre ?? 'alguien';
   const lineas = lineasDeHistorial(actividad, {
     nombrePersona,
     fmtFecha: (iso) => (iso ? fmtCorto(iso) : iso),
-    estadoLabel: (estado) => (ESTADO_LABEL[estado] ?? estado ?? '—').toLocaleLowerCase('es'),
+    estadoLabel: (estado) => (ESTADO_LABEL[estado] ?? estado ?? 'sin estado').toLocaleLowerCase('es'),
   });
   const restantes = lineas.length - VISIBLES;
+  // Cambio acordado en una reunión: se nombra por su fecha.
+  const acordadoEn = (entradaId) => {
+    const entrada = (data.bitacora ?? []).find((item) => item.id === entradaId);
+    return entrada?.fecha ? `Acordado en la reunión del ${fmtCorto(entrada.fecha)}` : 'Acordado en una reunión';
+  };
   return (
-    <section className="menciones-bitacora" aria-label={`Cambios recientes de ${actividad.nombre}`}>
-      <span className="micro-label">Cambios recientes</span>
-      {lineas.length === 0 ? (
-        <p className="menciones-bitacora-vacio">Sin cambios registrados desde que se guarda el historial.</p>
-      ) : (
-        <ol className="menciones-bitacora-lista">
+    <section className={`historial-actividad ${className}`.trim()} aria-label={`Cambios recientes de ${actividad.nombre}`}>
+      <header>
+        <IconHistorial aria-hidden="true" />
+        <span>
+          <small>Cambios recientes</small>
+          <strong>{lineas.length === 0 ? 'Sin cambios registrados' : lineas.length === 1 ? '1 cambio' : `${lineas.length} cambios`}</strong>
+        </span>
+      </header>
+      {lineas.length > 0 && (
+        <ol className="historial-actividad-linea">
           {lineas.slice(0, VISIBLES).map((linea, indice) => (
             <li key={`${linea.cuando}-${indice}`}>
-              <span>{linea.texto}</span>
-              <small className="tnum">{fmtFechaHora(linea.cuando)}{linea.autor ? ` · ${linea.autor}` : ''}</small>
+              <div className="historial-actividad-cuando">
+                <time className="tnum" dateTime={linea.cuando}>{fmtFechaHora(linea.cuando)}</time>
+                {linea.autor && <span>{linea.autor}</span>}
+              </div>
+              <dl className="historial-actividad-partes">
+                {linea.partes.map((parte) => (
+                  <div key={parte.etiqueta}>
+                    <dt>{parte.etiqueta}</dt>
+                    <dd>
+                      <span className="historial-actividad-antes tnum"><span className="sr-only">Antes: </span>{parte.antes}</span>
+                      <IconPasaA className="historial-actividad-flecha" aria-hidden="true" />
+                      <strong className="tnum"><span className="sr-only">Ahora: </span>{parte.ahora}</strong>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {linea.motivo && (
+                <p className="historial-actividad-nota"><IconCita aria-hidden="true" /><span>{linea.motivo}</span></p>
+              )}
+              {linea.entradaId && (
+                <p className="historial-actividad-nota"><IconSecReuniones aria-hidden="true" /><span>{acordadoEn(linea.entradaId)}</span></p>
+              )}
+              {linea.pasos > 1 && <span className="historial-actividad-pasos">{linea.pasos} movimientos seguidos</span>}
             </li>
           ))}
         </ol>
       )}
-      {restantes > 0 && <small className="menciones-bitacora-mas">y {restantes} {restantes === 1 ? 'cambio anterior' : 'cambios anteriores'}</small>}
+      {restantes > 0 && <p className="historial-actividad-mas">Y {restantes} {restantes === 1 ? 'cambio anterior' : 'cambios anteriores'}</p>}
     </section>
   );
 }

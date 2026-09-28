@@ -496,6 +496,57 @@ function nombreDeAcuerdo(fragmentos) {
 // base» y «revisar la Base» son la misma actividad.
 export const nombreComparable = (nombre) => sinTildes(nombre).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
 
+// Una línea que solo nombra una macro o micro que ya existe (#) y una fecha
+// ($), con a lo más un verbo de cambio («Pasar #Campo al $20 oct», «#Informe
+// $3 nov»), no es trabajo nuevo: es su nueva fecha. En una macro, la fecha
+// dicha es su nuevo fin; si queda antes del inicio, la macro entera se corre
+// con la misma duración. En una micro, es su nuevo día.
+const VERBOS_DE_CAMBIO = /^(?:(?:se\s+)?(?:mover|mueve|movemos|pasar|pasa|pasamos|reprogramar|reprograma|reprogramamos|postergar|posterga|postergamos|adelantar|adelanta|adelantamos|correr|corre|corremos|cambiar|cambia|confirmar|confirma|confirmamos|queda|quedo|termina|terminar|cierra|cerrar|va|nueva|entrega|entregar))?(?:\s+(?:la|el))?(?:\s+(?:fecha|fin|entrega|cierre))?(?:\s+(?:de|para))?$/;
+
+function propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice) {
+  const fecha = primera('fecha');
+  if (!fecha?.valor) return null;
+  const refMicro = primera('micro');
+  const refMacro = primera('macro');
+  const micro = refMicro && micros.get(refMicro.valor);
+  const macro = !micro && refMacro && macros.get(refMacro.valor);
+  const actividad = micro || macro;
+  if (!actividad) return null;
+  // Sin la etiqueta del tipo de línea («Acuerdo:»), vaya donde vaya.
+  const sinEtiqueta = fragmentos.filter((f) => !(f.tipo === 'negrita' && /:\s*$/.test(f.texto)));
+  const resto = sinTildes(nombreDeAcuerdo(sinEtiqueta));
+  if (!VERBOS_DE_CAMBIO.test(resto)) return null;
+  const base = {
+    id: `linea-${indice}`,
+    linea: indice,
+    tipo: 'mover',
+    kind: micro ? 'micro' : 'macro',
+    actividadId: actividad.id,
+    nombre: actividad.nombre,
+    macroId: micro ? actividad.macroId : actividad.id,
+    etapaId: actividad.etapaId ?? null,
+    responsableId: null,
+    faltan: [],
+  };
+  if (micro) {
+    return { ...base, antes: { inicio: actividad.fecha, fin: actividad.fecha, dias: actividad.dias ?? 1 }, inicio: fecha.valor, fin: fecha.valor, dias: actividad.dias ?? 1 };
+  }
+  // Dos fechas en la línea («#Campo del $1 oct al $20 oct»): el rango nuevo.
+  const fechas = fragmentos.filter((f) => f.tipo === 'referencia' && f.clase === 'fecha' && f.valor).map((f) => f.valor);
+  if (fechas.length >= 2) {
+    const [inicio, fin] = [fechas[0], fechas[1]].sort();
+    return { ...base, antes: { inicio: actividad.inicio, fin: actividad.fin }, inicio, fin, dias: null };
+  }
+  const fin = fecha.valor;
+  const duracion = actividad.inicio && actividad.fin ? diasEntreIso(actividad.inicio, actividad.fin) : 0;
+  const inicio = actividad.inicio && actividad.inicio <= fin ? actividad.inicio : sumarDiasIso(fin, -duracion);
+  return { ...base, antes: { inicio: actividad.inicio, fin: actividad.fin }, inicio, fin, dias: null };
+}
+
+const diaUtc = (iso) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)));
+const diasEntreIso = (a, b) => Math.round((diaUtc(b) - diaUtc(a)) / 86400000);
+const sumarDiasIso = (iso, dias) => new Date(diaUtc(iso) + dias * 86400000).toISOString().slice(0, 10);
+
 // `fechaNota`: el día en que se escribió la nota; ancla «esta semana» a su
 // viernes, igual que los compromisos.
 export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = hoy } = {}) {
@@ -512,13 +563,15 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
     const plazo = primera('plazo');
     const colectivo = primera('responsable');
     const etiqueta = sinTildes(linea.match(ETIQUETA_DE_LINEA)?.[1] ?? '');
-    if (etiqueta && LINEAS_QUE_INFORMAN.has(etiqueta)) return [];
-    if (etiqueta && !accion) return [];
     // Cumplido (casilla marcada, «Listo», «Verificado») o pasado a otra
     // reunión: ya no es algo por hacer.
     if (/^\s*[-*]\s+\[[xX]\]/.test(linea)) return [];
     const cierre = leerCierre(primera('estado')?.valor);
     if (cierre?.cierra || cierre?.valor === 'arrastrado') return [];
+    const mover = propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice);
+    if (mover) return [mover];
+    if (etiqueta && LINEAS_QUE_INFORMAN.has(etiqueta)) return [];
+    if (etiqueta && !accion) return [];
     if (!accion && !persona && !fecha && !plazo && !colectivo) return [];
     const nombre = nombreDeAcuerdo(fragmentos);
     if (!nombre) return [];

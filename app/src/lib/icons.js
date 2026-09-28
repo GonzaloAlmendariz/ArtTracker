@@ -123,4 +123,5 @@ export {
   Gavel as IconSecDecisiones,
   Archive as IconSecActas,
   Database as IconSecDatos,
+  ArrowRight as IconPasaA,
 } from 'lucide-react';

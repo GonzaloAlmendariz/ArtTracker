@@ -6,7 +6,9 @@ import * as mut from '../lib/mutators.js';
 import { ESTADO_LABEL } from '../lib/domain.js';
 import { DURACION_AVISO } from '../lib/avisos.js';
 
-export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID }) {
+// `acciones`: botones extra antes de «Deshacer» ({ label, onClick }); el aviso
+// se cierra al usarlos.
+export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = null, colecciones, mensaje, uniqueID, acciones = [] }) {
   const deshacible = cambioDeshacible(cambio, { siCambioDespues, ...(colecciones ? { colecciones } : {}) });
   mutate(deshacible.aplicar);
   let cerrar = null;
@@ -14,7 +16,14 @@ export function aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues = nu
     body: mensaje,
     uniqueID,
     autoHideDuration: DURACION_AVISO,
-    endContent: (
+    endContent: acciones.length ? (
+      <>
+        {acciones.map((accion) => (
+          <Button key={accion.label} label={accion.label} variant="ghost" size="sm" onClick={() => { cerrar?.(); accion.onClick(); }} />
+        ))}
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
+      </>
+    ) : (
       <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { mutate(deshacible.deshacer); cerrar?.(); }} />
     ),
   });

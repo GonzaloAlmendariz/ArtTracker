@@ -33,7 +33,8 @@ import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propu
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 // Historial por actividad (U31): quién cambió qué, según Mi perfil.
 const metaHistorial = (d) => ({ autorId: (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
-const conHistorial = (d, siguiente, coleccion, id) => registrarEnColeccion(d, siguiente, coleccion, id, metaHistorial(d));
+// `nota`: motivo del cambio o reunión donde se acordó (opcional).
+const conHistorial = (d, siguiente, coleccion, id, nota = {}) => registrarEnColeccion(d, siguiente, coleccion, id, { ...metaHistorial(d), ...nota });
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);
 const fechaIsoValida = (valor) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(valor ?? '')) return false;
@@ -59,7 +60,7 @@ const limpiarRealizacionSiSeReabre = (patch) => (
 );
 
 const CAMPOS_FICHA_PROYECTO = new Set([
-  'nombre', 'codigo', 'cliente', 'deadline', 'confianzaFin', 'categoriaId',
+  'nombre', 'codigo', 'cliente', 'deadline', 'confianzaFin', 'tipoCronograma', 'categoriaId',
   'icono', 'color', 'propuestaTipo', 'propuesta', 'tipoProyecto',
   'gestionProyecto', 'driveUrl', 'cronogramaUrl', 'avanceManual',
   'fechaAprobacion', 'aprobacionReferencia',
@@ -71,6 +72,7 @@ export const actualizarFichaProyecto = (id, patch) => (d) => {
   const claves = Object.keys(patch);
   if (!claves.length || claves.some((clave) => !CAMPOS_FICHA_PROYECTO.has(clave))) return d;
   if (Object.hasOwn(patch, 'fechaAprobacion') && patch.fechaAprobacion !== '' && !fechaIsoValida(patch.fechaAprobacion)) return d;
+  if (Object.hasOwn(patch, 'tipoCronograma') && !['estricto', 'flexible'].includes(patch.tipoCronograma)) return d;
   if (Object.hasOwn(patch, 'aprobacionReferencia') && (typeof patch.aprobacionReferencia !== 'string' || patch.aprobacionReferencia.length > 80)) return d;
   const siguiente = { ...actual, ...patch };
   let patchSeguro = patch;
@@ -233,6 +235,7 @@ export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color })
     color: colorElegido,
     icono: icono === null ? null : (migrarIcono(icono) ?? 'FolderKanban'),
     confianzaFin: 'estimada',
+    tipoCronograma: 'estricto',
     propuestaTipo: 'otro',
     propuesta: '',
     tipoProyecto: 'externo',
@@ -675,6 +678,7 @@ export const convertirOportunidadEnProyecto = (oportunidadId, proyectoId) => (d)
     color: PALETA_ASIGNABLE[(d.proyectos.length + 2) % (PALETA_ASIGNABLE.length - 2)].hex,
     icono: 'FolderKanban',
     confianzaFin: 'estimada',
+    tipoCronograma: 'estricto',
     propuestaTipo: oportunidad.enfoque === 'cualitativo' ? 'cualitativa' : oportunidad.enfoque === 'mixto' ? 'mixto' : 'otro',
     propuesta: oportunidad.notas || '',
     tipoProyecto: oportunidad.tipoCliente?.startsWith('interno') ? 'interno' : 'externo',
@@ -977,7 +981,21 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
     }],
   };
 };
-export const updMacro = (id, patch) => (d) => {
+// Motivo agregado después de mover una fecha (desde el aviso del arrastre):
+// se anota en el último cambio de la actividad, sin crear un cambio nuevo.
+export const anotarMotivoUltimoCambio = ({ kind, id, motivo }) => (d) => {
+  const coleccion = kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
+  const texto = typeof motivo === 'string' ? motivo.trim().slice(0, 200) : '';
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  const historial = Array.isArray(actual?.historial) ? actual.historial : [];
+  // El último cambio de fechas: si después se cambió otra cosa (responsable,
+  // estado), el motivo sigue yendo al movimiento.
+  const indice = historial.findLastIndex((entrada) => entrada.cambios?.some((c) => ['inicio', 'fin', 'fecha', 'dias'].includes(c.campo)));
+  if (!texto || indice < 0) return d;
+  const siguiente = historial.map((entrada, i) => (i === indice ? { ...entrada, motivo: texto } : entrada));
+  return { ...d, [coleccion]: patchList(d[coleccion], id, { historial: siguiente }) };
+};
+export const updMacro = (id, patch, nota = {}) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !macroValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionMacro(d, id).bloqueada) return d;
@@ -1012,7 +1030,7 @@ export const updMacro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return conHistorial(d, { ...d, macros, proyectos }, 'macros', id);
+  return conHistorial(d, { ...d, macros, proyectos }, 'macros', id, nota);
 };
 export const delMacro = (id) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
@@ -1176,7 +1194,7 @@ export const duplicarActividad = (kind, id) => (d) => {
   const posicion = resto.findIndex((item) => item.id === id) + 1;
   return { ...siguiente, [coleccion]: [...resto.slice(0, posicion), copia, ...resto.slice(posicion)] };
 };
-export const updMicro = (id, patch) => (d) => {
+export const updMicro = (id, patch, nota = {}) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
@@ -1219,7 +1237,7 @@ export const updMicro = (id, patch) => (d) => {
       }
       : proyecto
   ));
-  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id);
+  return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
 };
 
 export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d) => {

@@ -886,6 +886,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   display: grid; gap: var(--space-3); padding: var(--space-3);
   border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-ice); cursor: default;
 }
+.acordado-mover-titulo { margin: 0; display: grid; gap: 2px; min-width: 0; }
+.acordado-mover-titulo b { color: var(--text); font-size: var(--text-body); font-weight: 650; overflow-wrap: anywhere; }
+.acordado-mover-titulo span { color: var(--text-soft); font-size: var(--text-note); }
 .acordado-nombre {
   width: 100%; min-width: 0; padding: 2px 0;
   border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;

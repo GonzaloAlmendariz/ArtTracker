@@ -142,9 +142,17 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     accion: planRecuperacion('riesgos').accion,
   });
 
-  agregarFactor(factores, {
+  // Cronograma flexible: los ajustes de macros y micros no penalizan; solo
+  // postergar la fecha final.
+  const postergacionFinal = Math.max(0, lineaBase.variacionFechaFinal ?? 0);
+  agregarFactor(factores, lineaBase.flexible ? {
+    id: 'linea-base', label: 'Fecha final postergada', valor: postergacionFinal,
+    penalizacion: lineaBase.existe ? Math.min(18, postergacionFinal * 0.8) : 0,
+    detalle: `La fecha final se movió ${postergacionFinal} ${postergacionFinal === 1 ? 'día' : 'días'} frente al plan aprobado.`,
+    accion: planRecuperacion('linea-base').accion,
+  } : {
     id: 'linea-base', label: 'Desviación de línea base', valor: lineaBase.maxAtraso,
-    penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2) : 0,
+    penalizacion: lineaBase.existe ? Math.min(18, lineaBase.atrasadas * 3 + lineaBase.maxAtraso * 0.8 + lineaBase.eliminadas * 2 + postergacionFinal * 0.8) : 0,
     detalle: `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}; máximo +${lineaBase.maxAtraso} d.`,
     accion: planRecuperacion('linea-base').accion,
   });

@@ -51,6 +51,7 @@ import SelectorIconoColor from '../../components/SelectorIconoColor.jsx';
 import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import CampoMotivoCambio, { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -330,15 +331,22 @@ export default function Proyectos({
   };
 
   const guardarMacro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, ...campos } = formMacro;
-    mutate(id ? mut.updMacro(id, campos) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    const { id, proyectoId: actividadProyectoId, editor, motivo, ...campos } = formMacro;
+    mutate(id ? mut.updMacro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMacro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMacro(null);
   };
   const guardarMicro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, ...campos } = formMicro;
-    mutate(id ? mut.updMicro(id, campos) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
+    const { id, proyectoId: actividadProyectoId, editor, motivo, ...campos } = formMicro;
+    mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMicro(null);
   };
+  // Cronograma estricto con plan aprobado: al mover una fecha se pide el motivo.
+  const macroOriginal = formMacro?.id ? data.macros.find((m) => m.id === formMacro.id) : null;
+  const pideMotivoMacro = Boolean(macroOriginal) && pideMotivoCambio(proyectoFormMacro)
+    && (macroOriginal.inicio !== formMacro.inicio || macroOriginal.fin !== formMacro.fin);
+  const microOriginal = formMicro?.id ? data.micros.find((mi) => mi.id === formMicro.id) : null;
+  const pideMotivoMicro = Boolean(microOriginal) && pideMotivoCambio(proyectoFormMicro)
+    && (microOriginal.fecha !== formMicro.fecha || (microOriginal.dias ?? 1) !== (formMicro.dias ?? 1));
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
   const faltantesMacro = formMacro ? [!formMacro.nombre && 'nombre', !formMacro.inicio && 'inicio', !formMacro.fin && 'fin'] : [];
   const faltantesMicro = formMicro ? [!formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha'] : [];
@@ -556,6 +564,7 @@ export default function Proyectos({
                   onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
+            {pideMotivoMacro && <CampoMotivoCambio valor={formMacro.motivo} onCambio={(motivo) => setFormMacro({ ...formMacro, motivo })} />}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
                 {macroFueraDeFase && (
@@ -659,6 +668,7 @@ export default function Proyectos({
                   onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
+            {pideMotivoMicro && <CampoMotivoCambio valor={formMicro.motivo} onCambio={(motivo) => setFormMicro({ ...formMicro, motivo })} />}
             {ventanaMacroDeMicro && microFueraDeMacro && rangoMicroForm && (
               <div className="form-contexto" data-warn>
                 <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` al ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>

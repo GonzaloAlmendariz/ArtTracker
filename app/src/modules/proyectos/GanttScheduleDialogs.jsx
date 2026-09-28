@@ -8,6 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { opcionActividad, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { macrosDe, microsDe } from '../../lib/domain.js';
+import CampoMotivo, { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import * as mut from '../../lib/mutators.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -49,9 +50,13 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   const proyecto = data.proyectos.find((p) => p.id === form.proyectoId) ?? null;
   const subtitulo = proyecto ? `${proyecto.nombre} (${proyecto.codigo})` : undefined;
   const set = (campos) => onChange({ ...form, ...campos });
+  const pideMotivo = pideMotivoCambio(proyecto);
+  const nota = form.motivo?.trim() ? { motivo: form.motivo } : {};
 
   if (form.kind === 'macro') {
     const invalida = !form.inicio || !form.fin || form.inicio > form.fin;
+    const actual = data.macros.find((item) => item.id === form.id);
+    const movida = actual && (actual.inicio !== form.inicio || actual.fin !== form.fin);
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
         <AppDialogHeader title={`Editar fechas de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
@@ -60,6 +65,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
             <AppDateField label="Inicio" value={form.inicio} onChange={(v) => set({ inicio: v ?? '' })} />
             <AppDateField label="Fin" value={form.fin} onChange={(v) => set({ fin: v ?? '' })} />
           </div>
+          {pideMotivo && movida && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
           <div className="form-dependency">
             <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('macro', form.id))}
@@ -74,7 +80,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               onClick={() => {
                 mutate(mut.updMacro(form.id, {
                   inicio: form.inicio, fin: form.fin, predecesoraClave: form.predecesoraClave ?? null,
-                }));
+                }, nota));
                 onClose();
               }} />
           </div>
@@ -84,6 +90,8 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   }
 
   if (form.kind === 'micro') {
+    const actual = data.micros.find((item) => item.id === form.id);
+    const movida = actual && (actual.fecha !== form.fecha || (actual.dias ?? 1) !== (form.dias ?? 1));
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
         <AppDialogHeader title={`Editar programación de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
@@ -95,6 +103,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               value={String(form.dias ?? 1)}
               onChange={(v) => set({ dias: Number(v) })} />
           </div>
+          {pideMotivo && movida && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
           <div className="form-dependency">
             <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('micro', form.id))}
@@ -109,7 +118,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               onClick={() => {
                 mutate(mut.updMicro(form.id, {
                   fecha: form.fecha, dias: form.dias ?? 1, predecesoraClave: form.predecesoraClave ?? null,
-                }));
+                }, nota));
                 onClose();
               }} />
           </div>

@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { Selector } from '@astryxdesign/core/Selector';
 import { addDays, ESFUERZO_NORMAL, fmtCorto, hoyISO } from '../../lib/domain.js';
+import { diasEntre } from '../../lib/schedule-baseline.js';
 import { contextoDePropuesta } from '../../lib/acordado.js';
 import { acotar, acotarRango, diasHabiles, relativo } from '../../lib/selector-fecha.js';
 import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
@@ -85,7 +86,72 @@ function MenuDestino({ data, propuesta, onCambiar }) {
   );
 }
 
+// Nueva fecha para una macro o micro que ya está en el plan: antes y ahora,
+// y la fecha se puede corregir. En una macro se mueve su fin; si queda antes
+// del inicio, la macro entera se corre con la misma duración.
+function TarjetaMover({ data, propuesta, marcada, hoy, onAlternar, onAjustar }) {
+  const esMicro = propuesta.kind === 'micro';
+  const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
+  const antes = propuesta.antes ?? {};
+  const cambiarFecha = (valor) => {
+    if (!valor || Array.isArray(valor)) return;
+    if (esMicro) return onAjustar(propuesta.id, { inicio: valor, fin: valor });
+    const duracion = antes.inicio && antes.fin ? diasEntre(antes.inicio, antes.fin) : 0;
+    const inicio = antes.inicio && antes.inicio <= valor ? antes.inicio : addDays(valor, -duracion);
+    return onAjustar(propuesta.id, { inicio, fin: valor });
+  };
+  const textoAntes = esMicro ? fmtCorto(antes.inicio) : `${fmtCorto(antes.inicio)} al ${fmtCorto(antes.fin)}`;
+  const textoAhora = esMicro ? fmtCorto(propuesta.inicio) : `${fmtCorto(propuesta.inicio)} al ${fmtCorto(propuesta.fin)}`;
+  return (
+    <li
+      className="acordado-tarjeta"
+      data-marcada={marcada || undefined}
+      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      onClick={(event) => { if (!event.target.closest('button, input, [role="slider"], .acordado-crea')) onAlternar(propuesta.id); }}
+    >
+      <button
+        type="button"
+        className="acordado-check"
+        aria-pressed={marcada}
+        onClick={() => onAlternar(propuesta.id)}
+        aria-label={`Mover la fecha de ${propuesta.nombre}`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+      </button>
+      <div className="acordado-cuerpo">
+        <p className="acordado-frase">
+          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
+        </p>
+        <div className="acordado-crea acordado-mover">
+          <p className="acordado-mover-titulo">
+            <b>Mover {esMicro ? 'la micro' : 'la macro'} «{propuesta.nombre}»</b>
+            <span className="tnum">Antes: {textoAntes}. Ahora: {textoAhora}.</span>
+          </p>
+          <div className="acordado-fecha">
+            <SelectorFecha
+              variante="doble"
+              etiqueta={esMicro ? `Nuevo día de ${propuesta.nombre}` : `Nuevo fin de ${propuesta.nombre}`}
+              valor={esMicro ? propuesta.inicio : propuesta.fin}
+              fechaFinal={proyecto?.deadline ?? null}
+              detalle={relativo(esMicro ? propuesta.inicio : propuesta.fin, hoy)}
+              onCambio={cambiarFecha}
+            />
+          </div>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function Tarjeta({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
+  if (propuesta.tipo === 'mover') {
+    return <TarjetaMover data={data} propuesta={propuesta} marcada={marcada} hoy={hoy} onAlternar={onAlternar} onAjustar={onAjustar} />;
+  }
+  return <TarjetaNueva data={data} propuesta={propuesta} propuestas={propuestas} marcada={marcada} hoy={hoy} feriados={feriados} personas={personas} onAlternar={onAlternar} onAjustar={onAjustar} />;
+}
+
+function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
   const esMicro = propuesta.tipo === 'micro';
   const { contexto, fechaFinal } = useMemo(() => contextoDePropuesta(data, propuesta, propuestas), [data, propuesta, propuestas]);
   const sinNombre = !propuesta.nombre.trim();
@@ -211,6 +277,8 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
   const aPlan = propuestas.filter((p) => marcadas.has(p.id) && p.nombre.trim());
   const micros = aPlan.filter((p) => p.tipo === 'micro').length;
+  const movidas = aPlan.filter((p) => p.tipo === 'mover').length;
+  const macrosNuevas = aPlan.length - micros - movidas;
   return (
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
@@ -220,7 +288,8 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
           { valor: propuestas.length, etiqueta: propuestas.length === 1 ? 'compromiso' : 'compromisos' },
           { valor: aPlan.length, etiqueta: aPlan.length === 1 ? 'irá al plan' : 'irán al plan' },
           micros > 0 && { valor: micros, etiqueta: micros === 1 ? 'micro' : 'micros' },
-          aPlan.length - micros > 0 && { valor: aPlan.length - micros, etiqueta: aPlan.length - micros === 1 ? 'macro nueva' : 'macros nuevas' },
+          macrosNuevas > 0 && { valor: macrosNuevas, etiqueta: macrosNuevas === 1 ? 'macro nueva' : 'macros nuevas' },
+          movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },
         ]} />
       </header>
       <ul className="acordado-lista">

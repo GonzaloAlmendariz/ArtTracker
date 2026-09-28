@@ -1,4 +1,4 @@
-import { rangoMicro, rangoProyecto } from './domain.js';
+import { cronogramaFlexible, rangoMicro, rangoProyecto } from './domain.js';
 
 const dayNumber = (iso) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
@@ -41,6 +41,9 @@ export function capturarLineaBaseCronograma(data, projectId, capturedAt = new Da
     capturadaEn: capturedAt,
     inicio: range.inicio,
     fin: project.deadline > range.fin ? project.deadline : range.fin,
+    // La fecha final comprometida: en un cronograma flexible es lo único cuyo
+    // movimiento cuenta como desviación.
+    fechaFinal: project.deadline || null,
     items: currentScheduleItems(data, projectId),
   };
 }
@@ -60,6 +63,10 @@ export function analizarLineaBaseCronograma(data, projectId) {
       eliminadas: 0,
       nuevas: 0,
       maxAtraso: 0,
+      flexible: cronogramaFlexible(project),
+      ajustes: 0,
+      variacionFechaFinal: 0,
+      desviacionesQueCuentan: 0,
     };
   }
 
@@ -86,6 +93,11 @@ export function analizarLineaBaseCronograma(data, projectId) {
   const newItems = current.filter((item) => !baselineKeys.has(`${item.kind}:${item.id}`));
   const existingChanged = details.filter((item) => item.existeAhora && item.desviada);
   const endDeltas = existingChanged.map((item) => item.variacionFin);
+  const desviadas = details.filter((item) => item.desviada).length + newItems.length;
+  // Cronograma flexible: mover macros y micros es un ajuste normal, no una
+  // desviación. Lo que cuenta es si la fecha final se movió.
+  const flexible = cronogramaFlexible(project);
+  const variacionFechaFinal = baseline.fechaFinal && project.deadline ? diasEntre(baseline.fechaFinal, project.deadline) : 0;
   return {
     existe: true,
     capturadaEn: baseline.capturadaEn ?? null,
@@ -93,12 +105,17 @@ export function analizarLineaBaseCronograma(data, projectId) {
     fin: baseline.fin ?? null,
     items: details,
     total: details.length,
-    desviadas: details.filter((item) => item.desviada).length + newItems.length,
+    desviadas,
     atrasadas: existingChanged.filter((item) => item.variacionFin > 0).length,
     adelantadas: existingChanged.filter((item) => item.variacionFin < 0).length,
     eliminadas: details.filter((item) => !item.existeAhora).length,
     nuevas: newItems.length,
     maxAtraso: Math.max(0, ...endDeltas),
+    flexible,
+    ajustes: desviadas,
+    variacionFechaFinal,
+    // Lo que se muestra como desviación frente al plan aprobado.
+    desviacionesQueCuentan: flexible ? (variacionFechaFinal !== 0 ? 1 : 0) : desviadas,
   };
 }
 
@@ -108,7 +125,7 @@ export function aceptarCambiosLineasBaseCronograma(data, projectIds, capturedAt 
   const afectados = new Map();
   for (const projectId of ids) {
     const analysis = analizarLineaBaseCronograma(data, projectId);
-    if (!analysis.existe || analysis.desviadas === 0) continue;
+    if (!analysis.existe || (analysis.desviadas === 0 && analysis.variacionFechaFinal === 0)) continue;
     afectados.set(projectId, capturarLineaBaseCronograma(data, projectId, capturedAt));
   }
   if (afectados.size === 0) return data;

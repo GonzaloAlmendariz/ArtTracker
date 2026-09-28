@@ -115,7 +115,19 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     });
 
     const lineaBase = analizarLineaBaseCronograma(data, proyecto.id);
-    if (lineaBase.existe && lineaBase.desviadas > 0) {
+    // La fecha final es compromiso en los dos tipos de cronograma.
+    if (lineaBase.existe && lineaBase.variacionFechaFinal !== 0) {
+      const dias = Math.abs(lineaBase.variacionFechaFinal);
+      agregar({
+        id: `fecha-final-movida:${proyecto.id}`, tipo: 'linea-base', origen: 'Línea base',
+        proyectoId: proyecto.id, responsableId, responsableIds,
+        prioridad: lineaBase.variacionFechaFinal >= 7 ? 'alta' : 'media',
+        titulo: lineaBase.variacionFechaFinal > 0 ? 'La fecha final se postergó' : 'La fecha final se adelantó',
+        detalle: `${dias} ${dias === 1 ? 'día' : 'días'} frente al plan aprobado.`,
+      });
+    }
+    // Cronograma flexible: mover macros y micros es un ajuste, no una alerta.
+    if (lineaBase.existe && !lineaBase.flexible && lineaBase.desviadas > 0) {
       const partes = [
         lineaBase.atrasadas && `${lineaBase.atrasadas} ${lineaBase.atrasadas === 1 ? 'frente atrasado' : 'frentes atrasados'}`,
         lineaBase.adelantadas && `${lineaBase.adelantadas} adelantados`,

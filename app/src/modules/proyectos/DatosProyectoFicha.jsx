@@ -2,7 +2,7 @@
 // «Editar datos». La edición trabaja sobre un borrador y guarda todo junto;
 // «Cancelar» lo descarta. Antes cada campo guardaba al teclear.
 import { useEffect, useState } from 'react';
-import { ETAPA_ESTUDIO_LABEL, fmtCorto } from '../../lib/domain.js';
+import { ETAPA_ESTUDIO_LABEL, fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import * as mut from '../../lib/mutators.js';
 import { ViewRegion } from '../../components/ui.jsx';
@@ -10,7 +10,7 @@ import { IconEditar } from '../../lib/icons.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const CAMPOS = [
-  'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin',
+  'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin', 'tipoCronograma',
   'fechaAprobacion', 'aprobacionReferencia', 'driveUrl', 'cronogramaUrl', 'gestionProyecto',
 ];
 
@@ -22,6 +22,7 @@ const borradorDe = (proyecto) => ({
   categoriaId: proyecto.categoriaId ?? '',
   deadline: proyecto.deadline ?? '',
   confianzaFin: proyecto.confianzaFin ?? 'estimada',
+  tipoCronograma: proyecto.tipoCronograma === 'flexible' ? 'flexible' : 'estricto',
   fechaAprobacion: proyecto.fechaAprobacion ?? '',
   aprobacionReferencia: proyecto.aprobacionReferencia ?? '',
   driveUrl: proyecto.driveUrl ?? '',
@@ -105,6 +106,9 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           <Dato etiqueta="Fecha final">
             {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
           </Dato>
+          <Dato etiqueta="Cronograma">
+            {TIPO_CRONOGRAMA_LABEL[proyecto.tipoCronograma === 'flexible' ? 'flexible' : 'estricto']}
+          </Dato>
           <Dato etiqueta="Aprobado el">
             {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? `, ${proyecto.aprobacionReferencia}` : ''}` : null}
           </Dato>
@@ -126,6 +130,9 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           <div className="field"><label htmlFor="f-confianza">Estado de la fecha final</label><select id="f-confianza" className="select" value={borrador.confianzaFin} onChange={set('confianzaFin')}>
             <option value="estimada">Estimada</option><option value="confirmada">Confirmada</option>
           </select></div>
+          <div className="field ficha-grid-doble"><label htmlFor="f-tipo-cronograma">Cronograma</label><select id="f-tipo-cronograma" className="select" value={borrador.tipoCronograma} aria-describedby="f-tipo-cronograma-ayuda" onChange={set('tipoCronograma')}>
+            <option value="estricto">{TIPO_CRONOGRAMA_LABEL.estricto}</option><option value="flexible">{TIPO_CRONOGRAMA_LABEL.flexible}</option>
+          </select><small id="f-tipo-cronograma-ayuda" className="panel-hint">{TIPO_CRONOGRAMA_DETALLE[borrador.tipoCronograma]}</small></div>
           {/* Aprobación: la fecha marca desde cuándo el proyecto entra en el
               foco de seguimiento; el documento es opcional (OS, contrato). */}
           <div className="field"><label htmlFor="f-aprobacion">Aprobado el</label><SelectorFecha id="f-aprobacion" etiqueta="Aprobado el" permiteVaciar valor={borrador.fechaAprobacion || null} onCambio={(v) => setBorrador((actual) => ({ ...actual, fechaAprobacion: v ?? '' }))} /></div>

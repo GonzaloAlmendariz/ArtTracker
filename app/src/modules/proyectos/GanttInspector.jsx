@@ -10,7 +10,7 @@ import HistorialActividad from '../../components/HistorialActividad.jsx';
 
 export default function GanttInspector({
   detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
-  importacion, responsables, actividadOriginal = null, onCerrar, onEditar, onAbrirProyecto,
+  importacion, responsables, bitacora = [], actividadOriginal = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false,
 }) {
@@ -73,7 +73,7 @@ export default function GanttInspector({
         />
       )}
 
-      {actividadOriginal && <HistorialActividad data={{ responsables }} actividad={actividadOriginal} />}
+      {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" />}
 
       {detalle.kind === 'macro' && (
         <section className={`gantt-inspector-results ${entregables.length ? '' : 'is-empty'}`}>

@@ -33,6 +33,14 @@ function macroEnCurso(data, proyectoId, dia) {
 // `fecha`: el día de la reunión; ancla «esta semana» a su viernes.
 export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
   const vistos = new Set();
+  // Si la misma actividad se mueve en varias líneas, vale la última que se
+  // escribió (lo último que se dijo en la reunión).
+  const ultimaMovida = new Map();
+  for (const nota of notas) {
+    for (const propuesta of propuestasDeAcuerdos(nota.texto, data, hoy, { fechaNota: nota.fecha ?? fecha ?? hoy })) {
+      if (propuesta.tipo === 'mover') ultimaMovida.set(`${propuesta.kind}:${propuesta.actividadId}`, `${nota.proyectoId}:${propuesta.linea}`);
+    }
+  }
   return notas.flatMap((nota) => {
     const proyecto = (data.proyectos ?? []).find((item) => item.id === nota.proyectoId);
     // Lo que ya está en el plan del proyecto (por ejemplo, un pendiente que se
@@ -41,6 +49,20 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
       .filter((item) => item.proyectoId === nota.proyectoId)
       .map((item) => nombreComparable(item.nombre)));
     return propuestasDeAcuerdos(nota.texto, data, hoy, { fechaNota: nota.fecha ?? fecha ?? hoy }).flatMap((propuesta) => {
+      // Nueva fecha para algo que ya está en el plan: se propone moverla.
+      if (propuesta.tipo === 'mover') {
+        const igual = propuesta.antes?.inicio === propuesta.inicio && propuesta.antes?.fin === propuesta.fin;
+        const esLaUltima = ultimaMovida.get(`${propuesta.kind}:${propuesta.actividadId}`) === `${nota.proyectoId}:${propuesta.linea}`;
+        if (igual || !esLaUltima) return [];
+        return [{
+          ...propuesta,
+          id: `${nota.proyectoId}:${propuesta.linea}`,
+          textoLinea: String(nota.texto).replace(/\r\n?/g, '\n').split('\n')[propuesta.linea] ?? '',
+          proyectoId: nota.proyectoId,
+          proyectoNombre: proyecto?.nombre ?? '',
+          sinFecha: false,
+        }];
+      }
       const clave = `${nota.proyectoId}:${nombreComparable(propuesta.nombre)}`;
       if (enElPlan.has(nombreComparable(propuesta.nombre)) || vistos.has(clave)) return [];
       vistos.add(clave);
@@ -102,6 +124,13 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
     const origen = entrada
       ? { origen: { reunionId: entrada.reunionId ?? null, entradaId: entrada.id, linea: propuesta.linea } }
       : {};
+    // Mover la fecha de lo que ya existe: el historial guarda en qué reunión
+    // se acordó.
+    if (propuesta.tipo === 'mover') {
+      return propuesta.kind === 'micro'
+        ? mut.updMicro(propuesta.actividadId, { fecha: propuesta.inicio }, origen)
+        : mut.updMacro(propuesta.actividadId, { inicio: propuesta.inicio, fin: propuesta.fin }, origen);
+    }
     return propuesta.tipo === 'micro'
       ? mut.addMicro({
         proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
