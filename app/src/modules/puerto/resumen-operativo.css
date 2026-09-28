@@ -10,8 +10,9 @@
 .resumen-principal { grid-area: principal; min-width: 0; display: grid; gap: var(--space-3); align-content: start; }
 .resumen-operativo [data-nivel] { --salud-color: var(--primary); --salud-bg: var(--primary-soft); }
 .resumen-operativo [data-nivel="vigilado"] { --salud-color: var(--warn-fg); --salud-bg: var(--warn-bg); }
-.resumen-operativo [data-nivel="comprometido"],
-.resumen-operativo [data-nivel="critico"] { --salud-color: var(--danger-fg); --salud-bg: var(--danger-bg); }
+.resumen-operativo [data-nivel="comprometido"] { --salud-color: var(--danger-fg); --salud-bg: var(--danger-bg); }
+/* Crítico se distingue de «en riesgo»: rojo sólido. */
+.resumen-operativo [data-nivel="critico"] { --salud-color: var(--on-primary); --salud-bg: var(--danger); }
 .resumen-operativo [data-nivel="pausa"] { --salud-color: var(--text-soft); --salud-bg: var(--surface-mist); }
 
 /* Apertura: panel lateral fijo con la frase de la cartera, el conteo por
