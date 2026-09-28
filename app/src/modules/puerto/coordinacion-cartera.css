@@ -245,3 +245,6 @@
   .coordinacion-grid { grid-template-columns: minmax(0, 1fr); }
   .coordinacion-metricas { display: none; }
 }
+/* Vacío con su botón: sin margen de más, para que quepa sin un scroll de
+   pocos píxeles que corta la última línea. */
+.coord-horizonte-region .empty-state--compact { padding-block: var(--space-3); }
