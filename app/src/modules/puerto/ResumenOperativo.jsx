@@ -126,7 +126,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
 
   return (
     <div className="resumen-operativo">
-      <section className="resumen-apertura" aria-label="Resumen de la cartera">
+      <aside className="resumen-apertura" aria-label="Resumen de la cartera">
         <div className="resumen-apertura-texto">
           <span className="micro-label">Para empezar</span>
           <p className="resumen-apertura-frase">{resumen.apertura}</p>
@@ -157,8 +157,9 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             </button>
           )}
         </div>
-      </section>
+      </aside>
 
+      <div className="resumen-principal">
       <div className="resumen-lista-cabecera">
         <p>
           {miOrden
@@ -234,6 +235,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
         })}
       </ol>
       {proyectos.length === 0 && <p className="resumen-vacio">No hay proyectos a tu cargo.</p>}
+      </div>
     </div>
   );
 }

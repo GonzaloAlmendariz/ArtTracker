@@ -1,32 +1,40 @@
 /* Panorama › Resumen operativo. Colores de salud: los mismos de Estado
    y alertas (bien = primario, observaciones = ámbar, riesgo y crítico = rojo). */
-.resumen-operativo { --resumen-ancho: 72rem; display: grid; gap: var(--space-4); align-content: start; width: 100%; max-width: var(--resumen-ancho); margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-7); min-width: 0; }
+/* Dos columnas como Estado y alertas: la lista de proyectos alineada con la
+   barra de modos y, a la derecha, un panel fijo con la apertura. */
+.resumen-operativo {
+  --resumen-lateral: calc(var(--space-9) * 7);
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--resumen-lateral); grid-template-areas: "principal lateral";
+  gap: var(--space-4); align-items: start; min-width: 0; padding-bottom: var(--space-6);
+}
+.resumen-principal { grid-area: principal; min-width: 0; display: grid; gap: var(--space-3); align-content: start; }
 .resumen-operativo [data-nivel] { --salud-color: var(--primary); --salud-bg: var(--primary-soft); }
 .resumen-operativo [data-nivel="vigilado"] { --salud-color: var(--warn-fg); --salud-bg: var(--warn-bg); }
 .resumen-operativo [data-nivel="comprometido"],
 .resumen-operativo [data-nivel="critico"] { --salud-color: var(--danger-fg); --salud-bg: var(--danger-bg); }
 .resumen-operativo [data-nivel="pausa"] { --salud-color: var(--text-soft); --salud-bg: var(--surface-mist); }
 
-/* Apertura: la frase de la cartera, el conteo por salud y desde cuándo. */
+/* Apertura: panel lateral fijo con la frase de la cartera, el conteo por
+   salud y desde cuándo se cuenta. */
 .resumen-apertura {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4) var(--space-5); align-items: start;
-  padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-medium);
-  background: linear-gradient(180deg, var(--surface-paper), var(--surface-ice));
+  grid-area: lateral; position: sticky; top: 0; display: grid; gap: var(--space-4); align-content: start;
+  padding: var(--space-5); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-panel);
+  background: var(--surface); box-shadow: var(--contenedor-sombra);
 }
 .resumen-apertura-texto { display: grid; gap: var(--space-2); min-width: 0; }
 .resumen-apertura-frase { margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 650; line-height: 1.35; letter-spacing: -.01em; }
 .resumen-apertura-desde { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
-.resumen-conteo { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(var(--space-9), auto); gap: var(--space-2); }
+.resumen-conteo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .resumen-conteo li {
   display: grid; gap: 2px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control);
   background: var(--salud-bg); color: var(--salud-color);
 }
 .resumen-conteo li[data-vacio] { background: var(--surface-mist); color: var(--text-faint); }
 .resumen-conteo b { font-size: var(--text-section); line-height: 1; }
-.resumen-conteo span { font-size: var(--text-micro); font-weight: 700; white-space: nowrap; }
+.resumen-conteo span { font-size: var(--text-micro); font-weight: 700; }
 .resumen-referencia {
-  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
-  padding-top: var(--space-3); border-top: 1px solid var(--border);
+  display: grid; gap: var(--space-2); justify-items: start;
+  padding-top: var(--space-4); border-top: 1px solid var(--border);
 }
 .resumen-referencia-etiqueta { color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 
@@ -37,12 +45,13 @@
 .resumen-proyectos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .resumen-proyecto {
   position: relative; min-width: 0; overflow: hidden;
-  border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-paper);
+  border: 1px solid var(--contenedor-borde); border-radius: var(--radius-panel); background: var(--surface);
+  box-shadow: var(--shadow-low);
   transition: box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 .resumen-proyecto::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--space-1); background: var(--p-color, var(--primary)); }
 .resumen-proyecto:hover { border-color: var(--border-strong); }
-.resumen-proyecto[data-abierto] { box-shadow: var(--shadow-soft); border-color: var(--border-strong); }
+.resumen-proyecto[data-abierto] { box-shadow: var(--contenedor-sombra); border-color: var(--border-strong); }
 .resumen-proyecto[draggable="true"] { cursor: grab; }
 .resumen-proyecto[data-arrastrando] { opacity: .5; }
 .resumen-proyecto-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; }
@@ -76,11 +85,11 @@
 
 /* Detalle: cuatro bloques en rejilla. */
 .resumen-detalle {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-4) var(--space-5);
-  border-top: 1px solid var(--border); background: var(--surface-ice);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4) var(--space-5);
 }
-.resumen-bloque { min-width: 0; display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-paper); }
+/* Zonas con fondo suave, sin borde: una sola tarjeta, no cajas dentro de cajas. */
+.resumen-bloque { min-width: 0; display: grid; gap: var(--space-2); align-content: start; padding: var(--space-3); border-radius: var(--radius-control); background: var(--surface-ice); }
 .resumen-bloque h4 { margin: 0; color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 .resumen-bloque-vacio, .resumen-bloque-mas { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
 .resumen-como-va { margin: 0; display: grid; gap: var(--space-2); }
@@ -105,8 +114,14 @@
 .resumen-conversado span { color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
 .resumen-vacio { color: var(--text-faint); text-align: center; }
 
+/* Sin espacio para el panel lateral: la apertura va arriba, a lo ancho. */
+@media (max-width: 1100px) {
+  .resumen-operativo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lateral" "principal"; }
+  .resumen-apertura { position: static; grid-template-columns: minmax(0, 1fr) auto; }
+  .resumen-conteo { grid-template-columns: repeat(2, minmax(var(--space-9), auto)); }
+  .resumen-referencia { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; }
+}
 @media (max-width: 900px) {
   .resumen-apertura { grid-template-columns: minmax(0, 1fr); }
-  .resumen-conteo { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .resumen-detalle { grid-template-columns: minmax(0, 1fr); }
 }
