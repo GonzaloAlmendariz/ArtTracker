@@ -198,3 +198,16 @@ test('fecha final frente al plan aprobado: postergada, adelantada, sin plan', ()
   assert.deepEqual(leer(base('2026-10-30')), { actual: '2026-10-30', aprobada: null, dias: 0 });
   assert.equal(leer(base('2026-13-40', '2026-10-20')).dias, 0);
 });
+
+test('cada tipo de alerta de un proyecto tiene dónde resolverse', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { destinoDeAlerta } = await import('./resumen-operativo.js');
+  const fuente = readFileSync(new URL('./attention.js', import.meta.url), 'utf8');
+  const tipos = [...new Set([...fuente.matchAll(/tipo: '([a-z-]+)'/g)].map((m) => m[1]))];
+  assert.ok(tipos.length >= 10, 'se leyeron los tipos de alerta');
+  // Las oportunidades no son de un proyecto: no aparecen en el Resumen.
+  const sinDestino = tipos.filter((tipo) => tipo !== 'oportunidad' && !destinoDeAlerta(tipo, 'p-1'));
+  assert.deepEqual(sinDestino, []);
+  assert.deepEqual(destinoDeAlerta('entregable', 'p-1'), { ruta: '/proyectos/p-1/insumos-entregables', etiqueta: 'Ir a entregables' });
+  assert.equal(destinoDeAlerta('inventado', 'p-1'), null);
+});

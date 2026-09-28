@@ -235,7 +235,7 @@ export default function Puerto({
       )}
       <div className="page-frame-body es-workbench">
         {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} navegar={navegar} />}
-        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} abrirProyecto={abrirProyecto} />}
+        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
           <Gantt

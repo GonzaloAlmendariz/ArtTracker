@@ -30,7 +30,7 @@ function Bloque({ titulo, vacio, mas = 0, children }) {
   );
 }
 
-function Detalle({ id, proyecto, referenciaTexto }) {
+function Detalle({ id, proyecto, referenciaTexto, navegar }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
     <div className="resumen-detalle" id={id}>
@@ -91,7 +91,15 @@ function Detalle({ id, proyecto, referenciaTexto }) {
             {necesita.items.map((item, indice) => (
               <li key={indice} data-prioridad={item.prioridad}>
                 <i aria-hidden="true" />
-                <span>{item.texto}{item.detalle && <small>{item.detalle}</small>}</span>
+                <span>
+                  {item.texto}
+                  {item.detalle && <small>{item.detalle}</small>}
+                  {item.destino && navegar && (
+                    <button type="button" className="resumen-ir" onClick={() => navegar(item.destino.ruta)}>
+                      {item.destino.etiqueta}<IconPasaA aria-hidden="true" />
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>
@@ -101,7 +109,7 @@ function Detalle({ id, proyecto, referenciaTexto }) {
   );
 }
 
-export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', abrirProyecto }) {
+export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', abrirProyecto, navegar }) {
   // La fecha de referencia se puede cambiar solo para esta lectura.
   const [desdeElegido, setDesdeElegido] = useState(null);
   const [abiertos, setAbiertos] = useState(() => new Set());
@@ -241,7 +249,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   Ver proyecto<IconPasaA aria-hidden="true" />
                 </button>
               </div>
-              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} />}
+              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} navegar={navegar} />}
             </li>
           );
         })}

@@ -199,12 +199,35 @@ function queViene(data, proyecto, hoy) {
   return recortar(proximos);
 }
 
+// Dónde se resuelve cada alerta: la sección que la persona abre para actuar.
+const DESTINO_ALERTA = {
+  actividad: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
+  'linea-base': { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
+  proyecto: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
+  dependencia: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
+  entregable: { seccion: 'insumos-entregables', etiqueta: 'Ir a entregables' },
+  control: { seccion: 'control-riesgos', etiqueta: 'Ir a controles y riesgos' },
+  riesgo: { seccion: 'control-riesgos', etiqueta: 'Ir a controles y riesgos' },
+  gobernanza: { seccion: 'roles', etiqueta: 'Ir a funciones' },
+  bitacora: { ruta: '/gestion-area/bitacora?modo=pendientes', etiqueta: 'Ir a pendientes de bitácora' },
+  compromiso: { ruta: '/gestion-area/bitacora?modo=pendientes', etiqueta: 'Ir a pendientes de bitácora' },
+  carga: { ruta: '/equipo/proyeccion-carga', etiqueta: 'Ir a proyección de carga' },
+  'capacidad-futura': { ruta: '/equipo/proyeccion-carga', etiqueta: 'Ir a proyección de carga' },
+  agenda: { ruta: '/calendario/calendario', etiqueta: 'Ir al calendario' },
+};
+
+export function destinoDeAlerta(tipo, proyectoId) {
+  const destino = DESTINO_ALERTA[tipo];
+  if (!destino) return null;
+  return { ruta: destino.ruta ?? `/proyectos/${proyectoId}/${destino.seccion}`, etiqueta: destino.etiqueta };
+}
+
 // Qué necesita: las alertas altas y críticas del proyecto, con la decisión
-// que piden.
-function queNecesita(atenciones) {
+// que piden y dónde se resuelven.
+function queNecesita(atenciones, proyectoId) {
   const necesarias = atenciones
     .filter((item) => item.prioridad === 'critica' || item.prioridad === 'alta')
-    .map((item) => ({ prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item) }));
+    .map((item) => ({ prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item), destino: destinoDeAlerta(item.tipo, proyectoId) }));
   return recortar(necesarias);
 }
 
@@ -237,7 +260,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
     detalleFrase: detalleDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
-    necesita: queNecesita(propias),
+    necesita: queNecesita(propias, proyecto.id),
   };
 }
 
