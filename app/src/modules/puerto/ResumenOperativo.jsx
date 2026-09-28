@@ -182,6 +182,13 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     const destino = indice + paso;
     if (indice < 0 || destino < 0 || destino >= ids.length) return;
     guardarOrden(reordenar(ids, id, ids[destino], paso > 0 ? 'despues' : 'antes'));
+    // En un extremo la flecha usada queda deshabilitada y el foco caía en la
+    // página: pasa a la otra flecha de la misma fila.
+    const extremo = destino === 0 || destino === ids.length - 1;
+    if (extremo && document.activeElement?.dataset.ordenId === id) {
+      requestAnimationFrame(() => document
+        .querySelector(`[data-orden-id="${CSS.escape(id)}"][data-orden-paso="${paso < 0 ? 'bajar' : 'subir'}"]`)?.focus());
+    }
   };
 
   return (
@@ -281,8 +288,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                 {miOrden && (
                   <span className="resumen-orden" role="group" aria-label={`Orden de ${proyecto.nombre}`}>
                     <IconArrastrar className="resumen-agarre" aria-hidden="true" />
-                    <button type="button" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
-                    <button type="button" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
+                    <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="subir" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
+                    <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="bajar" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
                   </span>
                 )}
                 <h2 className="resumen-proyecto-titulo">
