@@ -99,7 +99,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA }) {
                   {item.texto}
                   {item.detalle && <small>{item.detalle}</small>}
                   {item.destino && irA && (
-                    <button type="button" className="resumen-ir" onClick={() => irA(item.destino.ruta)}>
+                    <button type="button" className="resumen-ir" onClick={() => irA(item.destino.ruta, { destacar: item.destino.destacar })}>
                       {item.destino.etiqueta}<IconPasaA aria-hidden="true" />
                     </button>
                   )}

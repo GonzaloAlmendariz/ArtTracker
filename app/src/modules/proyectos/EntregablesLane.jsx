@@ -258,7 +258,7 @@ export default function EntregablesLane({
                 data-estado={entregable.estado}
                 data-vencido={temporal.vencido || undefined}
                 data-prioritario={esSiguiente || undefined}
-                data-destacado={entregable.id === entregableId || undefined}
+                data-destacable={`entregable:${entregable.id}`}
               >
                 <IconButton
                   className="entregable-historial-toggle"

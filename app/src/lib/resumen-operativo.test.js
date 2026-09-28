@@ -217,3 +217,22 @@ test('cada proyecto trae su ícono y su color de identidad', () => {
   assert.equal(p.icono, 'FlaskConical');
   assert.equal(p.color, '#7C3AED');
 });
+
+test('«Ir a …» lleva al elemento concreto y pide señalarlo al llegar', () => {
+  const data = {
+    proyectos: [{ id: 'p', nombre: 'P', estado: 'ejecucion', deadline: '2026-12-01', etapaEstudio: 'campo', fechaAprobacion: '2026-06-01',
+      entregables: [{ id: 'en-1', nombre: 'Informe final', fecha: '2026-09-20', estado: 'pendiente' }] }],
+    macros: [
+      { id: 'ma-1', proyectoId: 'p', nombre: 'Campo', inicio: '2026-09-01', fin: '2026-09-10', estado: 'pendiente' },
+      { id: 'ma-2', proyectoId: 'p', nombre: 'Piloto', inicio: '2026-08-20', fin: '2026-08-25', estado: 'pendiente' },
+    ],
+    micros: [], bitacora: [],
+  };
+  const [p] = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos;
+  const actividad = p.necesita.items.find((i) => i.destino?.destacar?.tipo === 'macro');
+  assert.equal(actividad.destino.ruta, '/proyectos/p/plan-trabajo?actividad=macro%3Ama-2');
+  assert.deepEqual(actividad.destino.destacar, { tipo: 'macro', id: 'ma-2', nombre: 'Piloto' });
+  const entregable = p.necesita.items.find((i) => i.destino?.destacar?.tipo === 'entregable');
+  assert.equal(entregable.destino.destacar.id, 'en-1');
+  assert.equal(entregable.destino.destacar.nombre, 'Informe final');
+});

@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useRetornoEnShell } from './ir-a.jsx';
+import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
@@ -209,13 +210,18 @@ function ProyectosRoute() {
   const { proyectoId, seccion } = useParams();
   const [sp, setSp] = useSearchParams();
   const A = useAbrir();
+  const location = useLocation();
   const sec = seccion ?? 'ficha';
+  // Consumir un parámetro de un solo uso no debe perder el estado de la
+  // navegación (de dónde se vino y qué señalar al llegar).
+  const estadoRef = useRef(location.state);
+  estadoRef.current = location.state;
   const atenderNuevo = useCallback(() => {
     setSp((actual) => {
       const siguiente = new URLSearchParams(actual);
       siguiente.delete('nuevo');
       return siguiente;
-    }, { replace: true });
+    }, { replace: true, state: estadoRef.current });
   }, [setSp]);
   return (
     <Proyectos
@@ -232,7 +238,7 @@ function ProyectosRoute() {
         const siguiente = new URLSearchParams(actual);
         siguiente.delete('actividad');
         return siguiente;
-      }, { replace: true })}
+      }, { replace: true, state: estadoRef.current })}
     />
   );
 }
@@ -364,6 +370,7 @@ function Shell({ tema, onCambiarTema }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  useLlegada({ avisar: (texto) => toast({ body: texto, uniqueID: 'llegada' }) });
   useRetornoEnShell();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);

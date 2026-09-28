@@ -1,6 +1,7 @@
 // Proyectos — datos y alcance, equipo, plan de trabajo, cronograma,
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
+import { senalar } from '../../app/llegada.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
@@ -1634,6 +1635,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   };
   const propsEdicion = (kind, actividad) => ({
     'data-fila-id': actividad.id,
+    'data-destacable': `${kind}:${actividad.id}`,
     'aria-keyshortcuts': 'F2',
     onDoubleClick: () => empezarEdicion(kind, actividad),
     onKeyDown: (event) => { if (event.key === 'F2') { event.preventDefault(); empezarEdicion(kind, actividad); } },
@@ -1748,8 +1750,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     setInspeccion({ kind, id });
     requestAnimationFrame(() => {
       const fila = document.querySelector(`[data-fila-id="${id}"]`);
-      fila?.scrollIntoView({ block: 'center' });
-      fila?.focus({ preventScroll: true });
+      if (fila) senalar(fila, { nombre: actividad.nombre });
     });
   }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
 

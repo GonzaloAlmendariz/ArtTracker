@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { senalar } from '../../app/llegada.js';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN, ESTADO_ENTREGABLE_LABEL,
@@ -130,8 +131,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       const objetivo = nombresEntregableRef.current.get(entregableId);
       const fila = objetivo?.closest('li');
       if (!objetivo || !fila) return;
+      // La señal de llegada de siempre (centra, levita); el foco va al nombre.
+      senalar(fila);
       objetivo.focus({ preventScroll: true });
-      fila.scrollIntoView({ block: 'nearest', behavior: 'auto' });
       setAnuncio(`Entregable enfocado: ${proyecto.entregables.find((item) => item.id === entregableId)?.nombre}.`);
     });
     return () => cancelAnimationFrame(frame);

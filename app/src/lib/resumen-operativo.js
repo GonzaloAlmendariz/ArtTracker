@@ -7,7 +7,7 @@ import {
   addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, ESTADO_ENTREGABLE_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
 import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
-import { calcularAtenciones } from './attention.js';
+import { calcularAtenciones, destacarDeAtencion } from './attention.js';
 import { decisionRequerida } from './committee-planning.js';
 import { lineasDeHistorial } from './historial-actividad.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
@@ -201,7 +201,7 @@ function queViene(data, proyecto, hoy) {
 
 // Dónde se resuelve cada alerta: la sección que la persona abre para actuar.
 const DESTINO_ALERTA = {
-  actividad: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
+  actividad: { seccion: 'plan-trabajo', etiqueta: 'Ir al plan de trabajo' },
   'linea-base': { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
   proyecto: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
   dependencia: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
@@ -227,7 +227,13 @@ export function destinoDeAlerta(tipo, proyectoId) {
 function queNecesita(atenciones, proyectoId) {
   const necesarias = atenciones
     .filter((item) => item.prioridad === 'critica' || item.prioridad === 'alta')
-    .map((item) => ({ prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item), destino: destinoDeAlerta(item.tipo, proyectoId) }));
+    .map((item) => {
+      // La ruta de la alerta ya lleva el elemento (?entregable=, ?actividad=…);
+      // si no, la sección que la resuelve.
+      const seccion = destinoDeAlerta(item.tipo, proyectoId);
+      const destino = seccion ? { ...seccion, ruta: item.target?.path ?? seccion.ruta, destacar: destacarDeAtencion(item) } : null;
+      return { prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item), destino };
+    });
   return recortar(necesarias);
 }
 

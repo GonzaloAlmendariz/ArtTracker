@@ -5,6 +5,7 @@
 //   estiran inicio/fin (micros: duración 1–2 días). Clic sin arrastre = inspeccionar.
 // - Alcance desde la tira de proyectos; activos primero y cartera por fases.
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
+import { senalar } from '../../app/llegada.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { Popover } from '@astryxdesign/core/Popover';
@@ -761,9 +762,8 @@ export default function Gantt({
     setColapsadas(new Set());
     setSeleccion({ kind, id, proyectoId: actividad.proyectoId });
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const pieza = barrasRef.current.get(claveActividadCronograma(kind, id));
-      pieza?.scrollIntoView({ block: 'center', inline: 'center' });
-      pieza?.querySelector('.gantt-barra')?.focus({ preventScroll: true });
+      const barra = barrasRef.current.get(claveActividadCronograma(kind, id))?.querySelector('.gantt-barra');
+      if (barra) senalar(barra, { nombre: actividad.nombre });
     }));
   }, [actividadSolicitada]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1639,6 +1639,7 @@ export default function Gantt({
                           className={`gantt-barra is-${f.kind} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
                           tabIndex={0}
+                          data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
                           aria-label={`${f.nombre}. ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre}. ${fechas}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}

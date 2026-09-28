@@ -1103,3 +1103,22 @@ svg.lucide { stroke-width: 1.5; }
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Señal al llegar (R2): el elemento del que hablaba el enlace se eleva, lo
+   rodea un anillo de su color que pulsa una vez y se asienta. El contorno es
+   fijo mientras dura: con movimiento reducido queda solo él. */
+[data-llegada] {
+  --llegada-color: var(--p-color, var(--primary));
+  position: relative;
+  z-index: 2;
+  outline: 2px solid var(--llegada-color);
+  outline-offset: 2px;
+  animation: llegada-levita calc(var(--dur-slow) * 6) var(--ease-out) both;
+}
+@keyframes llegada-levita {
+  0% { translate: 0 0; box-shadow: 0 0 0 0 color-mix(in srgb, var(--llegada-color) 40%, transparent); }
+  16% { translate: 0 calc(var(--space-1) * -0.75); box-shadow: 0 0 0 0 color-mix(in srgb, var(--llegada-color) 40%, transparent), var(--shadow-med); }
+  42% { translate: 0 calc(var(--space-1) * -0.75); box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--llegada-color) 0%, transparent), var(--shadow-med); }
+  78% { translate: 0 calc(var(--space-1) * -0.5); box-shadow: 0 0 0 0 transparent, var(--shadow-soft); }
+  100% { translate: 0 0; box-shadow: 0 0 0 0 transparent; }
+}

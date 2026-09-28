@@ -1230,10 +1230,6 @@
   box-shadow: inset var(--active-rail-w) 0 var(--danger);
   background: color-mix(in srgb, var(--danger-bg) 58%, var(--surface));
 }
-.entregables-rows > li[data-destacado] {
-  box-shadow: inset var(--active-rail-w) 0 var(--primary);
-  background: color-mix(in srgb, var(--primary-soft) 62%, var(--surface));
-}
 .insumos-rows > li:focus-within,
 .entregables-rows > li:not([data-prioritario]):focus-within {
   background: var(--surface-subtle);

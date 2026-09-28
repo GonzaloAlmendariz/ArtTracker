@@ -70,7 +70,12 @@ function referenciaYDestinoAtencion(item) {
     return { sourceRef: { kind: 'entregable', id: entregableId }, target: seccionProyecto('insumos-entregables', `?entregable=${encodeURIComponent(entregableId)}`) };
   }
   if (item.tipo === 'dependencia') return { sourceRef: { kind: 'dependencia', id: item.id }, target: seccionProyecto('cronograma') };
-  if (item.tipo === 'actividad') return { sourceRef: { kind: 'plan-trabajo', id: item.proyectoId }, target: seccionProyecto('plan-trabajo') };
+  if (item.tipo === 'actividad') {
+    const a = item.actividadMasAtrasada;
+    return a
+      ? { sourceRef: { kind: a.kind, id: a.id }, target: seccionProyecto('plan-trabajo', `?actividad=${encodeURIComponent(`${a.kind}:${a.id}`)}`) }
+      : { sourceRef: { kind: 'plan-trabajo', id: item.proyectoId }, target: seccionProyecto('plan-trabajo') };
+  }
   if (item.tipo === 'proyecto' || item.tipo === 'linea-base') return { sourceRef: { kind: item.tipo, id: item.proyectoId }, target: seccionProyecto('cronograma') };
   if (item.tipo === 'gobernanza') return { sourceRef: { kind: 'gobernanza', id: item.proyectoId ?? item.responsableId }, target: item.proyectoId ? seccionProyecto('roles') : { path: '/equipo/cobertura' } };
   if (item.tipo === 'bitacora') {
@@ -87,6 +92,17 @@ function referenciaYDestinoAtencion(item) {
   if (['carga', 'capacidad-futura'].includes(item.tipo)) return { sourceRef: { kind: 'capacidad', id: item.responsableId }, target: { path: '/equipo/proyeccion-carga?modo=aliviar' } };
   if (item.tipo === 'agenda') return { sourceRef: { kind: 'evento', id: item.eventoId }, target: { path: `/calendario/calendario?evento=${encodeURIComponent(item.eventoId)}` } };
   return { sourceRef: { kind: item.tipo, id: item.id }, target: null };
+}
+
+// Qué elemento señalar al llegar desde una alerta (R2): el tipo y el id que
+// llevan los data-destacable del destino. Null si la alerta no es de uno.
+const TIPO_DESTACABLE = { macro: 'macro', micro: 'micro', entregable: 'entregable', control: 'control', riesgo: 'riesgo', bitacora: 'entrada', evento: 'evento', oportunidad: 'oportunidad' };
+export function destacarDeAtencion(item) {
+  const tipo = TIPO_DESTACABLE[item?.sourceRef?.kind];
+  if (!tipo || !item.sourceRef.id) return null;
+  const nombre = item.actividadMasAtrasada?.nombre
+    ?? String(item.titulo ?? '').replace(/^[^:]*:\s*/, '').trim();
+  return { tipo, id: item.sourceRef.id, nombre: nombre || null };
 }
 
 export function calcularAtenciones(data, hoy = hoyISO()) {
@@ -201,8 +217,8 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
     }
 
     const actividadesVencidas = [
-      ...(data.macros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && a.fin && a.fin < hoy),
-      ...(data.micros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && (a.fin ?? a.fecha) && (a.fin ?? a.fecha) < hoy),
+      ...(data.macros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && a.fin && a.fin < hoy).map((a) => ({ ...a, kind: 'macro' })),
+      ...(data.micros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && (a.fin ?? a.fecha) && (a.fin ?? a.fecha) < hoy).map((a) => ({ ...a, kind: 'micro' })),
     ];
     if (actividadesVencidas.length) {
       const fechaMasAntigua = actividadesVencidas.reduce((min, a) => {
@@ -226,6 +242,11 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
         ejemplos: [...actividadesVencidas]
           .sort((a, b) => ((a.fin ?? a.fecha) < (b.fin ?? b.fecha) ? -1 : 1))
           .map((a) => a.nombre),
+        // La más atrasada: a ella lleva «Ir a …».
+        actividadMasAtrasada: (() => {
+          const a = [...actividadesVencidas].sort((x, y) => ((x.fin ?? x.fecha) < (y.fin ?? y.fecha) ? -1 : 1))[0];
+          return { kind: a.kind, id: a.id, nombre: a.nombre };
+        })(),
       });
     }
   }
