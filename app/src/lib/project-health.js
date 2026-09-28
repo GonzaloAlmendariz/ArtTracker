@@ -65,8 +65,12 @@ export function contextoCapacidad(data, hoy) {
 function presionProyecto(planCapacidad, proyectoId) {
   const celdas = planCapacidad.sobrecargas.filter((sobrecarga) =>
     sobrecarga.proyectos.some((proyecto) => proyecto.proyectoId === proyectoId && proyecto.dias > 0));
-  if (!celdas.length) return { celdas: 0, personas: 0, maxExceso: 0, primeraSemana: null };
+  if (!celdas.length) return { celdas: 0, personas: 0, maxExceso: 0, primeraSemana: null, pico: null };
+  // La semana con más días de más (la primera si empatan): con ella el
+  // consejo puede decir a quién y cuándo.
+  const pico = [...celdas].sort((a, b) => b.exceso - a.exceso || a.semana.localeCompare(b.semana))[0];
   return {
+    pico: { responsableId: pico.responsableId, semana: pico.semana, exceso: pico.exceso },
     celdas: celdas.length,
     personas: new Set(celdas.map((item) => item.responsableId)).size,
     maxExceso: Math.max(...celdas.map((item) => item.exceso)),

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaDeReferencia, fechaValida, fraseDeProyecto, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
+import { fechaDeReferencia, fechaValida, fraseDeProyecto, ordenarResumen, resumenOperativo, siguientePaso } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
 const base = () => ({
@@ -235,4 +235,20 @@ test('«Ir a …» lleva al elemento concreto y pide señalarlo al llegar', () =
   const entregable = p.necesita.items.find((i) => i.destino?.destacar?.tipo === 'entregable');
   assert.equal(entregable.destino.destacar.id, 'en-1');
   assert.equal(entregable.destino.destacar.nombre, 'Informe final');
+});
+
+test('con la sobrecarga como factor principal, el siguiente paso dice a quién y qué semana', () => {
+  const data = { responsables: [{ id: 'r-1', nombre: 'Renzo' }] };
+  const salud = {
+    accionSiguiente: 'Consejo general.',
+    principal: { id: 'capacidad' },
+    capacidad: { pico: { responsableId: 'r-1', semana: '2026-10-12', exceso: 2.46 } },
+  };
+  assert.equal(siguientePaso(data, salud), 'Renzo tiene 2,5 días de más la semana del 12 oct: pasa actividades a quien tenga días libres o mueve las que pueden esperar.');
+  assert.match(siguientePaso(data, { ...salud, capacidad: { pico: { ...salud.capacidad.pico, exceso: 1 } } }), /tiene 1 día de más/);
+  // Otro factor principal, persona borrada o sin pico: el consejo general.
+  assert.equal(siguientePaso(data, { ...salud, principal: { id: 'plazo' } }), 'Consejo general.');
+  assert.equal(siguientePaso({ responsables: [] }, salud), 'Consejo general.');
+  assert.equal(siguientePaso(data, { ...salud, capacidad: { pico: null } }), 'Consejo general.');
+  assert.equal(siguientePaso({}, { accionSiguiente: 'Consejo general.', principal: null }), 'Consejo general.');
 });

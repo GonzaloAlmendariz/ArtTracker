@@ -237,6 +237,18 @@ function queNecesita(atenciones, proyectoId) {
   return recortar(necesarias);
 }
 
+// Siguiente paso: el consejo del factor principal. Si es la sobrecarga del
+// equipo, dice a quién le sobra trabajo y en qué semana; el consejo general
+// se repetía igual en cada proyecto que comparte a esa persona.
+export function siguientePaso(data, salud) {
+  const pico = salud.principal?.id === 'capacidad' ? salud.capacidad?.pico : null;
+  const nombre = pico && (data.responsables ?? []).find((persona) => persona.id === pico.responsableId)?.nombre;
+  if (!nombre) return salud.accionSiguiente;
+  const dias = Math.round(pico.exceso * 10) / 10;
+  const cantidad = `${String(dias).replace('.', ',')} ${dias === 1 ? 'día' : 'días'}`;
+  return `${nombre} tiene ${cantidad} de más la semana del ${fmtCorto(pico.semana)}: pasa actividades a quien tenga días libres o mueve las que pueden esperar.`;
+}
+
 export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {
   return resumenDeProyectoSeguro(datosSeguros(dataOriginal), proyecto, opciones);
 }
@@ -260,7 +272,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
       label: enPausa ? 'En pausa' : salud.nivelSaludLabel,
       puntaje: salud.puntaje,
       avance: salud.avance,
-      accionSiguiente: salud.accionSiguiente,
+      accionSiguiente: siguientePaso(data, salud),
     },
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
     frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
