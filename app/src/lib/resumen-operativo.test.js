@@ -291,4 +291,10 @@ test('«Qué viene» dice las micros con verbo y su duración si ocupan dos día
   const textos = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').viene.items.map((i) => i.texto);
   assert.ok(textos.includes('Se hace «Piloto»'));
   assert.ok(textos.includes('Se hace «Cuotas» (2 días)'));
+  // Datos importados pueden traer otra duración: se dice la real, no «2».
+  data.micros = [{ id: 'mi-3', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Larga', fecha: '2026-09-29', dias: 3, estado: 'pendiente' },
+    { id: 'mi-4', proyectoId: 'p-1', macroId: 'ma-1', nombre: 'Rota', fecha: '2026-09-30', dias: 'x', estado: 'pendiente' }];
+  const otros = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1').viene.items.map((i) => i.texto);
+  assert.ok(otros.includes('Se hace «Larga» (3 días)'));
+  assert.ok(otros.includes('Se hace «Rota»'));
 });
