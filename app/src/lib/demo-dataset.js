@@ -75,16 +75,18 @@ function guionDemo() {
   // «Mi perfil» (F5): el dueño es Gonzalo y su equipo, el cuantitativo.
   d = actualizarMiPerfil({ responsableId: gonzalo, grupoId: cuant })(d);
 
-  // --- Proyectos con identidad distinta, en diferentes etapas de estudio ---
+  // --- Proyectos con identidad distinta, en diferentes etapas de estudio.
+  // Cada uno cierra en su fecha, según lo avanzado: el más adelantado primero
+  // (con una sola fecha para todos, «Fecha final» no ordenaba nada). ---
   const proyectos = [
-    { nombre: 'Encuesta de satisfacción ciudadana', codigo: 'SAT-2026', cliente: 'Municipalidad de Lima', icono: 'FlaskConical', etapa: 'campo' },
-    { nombre: 'Estudio de hábitos digitales', codigo: 'DIG-2026', cliente: 'Telecom Andina', icono: 'ChartPie', etapa: 'planificacion' },
-    { nombre: 'Evaluación de programa social', codigo: 'SOC-2026', cliente: 'Ministerio de Desarrollo', icono: 'ClipboardList', etapa: 'procesamiento' },
-    { nombre: 'Diagnóstico de clima laboral', codigo: 'CLI-2026', cliente: 'Corporación Volar', icono: 'Compass', etapa: 'inicio' },
+    { nombre: 'Encuesta de satisfacción ciudadana', codigo: 'SAT-2026', cliente: 'Municipalidad de Lima', icono: 'FlaskConical', etapa: 'campo', deadline: '2026-09-25' },
+    { nombre: 'Estudio de hábitos digitales', codigo: 'DIG-2026', cliente: 'Telecom Andina', icono: 'ChartPie', etapa: 'planificacion', deadline: '2026-10-09' },
+    { nombre: 'Evaluación de programa social', codigo: 'SOC-2026', cliente: 'Ministerio de Desarrollo', icono: 'ClipboardList', etapa: 'procesamiento', deadline: '2026-09-11' },
+    { nombre: 'Diagnóstico de clima laboral', codigo: 'CLI-2026', cliente: 'Corporación Volar', icono: 'Compass', etapa: 'inicio', deadline: '2026-11-13' },
   ];
   const pid = {};
   for (const p of proyectos) {
-    d = addProyecto({ nombre: p.nombre, codigo: p.codigo, cliente: p.cliente, deadline: '2026-09-30', icono: p.icono })(d);
+    d = addProyecto({ nombre: p.nombre, codigo: p.codigo, cliente: p.cliente, deadline: p.deadline, icono: p.icono })(d);
     pid[p.codigo] = ultimoProyecto(d);
     d = cambiarEtapaEstudio({ proyectoId: pid[p.codigo], etapaEstudio: p.etapa, fecha: '2026-07-01' })(d);
     // Tres aprobados y el de «inicio» sin aprobar: el foco distingue ambos.
