@@ -1104,21 +1104,48 @@ svg.lucide { stroke-width: 1.5; }
   }
 }
 
-/* Señal al llegar (R2): el elemento del que hablaba el enlace se eleva, lo
-   rodea un anillo de su color que pulsa una vez y se asienta. El contorno es
-   fijo mientras dura: con movimiento reducido queda solo él. */
+/* Señal al llegar (R2): el elemento del que hablaba el enlace se eleva un
+   poco, se tiñe suave y un halo difuso de su color se expande y se apaga; al
+   final el tinte se desvanece. Sin bordes duros. Con movimiento reducido
+   queda solo el tinte, fijo mientras dura la señal. */
 [data-llegada] {
-  --llegada-color: var(--p-color, var(--primary));
+  --llegada-color: var(--p-color, var(--primary-deep));
+  --llegada-tinte: color-mix(in srgb, var(--llegada-color) 11%, transparent);
   position: relative;
   z-index: 2;
-  outline: 2px solid var(--llegada-color);
-  outline-offset: 2px;
+  border-radius: var(--radius-control);
   animation: llegada-levita calc(var(--dur-slow) * 6) var(--ease-out) both;
 }
+[data-llegada]:focus,
+[data-llegada]:focus-visible { outline: none; }
 @keyframes llegada-levita {
-  0% { translate: 0 0; box-shadow: 0 0 0 0 color-mix(in srgb, var(--llegada-color) 40%, transparent); }
-  16% { translate: 0 calc(var(--space-1) * -0.75); box-shadow: 0 0 0 0 color-mix(in srgb, var(--llegada-color) 40%, transparent), var(--shadow-med); }
-  42% { translate: 0 calc(var(--space-1) * -0.75); box-shadow: 0 0 0 var(--space-2) color-mix(in srgb, var(--llegada-color) 0%, transparent), var(--shadow-med); }
-  78% { translate: 0 calc(var(--space-1) * -0.5); box-shadow: 0 0 0 0 transparent, var(--shadow-soft); }
-  100% { translate: 0 0; box-shadow: 0 0 0 0 transparent; }
+  0% {
+    translate: 0 0;
+    box-shadow: inset 0 0 0 100vmax var(--llegada-tinte), 0 0 0 0 color-mix(in srgb, var(--llegada-color) 28%, transparent);
+  }
+  18% {
+    translate: 0 calc(var(--space-1) * -0.5);
+    box-shadow:
+      inset 0 0 0 100vmax var(--llegada-tinte),
+      0 0 0 var(--space-1) color-mix(in srgb, var(--llegada-color) 16%, transparent),
+      0 var(--space-2) var(--space-6) color-mix(in srgb, var(--llegada-color) 18%, transparent);
+  }
+  55% {
+    translate: 0 calc(var(--space-1) * -0.5);
+    box-shadow:
+      inset 0 0 0 100vmax var(--llegada-tinte),
+      0 0 0 var(--space-3) color-mix(in srgb, var(--llegada-color) 0%, transparent),
+      0 var(--space-2) var(--space-6) color-mix(in srgb, var(--llegada-color) 14%, transparent);
+  }
+  80% {
+    translate: 0 0;
+    box-shadow: inset 0 0 0 100vmax var(--llegada-tinte), 0 0 0 0 transparent, 0 0 0 0 transparent;
+  }
+  100% {
+    translate: 0 0;
+    box-shadow: inset 0 0 0 100vmax transparent, 0 0 0 0 transparent, 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-llegada] { animation: none; box-shadow: inset 0 0 0 100vmax var(--llegada-tinte); }
 }
