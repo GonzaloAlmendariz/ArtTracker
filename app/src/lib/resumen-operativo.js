@@ -232,12 +232,22 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
       avance: salud.avance,
       accionSiguiente: salud.accionSiguiente,
     },
+    fechaFinal: fechaFinalFrenteAlPlan(proyecto),
     frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     detalleFrase: detalleDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias),
   };
+}
+
+// La fecha final frente a la del plan aprobado. No hay historial de la fecha
+// final: se compara con la que quedó guardada al aprobar el plan.
+export function fechaFinalFrenteAlPlan(proyecto) {
+  const actual = fechaValida(proyecto?.deadline) ? proyecto.deadline : null;
+  const aprobada = fechaValida(proyecto?.cronogramaBaseline?.fechaFinal) ? proyecto.cronogramaBaseline.fechaFinal : null;
+  const dias = actual && aprobada ? diffDays(aprobada, actual) : 0;
+  return { actual, aprobada, dias };
 }
 
 const porFecha = (a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999');

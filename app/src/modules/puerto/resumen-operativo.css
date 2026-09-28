@@ -113,6 +113,7 @@
 .resumen-como-va dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
 .resumen-como-va dd { margin: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-caption); color: var(--text-soft); }
 .resumen-como-va dd b { color: var(--text); font-weight: 700; }
+.resumen-como-va dd [data-movida="postergada"] { color: var(--danger-fg); }
 .resumen-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .resumen-lista li { min-width: 0; display: grid; grid-template-columns: minmax(var(--space-8), auto) minmax(0, 1fr); gap: var(--space-2); align-items: baseline; font-size: var(--text-caption); color: var(--text); }
 .resumen-lista time { color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }

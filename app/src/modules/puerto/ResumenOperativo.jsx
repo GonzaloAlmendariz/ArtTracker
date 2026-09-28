@@ -38,6 +38,16 @@ function Detalle({ id, proyecto, referenciaTexto }) {
         <dl className="resumen-como-va">
           <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
           <div><dt>Avance</dt><dd><b className="tnum">{salud.avance.real} %</b>{salud.avance.esperado !== null && <span className="tnum">se esperaba {salud.avance.esperado} %</span>}</dd></div>
+          {proyecto.fechaFinal.actual && (
+            <div><dt>Fecha final</dt><dd>
+              <b className="tnum">{fmtCorto(proyecto.fechaFinal.actual)}</b>
+              {proyecto.fechaFinal.dias !== 0 && (
+                <span className="tnum" data-movida={proyecto.fechaFinal.dias > 0 ? 'postergada' : 'adelantada'}>
+                  {proyecto.fechaFinal.dias > 0 ? 'se postergó' : 'se adelantó'} {Math.abs(proyecto.fechaFinal.dias)} {Math.abs(proyecto.fechaFinal.dias) === 1 ? 'día' : 'días'} frente al plan aprobado ({fmtCorto(proyecto.fechaFinal.aprobada)})
+                </span>
+              )}
+            </dd></div>
+          )}
           <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
         </dl>
       </Bloque>

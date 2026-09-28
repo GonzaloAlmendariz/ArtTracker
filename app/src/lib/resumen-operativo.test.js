@@ -189,3 +189,12 @@ test('coherencia: misma salud y mismo avance que el resto de la app', async () =
   }
   assert.ok(avances.size > 3, 'la cartera de prueba debe tener avances distintos');
 });
+
+test('fecha final frente al plan aprobado: postergada, adelantada, sin plan', () => {
+  const base = (deadline, fechaFinal) => ({ proyectos: [{ id: 'p', nombre: 'P', estado: 'ejecucion', deadline, etapaEstudio: 'campo', cronogramaBaseline: fechaFinal ? { fechaFinal, items: [] } : undefined }] });
+  const leer = (data) => resumenOperativo(data, { hoy: '2026-09-28' }).proyectos[0].fechaFinal;
+  assert.deepEqual(leer(base('2026-10-30', '2026-10-20')), { actual: '2026-10-30', aprobada: '2026-10-20', dias: 10 });
+  assert.equal(leer(base('2026-10-15', '2026-10-20')).dias, -5);
+  assert.deepEqual(leer(base('2026-10-30')), { actual: '2026-10-30', aprobada: null, dias: 0 });
+  assert.equal(leer(base('2026-13-40', '2026-10-20')).dias, 0);
+});

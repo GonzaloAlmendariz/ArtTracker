@@ -70,7 +70,7 @@ encuentra nada pendiente.
 | U15 | Pie del panel: la tarjeta final toca el borde inferior al desplazarse en ancho angosto (sin respiro) y revisar respiro a 1440 | baja | 0 px de respiro a 900 | ☑ 20/20/24 px |
 | U16 | Revisión visual con el panel VISIBLE (capturas reales) en 1440 y 1180, cerrado y abierto, claro y oscuro, tras los cambios de U6–U15 | alta | capturas congeladas desde U7 | ◐ bloqueada: el panel del navegador está oculto (visibilityState hidden); retomar cuando se vea |
 | U17 | Cabecera de fila: chevron y botón «abrir» a la derecha se leen como dos controles sueltos; evaluar unificarlos o darles jerarquía | media | dos flechas a 12 px | ☑ |
-| U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | por medir | ☐ |
+| U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | fecha final no aparecía | ☑ |
 
 ## Decisiones abiertas
 
@@ -98,3 +98,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U14 | 965ef89 | Nuevo `npm run qa:recorte` (scripts/qa-recorte.mjs): recorre todas las rutas a 1440×900 y 1180×720, y de nuevo tras «Abrir todos»; busca piezas bajo el recorte de .es-workbench sin ancestro desplazable. Toda la app: 86 composiciones en verde. Mutante (sin overflow-y en .resumen-principal): 6 rojas, 37–51 piezas fuera de alcance. |
 | 2026-09-28 | U15 | 35c85a9 | Respiro al pie tras desplazar al final: 1440 y 1180 = 20 px; 900 = 0 → 24 px. Causa: en angosto la fila de la lista se comprimía a 299 px (min-height: 0 en un grid de altura fija) y el contenido se derramaba; su padding inferior quedaba a media lista. Ahora min-height: auto bajo 1100 px. qa:recorte y qa:choques de la ruta en verde. |
 | 2026-09-28 | U17 | (en el commit de U18) | Antes: flecha de desplegar (x=991) y botón «abrir» con otra flecha (x=1017) a 12 px, ambos solo ícono. Ahora la flecha de desplegar va a la izquierda del nombre (x=133, a la derecha cerrada y abajo abierta) y el botón dice «Ver proyecto →». Frase alineada con el nombre (x=155). qa:choques, qa:recorte, jerga y visual-kit en verde. |
+| 2026-09-28 | U17 | a0359d5 | (ver fila anterior) |
+| 2026-09-28 | U18 | (en el commit de U19) | La fecha final no tiene historial: se muestra en «Cómo va» frente a la del plan aprobado («se postergó 10 días frente al plan aprobado (20 oct)», en rojo si se posterga). Entregables: su fecha sigue a su macro o micro, así que ya aparece como «Se movió «Macro»»; su cambio de estado ya aparecía. Prueba con postergada, adelantada, sin plan y fecha inválida; mutante (signo invertido) falla. |
