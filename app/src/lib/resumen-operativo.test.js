@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fechaDeReferencia, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
+import { fechaDeReferencia, fraseDeProyecto, ordenarResumen, resumenOperativo } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
 const base = () => ({
@@ -46,7 +46,7 @@ test('por proyecto: frase, lo que pasó (con motivo), lo que viene y lo conversa
   assert.equal(movida.detalle, 'Motivo: Lluvias');
   assert.equal(encuesta.paso.conversado.texto, 'Campo arrancó bien');
   assert.deepEqual(encuesta.viene.items.map((i) => i.texto), ['Entrega de «Informe»', 'Termina «Campo»']);
-  assert.match(resumen.apertura, /^Tienes 2 proyectos en curso/);
+  assert.match(resumen.apertura, /^Tienes 2 proyectos a tu cargo/);
 });
 
 test('orden: por fecha final, por etapa y el orden propio con los nuevos al final', () => {
@@ -114,8 +114,8 @@ test('los finalizados no entran; los pausados van al final, marcados y fuera de 
   assert.match(pausado.frase, /^Está en pausa\. En campo/);
   assert.doesNotMatch(pausado.frase, /Lo principal/);
   assert.equal(resumen.conteo.pausa, 1);
-  assert.match(resumen.apertura, /1 va bien y 1 en pausa\.$/);
-  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos en curso.');
+  assert.match(resumen.apertura, /1 va bien y 1 está en pausa\.$/);
+  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos a tu cargo.');
 });
 
 test('fecha de referencia: ignora la reunión de hoy, las futuras y las particulares', () => {
@@ -133,4 +133,15 @@ test('fecha elegida: futura se acota a hoy, inválida vuelve a la última reuni�
   assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-10-10' }).referencia.desde, '2026-09-28');
   assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-02-31' }).referencia.origen, 'semana');
   assert.equal(resumenOperativo(data, { hoy: '2026-09-28', desde: '2026-09-01' }).referencia.origen, 'elegida');
+});
+
+test('frases: ambos con dos, sin esperado en pausa y detalle sin la salud', () => {
+  const p = (id, extra) => ({ id, nombre: id, estado: 'ejecucion', deadline: '2026-12-30', etapaEstudio: 'campo', ...extra });
+  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 2 proyectos a tu cargo y ambos van bien.');
+  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b'), p('c')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 3 proyectos a tu cargo y todos van bien.');
+  const [solo] = resumenOperativo({ proyectos: [p('a')] }, { hoy: '2026-09-28' }).proyectos;
+  assert.equal(solo.frase, `Va bien. ${solo.detalleFrase}`);
+  assert.match(solo.detalleFrase, /^En campo, /);
+  const salud = { nivelSalud: 'pausa', nivelSaludLabel: 'En pausa', avance: { real: 45, esperado: 60, brecha: 15 } };
+  assert.doesNotMatch(fraseDeProyecto({ salud, proyecto: p('x'), hoy: '2026-09-28' }), /se esperaba/);
 });

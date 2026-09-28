@@ -212,8 +212,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                     <strong>{proyecto.nombre}</strong>
                     {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
                   </span>
-                  <span className="resumen-salud" data-nivel={proyecto.salud.nivel}>{proyecto.salud.label}</span>
-                  <span className="resumen-frase">{proyecto.frase}</span>
+                  <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
+                  <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
                   <IconDesplegar className="resumen-chev" aria-hidden="true" />
                 </button>
                 <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Abrir ${proyecto.nombre}`}>
@@ -225,7 +225,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
           );
         })}
       </ol>
-      {proyectos.length === 0 && <p className="resumen-vacio">No hay proyectos en curso.</p>}
+      {proyectos.length === 0 && <p className="resumen-vacio">No hay proyectos a tu cargo.</p>}
     </div>
   );
 }

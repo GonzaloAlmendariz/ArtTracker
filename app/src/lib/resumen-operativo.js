@@ -78,15 +78,22 @@ function textoCierre(deadline, hoy) {
 // La frase: salud, etapa y avance (con el esperado si hay brecha), cierre y,
 // si no va bien, lo principal. «Está en riesgo. En campo, 40 % de avance (se
 // esperaba 60 %). Cierra el 30 set, en 12 días. Lo principal: …».
-export function fraseDeProyecto({ salud, proyecto, hoy }) {
+// Sin la salud al inicio: en pantalla la salud ya va en su etiqueta.
+export function detalleDeFrase({ salud, proyecto, hoy }) {
   const etiquetaEtapa = ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio];
   const etapa = etiquetaEtapa ? `En ${etiquetaEtapa.toLocaleLowerCase('es')}` : 'Etapa sin registrar';
   const { real, esperado, brecha } = salud.avance;
-  const esperadoTexto = esperado !== null && brecha >= 5 ? ` (se esperaba ${esperado} %)` : '';
+  // En pausa no se espera avance: no se compara con lo esperado.
+  const esperadoTexto = salud.nivelSalud !== 'pausa' && esperado !== null && brecha >= 5 ? ` (se esperaba ${esperado} %)` : '';
   const principal = !['estable', 'pausa'].includes(salud.nivelSalud) && salud.principal
     ? ` Lo principal: ${salud.principal.label.toLocaleLowerCase('es')}.`
     : '';
-  return `${SALUD_DICHA[salud.nivelSalud] ?? salud.nivelSaludLabel}. ${etapa}, ${real} % de avance${esperadoTexto}. ${textoCierre(proyecto.deadline, hoy)}.${principal}`;
+  return `${etapa}, ${real} % de avance${esperadoTexto}. ${textoCierre(proyecto.deadline, hoy)}.${principal}`;
+}
+
+// La frase completa, para decirla en voz alta.
+export function fraseDeProyecto({ salud, proyecto, hoy }) {
+  return `${SALUD_DICHA[salud.nivelSalud] ?? salud.nivelSaludLabel}. ${detalleDeFrase({ salud, proyecto, hoy })}`;
 }
 
 const dentro = (fecha, desde, hasta) => fechaValida(fecha) && fecha >= desde && fecha <= hasta;
@@ -190,6 +197,7 @@ export function resumenDeProyecto(dataOriginal, proyecto, { hoy, desde, atencion
       accionSiguiente: salud.accionSiguiente,
     },
     frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
+    detalleFrase: detalleDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias),
@@ -221,7 +229,7 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
   return lista.sort(porAtencion);
 }
 
-// La cartera: todos los proyectos en curso, la frase de apertura y lo de cada
+// La cartera: todos los proyectos no finalizados (pausados incluidos), la frase de apertura y lo de cada
 // uno.
 export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'atencion' } = {}) {
   const data = datosSeguros(dataOriginal);
@@ -239,7 +247,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     conteo.vigilado && `${conteo.vigilado} con observaciones`,
     conteo.comprometido && `${conteo.comprometido} en riesgo`,
     conteo.critico && `${conteo.critico} en situación crítica`,
-    conteo.pausa && `${conteo.pausa} en pausa`,
+    conteo.pausa && `${conteo.pausa} ${conteo.pausa === 1 ? 'está' : 'están'} en pausa`,
   ].filter(Boolean);
   const listaPartes = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0] ?? '';
   const terminados = proyectos.reduce((total, p) => total + p.paso.items.filter((h) => h.tipo === 'terminado').length, 0);
@@ -247,13 +255,14 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica', pausa: 'están en pausa' };
   const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica', pausa: 'está en pausa' };
   const nivelUnico = partes.length === 1 ? Object.keys(conteo).find((nivel) => conteo[nivel] === proyectos.length) : null;
+  // «A tu cargo» y no «en curso»: los pausados también cuentan.
   const apertura = proyectos.length === 0
-    ? 'No tienes proyectos en curso.'
+    ? 'No tienes proyectos a tu cargo.'
     : proyectos.length === 1
-      ? `Tienes 1 proyecto en curso y ${unoSolo[proyectos[0].salud.nivel]}.`
+      ? `Tienes 1 proyecto a tu cargo y ${unoSolo[proyectos[0].salud.nivel]}.`
       : nivelUnico
-        ? `Tienes ${proyectos.length} proyectos en curso y todos ${todosIgual[nivelUnico]}.`
-        : `Tienes ${proyectos.length} proyectos en curso: ${listaPartes}.`;
+        ? `Tienes ${proyectos.length} proyectos a tu cargo y ${proyectos.length === 2 ? 'ambos' : 'todos'} ${todosIgual[nivelUnico]}.`
+        : `Tienes ${proyectos.length} proyectos a tu cargo: ${listaPartes}.`;
   const desdeTexto = [
     terminados && `${terminados} ${terminados === 1 ? 'actividad terminada' : 'actividades terminadas'}`,
     entregados && `${entregados} ${entregados === 1 ? 'entregable entregado' : 'entregables entregados'}`,
