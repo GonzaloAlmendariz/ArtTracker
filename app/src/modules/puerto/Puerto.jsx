@@ -171,12 +171,6 @@ export default function Puerto({
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
       options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
     },
-    'resumen-operativo': {
-      label: 'Orden de los proyectos',
-      value: ordenResumen,
-      onChange: (valor) => cambiarModo('modo', valor, 'atencion'),
-      options: ORDENES_RESUMEN,
-    },
     'estado-alertas': {
       label: 'Organizar estado y alertas',
       value: lecturaEstado,
@@ -235,7 +229,7 @@ export default function Puerto({
       )}
       <div className="page-frame-body es-workbench">
         {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} navegar={navegar} />}
-        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
           <Gantt

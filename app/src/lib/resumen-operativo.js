@@ -18,9 +18,9 @@ export const DIAS_SIN_REUNION = 7;
 const TOPE_POR_BLOQUE = 6;
 
 export const ORDENES_RESUMEN = Object.freeze([
-  { id: 'atencion', label: 'Atención primero' },
+  { id: 'atencion', label: 'Lo que necesita atención' },
   { id: 'fecha', label: 'Fecha final' },
-  { id: 'etapa', label: 'Etapa' },
+  { id: 'etapa', label: 'Etapa del estudio' },
   { id: 'mio', label: 'Mi orden' },
 ]);
 

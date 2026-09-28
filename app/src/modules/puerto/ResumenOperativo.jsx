@@ -3,13 +3,12 @@
 // se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { fmtCorto } from '../../lib/domain.js';
-import { fechaDeReferencia, resumenOperativo } from '../../lib/resumen-operativo.js';
+import { addDays, diffDays, fmtCorto } from '../../lib/domain.js';
+import { fechaDeReferencia, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
-import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { EmptyState } from '../../components/ui.jsx';
-import { IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos } from '../../lib/icons.js';
+import { IconAnterior, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos, IconSiguiente } from '../../lib/icons.js';
 import './resumen-operativo.css';
 
 const NIVELES = [
@@ -112,6 +111,8 @@ function Detalle({ id, proyecto, referenciaTexto, navegar }) {
 // Los proyectos abiertos se recuerdan durante la sesión: ir a «Ver proyecto»
 // o a «Ir a …» y volver no debe cerrar lo que se estaba leyendo.
 const CLAVE_ABIERTOS = 'arttracker:resumen-abiertos';
+// Hasta tres meses hacia atrás.
+const MAX_SEMANAS_EXTRA = 12;
 function leerAbiertos() {
   try {
     const guardados = JSON.parse(sessionStorage.getItem(CLAVE_ABIERTOS) ?? '[]');
@@ -121,9 +122,12 @@ function leerAbiertos() {
   }
 }
 
-export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', abrirProyecto, navegar }) {
-  // La fecha de referencia se puede cambiar solo para esta lectura.
-  const [desdeElegido, setDesdeElegido] = useState(null);
+export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', onCambiarOrden, abrirProyecto, navegar }) {
+  // Las reuniones son semanales: el periodo se amplía o se acorta de a una
+  // semana a partir de la última reunión de estatus, solo para esta lectura.
+  const [semanasExtra, setSemanasExtra] = useState(0);
+  const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
+  const desdeElegido = semanasExtra > 0 ? addDays(referenciaBase.desde, -7 * semanasExtra) : null;
   const [abiertos, setAbiertos] = useState(leerAbiertos);
   const [arrastrado, setArrastrado] = useState(null);
   // El id arrastrado se lee al soltar: el estado puede no haberse pintado aún.
@@ -141,8 +145,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
       // Sin almacenamiento de sesión: solo se pierde el recuerdo.
     }
   }, [abiertos, proyectos]);
-  // A dónde lleva «Volver»: la última reunión de estatus o, sin ella, la semana.
-  const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
+  const semanasDelPeriodo = Math.max(1, Math.round(diffDays(referencia.desde, hoy) / 7));
   const miOrden = orden === 'mio';
   const referenciaTexto = referencia.origen === 'reunion'
     ? `desde la reunión del ${fmtCorto(referencia.desde)}`
@@ -178,22 +181,28 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             </li>
           ))}
         </ul>
-        <div className="resumen-referencia">
-          <span className="resumen-referencia-etiqueta">
-            {referencia.origen === 'reunion' ? 'Cuenta desde la última reunión de estatus'
-              : referencia.origen === 'semana' ? 'Sin reuniones de estatus: cuenta la última semana'
-                : 'Cuenta desde la fecha elegida'}
-          </span>
-          <SelectorFecha
-            etiqueta="Contar desde"
-            valor={referencia.desde}
-            max={hoy}
-            onCambio={(valor) => valor && setDesdeElegido(valor)}
-          />
-          {desdeElegido && (
-            <button type="button" className="btn-ghost" onClick={() => setDesdeElegido(null)}>
-              {referenciaBase.origen === 'reunion' ? `Volver a la reunión del ${fmtCorto(referenciaBase.desde)}` : 'Volver a la última semana'}
+        <div className="resumen-periodo" role="group" aria-label="Periodo de «Qué pasó»">
+          <span className="micro-label">Qué pasó en</span>
+          <div className="resumen-periodo-control">
+            <button type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana"
+              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => setSemanasExtra((n) => n + 1)}>
+              <IconAnterior aria-hidden="true" />
             </button>
+            <span className="resumen-periodo-texto" aria-live="polite">
+              <b>{semanasDelPeriodo === 1 ? 'La última semana' : `Las últimas ${semanasDelPeriodo} semanas`}</b>
+              <small className="tnum">
+                {semanasExtra === 0 && referencia.origen === 'reunion'
+                  ? `Desde la reunión de estatus del ${fmtCorto(referencia.desde)}`
+                  : `Desde el ${fmtCorto(referencia.desde)}`}
+              </small>
+            </span>
+            <button type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
+              disabled={semanasExtra === 0} onClick={() => setSemanasExtra((n) => Math.max(0, n - 1))}>
+              <IconSiguiente aria-hidden="true" />
+            </button>
+          </div>
+          {referenciaBase.origen === 'semana' && semanasExtra === 0 && (
+            <p className="resumen-periodo-nota">Aún no hay reuniones de estatus registradas.</p>
           )}
         </div>
       </aside>
@@ -205,9 +214,19 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas.'
             : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita.'}
         </p>
-        <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
-          {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
-        </button>
+        <div className="resumen-lista-acciones">
+          {onCambiarOrden && (
+            <label className="resumen-orden-selector">
+              <span>Ordenar por</span>
+              <select className="select" value={orden} onChange={(event) => onCambiarOrden(event.target.value)}>
+                {ORDENES_RESUMEN.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.label}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
+            {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
+          </button>
+        </div>
       </div>}
 
       {proyectos.length > 0 && <ol className="resumen-proyectos">
