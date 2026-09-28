@@ -2,12 +2,20 @@
    y alertas (bien = primario, observaciones = ámbar, riesgo y crítico = rojo). */
 /* Dos columnas como Estado y alertas: la lista de proyectos alineada con la
    barra de modos y, a la derecha, un panel fijo con la apertura. */
+/* La página de Panorama no se desplaza (es-workbench recorta): la lista de
+   proyectos tiene su propio desplazamiento y el panel lateral queda fijo. */
 .resumen-operativo {
   --resumen-lateral: calc(var(--space-9) * 7);
-  display: grid; grid-template-columns: minmax(0, 1fr) var(--resumen-lateral); grid-template-areas: "principal lateral";
-  gap: var(--space-4); align-items: start; min-width: 0; padding-bottom: var(--space-6);
+  display: grid; grid-template-columns: minmax(0, 1fr) var(--resumen-lateral); grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "principal lateral";
+  gap: var(--space-4); height: 100%; min-height: 0; min-width: 0;
 }
-.resumen-principal { grid-area: principal; min-width: 0; display: grid; gap: var(--space-3); align-content: start; }
+/* El margen interno negativo deja ver las sombras sin mover la alineación. */
+.resumen-principal {
+  grid-area: principal; min-width: 0; min-height: 0; display: grid; gap: var(--space-3); align-content: start;
+  overflow-y: auto; overscroll-behavior: contain;
+  margin: calc(var(--space-1) * -1); padding: var(--space-1) var(--space-1) var(--space-5);
+}
 .resumen-operativo [data-nivel] { --salud-color: var(--primary); --salud-bg: var(--primary-soft); }
 .resumen-operativo [data-nivel="vigilado"] { --salud-color: var(--warn-fg); --salud-bg: var(--warn-bg); }
 .resumen-operativo [data-nivel="comprometido"] { --salud-color: var(--danger-fg); --salud-bg: var(--danger-bg); }
@@ -18,7 +26,7 @@
 /* Apertura: panel lateral fijo con la frase de la cartera, el conteo por
    salud y desde cuándo se cuenta. */
 .resumen-apertura {
-  grid-area: lateral; position: sticky; top: 0; display: grid; gap: var(--space-4); align-content: start;
+  grid-area: lateral; align-self: start; max-height: 100%; overflow-y: auto; display: grid; gap: var(--space-4); align-content: start;
   padding: var(--space-5); border: 1px solid var(--contenedor-borde); border-radius: var(--radius-panel);
   background: var(--surface); box-shadow: var(--contenedor-sombra);
 }
@@ -121,8 +129,14 @@
 
 /* Sin espacio para el panel lateral: la apertura va arriba, a lo ancho. */
 @media (max-width: 1100px) {
-  .resumen-operativo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lateral" "principal"; }
-  .resumen-apertura { position: static; grid-template-columns: minmax(0, 1fr) auto; }
+  /* Angosta: panel arriba y lista debajo, con un solo desplazamiento. */
+  .resumen-operativo {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; grid-template-areas: "lateral" "principal";
+    align-content: start; overflow-y: auto; overscroll-behavior: contain;
+    margin: calc(var(--space-1) * -1); padding: var(--space-1);
+  }
+  .resumen-principal { overflow: visible; margin: 0; padding: 0 0 var(--space-5); }
+  .resumen-apertura { max-height: none; overflow: visible; grid-template-columns: minmax(0, 1fr) auto; }
   .resumen-conteo { grid-template-columns: repeat(2, minmax(var(--space-9), auto)); }
   .resumen-referencia { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; }
 }

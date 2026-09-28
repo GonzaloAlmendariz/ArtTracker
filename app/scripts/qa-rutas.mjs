@@ -10,6 +10,7 @@ export const MODOS = {
   '/panorama/indicadores': ['?panel=oportunidades'],
   '/panorama/estado-alertas': ['?modo=proyecto', '?alcance=yo', '?alcance=mi-equipo&aprobados=1'],
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
+  '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
   '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo'],
 };
