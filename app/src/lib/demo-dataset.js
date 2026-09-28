@@ -20,6 +20,7 @@ import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
   actualizarMiPerfil, updSub, updEntrada, setControlProyecto, actualizarAsignacionesProyecto,
+  updMacro, confirmarActividadRealizada,
 } from './mutators.js';
 
 // Pipe simple de producers inmutables (data) => data.
@@ -47,6 +48,20 @@ function correrFechas(valor, dias, clave = '') {
   }
   return valor;
 }
+
+// Las marcas de hora que ponen los mutadores (historial, transiciones,
+// controles) salen del reloj real; al correr la demo quedaban semanas en el
+// futuro y «Qué pasó» nunca las veía. Cada paso que las pone se fecha en el
+// guion con `enFecha`.
+const RELOJ = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const HORA_FIJADA = 'T15:00:00.000Z';
+function fijarReloj(valor, fecha) {
+  if (typeof valor === 'string') return RELOJ.test(valor) && !valor.endsWith(HORA_FIJADA) ? `${fecha}${HORA_FIJADA}` : valor;
+  if (Array.isArray(valor)) return valor.map((item) => fijarReloj(item, fecha));
+  if (valor && typeof valor === 'object') return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, fijarReloj(v, fecha)]));
+  return valor;
+}
+const enFecha = (fecha, paso) => (d) => fijarReloj(paso(d), fecha);
 
 export function demoDataset({ hoy = hoyISO() } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
@@ -153,10 +168,20 @@ function guionDemo() {
 
   // --- Por revisar (F5): un entregable y un control Pulso en revisión ---
   const informeCampo = d.proyectos.find((p) => p.id === pid['SAT-2026']).entregables.at(-1).id;
-  d = updSub(pid['SAT-2026'], 'entregables', informeCampo, { estado: 'en_revision' })(d);
-  d = setControlProyecto(pid['SOC-2026'], 'productos', {
+  d = enFecha('2026-07-20', updSub(pid['SAT-2026'], 'entregables', informeCampo, { estado: 'en_revision' }))(d);
+  d = enFecha('2026-07-20', setControlProyecto(pid['SOC-2026'], 'productos', {
     estado: 'en_revision', responsableId: gonzalo, fechaObjetivo: '2026-09-29',
-  }, 'Productos enviados para revisión')(d);
+  }, 'Productos enviados para revisión'))(d);
+
+  // --- Qué pasó en la última semana (Resumen operativo): una fecha movida con
+  // su motivo y una macro terminada. El «hoy» del guion es miércoles: solo el
+  // viernes y el lunes previos caen en la última semana sea cual sea el día real. ---
+  const supervision = macroDe('SAT-2026', 'Supervisión de campo');
+  d = enFecha('2026-07-17', updMacro(supervision, { fin: '2026-08-21' }, { motivo: 'El cliente amplió la muestra en Lima Sur' }))(d);
+  d = enFecha('2026-07-20', confirmarActividadRealizada({
+    kind: 'macro', id: macroDe('SOC-2026', 'Revisión de instrumentos'),
+    ejecutor: 'pulso', responsableIds: [gonzalo], confirmadoEn: '2026-07-20T15:00:00.000Z',
+  }))(d);
 
   // --- Bitácora: entradas de distintos tipos y proyectos ---
   d = addEntrada({ proyectoId: pid['SAT-2026'], tipo: 'avance', texto: 'Piloto de campo completado en dos distritos; sin incidencias mayores.', autorId: renzo, fecha: '2026-07-21' })(d);

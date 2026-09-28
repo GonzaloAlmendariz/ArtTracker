@@ -84,7 +84,7 @@ encuentra nada pendiente.
 | U34 | «Lo principal: presión de capacidad» es jerga: nombre del factor → «Sobrecarga del equipo» | media | 1 texto en 3 filas | ☑ |
 | U35 | Demo: los 4 proyectos cierran el mismo día (deadline fijo 2026-09-30 en demo-dataset.js ~87) → «Fecha final» no ordena y el «próximo hito» es el cierre común | media | 4/4 iguales | ☑ 4 fechas distintas |
 | U36 | «Siguiente paso» repite el mismo consejo de sobrecarga en 3 proyectos sin decir quién ni qué semana | media | 3 filas idénticas | ☑ |
-| U37 | Demo sin movimientos en la última semana: «Qué pasó» siempre vacío en ?demo (no se puede revisar su diseño) | media | 4/4 vacíos | ☐ |
+| U37 | Demo sin movimientos en la última semana: «Qué pasó» siempre vacío en ?demo (no se puede revisar su diseño) | media | 4/4 vacíos | ☑ 2/4 con movimientos |
 | U28 | Pedido del dueño: «cada una [debería] tener no solo su color identitario sino su emoji» → ícono del proyecto en cada fila | alta | solo franja de color | ☑ |
 | U29 | Bug reportado por el dueño: nombres blancos e invisibles en el selector de proyecto; revisar otros contenedores emergentes con el mismo riesgo | alta | selector corregido; resto sin revisar | ☑ 451 menús, 0 textos bajo 3:1 |
 | R1 | Ir y volver: `irA` + pila de retorno + píldora «Volver a …» + ⌘[; solo enlaces contextuales (nunca riel, menú, subtabs, selector de proyecto) | alta | no existe | ☑ |
@@ -94,6 +94,35 @@ encuentra nada pendiente.
 | R5 | `qa:llegada` + tabla `docs/navegacion-ir-y-volver.md` + pruebas de cobertura | media | no existe | ☑ 10/10 |
 | U31 | «Siguiente paso» del plan de recuperación de capacidad dice «reasignación segura… trabajo táctico»: jerga (lib/health-actions.js) | baja | 1 texto | ☑ 2bb9814 |
 | U32 | qa:choques con la demo al día: texto que desborda en la lista del día del Calendario (86/156 px) y «casi cabe» en Coordinación (10 px) | alta | 5 hallazgos | ☑ Sin choques |
+
+## Pendientes para la siguiente sesión (traspaso del 2026-09-28)
+
+El loop quedó en pausa a pedido del dueño («vamos cerrando el reloj, commit,
+subimos a GitHub y dejamos una lista de pendientes para que la sesión en la
+nube siga»). Para retomarlo: leer este archivo y seguir «Reglas de cada
+vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
+`CLAUDE.md` (incluye `qa:recorte` y `qa:llegada`).
+
+1. **Decisión del dueño, no tocar sin respuesta:** ¿cambiar la barra de modos
+   en las demás secciones de Panorama? (ver «Decisiones abiertas»).
+2. **U38 · redacción de estados en «Qué pasó»:** «“Informe de trabajo de
+   campo” pasó a en revisión» suena forzado. Usar una frase por estado
+   («se envió a revisión», «se entregó», «volvió a pendiente»). Está en
+   `queHaPasado` de `app/src/lib/resumen-operativo.js` (~160); agregar prueba.
+3. **U39 · pendiente visual del final de la señal al llegar** (`[data-llegada]`
+   en `app/src/app/theme.css`): verlo en pantalla con el panel del navegador
+   visible (oculto congela las animaciones). Debe bajar y desvanecerse a la vez,
+   sin escalones. Medido por código: sí; visto en pantalla: no.
+4. **U40 · Qué pasó en CLI y DIG** sigue vacío en la demo. Evaluar si conviene
+   un movimiento más (p. ej. un cambio de etapa en DIG) sin volver falsa la
+   salud. Usar `enFecha('2026-07-17' | '2026-07-20', paso)` de
+   `demo-dataset.js`: el «hoy» del guion es miércoles y solo el viernes y el
+   lunes previos caen en la última semana sea cual sea el día real.
+5. **U41 · nuevo diagnóstico completo** (como U33): batería entera + capturas
+   1440 y 1180, claro y oscuro, con todo abierto. Cada hallazgo, una unidad.
+6. **Fuera de esta subtab, anotado:** «Kickoff» es anglicismo en el nombre de
+   una macro de la demo (CLI); otros nombres de factores de salud («Exposición
+   de riesgos», «Conducción sin asignar») podrían decirse más llano.
 
 ## Decisiones abiertas
 
@@ -148,4 +177,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U27 controles a 900/1180/1440 | 8d93e02 | Sonda u27.mjs: 3 anchos × 2 temas × (por defecto, Mi orden) = 12 casos; periodo y «Ordenar por» dentro de su contenedor (0 px de desborde), flechas del periodo centradas (±1 px), sin palabras partidas. Hallazgo por captura: a 900 px las cifras de la cabecera («4 activos · 1 con sobrecarga · próximo hito 9 dic») se partían y la línea divisoria quedaba sola al inicio de la segunda línea → bajo 960 px se separan solo por espacio y caben en una línea. tokens 423 ok · visual-kit 36 · Sin choques · estética en orden. |
 | 2026-09-28 | U33 diagnóstico + U34 | 760afac | build PASS 84 · lib 585/0 · electron 20. Capturas con todo abierto: jerarquía y alineación correctas en claro y oscuro; hallazgos U34–U37. U34: el factor «Presión de capacidad» pasa a «Sobrecarga del equipo» (health-actions.js y project-health.js); qa:jerga y health-actions.test.js vetan «presión de capacidad». Los planes guardados se ligan por factorId: no se toca ningún dato. |
 | 2026-09-28 | U35 demo con fechas finales propias | 7bd534a | Antes: 1 fecha final para 4 proyectos (9 dic). Después, con hoy 28 set: SOC 20 nov, SAT 4 dic, DIG 18 dic, CLI 22 ene; «Fecha final» ordena SOC → SAT → DIG → CLI. DIG evitado en 25 dic (feriado). Salud sin cambios (88/69/88/78). Batería completa tras U34 y con la demo nueva: build PASS 84 · lib 585/0 · electron 20 · recorte ✓ · diálogos ✓ · jerga sin vetados · Sin choques · llegada 10/10 · estética en orden. |
-| 2026-09-28 | U36 siguiente paso con quién y cuándo | (commit siguiente) | Antes: 3 de 3 filas con el mismo consejo general. Después: «Kamila tiene 7 días de más la semana del 12 oct: …» (CLI) y «Renzo tiene 12 días de más la semana del 12 oct: …» (SOC y DIG, que comparten a Renzo). presionProyecto expone el pico (persona, semana, días de más); siguientePaso() cae al consejo general si el factor principal es otro, la persona no existe o no hay pico. Prueba nueva (6 casos; mutante: 1 falla). lib 586/0 · jerga sin vetados · Sin choques. El consejo guardado en planes de recuperación no cambia. |
+| 2026-09-28 | U36 siguiente paso con quién y cuándo | efde195 | Antes: 3 de 3 filas con el mismo consejo general. Después: «Kamila tiene 7 días de más la semana del 12 oct: …» (CLI) y «Renzo tiene 12 días de más la semana del 12 oct: …» (SOC y DIG, que comparten a Renzo). presionProyecto expone el pico (persona, semana, días de más); siguientePaso() cae al consejo general si el factor principal es otro, la persona no existe o no hay pico. Prueba nueva (6 casos; mutante: 1 falla). lib 586/0 · jerga sin vetados · Sin choques. El consejo guardado en planes de recuperación no cambia. |
+| 2026-09-28 | U37 demo con movimientos recientes | (este commit) | Causa: las marcas de hora de los mutadores salían del reloj real y, al correr la demo 10 semanas, quedaban en el futuro (7 dic): el informe en revisión nunca entraba en «Qué pasó». Arreglo: `enFecha(fecha, paso)` fija esas marcas en una fecha del guion; nuevos movimientos: «Supervisión de campo» movida un día con motivo (SAT) y «Revisión de instrumentos» terminada (SOC). Antes 0/4 proyectos con «Qué pasó»; después 2/4; 0 marcas en el futuro con hoy lunes, miércoles o viernes. Salud igual el 28 set. lib 586/0 · build PASS · jerga · Sin choques · llegada 10/10 · estética en orden. Captura 1440 claro revisada. |
