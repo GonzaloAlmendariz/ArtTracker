@@ -107,6 +107,8 @@ function textoAbrir(item) {
   return 'Abrir oportunidades';
 }
 
+const CLAVE_SELECCION = 'arttracker:alerta-seleccionada';
+
 export default function CentroAtencion({
   data,
   abrirProyecto,
@@ -128,7 +130,18 @@ export default function CentroAtencion({
   const [prioridad, setPrioridad] = useState('todas');
   const [tipo, setTipo] = useState('todos');
   const [consulta, setConsulta] = useState('');
-  const [seleccionId, setSeleccionId] = useState(null);
+  // La alerta seleccionada se recuerda durante la sesión: al volver con
+  // «Volver a Estado y alertas» sigue abierta donde estaba.
+  const [seleccionId, setSeleccionIdBase] = useState(() => {
+    try { return sessionStorage.getItem(CLAVE_SELECCION) || null; } catch { return null; }
+  });
+  const setSeleccionId = useCallback((id) => {
+    setSeleccionIdBase(id);
+    try {
+      if (id) sessionStorage.setItem(CLAVE_SELECCION, id);
+      else sessionStorage.removeItem(CLAVE_SELECCION);
+    } catch { /* sin almacenamiento de sesión */ }
+  }, []);
   const enfoque = useEnfoqueEnUrl();
   const [anchoBarra, medirBarra] = useAnchoDeBarra();
   // Al cerrar el detalle (botón o Escape), el foco vuelve a la alerta que lo abrió.

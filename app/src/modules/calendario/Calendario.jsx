@@ -241,6 +241,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
     <button
       className={`cal-event is-kind-${evento.sourceKind} ${activo ? 'is-selected' : ''} ${compacto ? 'is-compact' : ''} ${conflicto ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`}
       style={{ '--event-color': evento.color }}
+      data-destacable={evento.id}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
       title={tituloDeEvento(evento, fuente, estadoLabel)}
       aria-label={`${evento.titulo}, ${rangoTexto(evento)}. ${contextoAccesible}${conflicto ? ' Tiene un cruce de horario.' : ''}`}
@@ -689,7 +690,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             {eventosDelDia.length ? eventosDelDia.map((item) => {
               const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
               return (
-                <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': item.color }}
+                <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': item.color }} data-destacable={item.id}
                   onClick={() => onSelect(item)} aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
                   <i aria-hidden="true" />
                   <span>
@@ -994,6 +995,19 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const [ancla, setAncla] = useState(eventoInicial?.fecha ?? hoyISO());
   const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : null);
   const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? hoyISO());
+  // Si ya estaba abierto y llega otro evento pedido (un enlace desde otra
+  // sección), se muestra igual que al entrar: agenda, su fecha y su detalle.
+  const eventoPedidoRef = useRef(calendarioEventoId);
+  useEffect(() => {
+    if (!calendarioEventoId || eventoPedidoRef.current === calendarioEventoId) return;
+    eventoPedidoRef.current = calendarioEventoId;
+    const evento = data.eventos.find((item) => item.id === calendarioEventoId);
+    if (!evento) return;
+    setVista('agenda');
+    setAncla(evento.fecha);
+    setFechaElegida(evento.fecha);
+    setSeleccionId(`evento:${evento.id}`);
+  }, [calendarioEventoId, data.eventos]);
   const [consulta, setConsulta] = useState('');
   const [proyectoFiltro, setProyectoFiltro] = useState('todos');
   const [personaFiltro, setPersonaFiltro] = useState('todos');

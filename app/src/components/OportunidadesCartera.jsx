@@ -197,6 +197,7 @@ export default function OportunidadesCartera({ data, mutate, abrirProyecto, sele
                       className={`oportunidad-card ${o.id === seleccionadaId ? 'is-active' : ''}`}
                       draggable
                       key={o.id}
+                      data-destacable={`oportunidad:${o.id}`}
                       ref={(elemento) => {
                         if (elemento) tarjetasRef.current.set(o.id, elemento);
                         else tarjetasRef.current.delete(o.id);
