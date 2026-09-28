@@ -211,3 +211,9 @@ test('cada tipo de alerta de un proyecto tiene dónde resolverse', async () => {
   assert.deepEqual(destinoDeAlerta('entregable', 'p-1'), { ruta: '/proyectos/p-1/insumos-entregables', etiqueta: 'Ir a entregables' });
   assert.equal(destinoDeAlerta('inventado', 'p-1'), null);
 });
+
+test('cada proyecto trae su ícono y su color de identidad', () => {
+  const [p] = resumenOperativo({ proyectos: [{ id: 'a', nombre: 'A', estado: 'ejecucion', deadline: '2026-12-01', icono: 'FlaskConical', color: '#7C3AED' }] }, { hoy: '2026-09-28' }).proyectos;
+  assert.equal(p.icono, 'FlaskConical');
+  assert.equal(p.color, '#7C3AED');
+});

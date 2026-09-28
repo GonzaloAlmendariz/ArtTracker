@@ -80,6 +80,8 @@ encuentra nada pendiente.
 | U25 | Pedido del dueño: «Este selector puede ser más elegante, además toma en cuenta que nuestras reuniones son semanales» → el periodo se elige por semanas | alta | selector de fecha genérico | ☑ |
 | U26 | Pedido del dueño: «Y este contenedor tampoco se ve muy profesional» (barra de modos de orden) → orden dentro de la cabecera de la lista | alta | barra de página con 4 pestañas sueltas | ☑ |
 | U27 | Los controles nuevos (periodo semanal y «Ordenar por») a 900 px y 1180 px: sin desbordes, alineados | media | por medir | ☐ |
+| U28 | Pedido del dueño: «cada una [debería] tener no solo su color identitario sino su emoji» → ícono del proyecto en cada fila | alta | solo franja de color | ☑ |
+| U29 | Bug reportado por el dueño: nombres blancos e invisibles en el selector de proyecto; revisar otros contenedores emergentes con el mismo riesgo | alta | selector corregido; resto sin revisar | ◐ |
 
 ## Decisiones abiertas
 
@@ -115,4 +117,6 @@ encuentra nada pendiente.
 | 2026-09-28 | U22 | 19b283b | Botón «Preparar la reunión» (nombre accesible «Preparar la reunión con el Resumen operativo») junto a «Registrar reunión de estatus» en Gestión › Reuniones; navega a /panorama/resumen-operativo. Enlace contextual, no segunda navegación. qa:choques de /gestion-area/reuniones en escritorio y compacta sin choques; jerga y visual-kit en verde. |
 | 2026-09-28 | U23 | (en el commit de U25) | lib 576/0 · electron 20 · sync agentic ok · tokens 421 ok · visual-kit 36 (ajenas) · qa:estetica, qa:dialogos, qa:choques, qa:recorte, qa:jerga en verde · qa:truncados 18 en 14 rutas, 0 ilegibles (censo). Sin retrocesos. |
 | 2026-09-28 | U25 + U26 | 4e8482f | U25: el selector de fecha se reemplazó por un control semanal «Qué pasó en: ‹ La última semana · Desde el 21 set ›»; por defecto cuenta desde la última reunión de estatus y se amplía de a una semana (hasta 12 más); no avanza más allá de la última reunión. U26: se quitó la barra de modos de la página en esta sección; el orden va en «Ordenar por» en la cabecera de la lista, junto a «Abrir todos» (sigue en la URL ?modo=). Cabecera y panel arrancan a la misma altura (y=59). qa:choques, qa:recorte, qa:estetica, jerga y visual-kit en verde. Sin captura: el panel del navegador sigue oculto. |
-| 2026-09-28 | U24 | (en el commit de U27) | «Siguiente paso» era el mismo texto genérico en 4/4 proyectos y todos tenían 2–3 items en «Qué necesita». Ahora solo aparece cuando «Qué necesita» está vacío: 0/4 repetidos. |
+| 2026-09-28 | U24 | aac9bd8 | «Siguiente paso» era el mismo texto genérico en 4/4 proyectos y todos tenían 2–3 items en «Qué necesita». Ahora solo aparece cuando «Qué necesita» está vacío: 0/4 repetidos. |
+| 2026-09-28 | U29 (1.ª parte) | (commit anterior) | Selector de proyecto: el nombre heredaba el color del contenedor emergente de Astryx (blanco cuando su tema quedaba en oscuro con la app en claro). Ahora color: var(--text) en el panel y en el nombre; con los temas mezclados a propósito sale #162320. Pendiente: barrer otros popovers con texto sin color propio. |
+| 2026-09-28 | U28 | (en el commit siguiente) | Ícono del proyecto (IconoProyecto, tamaño estándar) junto al nombre en las 4 filas, centrado con el nombre; la frase alineada bajo el nombre (x=171). Prueba: el resumen entrega icono y color. |

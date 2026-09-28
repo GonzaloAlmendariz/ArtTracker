@@ -245,6 +245,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
     nombre: String(proyecto.nombre ?? '').trim() || 'Proyecto sin nombre',
     codigo: proyecto.codigo ?? '',
     color: proyecto.color ?? null,
+    icono: proyecto.icono ?? null,
     deadline: fechaValida(proyecto.deadline) ? proyecto.deadline : null,
     etapaEstudio: proyecto.etapaEstudio ?? 'inicio',
     enPausa,

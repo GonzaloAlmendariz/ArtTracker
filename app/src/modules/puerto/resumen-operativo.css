@@ -85,7 +85,7 @@
 .resumen-proyecto-fila { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; }
 .resumen-proyecto-titulo { grid-column: 2; min-width: 0; margin: 0; font: inherit; }
 .resumen-proyecto-cabeza {
-  width: 100%; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "chev nombre salud" ". frase frase";
+  width: 100%; min-width: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "chev icono nombre salud" ". . frase frase";
   gap: var(--space-1) var(--space-2); align-items: center; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
@@ -94,6 +94,7 @@
 .resumen-proyecto-cabeza:hover { background: var(--surface-ice); }
 .resumen-proyecto-cabeza:active { background: var(--surface-mist); }
 .resumen-proyecto-cabeza:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--radius-medium); }
+.resumen-proyecto-icono { grid-area: icono; display: inline-flex; }
 .resumen-proyecto-nombre { grid-area: nombre; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); }
 .resumen-proyecto-nombre strong { color: var(--text); font-size: var(--text-body); font-weight: 700; overflow-wrap: anywhere; }
 .resumen-proyecto-nombre small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }

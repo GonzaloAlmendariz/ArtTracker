@@ -8,6 +8,7 @@ import { fechaDeReferencia, ORDENES_RESUMEN, resumenOperativo } from '../../lib/
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import { EmptyState } from '../../components/ui.jsx';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { IconAnterior, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos, IconSiguiente } from '../../lib/icons.js';
 import './resumen-operativo.css';
 
@@ -279,6 +280,9 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   onClick={() => alternar(proyecto.proyectoId)}
                 >
                   <IconDesplegar className="resumen-chev" aria-hidden="true" />
+                  <span className="resumen-proyecto-icono">
+                    <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
+                  </span>
                   <span className="resumen-proyecto-nombre">
                     <strong>{proyecto.nombre}</strong>
                     {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
