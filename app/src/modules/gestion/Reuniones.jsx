@@ -19,7 +19,7 @@ import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
-import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
@@ -108,6 +108,11 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             )}
             <button ref={particularRef} type="button" className="btn-ghost" onClick={() => setParticular(true)}>
               <IconVideollamada aria-hidden="true" /> Registrar reunión particular
+            </button>
+            {/* Antes de registrarla: qué decir de cada proyecto. */}
+            <button type="button" className="btn-ghost" onClick={() => navegar?.('/panorama/resumen-operativo')}
+              aria-label="Preparar la reunión con el Resumen operativo">
+              <IconSecResumenOperativo aria-hidden="true" /> Preparar la reunión
             </button>
             <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
               <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
