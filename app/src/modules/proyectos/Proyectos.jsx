@@ -2,6 +2,7 @@
 // insumos y entregables, y control de riesgos.
 // y bitácora del proyecto. El proyecto se elige en el sidebar (SelectorDeObjeto).
 import { senalar } from '../../app/llegada.js';
+import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
@@ -214,6 +215,9 @@ export default function Proyectos({
 }) {
   const { data, mutate } = useStore();
   const toastProyecto = useToast();
+  // Enlaces a otra sección con un lugar concreto: dejan volver y señalan.
+  // `navegar` sigue para corregir la sección con replace (no es un salto).
+  const irA = useIrA();
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
   // en modo crear (sin id) o editar (con id).
@@ -382,7 +386,7 @@ export default function Proyectos({
         action={proyecto ? (
           <>
             {seccionVisible === 'cronograma' && !estaFinalizado && (
-              <button className="btn-ghost" onClick={() => navegar?.(`/proyectos/${proyecto.id}/plan-trabajo`)}
+              <button className="btn-ghost" onClick={() => irA(`/proyectos/${proyecto.id}/plan-trabajo`)}
                 title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
                 <IconEditar aria-hidden="true" /> Editar plan
               </button>
@@ -410,7 +414,7 @@ export default function Proyectos({
             <>
               {seccionVisible === 'ficha' && (
                 <DatosAlcance data={data} proyecto={proyecto} mutate={mutate}
-                  onNavegar={(destino) => navegar?.(`/proyectos/${proyecto.id}/${destino}`)}
+                  onNavegar={(destino) => irA(`/proyectos/${proyecto.id}/${destino}`)}
                   onAbrirBitacora={abrirBitacora ? () => abrirBitacora(proyecto.id) : null} />
               )}
               {seccionVisible === 'fase-estudio' && (
@@ -444,8 +448,8 @@ export default function Proyectos({
                     id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
                     inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
                   })}
-                  onIrAFicha={() => proyecto && navegar(`/proyectos/${proyecto.id}/plan-trabajo`)}
-                  onAbrirEntregables={(pid, id) => navegar?.(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
+                  onIrAFicha={(actividad) => proyecto && irA(`/proyectos/${proyecto.id}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
+                  onAbrirEntregables={(pid, id) => irA(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
                   onSeleccionarProyecto={setProyectoId}
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                 />
@@ -455,9 +459,9 @@ export default function Proyectos({
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                   setFormMacro={setFormMacro} setFormMicro={setFormMicro}
                   setFormEtapa={setFormEtapaCronograma}
-                  onAbrirCronograma={(actividad) => navegar?.(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
+                  onAbrirCronograma={(actividad) => irA(`/proyectos/${proyecto.id}/cronograma${typeof actividad === 'string' ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
                   onImportarExcel={() => navegar?.(`/proyectos/${proyecto.id}/cronograma?importar=1`)}
-                  onAbrirEntregables={(id) => navegar?.(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
+                  onAbrirEntregables={(id) => irA(`/proyectos/${proyecto.id}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)} />
               )}
               {seccionVisible === 'insumos-entregables' && (
                 <InsumosEntregables
@@ -519,7 +523,7 @@ export default function Proyectos({
                 body: 'Proyecto creado. El siguiente paso es definir sus fases.',
                 uniqueID: 'proyecto-creado',
                 autoHideDuration: DURACION_AVISO,
-                endContent: <Button label="Definir fases" variant="ghost" onClick={() => { cerrar?.(); navegar(`/proyectos/${idCreado}/plan-trabajo`); }} />,
+                endContent: <Button label="Definir fases" variant="ghost" onClick={() => { cerrar?.(); irA(`/proyectos/${idCreado}/plan-trabajo`); }} />,
               });
             }
             setDialogoNuevo(false);

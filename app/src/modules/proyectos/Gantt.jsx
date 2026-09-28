@@ -1007,7 +1007,7 @@ export default function Gantt({
         actions={sinCoincidencias
           ? <button className="btn-cta" onClick={limpiarFiltros}>Limpiar foco operativo</button>
           : !modelo ? null : <div className="gantt-vacio-acciones">
-            <button className="btn-ghost" onClick={onIrAFicha}>Abrir Plan de trabajo</button>
+            <button className="btn-ghost" onClick={() => onIrAFicha?.(null)}>Abrir Plan de trabajo</button>
             <button className="btn-cta" onClick={() => setImportarCronograma(true)}>
               <IconImportar aria-hidden="true" /> Importar cronograma Excel
             </button>
@@ -1798,7 +1798,8 @@ export default function Gantt({
           onAbrirProyecto={() => {
             if (!proyectoSeleccionado) return;
             onSeleccionarProyecto?.(proyectoSeleccionado.id);
-            onIrAFicha?.();
+            // Lleva la actividad del detalle para señalarla en el Plan.
+            onIrAFicha?.(['macro', 'micro'].includes(detalleSeleccionado?.kind) ? `${detalleSeleccionado.kind}:${detalleSeleccionado.id}` : null);
           }}
           onAbrirEntregable={(entregableId) => proyectoSeleccionado && onAbrirEntregables?.(proyectoSeleccionado.id, entregableId)}
         />

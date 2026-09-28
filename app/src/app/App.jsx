@@ -7,7 +7,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
-import VolverA, { useRetornoEnShell } from './ir-a.jsx';
+import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
@@ -169,6 +169,21 @@ function useAbrir() {
   }), [navigate]);
 }
 
+// Los mismos helpers para enlaces contextuales (llevan a un lugar concreto de
+// otra sección): guardan el retorno y señalan el elemento al llegar. La
+// navegación primaria (riel, menú, pestañas, selector) sigue con useAbrir.
+function useAbrirContextual() {
+  const irA = useIrA();
+  return useMemo(() => ({
+    navegar: (ruta) => irA(ruta),
+    abrirProyecto: (id, seccion = 'ficha') => irA(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
+    abrirCronograma: (id, actividad = null) => irA(`/proyectos/${encodeURIComponent(id)}/cronograma${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`),
+    abrirBitacora: (pid, modo = 'diario') => irA(`/gestion-area/bitacora?modo=${modo}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
+    abrirCalendario: (eid, seccion = 'calendario') => irA(`/calendario/${seccion}${eid ? `?evento=${encodeURIComponent(eid)}` : ''}`),
+    abrirDecisiones: (eventoId) => irA(`/gestion-area/decisiones${eventoId ? `?evento=${encodeURIComponent(eventoId)}` : ''}`),
+  }), [irA]);
+}
+
 // Modos de vista y filtros viven en la URL (se comparten y sobreviven al
 // recargar), pero siempre tienen un control visible en la barra.
 function useParametroDeVista() {
@@ -210,6 +225,7 @@ function ProyectosRoute() {
   const { proyectoId, seccion } = useParams();
   const [sp, setSp] = useSearchParams();
   const A = useAbrir();
+  const C = useAbrirContextual();
   const location = useLocation();
   const sec = seccion ?? 'ficha';
   // Consumir un parámetro de un solo uso no debe perder el estado de la
@@ -230,7 +246,7 @@ function ProyectosRoute() {
       seccion={sec}
       setProyectoId={(id) => A.navigate(`/proyectos/${encodeURIComponent(id)}/${sec}`)}
       navegar={A.navigate}
-      abrirBitacora={A.abrirBitacora}
+      abrirBitacora={C.abrirBitacora}
       nuevoSolicitado={sp.get('nuevo') === '1'}
       onNuevoAtendido={atenderNuevo}
       actividadSolicitada={sp.get('actividad')}
@@ -246,21 +262,22 @@ function ProyectosRoute() {
 function CalendarioRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
-  const A = useAbrir();
-  return <Calendario calendarioSeccion={seccion ?? 'calendario'} calendarioEventoId={sp.get('evento')} abrirProyecto={A.abrirProyecto} abrirCronograma={A.abrirCronograma} abrirBitacora={A.abrirBitacora} abrirDecisiones={(eventoId) => A.navigate(`/gestion-area/decisiones${eventoId ? `?evento=${encodeURIComponent(eventoId)}` : ''}`)} />;
+  const C = useAbrirContextual();
+  return <Calendario calendarioSeccion={seccion ?? 'calendario'} calendarioEventoId={sp.get('evento')} abrirProyecto={C.abrirProyecto} abrirCronograma={C.abrirCronograma} abrirBitacora={C.abrirBitacora} abrirDecisiones={C.abrirDecisiones} />;
 }
 function EquipoRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
   const A = useAbrir();
+  const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {
     return (
       <Carga
         modo={sp.get('modo') === 'aliviar' ? 'aliviar' : 'carga'}
         onCambiarModo={(modo) => cambiarParametro('modo', modo === 'aliviar' ? 'aliviar' : null)}
-        abrirProyecto={A.abrirProyecto}
-        abrirBitacora={A.abrirBitacora}
+        abrirProyecto={C.abrirProyecto}
+        abrirBitacora={C.abrirBitacora}
       />
     );
   }
@@ -268,16 +285,16 @@ function EquipoRoute() {
     <Equipo
       equipoSeccion={seccion ?? 'integrantes'}
       setEquipoSeccion={(s) => A.navigate(`/equipo/${s}`)}
-      abrirProyecto={A.abrirProyecto}
-      abrirBitacora={A.abrirBitacora}
-      abrirCalendario={A.abrirCalendario}
+      abrirProyecto={C.abrirProyecto}
+      abrirBitacora={C.abrirBitacora}
+      abrirCalendario={C.abrirCalendario}
     />
   );
 }
 function GestionAreaRoute() {
   const { seccion } = useParams();
   const [sp] = useSearchParams();
-  const A = useAbrir();
+  const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
   return <GestionArea
     cambiarParametro={cambiarParametro}
@@ -287,8 +304,8 @@ function GestionAreaRoute() {
     entradaId={sp.get('entrada')}
     eventoId={sp.get('evento')}
     registrarSolicitado={sp.get('registrar')}
-    abrirProyecto={A.abrirProyecto}
-    navegar={A.navigate}
+    abrirProyecto={C.abrirProyecto}
+    navegar={C.navegar}
   />;
 }
 

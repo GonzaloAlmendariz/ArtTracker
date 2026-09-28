@@ -2,7 +2,8 @@
 // nombre canónico es Panorama; el archivo conserva el nombre de carpeta y las
 // clases CSS `puerto-*` como aliases internos estables (no vale el churn de
 // renombrarlos). Los IDs de sección antiguos siguen resolviéndose vía aliases.
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useIrA } from '../../app/ir-a.jsx';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
@@ -89,11 +90,18 @@ function textoFase(proyecto, etapa, hoy) {
 }
 
 export default function Puerto({
-  abrirProyecto, abrirCalendario, navegar, panoramaSeccion, setPanoramaSeccion,
+  panoramaSeccion, setPanoramaSeccion,
   panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
   panoramaProyecto = 'todos', cambiarParametro,
 }) {
   const { data, mutate, setError } = useStore();
+  // Todo enlace dentro de Panorama lleva a un lugar concreto de otra sección:
+  // guarda el retorno y señala el elemento. Cambiar de subtab va aparte
+  // (setPanoramaSeccion) y no deja retorno.
+  const irA = useIrA();
+  const navegar = useCallback((ruta, opciones) => irA(ruta, opciones), [irA]);
+  const abrirProyecto = useCallback((id, seccion = 'ficha') => irA(`/proyectos/${encodeURIComponent(id)}/${seccion}`), [irA]);
+  const abrirCalendario = useCallback((eventoId, seccion = 'calendario') => irA(`/calendario/${seccion}${eventoId ? `?evento=${encodeURIComponent(eventoId)}` : ''}`), [irA]);
   const toast = useToast();
   // El router siempre controla la sección vía props; el estado local es un
   // fallback intencional para montar el módulo aislado (tests, showcases).
@@ -499,7 +507,7 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
             if (!persona) return null;
             return (
               <li key={fila.responsableId}>
-                <button type="button" onClick={() => navegar?.('/equipo/carga-actual')}
+                <button type="button" onClick={() => navegar?.(`/equipo/carga-actual?persona=${encodeURIComponent(fila.responsableId)}`, { nombre: persona.nombre })}
                   title={`${persona.nombre}: ${fila.hecha} hechas, ${fila.enCurso} en curso y ${fila.pendiente} pendientes de ${fila.total}${fila.vencidas ? `; ${fila.vencidas} ya pasaron su fecha` : ''}. Abrir carga del equipo`}>
                   <Avatar resp={persona} />
                   <span className="puerto-equipo-nombre">{persona.nombre}</span>

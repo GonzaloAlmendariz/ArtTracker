@@ -132,7 +132,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       const fila = objetivo?.closest('li');
       if (!objetivo || !fila) return;
       // La señal de llegada de siempre (centra, levita); el foco va al nombre.
-      senalar(fila);
+      senalar(fila, { nombre: proyecto.entregables.find((item) => item.id === entregableId)?.nombre });
       objetivo.focus({ preventScroll: true });
       setAnuncio(`Entregable enfocado: ${proyecto.entregables.find((item) => item.id === entregableId)?.nombre}.`);
     });

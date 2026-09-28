@@ -1,4 +1,5 @@
 // Equipo — seguimiento por responsable sin inferir roles que la fuente no declara.
+import { senalar } from '../../app/llegada.js';
 import { Switch } from '@astryxdesign/core/Switch';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
@@ -81,9 +82,9 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   const filaRef = useRef(null);
   useEffect(() => {
     const consulta = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
-    if (consulta.get('persona') !== resp.id) return;
-    filaRef.current?.scrollIntoView({ block: 'start' });
-    filaRef.current?.focus({ preventScroll: true });
+    if (consulta.get('persona') !== resp.id || !filaRef.current) return;
+    // La señal de llegada de siempre (centra y levita).
+    senalar(filaRef.current, { nombre: resp.nombre });
   }, [resp.id]);
   const hoy = hoyISO();
   const semana = lunesDe(hoy);
@@ -116,7 +117,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   ];
 
   return (
-    <article className="equipo-work-row" ref={filaRef} tabIndex={-1} data-persona-id={resp.id}>
+    <article className="equipo-work-row" ref={filaRef} tabIndex={-1} data-persona-id={resp.id} data-destacable={`persona:${resp.id}`}>
       <header className="equipo-work-row-head">
         <div className="equipo-work-person">
           <Avatar resp={resp} />

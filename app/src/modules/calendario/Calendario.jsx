@@ -1199,7 +1199,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // gestiona en Decisiones, el plan en Cronograma y la agenda manual aquí.
   const abrirPropietarioConflicto = (evento) => {
     if (evento.esComite) abrirDecisiones?.(evento.sourceId);
-    else if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) abrirCronograma?.(evento.proyectoId);
+    else if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) abrirCronograma?.(evento.proyectoId, ['macro', 'micro'].includes(evento.sourceKind) ? `${evento.sourceKind}:${evento.sourceId}` : null);
     else seleccionarDesdeConflictos(evento);
   };
   const nuevoEvento = (fechaPedida, trigger) => {
@@ -1237,7 +1237,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     if (campos.id) setSeleccionId(`evento:${campos.id}`);
   };
   const editarCronograma = (evento) => {
-    if (evento?.proyectoId) abrirCronograma?.(evento.proyectoId);
+    if (evento?.proyectoId) abrirCronograma?.(evento.proyectoId, ['macro', 'micro'].includes(evento.sourceKind) ? `${evento.sourceKind}:${evento.sourceId}` : null);
   };
   const abrirReprogramacion = (eventoId) => {
     const original = data.eventos.find((evento) => evento.id === eventoId && evento.origenComite?.tipo === 'cartera');
