@@ -22,7 +22,7 @@ export const PLANES_RECUPERACION = Object.freeze({
     accion: 'Validar la variación, su impacto y si corresponde aprobar una nueva línea base.',
   },
   capacidad: {
-    label: 'Presión de capacidad', diasRevision: 3,
+    label: 'Sobrecarga del equipo', diasRevision: 3,
     accion: 'Pasar actividades a quien tenga días libres o mover las que pueden esperar a después de la semana más cargada.',
   },
   control: {

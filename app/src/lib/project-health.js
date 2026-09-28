@@ -158,7 +158,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   });
 
   agregarFactor(factores, {
-    id: 'capacidad', label: 'Presión de capacidad', valor: capacidad.maxExceso,
+    id: 'capacidad', label: 'Sobrecarga del equipo', valor: capacidad.maxExceso,
     penalizacion: Math.min(12, capacidad.maxExceso * 2 + Math.max(0, capacidad.personas - 1)),
     detalle: `${capacidad.personas} ${capacidad.personas === 1 ? 'responsable participa' : 'responsables participan'} en semanas sobre capacidad; pico +${capacidad.maxExceso} d.`,
     accion: planRecuperacion('capacidad').accion,

@@ -73,7 +73,7 @@ const VETADAS = [
   { patron: /referencias hist[oó]ricas/i, motivo: 'jerga', usar: 'historial' },
   { patron: /(se|no se) persisten?\b/i, motivo: 'técnico', usar: 'no se guardan' },
   { patron: /ajustes? seguros?/i, motivo: 'abstracto', usar: 'ajustes sugeridos' },
-  { patron: /reasignaci[oó]n segura|trabajo t[aá]ctico|pico previsto/i, motivo: 'jerga', usar: 'pasar actividades a quien tenga días libres, la semana más cargada' },
+  { patron: /reasignaci[oó]n segura|trabajo t[aá]ctico|pico previsto|presi[oó]n de capacidad/i, motivo: 'jerga', usar: 'pasar actividades a quien tenga días libres, la semana más cargada' },
   { patron: /capacidad (efectiva|declarada)/i, motivo: 'jerga', usar: 'capacidad' },
   { patron: /trayectoria semanal|resoluci[oó]n diaria|mapa de esfuerzo|serie categ[oó]rica/i, motivo: 'metáfora o jerga', usar: 'Carga por semana, Por día' },
   { patron: /actividades concurrentes|sin trabajo calendarizado|criterio de medici[oó]n/i, motivo: 'jerga', usar: 'Actividades del día, Cómo se calcula' },
