@@ -63,7 +63,7 @@ encuentra nada pendiente.
 | U9 | Accesibilidad: teclado, foco, `aria-expanded`, nombres, contraste | media | 11 focables con nombre y foco visible; 2 fallas | ☑ 0 fallas |
 | U10 | Rendimiento con cartera grande (40 proyectos, 2000 actividades): ms de `resumenOperativo` | media | 325 ms | ☑ 59,5 ms |
 | U11 | Coherencia: salud y avance iguales a Estado y alertas y a Vista general | media | demo 4/4 iguales | ☑ prueba permanente |
-| U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | por medir | ☐ |
+| U12 | Estados vacíos y extremos: 0 proyectos, todos bien, uno solo | media | vacío = <p> suelto; pausa sin ver | ☑ |
 | U13 | Gates globales de UI sin regresión: `qa:estetica`, `qa:dialogos`, `qa:choques` | media | por medir | ☐ |
 
 ## Decisiones abiertas
@@ -86,4 +86,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U8 | 46f274a | Oscuro: 17 textos medidos, mínimo 5,85:1. Etiquetas de salud en claro y oscuro ≥5,15:1. «En situación crítica» tenía el mismo color que «En riesgo»: ahora rojo sólido (--danger con --on-primary), 6,29:1 claro y 6,34:1 oscuro. |
 | 2026-09-28 | U9 | 4dbd67c | 11 elementos focables, todos con nombre y foco visible (outline 2px). Fallas corregidas: botón de proyecto sin aria-controls (ahora apunta al detalle cuando está abierto) y salto H1→H4 (ahora H2 por proyecto y H3 por bloque). «Cerrar calendario» parecía tabulable pero está en un popover con display:none (falso positivo). |
 | 2026-09-28 | U10 | 062c9f2 | Cartera de 40 proyectos, 400 macros, 1600 micros con 20 cambios c/u, 300 notas: 325 → 59,5 ms (mediana de 5). Capacidad del equipo calculada una vez (238 ms → 2 ms en salud), datos normalizados e indexados por proyecto una vez, historial filtrado al periodo antes de formatear, fechaValida sin crear Date (perfil: parseISO/fechaValida dominaban). |
-| 2026-09-28 | U11 | (en el commit de U12) | En ?demo, salud y puntaje del Resumen = Estado y alertas en 4/4 (todos 68, poco discriminante). Prueba permanente con 8 proyectos de avance distinto: puntaje = evaluarSaludCartera, avance = progresoProyecto, etiqueta igual salvo «En pausa». Mutante (puntaje+1): falla. Sin diferencias que corregir. |
+| 2026-09-28 | U11 | f75a44f | En ?demo, salud y puntaje del Resumen = Estado y alertas en 4/4 (todos 68, poco discriminante). Prueba permanente con 8 proyectos de avance distinto: puntaje = evaluarSaludCartera, avance = progresoProyecto, etiqueta igual salvo «En pausa». Mutante (puntaje+1): falla. Sin diferencias que corregir. |
+| 2026-09-28 | U12 | (en el commit de U13) | Sin proyectos: antes un <p> suelto bajo la cabecera de lista; ahora EmptyState de la app y sin cabecera ni lista vacía (no visto en pantalla: la demo no puede quedar sin proyectos; revisado en el JSX). Pausa verificada en ?demo pausando un proyecto: va al final, «En pausa», apertura «3 en riesgo y 1 está en pausa», conteo con 5.ª casilla a lo ancho (294/294 px). Textos de uno solo, todos iguales y dos: cubiertos por pruebas de U4. Crítico: color medido en U8. |

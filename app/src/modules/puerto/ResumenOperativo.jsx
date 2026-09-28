@@ -8,7 +8,8 @@ import { fechaDeReferencia, resumenOperativo } from '../../lib/resumen-operativo
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
-import { IconAbrir, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
+import { EmptyState } from '../../components/ui.jsx';
+import { IconAbrir, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconProyectos } from '../../lib/icons.js';
 import './resumen-operativo.css';
 
 const NIVELES = [
@@ -160,20 +161,18 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
       </aside>
 
       <div className="resumen-principal">
-      <div className="resumen-lista-cabecera">
+      {proyectos.length > 0 && <div className="resumen-lista-cabecera">
         <p>
           {miOrden
             ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas.'
             : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita.'}
         </p>
-        {proyectos.length > 0 && (
-          <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
-            {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
-          </button>
-        )}
-      </div>
+        <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
+          {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
+        </button>
+      </div>}
 
-      <ol className="resumen-proyectos">
+      {proyectos.length > 0 && <ol className="resumen-proyectos">
         {proyectos.map((proyecto, indice) => {
           const abierto = abiertos.has(proyecto.proyectoId);
           return (
@@ -236,8 +235,14 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             </li>
           );
         })}
-      </ol>
-      {proyectos.length === 0 && <p className="resumen-vacio">No hay proyectos a tu cargo.</p>}
+      </ol>}
+      {proyectos.length === 0 && (
+        <EmptyState
+          Icon={IconProyectos}
+          title="Aún no hay proyectos a tu cargo"
+          description="Cuando registres un proyecto, aquí verás cómo va, qué pasó desde la última reunión y qué necesita."
+        />
+      )}
       </div>
     </div>
   );

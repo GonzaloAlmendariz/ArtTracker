@@ -31,6 +31,8 @@
   background: var(--salud-bg); color: var(--salud-color);
 }
 .resumen-conteo li[data-vacio] { background: var(--surface-mist); color: var(--text-faint); }
+/* «En pausa» aparece solo si hay: quinta casilla, a lo ancho. */
+.resumen-conteo li[data-nivel="pausa"] { grid-column: 1 / -1; }
 .resumen-conteo b { font-size: var(--text-section); line-height: 1; }
 .resumen-conteo span { font-size: var(--text-micro); font-weight: 700; }
 .resumen-referencia {
@@ -116,7 +118,6 @@
 }
 .resumen-conversado small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
 .resumen-conversado span { color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
-.resumen-vacio { color: var(--text-faint); text-align: center; }
 
 /* Sin espacio para el panel lateral: la apertura va arriba, a lo ancho. */
 @media (max-width: 1100px) {
