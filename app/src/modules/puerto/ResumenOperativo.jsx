@@ -1,0 +1,226 @@
+// Panorama › Resumen operativo: qué decir cuando preguntan «¿cómo van
+// tus proyectos?». Arriba, la frase de apertura de la cartera y desde cuándo
+// se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
+// qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
+import { useMemo, useState } from 'react';
+import { fmtCorto } from '../../lib/domain.js';
+import { resumenOperativo } from '../../lib/resumen-operativo.js';
+import { reordenar } from '../../lib/orden-arrastre.js';
+import * as mut from '../../lib/mutators.js';
+import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { IconAbrir, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
+import './resumen-operativo.css';
+
+const NIVELES = [
+  { id: 'estable', label: 'Van bien' },
+  { id: 'vigilado', label: 'Con observaciones' },
+  { id: 'comprometido', label: 'En riesgo' },
+  { id: 'critico', label: 'En situación crítica' },
+];
+
+function Bloque({ titulo, vacio, mas = 0, children }) {
+  return (
+    <section className="resumen-bloque">
+      <h4>{titulo}</h4>
+      {children ?? <p className="resumen-bloque-vacio">{vacio}</p>}
+      {mas > 0 && <p className="resumen-bloque-mas">Y {mas} más</p>}
+    </section>
+  );
+}
+
+function Detalle({ proyecto, referenciaTexto }) {
+  const { salud, paso, viene, necesita } = proyecto;
+  return (
+    <div className="resumen-detalle">
+      <Bloque titulo="Cómo va">
+        <dl className="resumen-como-va">
+          <div><dt>Salud</dt><dd><b>{salud.label}</b><span className="tnum">{salud.puntaje} de 100</span></dd></div>
+          <div><dt>Avance</dt><dd><b className="tnum">{salud.avance.real} %</b>{salud.avance.esperado !== null && <span className="tnum">se esperaba {salud.avance.esperado} %</span>}</dd></div>
+          <div><dt>Siguiente paso</dt><dd><span>{salud.accionSiguiente}</span></dd></div>
+        </dl>
+      </Bloque>
+      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos registrados en este periodo." mas={paso.mas}>
+        {(paso.items.length > 0 || paso.conversado) ? (
+          <>
+            {paso.conversado && (
+              <blockquote className="resumen-conversado">
+                <small>Lo conversado el {fmtCorto(paso.conversado.fecha)}</small>
+                <span>{paso.conversado.texto}</span>
+              </blockquote>
+            )}
+            {paso.items.length > 0 && (
+              <ul className="resumen-lista">
+                {paso.items.map((hecho, indice) => (
+                  <li key={`${hecho.fecha}-${indice}`} data-tipo={hecho.tipo}>
+                    <time className="tnum" dateTime={hecho.fecha}>{fmtCorto(hecho.fecha)}</time>
+                    <span>{hecho.texto}{hecho.detalle && <small>{hecho.detalle}</small>}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : null}
+      </Bloque>
+      <Bloque titulo="Qué viene en dos semanas" vacio="Nada programado en las próximas dos semanas." mas={viene.mas}>
+        {viene.items.length > 0 ? (
+          <ul className="resumen-lista">
+            {viene.items.map((item, indice) => (
+              <li key={`${item.fecha}-${indice}`}>
+                <time className="tnum" dateTime={item.fecha}>{fmtCorto(item.fecha)}</time>
+                <span>{item.texto}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Bloque>
+      <Bloque titulo="Qué necesita" vacio="Nada urgente que decidir." mas={necesita.mas}>
+        {necesita.items.length > 0 ? (
+          <ul className="resumen-lista resumen-necesita">
+            {necesita.items.map((item, indice) => (
+              <li key={indice} data-prioridad={item.prioridad}>
+                <i aria-hidden="true" />
+                <span>{item.texto}{item.detalle && <small>{item.detalle}</small>}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Bloque>
+    </div>
+  );
+}
+
+export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion', abrirProyecto }) {
+  // La fecha de referencia se puede cambiar solo para esta lectura.
+  const [desdeElegido, setDesdeElegido] = useState(null);
+  const [abiertos, setAbiertos] = useState(() => new Set());
+  const [arrastrado, setArrastrado] = useState(null);
+  const resumen = useMemo(
+    () => resumenOperativo(data, { hoy, desde: desdeElegido, orden }),
+    [data, hoy, desdeElegido, orden],
+  );
+  const { proyectos, referencia } = resumen;
+  const miOrden = orden === 'mio';
+  const referenciaTexto = referencia.origen === 'reunion'
+    ? `desde la reunión del ${fmtCorto(referencia.desde)}`
+    : `desde el ${fmtCorto(referencia.desde)}`;
+  const todosAbiertos = proyectos.length > 0 && proyectos.every((p) => abiertos.has(p.proyectoId));
+  const alternar = (id) => setAbiertos((actual) => {
+    const siguiente = new Set(actual);
+    if (siguiente.has(id)) siguiente.delete(id);
+    else siguiente.add(id);
+    return siguiente;
+  });
+  const guardarOrden = (ids) => mutate(mut.guardarOrdenResumenOperativo(ids));
+  const mover = (id, paso) => {
+    const ids = proyectos.map((p) => p.proyectoId);
+    const indice = ids.indexOf(id);
+    const destino = indice + paso;
+    if (indice < 0 || destino < 0 || destino >= ids.length) return;
+    guardarOrden(reordenar(ids, id, ids[destino], paso > 0 ? 'despues' : 'antes'));
+  };
+
+  return (
+    <div className="resumen-operativo">
+      <section className="resumen-apertura" aria-label="Resumen de la cartera">
+        <div className="resumen-apertura-texto">
+          <span className="micro-label">Para empezar</span>
+          <p className="resumen-apertura-frase">{resumen.apertura}</p>
+          {resumen.avanceDesde && <p className="resumen-apertura-desde">{resumen.avanceDesde}</p>}
+        </div>
+        <ul className="resumen-conteo" aria-label="Proyectos por salud">
+          {NIVELES.map((nivel) => (
+            <li key={nivel.id} data-nivel={nivel.id} data-vacio={!resumen.conteo[nivel.id] || undefined}>
+              <b className="tnum">{resumen.conteo[nivel.id] ?? 0}</b><span>{nivel.label}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="resumen-referencia">
+          <span className="resumen-referencia-etiqueta">
+            {referencia.origen === 'reunion' ? 'Cuenta desde la última reunión de estatus'
+              : referencia.origen === 'semana' ? 'Sin reuniones de estatus: cuenta la última semana'
+                : 'Cuenta desde la fecha elegida'}
+          </span>
+          <SelectorFecha
+            etiqueta="Contar desde"
+            valor={referencia.desde}
+            max={hoy}
+            onCambio={(valor) => valor && setDesdeElegido(valor)}
+          />
+          {desdeElegido && (
+            <button type="button" className="btn-ghost" onClick={() => setDesdeElegido(null)}>Volver a la última reunión</button>
+          )}
+        </div>
+      </section>
+
+      <div className="resumen-lista-cabecera">
+        <p>
+          {miOrden
+            ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas.'
+            : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita.'}
+        </p>
+        {proyectos.length > 0 && (
+          <button type="button" className="btn-ghost" onClick={() => setAbiertos(todosAbiertos ? new Set() : new Set(proyectos.map((p) => p.proyectoId)))}>
+            {todosAbiertos ? 'Cerrar todos' : 'Abrir todos'}
+          </button>
+        )}
+      </div>
+
+      <ol className="resumen-proyectos">
+        {proyectos.map((proyecto, indice) => {
+          const abierto = abiertos.has(proyecto.proyectoId);
+          return (
+            <li
+              key={proyecto.proyectoId}
+              className="resumen-proyecto"
+              data-nivel={proyecto.salud.nivel}
+              data-abierto={abierto || undefined}
+              data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
+              style={proyecto.color ? { '--p-color': proyecto.color } : undefined}
+              draggable={miOrden}
+              onDragStart={miOrden ? (event) => { setArrastrado(proyecto.proyectoId); event.dataTransfer.effectAllowed = 'move'; } : undefined}
+              onDragEnd={miOrden ? () => setArrastrado(null) : undefined}
+              onDragOver={miOrden ? (event) => event.preventDefault() : undefined}
+              onDrop={miOrden ? (event) => {
+                event.preventDefault();
+                if (!arrastrado || arrastrado === proyecto.proyectoId) return;
+                const caja = event.currentTarget.getBoundingClientRect();
+                const posicion = event.clientY > caja.top + caja.height / 2 ? 'despues' : 'antes';
+                guardarOrden(reordenar(proyectos.map((p) => p.proyectoId), arrastrado, proyecto.proyectoId, posicion));
+                setArrastrado(null);
+              } : undefined}
+            >
+              <div className="resumen-proyecto-fila">
+                {miOrden && (
+                  <span className="resumen-orden" role="group" aria-label={`Orden de ${proyecto.nombre}`}>
+                    <IconArrastrar className="resumen-agarre" aria-hidden="true" />
+                    <button type="button" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
+                    <button type="button" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="resumen-proyecto-cabeza"
+                  aria-expanded={abierto}
+                  onClick={() => alternar(proyecto.proyectoId)}
+                >
+                  <span className="resumen-proyecto-nombre">
+                    <strong>{proyecto.nombre}</strong>
+                    {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
+                  </span>
+                  <span className="resumen-salud" data-nivel={proyecto.salud.nivel}>{proyecto.salud.label}</span>
+                  <span className="resumen-frase">{proyecto.frase}</span>
+                  <IconDesplegar className="resumen-chev" aria-hidden="true" />
+                </button>
+                <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Abrir ${proyecto.nombre}`}>
+                  <IconAbrir aria-hidden="true" />
+                </button>
+              </div>
+              {abierto && <Detalle proyecto={proyecto} referenciaTexto={referenciaTexto} />}
+            </li>
+          );
+        })}
+      </ol>
+      {proyectos.length === 0 && <p className="resumen-vacio">No hay proyectos en curso.</p>}
+    </div>
+  );
+}

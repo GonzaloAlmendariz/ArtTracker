@@ -11,7 +11,7 @@ import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecCoordinacion, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora,
@@ -63,6 +63,7 @@ const ICONO_MODULO = {
 const ICONO_SECCION = {
   'panorama:vista-general': IconSecVistaGeneral,
   'panorama:linea-tiempo': IconSecLineaTiempo,
+  'panorama:resumen-operativo': IconSecResumenOperativo,
   'panorama:coordinacion': IconSecCoordinacion,
   'panorama:estado-alertas': IconSecAlertas,
   'panorama:indicadores': IconSecIndicadores,

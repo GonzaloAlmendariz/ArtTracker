@@ -31,6 +31,8 @@ import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
+import ResumenOperativo from './ResumenOperativo.jsx';
+import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
 import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
@@ -41,6 +43,7 @@ import './puerto.css';
 const SECCIONES_CARTERA = new Set([
   'linea-tiempo',
   'vista-general',
+  'resumen-operativo',
   'coordinacion',
   'estado-alertas',
   'indicadores',
@@ -57,6 +60,7 @@ const ALIASES_SECCION = {
 const TITULO_SECCION = {
   'linea-tiempo': 'Línea de tiempo',
   'vista-general': 'Vista general',
+  'resumen-operativo': 'Resumen operativo',
   coordinacion: 'Coordinación',
   'estado-alertas': 'Estado y alertas',
   indicadores: 'Indicadores',
@@ -109,6 +113,7 @@ export default function Puerto({
   const lecturaEstado = leerModo('modo', panoramaModo, 'urgencia', ['urgencia', 'proyecto']);
   const enfoqueGeneral = leerModo('enfoque', panoramaEnfoque, 'resumen', ['resumen', 'etapas']);
   const panelIndicadores = leerModo('panel', panoramaPanel, 'indicadores', ['indicadores', 'oportunidades']);
+  const ordenResumen = leerModo('modo', panoramaModo, 'atencion', ORDENES_RESUMEN.map((item) => item.id));
   const [publicandoWeb, setPublicandoWeb] = useState(false);
   const hoy = hoyISO();
   // Publica la Línea de tiempo en la web: sube el snapshot redactado al sitio
@@ -165,6 +170,12 @@ export default function Puerto({
       value: enfoqueGeneral,
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
       options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
+    },
+    'resumen-operativo': {
+      label: 'Orden de los proyectos',
+      value: ordenResumen,
+      onChange: (valor) => cambiarModo('modo', valor, 'atencion'),
+      options: ORDENES_RESUMEN,
     },
     'estado-alertas': {
       label: 'Organizar estado y alertas',
@@ -224,6 +235,7 @@ export default function Puerto({
       )}
       <div className="page-frame-body es-workbench">
         {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} navegar={navegar} />}
+        {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} abrirProyecto={abrirProyecto} />}
         {seccion === 'vista-general' && enfoqueGeneral === 'etapas' && <Pipeline data={data} mutate={mutate} abrirProyecto={abrirProyecto} readOnly />}
         {esLineaTiempo && (
           <Gantt

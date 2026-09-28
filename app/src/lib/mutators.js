@@ -107,6 +107,14 @@ export const alternarProyectoFijado = (proyectoId) => (d) => {
   return { ...d, ajustes: normalizarAjustes({ ...actual, proyectosFijados: fijados }) };
 };
 
+// «Mi orden» del resumen para reuniones: ids de proyectos existentes, sin
+// repetir, en el orden en que el dueño los acomodó.
+export const guardarOrdenResumenOperativo = (ids) => (d) => {
+  const existentes = new Set((d.proyectos ?? []).map((proyecto) => proyecto.id));
+  const orden = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => existentes.has(id)))];
+  return { ...d, ajustes: normalizarAjustes({ ...normalizarAjustes(d.ajustes), ordenResumenOperativo: orden }) };
+};
+
 export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {
   const actual = normalizarAjustes(d.ajustes);
   const siguiente = { ...actual };

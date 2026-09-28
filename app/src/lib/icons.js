@@ -124,4 +124,5 @@ export {
   Archive as IconSecActas,
   Database as IconSecDatos,
   ArrowRight as IconPasaA,
+  ScrollText as IconSecResumenOperativo,
 } from 'lucide-react';

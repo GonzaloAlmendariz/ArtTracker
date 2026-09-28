@@ -55,6 +55,10 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'vista-general', [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],
   }),
+  section('resumen-operativo', 'Resumen operativo', '/panorama/resumen-operativo', {
+    aliases: ['Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
+    legacyPaths: ['/panorama/resumen-reuniones'],
+  }),
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
     aliases: ['Tablero de coordinación', 'Quién hace qué', 'Dashboard'],
   }),
