@@ -84,6 +84,10 @@ for (const origen of ORIGENES) {
       // El final debe apagarse poco a poco: la última muestra con marca, casi transparente.
       const ultimas = senal.muestras.filter((a) => a !== null).slice(-3);
       if (ultimas.length && ultimas.at(-1) > 0.06) problemas.push(`final abrupto (tinte ${ultimas.at(-1)} al quitarse)`);
+      // Una sola subida: si el tinte baja y vuelve a subir, la señal se reinició.
+      const tintes = senal.muestras.filter((a) => a !== null);
+      const reinicio = tintes.some((a, i) => i > 1 && a > tintes[i - 1] + 0.01 && Math.max(...tintes.slice(0, i - 1)) > tintes[i - 1] + 0.03);
+      if (reinicio) problemas.push(`la señal se reinicia (tinte ${tintes.slice(0, 5).map((a) => a.toFixed(2)).join(' → ')})`);
     }
     if (estado.pildora) {
       await pagina.locator('.volver-a-ir').click({ timeout: 3000 });

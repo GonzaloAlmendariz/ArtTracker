@@ -33,19 +33,23 @@ function anunciar(texto) {
   requestAnimationFrame(() => { region.textContent = texto; });
 }
 
+// Señales en curso: un mismo destino puede pedirse dos veces al llegar (la
+// dirección y el estado de la navegación); la segunda no la reinicia.
+const enCurso = new WeakSet();
+
 export function senalar(el, { nombre } = {}) {
   const reducido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reducido ? 'auto' : 'smooth' });
   if (!el.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute('tabindex', '-1');
   el.focus({ preventScroll: true });
-  el.removeAttribute('data-llegada');
-  // Reinicia la animación si ya estaba marcado.
-  void el.offsetWidth; // eslint-disable-line no-void
+  if (enCurso.has(el)) return;
+  enCurso.add(el);
   el.setAttribute('data-llegada', '');
   let quitado = false;
   const quitar = () => {
     if (quitado) return;
     quitado = true;
+    enCurso.delete(el);
     el.removeAttribute('data-llegada');
     el.removeEventListener('animationend', alTerminar);
   };
