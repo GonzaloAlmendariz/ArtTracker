@@ -1317,7 +1317,8 @@ for (const baselineConfirmationContract of [
 }
 for (const atomicBaselineContract of [
   'export function aceptarCambiosLineasBaseCronograma',
-  'if (!analysis.existe || analysis.desviadas === 0) continue;',
+  // Solo se recapturan proyectos con cambios (fechas o fecha final).
+  'if (!analysis.existe || (analysis.desviadas === 0 && analysis.variacionFechaFinal === 0)) continue;',
   'proyectos: data.proyectos.map',
 ]) {
   if (!scheduleBaselineSource.includes(atomicBaselineContract)) {
