@@ -1,0 +1,73 @@
+// Ir y volver (R1 del loop del Resumen operativo). Cuando un botón lleva a un
+// lugar concreto de otra sección («Ir al cronograma», «Ver entregable»), se
+// guarda de dónde se vino para poder volver con un clic. Cambiar de sección
+// por cuenta propia (riel, menú, pestañas, selector de proyecto) no es un
+// salto: vacía la pila. Aquí solo la lógica pura; el Shell la conecta.
+import { findNavigationModule, findNavigationSection } from '../app/navigation.js';
+
+export const TOPE_RETORNO = 5;
+export const CLAVE_RETORNO = 'arttracker:retorno';
+
+// «/proyectos/p-1/cronograma?x=1» → { moduleId, sectionId, projectId }.
+export function seccionDeRuta(ruta = '') {
+  const pathname = String(ruta).split('?')[0].split('#')[0];
+  const segmentos = pathname.split('/').filter(Boolean);
+  const moduleId = segmentos[0];
+  if (!findNavigationModule(moduleId)) return null;
+  const projectId = moduleId === 'proyectos' && segmentos[1] ? decodeURIComponent(segmentos[1]) : null;
+  const sectionId = moduleId === 'proyectos' ? segmentos[2] : segmentos[1];
+  const seccion = findNavigationSection(moduleId, sectionId);
+  return seccion ? { moduleId, sectionId, projectId, label: seccion.label } : null;
+}
+
+// La sección como lugar: el mismo lugar aunque cambie un filtro de la URL.
+export function lugarDeRuta(ruta = '') {
+  const seccion = seccionDeRuta(ruta);
+  if (!seccion) return String(ruta).split('?')[0];
+  return [seccion.moduleId, seccion.projectId, seccion.sectionId].filter(Boolean).join('/');
+}
+
+// Cómo se nombra el lugar al que se vuelve: «Resumen operativo»,
+// «Cronograma de SAT-2026».
+export function etiquetaDeRuta(ruta, proyectos = []) {
+  const seccion = seccionDeRuta(ruta);
+  if (!seccion) return 'la vista anterior';
+  if (!seccion.projectId) return seccion.label;
+  const proyecto = proyectos.find((item) => item.id === seccion.projectId);
+  const nombre = proyecto?.codigo || proyecto?.nombre;
+  return nombre ? `${seccion.label} de ${nombre}` : seccion.label;
+}
+
+// Un salto: se apila de dónde se vino y a qué lugar se fue.
+export function apilar(pila, { origen, etiqueta, scroll = [], destino }) {
+  const entrada = { origen, etiqueta, scroll, lugarDestino: lugarDeRuta(destino) };
+  return [...(Array.isArray(pila) ? pila : []), entrada].slice(-TOPE_RETORNO);
+}
+
+// Al llegar a un lugar: si es el destino del último salto, la pila sigue; si
+// es otro (cambio voluntario de sección), se vacía. Filtros y modos dentro del
+// mismo lugar no cuentan como cambio.
+export function pilaAlLlegar(pila, ruta, { esSalto = false, esRetorno = false } = {}) {
+  const lista = Array.isArray(pila) ? pila : [];
+  if (esSalto || esRetorno || !lista.length) return lista;
+  return lista.at(-1).lugarDestino === lugarDeRuta(ruta) ? lista : [];
+}
+
+export function leerPila(almacen = globalThis.sessionStorage) {
+  try {
+    const valor = JSON.parse(almacen?.getItem(CLAVE_RETORNO) ?? '[]');
+    return Array.isArray(valor)
+      ? valor.filter((e) => e && typeof e.origen === 'string' && typeof e.etiqueta === 'string').slice(-TOPE_RETORNO)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarPila(pila, almacen = globalThis.sessionStorage) {
+  try {
+    almacen?.setItem(CLAVE_RETORNO, JSON.stringify(pila));
+  } catch {
+    // Sin almacenamiento de sesión: el retorno dura solo mientras la vista.
+  }
+}

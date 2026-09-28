@@ -17,6 +17,7 @@ import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDelArea } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
@@ -26,6 +27,7 @@ import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
 
 export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado = false, onRegistrarAtendido }) {
+  const irA = useIrA();
   const { data, mutate } = useStore();
   const toast = useToast();
   const [registrando, setRegistrando] = useState(false);
@@ -110,7 +112,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               <IconVideollamada aria-hidden="true" /> Registrar reunión particular
             </button>
             {/* Antes de registrarla: qué decir de cada proyecto. */}
-            <button type="button" className="btn-ghost" onClick={() => navegar?.('/panorama/resumen-operativo')}
+            <button type="button" className="btn-ghost" onClick={() => irA('/panorama/resumen-operativo')}
               aria-label="Preparar la reunión con el Resumen operativo">
               <IconSecResumenOperativo aria-hidden="true" /> Preparar la reunión
             </button>

@@ -7,6 +7,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
+import VolverA, { useRetornoEnShell } from './ir-a.jsx';
 import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
@@ -363,6 +364,7 @@ function Shell({ tema, onCambiarTema }) {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  useRetornoEnShell();
   const [contextoNavegacion, setContextoNavegacion] = useState(leerContextoNavegacion);
   const [recientes, setRecientes] = useState(leerRecientes);
   const [catalogosAbierto, setCatalogosAbierto] = useState(false);
@@ -601,6 +603,7 @@ function Shell({ tema, onCambiarTema }) {
       />
       {/* Los <select> abren el menú de la app, no el del sistema. */}
       <MenuDeSeleccion />
+      <VolverA />
       <main className="app-main">
         {aviso && (
           <div className="app-error-banner" role="alert">

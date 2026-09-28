@@ -9,6 +9,7 @@ import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import { EmptyState } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
+import { useIrA } from '../../app/ir-a.jsx';
 import { IconAnterior, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos, IconSiguiente } from '../../lib/icons.js';
 import './resumen-operativo.css';
 
@@ -30,7 +31,7 @@ function Bloque({ titulo, vacio, mas = 0, children }) {
   );
 }
 
-function Detalle({ id, proyecto, referenciaTexto, navegar }) {
+function Detalle({ id, proyecto, referenciaTexto, irA }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
     <div className="resumen-detalle" id={id}>
@@ -97,8 +98,8 @@ function Detalle({ id, proyecto, referenciaTexto, navegar }) {
                 <span>
                   {item.texto}
                   {item.detalle && <small>{item.detalle}</small>}
-                  {item.destino && navegar && (
-                    <button type="button" className="resumen-ir" onClick={() => navegar(item.destino.ruta)}>
+                  {item.destino && irA && (
+                    <button type="button" className="resumen-ir" onClick={() => irA(item.destino.ruta)}>
                       {item.destino.etiqueta}<IconPasaA aria-hidden="true" />
                     </button>
                   )}
@@ -130,6 +131,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
   // Las reuniones son semanales: el periodo se amplía o se acorta de a una
   // semana a partir de la última reunión de estatus, solo para esta lectura.
   const [semanasExtra, setSemanasExtra] = useState(0);
+  // Los enlaces de esta vista llevan a lugares concretos: guardan el retorno.
+  const irA = useIrA();
   const referenciaBase = useMemo(() => fechaDeReferencia(data, hoy), [data, hoy]);
   const desdeElegido = semanasExtra > 0 ? addDays(referenciaBase.desde, -7 * semanasExtra) : null;
   const [abiertos, setAbiertos] = useState(leerAbiertos);
@@ -291,11 +294,11 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
                 </button>
                 </h2>
-                <button type="button" className="btn-ghost resumen-abrir" onClick={() => abrirProyecto(proyecto.proyectoId)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
+                <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
                   Ver proyecto<IconPasaA aria-hidden="true" />
                 </button>
               </div>
-              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} navegar={navegar} />}
+              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} />}
             </li>
           );
         })}
