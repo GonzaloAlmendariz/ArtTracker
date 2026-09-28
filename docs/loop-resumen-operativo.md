@@ -73,6 +73,8 @@ encuentra nada pendiente.
 | U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | fecha final no aparecía | ☑ |
 | U19 | «Qué necesita» lleva a donde se actúa: cada alerta abre la sección del proyecto que la resuelve (plan, entregables, control y riesgos) | media | 13 tipos sin destino | ☑ 0 |
 | U20 | Estados de interacción de la fila: hover, foco y presionado de la cabecera; cursor; transición | baja | cabecera sin hover ni active | ☑ |
+| U21 | Al volver de «Ir a …» o «Ver proyecto», los proyectos abiertos se cierran: recordar cuáles estaban abiertos durante la sesión | media | se pierden al volver | ☐ |
+| U22 | Desde Gestión › Reuniones, un acceso «Preparar con el Resumen operativo» antes de registrar la reunión de estatus | baja | no existe | ☐ |
 
 ## Decisiones abiertas
 
