@@ -68,17 +68,19 @@
   grid-area: salud; padding: 2px var(--space-2); border-radius: var(--radius-pill);
   background: var(--salud-bg); color: var(--salud-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap;
 }
-.resumen-frase { grid-area: frase; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; }
+.resumen-frase { grid-area: frase; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; text-wrap: pretty; }
 .resumen-chev { grid-area: chev; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); transition: transform var(--dur-fast) ease; }
 .resumen-proyecto[data-abierto] .resumen-chev { transform: rotate(180deg); }
 .resumen-abrir { grid-column: 3; align-self: center; margin-right: var(--space-2); }
 .resumen-abrir svg { width: var(--icon-compact); height: var(--icon-compact); }
-.resumen-orden { grid-column: 1; display: grid; grid-template-rows: auto auto auto; align-content: center; justify-items: center; gap: 2px; padding-left: var(--space-3); }
+.resumen-orden { grid-column: 1; align-self: center; display: grid; justify-items: center; gap: var(--space-1); padding-left: var(--space-4); }
 .resumen-orden button {
-  display: grid; place-items: center; width: var(--space-6); height: var(--space-5); padding: 0;
-  border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--text-soft); cursor: pointer;
+  display: grid; place-items: center; width: var(--space-6); height: var(--space-6); padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-ice); color: var(--text-soft); cursor: pointer;
 }
-.resumen-orden button:disabled { opacity: .35; cursor: default; }
+.resumen-orden button:hover:not(:disabled) { border-color: var(--primary-border); color: var(--primary); background: var(--surface); }
+.resumen-orden button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.resumen-orden button:disabled { opacity: .3; cursor: default; }
 .resumen-orden svg { width: var(--space-3); height: var(--space-3); }
 .resumen-agarre { width: var(--space-4); height: var(--space-4); color: var(--text-faint); }
 .resumen-orden + .resumen-proyecto-cabeza { padding-left: var(--space-3); }
