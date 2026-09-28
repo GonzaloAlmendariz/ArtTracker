@@ -145,3 +145,13 @@ test('frases: ambos con dos, sin esperado en pausa y detalle sin la salud', () =
   const salud = { nivelSalud: 'pausa', nivelSaludLabel: 'En pausa', avance: { real: 45, esperado: 60, brecha: 15 } };
   assert.doesNotMatch(fraseDeProyecto({ salud, proyecto: p('x'), hoy: '2026-09-28' }), /se esperaba/);
 });
+
+test('mi orden: ids de proyectos borrados se ignoran y los nuevos van al final', () => {
+  const lista = [
+    { proyectoId: 'a', deadline: '2026-12-01', salud: { puntaje: 90 } },
+    { proyectoId: 'b', deadline: '2026-10-01', salud: { puntaje: 40 } },
+    { proyectoId: 'nuevo', deadline: '2026-11-01', salud: { puntaje: 70 } },
+  ];
+  const orden = ordenarResumen(lista, 'mio', ['borrado', 'b', 'otro-borrado', 'a']).map((p) => p.proyectoId);
+  assert.deepEqual(orden, ['b', 'a', 'nuevo']);
+});

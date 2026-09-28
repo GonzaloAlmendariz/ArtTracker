@@ -56,7 +56,7 @@ encuentra nada pendiente.
 | U2 | Robustez de datos: proyecto sin fecha final, sin etapa, sin macros, entregables sin transiciones, fechas inválidas, historial corrupto, pausados, finalizados | alta | 29/100 casos fallaban | ☑ 0/100 |
 | U3 | Fecha de referencia: reunión hoy, futura, solo particulares, «Contar desde» posterior a hoy, volver a la última reunión | alta | 1 prueba | ☑ 5/5 casos |
 | U4 | Textos: frase en todos los niveles y plazos (vencido, hoy, mañana, sin fecha, 100 %), singular/plural de la apertura, sin «…» | media | 120 frases, 0 errores de forma, 4 de sentido | ☑ |
-| U5 | Mi orden: arrastre con mouse, teclado, proyecto nuevo o eliminado, persistencia tras recargar | media | 1 prueba de lib | ☐ |
+| U5 | Mi orden: arrastre con mouse, teclado, proyecto nuevo o eliminado, persistencia tras recargar | media | 1 de 5 fallaba (arrastre) | ☑ 0 de 5 |
 | U6 | Estética 1440×900 tema claro: jerarquía, espaciado, alineación, densidad; frente a las otras subtabs de Panorama | alta | por medir | ☐ |
 | U7 | 1180×720 y ancho estrecho: sin desbordes ni choques (`qa:choques`) | alta | por medir | ☐ |
 | U8 | Tema oscuro | media | por medir | ☐ |
@@ -79,4 +79,5 @@ encuentra nada pendiente.
 | 2026-09-28 | U1 | 5923d22 | visual-kit 60 → 36 (solo ajenas); mutante: volver a la condición vieja hace fallar el contrato. |
 | 2026-09-28 | U2 | ec7b8b6 | Sonda de 100 casos rotos: 29 → 0 fallas (excepciones y «undefined»). Fecha «2026-13-40» ya no se lee como 9 feb. Pausados: antes contaban como activos; ahora «En pausa», al final y fuera de la salud. Mutante: sin datosSeguros fallan 2 pruebas. |
 | 2026-09-28 | U3 | a2445d0 | 5 casos de reuniones correctos; el selector no deja elegir días futuros; la lógica acota una fecha futura a hoy e ignora una inválida (mutante: sin el acote falla 1 prueba). El botón decía «Volver a la última reunión» sin reuniones: ahora «Volver a la última semana» o «Volver a la reunión del …». |
-| 2026-09-28 | U4 | (en el commit de U5) | Matriz de 120 frases sin errores de forma. Corregido: «en curso» → «a tu cargo» (incluye pausados), «ambos» con dos, sin «se esperaba» en pausa, y la fila muestra la frase sin repetir la salud de la etiqueta. |
+| 2026-09-28 | U4 | f123eae | Matriz de 120 frases sin errores de forma. Corregido: «en curso» → «a tu cargo» (incluye pausados), «ambos» con dos, sin «se esperaba» en pausa, y la fila muestra la frase sin repetir la salud de la etiqueta. |
+| 2026-09-28 | U5 | (en el commit de U6) | Flechas: extremos deshabilitados y el foco queda en la fila movida. El arrastre no reordenaba si se soltaba antes de repintar (id en estado): ahora el id va en una ref y en dataTransfer; con drag simulado la última pasó a primera. Borrados ignorados, nuevos al final (prueba). |

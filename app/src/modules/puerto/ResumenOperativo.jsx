@@ -2,10 +2,10 @@
 // tus proyectos?». Arriba, la frase de apertura de la cartera y desde cuándo
 // se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
 import { fechaDeReferencia, resumenOperativo } from '../../lib/resumen-operativo.js';
-import { reordenar } from '../../lib/orden-arrastre.js';
+import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { IconAbrir, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
@@ -95,6 +95,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
   const [desdeElegido, setDesdeElegido] = useState(null);
   const [abiertos, setAbiertos] = useState(() => new Set());
   const [arrastrado, setArrastrado] = useState(null);
+  // El id arrastrado se lee al soltar: el estado puede no haberse pintado aún.
+  const arrastradoRef = useRef(null);
   const resumen = useMemo(
     () => resumenOperativo(data, { hoy, desde: desdeElegido, orden }),
     [data, hoy, desdeElegido, orden],
@@ -182,16 +184,22 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
               style={proyecto.color ? { '--p-color': proyecto.color } : undefined}
               draggable={miOrden}
-              onDragStart={miOrden ? (event) => { setArrastrado(proyecto.proyectoId); event.dataTransfer.effectAllowed = 'move'; } : undefined}
-              onDragEnd={miOrden ? () => setArrastrado(null) : undefined}
+              onDragStart={miOrden ? (event) => {
+                arrastradoRef.current = proyecto.proyectoId;
+                setArrastrado(proyecto.proyectoId);
+                event.dataTransfer.effectAllowed = 'move';
+                event.dataTransfer.setData('text/plain', proyecto.proyectoId);
+              } : undefined}
+              onDragEnd={miOrden ? () => { arrastradoRef.current = null; setArrastrado(null); } : undefined}
               onDragOver={miOrden ? (event) => event.preventDefault() : undefined}
               onDrop={miOrden ? (event) => {
                 event.preventDefault();
-                if (!arrastrado || arrastrado === proyecto.proyectoId) return;
-                const caja = event.currentTarget.getBoundingClientRect();
-                const posicion = event.clientY > caja.top + caja.height / 2 ? 'despues' : 'antes';
-                guardarOrden(reordenar(proyectos.map((p) => p.proyectoId), arrastrado, proyecto.proyectoId, posicion));
+                const origen = arrastradoRef.current ?? event.dataTransfer.getData('text/plain');
+                arrastradoRef.current = null;
                 setArrastrado(null);
+                if (!origen || origen === proyecto.proyectoId) return;
+                const posicion = mitadDeFila(event.clientY, event.currentTarget.getBoundingClientRect());
+                guardarOrden(reordenar(proyectos.map((p) => p.proyectoId), origen, proyecto.proyectoId, posicion));
               } : undefined}
             >
               <div className="resumen-proyecto-fila">
