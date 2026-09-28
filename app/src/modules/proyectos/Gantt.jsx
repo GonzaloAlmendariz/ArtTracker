@@ -1243,7 +1243,8 @@ export default function Gantt({
           </Popover>
         </div>
 
-        <span className="gantt-barra-espacio" aria-hidden="true" />
+        {/* Grupo derecho: baja entero y pegado al borde si no cabe en la fila. */}
+        <div className="gantt-barra-derecha" role="group" aria-label="Fechas, escala y acciones">
 
         {!readOnly && mostrarControlLineaBase && cambiosPendientesControl > 0 && (
           <button className="btn-cta gantt-confirm-changes" onClick={fijarLineaBase}
@@ -1357,6 +1358,8 @@ export default function Gantt({
             </button>
           </Popover>
         )}
+
+        </div>
 
         <span className="gantt-status-live sr-only" role="status">{mensajeLineaBase}</span>
         <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>

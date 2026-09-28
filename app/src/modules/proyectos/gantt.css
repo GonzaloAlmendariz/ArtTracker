@@ -1625,3 +1625,10 @@
   .gantt-barra .gantt-barra-texto-opcional { display: none; }
 }
 .gantt-toolbar.gantt-barra { flex-wrap: wrap; row-gap: var(--space-1); overflow: visible; }
+/* La barra ocupa todo su ancho: filtros a la izquierda y, al borde derecho,
+   hoy, fechas, escala y acciones. El espacio del medio es el que crece (la
+   regla general `> * { flex: none }` lo dejaba en 0 y la barra se veía corta). */
+.gantt-barra-derecha {
+  display: flex; align-items: center; gap: var(--space-2);
+  flex: none; margin-inline-start: auto;
+}
