@@ -23,7 +23,7 @@ export const PLANES_RECUPERACION = Object.freeze({
   },
   capacidad: {
     label: 'Presión de capacidad', diasRevision: 3,
-    accion: 'Aplicar una reasignación segura o mover trabajo táctico antes del pico previsto.',
+    accion: 'Pasar actividades a quien tenga días libres o mover las que pueden esperar a después de la semana más cargada.',
   },
   control: {
     label: 'Control fuera de fecha', diasRevision: 5,
