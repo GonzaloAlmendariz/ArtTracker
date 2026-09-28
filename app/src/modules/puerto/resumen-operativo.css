@@ -135,7 +135,7 @@
     align-content: start; overflow-y: auto; overscroll-behavior: contain;
     margin: calc(var(--space-1) * -1); padding: var(--space-1);
   }
-  .resumen-principal { overflow: visible; margin: 0; padding: 0 0 var(--space-5); }
+  .resumen-principal { overflow: visible; min-height: auto; margin: 0; padding: 0 0 var(--space-5); }
   .resumen-apertura { max-height: none; overflow: visible; grid-template-columns: minmax(0, 1fr) auto; }
   .resumen-conteo { grid-template-columns: repeat(2, minmax(var(--space-9), auto)); }
   .resumen-referencia { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; }
