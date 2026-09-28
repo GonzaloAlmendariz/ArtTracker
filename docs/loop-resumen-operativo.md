@@ -71,6 +71,8 @@ encuentra nada pendiente.
 | U16 | Revisión visual con el panel VISIBLE (capturas reales) en 1440 y 1180, cerrado y abierto, claro y oscuro, tras los cambios de U6–U15 | alta | capturas congeladas desde U7 | ◐ bloqueada: el panel del navegador está oculto (visibilityState hidden); retomar cuando se vea |
 | U17 | Cabecera de fila: chevron y botón «abrir» a la derecha se leen como dos controles sueltos; evaluar unificarlos o darles jerarquía | media | dos flechas a 12 px | ☑ |
 | U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | fecha final no aparecía | ☑ |
+| U19 | «Qué necesita» lleva a donde se actúa: cada alerta abre la sección del proyecto que la resuelve (plan, entregables, control y riesgos) | media | hoy solo texto | ☐ |
+| U20 | Estados de interacción de la fila: hover, foco y presionado de la cabecera; cursor; transición | baja | por medir | ☐ |
 
 ## Decisiones abiertas
 
