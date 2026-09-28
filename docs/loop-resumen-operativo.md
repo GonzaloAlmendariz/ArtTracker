@@ -75,6 +75,8 @@ encuentra nada pendiente.
 | U20 | Estados de interacción de la fila: hover, foco y presionado de la cabecera; cursor; transición | baja | cabecera sin hover ni active | ☑ |
 | U21 | Al volver de «Ir a …» o «Ver proyecto», los proyectos abiertos se cierran: recordar cuáles estaban abiertos durante la sesión | media | 2 abiertos → 0 al volver | ☑ 2 → 2 |
 | U22 | Desde Gestión › Reuniones, un acceso «Preparar con el Resumen operativo» antes de registrar la reunión de estatus | baja | no existe | ☑ |
+| U23 | Batería completa de gates tras U1–U22: lib, electron, sync agentic, tokens, visual-kit, qa:estetica, qa:dialogos, qa:choques, qa:recorte, qa:jerga, qa:truncados | media | por medir | ☐ |
+| U24 | «Siguiente paso» en «Cómo va» repite el plan de recuperación genérico y se solapa con «Qué necesita»: decidir si se muestra solo cuando aporta | baja | mismo texto en 4/4 proyectos de la demo | ☐ |
 
 ## Decisiones abiertas
 
