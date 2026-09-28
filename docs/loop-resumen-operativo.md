@@ -68,6 +68,9 @@ encuentra nada pendiente.
 | U13 | Gates globales de UI sin regresión: `qa:estetica`, `qa:dialogos`, `qa:choques` | media | todos en verde; contenido recortado sin desplazamiento | ☑ |
 | U14 | Prueba automática que detecte contenido recortado sin desplazamiento en vistas es-workbench (ningún qa:* lo vio) | alta | no existe | ☑ `qa:recorte` 86/86 |
 | U15 | Pie del panel: la tarjeta final toca el borde inferior al desplazarse en ancho angosto (sin respiro) y revisar respiro a 1440 | baja | 0 px de respiro a 900 | ☑ 20/20/24 px |
+| U16 | Revisión visual con el panel VISIBLE (capturas reales) en 1440 y 1180, cerrado y abierto, claro y oscuro, tras los cambios de U6–U15 | alta | capturas congeladas desde U7 | ☐ |
+| U17 | Cabecera de fila: chevron y botón «abrir» a la derecha se leen como dos controles sueltos; evaluar unificarlos o darles jerarquía | media | por medir | ☐ |
+| U18 | «Qué pasó»: también fechas de entregables y fecha final movidas; hoy solo macros y micros | media | por medir | ☐ |
 
 ## Decisiones abiertas
 
