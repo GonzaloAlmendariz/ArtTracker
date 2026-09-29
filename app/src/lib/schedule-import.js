@@ -22,13 +22,14 @@ const PHASES = [
   },
   {
     key: 'campo', name: 'Trabajo de campo',
-    terms: ['trabajo de campo', 'aplicacion de encuesta', 'aplicacion de la encuesta', 'campo de aplicacion',
+    terms: ['trabajo de campo', 'pre campo', 'aplicacion de encuesta', 'aplicacion de la encuesta', 'ejecucion de encuesta', 'campo de aplicacion',
       'entrevista', 'grupo focal', 'taller', 'recojo', 'levantamiento', 'supervision', 'monitoreo',
-      'convocatoria', 'encuestador', 'visitas a docentes', 'capacitacion'],
+      'convocatoria', 'encuestador', 'visitas a docentes', 'capacitacion', 'rutas', 'cobertura',
+      'fotocopias', 'impresiones para campo'],
   },
   {
     key: 'procesamiento', name: 'Procesamiento y sistematización',
-    terms: ['procesamiento', 'transcripcion', 'codificacion', 'limpieza', 'consistencia', 'diccionario de variables',
+    terms: ['procesamiento', 'transcripcion', 'digitacion', 'codificacion', 'limpieza', 'consistencia', 'diccionario de variables',
       'sistematizacion', 'base anonimizada', 'libro de codigos', 'control de calidad de data'],
   },
   {
@@ -159,7 +160,8 @@ function sourceYears(rows, fileName, defaultYear) {
   const years = new Set();
   const inspect = (value) => {
     if (value instanceof Date && !Number.isNaN(value.getTime())) years.add(value.getUTCFullYear());
-    for (const match of String(value ?? '').matchAll(/\b(20\d{2})\b/g)) years.add(Number(match[1]));
+    // Sin \b: en «Estudio 2026_15_07» el guion bajo cuenta como letra y ocultaría el año.
+    for (const match of String(value ?? '').matchAll(/(?<!\d)(20\d{2})(?!\d)/g)) years.add(Number(match[1]));
   };
   rows.forEach((row) => row.forEach(inspect));
   inspect(fileName);
@@ -180,14 +182,52 @@ function updatedContext(rows) {
   return null;
 }
 
+// Filas que pueden llevar el eje de fechas: todo lo que está encima del
+// encabezado y las filas pegadas debajo que aún no nombran una actividad
+// (p. ej. «Actividades» combinada en dos filas, con los números de día abajo).
+function axisRowLimit(rows, header) {
+  let limit = header.rowIndex;
+  for (let rowIndex = header.rowIndex + 1; rowIndex <= header.rowIndex + 3 && rowIndex < rows.length; rowIndex += 1) {
+    if (text(rows[rowIndex]?.[header.activityCol])) break;
+    limit = rowIndex;
+  }
+  return limit;
+}
+
+// Los meses suelen venir en celdas combinadas: la librería solo entrega el
+// nombre en la primera columna. Se arrastra hacia la derecha en cada fila.
+function monthHints(rows, lastRow) {
+  const hints = [];
+  for (let rowIndex = 0; rowIndex <= lastRow; rowIndex += 1) {
+    const row = rows[rowIndex] ?? [];
+    const own = row.map(monthFromCell);
+    const hasMonth = own.some(Boolean);
+    let carried = null;
+    hints.push(own.map((month, col) => {
+      if (month) carried = month;
+      else if (hasMonth && text(row[col])) carried = null;
+      return month ?? carried;
+    }));
+  }
+  return hints;
+}
+
 function dateAxis(rows, header, fileName, defaultYear) {
   if (!header) return null;
   const semanticCols = [header.activityCol, header.responsibleCol, header.productCol, header.periodCol]
     .filter((value) => value >= 0);
   const minCol = Math.max(...semanticCols, -1) + 1;
   const maxCol = rowWidth(rows) - 1;
+  const lastRow = axisRowLimit(rows, header);
+  const hints = monthHints(rows, lastRow);
+  const hintAt = (col) => {
+    for (let rowIndex = 0; rowIndex <= lastRow; rowIndex += 1) {
+      if (hints[rowIndex][col]) return hints[rowIndex][col];
+    }
+    return null;
+  };
   let best = null;
-  for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
+  for (let rowIndex = 0; rowIndex <= lastRow; rowIndex += 1) {
     const row = rows[rowIndex] ?? [];
     let days = 0;
     let nonEmpty = 0;
@@ -210,12 +250,8 @@ function dateAxis(rows, header, fileName, defaultYear) {
   const years = sourceYears(rows, fileName, defaultYear);
   let firstMonthHint = (() => {
     for (let col = best.first; col <= best.last; col += 1) {
-      const own = monthFromCell(rows[best.rowIndex]?.[col]);
-      if (own) return own;
-      for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
-        const hint = monthFromCell(rows[rowIndex]?.[col]);
-        if (hint) return hint;
-      }
+      const hint = hintAt(col);
+      if (hint) return hint;
     }
     return null;
   })();
@@ -238,17 +274,13 @@ function dateAxis(rows, header, fileName, defaultYear) {
   for (let col = best.first; col <= best.last; col += 1) {
     const day = dayFromCell(rows[best.rowIndex]?.[col]);
     if (day === null) continue;
-    let explicitMonth = monthFromCell(rows[best.rowIndex]?.[col]);
-    if (!explicitMonth) {
-      for (let rowIndex = 0; rowIndex <= header.rowIndex; rowIndex += 1) {
-        explicitMonth = monthFromCell(rows[rowIndex]?.[col]);
-        if (explicitMonth) break;
-      }
-    }
+    const explicitMonth = monthFromCell(rows[best.rowIndex]?.[col]) ?? hintAt(col);
     if (explicitMonth && explicitMonth !== currentMonth) {
       if (explicitMonth < currentMonth) currentYear += 1;
       currentMonth = explicitMonth;
-    } else if (!explicitMonth && previousDay !== null && day < previousDay) {
+    } else if (previousDay !== null && day < previousDay) {
+      // Un día menor al anterior dentro del mismo mes solo puede ser el mes
+      // siguiente, aunque la celda combinada del mes siga diciendo el anterior.
       currentMonth += 1;
       if (currentMonth === 13) {
         currentMonth = 1;
@@ -265,10 +297,24 @@ function dateAxis(rows, header, fileName, defaultYear) {
     firstCol: best.first,
     lastCol: best.last,
     columns,
-    inferredYear: years.length === 1 && !String(fileName).includes(String(years[0])),
+    // Solo se avisa si ningún texto del libro ni el nombre del archivo trae el año.
+    inferredYear: sourceYears(rows, fileName, null).length === 0,
     inferredMonth,
     years,
   };
+}
+
+// Días que el Excel marca como «Feriado» en su grilla. No son la fuente de
+// verdad (lo es el calendario peruano): solo sirven para contrastar.
+function feriadosDelExcel(rows, axis) {
+  if (!axis) return [];
+  const fechas = new Set();
+  for (const row of rows) {
+    for (const [col, date] of axis.columns) {
+      if (/^feriado\b/.test(normalizarTexto(row?.[col]))) fechas.add(date);
+    }
+  }
+  return [...fechas].sort();
 }
 
 function marker(value) {
@@ -359,10 +405,68 @@ function semanticPhase(name) {
   return { ...PHASES[0], term: null };
 }
 
+// Clave con la que se recuerda la fase que la persona eligió para una
+// actividad: el nombre sin tildes, mayúsculas, signos ni espacios dobles.
+export function claveFaseAprendida(name) {
+  return normalizarTexto(name).replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function mapaFasesAprendidas(lista) {
+  const mapa = new Map();
+  for (const item of Array.isArray(lista) ? lista : []) {
+    if (item?.clave && item?.fase) mapa.set(item.clave, item.fase);
+  }
+  return mapa;
+}
+
+// Guarda (o actualiza) la fase de cada actividad que la persona corrigió a mano
+// en la revisión. Lo más reciente va primero y la lista no crece sin límite.
+export const MAX_FASES_APRENDIDAS = 400;
+export function recordarFasesElegidas(lista, activities, fecha) {
+  const elegidas = (activities ?? []).filter((activity) =>
+    activity.include !== false && activity.phaseManual && activity.phase && claveFaseAprendida(activity.name));
+  if (elegidas.length === 0) return Array.isArray(lista) ? lista : [];
+  const nuevas = new Map();
+  for (const activity of elegidas) {
+    const clave = claveFaseAprendida(activity.name);
+    nuevas.set(clave, { clave, nombre: activity.name.trim(), fase: activity.phase, fecha });
+  }
+  const resto = (Array.isArray(lista) ? lista : []).filter((item) => !nuevas.has(item?.clave));
+  return [...nuevas.values(), ...resto].slice(0, MAX_FASES_APRENDIDAS);
+}
+
+function dias(iso) {
+  return new Date(`${iso}T00:00:00Z`).getTime() / 86400000;
+}
+
+// Una actividad cuyo nombre no da pista toma la fase de sus vecinas en el
+// cronograma: si la anterior y la siguiente coinciden, esa; si no, la de la
+// vecina que empieza más cerca en el tiempo.
+function faseDeVecinas(activities) {
+  const conPista = (activity) => ['excel', 'aprendida', 'palabra'].includes(activity.phaseSource);
+  activities.forEach((activity, index) => {
+    if (activity.phaseSource !== 'defecto') return;
+    let previa = null;
+    for (let i = index - 1; i >= 0; i -= 1) if (conPista(activities[i])) { previa = activities[i]; break; }
+    let siguiente = null;
+    for (let i = index + 1; i < activities.length; i += 1) if (conPista(activities[i])) { siguiente = activities[i]; break; }
+    let vecina = previa ?? siguiente;
+    if (previa && siguiente && previa.phase !== siguiente.phase) {
+      const distancia = (other) => Math.abs(dias(other.start) - dias(activity.start));
+      vecina = distancia(siguiente) < distancia(previa) ? siguiente : previa;
+    }
+    if (!vecina) return;
+    activity.phase = vecina.phase;
+    activity.phaseSource = 'vecinas';
+    activity.phaseNeighbor = vecina.name;
+    activity.signature = `${normalizarTexto(activity.group || activity.phase)}|${normalizarTexto(activity.name)}`;
+  });
+}
+
 function responsibilityType(value) {
   const normalized = normalizarTexto(value);
   const pulso = /pulso|equipo tecnico pucp|jefe de equipo|coordinadora de campo|analista estadistico|especialista/.test(normalized);
-  const external = /giz|acnur|unsa|fci|daa|carrera|facultad|biblioteca|equipo investigador|comite/.test(normalized);
+  const external = /giz|acnur|unsa|fci|daa|carrera|facultad|biblioteca|equipo investigador|comite|cliente|contraparte|unidad solicitante/.test(normalized);
   if (pulso && external) return 'shared';
   if (external) return 'external';
   if (pulso) return 'internal';
@@ -371,7 +475,7 @@ function responsibilityType(value) {
 
 function isGate(name, responsible) {
   const normalized = normalizarTexto(`${name} ${responsible}`);
-  return /aprobacion|revision|observacion|validacion|permiso|entrega de base|envio de base|insumo/.test(normalized)
+  return /aprobacion|revision|observacion|validacion|permiso|entrega de base|envio|insumo|comentarios|retroalimentacion/.test(normalized)
     && ['external', 'shared'].includes(responsibilityType(responsible));
 }
 
@@ -395,7 +499,7 @@ function phaseId(name) {
   return normalizarTexto(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'fase';
 }
 
-function analyzeSheet(sheet, fileName, defaultYear) {
+function analyzeSheet(sheet, fileName, defaultYear, aprendidas = new Map()) {
   const rows = Array.isArray(sheet?.data) ? sheet.data : [];
   const header = headerForRows(rows);
   const axis = dateAxis(rows, header, fileName, defaultYear);
@@ -427,7 +531,8 @@ function analyzeSheet(sheet, fileName, defaultYear) {
     const row = rows[rowIndex] ?? [];
     const name = text(row[header.activityCol]);
     if (!name) continue;
-    if (matchesAlias(name, HEADER_ALIASES.activity)) continue;
+    // Solo se salta el encabezado mismo: «Actividades pre campo: …» es una actividad.
+    if (HEADER_ALIASES.activity.includes(normalizarTexto(name).replace(/[:*]+$/g, '').trim())) continue;
     const responsible = header.responsibleCol >= 0 ? text(row[header.responsibleCol]) : '';
     const product = header.productCol >= 0 ? text(row[header.productCol]) : '';
     const wbs = header.wbsCol >= 0 ? text(row[header.wbsCol]) : '';
@@ -458,7 +563,9 @@ function analyzeSheet(sheet, fileName, defaultYear) {
     }
 
     const semantic = semanticPhase(name);
-    const phase = currentPhase || semantic.name;
+    const learned = currentPhase ? null : aprendidas.get(claveFaseAprendida(name)) ?? null;
+    const phase = currentPhase || learned || semantic.name;
+    const phaseSource = currentPhase ? 'excel' : learned ? 'aprendida' : semantic.term ? 'palabra' : 'defecto';
     const signature = `${normalizarTexto(currentGroup || phase)}|${normalizarTexto(name)}`;
     activities.push({
       key: `${sheet.sheet}:${rowIndex + 1}`,
@@ -468,8 +575,9 @@ function analyzeSheet(sheet, fileName, defaultYear) {
       name,
       group: currentGroup,
       phase,
-      phaseInferred: !currentPhase,
-      phaseTerm: currentPhase || !semantic.term ? null : fragmentoOriginal(name, semantic.term),
+      phaseInferred: !currentPhase && !learned,
+      phaseSource,
+      phaseTerm: phaseSource === 'palabra' ? fragmentoOriginal(name, semantic.term) : null,
       start: range.start,
       end: range.end,
       dateEvidence: range.evidence,
@@ -484,6 +592,8 @@ function analyzeSheet(sheet, fileName, defaultYear) {
       include: true,
     });
   }
+
+  faseDeVecinas(activities);
 
   const phaseNames = [...new Set([
     ...explicitPhases.keys(),
@@ -534,6 +644,7 @@ function analyzeSheet(sheet, fileName, defaultYear) {
     notes,
     warnings,
     horizon,
+    feriadosExcel: feriadosDelExcel(rows, axis),
     confidence,
     confidenceScore,
     version: sourceVersion(rows, fileName),
@@ -547,9 +658,10 @@ function analyzeSheet(sheet, fileName, defaultYear) {
   };
 }
 
-export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Date().getFullYear() }) {
+export function analizarLibroCronograma({ sheets, fileName, defaultYear = new Date().getFullYear(), fasesAprendidas = [] }) {
   if (!Array.isArray(sheets) || sheets.length === 0) throw new TypeError('El archivo no tiene hojas que se puedan leer. Ábrelo en Excel, revisa que tenga el cronograma y vuelve a guardarlo como .xlsx.');
-  const analyzed = sheets.map((sheet) => analyzeSheet(sheet, fileName, defaultYear));
+  const aprendidas = mapaFasesAprendidas(fasesAprendidas);
+  const analyzed = sheets.map((sheet) => analyzeSheet(sheet, fileName, defaultYear, aprendidas));
   const candidates = analyzed.filter((sheet) => sheet.activities.length > 0)
     .sort((a, b) => b.candidateScore - a.candidateScore || b.activities.length - a.activities.length);
   if (candidates.length === 0) {

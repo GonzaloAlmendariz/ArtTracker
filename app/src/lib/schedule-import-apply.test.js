@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aplicarImportacionCronograma, revertirImportacionCronograma } from './schedule-import-apply.js';
+import { aplicarImportacionCronograma, feriadosParaImportacion, revertirImportacionCronograma } from './schedule-import-apply.js';
 
 const base = () => ({
   version: 2,
@@ -147,4 +147,35 @@ test('revierte únicamente la importación vigente y restaura la preimagen del c
   assert.deepEqual(revertido.micros.filter((item) => item.proyectoId === 'p-1'), original.micros);
   assert.match(revertido.bitacora.at(-1).texto, /revirtió la importación/);
   assert.throws(() => revertirImportacionCronograma(revertido, { projectId: 'p-1', importId }), /última importación/);
+});
+
+test('al importar guarda las fases que la persona eligió a mano', () => {
+  const corregido = plan();
+  corregido.activities[1] = { ...corregido.activities[1], phase: 'Cierre y conformidad', phaseInferred: false, phaseManual: true };
+  const next = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: corregido, mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  assert.deepEqual(next.fasesImportacion, [
+    { clave: 'entrega final', nombre: 'Entrega final', fase: 'Cierre y conformidad', fecha: '2026-07-18' },
+  ]);
+});
+
+test('propone los feriados nacionales del periodo, los registra y los retira al revertir', () => {
+  const data = { ...base(), feriados: [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }] };
+  const propuesta = feriadosParaImportacion(data, {
+    inicio: '2026-07-02', fin: '2026-08-01', feriadosExcel: ['2026-07-29', '2026-07-30'],
+  });
+  assert.deepEqual(propuesta.nuevos.map((item) => item.fecha), ['2026-07-23', '2026-07-29']);
+  assert.equal(propuesta.yaRegistrados, 1);
+  assert.deepEqual(propuesta.excelNoOficiales, ['2026-07-30']);
+
+  const next = aplicarImportacionCronograma(data, {
+    projectId: 'p-1', plan: plan(), mode: 'integrate', feriados: propuesta.nuevos, appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  assert.deepEqual(next.feriados.map((item) => item.fecha), ['2026-07-23', '2026-07-28', '2026-07-29']);
+  assert.deepEqual(next.proyectos[0].cronogramaImportaciones[0].feriadosAgregados, ['2026-07-23', '2026-07-29']);
+  assert.match(next.bitacora.at(-1).texto, /2 feriados nacionales/);
+
+  const revertido = revertirImportacionCronograma(next, { projectId: 'p-1' });
+  assert.deepEqual(revertido.feriados, [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }]);
 });

@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
-import { fmtLargo } from '../../lib/domain.js';
+import { fmtCorto, fmtLargo } from '../../lib/domain.js';
 import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
-import { aplicarImportacionCronograma } from '../../lib/schedule-import-apply.js';
+import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
 import {
@@ -21,12 +21,15 @@ const FORMAT_LABEL = {
 };
 const CONFIDENCE_LABEL = { high: 'Confianza alta', medium: 'Confianza media', low: 'Confianza baja' };
 
-// Por qué la actividad quedó en esa fase: el libro la declaraba, una palabra
-// del nombre la sugirió, nada la sugirió (va a la primera fase: conviene
-// revisarla) o la persona la eligió aquí.
+// Por qué la actividad quedó en esa fase: el libro la declaraba, la persona la
+// eligió aquí o en una importación anterior, una palabra del nombre la sugirió,
+// la tomó de sus vecinas en el cronograma o nada la sugirió (va a la primera
+// fase: conviene revisarla).
 function PhaseOrigin({ activity }) {
-  if (activity.phaseManual) return <small>Elegida por ti</small>;
+  if (activity.phaseManual) return <small>Elegida por ti; se recordará</small>;
+  if (activity.phaseSource === 'aprendida') return <small title="La elegiste para esta actividad en una importación anterior">Como la elegiste antes</small>;
   if (!activity.phaseInferred) return <small>Venía en el Excel</small>;
+  if (activity.phaseSource === 'vecinas') return <small title={`Toma la fase de «${activity.phaseNeighbor}», la actividad más cercana en el cronograma`}>Como sus vecinas; revísala</small>;
   if (activity.phaseTerm) return <small title="Palabra del nombre que sugirió esta fase">Por la palabra «{activity.phaseTerm}»</small>;
   return <small className="schedule-phase-sin-pista">Fase por defecto; revísala</small>;
 }
@@ -87,6 +90,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   const [updateDeadline, setUpdateDeadline] = useState(true);
   const [preserveBaseline, setPreserveBaseline] = useState(true);
   const [createDeliverables, setCreateDeliverables] = useState(true);
+  const [registrarFeriados, setRegistrarFeriados] = useState(true);
   const [confirmed, setConfirmed] = useState(false);
 
   const project = data.proyectos.find((item) => item.id === projectId);
@@ -106,7 +110,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setPlan(null);
     try {
       const sheets = await leerArchivoCronograma(nextFile);
-      const next = analizarLibroCronograma({ sheets, fileName: nextFile.name, defaultYear: year });
+      const next = analizarLibroCronograma({ sheets, fileName: nextFile.name, defaultYear: year, fasesAprendidas: data.fasesImportacion });
       setFile(nextFile);
       setRawSheets(sheets);
       setCandidateSheets(next.sheets.filter((sheet) => sheet.activities > 0));
@@ -128,7 +132,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setError('');
     try {
       const source = sheet ? rawSheets.filter((item) => item.sheet === sheet) : rawSheets;
-      const next = analizarLibroCronograma({ sheets: source, fileName: file.name, defaultYear: nextYear });
+      const next = analizarLibroCronograma({ sheets: source, fileName: file.name, defaultYear: nextYear, fasesAprendidas: data.fasesImportacion });
       setPlan(next);
       setSelectedSheet(next.sheet);
       setMappings(defaultMappings(next, data));
@@ -161,7 +165,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
   // puede ir a cualquier fase, aunque el Excel no la nombre.
   const phaseOptions = [...new Set([...(plan?.activities.map((item) => item.phase).filter(Boolean) ?? []), ...FASES_IMPORTACION])];
   // Filas cuya fase cayó por defecto (sin pista en el nombre): se corrigen en lote.
-  const sinPista = plan?.activities.filter((item) => item.include !== false && item.phaseInferred && !item.phaseTerm && !item.phaseManual) ?? [];
+  const sinPista = plan?.activities.filter((item) => item.include !== false && item.phaseSource === 'defecto' && !item.phaseManual) ?? [];
   const [faseLote, setFaseLote] = useState('');
   const asignarFaseLote = () => {
     if (!faseLote) return;
@@ -175,6 +179,12 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setConfirmed(false);
     setFaseLote('');
   };
+  // Feriados del calendario peruano dentro de las fechas que se importan.
+  const inicioImportado = selectedActivities.map((item) => item.start).filter(Boolean).sort()[0];
+  const finImportado = selectedActivities.map((item) => item.end).filter(Boolean).sort().at(-1);
+  const feriadosPropuestos = useMemo(() => feriadosParaImportacion(data, {
+    inicio: inicioImportado, fin: finImportado, feriadosExcel: plan?.feriadosExcel ?? [],
+  }), [data, inicioImportado, finImportado, plan?.feriadosExcel]);
   const responsibilityGroups = useMemo(() => {
     if (!plan) return [];
     const counts = new Map();
@@ -194,6 +204,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         updateDeadline,
         preserveBaseline,
         createDeliverables,
+        feriados: registrarFeriados ? feriadosPropuestos.nuevos : [],
       });
       onApplied?.({ next, projectId, count: selectedActivities.length, mode });
     } catch (reason) {
@@ -312,8 +323,13 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           {/* Opciones de sí o no: interruptores, no casillas. */}
           <div><Switch label="Actualizar la fecha final del proyecto" description="Usará el último día confirmado del cronograma." value={updateDeadline} onChange={(valor) => { setUpdateDeadline(valor); setConfirmed(false); }} /></div>
           <div><Switch label="Conservar el plan actual como referencia" description="Si aún no hay un plan inicial guardado, ArtTracker guardará el actual." value={preserveBaseline} onChange={(valor) => { setPreserveBaseline(valor); setConfirmed(false); }} /></div>
+          {feriadosPropuestos.nuevos.length > 0 && <div><Switch
+            label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
+            description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}
+            value={registrarFeriados} onChange={(valor) => { setRegistrarFeriados(valor); setConfirmed(false); }} /></div>}
           <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
         </section>
+        {feriadosPropuestos.excelNoOficiales.length > 0 && <div className="schedule-replace-warning is-info"><IconAlerta aria-hidden="true" /><span><strong>{feriadosPropuestos.excelNoOficiales.length === 1 ? 'El Excel marca un feriado que no es nacional' : `El Excel marca ${feriadosPropuestos.excelNoOficiales.length} feriados que no son nacionales`}</strong><small>{feriadosPropuestos.excelNoOficiales.map(fmtCorto).join(', ')} no {feriadosPropuestos.excelNoOficiales.length === 1 ? 'está' : 'están'} en el calendario de feriados del Perú, así que no se registra. Si es un feriado regional, agrégalo en Equipo.</small></span></div>}
         {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. ArtTracker conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}
         <label className="schedule-final-check"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>Confirmo que revisé el proyecto, las fechas, las fases y las asignaciones de responsables.</span></label>
       </div>}

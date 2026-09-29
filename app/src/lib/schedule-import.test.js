@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizarLibroCronograma, compararCronogramaImportado } from './schedule-import.js';
+import { analizarLibroCronograma, compararCronogramaImportado, recordarFasesElegidas } from './schedule-import.js';
 
 const dailyWorkbook = () => ({
   fileName: 'Cronograma_CONTABILIDAD_12_05_26RV.xlsx',
@@ -127,4 +127,101 @@ test('fragmentoOriginal devuelve la palabra clave tal como se escribió en el li
   assert.equal(fragmentoOriginal('Revisión del instrumento y levantamiento en Kobo', 'levantamiento'), 'levantamiento');
   assert.equal(fragmentoOriginal('Aprobación de la propuesta técnica', 'aprobacion de la propuesta'), 'Aprobación de la propuesta');
   assert.equal(fragmentoOriginal('ENVÍO DE BASES', 'no esta'), 'no esta');
+});
+
+test('lee los días bajo el encabezado, los meses combinados y el salto de mes sin nombre nuevo', () => {
+  const plan = analizarLibroCronograma({
+    fileName: 'Ser Adolescente 2026_15_07_Cronograma.xlsx',
+    defaultYear: 2025,
+    sheets: [{
+      sheet: 'Cronograma',
+      data: [
+        ['Actualizado al 15/09/26', null, 'CRONOGRAMA DE EJECUCIÓN'],
+        [null, null, 'SEPTIEMBRE', null, null, 'OCTUBRE'],
+        [null, null, 'SEMANA 0', null, null, null, 'SEMANA 1'],
+        ['Actividades', 'Responsables', 'L', 'M', 'Mi', 'J', 'V', 'S'],
+        [null, null, 29, 30, 1, 2, 30, 1],
+        ['Revisión final del cuestionario', 'Equipo investigador', null, 'X', 'X'],
+        ['Digitación de las encuestas', 'PULSO PUCP', null, null, null, null, 'X'],
+        ['Entrega de base anonimizada', 'PULSO PUCP', null, null, null, null, null, 'x'],
+      ],
+    }],
+  });
+  assert.equal(plan.unresolved.length, 0);
+  assert.deepEqual(plan.activities.map((item) => [item.start, item.end]), [
+    ['2026-09-30', '2026-10-01'],
+    ['2026-10-30', '2026-10-30'],
+    ['2026-11-01', '2026-11-01'],
+  ]);
+  assert.equal(plan.activities[1].phase, 'Procesamiento y sistematización');
+  assert.ok(!plan.warnings.some((warning) => /año|mes inicial/.test(warning)));
+});
+
+const sinPistaWorkbook = () => ({
+  fileName: 'Cronograma 2026.xlsx',
+  defaultYear: 2026,
+  sheets: [{
+    sheet: 'Cronograma',
+    data: [
+      [null, null, 'MAYO'],
+      ['Actividades', 'Responsables', 4, 5, 6, 7, 8, 11],
+      ['Revisión del cuestionario', 'Pulso', 'X'],
+      ['Ajustes varios', 'Pulso', null, 'X'],
+      ['Aplicación de encuestas', 'Pulso', null, null, 'X', 'X'],
+      ['Fotos del equipo', 'Pulso', null, null, null, null, 'X'],
+      ['Limpieza de la base', 'Pulso', null, null, null, null, null, 'X'],
+    ],
+  }],
+});
+
+test('una actividad sin pista toma la fase de sus vecinas más cercanas en el tiempo', () => {
+  const plan = analizarLibroCronograma(sinPistaWorkbook());
+  const [, ajustes, , fotos] = plan.activities;
+  assert.equal(ajustes.phase, 'Diseño y validación');
+  assert.equal(ajustes.phaseSource, 'vecinas');
+  assert.equal(ajustes.phaseNeighbor, 'Revisión del cuestionario');
+  // Campo empieza el 6 y limpieza el 11: el 8 está más cerca de campo.
+  assert.equal(fotos.phase, 'Trabajo de campo');
+  assert.equal(fotos.phaseInferred, true);
+});
+
+test('recuerda la fase que la persona eligió y la reutiliza en la siguiente importación', () => {
+  const primera = analizarLibroCronograma(sinPistaWorkbook());
+  const corregidas = primera.activities.map((item) => item.name === 'Fotos del equipo'
+    ? { ...item, phase: 'Cierre y conformidad', phaseInferred: false, phaseManual: true }
+    : item);
+  const recordadas = recordarFasesElegidas([], corregidas, '2026-09-29');
+  assert.deepEqual(recordadas, [{ clave: 'fotos del equipo', nombre: 'Fotos del equipo', fase: 'Cierre y conformidad', fecha: '2026-09-29' }]);
+
+  const segunda = analizarLibroCronograma({ ...sinPistaWorkbook(), fasesAprendidas: recordadas });
+  const fotos = segunda.activities.find((item) => item.name === 'Fotos del equipo');
+  assert.equal(fotos.phase, 'Cierre y conformidad');
+  assert.equal(fotos.phaseSource, 'aprendida');
+  assert.equal(fotos.phaseInferred, false);
+  // Solo se recuerda lo que la persona cambió a mano.
+  assert.equal(recordarFasesElegidas(recordadas, [{ ...corregidas[0], phaseManual: false }], '2026-09-30'), recordadas);
+});
+
+test('no confunde con el encabezado una actividad que empieza con «Actividades» y reconoce al cliente como externo', () => {
+  const plan = analizarLibroCronograma({
+    fileName: 'Cronograma_Estudio CCSS_03_09.xlsx',
+    defaultYear: 2025,
+    sheets: [{
+      sheet: 'Cronograma',
+      data: [
+        ['Actualizado al 03/09/2026', null, 'Setiembre'],
+        ['Actividades', 'Responsables', 1, 2, 3],
+        ['Actividades pre campo: envío de correos a los docentes', 'Pulso', 'X'],
+        ['Envío de instrumento final por parte del cliente', 'Cliente', null, 'X'],
+        ['Ejecución de encuestas', 'Pulso', null, null, 'X'],
+      ],
+    }],
+  });
+  assert.deepEqual(plan.activities.map((item) => item.row), [3, 4, 5]);
+  assert.equal(plan.activities[0].phase, 'Trabajo de campo');
+  assert.equal(plan.activities[1].responsibilityType, 'external');
+  assert.equal(plan.activities[1].externalGate, true);
+  assert.equal(plan.activities[2].phase, 'Trabajo de campo');
+  assert.equal(plan.activities[2].phaseSource, 'palabra');
+  assert.ok(!plan.warnings.some((warning) => /año/.test(warning)));
 });

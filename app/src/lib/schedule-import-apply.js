@@ -1,6 +1,7 @@
 import { rangoMicro, uid } from './domain.js';
-import { compararCronogramaImportado, normalizarTexto } from './schedule-import.js';
+import { compararCronogramaImportado, normalizarTexto, recordarFasesElegidas } from './schedule-import.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
+import { feriadosPeruEntre } from './feriados-peru.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -125,6 +126,31 @@ function deliverableName(activity) {
   return product && !/^revisi[oó]n|resultado esperado$/i.test(product) ? product : activity.name;
 }
 
+// Feriados nacionales (calendario peruano) que caen en las fechas del
+// cronograma y aún no están registrados. Las marcas «Feriado» del Excel solo se
+// contrastan: las que no son feriado oficial se informan y no se agregan.
+export function feriadosParaImportacion(data, { inicio, fin, feriadosExcel = [] }) {
+  const registrados = new Set((data.feriados ?? []).map((item) => item.fecha));
+  const oficiales = feriadosPeruEntre(inicio, fin);
+  const oficialesSet = new Set(oficiales.map((item) => item.fecha));
+  return {
+    nuevos: oficiales.filter((item) => !registrados.has(item.fecha)),
+    yaRegistrados: oficiales.filter((item) => registrados.has(item.fecha)).length,
+    excelNoOficiales: feriadosExcel.filter((fecha) => !oficialesSet.has(fecha)),
+  };
+}
+
+function sumarFeriados(feriados, nuevos) {
+  const previos = feriados ?? [];
+  const fechas = new Set(previos.map((item) => item.fecha));
+  const agregados = nuevos.filter((item) => item?.fecha && !fechas.has(item.fecha));
+  return {
+    agregados,
+    feriados: [...previos, ...agregados.map(({ fecha, nombre }) => ({ fecha, nombre: nombre ?? '' }))]
+      .sort((a, b) => (a.fecha < b.fecha ? -1 : 1)),
+  };
+}
+
 export function aplicarImportacionCronograma(data, {
   projectId,
   plan,
@@ -132,6 +158,7 @@ export function aplicarImportacionCronograma(data, {
   updateDeadline = true,
   preserveBaseline = true,
   createDeliverables = true,
+  feriados = [],
   appliedAt = new Date().toISOString(),
 }) {
   if (!MODES.has(mode)) throw new TypeError('El modo de importación no es válido.');
@@ -263,6 +290,7 @@ export function aplicarImportacionCronograma(data, {
     start: activities.map((item) => item.start).sort()[0],
     end: activities.map((item) => item.end).sort().at(-1),
   };
+  const feriadosSumados = sumarFeriados(data.feriados, feriados);
   const history = [{
     id: importId,
     appliedAt,
@@ -283,6 +311,7 @@ export function aplicarImportacionCronograma(data, {
     },
     fingerprint,
     preimage,
+    feriadosAgregados: feriadosSumados.agregados.map((item) => item.fecha),
   }, ...(project.cronogramaImportaciones ?? [])].slice(0, 10);
   const nextProject = {
     ...project,
@@ -301,7 +330,7 @@ export function aplicarImportacionCronograma(data, {
     tipo: 'decision',
     fecha: appliedAt.slice(0, 10),
     autorId: authorFor(project),
-    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.`,
+    texto: `Se ${action} el cronograma desde «${plan.fileName}» (${plan.sheet}): ${activities.length} actividades, ${phases.length} fases, del ${horizon.start} al ${horizon.end}.${feriadosSumados.agregados.length ? ` Se registraron ${feriadosSumados.agregados.length === 1 ? '1 feriado nacional' : `${feriadosSumados.agregados.length} feriados nacionales`} del periodo.` : ''}`,
     importSource: { importId },
   };
 
@@ -311,6 +340,8 @@ export function aplicarImportacionCronograma(data, {
     macros,
     micros,
     bitacora: [...(data.bitacora ?? []), logEntry],
+    feriados: feriadosSumados.feriados,
+    fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, appliedAt.slice(0, 10)),
   };
 }
 
@@ -347,11 +378,13 @@ export function revertirImportacionCronograma(data, {
       importSource: { importId: latest.id, reverted: true },
     },
   ];
+  const feriadosAgregados = new Set(latest.feriadosAgregados ?? []);
   return {
     ...data,
     proyectos: data.proyectos.map((item) => item.id === projectId ? restoredProject : item),
     macros,
     micros,
     bitacora,
+    feriados: (data.feriados ?? []).filter((item) => !feriadosAgregados.has(item.fecha)),
   };
 }
