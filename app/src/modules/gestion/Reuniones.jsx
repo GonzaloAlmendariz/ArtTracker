@@ -265,9 +265,14 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                     <span className="reuniones-paso-n tnum" aria-hidden="true">2</span>
                     <span>
                       <strong>Escribe estado, acuerdos y próximos pasos</strong>
-                      <span>Junto a cada nota ves sus fechas clave y sus alertas; «Añadir a la nota» las
-                      trae como tema. Escribe <code>@</code> para nombrar a alguien, <code>$</code> para una fecha,{' '}
-                      <code>/</code> para abrir una sección (Decisiones, Pendientes) y <code>#</code> para citar algo del plan.</span>
+                      <span>Junto a cada nota ves sus fechas clave y sus alertas; «Añadir a la nota» las trae como tema.</span>
+                      {/* D5: los atajos, como leyenda y no dentro de una frase de 224 letras. */}
+                      <span className="reuniones-atajos" aria-label="Atajos al escribir">
+                        <span><kbd>@</kbd>persona</span>
+                        <span><kbd>$</kbd>fecha</span>
+                        <span><kbd>/</kbd>sección</span>
+                        <span><kbd>#</kbd>algo del plan</span>
+                      </span>
                     </span>
                   </li>
                   <li>

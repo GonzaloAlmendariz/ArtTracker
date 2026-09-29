@@ -984,7 +984,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="ficha-ciclo-copy">
                 <span className="micro-label">Estado del proyecto</span>
                 <h2 id="ficha-ciclo-titulo" className="section-title">{estadoCiclo.label}</h2>
-                <p>{estadoCiclo.description}</p>
               </div>
               <div className="ficha-ciclo-condicion">
                 {esLectura ? (
