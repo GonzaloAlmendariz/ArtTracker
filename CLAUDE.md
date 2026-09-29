@@ -57,6 +57,8 @@ Con el servidor de desarrollo en marcha (`?demo`), además de `qa:choques`,
 `qa:estetica`, `qa:dialogos` y `qa:jerga`: `npm run qa:recorte` (nada queda fuera
 de alcance en las vistas de trabajo) y `npm run qa:llegada` (los enlaces a otra
 sección dejan volver y señalan el elemento; ver `docs/navegacion-ir-y-volver.md`).
+`?demo=reunion` carga la misma demo con una reunión de estatus reciente; los
+`qa:*` que recorren rutas la visitan en un escenario del Resumen operativo.
 
 Para empaquetar: `cd app && npm run empaquetar`. El ZIP macOS actual se genera
 en `app/release/ArtTracker-<version>-arm64-mac.zip`; hoy no está firmado.
