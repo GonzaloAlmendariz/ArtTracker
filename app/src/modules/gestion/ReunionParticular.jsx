@@ -64,7 +64,17 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   // Borrador (29 sep): lo escrito se guarda mientras se redacta y vuelve al
   // reabrir el diálogo; se borra al registrar o al descartarlo.
-  const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: CAMPOS_BORRADOR }));
+  const [recuperado, setRecuperado] = useState(() => {
+    const borrador = leerBorrador(CLAVE_BORRADOR, { campos: CAMPOS_BORRADOR });
+    if (!borrador) return null;
+    // Sin los proyectos que ya no se pueden elegir.
+    const vigentes = new Set(proyectosParaReunionParticular(data).map((proyecto) => proyecto.id));
+    return {
+      ...borrador,
+      proyectoIds: (borrador.proyectoIds ?? []).filter((id) => vigentes.has(id)),
+      textos: Object.fromEntries(Object.entries(borrador.textos ?? {}).filter(([id]) => vigentes.has(id))),
+    };
+  });
   const [titulo, setTitulo] = useState(recuperado?.titulo ?? '');
   const [fecha, setFecha] = useState(() => recuperado?.fecha ?? hoyISO());
   const autorFijo = autorDeRegistro(data);

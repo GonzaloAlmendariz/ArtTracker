@@ -11,6 +11,7 @@
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
 // sin nota. Corregir una nota ya escrita es trabajo de la bitácora del proyecto.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -62,7 +63,16 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const medicionRef = useRef(iniciarMedicionOperativa('bitacora.reunion'));
   const clave = claveBorrador(sesion);
-  const [recuperado, setRecuperado] = useState(() => leerBorrador(clave));
+  // Solo lo de proyectos que siguen vigentes: un borrador de un proyecto que ya
+  // cerró o se borró no se muestra (el aviso diría «recuperado» sin nada a la vista).
+  const [recuperado, setRecuperado] = useState(() => {
+    const borrador = leerBorrador(clave);
+    if (!borrador) return null;
+    const vigentes = new Set(proyectosOperativos(data.proyectos).map((proyecto) => proyecto.id));
+    const textos = Object.fromEntries(Object.entries(borrador.textos ?? {}).filter(([id, texto]) => vigentes.has(id) && String(texto).trim()));
+    if (!Object.keys(textos).length) return null;
+    return { ...borrador, textos, incluidos: (borrador.incluidos ?? []).filter((id) => vigentes.has(id)) };
+  });
   const [fecha, setFecha] = useState(sesion?.fecha ?? recuperado?.fecha ?? hoyISO());
   // U36: quién está en la reunión según la estructura del equipo.
   const equipo = useMemo(() => equipoDeLaReunion(data), [data]);
