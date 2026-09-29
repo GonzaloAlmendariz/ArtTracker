@@ -55,7 +55,15 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
   let totalCarriles = 0;
 
   for (const semana of [...porSemana.keys()].sort((a, b) => a - b)) {
-    const fines = [];
+    // Ocupación real por carril y columna (D12): al ordenar por prioridad, un
+    // evento del lunes puede llegar después de uno del jueves; mirar solo el
+    // último fin del carril lo mandaba a un carril oculto aunque el lunes del
+    // carril 0 estuviera libre, y la celda quedaba con «+1 más» y sin nada.
+    const ocupado = [];
+    const libre = (carril, desde, hasta) => {
+      for (let columna = desde; columna <= hasta; columna += 1) if (ocupado[carril]?.[columna]) return false;
+      return true;
+    };
     const candidatos = porSemana.get(semana).sort((a, b) =>
       prioridadEventoCalendario(a.evento, conflictoIds) - prioridadEventoCalendario(b.evento, conflictoIds)
       || Number(b.continuaAntes) - Number(a.continuaAntes)
@@ -66,11 +74,12 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
 
     for (const segmento of candidatos) {
       const preferido = carrilAnterior.get(segmento.evento.id);
-      let carril = Number.isInteger(preferido) && (fines[preferido] ?? 0) < segmento.columnaInicio
-        ? preferido
-        : fines.findIndex((fin) => fin < segmento.columnaInicio);
-      if (carril < 0) carril = fines.length;
-      fines[carril] = segmento.columnaFin;
+      let carril = Number.isInteger(preferido) && libre(preferido, segmento.columnaInicio, segmento.columnaFin) ? preferido : -1;
+      for (let intento = 0; carril < 0; intento += 1) {
+        if (libre(intento, segmento.columnaInicio, segmento.columnaFin)) carril = intento;
+      }
+      ocupado[carril] ??= [];
+      for (let columna = segmento.columnaInicio; columna <= segmento.columnaFin; columna += 1) ocupado[carril][columna] = true;
 
       if (segmento.continuaDespues) carrilAnterior.set(segmento.evento.id, carril);
       else carrilAnterior.delete(segmento.evento.id);
@@ -83,7 +92,7 @@ export function priorizarLayoutCalendario(layout, dias = [], conflictos = [], { 
         }
       }
     }
-    totalCarriles = Math.max(totalCarriles, Math.min(fines.length, maxCarriles));
+    totalCarriles = Math.max(totalCarriles, Math.min(ocupado.length, maxCarriles));
   }
 
   return {

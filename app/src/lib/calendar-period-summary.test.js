@@ -87,3 +87,16 @@ test('reserva los carriles visibles para compromisos de mayor prioridad', () => 
   assert.deepEqual(layout.segmentos.map((segmento) => segmento.carril), [0, 1, 2]);
   assert.equal(layout.ocultos.find((item) => item.fecha === dias[2])?.cantidad, 1);
 });
+
+test('un evento de menor prioridad usa el hueco libre de un carril ocupado más adelante en la semana (D12)', () => {
+  const dias = ['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04'];
+  const base = {
+    segmentos: [
+      { semana: 0, columnaInicio: 4, columnaFin: 4, dias: 1, evento: evento('compromiso', 'compromiso', dias[3]) },
+      { semana: 0, columnaInicio: 1, columnaFin: 1, dias: 1, evento: evento('micro-lunes', 'micro', dias[0]) },
+    ],
+  };
+  const layout = priorizarLayoutCalendario(base, dias, [], { maxCarriles: 1 });
+  assert.deepEqual(layout.segmentos.map((s) => [s.evento.id, s.carril]), [['compromiso', 0], ['micro-lunes', 0]]);
+  assert.equal(layout.ocultos.length, 0);
+});
