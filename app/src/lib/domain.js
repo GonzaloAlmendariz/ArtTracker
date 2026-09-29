@@ -917,6 +917,12 @@ export function derivarEventosCalendario(data) {
   const colorProyecto = (proyectoId) => proyectos.get(proyectoId)?.color ?? '#475569';
   const macroIds = new Set(lista(data.macros).map((macro) => macro.id));
   const microIds = new Set(lista(data.micros).map((micro) => micro.id));
+  // Entregables agendados como evento con hora («Agendar con hora», 29 sep):
+  // el evento los representa y no se repiten como ítem de todo el día.
+  const entregablesAgendados = new Set(lista(data.eventos)
+    .filter((evento) => evento?.origenEntregable?.entregableId && evento.estado !== 'cancelado')
+    .map((evento) => evento.origenEntregable.entregableId));
+  const todosAgendados = (entregables) => entregables.length > 0 && entregables.every((item) => entregablesAgendados.has(item.id));
   const entregablesPorMacro = new Map();
   const entregablesPorMicro = new Map();
   for (const proyecto of lista(data.proyectos)) {
@@ -963,6 +969,7 @@ export function derivarEventosCalendario(data) {
         recurrencia: evento.recurrencia ?? 'ninguna',
         recurrenciaHasta: evento.recurrenciaHasta ?? '',
         recordatorioMinutos: Number(evento.recordatorioMinutos) || 0,
+        origenEntregable: evento.origenEntregable ?? null,
         esRecurrencia: fecha !== evento.fecha,
       });
     }
@@ -1014,6 +1021,7 @@ export function derivarEventosCalendario(data) {
       });
     }
     for (const entregable of lista(proyecto.entregables)) {
+      if (entregablesAgendados.has(entregable.id)) continue;
       if (entregable.macroId && entregablesPorMacro.has(entregable.macroId)) continue;
       if (entregable.microId && entregablesPorMicro.has(entregable.microId)) continue;
       salida.push({
@@ -1055,6 +1063,9 @@ export function derivarEventosCalendario(data) {
   for (const macro of data.macros) {
     if (proyectosFinalizados.has(macro.proyectoId)) continue;
     const entregables = entregablesPorMacro.get(macro.id) ?? [];
+    // Una macro corta (hasta dos días) cuyos entregables ya tienen evento: la
+    // cita es lo que se ve. Una macro larga sigue: es un rango de trabajo.
+    if (todosAgendados(entregables) && macro.inicio && macro.fin && diffDays(macro.inicio, macro.fin) <= 1) continue;
     salida.push({
       id: `macro:${macro.id}`,
       sourceId: macro.id,
@@ -1081,6 +1092,7 @@ export function derivarEventosCalendario(data) {
     if (proyectosFinalizados.has(micro.proyectoId)) continue;
     const rango = rangoMicro(micro);
     const entregables = entregablesPorMicro.get(micro.id) ?? [];
+    if (todosAgendados(entregables)) continue;
     salida.push({
       id: `micro:${micro.id}`,
       sourceId: micro.id,

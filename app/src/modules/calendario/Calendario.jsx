@@ -109,7 +109,7 @@ function Piezas({ items }) {
 const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
-  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso'].includes(evento.sourceKind) || evento.esEntregable;
+  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable'].includes(evento.sourceKind) || evento.esEntregable;
   if (filtro === 'reuniones') return ['evento', 'externo'].includes(evento.sourceKind);
   if (filtro === 'cronograma') return ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   return ['entregable', 'deadline'].includes(evento.sourceKind) || evento.esEntregable;
@@ -675,7 +675,7 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
   );
 }
 
-function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onNuevo, onSelect, onClose, onEditar, onEditarCronograma, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onNuevo, onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida
@@ -818,6 +818,13 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           {evento.esRecurrencia && <span>Esta es una de sus fechas</span>}
         </dd></div>}
         {evento.recordatorioMinutos > 0 && <div><dt><IconRecordatorio aria-hidden="true" />Aviso</dt><dd>{recordatorioLabel(evento.recordatorioMinutos)}</dd></div>}
+        {evento.origenEntregable && (() => {
+          const vinculado = proyecto?.entregables?.find((item) => item.id === evento.origenEntregable.entregableId);
+          return vinculado && <div><dt><IconEntregable aria-hidden="true" />Entregable</dt><dd>
+            <button type="button" className="cal-text-link" onClick={() => abrirProyecto(proyecto.id, `insumos-entregables?entregable=${encodeURIComponent(vinculado.id)}`)}>{vinculado.nombre}</button>
+            <span>Si cambias el día del evento, el entregable se mueve con él</span>
+          </dd></div>;
+        })()}
         {proyecto && !esFechaFinal && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
         {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />Responsables</dt><dd className="cal-people">
           <PeopleGroup people={personas} limit={4} className="cal-avatar-stack" />
@@ -836,6 +843,10 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       {proyecto && <div className="cal-project-actions">
         {accionHogar?.destino !== 'ficha' && <button className="btn-ghost" onClick={() => abrirProyecto(proyecto.id)}>Abrir ficha</button>}
         <button className="btn-ghost" onClick={() => abrirBitacora(proyecto.id)}>Ver bitácora</button>
+        {/* Un entregable (o la actividad que lo produce) se puede agendar con hora. */}
+        {onAgendarEntregable && (evento.sourceKind === 'entregable' || (['macro', 'micro'].includes(evento.sourceKind) && evento.entregableId)) && (
+          <button className="btn-ghost" onClick={(e) => onAgendarEntregable(evento, e.currentTarget)}>Agendar con hora</button>
+        )}
         {evento.entregablesCount > 0 && accionHogar?.destino !== 'insumos' && <button className="btn-ghost" onClick={() => abrirProyecto(
           proyecto.id,
           `insumos-entregables${evento.entregablesCount === 1 ? `?entregable=${encodeURIComponent(evento.entregableId)}` : ''}`,
@@ -1344,8 +1355,40 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       });
     }
   };
+  // Agendar un entregable con hora (29 sep): el evento nace vinculado; mientras
+  // exista, el calendario muestra el evento y no el entregable de todo el día.
+  const agendarEntregable = (item, trigger) => {
+    const entregableId = item.sourceKind === 'entregable' ? item.sourceId : item.entregableId;
+    if (!entregableId) return;
+    recordarDisparadorInspector(trigger);
+    cerrarFormulariosComite();
+    setFormulario({
+      titulo: item.sourceKind === 'entregable' ? item.titulo : (data.proyectos.find((p) => p.id === item.proyectoId)?.entregables?.find((e) => e.id === entregableId)?.nombre ?? item.titulo),
+      tipo: 'reunion', fecha: item.fechaFin ?? item.fechaInicio, horaInicio: '09:00', horaFin: '10:00',
+      proyectoId: item.proyectoId ?? null, responsableIds: item.responsableIds ?? [],
+      descripcion: '', ubicacion: '', enlace: '', recurrencia: 'ninguna',
+      recurrenciaHasta: '', recordatorioMinutos: 15, estado: 'pendiente',
+      origenEntregable: { proyectoId: item.proyectoId, entregableId },
+    });
+  };
   const guardar = (campos) => {
-    mutate(campos.id ? mut.updEvento(campos.id, campos) : mut.addEvento(campos));
+    // Un evento vinculado a un entregable que cambia de día lleva al entregable
+    // (y a su actividad, si la tiene) a ese día.
+    const vinculo = campos.origenEntregable;
+    const entregable = vinculo ? data.proyectos.find((p) => p.id === vinculo.proyectoId)?.entregables?.find((e) => e.id === vinculo.entregableId) : null;
+    const moverEntregable = entregable && campos.fecha && campos.fecha !== entregable.fecha
+      ? (d) => {
+        const movido = mut.moverFinDeActividadDeEntregable(vinculo.proyectoId, entregable.id, campos.fecha)(d);
+        if (movido !== d) return movido;
+        if (entregable.macroId || entregable.microId) return d;
+        return mut.updSub(vinculo.proyectoId, 'entregables', entregable.id, { fecha: campos.fecha })(d);
+      }
+      : null;
+    mutate((d) => {
+      const conEvento = (campos.id ? mut.updEvento(campos.id, campos) : mut.addEvento(campos))(d);
+      return moverEntregable ? moverEntregable(conEvento) : conEvento;
+    });
+    if (moverEntregable) toast({ body: `El entregable «${entregable.nombre}» pasa al ${fmtCorto(campos.fecha)} con su evento.`, uniqueID: 'evento-entregable' });
     setFormulario(null);
     if (campos.id) setSeleccionId(`evento:${campos.id}`);
   };
@@ -1824,9 +1867,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           // Desde una fecha de la serie se edita la serie entera: dicho antes
           // de mover la fecha, para no correr todas creyendo mover una.
           const original = formulario.id ? data.eventos.find((e) => e.id === formulario.id) : null;
-          return original && original.recurrencia && original.recurrencia !== 'ninguna'
-            ? `Los cambios se aplican a toda la serie, que empieza el ${fmtCorto(original.fecha)}`
-            : 'Calendario';
+          if (original && original.recurrencia && original.recurrencia !== 'ninguna') return `Los cambios se aplican a toda la serie, que empieza el ${fmtCorto(original.fecha)}`;
+          // Un evento de un entregable: si cambia de día, el entregable lo sigue.
+          return formulario.origenEntregable ? 'Evento del entregable: si cambias el día, el entregable se mueve con él' : 'Calendario';
         })()} onCancelar={() => cancelarInspector(setFormulario)}>
           <FormularioEvento key={formulario.id ?? `new-${formulario.fecha}`} data={data} inicial={formulario} onCancelar={() => cancelarInspector(setFormulario)} onGuardar={guardar} />
         </DialogoEditor>}
@@ -1839,7 +1882,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
           <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
         </DialogoEditor>}
-        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onEliminar={eliminar} onMarcarCompromiso={(item) => {
+        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
                       // `sourceId` es la entrada y `compromisoIndice` la casilla
                       // dentro de su texto, contada igual que en la bitácora.
                       const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);
