@@ -15,7 +15,7 @@
 // nombres para poblar el mapa de esfuerzo.
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
-import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, hoyISO } from './domain.js';
+import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, fmtLargo, hoyISO } from './domain.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
@@ -63,13 +63,31 @@ function fijarReloj(valor, fecha) {
 }
 const enFecha = (fecha, paso) => (d) => fijarReloj(paso(d), fecha);
 
+// D9: un compromiso abierto con persona y plazo en la entrada que ya está en
+// seguimiento, para que Seguimiento › Compromisos tenga qué mostrar y cumplir. Se agrega
+// después de correr las fechas: la fecha va dentro del texto de la nota y el
+// corrimiento solo mueve las que empiezan un campo.
+function conCompromisoAbierto(datos, hoy) {
+  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Kamila'));
+  // Seguimiento solo junta los compromisos de las entradas que sigue.
+  const entrada = datos.bitacora.find((e) => e.seguimientoEstado === 'en_seguimiento');
+  if (!kamila || !entrada) return datos;
+  const plazo = addDays(hoy, 2);
+  const linea = `- [ ] Enviar la base corregida — @[${kamila.nombre}](persona:${kamila.id}) — @[${fmtLargo(plazo)}](fecha:${plazo})`;
+  return {
+    ...datos,
+    bitacora: datos.bitacora.map((e) => (e.id === entrada.id ? { ...e, texto: `${e.texto}\n\n${linea}` } : e)),
+  };
+}
+
 // `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
 // el camino con reunión («Lo conversado», «Desde la última reunión»).
 export function demoDataset({ hoy = hoyISO(), conReunion = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
-  const datos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
+  const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
+  const datos = conCompromisoAbierto(corridos, hoy);
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;
