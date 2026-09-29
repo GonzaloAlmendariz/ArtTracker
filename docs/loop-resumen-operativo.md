@@ -124,6 +124,7 @@ aquí las animaciones sí corren. Siguiente: U44.
 | U57 | Cambiar el periodo o «Ordenar por» rehacía plan, alertas y salud (no dependen de ninguno) | media | 40 proyectos: 734 ms por cambio | ☑ 30 ms |
 | U58 | Diagnóstico de cierre de la tanda U38–U57 (batería + capturas 1440/1180, claro/oscuro) | alta | — | ☑ hallazgo U59 |
 | U59 | Fechas de hoy y mañana en «Qué pasó» y «Qué viene» se muestran como «29 set»; el resto de la app dice «Hoy» / «Mañana» (Coordinación, ficha, Centro de atención) | baja | 1 línea con la fecha de hoy en SAT | ☑ Hoy/Ayer/Mañana |
+| U60 | Nombres largos (proyecto de ~90 caracteres, actividad de ~80, motivo de ~200) en la fila, «Qué pasó», «Qué viene» y «aquí le toca» a 1440, 1180 y 900 | media | sin medir | ☐ |
 | U55 | Pruebas del Resumen dependían del día real: `updMacro` sella el historial con el reloj y el 29 set quedó fuera del «hoy» fijo (28 set) | alta | 2 pruebas en rojo desde el 29 set | ☑ 0 |
 | U54 | `propuestasParaSobrecarga` rearma `matrizCarga` completa por cada movimiento simulado: crecimiento cuadrático (3 proyectos 1,1 s · 6 → 4,6 s · 12 → 18 s con sobrecarga) | alta | 12 proyectos: 18 s | ☑ 0,5 s, resultado idéntico |
 
