@@ -132,6 +132,7 @@ encuentra nada pendiente.
 | D32 | Seguir el censo de notas redundantes en Plan de trabajo e Insumos y entregables | media | Plan 0; Insumos 2 | ☑ |
 | D33 | Ficha del proyecto (a donde lleva «Abrir ficha» desde el Calendario): datos repetidos, notas que repiten botones o filas, textos cortados | media | 3 repeticiones claras | ☑ |
 | D34 | Encabezado común del proyecto (estado · aprobado · avance · fecha final) frente a la franja de la ficha: la fecha final sale 4 veces y el avance 2 en la misma pantalla | media | fecha ×4, avance ×2, código ×4 | ☑ avance ×1, código ×3 |
+| D35 | Ficha › Estado del proyecto: las 4 tarjetas de estado llevan siempre su párrafo explicativo (4 párrafos + nota de Finalizar): mostrar la explicación solo en el estado actual y en el sugerido | media | 4 párrafos visibles | ☐ SIGUIENTE |
 
 ## Decisiones abiertas
 
