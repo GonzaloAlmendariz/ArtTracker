@@ -25,6 +25,10 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   2026-09-29): pulir y endurecer Panorama › Resumen operativo;
   `docs/loop-resumen-operativo.md` guarda el tablero y la lista de pendientes
   en «Pausa del 2026-09-29».
+- Loop de movimiento, identidad e integraciones (abierto el 2026-09-28):
+  animación fluida y controlada, texto contenido en elementos, identidad de
+  proyecto, cronograma y Google Calendar sin cuenta; `docs/loop-movimiento.md`
+  guarda el tablero.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

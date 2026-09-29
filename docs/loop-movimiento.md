@@ -1,0 +1,93 @@
+# Loop de movimiento, identidad e integraciones
+
+Estado vivo del loop indefinido declarado el 2026-09-28 a pedido del dueño:
+«la clave para que se vea bien es que el texto esté debidamente contenido en
+elementos profesionales y no un montón de texto suelto sin formato»; «algo que
+le falta a la app, de forma controlada, es más animación, profesionalismo,
+minimalismo y dinamismo en animaciones fluidas»; «integraciones que
+genuinamente aporten más a la app sin sobrecargarla».
+
+Pedidos del dueño en ese mensaje: animación del logo, elementos elegantes,
+mejor identidad de cada proyecto, mejor visualización del cronograma y sus
+elementos, conexión del calendario con Google Calendar e integraciones del tipo
+Notion o Trello solo si aportan de verdad. Las cuatro decisiones abiertas de
+los loops anteriores quedaron a criterio del agente («dale el mejor criterio
+que tú consideres»).
+
+Google Calendar (elegido por el dueño): **primero sin cuenta**. ArtTracker
+genera un `.ics` que Google importa o suscribe y lee el calendario de Google
+por su dirección privada en formato iCal (solo lectura). OAuth queda para
+después y exige un ID de cliente creado por el dueño.
+
+## Reglas de cada vuelta
+
+Una vuelta = una unidad del tablero: leer el encargo y `git status --short`
+→ primera unidad pendiente → alcance breve → **medir antes con un número**
+→ corregir lo mínimo con tokens y componentes existentes → mutante si la
+unidad trae prueba o gate → gates → QA visual en `?demo` con el panel VISIBLE
+→ commit atómico en español, sin push → línea en «Registro» (el hash de una
+unidad se anota en el commit de la siguiente).
+
+Reglas propias del movimiento:
+
+- Toda animación usa los tokens de `app/src/app/tokens.css` (`--dur-*`,
+  `--ease-*`); ninguna pasa de `--dur-slow` salvo el arranque del logo.
+- Solo se animan `transform` y `opacity` (nada de `width`, `height`, `top`).
+- Cada animación nueva respeta `prefers-reduced-motion: reduce` (se apaga o
+  queda en un fundido corto) y no retrasa lo que la persona quiere hacer.
+- Movimiento con sentido: entra lo nuevo, se desliza lo que cambia de lugar,
+  confirma lo hecho. Nada decorativo en bucle salvo los estados de carga.
+- Minimalismo: si un elemento nuevo no quita texto suelto o no aclara algo, no
+  entra.
+
+Integraciones: solo entran si ahorran un paso real al dueño; lo que exige
+cuenta o clave de un servicio externo se deja preparado y se le pide al dueño.
+Nunca se envían datos a un servicio sin que el dueño lo active.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un diagnóstico completo no
+encuentra nada pendiente.
+
+## Límites que vienen del producto
+
+- Macros y micros como vocabulario; lenguaje llano, sin jerga (`qa:jerga`).
+- Leer ≠ editar; sin segunda navegación.
+- Identidad y tokens existentes; `branding/identity.json` no se toca. Un color
+  nuevo solo como token del tema (`tokens.css`, `dark-theme.css`).
+- Color por proyecto sí; chrome monocromo teal y oliva.
+- Sin «…» ni textos que se salgan de su contenedor.
+- Datos Pulso, trazabilidad y bitácora intactos; nunca datos reales.
+
+## Línea de base (2026-09-28, tras 6aa5e5b)
+
+- build: PASS · bundle productivo sin Kit visual (84 assets).
+- lib: 595 pasan, 0 fallan. electron: 20 pasan.
+- tokens: 423 usados, todos definidos.
+- visual-kit: 36 fallas preexistentes (ninguna unidad puede sumar).
+
+## Tablero
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| D1 | Decisión: la barra de modos de Panorama pasa a un control segmentado sobrio, igual en todas sus secciones | alta | por medir | pendiente |
+| D2 | Decisión: el Resumen operativo agrupa con rótulos (mes de cierre o etapa) cuando el orden lo permite | media | fecha solo dentro de la frase | pendiente |
+| D3 | Decisión: la micro sugerida sobre una macro ya terminada se propone en el próximo día hábil y avisa que alarga la macro | media | propone 5 ago con hoy 27 set | pendiente |
+| D4 | Decisión: Decisión en tema oscuro con color propio del tema (≥ 45° de tono frente a Observación) | baja | 15° de tono | pendiente |
+| M1 | Diagnóstico «texto suelto»: gate que cuenta párrafos y frases sin contenedor en las vistas de trabajo; lista de vistas a corregir | alta | no existe | pendiente |
+| M2 | Sistema de movimiento: entrada de vista, aparición escalonada de listas y tarjetas, apertura de diálogos y paneles; `prefers-reduced-motion` | alta | por medir | pendiente |
+| M3 | Animación del logo: trazo o armado al arrancar y respuesta sutil al pasar el cursor | media | logo estático | pendiente |
+| M4 | Pestañas y controles: indicador que se desliza entre pestañas, interruptores y casillas que responden | media | por medir | pendiente |
+| M5 | Identidad de cada proyecto: cabecera con su color e ícono, monograma coherente en listas, cronograma y calendario | alta | por medir | pendiente |
+| M6 | Cronograma: barras, hitos, línea de hoy, dependencias y hover más legibles; zoom y cambios de escala animados | alta | por medir | pendiente |
+| M7 | Google Calendar (1): exportar el calendario y los plazos como `.ics` para importar o suscribir | media | no existe | pendiente |
+| M8 | Google Calendar (2): leer un calendario de Google por su dirección iCal privada como capa de solo lectura | media | no existe | pendiente |
+| M9 | Integraciones: evaluar Notion y Trello (exportar un proyecto como Markdown, importar un tablero) y decidir con evidencia qué entra | baja | por evaluar | pendiente |
+| M10 | Texto suelto: corregir las vistas que marque M1, una por vuelta | alta | por M1 | pendiente |
+
+## Decisiones abiertas
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
+| 2026-09-28 | Tablero | — | Loop abierto, cadencia 60 s; línea de base medida. |
