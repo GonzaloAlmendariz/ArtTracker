@@ -863,6 +863,15 @@ p, small, li, dd { text-wrap: pretty; }
    se aplica vía style; los props-atributo quedan normalizados al trazo de marca. */
 svg.lucide { stroke-width: 1.5; }
 
+/* M15: todo lo clicable de una vista responde al cursor con suavidad. Base
+   de especificidad cero (:where): cualquier regla propia con su transición
+   manda. Antes, 141 de 706 clicables cambiaban de fondo o color en seco. */
+:where(.page-frame) :where(button, a, [role="button"], [role="tab"]) {
+  transition-property: background-color, color, border-color, box-shadow, opacity;
+  transition-duration: var(--dur-fast);
+  transition-timing-function: var(--ease-std);
+}
+
 /* ---------- Patrón 8a: firma PageFrame ---------- */
 /* Firma de ruta (systems.motion): enter y+8 · forward x+12 · back x−12, easing
    de salida. La dirección la fija el shell vía [data-nav-dir] (ver App.jsx);
