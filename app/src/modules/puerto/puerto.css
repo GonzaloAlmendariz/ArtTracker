@@ -148,7 +148,9 @@
 /* Las columnas viven en la tabla y cada fila las hereda (subgrid): la fecha
    objetivo mide lo que su chip más ancho, igual en todas las filas. */
 .puerto-tabla {
-  display: grid; align-content: start;
+  /* Filas en min-content: con «auto», Chrome medía la fila con el nombre en
+     una línea y, al partirse en dos, el texto tocaba el borde inferior. */
+  display: grid; align-content: start; grid-auto-rows: min-content;
   grid-template-columns: minmax(var(--puerto-project-col), 1.35fr) minmax(var(--puerto-stage-col), .9fr) max-content minmax(var(--puerto-progress-col), .7fr) minmax(var(--puerto-owner-col), .72fr);
   column-gap: var(--space-3);
 }
@@ -220,7 +222,7 @@
 .puerto-row-progress .progress > i { background: var(--p-color); }
 .puerto-row-progress b { color: var(--text-soft); font-size: var(--text-micro); text-align: right; }
 .puerto-row-team { min-width: 0; display: flex; align-items: center; gap: var(--space-2); }
-.puerto-row-team small { flex: 1; overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+.puerto-row-team small { flex: 1; min-width: 0; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.25; } /* sin «…»: se parte en dos líneas */
 .proyecto-avatares { display: flex; }
 .proyecto-avatares .avatar:not(:first-child) { margin-left: calc(-1 * var(--space-1)); }
 .proyecto-abrir { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }

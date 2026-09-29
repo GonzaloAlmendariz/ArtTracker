@@ -69,7 +69,8 @@ encuentra nada pendiente.
 
 | # | Unidad | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
-| D1 | Decisión: la barra de modos de Panorama pasa a un control segmentado sobrio, igual en todas sus secciones | alta | por medir | pendiente |
+| D1 | Decisión: la barra de modos de Panorama pasa a un control segmentado sobrio, igual en todas sus secciones | alta | 3 barras de 48 px con solo 2 pestañas | ☑ en la cabecera |
+| B1 | Pedido del dueño: «mira cómo choca con los bordes de forma poco simétrica»: texto pegado al borde inferior de filas y tarjetas; gate `qa:bordes` | alta | Vista general 8 px arriba / 0 abajo; 4 vistas | ☑ 0 en 4557 cajas |
 | D2 | Decisión: el Resumen operativo agrupa con rótulos (mes de cierre o etapa) cuando el orden lo permite | media | fecha solo dentro de la frase | pendiente |
 | D3 | Decisión: la micro sugerida sobre una macro ya terminada se propone en el próximo día hábil y avisa que alarga la macro | media | propone 5 ago con hoy 27 set | pendiente |
 | D4 | Decisión: Decisión en tema oscuro con color propio del tema (≥ 45° de tono frente a Observación) | baja | 15° de tono | pendiente |
@@ -90,4 +91,6 @@ encuentra nada pendiente.
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
-| 2026-09-28 | Tablero | — | Loop abierto, cadencia 60 s; línea de base medida. |
+| 2026-09-28 | Tablero | 781546c | Loop abierto, cadencia 60 s; línea de base medida. |
+| 2026-09-28 | D1 | 51b8baa | Vista general, Estado y alertas e Indicadores: la barra de 48 px con dos pestañas pasa a la cabecera (control segmentado con línea fina antes de las cifras). Estado y alertas: la barra queda solo con filtros. Efecto lateral: la columna de Vista general «casi cabía» 11 px en 1180×720; filas de cifras más juntas en pantallas bajas → sin choques. |
+| 2026-09-28 | B1 | (este commit) | Causa: filas de cuadrícula en `auto` que Chrome medía con el nombre en una línea (fila 72 px, contenido 80). `grid-auto-rows: min-content` en `.puerto-tabla` y `.coord-flujo-lista`. Coordinación: nombre sin corte a dos líneas (la tercera quedaba escondida) y columnas 1,6fr / 0,8fr para que no quede en tres líneas. «Sin actividad» sin «…». Nuevo `qa:bordes` (mide si alguna línea de texto invade el relleno inferior de su caja): antes 6 vistas, ahora 0 en 4557 cajas; mutante (quitar min-content) → rojo. Gates: build PASS, visual-kit 36, choques 0, recorte ok, estética ok. |

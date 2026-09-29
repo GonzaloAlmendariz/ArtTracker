@@ -18,6 +18,7 @@
     "qa:estetica": "node scripts/qa-estetica.mjs",
     "qa:truncados": "node scripts/qa-truncados.mjs",
     "qa:recorte": "node scripts/qa-recorte.mjs",
+    "qa:bordes": "node scripts/qa-bordes.mjs",
     "qa:llegada": "node scripts/qa-llegada.mjs",
     "qa:columnas": "node scripts/qa-columnas.mjs",
     "qa:saltos": "node scripts/qa-saltos.mjs",
