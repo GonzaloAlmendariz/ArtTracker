@@ -302,7 +302,9 @@ export default function EntregablesLane({
                       label={edicionEntregable.microId ? 'Fecha (fin de la micro)' : edicionEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
                       value={edicionEntregable.fecha}
                       onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
-                      isDisabled={Boolean(edicionEntregable.macroId || edicionEntregable.microId)}
+                      // Vinculado: se puede cambiar y al guardar mueve el fin de
+                      // su actividad (el entregable sigue a su macro o micro).
+                      ayuda={edicionEntregable.microId || edicionEntregable.macroId ? 'Al guardar, mueve también el fin de la actividad vinculada' : undefined}
                     />
                     <span className="lista-edicion-actions">
                       <Button

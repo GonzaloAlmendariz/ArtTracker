@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, diffDays, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -810,6 +810,33 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
       ? { ...item, entregables: [...(item.entregables ?? []), limpio] }
       : item),
   };
+};
+
+// La fecha de un entregable vinculado es el fin de su actividad (dueño, 29 sep:
+// «no me deja cambiar la fecha»): cambiarla mueve ese fin y el entregable la
+// sigue. Devuelve el mismo estado si el plan no deja moverla (fase, reglas).
+export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha) => (d) => {
+  const proyecto = (d.proyectos ?? []).find((item) => item.id === proyectoId);
+  const entregable = proyecto?.entregables?.find((item) => item.id === entregableId);
+  if (!entregable || !fechaIsoValida(fecha)) return d;
+  const micro = entregable.microId ? d.micros.find((item) => item.id === entregable.microId) : null;
+  const macro = entregable.macroId ? d.macros.find((item) => item.id === entregable.macroId) : null;
+  const motivo = { motivo: `Fecha del entregable «${entregable.nombre}»` };
+  if (micro) {
+    const fin = rangoMicro(micro).fin;
+    return fin === fecha ? d : updMicro(micro.id, { fecha: addDays(micro.fecha, diffDays(fin, fecha)) }, motivo)(d);
+  }
+  if (macro) {
+    if (macro.fin === fecha) return d;
+    // Antes de su inicio: la macro se mueve entera, con la misma duración
+    // (pasar la reunión del viernes al jueves). Si no, se ajusta solo el fin.
+    if (fecha < macro.inicio) {
+      const corrimiento = diffDays(macro.fin, fecha);
+      return updMacro(macro.id, { inicio: addDays(macro.inicio, corrimiento), fin: fecha }, motivo)(d);
+    }
+    return updMacro(macro.id, { fin: fecha }, motivo)(d);
+  }
+  return d;
 };
 
 export const updSub = (pid, key, id, patch) => (d) => {

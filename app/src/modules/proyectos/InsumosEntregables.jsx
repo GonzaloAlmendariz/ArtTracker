@@ -1,3 +1,4 @@
+import { useToast } from '@astryxdesign/core/Toast';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { senalar } from '../../app/llegada.js';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
@@ -93,6 +94,7 @@ function razonEdicionNoGuardable(kind, item, borrador) {
 }
 
 export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null }) {
+  const toast = useToast();
   const [nuevoInsumo, setNuevoInsumo] = useState('');
   const [nuevoEntregable, setNuevoEntregable] = useState({ nombre: '', fecha: '', macroId: null, microId: null });
   const [modoCreacion, setModoCreacion] = useState(null);
@@ -321,10 +323,27 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     }
     const nombre = edicionEntregable.nombre.trim();
     const fecha = edicionEntregable.fecha;
-    mutate(mut.updSub(proyecto.id, 'entregables', id, {
-      nombre, fecha, macroId: edicionEntregable.macroId ?? null, microId: edicionEntregable.microId ?? null,
-    }));
-    setAnuncio(`Entregable actualizado: ${nombre}.`);
+    const macroId = edicionEntregable.macroId ?? null;
+    const microId = edicionEntregable.microId ?? null;
+    // La fecha de un entregable vinculado es el fin de su actividad (dueño,
+    // 29 sep: «no me deja cambiar la fecha»): cambiarla mueve ese fin, y el
+    // entregable la sigue. Si el plan no lo permite, se avisa y no se cambia.
+    const vinculada = (microId && data.micros.find((item) => item.id === microId)) || (macroId && data.macros.find((item) => item.id === macroId)) || null;
+    // Solo se mueve si el vínculo no cambió en esta edición (si cambió, manda el nuevo padre).
+    const mismoVinculo = (entregable.macroId ?? null) === macroId && (entregable.microId ?? null) === microId;
+    const moverPadre = vinculada && mismoVinculo && fecha && fecha !== entregable.fecha
+      ? mut.moverFinDeActividadDeEntregable(proyecto.id, id, fecha) : null;
+    // Si el plan no deja mover la actividad (fase, reglas), se dice antes de
+    // guardar y no se cambia nada.
+    if (moverPadre && moverPadre(data) === data) {
+      const razonVisible = `No se puede mover «${vinculada.nombre}» a esa fecha; revísala en el Cronograma.`;
+      setAnuncio(razonVisible);
+      toast({ body: razonVisible, uniqueID: 'entregable-fecha' });
+      return;
+    }
+    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId })(moverPadre ? moverPadre(d) : d));
+    setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);
+    if (moverPadre) toast({ body: `Se movió «${vinculada.nombre}» al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);
   };
   // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
