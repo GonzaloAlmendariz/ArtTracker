@@ -509,7 +509,7 @@ function AvanceEquipoInicio({ data, hoy, navegar }) {
                       partes={[
                         { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
                         { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },
-                        { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--border-strong)' },
+                        { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--dato-resto)' },
                       ]}
                     />
                   ) : <span className="puerto-equipo-sin">Sin actividades</span>}

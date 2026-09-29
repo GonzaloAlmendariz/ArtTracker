@@ -80,7 +80,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const sinCubrir = resumen.ultima ? Math.max(resumen.proyectosAprobados - cubiertos, 0) : resumen.proyectosAprobados;
   const reparto = [
     { nombre: 'Revisados', valor: cubiertos, color: 'var(--success)' },
-    { nombre: 'No revisados', valor: sinCubrir, color: 'var(--border-strong)' },
+    { nombre: 'No revisados', valor: sinCubrir, color: 'var(--dato-resto)' },
   ];
 
   return (

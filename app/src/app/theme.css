@@ -10,6 +10,11 @@
   --brand-primary-soft: var(--primary-soft);
   --brand-primary-border: var(--primary-border);
   --surface: var(--surface-paper);
+  /* D8: el «resto» de una distribución (pendientes, sin asignar, sin datos).
+     Con el color de borde, una barra toda pendiente se leía vacía (1,3:1 sobre
+     su pista en claro); mezclado con el neutral de datos queda en 1,95:1 en
+     claro y 2,8:1 en oscuro, y sigue más suave que los estados con color. */
+  --dato-resto: color-mix(in srgb, var(--data-neutral) 60%, var(--border-strong));
   --surface-2: var(--surface-ice);
   --surface-3: var(--surface-mist);
   --text: var(--ink);

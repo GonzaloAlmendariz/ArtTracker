@@ -68,14 +68,14 @@ function CierresAnio({ data, abrirProyecto }) {
               centroEtiqueta={conActa === 1 ? 'acta' : 'actas'}
               partes={[
                 { nombre: 'Con acta', valor: conActa, color: 'var(--success)' },
-                { nombre: 'Pendientes', valor: pendientes, color: 'var(--border-strong)' },
+                { nombre: 'Pendientes', valor: pendientes, color: 'var(--dato-resto)' },
               ]}
             />
             <LeyendaDistribucion
               label="Actas registradas y pendientes"
               items={[
                 { nombre: 'Con acta', valor: conActa, color: 'var(--success)' },
-                { nombre: 'Pendientes', valor: pendientes, color: 'var(--border-strong)' },
+                { nombre: 'Pendientes', valor: pendientes, color: 'var(--dato-resto)' },
               ]}
             />
           </div>
@@ -191,7 +191,7 @@ function CoberturaDatos({ data }) {
               partes={[
                 { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
                 { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
               ]}
             />
             <LeyendaDistribucion
@@ -199,7 +199,7 @@ function CoberturaDatos({ data }) {
               items={[
                 { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
                 { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
               ]}
             />
           </div>
@@ -217,7 +217,7 @@ function CoberturaDatos({ data }) {
               partes={[
                 { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
                 { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
               ]}
             />
             <LeyendaDistribucion
@@ -225,7 +225,7 @@ function CoberturaDatos({ data }) {
               items={[
                 { nombre: 'Con datos', valor: medidos, color: 'var(--success)' },
                 { nombre: 'Datos parciales', valor: parciales, color: 'var(--warn)' },
-                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--border-strong)' },
+                { nombre: 'Sin datos', valor: porInstrumentar, color: 'var(--dato-resto)' },
               ]}
             />
           </div>

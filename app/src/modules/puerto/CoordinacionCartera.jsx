@@ -264,7 +264,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             items={[
               { nombre: 'Hechas', color: 'var(--success)' },
               { nombre: 'En curso', color: 'var(--signal)' },
-              { nombre: 'Pendientes', color: 'var(--border-strong)' },
+              { nombre: 'Pendientes', color: 'var(--dato-resto)' },
             ]}
           />
           <div className="coord-flujo-lista">
@@ -291,7 +291,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                         partes={[
                           { nombre: 'Hechas', valor: fila.hecha, color: 'var(--success)' },
                           { nombre: 'En curso', valor: fila.enCurso, color: 'var(--signal)' },
-                          { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--border-strong)' },
+                          { nombre: 'Pendientes', valor: fila.pendiente, color: 'var(--dato-resto)' },
                         ]}
                       />
                       <b className="tnum">{fila.hecha}/{fila.total}</b>

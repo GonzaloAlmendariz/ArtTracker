@@ -863,7 +863,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const funcionesPendientes = RESPONSABILIDADES_PROYECTO.filter((funcion) => !funcionesCubiertas.has(funcion));
   const partesFunciones = [
     { nombre: 'Con responsable', valor: funcionesCubiertas.size, color: 'var(--success)' },
-    { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--border-strong)' },
+    { nombre: 'Sin asignar', valor: RESPONSABILIDADES_PROYECTO.length - funcionesCubiertas.size, color: 'var(--dato-resto)' },
   ];
   const macros = macrosDe(data, proyecto.id);
   const micros = microsDe(data, proyecto.id);
@@ -1204,7 +1204,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   titulo="Actividades hechas frente a abiertas"
                   partes={[
                     { nombre: 'Hechas', valor: Math.max(0, macros.length + micros.length - actividadesAbiertas.length), color: 'var(--success)' },
-                    { nombre: 'Abiertas', valor: actividadesAbiertas.length, color: 'var(--border-strong)' },
+                    { nombre: 'Abiertas', valor: actividadesAbiertas.length, color: 'var(--dato-resto)' },
                   ]}
                 />
               </div>
@@ -1241,7 +1241,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     titulo="Entregados frente a pendientes"
                     partes={[
                       { nombre: 'Entregados', valor: entregablesPor.entregado ?? 0, color: 'var(--success)' },
-                      { nombre: 'Por entregar', valor: proyecto.entregables.length - (entregablesPor.entregado ?? 0), color: 'var(--border-strong)' },
+                      { nombre: 'Por entregar', valor: proyecto.entregables.length - (entregablesPor.entregado ?? 0), color: 'var(--dato-resto)' },
                     ]}
                   />
                 </div>

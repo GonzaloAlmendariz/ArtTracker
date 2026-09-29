@@ -117,7 +117,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                 partes={[
                   { nombre: 'Con datos', valor: familia.medidos, color: 'var(--success)' },
                   { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
-                  { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                  { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--dato-resto)' },
                 ]}
               />
               <div className="indicador-familia-reparto">
@@ -127,7 +127,7 @@ export default function IndicadoresCartera({ data, navegar }) {
                   partes={[
                     { nombre: 'Con datos', valor: familia.medidos, color: 'var(--success)' },
                     { nombre: 'Parciales', valor: familia.parciales, color: 'var(--warn)' },
-                    { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--border-strong)' },
+                    { nombre: 'Sin datos', valor: familia.instrumentar, color: 'var(--dato-resto)' },
                   ]}
                 />
                 <div className="indicador-familia-leyenda" aria-hidden="true">
