@@ -65,6 +65,24 @@ test('no pregunta al dueño por sus propias tareas', () => {
   assert.deepEqual(tareasDelCierre(d, HOY).map((p) => p.responsableId), ['r-uli']);
 });
 
+test('pregunta al equipo de «Mi perfil» aunque su grupo tenga otro id', () => {
+  const d = {
+    ...baseData(),
+    gruposEquipo: [{ id: 'ge-propio', nombre: 'Equipo cuantitativo' }, { id: 'ge-otro', nombre: 'Campo' }],
+    responsables: [
+      { id: 'r-yo', nombre: 'Gonzalo', estado: 'activo', grupoId: 'ge-propio' },
+      { id: 'r-uli', nombre: 'Ulises', estado: 'activo', grupoId: 'ge-propio' },
+      { id: 'r-kam', nombre: 'Kamila', estado: 'activo', grupoId: 'ge-propio' },
+      { id: 'r-ret', nombre: 'Retirado', estado: 'retirado', grupoId: 'ge-propio' },
+      { id: 'r-campo', nombre: 'Magda', estado: 'activo', grupoId: 'ge-otro' },
+    ],
+    ajustes: { miResponsableId: 'r-yo', miGrupoId: 'ge-propio' },
+  };
+  const personas = tareasDelCierre(d, HOY);
+  assert.deepEqual(personas.map((p) => p.responsableId), ['r-uli', 'r-kam']);
+  assert.deepEqual(personas[0].tareas.map((t) => t.clave), ['micro:mi1']);
+});
+
 test('registra, reemplaza y borra el estado del día; el motivo solo cuando no va bien', () => {
   let d = baseData();
   d = registrarCierreDia({ fecha: HOY, responsableId: 'r-kam', clave: 'macro:m2', estado: 'no', motivo: '  Falta la base de Arequipa ', titulo: 'Revisar base limpia' })(d);

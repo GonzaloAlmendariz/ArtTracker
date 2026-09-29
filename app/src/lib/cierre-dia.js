@@ -11,6 +11,7 @@ import {
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
 import { compromisosPorResponsable } from './compromisos.js';
+import { miPerfil } from './enfoque.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -83,12 +84,22 @@ const avanceDePlan = (data, inicio, fin, hoy) => {
 };
 
 // Las tareas que se preguntan hoy, por persona del equipo cuantitativo.
+// A quién se pregunta: el equipo del dueño según «Mi perfil» (su grupo y
+// quienes tiene a cargo); sin perfil, el equipo cuantitativo. El dueño no se
+// pregunta a sí mismo y un integrante retirado ya no entra.
+export function personasDelCierre(data) {
+  const perfil = miPerfil(data);
+  const yo = perfil.yo?.id ?? data?.ajustes?.miResponsableId ?? null;
+  const base = perfil.grupo || perfil.idsEquipo.size > 1
+    ? lista(data?.responsables).filter((persona) => perfil.idsEquipo.has(persona.id))
+    : responsablesMedibles(data);
+  return base.filter((persona) => persona.estado !== 'retirado' && persona.id !== yo);
+}
+
 // Una macro con micros se pregunta por sus micros; sin micros, por sí misma.
-// El dueño («Mi perfil») no se pregunta a sí mismo.
 export function tareasDelCierre(data, hoy = hoyISO()) {
   const activos = proyectosEnMarcha(data);
-  const yo = data?.ajustes?.miResponsableId || null;
-  const personas = responsablesMedibles(data).filter((persona) => persona.id !== yo);
+  const personas = personasDelCierre(data);
   const porPersona = new Map(personas.map((persona) => [persona.id, []]));
   const agregar = (ids, tarea) => {
     for (const id of ids) porPersona.get(id)?.push({ ...tarea, responsableId: id });
@@ -131,13 +142,23 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
   const limite = addDays(hoy, COMPROMISOS_ANTICIPACION_DIAS);
   for (const [responsableId, compromisos] of compromisosPorResponsable(data)) {
     if (!porPersona.has(responsableId)) continue;
-    for (const compromiso of compromisos) {
+    // La misma línea copiada de una reunión a otra se pregunta una vez: la
+    // de la nota más reciente.
+    const vistos = new Set();
+    const recientes = [...compromisos].sort((a, b) => (b.fechaEntrada ?? '').localeCompare(a.fechaEntrada ?? ''));
+    for (const compromiso of recientes) {
       if (compromiso.proyectoId && !activos.has(compromiso.proyectoId)) continue;
       if (compromiso.fecha && compromiso.fecha > limite) continue;
+      // Se lee la línea entera, con sus fechas y nombres: el título corto
+      // deja huecos donde iban las referencias («para el — .»).
+      const texto = compromiso.etiqueta || compromiso.titulo;
+      const llave = texto.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
+      if (vistos.has(llave)) continue;
+      vistos.add(llave);
       agregar([responsableId], {
         clave: compromiso.id,
         tipo: 'compromiso',
-        titulo: compromiso.titulo,
+        titulo: texto.charAt(0).toUpperCase() + texto.slice(1),
         proyectoId: compromiso.proyectoId,
         entradaId: compromiso.entradaId,
         fin: compromiso.fecha,
