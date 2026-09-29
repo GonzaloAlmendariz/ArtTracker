@@ -72,6 +72,21 @@ const ESCENARIOS = [
     },
   },
   {
+    // D24: el Calendario tiene cuatro vistas y las rutas solo abrían el Mes;
+    // Semana, Día y Agenda (con sus bloques con hora y la etiqueta «Hoy») no las
+    // medía ningún gate. Vuelve a «Mes» al final: la app recuerda la vista.
+    ruta: '/calendario/calendario',
+    toca: ['/calendario/calendario'],
+    async *pasos(pagina) {
+      for (const vista of ['Semana', 'Día', 'Agenda']) {
+        await pagina.getByRole('tab', { name: vista, exact: true }).click({ timeout: 5000 });
+        await pagina.waitForTimeout(500);
+        yield `/calendario/calendario · vista ${vista.toLowerCase()}`;
+      }
+      await pagina.getByRole('tab', { name: 'Mes', exact: true }).click({ timeout: 5000 });
+    },
+  },
+  {
     // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
     // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
     // al final porque recarga los datos; deja la página otra vez en ?demo.

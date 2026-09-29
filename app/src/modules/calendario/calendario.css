@@ -25,6 +25,11 @@
   --cal-detail-label: calc(var(--column-label) - var(--h-chip));
   --cal-participants-max: calc(var(--column-label) + var(--space-4));
 }
+/* D24: en pantallas bajas la jornada (08–18) casi cabía en la vista Día (le
+   sobraban 17 px y dejaba un scroll mínimo); 2 px menos por hora y cabe. */
+@media (max-height: 760px) {
+  .cal-page { --cal-hour-h: calc(var(--row-comfortable) - var(--space-1) / 2); }
+}
 
 .cal-body { min-height: 0; }
 .cal-nav { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
@@ -460,8 +465,8 @@
   height: max(calc(var(--block-length) / 60 * var(--cal-hour-h) - 2px), var(--row-compact));
   left: calc(var(--block-left) + var(--space-1) / 2);
   width: calc(var(--block-width) - var(--space-1));
-  display: grid; align-content: start; gap: 2px;
-  padding: var(--space-1) var(--space-2);
+  display: grid; align-content: start; gap: 1px;
+  padding: calc(var(--space-1) - 1px) var(--space-2);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--event-color) 34%, var(--border));
   border-left: var(--active-rail-w) solid var(--event-color);
@@ -483,7 +488,7 @@
 /* D21: en Semana y Día el título envuelve (sin «…») y el proyecto solo se
    muestra si el bloque tiene alto para él; en uno de una hora no cabe. */
 .cal-timed-block { container-type: size; }
-.cal-timed-block strong { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-micro); font-weight: 680; line-height: 1.25; }
+.cal-timed-block strong { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-micro); font-weight: 680; line-height: 1.15; }
 .cal-timed-block small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.25; overflow-wrap: anywhere; }
 @container (max-height: 4.5rem) { /* var() no vale en la condición: 72 px */
   .cal-timed-block small { display: none; }
@@ -836,6 +841,9 @@
 .cal-form-conflict ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 /* Piezas de dato en una línea (hora, tipo, proyecto), sin «·». */
 .cal-pieza + .cal-pieza { margin-left: var(--space-1); }
+/* D24: cada pieza en bloque de línea: partida entre dos renglones, su caja
+   abarcaba todo el ancho y se cruzaba con la siguiente (qa:choques en Agenda). */
+.cal-pieza { display: inline-block; }
 .cal-form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); padding-top: 2px; }
 
 @media (max-width: 1120px) {
