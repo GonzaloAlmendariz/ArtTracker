@@ -138,12 +138,14 @@ function excesoCelda(data, responsableId, semana, dias) {
   return Math.max(0, dias - capacidadDisponibleDias(data, responsableId, semana));
 }
 
-function resumenMatriz(data, matriz) {
+// `capacidad(responsableId, semana)` opcional: la del plan, ya memorizada (solo
+// depende de las disponibilidades, que una simulación no cambia).
+function resumenMatriz(data, matriz, capacidad = (responsableId, semana) => capacidadDisponibleDias(data, responsableId, semana)) {
   let excesoTotal = 0;
   let celdasSobrecargadas = 0;
   for (const [semana, porResponsable] of matriz.entries()) {
     for (const [responsableId, carga] of porResponsable.entries()) {
-      const exceso = excesoCelda(data, responsableId, semana, carga.dias);
+      const exceso = Math.max(0, carga.dias - capacidad(responsableId, semana));
       excesoTotal += exceso;
       if (exceso) celdasSobrecargadas += 1;
     }
@@ -174,16 +176,83 @@ function moverTarea(data, tarea, desplazamientoDias) {
   };
 }
 
-// La carga con una sola actividad cambiada: reutiliza los aportes ya
-// calculados y solo rehace el de esa actividad (antes se rearmaba la matriz
-// entera por cada simulación y el plan crecía de forma cuadrática).
+// Lo que el plan calcula una vez para simular: los aportes de cada actividad,
+// qué aportes cae en cada celda (semana y persona, en orden de suma), la matriz
+// y la capacidad memorizada.
+function prepararSimulacion(data, semanas) {
+  const aportes = aportesCarga(data, semanas);
+  const indice = new Map(aportes.map((aporte, i) => [`${aporte.kind}:${aporte.id}`, i]));
+  const celdas = new Map();
+  aportes.forEach(({ filas }, i) => filas.forEach(([semana, responsableId, proyectoId, peso], j) => {
+    const clave = `${semana}|${responsableId}`;
+    if (!celdas.has(clave)) celdas.set(clave, []);
+    celdas.get(clave).push({ i, j, proyectoId, peso });
+  }));
+  const memo = new Map();
+  const capacidad = (responsableId, semana) => {
+    const clave = `${semana}|${responsableId}`;
+    if (!memo.has(clave)) memo.set(clave, capacidadDisponibleDias(data, responsableId, semana));
+    return memo.get(clave);
+  };
+  return { aportes, indice, celdas, capacidad, matriz: matrizDesdeAportes(semanas, aportes) };
+}
+
+// La carga con una sola actividad cambiada, idéntica a recalcularla entera:
+// solo se rehacen las celdas que toca esa actividad (antes o después), sumando
+// sus aportes en el mismo orden, y cada semana tocada conserva el orden de
+// personas de la suma completa (por el primer aporte de cada una). Antes se
+// rearmaba la matriz entera por simulación y el plan crecía de forma cuadrática.
 function matrizConCambio(data, semanas, base, tarea, simulado) {
   const key = tarea.kind === 'macro' ? 'macros' : 'micros';
   const cambiada = simulado[key].find((item) => item.id === tarea.id);
   const [nuevo] = aportesCarga({ ...data, macros: [], micros: [], [key]: [cambiada] }, semanas);
-  const aportes = base.aportes.slice();
-  aportes[base.indice.get(`${tarea.kind}:${tarea.id}`)] = nuevo;
-  return matrizDesdeAportes(semanas, aportes);
+  const k = base.indice.get(`${tarea.kind}:${tarea.id}`);
+  const nuevas = new Map();
+  nuevo.filas.forEach(([semana, responsableId, proyectoId, peso], j) => {
+    const clave = `${semana}|${responsableId}`;
+    if (!nuevas.has(clave)) nuevas.set(clave, []);
+    nuevas.get(clave).push({ i: k, j, proyectoId, peso });
+  });
+  const celdasTocadas = new Set([
+    ...base.aportes[k].filas.map(([semana, responsableId]) => `${semana}|${responsableId}`),
+    ...nuevas.keys(),
+  ]);
+  const tocadas = new Set([...celdasTocadas].map((clave) => clave.slice(0, clave.indexOf('|'))));
+  const matriz = new Map(base.matriz);
+  for (const semana of tocadas) {
+    const personas = new Set([...base.matriz.get(semana).keys()]);
+    for (const clave of nuevas.keys()) if (clave.startsWith(`${semana}|`)) personas.add(clave.slice(semana.length + 1));
+    const filas = [];
+    for (const responsableId of personas) {
+      const clave = `${semana}|${responsableId}`;
+      const previas = base.celdas.get(clave) ?? [];
+      if (!celdasTocadas.has(clave)) {
+        filas.push({ responsableId, celda: base.matriz.get(semana).get(responsableId), primera: previas[0] });
+        continue;
+      }
+      // Los aportes de la celda ya van en orden (i, j): se quita la actividad
+      // cambiada y se intercalan sus aportes nuevos en su lugar.
+      const agregadas = nuevas.get(clave) ?? [];
+      const entradas = [];
+      let puesto = false;
+      for (const entrada of previas) {
+        if (entrada.i === k) continue;
+        if (!puesto && entrada.i > k) { entradas.push(...agregadas); puesto = true; }
+        entradas.push(entrada);
+      }
+      if (!puesto) entradas.push(...agregadas);
+      if (!entradas.length) continue;
+      const celda = { dias: 0, porProyecto: new Map() };
+      for (const { proyectoId, peso } of entradas) {
+        celda.dias += peso;
+        celda.porProyecto.set(proyectoId, (celda.porProyecto.get(proyectoId) ?? 0) + peso);
+      }
+      filas.push({ responsableId, celda, primera: entradas[0] });
+    }
+    filas.sort((a, b) => a.primera.i - b.primera.i || a.primera.j - b.primera.j);
+    matriz.set(semana, new Map(filas.map(({ responsableId, celda }) => [responsableId, celda])));
+  }
+  return matriz;
 }
 
 function reasignarTarea(data, tarea, responsableDestinoId) {
@@ -228,7 +297,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
       if (propuesta.fin > proyecto.deadline || !semanasSet.has(lunesDe(propuesta.inicio))) break;
       const simulado = moverTarea(data, tarea, desplazamientoDias);
       const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
-      const resumenSimulado = resumenMatriz(simulado, matrizSimulada);
+      const resumenSimulado = resumenMatriz(simulado, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
@@ -285,7 +354,7 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
     for (const responsableDestino of alternativas) {
       const simulado = reasignarTarea(data, tarea, responsableDestino.id);
       const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
-      const resumenSimulado = resumenMatriz(simulado, matrizSimulada);
+      const resumenSimulado = resumenMatriz(simulado, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({
         semana,
@@ -332,10 +401,9 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
 }
 
 export function analizarPlanCapacidad(data, semanas) {
-  const aportes = aportesCarga(data, semanas);
-  const base = { aportes, indice: new Map(aportes.map((aporte, indice) => [`${aporte.kind}:${aporte.id}`, indice])) };
-  const matriz = matrizDesdeAportes(semanas, aportes);
-  const resumen = resumenMatriz(data, matriz);
+  const base = prepararSimulacion(data, semanas);
+  const { matriz } = base;
+  const resumen = resumenMatriz(data, matriz, base.capacidad);
   const sobrecargas = [];
   for (const semana of semanas) {
     for (const [responsableId, carga] of matriz.get(semana)?.entries() ?? []) {
