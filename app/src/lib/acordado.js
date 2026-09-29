@@ -83,7 +83,7 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
         const destino = enCurso ?? (data.macros ?? []).find((item) => item.id === propuesta.macroId);
         // Sin fecha dicha, el mismo día que propondría «+ Micro» en esa macro.
         const dia = propuesta.fin
-          ?? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === destino?.id))
+          ?? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === destino?.id), hoy)
           ?? hoy;
         return [{
           ...base,

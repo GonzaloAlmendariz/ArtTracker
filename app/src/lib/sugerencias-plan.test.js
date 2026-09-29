@@ -38,3 +38,13 @@ test('fechasParaNuevaFase: la primera va del próximo día hábil a la fecha fin
   assert.deepEqual(fechasParaNuevaFase([{ fin: '2026-10-02' }], '2026-09-27', '2026-09-30'), { inicio: '2026-10-05', fin: '2026-10-09' });
   assert.deepEqual(fechasParaNuevaFase([{ fin: '2026-08-01' }], '2026-09-28', null), { inicio: '2026-09-28', fin: '2026-10-02' });
 });
+
+test('fechaParaNuevaMicro: con la macro ya terminada, el próximo día hábil desde hoy (D3)', () => {
+  const vencida = { inicio: '2026-07-20', fin: '2026-08-05' };
+  assert.equal(fechaParaNuevaMicro(vencida, [], '2026-09-27'), '2026-09-28'); // domingo → lunes
+  assert.equal(fechaParaNuevaMicro(vencida, [], '2026-09-29'), '2026-09-29');
+  // Macro en curso y llena: sigue proponiendo su último día (el formulario avisa).
+  assert.equal(fechaParaNuevaMicro({ inicio: '2026-09-01', fin: '2026-10-02' }, [{ fecha: '2026-10-02', dias: 1 }], '2026-09-27'), '2026-10-02');
+  // Macro en curso con días libres: nunca antes de hoy.
+  assert.equal(fechaParaNuevaMicro({ inicio: '2026-09-01', fin: '2026-10-30' }, [], '2026-09-29'), '2026-09-29');
+});

@@ -4,7 +4,9 @@ import { addDays, esFinDeSemana, rangoMicro } from './domain.js';
 
 // Una micro nueva va después de la última de su macro, en día hábil y sin
 // salirse de la macro. Sin micros, empieza con la macro.
-export function fechaParaNuevaMicro(macro, microsDeLaMacro = []) {
+// Con `hoy`, nunca se propone un día que ya pasó: si la macro ya terminó, la
+// micro va al próximo día hábil y quien la revisa ve que alarga la macro (D3).
+export function fechaParaNuevaMicro(macro, microsDeLaMacro = [], hoy = null) {
   if (!macro?.inicio) return null;
   const ultimoFin = microsDeLaMacro
     .map((micro) => rangoMicro(micro).fin)
@@ -13,7 +15,9 @@ export function fechaParaNuevaMicro(macro, microsDeLaMacro = []) {
     .pop();
   let fecha = ultimoFin ? addDays(ultimoFin, 1) : macro.inicio;
   if (fecha < macro.inicio) fecha = macro.inicio;
+  if (hoy && fecha < hoy) fecha = hoy;
   while (esFinDeSemana(fecha)) fecha = addDays(fecha, 1);
+  if (hoy && macro.fin && macro.fin < hoy) return fecha;
   // Si ya no cabe, se propone el último día de la macro: el formulario avisa.
   return macro.fin && fecha > macro.fin ? macro.fin : fecha;
 }

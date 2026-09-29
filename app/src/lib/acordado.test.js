@@ -103,3 +103,12 @@ test('contextoDePropuesta: la micro vive en su macro (con su fase) y la macro nu
   const ctxMacro = contextoDePropuesta(data, macro, propuestas);
   assert.deepEqual([ctxMacro.contexto.tipo, ctxMacro.contexto.nombre, ctxMacro.contexto.inicio], ['fase', 'Diseño', '2026-09-01']);
 });
+
+test('propuestasDeLaReunion: una micro sin fecha sobre una macro ya terminada va al próximo día hábil (D3)', () => {
+  const data = base();
+  data.macros.push({ id: 'ma-0', proyectoId: 'p-1', etapaId: 'et-1', nombre: 'Trabajo de campo', inicio: '2026-07-20', fin: '2026-08-05', estado: 'hecha' });
+  const [propuesta] = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto: '@[Revisar](accion:revisar) base final @[Trabajo de campo](macro:ma-0)' }], '2026-09-27');
+  assert.equal(propuesta.tipo, 'micro');
+  assert.equal(propuesta.macroId, 'ma-0');
+  assert.equal(propuesta.fin, '2026-09-28');
+});

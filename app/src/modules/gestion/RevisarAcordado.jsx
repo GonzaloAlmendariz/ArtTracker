@@ -164,7 +164,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
       const destino = (data.macros ?? []).find((item) => item.id === id);
       const limite = destino?.inicio ? { inicio: destino.inicio, fin: destino.fin } : null;
       const dia = propuesta.sinFecha
-        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id)) ?? acotar(propuesta.fin, limite)
+        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id), hoy) ?? acotar(propuesta.fin, limite)
         : acotar(propuesta.fin, limite);
       return onAjustar(propuesta.id, { tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia });
     }
@@ -179,7 +179,10 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
     if (Array.isArray(valor)) onAjustar(propuesta.id, { inicio: valor[0], fin: valor[1], sinFecha: false });
     else onAjustar(propuesta.id, { inicio: valor, fin: valor, sinFecha: false });
   };
-  const aviso = fuera ? (esMicro ? 'Fuera de la macro' : 'Sale de la fase')
+  // Una micro después del fin de su macro la alarga al registrarse: se dice así.
+  const alarga = esMicro && fuera && contexto && propuesta.fin > contexto.fin;
+  const aviso = alarga ? `Alarga la macro, que terminaba el ${fmtCorto(contexto.fin)}`
+    : fuera ? (esMicro ? 'Fuera de la macro' : 'Sale de la fase')
     : propuesta.sinFecha ? 'Sugerida, no se dijo' : null;
   const detalle = esMicro ? relativo(propuesta.fin, hoy) : `${diasHabiles(propuesta.inicio, propuesta.fin, feriados)} días hábiles`;
   const color = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.color;
