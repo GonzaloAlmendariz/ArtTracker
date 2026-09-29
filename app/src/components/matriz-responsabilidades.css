@@ -21,11 +21,18 @@
 .matriz-responsabilidades tbody tr[data-estado="concentrada"] { --matrix-color: var(--danger); }
 .matriz-responsabilidades tbody tr[data-estado="vigilada"] { --matrix-color: var(--warn); }
 .matriz-responsabilidades tbody tr:hover { background: color-mix(in srgb, var(--matrix-color) 2.5%, var(--surface)); }
-.matriz-responsabilidades tbody th { position: sticky; left: 0; z-index: 2; display: grid; grid-template-columns: calc(var(--space-6) + var(--space-1) - 1px) minmax(0, 1fr); align-items: center; gap: var(--space-2); padding-left: var(--space-3); background: var(--surface); text-align: left; }
+.matriz-responsabilidades tbody th { position: sticky; left: 0; z-index: 2; padding-left: var(--space-3); background: var(--surface); text-align: left; }
+/* D16c: la celda sigue siendo de tabla (se estira al alto de la fila); la
+   grilla va adentro. Con display: grid en el th, la celda quedaba más baja que
+   la fila y dejaba un hueco bajo el integrante. */
+.matriz-integrante { display: grid; grid-template-columns: calc(var(--space-6) + var(--space-1) - 1px) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
 .matriz-avatar { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border: 1px solid color-mix(in srgb, var(--matrix-color) 25%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--matrix-color) 7%, var(--surface)); color: var(--matrix-color); font-size: var(--text-micro); font-weight: 850; }
-.matriz-responsabilidades tbody th > span:last-child { min-width: 0; display: grid; gap: 1px; }
+.matriz-integrante > span:last-child { min-width: 0; display: grid; gap: 1px; }
+/* D16c: nombre, cargo y proyectos del integrante, y el nombre del proyecto en
+   la cabecera, envuelven en vez de cortarse con «…». */
 .matriz-responsabilidades tbody th strong,
-.matriz-responsabilidades tbody th small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.matriz-responsabilidades tbody th small { overflow-wrap: anywhere; line-height: 1.3; }
+.matriz-responsabilidades thead th .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .matriz-responsabilidades tbody th strong { font-size: var(--text-micro); }
 .matriz-responsabilidades tbody th small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 500; }
 .matriz-responsabilidades td button { position: relative; width: 100%; min-height: var(--h-control-standard); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: 1px solid var(--primary-border); border-radius: var(--radius-compact); background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface)); }

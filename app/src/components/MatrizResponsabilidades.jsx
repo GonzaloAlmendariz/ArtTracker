@@ -87,7 +87,7 @@ export default function MatrizResponsabilidades({ matriz, abrirProyecto, mostrar
             )}
             {matriz.filas.map((fila) => (
               <tr data-estado={fila.estado} key={fila.responsableId}>
-                <th scope="row"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}, {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></th>
+                <th scope="row"><div className="matriz-integrante"><span className="matriz-avatar" aria-hidden="true">{fila.nombre.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('')}</span><span><strong>{fila.nombre}</strong><small>{ROL_LABEL[fila.rol] ?? 'Cargo por confirmar'}, {fila.proyectos} {fila.proyectos === 1 ? 'proyecto' : 'proyectos'}</small></span></div></th>
                 {matriz.proyectos.map((proyecto) => {
                   const celda = fila.celdas.get(proyecto.id);
                   return <td key={proyecto.id}>
