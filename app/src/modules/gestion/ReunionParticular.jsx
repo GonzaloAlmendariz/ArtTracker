@@ -8,7 +8,7 @@
 // hasta «Registrar reunión particular»: entonces cada proyecto con nota recibe
 // una entrada tipo reunión en su bitácora, todas con el mismo `reunionId`, el
 // título y la transcripción (si la hubo) como fuente.
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -52,21 +52,47 @@ const sumarLinea = (cuerpo, linea) => {
 const quitarLinea = (cuerpo, linea) => String(cuerpo ?? '')
   .split('\n\n').filter((bloque) => bloque.trim() !== linea.trim()).join('\n\n');
 
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
+
+const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
+const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto'];
+
 export default function ReunionParticular({ data, mutate, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
-  const [titulo, setTitulo] = useState('');
-  const [fecha, setFecha] = useState(() => hoyISO());
+  // Borrador (29 sep): lo escrito se guarda mientras se redacta y vuelve al
+  // reabrir el diálogo; se borra al registrar o al descartarlo.
+  const [recuperado, setRecuperado] = useState(() => leerBorrador(CLAVE_BORRADOR, { campos: CAMPOS_BORRADOR }));
+  const [titulo, setTitulo] = useState(recuperado?.titulo ?? '');
+  const [fecha, setFecha] = useState(() => recuperado?.fecha ?? hoyISO());
   const autorFijo = autorDeRegistro(data);
   const [autorId, setAutorId] = useState(
     () => autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
   );
-  const [proyectoIds, setProyectoIds] = useState([]);
+  const [proyectoIds, setProyectoIds] = useState(() => recuperado?.proyectoIds ?? []);
   // Lo escrito en vivo, por proyecto.
-  const [textos, setTextos] = useState({});
+  const [textos, setTextos] = useState(() => recuperado?.textos ?? {});
   // La transcripción pegada, si la hay: fuente de datos clave, no la nota.
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(recuperado?.texto ?? '');
+  useEffect(() => {
+    guardarBorrador(CLAVE_BORRADOR, { titulo, fecha, proyectoIds, textos, texto }, { campos: CAMPOS_BORRADOR });
+  }, [titulo, fecha, proyectoIds, textos, texto]);
+  // Descartar se puede deshacer: perder lo escrito por un clic es justo lo que
+  // el borrador quiere evitar.
+  const descartarBorrador = () => {
+    const copia = { titulo, proyectoIds, textos, texto };
+    borrarBorrador(CLAVE_BORRADOR);
+    setTitulo(''); setProyectoIds([]); setTextos({}); setTexto(''); setRecuperado(null);
+    let cerrar = null;
+    cerrar = toast({
+      body: 'Se descartó el borrador.', uniqueID: 'particular-borrador', autoHideDuration: DURACION_AVISO,
+      endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+        setTitulo(copia.titulo); setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setTexto(copia.texto); cerrar?.();
+      }} />,
+    });
+  };
   // `null` = todavía no se buscó. Cada candidata lleva su estado de revisión
   // ('propuesta' | 'aceptada' | 'descartada') y su línea, que se puede corregir.
   const [candidatas, setCandidatas] = useState(null);
@@ -132,6 +158,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
       fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE),
     }));
     mutate(cambio.aplicar);
+    borrarBorrador(CLAVE_BORRADOR);
     let cerrarAviso = null;
     cerrarAviso = toast({
       body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
@@ -193,6 +220,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo particular-form">
+        {!enRevision && <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />}
         {enRevision ? (
           <RevisarAcordado
             data={data}

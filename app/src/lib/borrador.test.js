@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { borrarBorrador, guardarBorrador, leerBorrador, tieneTexto } from './borrador.js';
+
+const almacen = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+
+test('el borrador se guarda solo si hay texto y se recupera igual', () => {
+  const a = almacen();
+  guardarBorrador('b', { titulo: '', textos: { p: '  ' } }, { almacen: a });
+  assert.equal(leerBorrador('b', { almacen: a }), null);
+  guardarBorrador('b', { titulo: 'Reunión con Fanny', textos: { p: 'hola' }, fecha: '2026-09-29' }, { almacen: a });
+  const leido = leerBorrador('b', { almacen: a });
+  assert.equal(leido.titulo, 'Reunión con Fanny');
+  assert.ok(leido.guardado);
+  borrarBorrador('b', { almacen: a });
+  assert.equal(leerBorrador('b', { almacen: a }), null);
+});
+
+test('los campos que cuentan como texto se eligen: una fecha sola no es un borrador', () => {
+  const a = almacen();
+  guardarBorrador('e', { texto: '', fecha: '2026-09-29' }, { campos: ['texto'], almacen: a });
+  assert.equal(leerBorrador('e', { campos: ['texto'], almacen: a }), null);
+  assert.equal(tieneTexto({ a: ['', { b: 'x' }] }), true);
+  const roto = { getItem: () => '{no es json', setItem: () => {}, removeItem: () => {} };
+  assert.equal(leerBorrador('x', { almacen: roto }), null);
+});

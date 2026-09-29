@@ -1,6 +1,10 @@
 // Formulario de una entrada de la bitácora (registrar o editar). Vive aparte
 // para poder abrirse desde Reuniones y desde Seguimiento sin ciclos de import.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
+
+const CLAVE_BORRADOR = 'arttracker:borrador-entrada';
 import { TIPO_LABEL, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
@@ -32,13 +36,38 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
     : null;
   const proyectosVivos = proyectosOperativos(data.proyectos);
   const medicionRef = useRef(iniciarMedicionOperativa('bitacora.registrar'));
-  const [form, setForm] = useState({
+  // Borrador de una entrada nueva (29 sep): vuelve si el diálogo se cerró o la
+  // app se trabó antes de registrar. Una entrada que se edita ya está guardada.
+  // Si llega un texto inicial (p. ej. «Anotar la decisión»), manda ese.
+  const [recuperado, setRecuperado] = useState(() => (!entrada && !textoInicial ? leerBorrador(CLAVE_BORRADOR, { campos: ['texto'] }) : null));
+  const [form, setForm] = useState(recuperado ? {
+    proyectoId: recuperado.proyectoId ?? proyectoInicial ?? proyectosVivos[0]?.id,
+    tipo: recuperado.tipo ?? 'avance',
+    autorId: entrada?.autorId ?? autorFijo ?? autoresActivos.find((r) => r.rol === 'analista')?.id ?? autoresActivos[0]?.id,
+    fecha: recuperado.fecha ?? hoyISO(),
+    texto: recuperado.texto ?? '',
+  } : {
     proyectoId: entrada?.proyectoId ?? proyectoInicial ?? proyectosVivos[0]?.id,
     tipo: entrada?.tipo ?? tipoInicial ?? 'avance',
     autorId: entrada?.autorId ?? autorFijo ?? autoresActivos.find((r) => r.rol === 'analista')?.id ?? autoresActivos[0]?.id,
     fecha: entrada?.fecha ?? hoyISO(),
     texto: entrada?.texto ?? textoInicial,
   });
+  useEffect(() => {
+    if (entrada) return;
+    guardarBorrador(CLAVE_BORRADOR, { proyectoId: form.proyectoId, tipo: form.tipo, fecha: form.fecha, texto: form.texto }, { campos: ['texto'] });
+  }, [entrada, form.proyectoId, form.tipo, form.fecha, form.texto]);
+  const descartarBorrador = () => {
+    const copia = form.texto;
+    borrarBorrador(CLAVE_BORRADOR);
+    setForm((actual) => ({ ...actual, texto: '' }));
+    setRecuperado(null);
+    let cerrar = null;
+    cerrar = toast({
+      body: 'Se descartó el borrador.', uniqueID: 'entrada-borrador',
+      endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => { setForm((actual) => ({ ...actual, texto: copia })); cerrar?.(); }} />,
+    });
+  };
   // Opciones como tarjeta: chip del proyecto con su color; avatar con el
   // color del cargo (sin «nombre — detalle» en una sola línea).
   const opcionesProyecto = proyectosVivos.map(opcionProyecto);
@@ -49,6 +78,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
   const registrar = () => {
     const campos = { ...form, texto: form.texto.trim() };
     mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
+    if (!entrada) borrarBorrador(CLAVE_BORRADOR);
     if (!entrada) registrarMedicionOperativa(window.localStorage, medicionRef.current);
     toast({ body: entrada ? 'Entrada actualizada' : 'Entrada registrada', uniqueID: entrada ? 'entrada-editada' : 'entrada' });
     onCerrar();
@@ -68,6 +98,7 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
         restoreFocusRef={restoreFocusRef}
       />
       <div className="astryx-dialog-cuerpo bitacora-form">
+        <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />
         <div className="registro-tipos" role="radiogroup" aria-label="Tipo de entrada">
           {Object.entries(TIPO_LABEL).map(([k, v]) => (
             <button key={k} role="radio" aria-checked={form.tipo === k}
