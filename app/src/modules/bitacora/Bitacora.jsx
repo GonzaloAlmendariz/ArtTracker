@@ -34,7 +34,7 @@ import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from
 
 // Diálogo profesional de registro: tipo como segmentos semánticos, detalle
 // multilínea, proyecto/autor/fecha explícitos.
-function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null }) {
+export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null }) {
   const toast = useToast();
   const autoresActivos = responsablesActivos(data);
   // Con «Soy yo» elegido no se pregunta el autor: una entrada nueva es tuya y

@@ -16,12 +16,13 @@ import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDelArea } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
-import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Cifras, IconButton, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
@@ -41,6 +42,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   // Guarda la sesión que se está completando; null significa sesión nueva.
   const [completando, setCompletando] = useState(null);
   const [abierta, setAbierta] = useState(null);
+  // Editar una nota ya registrada (dueño, 29 sep: «por si se me olvidó algo»).
+  const [editandoNota, setEditandoNota] = useState(null);
+  const lapizRef = useRef(null);
   const registrarRef = useRef(null);
   const programarRef = useRef(null);
   const [programando, setProgramando] = useState(false);
@@ -354,6 +358,14 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                               {nota.fecha !== sesion.fecha && (
                                 <span className="reuniones-nota-fecha tnum">Editada al {fmtCorto(nota.fecha)}</span>
                               )}
+                              {editable && (
+                                <IconButton
+                                  label={`Editar nota de ${p?.nombre ?? 'este proyecto'}`}
+                                  Icon={IconEditar}
+                                  className="reuniones-nota-editar"
+                                  onClick={(evento) => { lapizRef.current = evento.currentTarget; setEditandoNota(nota); }}
+                                />
+                              )}
                             </header>
                             <BitacoraFormattedContent
                               texto={nota.texto}
@@ -385,6 +397,16 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           mutate={mutate}
           restoreFocusRef={registrarRef}
           onCerrar={() => setProgramando(false)}
+        />
+      )}
+      {editandoNota && (
+        <FormularioEntrada
+          data={data}
+          mutate={mutate}
+          entrada={editandoNota}
+          proyectoInicial={editandoNota.proyectoId}
+          onCerrar={() => setEditandoNota(null)}
+          restoreFocusRef={lapizRef}
         />
       )}
       {particular && (
