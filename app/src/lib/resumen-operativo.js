@@ -137,6 +137,16 @@ export function fraseDeTransicion(quien, { de, a }) {
   return `${quien} cambió de estado`;
 }
 
+// La fecha de una línea de «Qué pasó» o «Qué viene»: ayer, hoy y mañana con
+// palabras, como el resto de la app (Bitácora, Centro de atención); lo demás, corto.
+export function fechaCercana(fecha, hoy) {
+  if (!fechaValida(fecha) || !fechaValida(hoy)) return fecha ? fmtCorto(fecha) : '';
+  if (fecha === hoy) return 'Hoy';
+  if (fecha === addDays(hoy, -1)) return 'Ayer';
+  if (fecha === addDays(hoy, 1)) return 'Mañana';
+  return fmtCorto(fecha);
+}
+
 const dentro = (fecha, desde, hasta) => fechaValida(fecha) && fecha >= desde && fecha <= hasta;
 
 // Qué pasó entre `desde` y hoy: lo terminado, lo entregado, los cambios de

@@ -344,3 +344,13 @@ test('cambiar el periodo o el orden reutiliza la salud y el plan sin cambiar el 
   // Otro día u otros datos no reutilizan lo guardado.
   assert.deepEqual(resumenOperativo(data, { hoy: '2026-10-01' }), resumenOperativo(structuredClone(data), { hoy: '2026-10-01' }));
 });
+
+test('las fechas cercanas se dicen con palabras: ayer, hoy y mañana', async () => {
+  const { fechaCercana } = await import('./resumen-operativo.js');
+  assert.equal(fechaCercana('2026-09-29', '2026-09-29'), 'Hoy');
+  assert.equal(fechaCercana('2026-09-28', '2026-09-29'), 'Ayer');
+  assert.equal(fechaCercana('2026-09-30', '2026-09-29'), 'Mañana');
+  assert.equal(fechaCercana('2026-10-01', '2026-09-29'), '1 oct');
+  assert.equal(fechaCercana('2026-10-01', 'mal'), '1 oct');
+  assert.equal(fechaCercana('', '2026-09-29'), '');
+});

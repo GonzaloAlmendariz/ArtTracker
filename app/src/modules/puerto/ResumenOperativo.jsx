@@ -4,7 +4,7 @@
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, diffDays, fmtCorto } from '../../lib/domain.js';
-import { fechaDeReferencia, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
+import { fechaCercana, fechaDeReferencia, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import { EmptyState } from '../../components/ui.jsx';
@@ -31,7 +31,7 @@ function Bloque({ titulo, vacio, mas = 0, children }) {
   );
 }
 
-function Detalle({ id, proyecto, referenciaTexto, irA }) {
+function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
   const { salud, paso, viene, necesita } = proyecto;
   return (
     <div className="resumen-detalle" id={id}>
@@ -68,7 +68,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA }) {
               <ul className="resumen-lista">
                 {paso.items.map((hecho, indice) => (
                   <li key={`${hecho.fecha}-${indice}`} data-tipo={hecho.tipo}>
-                    <time className="tnum" dateTime={hecho.fecha}>{fmtCorto(hecho.fecha)}</time>
+                    <time className="tnum" dateTime={hecho.fecha}>{fechaCercana(hecho.fecha, hoy)}</time>
                     <span>{hecho.texto}{hecho.detalle && <small>{hecho.detalle}</small>}</span>
                   </li>
                 ))}
@@ -82,7 +82,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA }) {
           <ul className="resumen-lista">
             {viene.items.map((item, indice) => (
               <li key={`${item.fecha}-${indice}`}>
-                <time className="tnum" dateTime={item.fecha}>{fmtCorto(item.fecha)}</time>
+                <time className="tnum" dateTime={item.fecha}>{fechaCercana(item.fecha, hoy)}</time>
                 <span>{item.texto}</span>
               </li>
             ))}
@@ -316,7 +316,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   Ver proyecto<IconPasaA aria-hidden="true" />
                 </button>
               </div>
-              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} />}
+              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} hoy={resumen.hoy} />}
             </li>
           );
         })}
