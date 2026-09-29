@@ -297,7 +297,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
                   {DESTINOS_DE_LINEA.filter((destino) => !sinPlan || destino.id !== 'plan').map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
                 </select>
                 <span className="acordado-seguir-texto">
-                  <ContenidoInline texto={sinViñeta(linea.linea)} />
+                  <span className="acordado-seguir-linea"><ContenidoInline texto={sinViñeta(linea.linea)} /></span>
                   {onEfecto && linea.efectos?.map((efecto) => (
                     <label key={efecto.id} className="acordado-seguir-efecto">
                       <input type="checkbox" checked={efecto.marcado} onChange={() => onEfecto(efecto.id)} />
