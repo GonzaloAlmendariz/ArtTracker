@@ -54,9 +54,11 @@ const avanceDePlan = (data, inicio, fin, hoy) => {
 
 // Las tareas que se preguntan hoy, por persona del equipo cuantitativo.
 // Una macro con micros se pregunta por sus micros; sin micros, por sí misma.
+// El dueño («Mi perfil») no se pregunta a sí mismo.
 export function tareasDelCierre(data, hoy = hoyISO()) {
   const activos = proyectosEnMarcha(data);
-  const personas = responsablesMedibles(data);
+  const yo = data?.ajustes?.miResponsableId || null;
+  const personas = responsablesMedibles(data).filter((persona) => persona.id !== yo);
   const porPersona = new Map(personas.map((persona) => [persona.id, []]));
   const agregar = (ids, tarea) => {
     for (const id of ids) porPersona.get(id)?.push({ ...tarea, responsableId: id });

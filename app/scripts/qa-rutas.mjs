@@ -119,6 +119,21 @@ const ESCENARIOS = [
     },
   },
   {
+    // Cierre del día: una tarea marcada «No va bien» abre su «¿Qué pasa?» con
+    // el porqué escrito, y otra queda «Va bien». Mide la tarjeta ya revisada.
+    ruta: '/panorama/cierre-dia',
+    toca: ['/panorama/cierre-dia'],
+    async *pasos(pagina) {
+      await pagina.getByRole('button', { name: 'No va bien', exact: true }).first().click({ timeout: 5000 });
+      await pagina.keyboard.type('Faltan dos encuestadores por confirmar la visita al distrito', { delay: 5 });
+      await pagina.keyboard.press('Enter');
+      await pagina.getByRole('button', { name: 'Va bien', exact: true }).nth(1).click({ timeout: 5000 });
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(500);
+      yield '/panorama/cierre-dia · una tarea con problema y otra al día';
+    },
+  },
+  {
     // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
     // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
     // al final porque recarga los datos; deja la página otra vez en ?demo.

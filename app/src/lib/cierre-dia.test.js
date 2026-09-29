@@ -60,6 +60,11 @@ test('arma las tareas de hoy por persona del equipo cuantitativo', () => {
   assert.equal(kam.tareas[1].clave, 'compromiso:b1:0');
 });
 
+test('no pregunta al dueño por sus propias tareas', () => {
+  const d = { ...baseData(), ajustes: { miResponsableId: 'r-kam' } };
+  assert.deepEqual(tareasDelCierre(d, HOY).map((p) => p.responsableId), ['r-uli']);
+});
+
 test('registra, reemplaza y borra el estado del día; el motivo solo cuando no va bien', () => {
   let d = baseData();
   d = registrarCierreDia({ fecha: HOY, responsableId: 'r-kam', clave: 'macro:m2', estado: 'no', motivo: '  Falta la base de Arequipa ', titulo: 'Revisar base limpia' })(d);

@@ -100,6 +100,7 @@ export {
   LayoutDashboard as IconSecVistaGeneral,
   ChartGantt as IconSecLineaTiempo,
   Network as IconSecCoordinacion,
+  ClipboardCheck as IconSecCierreDia,
   BellRing as IconSecAlertas,
   TrendingUp as IconSecIndicadores,
   IdCard as IconSecFicha,

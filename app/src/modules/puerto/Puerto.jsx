@@ -32,6 +32,7 @@ import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import OportunidadesCartera from '../../components/OportunidadesCartera.jsx';
 import CentroAtencion from './CentroAtencion.jsx';
+import CierreDia from './CierreDia.jsx';
 import ResumenOperativo from './ResumenOperativo.jsx';
 import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
@@ -46,6 +47,7 @@ const SECCIONES_CARTERA = new Set([
   'vista-general',
   'resumen-operativo',
   'coordinacion',
+  'cierre-dia',
   'estado-alertas',
   'indicadores',
 ]);
@@ -63,6 +65,7 @@ const TITULO_SECCION = {
   'vista-general': 'Vista general',
   'resumen-operativo': 'Resumen operativo',
   coordinacion: 'Coordinación',
+  'cierre-dia': 'Cierre del día',
   'estado-alertas': 'Estado y alertas',
   indicadores: 'Indicadores',
 };
@@ -251,6 +254,9 @@ export default function Puerto({
             abrirProyecto={abrirProyecto}
             navegar={navegar}
           />
+        )}
+        {seccion === 'cierre-dia' && (
+          <CierreDia data={data} mutate={mutate} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
         )}
         {seccion === 'estado-alertas' && (
           <CentroAtencion

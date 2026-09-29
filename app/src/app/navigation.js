@@ -62,6 +62,9 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'vista-general', [
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
     aliases: ['Tablero de coordinación', 'Quién hace qué', 'Dashboard'],
   }),
+  section('cierre-dia', 'Cierre del día', '/panorama/cierre-dia', {
+    aliases: ['Cómo va cada uno', 'Seguimiento diario', 'Checklist del día', 'Chequeo del día'],
+  }),
   section('estado-alertas', 'Estado y alertas', '/panorama/estado-alertas', {
     aliases: ['Alertas', 'Atención', 'Centro de atención', 'Salud de cartera', 'Vencimientos', 'Bloqueos'],
     legacyPaths: ['/puerto/atencion', '/cartera/atencion', '/cartera/alertas', '/cartera/salud'],
