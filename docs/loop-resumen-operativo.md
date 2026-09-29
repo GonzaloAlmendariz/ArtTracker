@@ -110,10 +110,12 @@ ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium` antes de los `qa:*`; para
 sembrar datos de QA sin tocar los reales, `addInitScript` con
 `localStorage['arttracker-data']` y abrir sin `?demo` (ver U60, U61).
 
+Reabierto el mismo 29 set a pedido del dueño («sigue con reloj»), cadencia
+60 s; lo hecho desde entonces va en el Registro (U65 en adelante).
+
 Pendientes, en orden:
 
-1. **U65 · contraste de «Lo conversado»** (cita con borde) y del periodo con
-   reunión, en claro y oscuro, con una reunión sembrada. U45 no pudo medirlos.
+1. ~~**U65 · contraste de «Lo conversado»**~~ hecho (U66).
 2. **Pendiente 7 (abajo) en el Mac:** confirmar si los 10 avisos de
    `qa:choques` completo también salen ahí. Si salen, cada uno es una unidad.
 3. **Decisión del dueño:** barra de modos en las demás secciones de Panorama.
@@ -151,7 +153,8 @@ aquí las animaciones sí corren. Siguiente: U44.
 | U62 | Con reunión: el periodo decía «La última semana» (aunque la reunión fuera hace 3 o 10 días), su fecha se partía dejando «24 set» sola, y la apertura decía «Desde el 24 set» frente a «desde la reunión del 24 set» de los bloques | media | 3 textos | ☑ |
 | U63 | «Lo conversado» con casos límite: varias reuniones en el periodo, reunión hoy, reunión sin **Estado:**, estado de 600 caracteres, estado con markdown (negritas, listas) | media | sin medir | ☑ hallazgo U64 |
 | U64 | Con la reunión de hoy ya registrada, el periodo decía «Desde la última reunión · del 22 set» (la última es la de hoy) y «Lo conversado el 29 set» en vez de «hoy» | baja | 2 textos | ☑ |
-| U65 | Contraste de «Lo conversado» (cita con borde) y del periodo con reunión, en claro y oscuro; U45 no pudo medirlos (la demo no trae reuniones) | media | sin medir | ☐ |
+| U65 | Contraste de «Lo conversado» (cita con borde) y del periodo con reunión, en claro y oscuro; U45 no pudo medirlos (la demo no trae reuniones) | media | sin medir | ☑ hallazgo U66 |
+| U66 | «Lo conversado el …» a 4,45:1 en claro (color --text-faint sobre el fondo teñido de la cita) | media | 4,45:1 | ☑ 5,03:1 |
 | U55 | Pruebas del Resumen dependían del día real: `updMacro` sella el historial con el reloj y el 29 set quedó fuera del «hoy» fijo (28 set) | alta | 2 pruebas en rojo desde el 29 set | ☑ 0 |
 | U54 | `propuestasParaSobrecarga` rearma `matrizCarga` completa por cada movimiento simulado: crecimiento cuadrático (3 proyectos 1,1 s · 6 → 4,6 s · 12 → 18 s con sobrecarga) | alta | 12 proyectos: 18 s | ☑ 0,5 s, resultado idéntico |
 
@@ -261,3 +264,4 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 | 2026-09-29 | U60 nombres largos | (solo registro) | Demo sembrada en el localStorage del Chromium de QA (perfil efímero; sin ?demo la app lee `arttracker-data`): CLI renombrado a 110 caracteres con código de 20, su macro a 88, el motivo del cambio a 200 y el entregable de SAT a 82. Con todo abierto a 1440, 1180 y 900: 0 desbordes, 0 piezas fuera de la vista, 0 «…», página sin desplazamiento horizontal. El nombre baja a 3 líneas con la etiqueta de salud y «Ver proyecto» centrados; el código a su propia línea; «aquí le toca «…»», «Se movió…», el motivo y «Empieza…» se parten por palabras. Sin cambios de código. |
 | 2026-09-29 | U61 + U62 camino con reunión de estatus | 9ca7134 | U61: sembrada una reunión de estatus hace 5 días (bitácora `tipo: 'reunion'` con `**Estado:**`, SAT y CLI) en el localStorage del Chromium de QA. Se ven «Lo conversado el 24 set» en SAT y CLI, «Qué pasó desde la reunión del 24 set» en cada bloque y desaparece «Aún no hay reuniones…»; ampliar da «Las últimas 2 semanas · Desde el 17 set» y volver regresa a la reunión; 0 errores. U62: el periodo ahora dice «Desde la última reunión» y debajo «Reunión de estatus del 24 set», una línea cada uno a 1440, 1180 y 900 (antes la fecha ocupaba 2 líneas y «La última semana» no era cierto); la apertura dice «Desde la reunión del 24 set: …» (sin reunión sigue «Desde el 22 set: …»). Prueba de U42 ajustada y caso sin reunión nuevo; mutante (volver a «Desde el» siempre): 1 falla. lib 592/1 · build PASS · visual-kit 36 · Sin choques · jerga. |
 | 2026-09-29 | U63 + U64 «Lo conversado» en casos límite | b518a82 | U63 (node, 8 casos): con dos reuniones muestra la más reciente; sin **Estado:** o con «Estado:» vacío no hay bloque; una nota posterior sin estado no borra lo dicho; un estado de otra reunión anterior al periodo no aparece; un estado de 587 caracteres se muestra entero (la vista lo parte por palabras). Evidencia falsa descartada: `_x_`, `[x](url)` y los acentos graves quedan crudos, pero no son sintaxis de la app (el editor solo produce **negritas**, resaltado y referencias `/ @ $ #`, que sí se limpian). U64: `fechaDeReferencia` marca `reunionHoy` cuando la reunión de hoy ya está registrada y el periodo dice «Desde la reunión anterior»; «Lo conversado» dice «hoy» o «ayer» como U59 («el 24 set» si es antes). Visto con reunión sembrada hoy, ayer y hace 5 días. Prueba nueva; mutante (sin `reunionHoy`): 1 falla. lib 593/1 · build PASS · visual-kit 36 · Sin choques. |
+| 2026-09-29 | U65 + U66 contraste con reunión | (este commit) | Con una reunión sembrada hace 5 días (localStorage del Chromium de QA), a 1440, claro y oscuro: «Lo conversado el 24 set» 4,45:1 en claro (bajo 4,5) y 4,91:1 en oscuro; el texto conversado 14,48 y 12,63; el periodo «Desde la última reunión» 15,71 y 15,05, «Reunión de estatus del 24 set» 5,45 y 8,43; la apertura 5,62 y 8,94. Arreglo: la etiqueta de la cita pasa de `--text-faint` a `--text-soft`, como las demás notas del panel: 5,03:1 en claro y 7,07:1 en oscuro. Ningún `qa:*` lo cubre (la demo no trae reuniones); evidencia: la sonda antes y después. build PASS · tokens ok · visual-kit 36 · estética en orden · Sin choques. |

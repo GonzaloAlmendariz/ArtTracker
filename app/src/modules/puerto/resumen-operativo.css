@@ -156,7 +156,7 @@
   border-left: 2px solid var(--primary-border); border-radius: 0 var(--radius-control) var(--radius-control) 0;
   background: color-mix(in srgb, var(--primary-soft) 70%, var(--surface-paper));
 }
-.resumen-conversado small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
+.resumen-conversado small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
 .resumen-conversado span { color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
 
 /* Sin espacio para el panel lateral: la apertura va arriba, a lo ancho. */
