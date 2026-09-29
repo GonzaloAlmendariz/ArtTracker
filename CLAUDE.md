@@ -21,9 +21,10 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
 - Loop de funcionalidad y estética por flujos reales (reabierto el 2026-09-27;
   F5 pasó a notas en vivo con `/ @ $ #`): `docs/loop-flujos.md` guarda el
   tablero y lo pendiente.
-- Loop del Resumen operativo (abierto el 2026-09-28, en pausa desde ese día):
-  pulir y endurecer Panorama › Resumen operativo; `docs/loop-resumen-operativo.md`
-  guarda el tablero y la lista «Pendientes para la siguiente sesión».
+- Loop del Resumen operativo (abierto el 2026-09-28, en pausa desde el
+  2026-09-29): pulir y endurecer Panorama › Resumen operativo;
+  `docs/loop-resumen-operativo.md` guarda el tablero y la lista de pendientes
+  en «Pausa del 2026-09-29».
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

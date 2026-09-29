@@ -101,6 +101,28 @@ encuentra nada pendiente.
 | U42 | La apertura dice «1 actividad terminada» cuando en la cartera pasaron 6 cosas (solo contaba terminadas y entregadas) | media | 1 de 6 movimientos | ☑ 6 de 6 |
 | U43 | «Qué viene»: las micros van sin verbo («28 set «Capacitación…»») junto a «Empieza «Trabajo de campo»» | baja | 5 de 7 líneas de SAT sin verbo | ☑ 0 de 7 |
 
+## Pausa del 2026-09-29 (cierre de la sesión en la nube)
+
+Pausado a pedido del dueño («Ya podemos ir cerrando»). En esta sesión: U38–U64
+(ver Registro). Para retomar: leer este archivo, seguir «Reglas de cada vuelta»
+y empezar por la lista de abajo. En la nube, `export
+ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium` antes de los `qa:*`; para
+sembrar datos de QA sin tocar los reales, `addInitScript` con
+`localStorage['arttracker-data']` y abrir sin `?demo` (ver U60, U61).
+
+Pendientes, en orden:
+
+1. **U65 · contraste de «Lo conversado»** (cita con borde) y del periodo con
+   reunión, en claro y oscuro, con una reunión sembrada. U45 no pudo medirlos.
+2. **Pendiente 7 (abajo) en el Mac:** confirmar si los 10 avisos de
+   `qa:choques` completo también salen ahí. Si salen, cada uno es una unidad.
+3. **Decisión del dueño:** barra de modos en las demás secciones de Panorama.
+4. **Fuera de la subtab, anotado:** «Kickoff» (anglicismo en la demo) y los
+   nombres de factores «Exposición de riesgos» y «Conducción sin asignar».
+5. **Entorno:** `pulso-reference.test.js` falla en la nube porque el `.xlsx`
+   de `referencias/` no está versionado; en el Mac debería pasar. `qa:carga`
+   espera otro servidor en 127.0.0.1:5198.
+
 ## Reapertura en la nube (2026-09-28, noche)
 
 Reabierto con `/preparar-loop-indefinido` en la sesión en la nube, cadencia
@@ -238,4 +260,4 @@ vuelta», una unidad por vuelta, con la demo (`?demo`) y los gates de
 | 2026-09-29 | U59 hoy, ayer y mañana con palabras | 158ba7e | `fechaCercana(fecha, hoy)` en la lib: «Hoy», «Ayer» (como Bitácora) y «Mañana» (como Centro de atención); el resto sigue corto. Se usa en las fechas de «Qué pasó» y «Qué viene» (el `<time>` conserva `dateTime`). En ?demo del martes 29 set: 13 fechas, 3 «Ayer» y 1 «Hoy»; el texto de las 13 líneas empieza en la misma columna (x = 48 px de la lista a 1180) y la fecha más ancha mide 40 px. Prueba nueva (6 casos); mutante (sin «Ayer»): 1 falla. lib 592/1 · build PASS · Sin choques · jerga. |
 | 2026-09-29 | U60 nombres largos | (solo registro) | Demo sembrada en el localStorage del Chromium de QA (perfil efímero; sin ?demo la app lee `arttracker-data`): CLI renombrado a 110 caracteres con código de 20, su macro a 88, el motivo del cambio a 200 y el entregable de SAT a 82. Con todo abierto a 1440, 1180 y 900: 0 desbordes, 0 piezas fuera de la vista, 0 «…», página sin desplazamiento horizontal. El nombre baja a 3 líneas con la etiqueta de salud y «Ver proyecto» centrados; el código a su propia línea; «aquí le toca «…»», «Se movió…», el motivo y «Empieza…» se parten por palabras. Sin cambios de código. |
 | 2026-09-29 | U61 + U62 camino con reunión de estatus | 9ca7134 | U61: sembrada una reunión de estatus hace 5 días (bitácora `tipo: 'reunion'` con `**Estado:**`, SAT y CLI) en el localStorage del Chromium de QA. Se ven «Lo conversado el 24 set» en SAT y CLI, «Qué pasó desde la reunión del 24 set» en cada bloque y desaparece «Aún no hay reuniones…»; ampliar da «Las últimas 2 semanas · Desde el 17 set» y volver regresa a la reunión; 0 errores. U62: el periodo ahora dice «Desde la última reunión» y debajo «Reunión de estatus del 24 set», una línea cada uno a 1440, 1180 y 900 (antes la fecha ocupaba 2 líneas y «La última semana» no era cierto); la apertura dice «Desde la reunión del 24 set: …» (sin reunión sigue «Desde el 22 set: …»). Prueba de U42 ajustada y caso sin reunión nuevo; mutante (volver a «Desde el» siempre): 1 falla. lib 592/1 · build PASS · visual-kit 36 · Sin choques · jerga. |
-| 2026-09-29 | U63 + U64 «Lo conversado» en casos límite | (este commit) | U63 (node, 8 casos): con dos reuniones muestra la más reciente; sin **Estado:** o con «Estado:» vacío no hay bloque; una nota posterior sin estado no borra lo dicho; un estado de otra reunión anterior al periodo no aparece; un estado de 587 caracteres se muestra entero (la vista lo parte por palabras). Evidencia falsa descartada: `_x_`, `[x](url)` y los acentos graves quedan crudos, pero no son sintaxis de la app (el editor solo produce **negritas**, resaltado y referencias `/ @ $ #`, que sí se limpian). U64: `fechaDeReferencia` marca `reunionHoy` cuando la reunión de hoy ya está registrada y el periodo dice «Desde la reunión anterior»; «Lo conversado» dice «hoy» o «ayer» como U59 («el 24 set» si es antes). Visto con reunión sembrada hoy, ayer y hace 5 días. Prueba nueva; mutante (sin `reunionHoy`): 1 falla. lib 593/1 · build PASS · visual-kit 36 · Sin choques. |
+| 2026-09-29 | U63 + U64 «Lo conversado» en casos límite | b518a82 | U63 (node, 8 casos): con dos reuniones muestra la más reciente; sin **Estado:** o con «Estado:» vacío no hay bloque; una nota posterior sin estado no borra lo dicho; un estado de otra reunión anterior al periodo no aparece; un estado de 587 caracteres se muestra entero (la vista lo parte por palabras). Evidencia falsa descartada: `_x_`, `[x](url)` y los acentos graves quedan crudos, pero no son sintaxis de la app (el editor solo produce **negritas**, resaltado y referencias `/ @ $ #`, que sí se limpian). U64: `fechaDeReferencia` marca `reunionHoy` cuando la reunión de hoy ya está registrada y el periodo dice «Desde la reunión anterior»; «Lo conversado» dice «hoy» o «ayer» como U59 («el 24 set» si es antes). Visto con reunión sembrada hoy, ayer y hace 5 días. Prueba nueva; mutante (sin `reunionHoy`): 1 falla. lib 593/1 · build PASS · visual-kit 36 · Sin choques. |
