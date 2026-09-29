@@ -20,6 +20,7 @@ import { Cifras, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.js
 import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { IconAgregar, IconCalendario, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
@@ -186,7 +187,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                             className="chip reuniones-chip-proyecto"
                             onClick={() => abrirProyecto(item.id)}
                             title={`Abrir ${item.nombre}`}
+                            style={item.color ? { '--p-color': item.color } : undefined}
                           >
+                            <IconoProyecto proyecto={item} size="micro" />
                             {item.codigo}
                           </button>
                           <span>{item.nombre}</span>

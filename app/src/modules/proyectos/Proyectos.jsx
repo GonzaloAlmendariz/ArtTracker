@@ -916,9 +916,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         <div className="ficha-cabecera-titulo">
           <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
             aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>
-            <IconoProyecto proyecto={proyecto} size="grande" />
+            <IconoProyecto proyecto={proyecto} size="hero" />
           </button>
-          <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
+          <span className="ficha-cabecera-quien">
+            {proyecto.codigo && <span className="ficha-cabecera-codigo tnum">{proyecto.codigo}</span>}
+            <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
+          </span>
         </div>
         <div className="ficha-cabecera-chips">
           <ChipCategoria proyecto={proyecto} data={data} />
