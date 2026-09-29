@@ -12,7 +12,7 @@
 .module-loading-line {
   width: min(calc(var(--column-context-wide) + var(--column-context-wide)), 58%); height: calc(var(--space-2) + 1px); border-radius: var(--radius-pill);
   background:
-    linear-gradient(90deg, transparent 12%, rgba(255,255,255,.65) 50%, transparent 88%),
+    linear-gradient(90deg, transparent 12%, var(--carga-brillo, rgba(255,255,255,.65)) 50%, transparent 88%),
     var(--surface-2);
   background-size: 200% 100%, auto;
   background-repeat: no-repeat;
@@ -21,7 +21,7 @@
 .module-loading-line.is-title {
   height: calc(var(--space-4) + 1px); width: min(calc(var(--column-inspector-wide) + var(--space-2) + 2px), 36%);
   background:
-    linear-gradient(90deg, transparent 12%, rgba(255,255,255,.7) 50%, transparent 88%),
+    linear-gradient(90deg, transparent 12%, var(--carga-brillo, rgba(255,255,255,.7)) 50%, transparent 88%),
     var(--primary-soft);
   background-size: 200% 100%, auto;
   background-repeat: no-repeat;
@@ -30,7 +30,7 @@
 .module-loading-grid i {
   min-height: calc(var(--column-project) - 2px); border: 1px solid var(--border); border-radius: var(--radius-control);
   background:
-    linear-gradient(90deg, transparent 10%, rgba(255,255,255,.5) 50%, transparent 90%),
+    linear-gradient(90deg, transparent 10%, var(--carga-brillo, rgba(255,255,255,.5)) 50%, transparent 90%),
     linear-gradient(145deg, var(--surface), var(--surface-2));
   background-size: 200% 100%, auto;
   background-repeat: no-repeat;
@@ -44,3 +44,7 @@
   .module-loading-grid { grid-template-columns: 1fr; }
   .module-loading-grid i:not(:first-child) { display: none; }
 }
+
+/* M2: en tema oscuro el barrido blanco se veía como un destello gris sobre
+   fondos casi negros; ahí el brillo es apenas una veladura del primario. */
+:root[data-theme="dark"] { --carga-brillo: rgba(var(--primary-rgb), .07); }
