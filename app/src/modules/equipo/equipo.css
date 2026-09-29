@@ -442,3 +442,17 @@
 .equipo-gestion-proyectos li.equipo-gestion-mas { padding: var(--space-1) var(--space-2); color: var(--text-faint); }
 .equipo-gestion-sin { min-height: calc(var(--h-control) * 3 + var(--space-1) * 2); display: flex; align-items: center; color: var(--text-faint); font-size: var(--text-caption); }
 .equipo-verhechas label, .equipo-verhechas label * { text-transform: none; letter-spacing: 0; font-size: var(--text-caption); color: var(--text-soft); }
+
+/* M12: el cambio de estado se confirma con movimiento, solo en el botón que se
+   acaba de pulsar (lleva data-cambio), no en toda la lista al cargar. El ícono
+   nuevo llega con escala y, al pasar a hecha, la marca se traza. */
+@keyframes estado-llega { from { scale: .6; opacity: .4; } to { scale: 1; opacity: 1; } }
+@keyframes estado-traza { from { stroke-dashoffset: 9; } to { stroke-dashoffset: 0; } }
+.estado-btn { display: grid; place-items: center; transition: scale var(--dur-press) var(--ease-out); }
+.estado-btn:active { scale: .88; }
+.estado-btn[data-cambio] svg { animation: estado-llega var(--dur-base) var(--ease-arrive); }
+.estado-btn--hecha[data-cambio] svg path { stroke-dasharray: 9; animation: estado-traza var(--dur-base) var(--ease-out) var(--dur-stagger) backwards; }
+.equipo-tarea-nombre { transition: color var(--dur-base) var(--ease-std); }
+/* La fila recién hecha espera con su marca y se desvanece (3 × --dur-slow). */
+@keyframes equipo-tarea-sale { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.equipo-tarea.is-saliendo { animation: equipo-tarea-sale calc(var(--dur-slow) * 3) var(--ease-std) forwards; }

@@ -89,13 +89,26 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   const hoy = hoyISO();
   const semana = lunesDe(hoy);
   const [verHechas, setVerHechas] = useState(false);
+  // M12: lo que se acaba de marcar como hecho se queda un momento a la vista
+  // con su marca y sale con un fundido, en vez de desaparecer de golpe.
+  const [recienHechas, setRecienHechas] = useState(() => new Set());
+  const marcarRecien = (clave) => {
+    setRecienHechas((actual) => new Set(actual).add(clave));
+    const raiz = getComputedStyle(document.documentElement);
+    const espera = (parseFloat(raiz.getPropertyValue('--dur-slow')) || 0) * 3;
+    setTimeout(() => setRecienHechas((actual) => {
+      const siguiente = new Set(actual);
+      siguiente.delete(clave);
+      return siguiente;
+    }), espera);
+  };
 
   // Medición acotada: la carga solo se calcula para el Equipo cuantitativo.
   // Quien no es medible conserva sus tareas visibles y declara la ausencia
   // de métrica en lugar de mostrar un cero falso.
   const medible = responsableMedible(resp);
   const todas = tareasDePersona(data, resp.id);
-  const tareas = todas.filter((t) => verHechas || t.estado !== 'hecha');
+  const tareas = todas.filter((t) => verHechas || t.estado !== 'hecha' || recienHechas.has(`${t.kind}-${t.id}`));
   const carga = medible ? (matrizCarga(data, [semana]).get(semana)?.get(resp.id)?.dias ?? 0) : 0;
   const capacidadDias = horasADias(leerDisponibilidadSemanal(data.disponibilidades, resp.id, semana)?.horasDisponibles);
   const sobrecargado = carga > capacidadDias;
@@ -168,18 +181,21 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           const p = proyecto(t.proyectoId);
           const siguiente = mut.SIGUIENTE_ESTADO[t.estado];
           return (
-            <li key={`${t.kind}-${t.id}`} className={`equipo-tarea estado-${t.estado}`}>
+            <li key={`${t.kind}-${t.id}`} className={`equipo-tarea estado-${t.estado} ${!verHechas && recienHechas.has(`${t.kind}-${t.id}`) ? 'is-saliendo' : ''}`.trim()}>
               <button
                 className={`estado-btn estado-btn--${t.estado}`}
                 title={`${ESTADO_LABEL[t.estado]} — clic para pasar a ${ESTADO_LABEL[siguiente]}`}
                 aria-label={`${t.nombre}: ${ESTADO_LABEL[t.estado]}. Cambiar a ${ESTADO_LABEL[siguiente]}`}
-                onClick={() =>
+                onClick={(event) => {
+                  // Marca el botón pulsado: solo su ícono nuevo se anima (M12).
+                  event.currentTarget.dataset.cambio = '';
+                  if (siguiente === 'hecha') marcarRecien(`${t.kind}-${t.id}`);
                   mutate(
                     t.kind === 'macro'
                       ? mut.updMacro(t.id, { estado: siguiente })
                       : mut.updMicro(t.id, { estado: siguiente })
-                  )
-                }
+                  );
+                }}
               >
                 <Icon aria-hidden="true" />
               </button>
