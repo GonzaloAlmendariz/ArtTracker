@@ -275,6 +275,32 @@
 }
 .cal-range-segment[data-continues-before] .cal-event::before { content: '‹'; margin-left: calc(-1 * var(--space-1)); }
 .cal-range-segment[data-continues-after] .cal-event::after { content: '›'; margin-right: calc(-1 * var(--space-1)); }
+/* M18 (referencia del dueño: Calendario de macOS): en el mes, un evento de un
+   día es una línea — barrita de su color, título que se corta con «…» y hora a
+   la derecha —; el elegido se rellena. Los de varios días siguen como barra. */
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event {
+  gap: var(--space-1); padding: 0 var(--space-1);
+  border-color: transparent; background: transparent;
+  color: var(--text); font-weight: 600;
+  box-shadow: none;
+}
+/* La barrita: recta y a 60 % del alto, como en la referencia. */
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event::before {
+  content: ""; flex: none; align-self: center;
+  width: var(--active-rail-w); height: 60%;
+  border-radius: var(--radius-pill); background: var(--event-color);
+}
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event .cal-event-glyph { display: none; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event > span { order: 1; flex: 1 1 auto; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event time { order: 2; margin-left: auto; color: var(--text-faint); font-weight: 500; opacity: 1; }
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event:hover {
+  transform: none; background: color-mix(in srgb, var(--event-color) 8%, transparent);
+  box-shadow: none;
+}
+.cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event.is-selected {
+  background: color-mix(in srgb, var(--event-color) 18%, var(--surface-paper));
+  box-shadow: none;
+}
 .cal-month-more {
   /* Va en el carril siguiente al último visible, no al fondo de la celda:
      anclado abajo terminaba encima de un evento cuando la fila era baja. */
