@@ -771,7 +771,12 @@ p, small, li, dd { text-wrap: pretty; }
   border-radius: var(--radius-pill);
   background: var(--brand-primary);
   transition: width var(--dur-panel) var(--ease-out);
+  /* M17: al aparecer la vista, la barra crece hasta su valor en vez de
+     estar ya llena (solo al montar; los cambios siguen con la transición). */
+  transform-origin: left center;
+  animation: dato-crece var(--dur-slow) var(--ease-out) backwards;
 }
+@keyframes dato-crece { from { scale: 0 1; } to { scale: 1 1; } }
 
 /* ---------- Bitácora: entrada con hairline de tipo ---------- */
 .log-entry {

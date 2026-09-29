@@ -77,6 +77,9 @@
 }
 
 .pill-apilada {
+  /* M17: la pila crece de izquierda a derecha al aparecer (dato-crece en theme.css). */
+  transform-origin: left center;
+  animation: dato-crece var(--dur-slow) var(--ease-out) backwards;
   display: flex;
   border-radius: var(--radius-pill);
   overflow: hidden;
@@ -199,7 +202,9 @@
   transform: rotate(0.25turn) scaleY(-1); /* inicio a las 12, sentido horario */
 }
 .anillo-track { fill: none; stroke: var(--surface-deep); }
-.anillo-segmento { fill: none; transition: opacity var(--dur-fast) var(--ease-std); }
+.anillo-segmento { fill: none; transition: opacity var(--dur-fast) var(--ease-std); transform-box: fill-box; transform-origin: center; animation: anillo-llega var(--dur-slow) var(--ease-out) backwards; }
+/* M17: los segmentos del anillo llegan a su lugar al aparecer la vista. */
+@keyframes anillo-llega { from { opacity: 0; rotate: -24deg; } to { opacity: 1; rotate: 0deg; } }
 .anillo-segmento:hover { opacity: .82; }
 .anillo-centro {
   position: absolute;
