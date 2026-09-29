@@ -155,6 +155,7 @@ aquí las animaciones sí corren. Siguiente: U44.
 | U64 | Con la reunión de hoy ya registrada, el periodo decía «Desde la última reunión · del 22 set» (la última es la de hoy) y «Lo conversado el 29 set» en vez de «hoy» | baja | 2 textos | ☑ |
 | U65 | Contraste de «Lo conversado» (cita con borde) y del periodo con reunión, en claro y oscuro; U45 no pudo medirlos (la demo no trae reuniones) | media | sin medir | ☑ hallazgo U66 |
 | U66 | «Lo conversado el …» a 4,45:1 en claro (color --text-faint sobre el fondo teñido de la cita) | media | 4,45:1 | ☑ 5,03:1 |
+| U67 | Ningún `qa:*` recorre el camino «con reunión de estatus» (la demo no trae reuniones): U62, U64 y U66 solo se vieron sembrando datos a mano | media | 0 rutas de QA con reunión | ☐ |
 | U55 | Pruebas del Resumen dependían del día real: `updMacro` sella el historial con el reloj y el 29 set quedó fuera del «hoy» fijo (28 set) | alta | 2 pruebas en rojo desde el 29 set | ☑ 0 |
 | U54 | `propuestasParaSobrecarga` rearma `matrizCarga` completa por cada movimiento simulado: crecimiento cuadrático (3 proyectos 1,1 s · 6 → 4,6 s · 12 → 18 s con sobrecarga) | alta | 12 proyectos: 18 s | ☑ 0,5 s, resultado idéntico |
 
