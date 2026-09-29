@@ -6,7 +6,7 @@ import {
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
 import './app-rail.css';
-import { ISOTIPO } from '../lib/marca.js';
+import IsotipoVivo from './IsotipoVivo.jsx';
 
 // Navegación primaria (D23): un riel fijo de módulos con icono, centrados, y
 // a su lado el riel en C con las secciones del módulo activo. Hacer clic en
@@ -72,7 +72,7 @@ export function AppSidebar({
   return (
     <aside ref={railRef} className="app-sidebar app-rail is-collapsed">
       <div className="rail-marca">
-        <img src={ISOTIPO} alt="ArtTracker" />
+        <IsotipoVivo />
       </div>
 
       <nav className="rail-nav" aria-label="Módulos">

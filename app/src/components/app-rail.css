@@ -56,7 +56,23 @@
 .riel-superficie-fondo-b { stop-color: var(--riel-fondo-b); }
 
 .rail-marca { display: grid; place-items: center; height: var(--rail-boton); }
-.rail-marca img { width: var(--icon-large); height: var(--icon-large); border-radius: 24%; display: block; }
+.rail-marca img, .rail-marca svg { width: var(--icon-large); height: var(--icon-large); border-radius: 24%; display: block; overflow: visible; }
+/* M3: el isotipo retoma la firma de arranque al abrir la app (las barras
+   crecen, el hito llega al final: ≈ 880 ms, una vez) y responde al cursor. */
+.isotipo-vivo .iv-pieza {
+  transform-box: fill-box;
+  animation: boot-barra-in var(--dur-slow) var(--ease-productive) backwards;
+  animation-delay: calc(var(--dur-panel) + var(--i) * var(--dur-stagger));
+  transition: transform var(--dur-base) var(--ease-out);
+  transition-delay: calc(var(--i) * var(--dur-stagger) / 2);
+}
+.isotipo-vivo .iv-barra { transform-origin: left center; }
+.isotipo-vivo .iv-hito { transform-origin: center; animation-name: boot-hito-in; }
+/* Las barras retroceden en escalera (0, 1 y 2 unidades) para no tocar el hito
+   (su vértice izquierdo está en x≈44), y el hito gira un cuarto de vuelta con
+   un leve rebote: la figura termina igual que empezó. */
+.rail-marca:hover .iv-barra { transform: translateX(calc(var(--i) * var(--space-1) / -4)); }
+.rail-marca:hover .iv-hito { transform: rotate(90deg); transition-timing-function: var(--ease-arrive); }
 
 /* Módulos al centro de su franja. */
 .rail-nav { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: center; }
