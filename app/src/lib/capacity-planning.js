@@ -1,5 +1,5 @@
 import {
-  addDays, diasLaborables, feriadosSet, lunesDe, matrizCarga, rangoMicro, responsableIdsOperativosProyecto,
+  addDays, aportesCarga, diasLaborables, feriadosSet, lunesDe, matrizDesdeAportes, rangoMicro, responsableIdsOperativosProyecto,
   responsablesDeActividad, SOBRECARGA_DIAS,
 } from './domain.js';
 import { horasADias, leerDisponibilidadSemanal } from './availability.js';
@@ -174,6 +174,18 @@ function moverTarea(data, tarea, desplazamientoDias) {
   };
 }
 
+// La carga con una sola actividad cambiada: reutiliza los aportes ya
+// calculados y solo rehace el de esa actividad (antes se rearmaba la matriz
+// entera por cada simulación y el plan crecía de forma cuadrática).
+function matrizConCambio(data, semanas, base, tarea, simulado) {
+  const key = tarea.kind === 'macro' ? 'macros' : 'micros';
+  const cambiada = simulado[key].find((item) => item.id === tarea.id);
+  const [nuevo] = aportesCarga({ ...data, macros: [], micros: [], [key]: [cambiada] }, semanas);
+  const aportes = base.aportes.slice();
+  aportes[base.indice.get(`${tarea.kind}:${tarea.id}`)] = nuevo;
+  return matrizDesdeAportes(semanas, aportes);
+}
+
 function reasignarTarea(data, tarea, responsableDestinoId) {
   const key = tarea.kind === 'macro' ? 'macros' : 'micros';
   return {
@@ -198,7 +210,7 @@ function tareasMovibles(data, responsableId, semana) {
   });
 }
 
-function propuestasParaSobrecarga(data, semanas, matriz, resumen, sobrecarga) {
+function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
   const proyectoPorId = new Map(data.proyectos.map((proyecto) => [proyecto.id, proyecto]));
   const semanasSet = new Set(semanas);
   const candidatas = [];
@@ -215,7 +227,7 @@ function propuestasParaSobrecarga(data, semanas, matriz, resumen, sobrecarga) {
       };
       if (propuesta.fin > proyecto.deadline || !semanasSet.has(lunesDe(propuesta.inicio))) break;
       const simulado = moverTarea(data, tarea, desplazamientoDias);
-      const matrizSimulada = matrizCarga(simulado, semanas);
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
       const resumenSimulado = resumenMatriz(simulado, matrizSimulada);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       if (
@@ -255,7 +267,7 @@ function propuestasParaSobrecarga(data, semanas, matriz, resumen, sobrecarga) {
   );
 }
 
-function reasignacionesParaSobrecarga(data, semanas, resumen, sobrecarga) {
+function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
   const proyectoPorId = new Map(data.proyectos.map((proyecto) => [proyecto.id, proyecto]));
   const activos = responsablesActivos(data);
   const responsablePorId = new Map(activos.map((responsable) => [responsable.id, responsable]));
@@ -272,7 +284,7 @@ function reasignacionesParaSobrecarga(data, semanas, resumen, sobrecarga) {
     );
     for (const responsableDestino of alternativas) {
       const simulado = reasignarTarea(data, tarea, responsableDestino.id);
-      const matrizSimulada = matrizCarga(simulado, semanas);
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
       const resumenSimulado = resumenMatriz(simulado, matrizSimulada);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({
@@ -320,7 +332,9 @@ function reasignacionesParaSobrecarga(data, semanas, resumen, sobrecarga) {
 }
 
 export function analizarPlanCapacidad(data, semanas) {
-  const matriz = matrizCarga(data, semanas);
+  const aportes = aportesCarga(data, semanas);
+  const base = { aportes, indice: new Map(aportes.map((aporte, indice) => [`${aporte.kind}:${aporte.id}`, indice])) };
+  const matriz = matrizDesdeAportes(semanas, aportes);
   const resumen = resumenMatriz(data, matriz);
   const sobrecargas = [];
   for (const semana of semanas) {
@@ -346,8 +360,8 @@ export function analizarPlanCapacidad(data, semanas) {
   const tareasUsadas = new Set();
   for (const sobrecarga of sobrecargas) {
     const propuesta = [
-      ...reasignacionesParaSobrecarga(data, semanas, resumen, sobrecarga),
-      ...propuestasParaSobrecarga(data, semanas, matriz, resumen, sobrecarga),
+      ...reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga),
+      ...propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga),
     ].sort((a, b) => b.beneficio - a.beneficio
       || (a.tipoAjuste === 'reasignar' ? -1 : 1) - (b.tipoAjuste === 'reasignar' ? -1 : 1)
       || a.desplazamientoDias - b.desplazamientoDias

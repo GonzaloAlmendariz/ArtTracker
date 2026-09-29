@@ -1088,7 +1088,16 @@ export function derivarEventosCalendario(data) {
 // ---- carga: días-persona por semana y responsable ----
 // Devuelve Map<lunesISO, Map<responsableId, {dias, detalle: [{proyectoId, dias}]}>>
 export function matrizCarga(data, semanas) {
-  const mapa = new Map(semanas.map((s) => [s, new Map()]));
+  return matrizDesdeAportes(semanas, aportesCarga(data, semanas));
+}
+
+// Lo caro de la carga (fechas, días laborables, esfuerzo) separado de la suma:
+// un aporte por actividad, en el orden de las colecciones, con sus
+// [semana, responsableId, proyectoId, peso] en orden de día y de responsable.
+// Simular un cambio en una sola actividad solo recalcula su aporte y vuelve a
+// sumar en el mismo orden (el resultado es idéntico al cálculo completo).
+export function aportesCarga(data, semanas) {
+  const enRango = new Set(semanas);
   // Un feriado no suma carga: nadie avanza ese día aunque la actividad lo cruce.
   const feriados = feriadosSet(data);
   // La pausa es una condición operativa; Finalizado es el único estado que
@@ -1099,35 +1108,39 @@ export function matrizCarga(data, semanas) {
   // Cada día-persona pesa según el esfuerzo que ESA persona declara en la
   // actividad (mapa `esfuerzoPorResponsable`, con fallback al escalar legacy) y
   // cada responsable asignado carga la actividad completa (regla multi-persona).
-  const acumular = (respId, diaISO, proyectoId, peso) => {
-    if (proyectoActivo.get(proyectoId) === false) return;
-    const semana = lunesDe(diaISO);
-    if (!mapa.has(semana)) return;
-    const porResp = mapa.get(semana);
-    if (!porResp.has(respId)) porResp.set(respId, { dias: 0, porProyecto: new Map() });
-    const celda = porResp.get(respId);
-    celda.dias += peso;
-    celda.porProyecto.set(proyectoId, (celda.porProyecto.get(proyectoId) ?? 0) + peso);
-  };
-  for (const m of data.macros) {
-    if (m.estado === 'hecha') continue;
-    const asignados = responsablesDeActividad(m);
-    if (!asignados.length) continue;
-    for (const d of diasLaborables(m.inicio, m.fin, feriados)) {
+  const aporte = (actividad, inicio, fin) => {
+    const filas = [];
+    if (actividad.estado === 'hecha' || proyectoActivo.get(actividad.proyectoId) === false) return filas;
+    const asignados = responsablesDeActividad(actividad);
+    if (!asignados.length) return filas;
+    for (const d of diasLaborables(inicio, fin, feriados)) {
+      const semana = lunesDe(d);
+      if (!enRango.has(semana)) continue;
       for (const respId of asignados) {
-        acumular(respId, d, m.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(m, respId)));
+        filas.push([semana, respId, actividad.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(actividad, respId))]);
       }
     }
-  }
-  for (const mi of data.micros) {
-    if (mi.estado === 'hecha') continue;
-    const asignados = responsablesDeActividad(mi);
-    if (!asignados.length) continue;
-    const { inicio, fin } = rangoMicro(mi);
-    for (const d of diasLaborables(inicio, fin, feriados)) {
-      for (const respId of asignados) {
-        acumular(respId, d, mi.proyectoId, factorDeEsfuerzo(esfuerzoDeActividadPersona(mi, respId)));
-      }
+    return filas;
+  };
+  return [
+    ...data.macros.map((m) => ({ kind: 'macro', id: m.id, filas: aporte(m, m.inicio, m.fin) })),
+    ...data.micros.map((mi) => {
+      const { inicio, fin } = rangoMicro(mi);
+      return { kind: 'micro', id: mi.id, filas: aporte(mi, inicio, fin) };
+    }),
+  ];
+}
+
+export function matrizDesdeAportes(semanas, aportes) {
+  const mapa = new Map(semanas.map((s) => [s, new Map()]));
+  for (const { filas } of aportes) {
+    for (const [semana, respId, proyectoId, peso] of filas) {
+      const porResp = mapa.get(semana);
+      if (!porResp) continue;
+      if (!porResp.has(respId)) porResp.set(respId, { dias: 0, porProyecto: new Map() });
+      const celda = porResp.get(respId);
+      celda.dias += peso;
+      celda.porProyecto.set(proyectoId, (celda.porProyecto.get(proyectoId) ?? 0) + peso);
     }
   }
   return mapa;

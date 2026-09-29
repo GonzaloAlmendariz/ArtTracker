@@ -261,3 +261,31 @@ test('capacidadEfectivaPorSemana deriva de disponibilidad y respeta override y t
   assert.equal(override.tieneOverride, true);
   assert.equal(override.umbral, 8, 'override + tolerancia');
 });
+
+test('cambiar el aporte de una sola actividad da la misma carga que recalcular todo', async () => {
+  const { aportesCarga, matrizCarga, matrizDesdeAportes, addDays: sumar, lunesDe: lunes } = await import('./domain.js');
+  const { demoDataset } = await import('./demo-dataset.js');
+  const hoy = '2026-09-28';
+  const data = demoDataset({ hoy });
+  const semanas = Array.from({ length: 4 }, (_, i) => sumar(lunes(hoy), i * 7));
+  const base = aportesCarga(data, semanas);
+  const plano = (matriz) => JSON.stringify(matriz, (k, v) => (v instanceof Map ? [...v.entries()] : v));
+  assert.equal(plano(matrizDesdeAportes(semanas, base)), plano(matrizCarga(data, semanas)));
+  let casos = 0;
+  for (const [key, kind] of [['macros', 'macro'], ['micros', 'micro']]) {
+    for (const item of data[key]) {
+      const cambios = [
+        kind === 'macro' ? { inicio: sumar(item.inicio, 7), fin: sumar(item.fin, 7) } : { fecha: sumar(item.fecha, 7) },
+        { responsableId: data.responsables[0].id },
+      ];
+      for (const cambio of cambios) {
+        const simulado = { ...data, [key]: data[key].map((x) => (x.id === item.id ? { ...x, ...cambio } : x)) };
+        const [nuevo] = aportesCarga({ ...simulado, macros: [], micros: [], [key]: [{ ...item, ...cambio }] }, semanas);
+        const aportes = base.map((aporte) => (aporte.kind === kind && aporte.id === item.id ? nuevo : aporte));
+        assert.equal(plano(matrizDesdeAportes(semanas, aportes)), plano(matrizCarga(simulado, semanas)), `${kind} ${item.nombre}`);
+        casos += 1;
+      }
+    }
+  }
+  assert.ok(casos >= 20, `casos probados: ${casos}`);
+});
