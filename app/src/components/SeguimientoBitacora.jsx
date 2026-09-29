@@ -58,9 +58,25 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
       .filter((compromiso) => ids.has(compromiso.entradaId))
       .sort((a, b) => (a.fecha ?? '9999-12-31').localeCompare(b.fecha ?? '9999-12-31') || a.id.localeCompare(b.id));
   }, [data, entradas, hoy, verResueltos]);
+  // M13: el compromiso cumplido se guarda al instante, pero su fila se queda
+  // un momento marcada y sale con un fundido en vez de desaparecer de golpe.
+  const [saliendo, setSaliendo] = useState(() => new Map());
+  const visibles = useMemo(() => {
+    if (!saliendo.size) return compromisos;
+    const abiertos = new Set(compromisos.map((c) => c.id));
+    return [...compromisos, ...[...saliendo.values()].filter((c) => !abiertos.has(c.id))]
+      .sort((a, b) => (a.fecha ?? '9999-12-31').localeCompare(b.fecha ?? '9999-12-31') || a.id.localeCompare(b.id));
+  }, [compromisos, saliendo]);
   const cumplir = (compromiso) => {
     const entrada = data.bitacora.find((item) => item.id === compromiso.entradaId);
     if (!entrada) return;
+    setSaliendo((actual) => new Map(actual).set(compromiso.id, compromiso));
+    const espera = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dur-slow')) || 0) * 3;
+    setTimeout(() => setSaliendo((actual) => {
+      const siguiente = new Map(actual);
+      siguiente.delete(compromiso.id);
+      return siguiente;
+    }), espera);
     mutate(mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, compromiso.indice) }));
     toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
   };
@@ -104,19 +120,21 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
       </div>
 
       <div className="seguimiento-lista" ref={listaRef}>
-        {compromisos.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
-        {compromisos.map((compromiso) => {
+        {visibles.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
+        {visibles.map((compromiso) => {
+          const cumplido = saliendo.has(compromiso.id);
           const proyecto = data.proyectos.find((p) => p.id === compromiso.proyectoId);
           const vencido = Boolean(compromiso.fecha && compromiso.fecha < hoy);
           return (
-            <article key={compromiso.id} className={`seguimiento-compromiso ${vencido ? 'is-vencida' : ''}`.trim()}>
+            <article key={compromiso.id} className={`seguimiento-compromiso ${vencido ? 'is-vencida' : ''} ${cumplido ? 'is-cumplido' : ''}`.trim()}>
               <button
                 type="button"
                 className="seguimiento-cumplir"
                 aria-label={`Marcar como cumplido: ${compromiso.etiqueta || 'compromiso sin texto'}`}
                 onClick={() => cumplir(compromiso)}
+                disabled={cumplido}
               >
-                <span className="bitacora-tarea-check" aria-hidden="true" />
+                <span className="bitacora-tarea-check" aria-hidden="true">{cumplido ? '✓' : ''}</span>
               </button>
               <div className="seguimiento-fila-asunto">
                 <header>

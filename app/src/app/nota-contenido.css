@@ -62,6 +62,12 @@
 }
 .bitacora-tareas .is-completada { color: var(--text-faint); text-decoration: line-through; }
 .bitacora-tareas .is-completada .bitacora-tarea-check { border-color: var(--success); background: var(--success); }
+/* M12–M13: marcar algo como hecho se confirma con movimiento. El relleno pasa
+   con transición y la casilla pulsada late una vez (solo la que lleva
+   data-cambio, no todas al cargar). */
+@keyframes marca-llega { from { scale: .7; } 60% { scale: 1.12; } to { scale: 1; } }
+.bitacora-tarea-check { transition: background var(--dur-base) var(--ease-std), border-color var(--dur-base) var(--ease-std); }
+[data-cambio] > .bitacora-tarea-check { animation: marca-llega var(--dur-base) var(--ease-arrive); }
 
 /* Compromiso marcable dentro de una nota (acta de Reuniones, tarjeta de
    Bitácora): toda la línea es el objetivo, porque el texto del compromiso es

@@ -62,7 +62,14 @@ export default function BitacoraFormattedContent({ texto, className = '', onTogg
                         role="checkbox"
                         aria-checked={item.completada}
                         className="bitacora-tarea-toggle"
-                        onClick={() => onToggleTarea(posicion)}
+                        onClick={(event) => {
+                          // M13: reinicia la marca para que la casilla responda en cada clic.
+                          const boton = event.currentTarget;
+                          delete boton.dataset.cambio;
+                          void boton.offsetWidth;
+                          boton.dataset.cambio = '';
+                          onToggleTarea(posicion);
+                        }}
                       >
                         {marca}
                         {/* Los fragmentos inline van envueltos: sueltos serían

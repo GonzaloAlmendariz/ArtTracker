@@ -143,3 +143,9 @@
   .seguimiento-metricas > button { font-size: var(--text-micro); }
   .seguimiento-vacio p { font-size: var(--text-micro); }
 }
+
+/* M13: el compromiso cumplido se marca, espera y sale con un fundido. */
+@keyframes seguimiento-sale { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+.seguimiento-compromiso.is-cumplido { animation: seguimiento-sale calc(var(--dur-slow) * 3) var(--ease-std) forwards; }
+.seguimiento-compromiso.is-cumplido .bitacora-tarea-check { border-color: var(--success); background: var(--success); color: var(--on-primary); animation: marca-llega var(--dur-base) var(--ease-arrive); }
+.seguimiento-compromiso.is-cumplido .seguimiento-fila-asunto { color: var(--text-faint); }
