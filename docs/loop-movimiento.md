@@ -130,6 +130,7 @@ encuentra nada pendiente.
 | D30 | Demo con una reunión de estatus en el calendario (evento con `origenComite` de cartera) para revisar su panel | media | 0 en la demo | ☑ 1 reunión; 1 contradicción corregida |
 | D31 | Censo de notas explicativas en los paneles de detalle (Calendario, Cronograma, Plan, Insumos): cuántas repiten lo que ya dicen un botón o una fila, y quitarlas | media | 7 notas en el panel del Cronograma | ☑ 3 redundantes fuera |
 | D32 | Seguir el censo de notas redundantes en Plan de trabajo e Insumos y entregables | media | Plan 0; Insumos 2 | ☑ |
+| D33 | Ficha del proyecto (a donde lleva «Abrir ficha» desde el Calendario): datos repetidos, notas que repiten botones o filas, textos cortados | media | sin medir | ☐ SIGUIENTE |
 
 ## Decisiones abiertas
 
