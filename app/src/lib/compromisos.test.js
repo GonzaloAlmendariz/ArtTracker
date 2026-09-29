@@ -33,6 +33,8 @@ test('un compromiso lee de su propia línea quién lo asume y para cuándo', () 
   assert.equal(primero.completada, false);
   // La etiqueta es lo que se muestra fuera de la nota: sin tokens a la vista.
   assert.equal(primero.etiqueta, 'Enviar el informe — Kamila Ruiz — 14 ago 2026');
+  // El título es solo la acción: quién y cuándo se muestran aparte.
+  assert.equal(primero.titulo, 'Enviar el informe');
 
   assert.equal(segundo.completada, true);
   assert.deepEqual(segundo.responsableIds, ['r-1']);
@@ -105,7 +107,7 @@ test('un compromiso con fecha llega al calendario con su dueño y el color del p
   assert.equal(item.proyectoId, 'p-1');
   assert.equal(item.color, '#0ea5e9');
   assert.deepEqual(item.responsableIds, ['r-2']);
-  assert.equal(item.titulo, 'Enviar el informe — Kamila Ruiz — 14 ago 2026');
+  assert.equal(item.titulo, 'Enviar el informe');
   assert.equal(item.compromisoIndice, 0, 'para poder marcarlo desde el calendario');
 });
 

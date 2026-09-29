@@ -307,6 +307,24 @@ export const PALETA_ASIGNABLE = [
   { id: 'niebla', nombre: 'Niebla', hex: '#6B7280' },
 ];
 
+// Orden en que se reparte color a los proyectos que no lo eligieron: salta de
+// familia en cada paso (azul, naranja, verde, violeta…) para que dos proyectos
+// seguidos no queden en tonos vecinos como azul e índigo, que en el calendario
+// se confunden. La paleta y su orden en el selector no cambian.
+const ORDEN_REPARTO = ['carta', 'terracota', 'oliva', 'violeta', 'ambar', 'marea', 'mora', 'indigo', 'petroleo'];
+export const colorPorOrden = (i) => {
+  const id = ORDEN_REPARTO[((Number(i) || 0) % ORDEN_REPARTO.length + ORDEN_REPARTO.length) % ORDEN_REPARTO.length];
+  return PALETA_ASIGNABLE.find((color) => color.id === id).hex;
+};
+// Para un proyecto nuevo: el primer color del reparto que nadie usa todavía;
+// si ya están todos, el que menos se repite.
+export const colorLibreProyecto = (proyectos = []) => {
+  const usos = new Map(ORDEN_REPARTO.map((id) => [PALETA_ASIGNABLE.find((c) => c.id === id).hex, 0]));
+  for (const proyecto of proyectos) if (usos.has(proyecto?.color)) usos.set(proyecto.color, usos.get(proyecto.color) + 1);
+  const menor = Math.min(...usos.values());
+  return [...usos].find(([, n]) => n === menor)[0];
+};
+
 export const CATALOGOS_DEFAULT = {
   categorias: [
     { id: 'c-encuesta', nombre: 'Encuesta', color: '#2563EB' },
@@ -423,7 +441,7 @@ const normalizarProyecto = (p, i = 0) => {
     etapaPipeline: 'diseno',
     categoriaId: 'c-encuesta',
     icono: 'FolderKanban',
-    color: PALETA_ASIGNABLE[(i + 2) % (PALETA_ASIGNABLE.length - 2)].hex,
+    color: colorPorOrden(i),
     confianzaFin: 'estimada',
     tipoCronograma: 'estricto',
     // Aprobación (orden de servicio o contrato): desde esta fecha el proyecto
@@ -955,7 +973,7 @@ export function derivarEventosCalendario(data) {
       id: compromiso.id,
       sourceId: compromiso.entradaId,
       sourceKind: 'compromiso',
-      titulo: compromiso.etiqueta,
+      titulo: compromiso.titulo,
       tipo: 'compromiso',
       fechaInicio: compromiso.fecha,
       fechaFin: compromiso.fecha,

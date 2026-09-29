@@ -11,6 +11,21 @@ import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
+// Quién, cuándo y cómo va ya se muestran aparte (responsables, fecha, estado):
+// el título es solo la acción, sin esas referencias ni las rayas que las unían.
+const CLASES_APARTE = new Set(['persona', 'fecha', 'plazo', 'responsable', 'estado']);
+export function tituloDeCompromiso(texto = '') {
+  const sinReferencias = fragmentosInline(texto)
+    .map((f) => (f.tipo === 'referencia' && CLASES_APARTE.has(f.clase) ? ' — ' : f.texto))
+    .join('');
+  const limpio = textoPlano(sinReferencias, { unaLinea: true })
+    .replace(/(\s[—–·|]\s*)+(?=\s[—–·|]\s)/g, '')
+    .replace(/^[\s—–\-·,:;|]+|[\s—–\-·,:;|]+$/g, '')
+    .replace(/\s{2,}/g, ' ');
+  if (limpio) return limpio.charAt(0).toUpperCase() + limpio.slice(1);
+  return textoPlano(texto, { unaLinea: true });
+}
+
 // «Esta semana» dicho en una reunión significa hasta el viernes de la semana
 // en que se escribió la nota —no la semana en que alguien la lee después—.
 // Se calcula en UTC para que la zona horaria no mueva el día.
@@ -55,6 +70,7 @@ export function compromisosDeEntrada(entrada) {
         texto: item.texto,
         // Legible: sin tokens ni marcas, que es lo que se muestra fuera de la nota.
         etiqueta: textoPlano(item.texto, { unaLinea: true }),
+        titulo: tituloDeCompromiso(item.texto),
         // Un cierre anotado en la línea («Listo») cumple el compromiso igual
         // que la casilla marcada; «Esperando» o «Bloqueado» solo lo matizan.
         completada: item.completada || Boolean(cierre?.cierra),

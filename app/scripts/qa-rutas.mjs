@@ -10,9 +10,9 @@ export const MODOS = {
   '/panorama/indicadores': ['?panel=oportunidades'],
   '/panorama/estado-alertas': ['?modo=proyecto', '?alcance=yo', '?alcance=mi-equipo&aprobados=1'],
   '/panorama/coordinacion': ['?alcance=yo&aprobados=1'],
-  '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa'],
+  '/panorama/resumen-operativo': ['?modo=mio', '?modo=etapa', '?modo=fecha'],
   '/equipo/proyeccion-carga': ['?modo=aliviar'],
-  '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo'],
+  '/gestion-area/bitacora': ['?modo=pendientes', '?modo=pendientes&alcance=yo', '?modo=lecciones'],
 };
 
 export function rutas(proyectoId, filtro = '') {
@@ -84,6 +84,38 @@ const ESCENARIOS = [
         yield `/calendario/calendario · vista ${vista.toLowerCase()}`;
       }
       await pagina.getByRole('tab', { name: 'Mes', exact: true }).click({ timeout: 5000 });
+    },
+  },
+  {
+    // D25: modos que no pasan por la URL. Línea de tiempo: niveles Resumen y
+    // Fases y escalas Semanas y Días; Proyección de carga: 4 y 12 semanas.
+    // Cada uno vuelve al de partida para no cambiar lo que miden las rutas.
+    ruta: '/panorama/linea-tiempo',
+    toca: ['/panorama/linea-tiempo', '/equipo/proyeccion-carga'],
+    async *pasos(pagina) {
+      // Algunos segmentados son botones y no pestañas (Proyección de carga).
+      const pulsar = (nombre) => pagina.getByRole('tab', { name: nombre, exact: true })
+        .or(pagina.getByRole('button', { name: nombre, exact: true })).first().click({ timeout: 5000 });
+      for (const nivel of ['Resumen', 'Fases']) {
+        await pulsar(nivel);
+        await pagina.waitForTimeout(500);
+        yield `/panorama/linea-tiempo · nivel ${nivel.toLowerCase()}`;
+      }
+      await pulsar('Detalle');
+      for (const escala of ['Semanas', 'Días']) {
+        await pulsar(escala);
+        await pagina.waitForTimeout(500);
+        yield `/panorama/linea-tiempo · escala ${escala.toLowerCase()}`;
+      }
+      await pulsar('Meses');
+      await pagina.evaluate(() => { location.hash = '#/equipo/proyeccion-carga'; });
+      await pagina.waitForTimeout(900);
+      for (const horizonte of ['4 sem', '12 sem']) {
+        await pulsar(horizonte);
+        await pagina.waitForTimeout(500);
+        yield `/equipo/proyeccion-carga · ${horizonte}`;
+      }
+      await pulsar('8 sem');
     },
   },
   {

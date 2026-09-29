@@ -1,6 +1,6 @@
 // Producers inmutables para mutate(fn) del store.
 import {
-  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
+  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
   fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, referenciaComoTexto } from './bitacora-format.js';
@@ -231,7 +231,7 @@ export const aplicarCierreProyecto = ({ proyectoId, proyectoCerrado }) => (d) =>
 
 // El color que recibe un proyecto nuevo si no se elige otro. El diálogo de
 // creación lo muestra marcado desde el inicio.
-export const colorSugeridoProyecto = (d) => PALETA_ASIGNABLE[(d.proyectos.length + 2) % (PALETA_ASIGNABLE.length - 2)].hex;
+export const colorSugeridoProyecto = (d) => colorLibreProyecto(d.proyectos);
 
 export const addProyecto = ({ nombre, codigo, cliente, deadline, icono, color }) => (d) => {
   const identidad = validarIdentidadProyecto(d, { nombre, codigo });
@@ -693,7 +693,7 @@ export const convertirOportunidadEnProyecto = (oportunidadId, proyectoId) => (d)
     etapaEstudioOrigen: 'captura',
     etapaPipeline: 'diseno',
     categoriaId: d.catalogos?.categorias?.[0]?.id ?? null,
-    color: PALETA_ASIGNABLE[(d.proyectos.length + 2) % (PALETA_ASIGNABLE.length - 2)].hex,
+    color: colorLibreProyecto(d.proyectos),
     icono: 'FolderKanban',
     confianzaFin: 'estimada',
     tipoCronograma: 'estricto',

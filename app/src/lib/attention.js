@@ -298,7 +298,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `compromiso:${compromiso.id}`, tipo: 'compromiso', origen: compromiso.reunionId ? 'Reunión' : 'Bitácora',
       compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
       responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
-      titulo: `Compromiso vencido: ${compromiso.etiqueta}`,
+      titulo: `Compromiso vencido: ${compromiso.titulo ?? compromiso.etiqueta}`,
       detalle: `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? '; lo asumió el equipo' : ''}.`,
     });
   }

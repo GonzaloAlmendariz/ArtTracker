@@ -484,7 +484,12 @@
 .cal-timed-head { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
 .cal-timed-head svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; color: var(--event-color); }
 .cal-timed-block.has-conflict .cal-timed-head svg { color: var(--danger); }
-.cal-timed-head time { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); font-weight: 760; }
+.cal-timed-head time { min-width: 0; white-space: nowrap; font-size: var(--text-micro); font-weight: 760; }
+/* D25: en una columna angosta (Semana a 1180) no cabe «10:00–11:00»: queda
+   la hora de inicio, sin «…»; el rango completo está en el detalle. */
+@container (max-width: 6rem) {
+  .cal-timed-fin { display: none; }
+}
 /* D21: en Semana y Día el título envuelve (sin «…») y el proyecto solo se
    muestra si el bloque tiene alto para él; en uno de una hora no cabe. */
 .cal-timed-block { container-type: size; }
@@ -744,6 +749,10 @@
 .cal-detail-list dt svg { flex: none; width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }
 .cal-detail-list dd { min-width: 0; display: grid; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.45; }
 .cal-detail-list dd b { color: var(--text); font-size: var(--text-micro); }
+/* En el detalle hay espacio para el nombre entero del proyecto: envuelve en vez
+   de cortarse con «…» (el corte queda para filas densas). */
+.cal-detail-list .proyecto-identidad { align-items: flex-start; }
+.cal-detail-list .proyecto-identidad-texto strong { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
 .cal-people { gap: var(--space-1); }
 .cal-avatar-stack { display: flex; padding-left: var(--space-1); }
 .cal-avatar-stack .avatar { margin-left: calc(-1 * var(--space-1)); border: 2px solid var(--surface-2); }

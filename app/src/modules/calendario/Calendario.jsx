@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -123,8 +124,8 @@ const tipoEventoLabel = (evento) => {
   if (evento.sourceKind === 'etapa') return 'Fase';
   if (evento.sourceKind === 'macro') return evento.entregablesCount
     ? `Macro con ${evento.entregablesCount} ${evento.entregablesCount === 1 ? 'entregable' : 'entregables'}`
-    : 'Macro con inicio y fin';
-  if (evento.sourceKind === 'micro') return 'Micro de 1 o 2 días';
+    : 'Macro';
+  if (evento.sourceKind === 'micro') return 'Micro';
   if (evento.sourceKind === 'compromiso') return 'Compromiso de bitácora';
   if (evento.sourceKind === 'deadline') return 'Fecha final';
   return TIPO_EVENTO_LABEL[evento.tipo] ?? evento.tipo;
@@ -283,7 +284,8 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
     >
       <span className="cal-timed-head">
         <Glifo aria-hidden="true" />
-        <time className="tnum">{horaRangoLabel(evento)}</time>
+        {/* D25: la hora de fin se oculta en bloques angostos (queda en el title). */}
+        <time className="tnum">{evento.horaInicio || horaRangoLabel(evento)}{evento.horaInicio && evento.horaFin && <span className="cal-timed-fin">–{evento.horaFin}</span>}</time>
       </span>
       <strong>{evento.titulo}</strong>
       {proyecto && <small className="cal-event-proyecto">{proyecto.nombre}</small>}
@@ -793,7 +795,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
 
       <dl className="cal-detail-list">
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
-        <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd><b>{fuente}</b><span>{tipoEventoLabel(evento)}</span></dd></div>
+        <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd><b>{fuente}</b>{tipoEventoLabel(evento) !== fuente && <span>{tipoEventoLabel(evento)}</span>}</dd></div>
         {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>}
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b><span>Deben entregarse antes de terminar la macro</span></dd></div>}
         <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
@@ -808,7 +810,10 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           <PeopleGroup people={personas} limit={4} className="cal-avatar-stack" />
           <span>{personas.map((p) => p.nombre.split(' ')[0]).join(', ')}</span>
         </dd></div>}
-        {evento.descripcion && !comite && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd>{evento.descripcion}</dd></div>}
+        {/* En fases, macros, micros y entregables el detalle es un texto armado
+            («Micro del cronograma») que repite la fuente: solo se muestra el
+            que alguien escribió. */}
+        {evento.descripcion && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd>{evento.descripcion}</dd></div>}
         {evento.ubicacion && <div><dt><IconUbicacion aria-hidden="true" />Ubicación</dt><dd>{evento.ubicacion}</dd></div>}
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>
@@ -823,7 +828,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           `insumos-entregables${evento.entregablesCount === 1 ? `?entregable=${encodeURIComponent(evento.entregableId)}` : ''}`,
         )}>Ver {evento.entregablesCount === 1 ? 'entregable' : 'entregables'}</button>}
       </div>}
-      <div className={`cal-inspector-actions ${accionHogar ? 'is-derived' : ''} ${comite ? 'is-committee' : ''} ${editableCronograma ? 'is-schedule' : ''}`.trim()}>
+      <div className={`cal-inspector-actions ${accionHogar || evento.sourceKind === 'compromiso' ? 'is-derived' : ''} ${comite ? 'is-committee' : ''} ${editableCronograma ? 'is-schedule' : ''}`.trim()}>
         {editable ? <>
           <button className="btn-cta" data-calendar-editor-trigger="edit-event" onClick={() => onEditar(evento)}>Editar evento</button>
           <button className="cal-danger-btn" onClick={() => onEliminar(evento)} title="Eliminar evento"><IconEliminar aria-hidden="true" />Eliminar</button>
@@ -977,6 +982,14 @@ function useAltoHoraQueLlena(ref, horas, clave) {
   return alto;
 }
 
+const CLAVE_ESTADO_CALENDARIO = 'arttracker:calendario:estado';
+const leerEstadoCalendario = () => {
+  try { return JSON.parse(sessionStorage.getItem(CLAVE_ESTADO_CALENDARIO) ?? 'null'); } catch { return null; }
+};
+const guardarEstadoCalendario = (estado) => {
+  try { sessionStorage.setItem(CLAVE_ESTADO_CALENDARIO, JSON.stringify(estado)); } catch { /* sin almacenamiento: se empieza de cero */ }
+};
+
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   const { data, mutate, setError } = useStore();
   const toast = useToast();
@@ -998,10 +1011,15 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const eventoInicial = calendarioEventoId
     ? data.eventos.find((evento) => evento.id === calendarioEventoId) ?? null
     : null;
-  const [vista, setVista] = useState(eventoInicial ? 'agenda' : 'mes');
-  const [ancla, setAncla] = useState(eventoInicial?.fecha ?? hoyISO());
-  const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : null);
-  const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? hoyISO());
+  // Al volver con «Volver a Calendario» desde la ficha, la bitácora o el
+  // cronograma, se recupera lo que se estaba mirando: vista, fecha, filtros y
+  // el evento abierto. Entrar por el riel empieza de cero.
+  const location = useLocation();
+  const [previo] = useState(() => (location.state?.retornando && !eventoInicial ? leerEstadoCalendario() : null));
+  const [vista, setVista] = useState(eventoInicial ? 'agenda' : previo?.vista ?? 'mes');
+  const [ancla, setAncla] = useState(eventoInicial?.fecha ?? previo?.ancla ?? hoyISO());
+  const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : previo?.seleccionId ?? null);
+  const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? previo?.fechaElegida ?? hoyISO());
   // Si ya estaba abierto y llega otro evento pedido (un enlace desde otra
   // sección), se muestra igual que al entrar: agenda, su fecha y su detalle.
   const eventoPedidoRef = useRef(calendarioEventoId);
@@ -1015,10 +1033,13 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setFechaElegida(evento.fecha);
     setSeleccionId(`evento:${evento.id}`);
   }, [calendarioEventoId, data.eventos]);
-  const [consulta, setConsulta] = useState('');
-  const [proyectoFiltro, setProyectoFiltro] = useState('todos');
-  const [personaFiltro, setPersonaFiltro] = useState('todos');
-  const [tipoFiltro, setTipoFiltro] = useState('operativo');
+  const [consulta, setConsulta] = useState(previo?.consulta ?? '');
+  const [proyectoFiltro, setProyectoFiltro] = useState(previo?.proyectoFiltro ?? 'todos');
+  const [personaFiltro, setPersonaFiltro] = useState(previo?.personaFiltro ?? 'todos');
+  const [tipoFiltro, setTipoFiltro] = useState(previo?.tipoFiltro ?? 'operativo');
+  useEffect(() => {
+    guardarEstadoCalendario({ vista, ancla, seleccionId, fechaElegida, consulta, proyectoFiltro, personaFiltro, tipoFiltro });
+  }, [vista, ancla, seleccionId, fechaElegida, consulta, proyectoFiltro, personaFiltro, tipoFiltro]);
   // Un día o periodo vacío por filtros ofrece volver a la agenda completa.
   const hayFiltrosCalendario = Boolean(consulta.trim()) || proyectoFiltro !== 'todos' || personaFiltro !== 'todos' || tipoFiltro !== 'operativo';
   const quitarFiltrosCalendario = () => {
