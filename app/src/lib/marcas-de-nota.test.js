@@ -48,3 +48,9 @@ test('notasConMarcas solo toca las notas y líneas elegidas, y nunca las que van
   assert.equal(resultado[0].texto.split('\n')[6], NOTA.split('\n')[6]);
   assert.equal(resultado[1], notas[1]);
 });
+
+test('una línea con verbo que cita el plan es un compromiso sobre eso, no algo nuevo para el plan', () => {
+  const [fila] = lineasParaSeguir([{ proyectoId: 'p-1', texto: '@[Ana](persona:r-1) @[Preparar](accion:preparar) el @[Campo](macro:ma-1) para el @[2 oct](fecha:2026-10-02)' }]);
+  assert.equal(fila.destino, 'compromiso');
+  assert.equal(fila.accion.efecto, 'iniciar');
+});

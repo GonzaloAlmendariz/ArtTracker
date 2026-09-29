@@ -277,7 +277,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
 
 // «Para seguir» (plan de notas, 29 sep): cada línea en prosa con su destino.
 // El texto no cambia; al registrar se le agrega la marca del destino.
-export function ParaSeguir({ data, lineas, onDestino, sinPlan = false }) {
+export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto = null }) {
   const nombre = (id) => (data.proyectos ?? []).find((proyecto) => proyecto.id === id)?.nombre ?? '';
   const proyectos = [...new Set(lineas.map((linea) => linea.proyectoId))];
   return (
@@ -296,7 +296,15 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false }) {
                   onChange={(evento) => onDestino(linea.id, evento.target.value)}>
                   {DESTINOS_DE_LINEA.filter((destino) => !sinPlan || destino.id !== 'plan').map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
                 </select>
-                <span className="acordado-seguir-texto"><ContenidoInline texto={sinViñeta(linea.linea)} /></span>
+                <span className="acordado-seguir-texto">
+                  <ContenidoInline texto={sinViñeta(linea.linea)} />
+                  {onEfecto && linea.efectos?.map((efecto) => (
+                    <label key={efecto.id} className="acordado-seguir-efecto">
+                      <input type="checkbox" checked={efecto.marcado} onChange={() => onEfecto(efecto.id)} />
+                      {efecto.texto}
+                    </label>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>
@@ -306,7 +314,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false }) {
   );
 }
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {} }) {
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
@@ -328,7 +336,7 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
           movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },
         ]} />
       </header>
-      {lineas.length > 0 && <ParaSeguir data={data} lineas={lineas} onDestino={onDestino} />}
+      {lineas.length > 0 && <ParaSeguir data={data} lineas={lineas} onDestino={onDestino} onEfecto={onEfecto} />}
       {propuestas.length > 0 && lineas.length > 0 && <p className="acordado-seguir-plan micro-label">Al plan</p>}
       <ul className="acordado-lista">
         {propuestas.map((propuesta) => (

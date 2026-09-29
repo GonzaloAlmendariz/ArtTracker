@@ -14,7 +14,8 @@ import {
 } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
-import { compromisosDelArea } from '../../lib/compromisos.js';
+import { compromisosDelArea, compromisosDeEntrada } from '../../lib/compromisos.js';
+import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { Cifras, IconButton, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
@@ -68,8 +69,12 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
 
   // Cerrar un compromiso desde el acta es el cierre natural del ciclo: se lee la
   // sesión y se marca lo que ya se cumplió, sin pasar por la bitácora.
+  const efectoAlCumplir = useEfectoAlCumplir();
   const alternarTarea = (nota, indice) => {
+    const compromiso = compromisosDeEntrada(nota).find((c) => c.indice === indice);
     mutate(mut.updEntrada(nota.id, { texto: alternarCompromiso(nota.texto, indice) }));
+    // Solo al cumplir (no al reabrir) se ofrece el paso siguiente del verbo.
+    if (compromiso && !compromiso.completada) efectoAlCumplir.ofrecer(compromiso);
   };
 
   const copiarActa = async (sesion) => {
@@ -413,6 +418,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           onCerrar={() => setProgramando(false)}
         />
       )}
+      {efectoAlCumplir.dialogo}
       {revisandoSesion && (
         <RevisarReunionRegistrada data={data} mutate={mutate} sesion={revisandoSesion} onCerrar={() => setRevisandoSesion(null)} />
       )}

@@ -202,6 +202,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
             onAjustar={acordado.ajustar}
             lineas={acordado.lineas}
             onDestino={acordado.cambiarDestino}
+            onEfecto={acordado.alternarEfecto}
           />
         ) : (<>
         <div className="particular-meta">

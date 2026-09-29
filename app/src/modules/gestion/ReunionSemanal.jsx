@@ -414,6 +414,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             onAjustar={acordado.ajustar}
             lineas={acordado.lineas}
             onDestino={acordado.cambiarDestino}
+            onEfecto={acordado.alternarEfecto}
           />
         ) : (<>
         {completando ? (

@@ -4,6 +4,8 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Popover } from '@astryxdesign/core/Popover';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
+import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
+import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import * as mut from '../../lib/mutators.js';
 import {
   RECURRENCIA_EVENTO_LABEL, RECURRENCIAS_EVENTO, TIPO_EVENTO_LABEL, TIPOS_EVENTO,
@@ -1003,6 +1005,7 @@ const guardarEstadoCalendario = (estado) => {
 
 export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, calendarioEventoId = null, calendarioSeccion = 'calendario' }) {
   const { data, mutate, setError } = useStore();
+  const efectoAlCumplir = useEfectoAlCumplir();
   const toast = useToast();
   // Quitar un feriado es un clic sin confirmación (U27): deja aviso con
   // Deshacer. Marcarlo ya pasa por un formulario explícito. Los feriados no
@@ -1844,7 +1847,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       mutate(mut.updEntrada(entrada.id, {
                         texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
                       }));
-                      toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
+                      const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
+                      if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
                     }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                       verVinculado: abrirComiteVinculado,
@@ -1853,6 +1857,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                     }} />
       </ViewGrid>
       </div>
+      {efectoAlCumplir.dialogo}
       {eventoEliminar && (
         <ConfirmActionDialog
           title="Eliminar evento"
