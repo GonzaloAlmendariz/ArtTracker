@@ -9,6 +9,7 @@ import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, texto
 import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
+import { horaDeTexto } from './lineas-de-nota.js';
 
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
 // una desde la bitácora no tienen `reunionId` y quedan fuera a propósito: no
@@ -284,6 +285,9 @@ export function reunionesPorAgendar(data, proyectoId) {
         entradaId: nota.id,
         titulo: titulo || 'Reunión acordada',
         fecha: de('fecha')[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(nota.fecha) : null),
+        // La hora dicha en la línea («a las 3pm»), si la hay: el evento se
+        // agenda a esa hora (plan de notas, U4).
+        ...(() => { const hora = horaDeTexto(textoPlano(resto, { unaLinea: true })); return hora ? { hora } : {}; })(),
         responsableIds: de('persona'),
       });
     });

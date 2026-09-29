@@ -1593,7 +1593,7 @@ export const addEvento = (campos) => (d) => {
 // Lleva al calendario una reunión que quedó acordada en un acta. El evento
 // guarda de qué nota y línea vino (`origenReunion`) para no agendarla dos
 // veces. Sin fecha, o sin la nota que la respalda, no hace nada.
-export const agendarReunionAcordada = ({ proyectoId, entradaId, clave, titulo, fecha, responsableIds = [] }) => (d) => {
+export const agendarReunionAcordada = ({ proyectoId, entradaId, clave, titulo, fecha, hora = null, responsableIds = [] }) => (d) => {
   const nota = (d.bitacora ?? []).find((entrada) => entrada.id === entradaId && entrada.proyectoId === proyectoId);
   const [, indice] = String(clave ?? '').split(':');
   const linea = nota ? String(nota.texto).split('\n')[Number(indice)] ?? '' : '';
@@ -1603,6 +1603,10 @@ export const agendarReunionAcordada = ({ proyectoId, entradaId, clave, titulo, f
     titulo: String(titulo ?? '').trim().slice(0, 160) || 'Reunión acordada',
     tipo: 'reunion',
     fecha,
+    // Con la hora dicha en la nota, el evento dura una hora desde ahí.
+    ...(/^\d{2}:\d{2}$/.test(hora ?? '') && hora < '23:00'
+      ? { horaInicio: hora, horaFin: `${String(Number(hora.slice(0, 2)) + 1).padStart(2, '0')}:${hora.slice(3)}` }
+      : {}),
     proyectoId,
     responsableIds: responsablesSeguros(d, responsableIds),
     descripcion: `Acordada en la reunión del ${nota.fecha}.`,

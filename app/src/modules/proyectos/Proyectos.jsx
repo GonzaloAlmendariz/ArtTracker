@@ -1094,7 +1094,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 <ul className="ficha-conversado-envios ficha-conversado-agenda" aria-label="Reuniones acordadas por agendar">
                   {porAgendar.map((reunion) => (
                     <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
-                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}` : 'Acordada sin fecha'}</small></span>
+                      <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
                       {!esLectura && reunion.fecha && (
                         <button type="button" className="btn-quiet" onClick={() => agendar(reunion)}>Agendar</button>
                       )}

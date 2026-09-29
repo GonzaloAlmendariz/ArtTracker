@@ -586,3 +586,18 @@ test('en secciones, las decisiones no se vuelven tareas y los pendientes sí', a
   const propuestas = propuestasDeAcuerdos(nota, {}, '2026-09-27');
   assert.deepEqual(propuestas.map((item) => item.nombre), ['Enviar la base']);
 });
+
+test('una reunión acordada con hora escrita se agenda a esa hora', async () => {
+  const { agendarReunionAcordada } = await import('./mutators.js');
+  const data = {
+    proyectos: [{ id: 'p-1', estado: 'ejecucion', etapas: [], entregables: [] }],
+    responsables: [], eventos: [],
+    bitacora: [{ id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', tipo: 'reunion', texto: '**Reunión acordada:** Mañana @[30 set](fecha:2026-09-30) retroalimentación del piloto a las 3pm.' }],
+  };
+  const [reunion] = reunionesPorAgendar(data, 'p-1');
+  assert.equal(reunion.hora, '15:00');
+  const siguiente = agendarReunionAcordada({ proyectoId: 'p-1', ...reunion })(data);
+  assert.equal(siguiente.eventos.length, 1);
+  assert.equal(siguiente.eventos[0].horaInicio, '15:00');
+  assert.equal(siguiente.eventos[0].horaFin, '16:00');
+});
