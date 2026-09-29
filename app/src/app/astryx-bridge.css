@@ -126,3 +126,15 @@
 @media (prefers-reduced-motion: reduce) {
   [data-toast-id]:has([role="status"]) > div { animation: none; }
 }
+
+/* M14: los diálogos de Astryx ya entran con movimiento, pero su fondo
+   aparecía de golpe; ahora funde. Los paneles emergentes (menús, Filtros,
+   Exportar) aparecían en seco: entran con un fundido y un leve desplazamiento.
+   `translate` y `scale` (no `transform`) para no pisar su posicionamiento. */
+@keyframes fondo-funde { from { opacity: 0; } to { opacity: 1; } }
+@keyframes emergente-entra { from { opacity: 0; translate: 0 calc(var(--space-1) * -1); scale: .98; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.astryx-dialog::backdrop { animation: fondo-funde var(--dur-panel) var(--ease-out); }
+[popover]:popover-open { animation: emergente-entra var(--dur-base) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  [popover]:popover-open { animation-name: fondo-funde; }
+}
