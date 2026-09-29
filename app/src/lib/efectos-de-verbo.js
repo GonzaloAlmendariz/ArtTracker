@@ -89,7 +89,8 @@ export function efectoAlCumplir(compromiso, data, { hoy, ahora = new Date().toIS
       tipo: 'aplicar', etiqueta: 'Esperar la respuesta',
       aplicar: (d) => {
         const entrada = (d.bitacora ?? []).find((item) => item.id === compromiso.entradaId);
-        if (!entrada) return d;
+        // Sin duplicar: si la espera ya está en la nota, no se agrega otra.
+        if (!entrada || String(entrada.texto).includes(`Respuesta a: ${titulo}`)) return d;
         return mut.updEntrada(entrada.id, { texto: `${String(entrada.texto).replace(/\s+$/, '')}\n${linea}` })(d);
       },
     };

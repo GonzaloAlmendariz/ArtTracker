@@ -54,3 +54,7 @@ test('una línea con verbo que cita el plan es un compromiso sobre eso, no algo 
   assert.equal(fila.destino, 'compromiso');
   assert.equal(fila.accion.efecto, 'iniciar');
 });
+
+test('una línea numerada queda como casilla sin el número', () => {
+  assert.equal(aplicarMarcas('1. @[Ana](persona:r-2) revisar', new Map([[0, 'compromiso']]), { hoy: '2026-09-29' }), '- [ ] @[Ana](persona:r-2) revisar');
+});

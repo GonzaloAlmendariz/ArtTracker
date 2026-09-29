@@ -40,7 +40,7 @@ export function lineasParaSeguir(notas = [], { acciones } = {}) {
   });
 }
 
-const sinVineta = (linea) => linea.replace(/^\s*[-*]\s+/, '');
+const sinVineta = (linea) => linea.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '');
 
 export function marcarLinea(linea, destino, { hoy } = {}) {
   const texto = sinVineta(linea).trimEnd();

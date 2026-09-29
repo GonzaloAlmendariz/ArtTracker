@@ -8,12 +8,12 @@
 // Solo lee: no cambia el texto ni decide por el dueño.
 //
 // Tipos: compromiso · esperando · evento · tema · rol · pasado · detalle · ninguno.
-import { ACCIONES_POR_DEFECTO, fragmentosInline, grupoDeAccion, leerCierre } from './bitacora-format.js';
+import { ACCIONES_POR_DEFECTO, fragmentosInline, grupoDeAccion, leerCierre, seccionDeEncabezado } from './bitacora-format.js';
 import { ENVIADO, FUTURO, PENDIENTE, normalizar } from './transcripcion.js';
 
 // Lo que ya tiene forma para la app no se vuelve a proponer.
 const CASILLA = /^\s*[-*]\s+\[[ xX]\]/;
-const VINETA = /^\s*[-*]\s+(?!\[)/;
+const VINETA = /^\s*(?:[-*]|\d+[.)])\s+(?!\[)/;
 const ETIQUETADA = /^\s*(?:[-*]\s+)?\*\*[^*\n]+:\*\*/;
 const ESTRUCTURA = /^\s*(?:#{1,6}\s|>|---\s*$)/;
 
@@ -48,7 +48,7 @@ function leerLinea(linea, acciones) {
   const fragmentos = fragmentosInline(linea);
   const refs = fragmentos.filter((f) => f.tipo === 'referencia');
   const de = (clase) => refs.filter((f) => f.clase === clase);
-  const plano = fragmentos.map((f) => f.texto).join('').replace(/^\s*[-*]\s+/, '').replace(/\s+/g, ' ').trim();
+  const plano = fragmentos.map((f) => f.texto).join('').replace(/^\s*(?:[-*]|\d+[.)])\s+/, '').replace(/\s+/g, ' ').trim();
   const accion = de('accion')[0] ?? null;
   return {
     plano,
@@ -107,7 +107,13 @@ export function clasificarLineasDeNota(texto = '', { acciones = ACCIONES_POR_DEF
   const lineas = String(texto ?? '').replace(/\r\n?/g, '\n').split('\n');
   const salida = [];
   let anterior = null;
+  // Dentro de una sección de la nota («### Decisiones», «### Pendientes»…) cada
+  // ítem ya tiene su tipo: no se vuelve a proponer.
+  let enSeccion = false;
   lineas.forEach((linea, indice) => {
+    if (/^\s*#{1,6}\s/.test(linea)) enSeccion = Boolean(seccionDeEncabezado(linea));
+    else if (/^\s*---\s*$/.test(linea)) enSeccion = false;
+    if (enSeccion) return;
     // Una línea en blanco no corta: las viñetas suelen ir separadas de su tarea.
     if (!linea.trim()) return;
     // Una casilla ya es un compromiso: sus viñetas siguen siendo su detalle.

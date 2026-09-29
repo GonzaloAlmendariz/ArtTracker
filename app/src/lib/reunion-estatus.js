@@ -136,10 +136,15 @@ export function temasDeNotas(data, hoy = hoyISO()) {
       if (!resto?.trim()) return;
       const fecha = fragmentosInline(resto).find((f) => f.tipo === 'referencia' && f.clase === 'fecha')?.valor?.slice(0, 10) ?? null;
       if (fecha && fecha > hoy) return;
+      const texto = textoPlano(resto, { unaLinea: true });
+      // Ya conversado: una nota posterior del mismo proyecto lo recoge.
+      const conversado = (data.bitacora ?? []).some((otra) => otra.proyectoId === entrada.proyectoId
+        && otra.fecha > entrada.fecha && textoPlano(otra.texto ?? '').includes(texto));
+      if (conversado) return;
       const lista = porProyecto.get(entrada.proyectoId) ?? [];
       lista.push({
         id: `tema:${entrada.id}:${indice}`, tipo: 'tema-de-nota', prioridad: 'media', origen: 'nota',
-        texto: textoPlano(resto, { unaLinea: true }), linea: 'tema', fecha, dias: null, ejemplos: [],
+        texto, linea: 'tema', fecha, dias: null, ejemplos: [],
       });
       porProyecto.set(entrada.proyectoId, lista);
     });

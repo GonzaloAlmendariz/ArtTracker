@@ -251,3 +251,12 @@ test('un «Tema para reunión» de una nota anterior se sugiere cuando llega su 
   assert.equal(temas.length, 2);
   assert.equal(anadirTemaANota('**Estado:** en campo', temas[0]), '**Estado:** en campo\n\nmencionarles el riesgo 12 oct');
 });
+
+test('un tema ya conversado en una nota posterior no se vuelve a sugerir', async () => {
+  const { temasDeNotas } = await import('./reunion-estatus.js');
+  const data = { bitacora: [
+    { id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', texto: '**Tema para reunión:** preguntar por la convocatoria' },
+    { id: 'e-2', proyectoId: 'p-1', fecha: '2026-10-06', texto: 'preguntar por la convocatoria: van 12 de 20' },
+  ] };
+  assert.equal(temasDeNotas(data, '2026-10-13').get('p-1'), undefined);
+});

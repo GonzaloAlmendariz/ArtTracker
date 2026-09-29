@@ -44,3 +44,13 @@ test('al cumplir: finalizar propone cerrar lo citado, enviar deja la espera y ev
   assert.equal(efectoAlCumplir(evaluar, data, { hoy: '2026-09-29' }).tipo, 'decision');
   assert.equal(efectoAlCumplir(entregar, data, { hoy: '2026-09-29' }).aplicar(data).proyectos[0].entregables[0].estado, 'entregado');
 });
+
+test('cumplir dos veces un «enviar» no duplica la espera', () => {
+  const data = base();
+  data.bitacora = [{ id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', tipo: 'reunion', autorId: 'r-1', texto: '- [x] @[Ana](persona:r-1) @[Enviar](accion:enviar) la base' }];
+  const [compromiso] = compromisosDeEntrada(data.bitacora[0]);
+  const efecto = efectoAlCumplir(compromiso, data, { hoy: '2026-09-29' });
+  const una = efecto.aplicar(data);
+  const dos = efecto.aplicar(una);
+  assert.equal(dos.bitacora[0].texto.split('\n').length, 2);
+});
