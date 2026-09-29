@@ -79,10 +79,6 @@
 .ficha-cabecera-links .cat-paleta { align-self: center; max-width: calc(var(--column-context) + var(--space-2)); }
 .ficha-cabecera-titulo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ficha-cabecera-quien { display: grid; gap: 1px; min-width: 0; }
-.ficha-cabecera-codigo {
-  color: color-mix(in srgb, var(--p-color, var(--brand-primary)) 70%, var(--text));
-  font-size: var(--text-micro); font-weight: 750; letter-spacing: .04em;
-}
 .ficha-cabecera-sub { font-size: var(--text-note); color: var(--text-soft); padding-left: 1px; }
 .ficha-identidad-btn .icono-proyecto { transition: transform var(--dur-base) var(--ease-arrive); }
 .ficha-identidad-btn:not(:disabled):hover .icono-proyecto { transform: scale(1.06) rotate(-3deg); }

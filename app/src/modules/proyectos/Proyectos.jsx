@@ -944,7 +944,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             <IconoProyecto proyecto={proyecto} size="hero" />
           </button>
           <span className="ficha-cabecera-quien">
-            {proyecto.codigo && <span className="ficha-cabecera-codigo tnum">{proyecto.codigo}</span>}
             <span className="ficha-cabecera-sub">{proyecto.cliente || 'Sin cliente'}</span>
           </span>
         </div>
@@ -955,8 +954,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
         <div className="ficha-cabecera-progreso">
+          {/* El porcentaje ya está en el encabezado («0% de avance»): aquí va
+              solo la barra, para leerlo de un vistazo. */}
           <Progress pct={progresoProyecto(data, proyecto.id)} />
-          <span className="tnum">{progresoProyecto(data, proyecto.id)}%</span>
         </div>
         {/* Enlaces externos como acciones de primera clase del expediente. */}
         <div className="ficha-cabecera-links">
