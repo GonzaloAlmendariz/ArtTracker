@@ -2051,17 +2051,24 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 // Macro con micros: sus resultados viven en las micros. Los
                 // entregables que aún cuelgan de la macro quedaron fuera de la
                 // regla y se marcan para reasignar a una micro.
+                // Dueño, 29 sep: «no entiendo la razón de la alerta». Se dice por
+                // qué y se ofrece pasarlo a una de sus micros con un clic.
                 <div className="acts-results acts-results--reasignar">
-                  <span className="acts-results-label"><IconAlerta aria-hidden="true" />Reasignar a una micro</span>
+                  <span className="acts-results-label"><IconAlerta aria-hidden="true" />Entregable por ubicar</span>
                   <div className="acts-results-list">
                     {entregables.map((entregable) => (
                       <span key={entregable.id} className="acts-result" data-reasignar data-estado={entregable.estado}>
-                        <button type="button" className="acts-result-open"
-                          title="Abrir en Insumos y entregables para reasignar a una micro"
-                          onClick={() => onAbrirEntregables?.(entregable.id)}>
+                        <span className="acts-result-open acts-result-explica">
                           <i aria-hidden="true" />
-                          <span><strong>{entregable.nombre}</strong><small>Vinculado a la macro; muévelo a una micro</small></span>
-                        </button>
+                          <span><strong>{entregable.nombre}</strong><small>{micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'Esta macro ahora tiene una micro: el entregable tiene que salir de ella.' : 'Esta macro ya tiene micros: el entregable tiene que salir de una de ellas. Elige cuál.'}</small></span>
+                        </span>
+                        {!proyectoFinalizado(proyecto) && micros.filter((mi) => mi.macroId === m.id).map((mi) => (
+                          <button key={mi.id} type="button" className="btn-quiet acts-result-pasar"
+                            title="Su fecha pasa a ser el fin de esa micro"
+                            onClick={() => mutate(mut.updSub(proyecto.id, 'entregables', entregable.id, { microId: mi.id }))}>
+                            Pasar a «{mi.nombre}»
+                          </button>
+                        ))}
                       </span>
                     ))}
                   </div>

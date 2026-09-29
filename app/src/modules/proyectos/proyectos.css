@@ -915,6 +915,23 @@
   background: color-mix(in srgb, var(--warn-bg) 60%, var(--surface-paper));
 }
 .acts-result[data-reasignar] .acts-result-open small { color: var(--warn-fg); }
+.acts-result[data-reasignar] {
+  display: flex; flex-wrap: wrap; align-items: center;
+  padding: var(--space-2);
+}
+.acts-result[data-reasignar] .acts-result-explica { flex: 1 1 calc(var(--grid-module) * 6); }
+.acts-result[data-reasignar] .acts-result-explica strong,
+.acts-result[data-reasignar] .acts-result-explica small { white-space: normal; text-wrap: pretty; }
+.acts-result-pasar {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, var(--border));
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  font-size: var(--text-micro);
+  text-wrap: pretty;
+}
+.acts-result-pasar:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
 .acts-inspector { display: grid; gap: var(--space-3); }
 .acts-inspector-state {
   display: inline-flex;
