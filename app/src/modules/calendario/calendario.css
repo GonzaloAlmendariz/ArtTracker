@@ -888,3 +888,13 @@
 .cal-exportar-opcion small { color: var(--text-soft); font-size: var(--text-caption); }
 .cal-exportar-guia { padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--surface-2); }
 .cal-exportar-guia ol { margin: 0; padding-left: var(--space-4); list-style: decimal; display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
+/* M8b: conectar el Google Calendar propio (solo lectura). */
+.cal-exportar-externo { display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface); }
+.cal-exportar-externo p, .cal-externo-form small { margin: 0; color: var(--text-soft); font-size: var(--text-caption); line-height: 1.4; }
+.cal-externo-activo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.cal-externo-activo > span { display: grid; gap: 2px; min-width: 0; }
+.cal-externo-activo strong { font-size: var(--text-note); overflow-wrap: anywhere; }
+.cal-externo-activo small { color: var(--text-soft); font-size: var(--text-caption); }
+.cal-externo-form { display: grid; gap: var(--space-2); }
+.cal-externo-form label { display: grid; gap: var(--space-1); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
+.cal-externo-form button { justify-self: start; }

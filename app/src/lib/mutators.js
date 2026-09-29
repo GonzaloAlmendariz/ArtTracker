@@ -29,6 +29,7 @@ import {
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
+import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
 // Historial por actividad (U31): quién cambió qué, según Mi perfil.
@@ -113,6 +114,15 @@ export const guardarOrdenResumenOperativo = (ids) => (d) => {
   const existentes = new Set((d.proyectos ?? []).map((proyecto) => proyecto.id));
   const orden = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => existentes.has(id)))];
   return { ...d, ajustes: normalizarAjustes({ ...normalizarAjustes(d.ajustes), ordenResumenOperativo: orden }) };
+};
+
+// M8b: dirección iCal privada de Google Calendar para la capa de solo lectura
+// del Calendario. Solo se guarda si es una dirección de calendar.google.com;
+// vacía o inválida, se quita. Vive en los ajustes locales (no se publica).
+export const guardarCalendarioExterno = (url) => (d) => {
+  const { calendarioExternoUrl: _anterior, ...resto } = normalizarAjustes(d.ajustes);
+  const limpia = esDireccionGoogleCalendar(url) ? String(url).trim() : '';
+  return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
 };
 
 export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {

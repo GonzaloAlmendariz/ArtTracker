@@ -10,6 +10,7 @@ import {
   fmtCorto, fmtLargo, hoyISO, lunesDe, parseISO, toISO,
 } from '../../lib/domain.js';
 import { generarCalendarioICS, nombreArchivoCalendario } from '../../lib/calendar-export.js';
+import { direccionOculta, esDireccionGoogleCalendar, leerIcs } from '../../lib/ics-lectura.js';
 import { leerComiteCalendario } from '../../lib/calendar-committee.js';
 import { calcularConflictosCalendario, calcularConflictosParaEvento } from '../../lib/calendar-conflicts.js';
 import { carrilesQueCaben, construirLayoutMes } from '../../lib/calendar-month-layout.js';
@@ -104,8 +105,8 @@ function Piezas({ items }) {
 const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
-  if (filtro === 'operativo') return ['evento', 'micro', 'deadline', 'compromiso'].includes(evento.sourceKind) || evento.esEntregable;
-  if (filtro === 'reuniones') return evento.sourceKind === 'evento';
+  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso'].includes(evento.sourceKind) || evento.esEntregable;
+  if (filtro === 'reuniones') return ['evento', 'externo'].includes(evento.sourceKind);
   if (filtro === 'cronograma') return ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   return ['entregable', 'deadline'].includes(evento.sourceKind) || evento.esEntregable;
 };
@@ -118,6 +119,7 @@ const estadoVisual = (evento) => {
   return null;
 };
 const tipoEventoLabel = (evento) => {
+  if (evento.sourceKind === 'externo') return 'Evento de Google Calendar';
   if (evento.sourceKind === 'etapa') return 'Fase';
   if (evento.sourceKind === 'macro') return evento.entregablesCount
     ? `Macro con ${evento.entregablesCount} ${evento.entregablesCount === 1 ? 'entregable' : 'entregables'}`
@@ -128,12 +130,14 @@ const tipoEventoLabel = (evento) => {
   return TIPO_EVENTO_LABEL[evento.tipo] ?? evento.tipo;
 };
 const fuenteEventoLabel = (evento) => {
+  if (evento.sourceKind === 'externo') return 'Google Calendar';
   if (evento.sourceKind === 'evento') return 'Calendario';
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Proyecto';
 };
 const hogarEdicionLabel = (evento) => {
+  if (evento.sourceKind === 'externo') return 'Google Calendar';
   if (evento.esComite) return 'Registro de decisiones';
   if (evento.sourceKind === 'evento') return 'Calendario';
   // El compromiso se corrige donde se escribió: en su nota.
@@ -790,7 +794,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
       <dl className="cal-detail-list">
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
         <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd><b>{fuente}</b><span>{tipoEventoLabel(evento)}</span></dd></div>
-        <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>
+        {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>}
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b><span>Deben entregarse antes de terminar la macro</span></dd></div>}
         <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
         {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconCalendario aria-hidden="true" />Serie</dt><dd>
@@ -852,7 +856,9 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             <IconSiguiente aria-hidden="true" />{accionHogar.label}
           </button>
           <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
-        </> : <p><IconRecordatorio aria-hidden="true" />Este evento se actualiza desde la ficha del proyecto.</p>}
+        </> : <p><IconRecordatorio aria-hidden="true" />{evento.sourceKind === 'externo'
+          ? 'Viene de tu Google Calendar: se cambia allá y aquí se ve al volver a abrir el Calendario.'
+          : 'Este evento se actualiza desde la ficha del proyecto.'}</p>}
       </div>
     </DetailPanel>
   );
@@ -1033,7 +1039,55 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   const inspectorTriggerRef = useRef(null);
   const nuevoEventoRef = useRef(null);
 
-  const eventos = useMemo(() => derivarEventosCalendario(data), [data]);
+  // M8b: capa de solo lectura con el Google Calendar del dueño, leída por su
+  // dirección iCal privada desde la app de escritorio. Se pide al abrir el
+  // Calendario o al cambiar la dirección; nunca en bucle.
+  const urlExterna = data.ajustes?.calendarioExternoUrl ?? '';
+  const puedeLeerExterno = typeof window !== 'undefined' && Boolean(window.arttracker?.leerCalendarioExterno);
+  const [externo, setExterno] = useState({ estado: 'inactivo', eventos: [], error: '' });
+  useEffect(() => {
+    if (!urlExterna || !puedeLeerExterno) {
+      setExterno({ estado: 'inactivo', eventos: [], error: '' });
+      return undefined;
+    }
+    let vigente = true;
+    setExterno((actual) => ({ ...actual, estado: 'cargando', error: '' }));
+    window.arttracker.leerCalendarioExterno(urlExterna).then((respuesta) => {
+      if (!vigente) return;
+      if (!respuesta?.ok) {
+        setExterno({ estado: 'error', eventos: [], error: respuesta?.error || 'No se pudo leer el calendario.' });
+        return;
+      }
+      const hoy = hoyISO();
+      const lista = leerIcs(respuesta.texto, { desde: addDays(hoy, -30), hasta: addDays(hoy, 120) }).map((evento) => ({
+        ...evento,
+        sourceId: evento.id,
+        sourceKind: 'externo',
+        tipo: 'externo',
+        horaInicio: evento.horaInicio ?? '',
+        horaFin: evento.horaFin ?? '',
+        proyectoId: null,
+        responsableIds: [],
+        descripcion: '',
+        enlace: '',
+        color: 'var(--data-neutral)',
+        estado: 'pendiente',
+        esComite: false,
+        estadoComite: null,
+        esReconvocatoria: false,
+        recurrencia: 'ninguna',
+        recurrenciaHasta: '',
+        recordatorioMinutos: 0,
+        esRecurrencia: false,
+      }));
+      setExterno({ estado: 'listo', eventos: lista, error: '' });
+    }).catch(() => {
+      if (vigente) setExterno({ estado: 'error', eventos: [], error: 'No se pudo leer el calendario.' });
+    });
+    return () => { vigente = false; };
+  }, [urlExterna, puedeLeerExterno]);
+  const [urlBorrador, setUrlBorrador] = useState('');
+  const eventos = useMemo(() => [...derivarEventosCalendario(data), ...externo.eventos], [data, externo.eventos]);
   const totalHistoricos = useMemo(() => eventos.filter((evento) => evento.estado === 'cancelado').length, [eventos]);
   const conflictos = useMemo(() => calcularConflictosCalendario(data), [data]);
   const resumenConflictos = useMemo(() => ({
@@ -1153,14 +1207,15 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     periodoVisible.fin,
     conflictos
   ), [filtrados, periodoVisible, conflictos]);
-  const exportables = resumenPeriodo.eventos;
+  // Lo que viene de Google no se vuelve a exportar: ya vive allá.
+  const exportables = resumenPeriodo.eventos.filter((evento) => evento.sourceKind !== 'externo');
   // M7: para llevar la agenda a Google Calendar sirve un horizonte fijo, no
   // solo lo que se ve: de hoy a tres meses, con los filtros activos.
   const DIAS_HORIZONTE_EXPORTAR = 90;
   const proximosExportables = useMemo(() => {
     const hoy = hoyISO();
     const hasta = addDays(hoy, DIAS_HORIZONTE_EXPORTAR);
-    return filtrados.filter((evento) => evento.fechaFin >= hoy && evento.fechaInicio <= hasta);
+    return filtrados.filter((evento) => evento.sourceKind !== 'externo' && evento.fechaFin >= hoy && evento.fechaInicio <= hasta);
   }, [filtrados]);
   const titulo = vista === 'mes' ? mesTitulo(ancla)
     : vista === 'semana' ? `${fmtCorto(rangoSemana[0])} al ${fmtLargo(rangoSemana[6])}`
@@ -1438,7 +1493,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             <Popover
               placement="below"
               alignment="end"
-              label="Exportar el calendario"
+              label="Exportar o conectar con Google Calendar"
               closeButtonLabel="Cerrar"
               content={(
                 <div className="cal-exportar">
@@ -1455,6 +1510,39 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                       <small>{exportables.length} {exportables.length === 1 ? 'evento' : 'eventos'} de {periodoLabel}</small>
                     </button>
                   </section>
+                  <section className="cal-exportar-externo" aria-label="Tu Google Calendar en ArtTracker">
+                    <span className="micro-label">Tu Google Calendar en ArtTracker</span>
+                    {!puedeLeerExterno ? (
+                      <p>Disponible en la app de escritorio: muestra tu agenda de Google junto a la de los proyectos, solo para leer.</p>
+                    ) : urlExterna ? (
+                      <div className="cal-externo-activo">
+                        <span>
+                          <strong>{direccionOculta(urlExterna)}</strong>
+                          <small>{externo.estado === 'cargando' ? 'Leyendo tu calendario…'
+                            : externo.estado === 'error' ? externo.error
+                              : `${externo.eventos.length} ${externo.eventos.length === 1 ? 'evento visible' : 'eventos visibles'}, solo para leer`}</small>
+                        </span>
+                        <button type="button" className="btn-ghost" onClick={() => mutate(mut.guardarCalendarioExterno(''))}>Quitar</button>
+                      </div>
+                    ) : (
+                      <form className="cal-externo-form" onSubmit={(event) => {
+                        event.preventDefault();
+                        if (!esDireccionGoogleCalendar(urlBorrador)) return;
+                        mutate(mut.guardarCalendarioExterno(urlBorrador));
+                        setUrlBorrador('');
+                      }}>
+                        <label>
+                          <span>Dirección secreta en formato iCal</span>
+                          <input type="password" className="input" autoComplete="off" spellCheck={false} value={urlBorrador}
+                            onChange={(event) => setUrlBorrador(event.target.value)}
+                            placeholder="Pega la dirección de Google Calendar" />
+                        </label>
+                        <small>En Google Calendar: Configuración del calendario, Integrar el calendario. Es privada: no la compartas.</small>
+                        {urlBorrador && !esDireccionGoogleCalendar(urlBorrador) && <small className="field-error">Debe empezar con https://calendar.google.com/calendar/ical/ y terminar en .ics</small>}
+                        <button type="submit" className="btn-ghost" disabled={!esDireccionGoogleCalendar(urlBorrador)}>Mostrar mi calendario</button>
+                      </form>
+                    )}
+                  </section>
                   <section className="cal-exportar-guia" aria-label="Cómo verlo en Google Calendar">
                     <span className="micro-label">Para verlo en Google Calendar</span>
                     <ol>
@@ -1466,7 +1554,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 </div>
               )}
             >
-              <button type="button" className="btn-ghost cal-export-btn" aria-label="Exportar el calendario">
+              <button type="button" className={`btn-ghost cal-export-btn ${urlExterna ? 'is-active' : ''}`.trim()} aria-label="Exportar o conectar con Google Calendar">
                 <IconExportar aria-hidden="true" /> Exportar
               </button>
             </Popover>

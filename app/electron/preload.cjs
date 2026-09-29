@@ -20,4 +20,5 @@ contextBridge.exposeInMainWorld('arttracker', {
   },
   import: () => ipcRenderer.invoke('arttracker:import'),
   openExternal: (url) => ipcRenderer.invoke('arttracker:open-external', url),
+  leerCalendarioExterno: (url) => ipcRenderer.invoke('arttracker:read-external-calendar', url),
 });

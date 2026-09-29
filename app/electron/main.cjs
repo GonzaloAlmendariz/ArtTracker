@@ -17,7 +17,7 @@ const {
 const { safeCalendarName, validateCalendarExport } = require('./calendar-export.cjs');
 const { safeReportName, validatePortfolioReport } = require('./portfolio-report.cjs');
 const { createReminderScheduler } = require('./reminders.cjs');
-const { safeExternalUrl } = require('./security.cjs');
+const { safeExternalUrl, leerCalendarioExterno } = require('./security.cjs');
 const { registerAppLifecycle } = require('./app-lifecycle.cjs');
 
 const DEV = process.env.ARTTRACKER_DEV === '1';
@@ -293,6 +293,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:sync-reminders', (_evt, reminders) => reminderScheduler.sync(reminders));
     ipcMain.handle('arttracker:publish-web-snapshot', publishWebSnapshot);
     ipcMain.handle('arttracker:import', importData);
+    ipcMain.handle('arttracker:read-external-calendar', (_evt, url) => leerCalendarioExterno(url));
     ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);
       if (safeUrl) return shell.openExternal(safeUrl);

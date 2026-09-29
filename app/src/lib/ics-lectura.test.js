@@ -95,3 +95,13 @@ test('direccionOculta: nunca muestra la parte secreta', () => {
   assert.equal(texto, 'Google Calendar de ana@ejemplo.com');
   assert.equal(texto.includes('abc123'), false);
 });
+
+test('guardarCalendarioExterno: guarda solo direcciones de Google y se puede quitar', async () => {
+  const { guardarCalendarioExterno } = await import('./mutators.js');
+  const buena = 'https://calendar.google.com/calendar/ical/ana%40ejemplo.com/private-abc/basic.ics';
+  const con = guardarCalendarioExterno(` ${buena} `)({ ajustes: { miResponsableId: 'r1' } });
+  assert.equal(con.ajustes.calendarioExternoUrl, buena);
+  assert.equal(con.ajustes.miResponsableId, 'r1');
+  assert.equal('calendarioExternoUrl' in guardarCalendarioExterno('https://evil.com/x.ics')(con).ajustes, false);
+  assert.equal('calendarioExternoUrl' in guardarCalendarioExterno('')(con).ajustes, false);
+});
