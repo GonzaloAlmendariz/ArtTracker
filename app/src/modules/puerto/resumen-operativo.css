@@ -71,6 +71,19 @@
 
 /* Un proyecto por fila: franja de su color, nombre, salud y la frase. */
 .resumen-proyectos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+/* Rótulos de grupo (D2): con «Fecha final» el mes de cierre y con «Etapa del
+   estudio» la etapa, para que el criterio se lea sin leer cada frase. */
+.resumen-grupos { display: grid; gap: var(--space-4); }
+.resumen-grupo { display: grid; gap: var(--space-2); min-width: 0; }
+.resumen-grupo-titulo {
+  display: flex; align-items: center; gap: var(--space-2); margin: 0; padding-inline: var(--space-1);
+  color: var(--text-soft); font-size: var(--text-caption); font-weight: 700; line-height: 1.3;
+}
+.resumen-grupo-titulo::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.resumen-grupo-titulo > span {
+  min-width: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-pill);
+  background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); text-align: center;
+}
 .resumen-proyecto {
   position: relative; min-width: 0; overflow: hidden;
   border: 1px solid var(--contenedor-borde); border-radius: var(--radius-panel); background: var(--surface);

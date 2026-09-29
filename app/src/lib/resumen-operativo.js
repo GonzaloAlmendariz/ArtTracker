@@ -364,6 +364,37 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
   return lista.sort(porAtencion);
 }
 
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+
+// Rótulos de grupo cuando el orden los tiene (fecha final: el mes de cierre;
+// etapa: la etapa del estudio). Con «atención» o «Mi orden» no hay grupos: el
+// orden es la jerarquía. Los proyectos llegan ya ordenados y cada grupo
+// conserva ese orden.
+export function gruposDelResumen(proyectos, orden, hoy) {
+  if (orden !== 'fecha' && orden !== 'etapa') return null;
+  const clave = (p) => {
+    if (orden === 'etapa') return p.etapaEstudio;
+    if (!p.deadline) return 'sin-fecha';
+    return p.deadline < hoy ? 'vencida' : p.deadline.slice(0, 7);
+  };
+  const titulo = (id) => {
+    if (orden === 'etapa') return ETAPA_ESTUDIO_LABEL[id] ?? 'Sin etapa registrada';
+    if (id === 'sin-fecha') return 'Sin fecha final';
+    if (id === 'vencida') return 'Fecha final vencida';
+    const [anio, mes] = id.split('-').map(Number);
+    const nombre = MESES_LARGOS[mes - 1];
+    return anio === Number(hoy.slice(0, 4)) ? `Cierran en ${nombre}` : `Cierran en ${nombre} de ${anio}`;
+  };
+  const grupos = [];
+  for (const proyecto of proyectos) {
+    const id = clave(proyecto);
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo?.id === id) ultimo.proyectos.push(proyecto);
+    else grupos.push({ id, titulo: titulo(id), proyectos: [proyecto] });
+  }
+  return grupos;
+}
+
 // La cartera: todos los proyectos no finalizados (pausados incluidos), la frase de apertura y lo de cada
 // uno.
 // Lo que no depende del periodo ni del orden (datos normalizados, plan de

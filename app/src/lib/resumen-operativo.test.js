@@ -377,3 +377,18 @@ test('la demo con reunión (?demo=reunion) cuenta desde ella sin cambiar la salu
   assert.deepEqual(conReunion.proyectos.filter((p) => p.paso.conversado).map((p) => p.codigo).sort(), ['CLI-2026', 'SAT-2026']);
   assert.deepEqual(conReunion.proyectos.map((p) => [p.codigo, p.salud.puntaje]), siempre.proyectos.map((p) => [p.codigo, p.salud.puntaje]));
 });
+
+test('gruposDelResumen: mes de cierre o etapa, en el orden recibido', async () => {
+  const { gruposDelResumen } = await import('./resumen-operativo.js');
+  const hoy = '2026-09-28';
+  const p = (id, deadline, etapaEstudio = 'campo') => ({ proyectoId: id, deadline, etapaEstudio });
+  const porFecha = [p('a', '2026-09-01'), p('b', '2026-11-03'), p('c', '2026-11-20'), p('d', '2027-01-15'), p('e', null)];
+  assert.deepEqual(
+    gruposDelResumen(porFecha, 'fecha', hoy).map((g) => [g.titulo, g.proyectos.map((x) => x.proyectoId).join('')]),
+    [['Fecha final vencida', 'a'], ['Cierran en noviembre', 'bc'], ['Cierran en enero de 2027', 'd'], ['Sin fecha final', 'e']],
+  );
+  const porEtapa = [p('a', null, 'inicio'), p('b', null, 'campo'), p('c', null, 'campo')];
+  assert.deepEqual(gruposDelResumen(porEtapa, 'etapa', hoy).map((g) => g.proyectos.length), [1, 2]);
+  assert.equal(gruposDelResumen(porFecha, 'atencion', hoy), null);
+  assert.equal(gruposDelResumen(porFecha, 'mio', hoy), null);
+});

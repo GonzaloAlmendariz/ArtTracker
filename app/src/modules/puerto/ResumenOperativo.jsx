@@ -4,7 +4,7 @@
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, diffDays, fmtCorto } from '../../lib/domain.js';
-import { fechaCercana, fechaDeReferencia, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
+import { fechaCercana, fechaDeReferencia, gruposDelResumen, ORDENES_RESUMEN, resumenOperativo } from '../../lib/resumen-operativo.js';
 import { mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import * as mut from '../../lib/mutators.js';
 import { EmptyState } from '../../components/ui.jsx';
@@ -193,6 +193,73 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
     }
   };
 
+  const grupos = gruposDelResumen(proyectos, orden, resumen.hoy);
+  const filaDeProyecto = (proyecto, indice) => {
+    const abierto = abiertos.has(proyecto.proyectoId);
+    return (
+      <li
+        key={proyecto.proyectoId}
+        className="resumen-proyecto"
+        data-nivel={proyecto.salud.nivel}
+        data-abierto={abierto || undefined}
+        data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
+        style={proyecto.color ? { '--p-color': proyecto.color } : undefined}
+        draggable={miOrden}
+        onDragStart={miOrden ? (event) => {
+          arrastradoRef.current = proyecto.proyectoId;
+          setArrastrado(proyecto.proyectoId);
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', proyecto.proyectoId);
+        } : undefined}
+        onDragEnd={miOrden ? () => { arrastradoRef.current = null; setArrastrado(null); } : undefined}
+        onDragOver={miOrden ? (event) => event.preventDefault() : undefined}
+        onDrop={miOrden ? (event) => {
+          event.preventDefault();
+          const origen = arrastradoRef.current ?? event.dataTransfer.getData('text/plain');
+          arrastradoRef.current = null;
+          setArrastrado(null);
+          if (!origen || origen === proyecto.proyectoId) return;
+          const posicion = mitadDeFila(event.clientY, event.currentTarget.getBoundingClientRect());
+          guardarOrden(reordenar(proyectos.map((p) => p.proyectoId), origen, proyecto.proyectoId, posicion));
+        } : undefined}
+      >
+        <div className="resumen-proyecto-fila">
+          {miOrden && (
+            <span className="resumen-orden" role="group" aria-label={`Orden de ${proyecto.nombre}`}>
+              <IconArrastrar className="resumen-agarre" aria-hidden="true" />
+              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="subir" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
+              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="bajar" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
+            </span>
+          )}
+          <h2 className="resumen-proyecto-titulo">
+          <button
+            type="button"
+            className="resumen-proyecto-cabeza"
+            aria-expanded={abierto}
+            aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
+            onClick={() => alternar(proyecto.proyectoId)}
+          >
+            <IconDesplegar className="resumen-chev" aria-hidden="true" />
+            <span className="resumen-proyecto-icono">
+              <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
+            </span>
+            <span className="resumen-proyecto-nombre">
+              <strong>{proyecto.nombre}</strong>
+              {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
+            </span>
+            <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
+            <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
+          </button>
+          </h2>
+          <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
+            Ver proyecto<IconPasaA aria-hidden="true" />
+          </button>
+        </div>
+        {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} hoy={resumen.hoy} />}
+      </li>
+    );
+  };
+
   return (
     <div className="resumen-operativo">
       <aside className="resumen-apertura" aria-label="Resumen de la cartera">
@@ -263,73 +330,25 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
         </div>
       </div>}
 
-      {proyectos.length > 0 && <ol className="resumen-proyectos">
-        {proyectos.map((proyecto, indice) => {
-          const abierto = abiertos.has(proyecto.proyectoId);
-          return (
-            <li
-              key={proyecto.proyectoId}
-              className="resumen-proyecto"
-              data-nivel={proyecto.salud.nivel}
-              data-abierto={abierto || undefined}
-              data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
-              style={proyecto.color ? { '--p-color': proyecto.color } : undefined}
-              draggable={miOrden}
-              onDragStart={miOrden ? (event) => {
-                arrastradoRef.current = proyecto.proyectoId;
-                setArrastrado(proyecto.proyectoId);
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', proyecto.proyectoId);
-              } : undefined}
-              onDragEnd={miOrden ? () => { arrastradoRef.current = null; setArrastrado(null); } : undefined}
-              onDragOver={miOrden ? (event) => event.preventDefault() : undefined}
-              onDrop={miOrden ? (event) => {
-                event.preventDefault();
-                const origen = arrastradoRef.current ?? event.dataTransfer.getData('text/plain');
-                arrastradoRef.current = null;
-                setArrastrado(null);
-                if (!origen || origen === proyecto.proyectoId) return;
-                const posicion = mitadDeFila(event.clientY, event.currentTarget.getBoundingClientRect());
-                guardarOrden(reordenar(proyectos.map((p) => p.proyectoId), origen, proyecto.proyectoId, posicion));
-              } : undefined}
-            >
-              <div className="resumen-proyecto-fila">
-                {miOrden && (
-                  <span className="resumen-orden" role="group" aria-label={`Orden de ${proyecto.nombre}`}>
-                    <IconArrastrar className="resumen-agarre" aria-hidden="true" />
-                    <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="subir" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
-                    <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="bajar" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
-                  </span>
-                )}
-                <h2 className="resumen-proyecto-titulo">
-                <button
-                  type="button"
-                  className="resumen-proyecto-cabeza"
-                  aria-expanded={abierto}
-                  aria-controls={abierto ? `resumen-detalle-${proyecto.proyectoId}` : undefined}
-                  onClick={() => alternar(proyecto.proyectoId)}
-                >
-                  <IconDesplegar className="resumen-chev" aria-hidden="true" />
-                  <span className="resumen-proyecto-icono">
-                    <IconoProyecto proyecto={{ icono: proyecto.icono, color: proyecto.color }} size="estandar" />
-                  </span>
-                  <span className="resumen-proyecto-nombre">
-                    <strong>{proyecto.nombre}</strong>
-                    {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
-                  </span>
-                  <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
-                  <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
-                </button>
-                </h2>
-                <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
-                  Ver proyecto<IconPasaA aria-hidden="true" />
-                </button>
-              </div>
-              {abierto && <Detalle id={`resumen-detalle-${proyecto.proyectoId}`} proyecto={proyecto} referenciaTexto={referenciaTexto} irA={irA} hoy={resumen.hoy} />}
-            </li>
-          );
-        })}
-      </ol>}
+      {proyectos.length > 0 && (grupos ? (
+        <div className="resumen-grupos">
+          {grupos.map((grupo) => (
+            <section key={grupo.id} className="resumen-grupo" aria-labelledby={`resumen-grupo-${grupo.id}`}>
+              <h3 className="resumen-grupo-titulo" id={`resumen-grupo-${grupo.id}`}>
+                {grupo.titulo}
+                <span className="tnum" aria-label={`${grupo.proyectos.length} ${grupo.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}>{grupo.proyectos.length}</span>
+              </h3>
+              <ol className="resumen-proyectos">
+                {grupo.proyectos.map((proyecto) => filaDeProyecto(proyecto, proyectos.indexOf(proyecto)))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <ol className="resumen-proyectos">
+          {proyectos.map(filaDeProyecto)}
+        </ol>
+      ))}
       {proyectos.length === 0 && (
         <EmptyState
           Icon={IconProyectos}
