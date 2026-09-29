@@ -24,6 +24,36 @@ const VENCIDAS_HASTA_DIAS = 14;
 // Los compromisos con fecha se preguntan desde una semana antes.
 const COMPROMISOS_ANTICIPACION_DIAS = 7;
 
+// Tareas diarias fijas: lo que una persona hace todos los días (o algunos
+// días de la semana) sin que sea una actividad del cronograma, como «pasar
+// las fichas del día anterior». Días: 1 = lunes … 5 = viernes.
+export const DIAS_LABORABLES = Object.freeze([
+  { dia: 1, corto: 'Lun', largo: 'lunes' },
+  { dia: 2, corto: 'Mar', largo: 'martes' },
+  { dia: 3, corto: 'Mié', largo: 'miércoles' },
+  { dia: 4, corto: 'Jue', largo: 'jueves' },
+  { dia: 5, corto: 'Vie', largo: 'viernes' },
+]);
+const TODOS_LOS_DIAS = [1, 2, 3, 4, 5];
+export const normalizarDiasFija = (dias) => {
+  const validos = [...new Set(lista(dias).map(Number).filter((dia) => TODOS_LOS_DIAS.includes(dia)))].sort();
+  return validos.length ? validos : [...TODOS_LOS_DIAS];
+};
+export function textoDiasFija(dias) {
+  const normales = normalizarDiasFija(dias);
+  if (normales.length === 5) return 'Todos los días';
+  return DIAS_LABORABLES.filter((d) => normales.includes(d.dia)).map((d) => d.corto).join(', ');
+}
+const diaDeSemana = (iso) => new Date(`${iso}T00:00:00.000Z`).getUTCDay();
+// Vigente en una fecha: ya empezó, no se retiró y toca ese día de la semana.
+export const fijaVigente = (fija, fecha) => Boolean(fija?.titulo)
+  && (!fija.desde || fija.desde <= fecha)
+  && (!fija.hasta || fecha <= fija.hasta)
+  && normalizarDiasFija(fija.dias).includes(diaDeSemana(fecha));
+export const tareasFijasDe = (data, responsableId) => lista(data?.tareasFijas)
+  .filter((fija) => fija.responsableId === responsableId && !fija.hasta)
+  .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+
 export const AJUSTES_CIERRE_DEFAULT = Object.freeze({ hora: '17:30', aviso: true });
 export function ajustesCierreDia(data) {
   const origen = data?.ajustes?.cierreDia ?? {};
@@ -85,6 +115,19 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
   }
   for (const micro of lista(data?.micros)) actividad(micro, 'micro', rangoMicro(micro));
 
+  for (const fija of lista(data?.tareasFijas)) {
+    if (!fijaVigente(fija, hoy)) continue;
+    if (fija.proyectoId && !activos.has(fija.proyectoId)) continue;
+    agregar([fija.responsableId], {
+      clave: `fija:${fija.id}`,
+      tipo: 'fija',
+      titulo: fija.titulo,
+      proyectoId: fija.proyectoId ?? null,
+      dias: normalizarDiasFija(fija.dias),
+      vencida: false,
+    });
+  }
+
   const limite = addDays(hoy, COMPROMISOS_ANTICIPACION_DIAS);
   for (const [responsableId, compromisos] of compromisosPorResponsable(data)) {
     if (!porPersona.has(responsableId)) continue;
@@ -103,7 +146,8 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
     }
   }
 
-  const ORDEN_TIPO = { micro: 0, macro: 0, compromiso: 1 };
+  // Primero lo de todos los días, luego el plan y al final los compromisos.
+  const ORDEN_TIPO = { fija: 0, micro: 1, macro: 1, compromiso: 2 };
   return personas.map((persona) => ({
     responsableId: persona.id,
     tareas: porPersona.get(persona.id).sort((a, b) => ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo]

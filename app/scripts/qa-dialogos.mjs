@@ -47,6 +47,8 @@ const CASOS = [
   ['/proyectos', /^Pasar a Planificación/, 'titulo'],
   // Registrar una entrada de bitácora: su botón dice qué falta (U30).
   ['/gestion-area/bitacora?modo=diario', 'Registrar entrada', 'campo'],
+  // Cierre del día: tareas diarias fijas de cada persona.
+  ['/panorama/cierre-dia', 'Tareas diarias', 'campo'],
   // Aplicar el estado sugerido pasa por la misma confirmación (U29).
   ['/proyectos', 'Aplicar', 'titulo'],
 ];

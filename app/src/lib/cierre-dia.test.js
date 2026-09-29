@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ajustesCierreDia, diasHabilesPrevios, historialDeTarea, resumenDelCierre,
+  ajustesCierreDia, diasHabilesPrevios, historialDeTarea, resumenDelCierre, textoDiasFija,
   tareasDelCierre, ultimoRegistroPrevio,
 } from './cierre-dia.js';
 import { actualizarAjustesCierreDia, registrarCierreDia } from './mutators.js';
@@ -102,4 +102,35 @@ test('ajustes del aviso: 5:30 pm por defecto y hora validada', () => {
   assert.deepEqual(ajustesCierreDia(d), { hora: '18:00', aviso: true });
   d = actualizarAjustesCierreDia({ hora: '99:99', aviso: false })(d);
   assert.deepEqual(ajustesCierreDia(d), { hora: '17:30', aviso: false });
+});
+
+test('las tareas diarias fijas entran los días que tocan, primero en la lista', async () => {
+  const { addTareaFija } = await import('./mutators.js');
+  let d = baseData();
+  d = addTareaFija({ responsableId: 'r-uli', titulo: 'Pasar fichas del día anterior', desde: '2026-09-28' })(d);
+  d = addTareaFija({ responsableId: 'r-kam', titulo: 'Revisar la plataforma', dias: [1, 3], desde: '2026-09-28' })(d);
+  // Aún no empieza.
+  d = addTareaFija({ responsableId: 'r-uli', titulo: 'Desde octubre', desde: '2026-10-01' })(d);
+  const [uli, kam] = tareasDelCierre(d, HOY); // martes
+  assert.deepEqual(uli.tareas.map((t) => t.tipo), ['fija', 'micro']);
+  assert.equal(uli.tareas[0].titulo, 'Pasar fichas del día anterior');
+  assert.ok(!kam.tareas.some((t) => t.tipo === 'fija'));
+  const miercoles = tareasDelCierre(d, '2026-09-30')[1];
+  assert.equal(miercoles.tareas[0].titulo, 'Revisar la plataforma');
+  assert.equal(textoDiasFija([3, 1]), 'Lun, Mié');
+  assert.equal(textoDiasFija([]), 'Todos los días');
+});
+
+test('quitar una tarea fija conserva su historia si ya se revisó antes', async () => {
+  const { addTareaFija, retirarTareaFija } = await import('./mutators.js');
+  let d = addTareaFija({ responsableId: 'r-uli', titulo: 'Pasar fichas', desde: '2026-09-21' })(baseData());
+  const id = d.tareasFijas[0].id;
+  // Sin historia: desaparece.
+  assert.equal(retirarTareaFija(id, HOY)(d).tareasFijas.length, 0);
+  d = registrarCierreDia({ fecha: '2026-09-28', responsableId: 'r-uli', clave: `fija:${id}`, estado: 'bien' })(d);
+  d = registrarCierreDia({ fecha: HOY, responsableId: 'r-uli', clave: `fija:${id}`, estado: 'bien' })(d);
+  d = retirarTareaFija(id, HOY)(d);
+  assert.equal(d.tareasFijas[0].hasta, '2026-09-28');
+  assert.deepEqual(d.cierresDia.map((r) => r.fecha), ['2026-09-28']);
+  assert.ok(!tareasDelCierre(d, HOY)[0].tareas.some((t) => t.tipo === 'fija'));
 });

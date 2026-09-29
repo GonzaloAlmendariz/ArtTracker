@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -28,7 +28,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
-import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia } from './cierre-dia.js';
+import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija } from './cierre-dia.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
@@ -145,6 +145,43 @@ export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo
     registradoEn: new Date().toISOString(),
   };
   return { ...d, cierresDia: normalizarCierresDia([...resto, registro]) };
+};
+
+// Tareas diarias fijas de una persona (lib/cierre-dia.js). Empiezan a
+// preguntarse desde `desde`; al quitarlas se retiran con `hasta` para que lo
+// registrado en días anteriores conserve su título y su historia.
+const limpiarFija = ({ titulo, dias, proyectoId }) => ({
+  titulo: String(titulo ?? '').trim().slice(0, 160),
+  dias: normalizarDiasFija(dias),
+  proyectoId: proyectoId || null,
+});
+export const addTareaFija = ({ responsableId, titulo, dias, proyectoId = null, desde }) => (d) => {
+  const limpia = limpiarFija({ titulo, dias, proyectoId });
+  if (!responsableId || !limpia.titulo || !desde) return d;
+  return { ...d, tareasFijas: [...(d.tareasFijas ?? []), { id: uid('fija'), responsableId, ...limpia, desde }] };
+};
+export const updTareaFija = (id, patch) => (d) => ({
+  ...d,
+  tareasFijas: (d.tareasFijas ?? []).map((fija) => {
+    if (fija.id !== id) return fija;
+    const limpia = limpiarFija({ ...fija, ...patch });
+    return limpia.titulo ? { ...fija, ...limpia } : fija;
+  }),
+});
+// Quitar: si nunca se registró nada, desaparece; si ya tiene historia, se
+// retira desde `fecha` (deja de preguntarse ese mismo día).
+export const retirarTareaFija = (id, fecha) => (d) => {
+  const conHistoria = (d.cierresDia ?? []).some((registro) => registro.clave === `fija:${id}` && registro.fecha < fecha);
+  const sinHoy = (d.cierresDia ?? []).filter((registro) => !(registro.clave === `fija:${id}` && registro.fecha >= fecha));
+  if (!conHistoria) {
+    return { ...d, cierresDia: sinHoy, tareasFijas: (d.tareasFijas ?? []).filter((fija) => fija.id !== id) };
+  }
+  const ayer = addDays(fecha, -1);
+  return {
+    ...d,
+    cierresDia: sinHoy,
+    tareasFijas: (d.tareasFijas ?? []).map((fija) => (fija.id === id ? { ...fija, hasta: ayer } : fija)),
+  };
 };
 
 // Hora del aviso del cierre del día y si se avisa o no.

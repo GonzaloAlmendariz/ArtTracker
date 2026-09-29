@@ -131,6 +131,17 @@ const ESCENARIOS = [
       await pagina.mouse.move(0, 0);
       await pagina.waitForTimeout(500);
       yield '/panorama/cierre-dia · una tarea con problema y otra al día';
+      // Una tarea diaria fija para quien no tenía tareas: su tarjeta aparece.
+      await pagina.getByRole('button', { name: 'Tareas diarias', exact: true }).click({ timeout: 5000 });
+      const dialogo = pagina.locator('dialog[open]');
+      await dialogo.getByLabel('Tarea', { exact: true }).fill('Pasar las fichas del día anterior a la base');
+      await dialogo.getByRole('button', { name: 'Agregar tarea', exact: true }).click({ timeout: 5000 });
+      // El diálogo abierto lo mide qa:dialogos; aquí se mide lo que queda.
+      await pagina.waitForTimeout(300);
+      await dialogo.getByRole('button', { name: 'Cerrar', exact: true }).click({ timeout: 5000 });
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(500);
+      yield '/panorama/cierre-dia · con una tarea diaria fija';
     },
   },
   {

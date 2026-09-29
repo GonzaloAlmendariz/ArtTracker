@@ -7,17 +7,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { contar, fmtCorto } from '../../lib/domain.js';
 import {
   ESTADO_CIERRE_LABEL, ajustesCierreDia, esDiaDeCierre, historialDeTarea, indiceDeCierres,
-  registroDe, resumenDelCierre, tareasDelCierre, ultimoRegistroPrevio,
+  registroDe, resumenDelCierre, tareasDelCierre, textoDiasFija, ultimoRegistroPrevio,
 } from '../../lib/cierre-dia.js';
+import TareasFijasDialog from './TareasFijasDialog.jsx';
 import { Switch } from '@astryxdesign/core/Switch';
 import * as mut from '../../lib/mutators.js';
-import { Avatar, EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { IconAlerta, IconBitacora, IconCalendario, IconHecha, IconRecordatorio } from '../../lib/icons.js';
+import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { IconAgregar, IconAlerta, IconBitacora, IconCalendario, IconHecha, IconRecordatorio } from '../../lib/icons.js';
 import './cierre-dia.css';
 
-const TIPO_LABEL = { macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
+const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
 
 const textoPlazo = (tarea, hoy) => {
+  if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
   if (tarea.tipo === 'compromiso') {
     if (!tarea.fin) return 'Sin fecha';
     if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
@@ -64,7 +66,7 @@ function TareaCierre({ tarea, persona, proyecto, registro, historial, anterior, 
   return (
     <li className="cierre-tarea" data-estado={estado ?? undefined}>
       <div className="cierre-tarea-copia">
-        <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={tarea.tipo === 'compromiso' ? 'Abrir la nota en la bitácora' : 'Abrir en el plan de trabajo'}>
+        <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={{ compromiso: 'Abrir la nota en la bitácora', fija: 'Editar las tareas diarias' }[tarea.tipo] ?? 'Abrir en el plan de trabajo'}>
           {tarea.titulo}
         </button>
         <span className="cierre-tarea-meta">
@@ -128,8 +130,10 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
   const registrar = (responsableId, tarea) => ({ estado, motivo }) => mutate(mut.registrarCierreDia({
     fecha: hoy, responsableId, clave: tarea.clave, estado, motivo, titulo: tarea.titulo, proyectoId: tarea.proyectoId,
   }));
+  const [dialogoFijas, setDialogoFijas] = useState(null);
   const abrir = (tarea) => {
-    if (tarea.tipo === 'compromiso') navegar?.(`/gestion-area/bitacora?modo=diario${tarea.proyectoId ? `&proyecto=${encodeURIComponent(tarea.proyectoId)}` : ''}&entrada=${encodeURIComponent(tarea.entradaId)}`);
+    if (tarea.tipo === 'fija') setDialogoFijas({ responsableId: tarea.responsableId });
+    else if (tarea.tipo === 'compromiso') navegar?.(`/gestion-area/bitacora?modo=diario${tarea.proyectoId ? `&proyecto=${encodeURIComponent(tarea.proyectoId)}` : ''}&entrada=${encodeURIComponent(tarea.entradaId)}`);
     else abrirProyecto?.(tarea.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(tarea.clave)}`);
   };
 
@@ -165,6 +169,9 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             <div className="cierre-sin-tareas"><dt>Sin tareas en curso hoy</dt><dd>{sinTareas.map((persona) => persona.nombre).join(', ')}</dd></div>
           )}
         </dl>
+        <button type="button" className="btn-ghost cierre-fijas-boton" onClick={() => setDialogoFijas({ responsableId: conTareas[0]?.responsableId ?? personas[0].responsableId })}>
+          <IconAgregar aria-hidden="true" /> Tareas diarias
+        </button>
         <div className="cierre-aviso">
           <IconRecordatorio aria-hidden="true" />
           <span className="cierre-aviso-activo">
@@ -210,6 +217,13 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                     {completa ? 'Todo revisado' : `${revisadas} de ${contar(tareas.length, 'revisada', 'revisadas')}`}
                   </span>
                 )}
+                actions={(
+                  <IconButton
+                    label={`Agregar una tarea diaria a ${persona.nombre}`}
+                    Icon={IconAgregar}
+                    onClick={() => setDialogoFijas({ responsableId })}
+                  />
+                )}
                 flush
                 bodyClassName="cierre-persona-cuerpo"
               >
@@ -233,6 +247,16 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             );
           })}
         </ViewGrid>
+      )}
+      {dialogoFijas && (
+        <TareasFijasDialog
+          data={data}
+          mutate={mutate}
+          hoy={hoy}
+          personas={personas.map((persona) => personaDe(persona.responsableId)).filter(Boolean)}
+          responsableInicial={dialogoFijas.responsableId}
+          onClose={() => setDialogoFijas(null)}
+        />
       )}
     </ViewGrid>
   );
