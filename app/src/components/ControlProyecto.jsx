@@ -2,9 +2,9 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import * as mut from '../lib/mutators.js';
 import {
-  IconAgregar, IconEliminar, IconExposicion, IconParticipantes,
+  IconAgregar, IconEliminar, IconExposicion, IconParticipantes, IconRiesgo,
 } from '../lib/icons.js';
-import { Avatar, IconButton, Progress, ViewRegion } from './ui.jsx';
+import { Avatar, EmptyState, IconButton, Progress, ViewRegion } from './ui.jsx';
 import DatosDesempenoProyecto from './DatosDesempenoProyecto.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
@@ -300,13 +300,15 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               {/* Vacío con su acción (U14): el formulario queda bajo el desplazamiento
                   de la tarjeta; el botón lo trae a la vista y enfoca el título. */}
               {riesgos.length === 0 && (
-                <div className="control-vacio control-vacio--accion">
-                  <p>No hay riesgos registrados. Registra el primero para verlo en la matriz.</p>
-                  <button type="button" className="btn-ghost" onClick={() => {
-                    nuevoRiesgoRef.current?.scrollIntoView({ block: 'nearest' });
-                    nuevoRiesgoRef.current?.focus({ preventScroll: true });
-                  }}><IconAgregar aria-hidden="true" /> Registrar el primer riesgo</button>
-                </div>
+                <EmptyState variant="compact" Icon={IconRiesgo}
+                  title="Sin riesgos registrados"
+                  description="Registra el primero para verlo en la matriz."
+                  actions={(
+                    <button type="button" className="btn-ghost" onClick={() => {
+                      nuevoRiesgoRef.current?.scrollIntoView({ block: 'nearest' });
+                      nuevoRiesgoRef.current?.focus({ preventScroll: true });
+                    }}><IconAgregar aria-hidden="true" /> Registrar el primer riesgo</button>
+                  )} />
               )}
             </div>
             <form className="riesgo-nuevo" onSubmit={crearRiesgo}>

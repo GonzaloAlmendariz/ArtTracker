@@ -744,7 +744,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
                 : <span><strong>{item.titulo}</strong><small><b className="tnum">{fmtCorto(item.fechaInicio)}{item.horaInicio ? ` a las ${item.horaInicio}` : ''}</b>{proyecto && !item.titulo.includes(proyecto.nombre) && <span>{proyecto.nombre}</span>}</small></span>}
               <IconSiguiente aria-hidden="true" />
             </button>;
-          })}</div> : <p>No hay eventos próximos en este periodo con los filtros actuales.</p>}
+          })}</div> : <EmptyState variant="compact" Icon={IconCalendario} title="Nada próximo" description="No hay eventos en este periodo con los filtros actuales." />}
         </section>
       </DetailPanel>
     );

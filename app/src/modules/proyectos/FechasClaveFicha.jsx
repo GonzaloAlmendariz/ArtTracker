@@ -5,7 +5,7 @@
 import { useMemo } from 'react';
 import { contar, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { fechasClaveDeProyecto } from '../../lib/fechas-clave.js';
-import { PeopleGroup, ViewRegion } from '../../components/ui.jsx';
+import { EmptyState, PeopleGroup, ViewRegion } from '../../components/ui.jsx';
 import { IconCompuerta, IconDeadline, IconEntregable, IconHecha } from '../../lib/icons.js';
 
 const ICONO_TIPO = {
@@ -75,7 +75,8 @@ export default function FechasClaveFicha({ data, proyecto, aprobado, onNavegar, 
         </p>
       )}
       {items.length === 0 ? (
-        <p>Aún no hay fecha final, entregables ni controles con fecha límite.</p>
+        <EmptyState variant="compact" Icon={IconDeadline} title="Sin fechas clave"
+          description="Aquí aparecen la fecha final, los entregables y los controles con fecha límite." />
       ) : (
         <ul className="ficha-fechas-lista" aria-label="Fechas clave en orden de fecha">
           {items.map((item) => {
