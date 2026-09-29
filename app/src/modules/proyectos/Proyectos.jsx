@@ -1006,10 +1006,13 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     <button type="button" disabled={esLectura}
                       aria-current={activo ? 'step' : undefined}
                       aria-label={activo ? `${estado.label}, estado actual` : `Pasar a ${estado.label}: ${estado.description}`}
+                      title={activo ? undefined : estado.description}
                       onClick={() => { if (!activo) cambiarEstadoCiclo(estado.id); }}>
                       <span className="tnum">{String(indice + 1).padStart(2, '0')}</span>
                       <strong>{estado.label}</strong>
-                      <small>{estado.description}</small>
+                      {/* Solo el estado actual se explica a la vista; los demás, al
+                          pasar el cursor (cuatro párrafos a la vez era mucho texto). */}
+                      {activo && <small>{estado.description}</small>}
                     </button>
                   </li>
                 );
