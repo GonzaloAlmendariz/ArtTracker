@@ -9,6 +9,7 @@ import {
   RECURRENCIA_EVENTO_LABEL, RECURRENCIAS_EVENTO, TIPO_EVENTO_LABEL, TIPOS_EVENTO,
   addDays, derivarEventosCalendario, esFeriado, esFinDeSemana, feriadoDe,
   fmtCorto, fmtLargo, hoyISO, lunesDe, parseISO, toISO,
+  ESTADO_ENTREGABLE_LABEL,
 } from '../../lib/domain.js';
 import { generarCalendarioICS, nombreArchivoCalendario } from '../../lib/calendar-export.js';
 import { direccionOculta, esDireccionGoogleCalendar, leerIcs } from '../../lib/ics-lectura.js';
@@ -134,6 +135,7 @@ const fuenteEventoLabel = (evento) => {
   if (evento.sourceKind === 'externo') return 'Google Calendar';
   if (evento.sourceKind === 'evento') return 'Calendario';
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
+  if (evento.sourceKind === 'entregable') return 'Insumos y entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Proyecto';
 };
@@ -143,6 +145,7 @@ const hogarEdicionLabel = (evento) => {
   if (evento.sourceKind === 'evento') return 'Calendario';
   // El compromiso se corrige donde se escribió: en su nota.
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
+  if (evento.sourceKind === 'entregable') return 'Insumos y entregables';
   if (evento.esEntregable) return 'Cronograma e Insumos y entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Ficha del proyecto';
@@ -234,6 +237,7 @@ const ESTADO_EVENTO_LABEL = {
 };
 const estadoEventoLabel = (evento) => estadoVisual(evento)?.label
   ?? ESTADO_EVENTO_LABEL[evento.estado]
+  ?? (evento.sourceKind === 'entregable' ? ESTADO_ENTREGABLE_LABEL[evento.estado] : null)
   ?? (evento.estado ? `${evento.estado.charAt(0).toLocaleUpperCase('es')}${evento.estado.slice(1)}` : 'Sin estado');
 
 function EventoPill({ evento, activo, compacto = false, conflicto = false, onSelect }) {
@@ -760,23 +764,26 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
   const fuente = fuenteEventoLabel(evento);
   const hogar = hogarEdicionLabel(evento);
   const Glifo = iconoFuenteEvento(evento);
+  // En la fecha final lo que importa es qué proyecto termina: su nombre es el
+  // título («Fecha final» ya va arriba) y no se repite en la fila Proyecto.
+  const esFechaFinal = evento.sourceKind === 'deadline' && Boolean(proyecto);
   // Navegación bidireccional cronograma ↔ calendario: los derivados no se
   // editan aquí; la acción prominente abre el hogar que gobierna el dato.
   // `destino` sirve para no repetirla entre las acciones rápidas.
   const accionHogar = comite
     ? { destino: 'decisiones', label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
-      ? { destino: 'cronograma', label: 'Abrir en Cronograma', nota: 'Fases, macros y micros se editan en Cronograma. El calendario muestra el mismo elemento.', onClick: () => onEditarCronograma(evento) }
+      ? { destino: 'cronograma', label: 'Abrir en Cronograma', onClick: () => onEditarCronograma(evento) }
       : evento.sourceKind === 'entregable'
-        ? { destino: 'insumos', label: 'Abrir en Insumos y entregables', nota: 'El entregable se gestiona en Insumos y entregables del proyecto.', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
+        ? { destino: 'insumos', label: 'Abrir en Insumos y entregables', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
         : evento.sourceKind === 'deadline'
-          ? { destino: 'ficha', label: 'Abrir ficha del proyecto', nota: 'La fecha final se define en la ficha del proyecto.', onClick: () => abrirProyecto(evento.proyectoId) }
+          ? { destino: 'ficha', label: 'Abrir ficha del proyecto', onClick: () => abrirProyecto(evento.proyectoId) }
           : null;
   return (
     <DetailPanel
       className="cal-inspector"
       eyebrow={<span className="cal-kind" style={{ '--event-color': evento.color }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
-      title={evento.titulo}
+      title={esFechaFinal ? proyecto.nombre : evento.titulo}
       onClose={onClose}
     >
 
@@ -795,7 +802,9 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
 
       <dl className="cal-detail-list">
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
-        <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd><b>{fuente}</b>{tipoEventoLabel(evento) !== fuente && <span>{tipoEventoLabel(evento)}</span>}</dd></div>
+        {/* El tipo ya va arriba; la fuente solo se muestra cuando no es el mismo
+            lugar donde se edita (Cronograma y Cronograma se leía dos veces). */}
+        {!hogar.toLowerCase().includes(fuente.toLowerCase()) && <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd>{fuente}</dd></div>}
         {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>}
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b><span>Deben entregarse antes de terminar la macro</span></dd></div>}
         <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
@@ -805,7 +814,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           {evento.esRecurrencia && <span>Esta es una de sus fechas</span>}
         </dd></div>}
         {evento.recordatorioMinutos > 0 && <div><dt><IconRecordatorio aria-hidden="true" />Aviso</dt><dd>{recordatorioLabel(evento.recordatorioMinutos)}</dd></div>}
-        {proyecto && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
+        {proyecto && !esFechaFinal && <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /></dd></div>}
         {personas.length > 0 && <div><dt><IconParticipantes aria-hidden="true" />Responsables</dt><dd className="cal-people">
           <PeopleGroup people={personas} limit={4} className="cal-avatar-stack" />
           <span>{personas.map((p) => p.nombre.split(' ')[0]).join(', ')}</span>
@@ -838,7 +847,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           <button className="btn-cta" onClick={() => onMarcarCompromiso(evento)}>
             <IconHecha aria-hidden="true" />Marcar como cumplido
           </button>
-          <p><IconRecordatorio aria-hidden="true" />Se tacha en la nota donde se escribió; para corregir su texto, fecha o responsable, abre la bitácora del proyecto.</p>
+          <p><IconRecordatorio aria-hidden="true" />Se tacha en la nota donde se escribió.</p>
         </> : comite ? <>
           <div className="cal-committee-action-row">
             <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
@@ -857,10 +866,10 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           {comite.estado === 'cancelado' && comite.reconvocadaComo && <button className="btn-ghost" onClick={() => accionesComite.verVinculado(comite.reconvocadaComo)}><IconSiguiente aria-hidden="true" />Ver nueva reunión del {fmtCorto(comite.reconvocadaComo.fecha)}</button>}
           <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
         </> : accionHogar ? <>
+          {/* Sin nota: la fila «Se edita en» y el botón ya dicen dónde se cambia. */}
           <button className="btn-cta" data-calendar-editor-trigger="edit-schedule" onClick={accionHogar.onClick}>
             <IconSiguiente aria-hidden="true" />{accionHogar.label}
           </button>
-          <p><IconRecordatorio aria-hidden="true" />{accionHogar.nota}</p>
         </> : <p><IconRecordatorio aria-hidden="true" />{evento.sourceKind === 'externo'
           ? 'Viene de tu Google Calendar: se cambia allá y aquí se ve al volver a abrir el Calendario.'
           : 'Este evento se actualiza desde la ficha del proyecto.'}</p>}

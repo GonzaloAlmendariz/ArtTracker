@@ -1344,7 +1344,9 @@ for (const temporalContract of [
   '<AppDialogHeader title={titulo}',
   'onEditarCronograma',
   'evento.esEntregable',
-  'El calendario muestra el mismo elemento.',
+  // Lo derivado se edita en su hogar: el botón lo dice (D28 quitó la nota
+  // «El calendario muestra el mismo elemento.», que repetía botón y fila).
+  "label: 'Abrir en Cronograma'",
 ]) {
   if (!calendarSource.includes(temporalContract)) failures.push(`Calendario no conserva el contrato reversible ${temporalContract}`);
 }

@@ -765,7 +765,7 @@
 .cal-inspector-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-3); }
 /* Derivados: la acción prominente es "abrir en su hogar" (Cronograma,
    Insumos, Decisiones o la ficha); aquí no se editan. */
-.cal-inspector-actions.is-derived { display: grid; align-items: stretch; gap: var(--space-2); }
+.cal-inspector-actions.is-derived { display: grid; grid-template-columns: minmax(0, 1fr); align-self: stretch; width: 100%; align-items: stretch; gap: var(--space-2); }
 .cal-inspector-actions.is-derived .btn-cta { width: 100%; justify-content: center; }
 .cal-inspector-actions.is-derived .btn-cta svg { width: var(--icon-compact); height: var(--icon-compact); }
 .cal-project-swatch { display: inline-block; width: var(--indicator-dot); height: var(--indicator-dot); margin-right: var(--space-1); border-radius: var(--radius-pill); background: var(--event-color, var(--primary)); vertical-align: middle; }
