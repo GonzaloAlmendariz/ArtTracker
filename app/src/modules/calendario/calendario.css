@@ -568,7 +568,7 @@
 .cal-inspector.is-day .cal-day-sub { margin-top: calc(-1 * var(--space-2)); color: var(--text-faint); font-size: var(--text-micro); }
 .cal-inspector .inspector-actions { margin-top: auto; display: grid; justify-content: stretch; gap: var(--space-2); }
 /* Detalle de día: lista de compromisos que crece y hace scroll interno. */
-.cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; border: 1px solid var(--border); border-radius: var(--radius-medium); background: rgb(255 255 255 / 74%); }
+.cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; border: 1px solid var(--border); border-radius: var(--radius-medium); background: color-mix(in srgb, var(--surface) 74%, transparent); } /* D10: en oscuro era un bloque blanco bajo texto blanco */
 .cal-day-item { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-relaxed); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
 .cal-day-item:last-child { border-bottom: 0; }
 .cal-day-item:hover, .cal-day-item:focus-visible { background: color-mix(in srgb, var(--event-color) 8%, var(--surface-paper)); }
