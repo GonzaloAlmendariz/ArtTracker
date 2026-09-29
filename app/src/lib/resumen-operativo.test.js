@@ -356,3 +356,13 @@ test('las fechas cercanas se dicen con palabras: ayer, hoy y mañana', async () 
   assert.equal(fechaCercana('2026-10-01', 'mal'), '1 oct');
   assert.equal(fechaCercana('', '2026-09-29'), '');
 });
+
+test('con la reunión de hoy ya registrada, la referencia es la anterior y lo dice', () => {
+  const data = base();
+  data.bitacora.push({ id: 'b-hoy', tipo: 'reunion', reunionId: 'r-hoy', proyectoId: 'p-1', fecha: '2026-09-28', texto: '**Estado:** Hoy se revisó el campo' });
+  const referencia = fechaDeReferencia(data, '2026-09-28');
+  assert.deepEqual(referencia, { desde: '2026-09-21', origen: 'reunion', reunionId: 'r-1', reunionHoy: true });
+  const encuesta = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1');
+  assert.equal(encuesta.paso.conversado.texto, 'Hoy se revisó el campo');
+  assert.equal(fechaDeReferencia(base(), '2026-09-28').reunionHoy, undefined);
+});

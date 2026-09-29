@@ -36,10 +36,14 @@ const SALUD_DICHA = {
 // Desde cuándo contar «qué pasó»: la última reunión de estatus anterior a
 // hoy (la de hoy es la que se está preparando). Sin reuniones, una semana.
 export function fechaDeReferencia(data, hoy) {
-  const previa = sesionesDeEstatus(datosSeguros(data)).find((sesion) => sesion.fecha < hoy);
+  const sesiones = sesionesDeEstatus(datosSeguros(data));
+  const previa = sesiones.find((sesion) => sesion.fecha < hoy);
+  // Si la reunión de hoy ya se registró, la de referencia es la anterior y
+  // así hay que nombrarla («la última» sería la de hoy).
+  const deHoy = sesiones.some((sesion) => sesion.fecha === hoy) ? { reunionHoy: true } : {};
   return previa
-    ? { desde: previa.fecha, origen: 'reunion', reunionId: previa.id }
-    : { desde: addDays(hoy, -DIAS_SIN_REUNION), origen: 'semana', reunionId: null };
+    ? { desde: previa.fecha, origen: 'reunion', reunionId: previa.id, ...deHoy }
+    : { desde: addDays(hoy, -DIAS_SIN_REUNION), origen: 'semana', reunionId: null, ...deHoy };
 }
 
 const nombre = (texto) => `«${String(texto ?? '').trim() || 'sin nombre'}»`;

@@ -60,7 +60,9 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           <>
             {paso.conversado && (
               <blockquote className="resumen-conversado">
-                <small>Lo conversado el {fmtCorto(paso.conversado.fecha)}</small>
+                <small>Lo conversado {['Hoy', 'Ayer'].includes(fechaCercana(paso.conversado.fecha, hoy))
+                  ? fechaCercana(paso.conversado.fecha, hoy).toLocaleLowerCase('es')
+                  : `el ${fmtCorto(paso.conversado.fecha)}`}</small>
                 <span>{paso.conversado.texto}</span>
               </blockquote>
             )}
@@ -218,7 +220,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
                   de 3 días o de 10): se nombra la reunión y su fecha va abajo. */}
               {semanasExtra === 0 && referencia.origen === 'reunion' ? (
                 <>
-                  <b>Desde la última reunión</b>
+                  <b>{referencia.reunionHoy ? 'Desde la reunión anterior' : 'Desde la última reunión'}</b>
                   <small className="tnum">Reunión de estatus del {fmtCorto(referencia.desde)}</small>
                 </>
               ) : (
