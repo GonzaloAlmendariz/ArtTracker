@@ -37,7 +37,7 @@ test('crearLoAcordado: crea la micro en su macro y la macro en su fase', () => {
     { macroId: final.micros[0].macroId, nombre: final.micros[0].nombre, fecha: final.micros[0].fecha, responsableId: final.micros[0].responsableId },
     { macroId: 'ma-1', nombre: 'Revisar piloto', fecha: '2026-10-06', responsableId: 'r-1' },
   );
-  const nueva = final.macros.find((macro) => macro.nombre === 'Preparar informe');
+  const nueva = final.macros.find((macro) => macro.nombre === 'Elaborar informe');
   assert.deepEqual([nueva.etapaId, nueva.inicio, nueva.fin], ['et-1', '2026-09-03', '2026-09-03']);
 });
 
@@ -45,7 +45,7 @@ test('crearLoAcordado: el esfuerzo elegido va a quien la hará', () => {
   const data = base();
   const [propuesta] = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto: '@[Preparar](accion:preparar) guía @[Ana](persona:r-1) @[25 oct](fecha:2026-10-25)' }], '2026-09-25');
   const final = crearLoAcordado([{ ...propuesta, esfuerzo: 7 }]).reduce((acc, crear) => crear(acc), data);
-  const nueva = final.macros.find((m) => m.nombre === 'Preparar guía');
+  const nueva = final.macros.find((m) => m.nombre === 'Elaborar guía');
   assert.deepEqual(nueva.esfuerzoPorResponsable, { 'r-1': 7 });
 });
 
@@ -81,7 +81,7 @@ test('registrarConLoAcordado: cada actividad guarda de qué reunión y línea sa
   const propuestas = propuestasDeLaReunion(data, notas, '2026-09-25');
   const final = registrarConLoAcordado(mut.addEntradasReunion({ fecha: '2026-09-25', autorId: 'r-1', notas }), propuestas)(data);
   const nota = final.bitacora.find((entrada) => entrada.tipo === 'reunion');
-  const nueva = final.macros.find((macro) => macro.nombre === 'Preparar guía');
+  const nueva = final.macros.find((macro) => macro.nombre === 'Elaborar guía');
   assert.deepEqual(nueva.origen, { reunionId: nota.reunionId, entradaId: nota.id, linea: 1 });
 });
 

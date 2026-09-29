@@ -517,7 +517,7 @@ test('propuestasDeAcuerdos: micro si nombra el plan, macro si no, y dice qué fa
     id: 'linea-2', linea: 2, nombre: 'Revisar instrumento', tipo: 'micro', macroId: 'ma-1', etapaId: 'et-2',
     responsableId: 'r-2', inicio: '2026-10-02', fin: '2026-10-02', dias: 1, faltan: [],
   });
-  assert.equal(propuestas[1].nombre, 'Preparar informe final');
+  assert.equal(propuestas[1].nombre, 'Elaborar informe final');
   assert.equal(propuestas[1].tipo, 'macro');
   assert.equal(propuestas[1].inicio, '2026-09-25');
   assert.deepEqual(propuestas[1].faltan, ['fecha', 'fase']);
@@ -563,7 +563,7 @@ test('propuestasDeAcuerdos: solo propone lo que compromete a alguien y sigue abi
     '- [ ] Codificar abiertas @[Kamila](persona:r-2) @[Esperando](estado:esperando)',
   ].join('\n');
   const nombres = propuestasDeAcuerdos(texto, {}, '2026-09-25').map((propuesta) => propuesta.nombre);
-  assert.deepEqual(nombres, ['Preparar la muestra nueva', 'Codificar abiertas']);
+  assert.deepEqual(nombres, ['Elaborar la muestra nueva', 'Codificar abiertas']);
 });
 
 test('propuestasDeAcuerdos: «esta semana» es el viernes de la reunión y «Equipo» cuenta como dueño', async () => {

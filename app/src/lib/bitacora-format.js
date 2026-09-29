@@ -104,34 +104,42 @@ const esInicioBloque = (linea) => /^(#{1,3}\s+|>\s?|[-*]\s+(?:\[[ xX]\]\s+)?|\d+
 // proponerse como macro o micro del plan (nunca sin confirmación).
 export const CLASES_REFERENCIA = ['persona', 'fecha', 'responsable', 'plazo', 'estado', 'entregable', 'macro', 'micro', 'accion'];
 
-// Verbos de acción (dueño, 29 sep: «los verbos necesitan un ajuste que se
-// adapte mejor a lo que hago»). Cada verbo tiene un grupo que le dice a la app
-// qué es la línea: «hacer» → compromiso; «conversar» → tema para otra reunión;
-// «esperar» → algo que se espera de otros. La lista se puede editar (se guarda
-// en `ajustes.accionesNota`); esta es la de partida, armada con sus notas.
+// Verbos de acción (dueño, 29 sep: «cada uno debe significar algo»). Cada verbo
+// tiene un efecto que le dice a la app qué es la línea y qué proponer; nada
+// se aplica solo: lo que toca el plan o un entregable se confirma. La lista se
+// puede editar (`ajustes.accionesNota`); esta es la de partida, armada con sus
+// notas. Las etiquetas van en minúscula («@Ulises finalizar el PPT…»).
+// El campo se llama `grupo` por compatibilidad con la primera versión.
 export const GRUPOS_DE_ACCION = [
-  { id: 'hacer', etiqueta: 'Hacer', detalle: 'Compromiso de alguien del equipo' },
-  { id: 'conversar', etiqueta: 'Preguntar o conversar', detalle: 'Tema para otra reunión' },
-  { id: 'esperar', etiqueta: 'Esperar de otros', detalle: 'Se espera la respuesta de alguien' },
+  { id: 'iniciar', etiqueta: 'Empieza a hacer', detalle: 'Compromiso; si cita algo del plan o un entregable, propone pasarlo a En curso' },
+  { id: 'revisar', etiqueta: 'Revisa algo ya hecho', detalle: 'Compromiso de quien revisa; si cita un entregable, propone pasarlo a En revisión' },
+  { id: 'cerrar', etiqueta: 'Pide el cierre', detalle: 'Compromiso; al cumplirlo propone marcar lo citado como Hecho o Entregado' },
+  { id: 'coordinar', etiqueta: 'Está a cargo del proceso', detalle: 'Un rol, no una tarea: propone dejar a la persona a cargo de lo citado' },
+  { id: 'hacer', etiqueta: 'Tarea concreta', detalle: 'Compromiso con dueño y fecha' },
+  { id: 'enviar', etiqueta: 'Manda algo afuera', detalle: 'Compromiso; al cumplirlo queda como Enviado y esperando respuesta' },
+  { id: 'evaluar', etiqueta: 'Analiza antes de decidir', detalle: 'Compromiso; al cumplirlo pide anotar la decisión' },
+  { id: 'conversar', etiqueta: 'Tema para otra reunión', detalle: 'Se conversa en la próxima reunión' },
+  { id: 'esperar', etiqueta: 'Se espera de otros', detalle: 'Esperando respuesta, con fecha límite' },
 ];
 export const ACCIONES_POR_DEFECTO = [
-  { valor: 'preparar', etiqueta: 'Preparar', grupo: 'hacer', detalle: 'Elaborar algo nuevo' },
-  { valor: 'revisar', etiqueta: 'Revisar', grupo: 'hacer', detalle: 'Revisar un documento, una base o un avance' },
-  { valor: 'finalizar', etiqueta: 'Finalizar', grupo: 'hacer', detalle: 'Cerrar una actividad o entrega' },
-  { valor: 'enviar', etiqueta: 'Enviar', grupo: 'hacer', detalle: 'Mandar algo al cliente o al equipo' },
-  { valor: 'evaluar', etiqueta: 'Evaluar', grupo: 'hacer', detalle: 'Analizar un riesgo o una opción' },
-  { valor: 'codificar', etiqueta: 'Codificar', grupo: 'hacer', detalle: 'Codificar una base o respuestas abiertas' },
-  { valor: 'procesar', etiqueta: 'Procesar', grupo: 'hacer', detalle: 'Procesar datos' },
-  { valor: 'coordinar', etiqueta: 'Coordinar', grupo: 'hacer', detalle: 'Ponerse de acuerdo con alguien' },
-  { valor: 'encargarse', etiqueta: 'Encargarse', grupo: 'hacer', detalle: 'Asumir una tarea' },
-  { valor: 'proponer', etiqueta: 'Proponer', grupo: 'hacer', detalle: 'Llevar una propuesta' },
-  { valor: 'preguntar', etiqueta: 'Preguntar', grupo: 'conversar', detalle: 'Consultar a alguien en la próxima reunión' },
-  { valor: 'mencionar', etiqueta: 'Mencionar', grupo: 'conversar', detalle: 'Llevar un tema a otra reunión' },
-  { valor: 'plantear', etiqueta: 'Plantear', grupo: 'conversar', detalle: 'Poner un asunto sobre la mesa' },
-  { valor: 'aclarar', etiqueta: 'Aclarar', grupo: 'conversar', detalle: 'Resolver una duda con alguien' },
-  { valor: 'confirmar', etiqueta: 'Confirmar', grupo: 'esperar', detalle: 'Se espera que alguien confirme' },
-  { valor: 'aprobar', etiqueta: 'Aprobar', grupo: 'esperar', detalle: 'Se espera el visto bueno' },
-  { valor: 'responder', etiqueta: 'Responder', grupo: 'esperar', detalle: 'Se espera una respuesta' },
+  // `preparar` es el valor guardado en las notas de antes: se muestra como «elaborar».
+  { valor: 'preparar', etiqueta: 'elaborar', grupo: 'iniciar', detalle: 'Empezar algo nuevo' },
+  { valor: 'revisar', etiqueta: 'revisar', grupo: 'revisar', detalle: 'Revisar algo ya hecho' },
+  { valor: 'finalizar', etiqueta: 'finalizar', grupo: 'cerrar', detalle: 'Cerrar una actividad o entrega' },
+  { valor: 'coordinar', etiqueta: 'coordinar', grupo: 'coordinar', detalle: 'Estar detrás de todo el proceso' },
+  { valor: 'encargarse', etiqueta: 'encargarse', grupo: 'hacer', detalle: 'Asumir una tarea concreta' },
+  { valor: 'enviar', etiqueta: 'enviar', grupo: 'enviar', detalle: 'Mandar algo al cliente o a alguien de fuera' },
+  { valor: 'evaluar', etiqueta: 'evaluar', grupo: 'evaluar', detalle: 'Analizar un riesgo o una opción antes de decidir' },
+  { valor: 'codificar', etiqueta: 'codificar', grupo: 'hacer', detalle: 'Codificar una base o respuestas abiertas' },
+  { valor: 'procesar', etiqueta: 'procesar', grupo: 'hacer', detalle: 'Procesar datos' },
+  { valor: 'proponer', etiqueta: 'proponer', grupo: 'conversar', detalle: 'Llevar una propuesta a alguien' },
+  { valor: 'preguntar', etiqueta: 'preguntar', grupo: 'conversar', detalle: 'Consultar a alguien en la próxima reunión' },
+  { valor: 'mencionar', etiqueta: 'mencionar', grupo: 'conversar', detalle: 'Llevar un tema a otra reunión' },
+  { valor: 'plantear', etiqueta: 'plantear', grupo: 'conversar', detalle: 'Poner un asunto sobre la mesa' },
+  { valor: 'aclarar', etiqueta: 'aclarar', grupo: 'conversar', detalle: 'Resolver una duda con alguien' },
+  { valor: 'confirmar', etiqueta: 'confirmar', grupo: 'esperar', detalle: 'Se espera que alguien confirme' },
+  { valor: 'aprobar', etiqueta: 'aprobar', grupo: 'esperar', detalle: 'Se espera el visto bueno' },
+  { valor: 'responder', etiqueta: 'responder', grupo: 'esperar', detalle: 'Se espera una respuesta' },
 ];
 // Compatibilidad: el nombre de siempre sigue siendo la lista de partida.
 export const ACCIONES_EN_LINEA = ACCIONES_POR_DEFECTO;
@@ -148,7 +156,7 @@ export function normalizarAccionesNota(lista) {
   const vistas = new Set();
   const salida = [];
   for (const item of lista) {
-    const etiqueta = String(item?.etiqueta ?? '').trim().slice(0, 40);
+    const etiqueta = String(item?.etiqueta ?? '').trim().toLocaleLowerCase('es').slice(0, 40);
     const valor = valorDeEtiqueta(item?.valor || etiqueta);
     if (!etiqueta || !valor || vistas.has(valor)) continue;
     vistas.add(valor);
@@ -159,6 +167,13 @@ export function normalizarAccionesNota(lista) {
     });
   }
   return salida.length ? salida : ACCIONES_POR_DEFECTO;
+}
+
+// Cómo se lee un chip de acción: en minúscula y, si es un verbo de partida, con
+// su nombre de hoy (`preparar` → «elaborar»).
+export function etiquetaDeAccion(valor, etiqueta = '') {
+  return ACCIONES_POR_DEFECTO.find((accion) => accion.valor === valor)?.etiqueta
+    ?? String(etiqueta).toLocaleLowerCase('es');
 }
 
 export const accionesDeNota = (data) => normalizarAccionesNota(data?.ajustes?.accionesNota);
@@ -295,7 +310,8 @@ export function fragmentosInline(texto = '') {
       // `texto` es la etiqueta visible: así toda proyección a texto legible
       // (acta, tarjetas, lectores de pantalla) la obtiene sin saber de tokens.
       fragmentos.push({
-        tipo: 'referencia', clase: referencia[2], valor: referencia[3], texto: referencia[1],
+        tipo: 'referencia', clase: referencia[2], valor: referencia[3],
+        texto: referencia[2] === 'accion' ? etiquetaDeAccion(referencia[3], referencia[1]) : referencia[1],
       });
     } else {
       fragmentos.push({

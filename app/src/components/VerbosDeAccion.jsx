@@ -30,35 +30,31 @@ export default function VerbosDeAccion({ acciones, onGuardar, onCerrar }) {
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-medium)">
       <AppDialogHeader
         title="Verbos de acción"
-        subtitle="Los que aparecen con «/» al escribir una nota. El grupo decide qué hace la app con esa línea."
+        subtitle="Los que aparecen con «/» al escribir una nota. «Qué hace» decide lo que la app propone con esa línea."
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo verbos-accion">
-        {GRUPOS_DE_ACCION.map((grupo) => (
-          <section key={grupo.id} className="verbos-accion-grupo" aria-labelledby={`verbos-${grupo.id}`}>
-            <header>
-              <strong id={`verbos-${grupo.id}`}>{grupo.etiqueta}</strong>
-              <small>{grupo.detalle}</small>
-            </header>
-            <ul>
-              {lista.filter((item) => item.grupo === grupo.id).map((item) => (
-                <li key={item.clave}>
-                  <input className="input" value={item.etiqueta} placeholder="Verbo, p. ej. Llamar"
-                    aria-label={`Nombre del verbo${item.etiqueta ? ` ${item.etiqueta}` : ''}`}
-                    onChange={(evento) => cambiar(item.clave, 'etiqueta', evento.target.value)} />
-                  <select className="input" value={item.grupo} aria-label={`Grupo de ${item.etiqueta || 'este verbo'}`}
-                    onChange={(evento) => cambiar(item.clave, 'grupo', evento.target.value)}>
-                    {GRUPOS_DE_ACCION.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
-                  </select>
-                  <IconButton label={`Quitar ${item.etiqueta || 'este verbo'}`} Icon={IconEliminar} onClick={() => quitar(item.clave)} />
-                </li>
-              ))}
-            </ul>
-            <button type="button" className="verbos-accion-agregar" onClick={() => agregar(grupo.id)}>
-              <IconAgregar aria-hidden="true" />Agregar verbo
-            </button>
-          </section>
-        ))}
+        <ul className="verbos-accion-lista">
+          {lista.map((item) => {
+            const efecto = GRUPOS_DE_ACCION.find((grupo) => grupo.id === item.grupo);
+            return (
+              <li key={item.clave}>
+                <input className="input" value={item.etiqueta} placeholder="verbo, p. ej. validar"
+                  aria-label={`Nombre del verbo${item.etiqueta ? ` ${item.etiqueta}` : ''}`}
+                  onChange={(evento) => cambiar(item.clave, 'etiqueta', evento.target.value.toLocaleLowerCase('es'))} />
+                <select className="input" value={item.grupo} aria-label={`Qué hace ${item.etiqueta || 'este verbo'}`}
+                  onChange={(evento) => cambiar(item.clave, 'grupo', evento.target.value)}>
+                  {GRUPOS_DE_ACCION.map((opcion) => <option key={opcion.id} value={opcion.id}>{opcion.etiqueta}</option>)}
+                </select>
+                <IconButton label={`Quitar ${item.etiqueta || 'este verbo'}`} Icon={IconEliminar} onClick={() => quitar(item.clave)} />
+                {efecto && <small>{efecto.detalle}</small>}
+              </li>
+            );
+          })}
+        </ul>
+        <button type="button" className="verbos-accion-agregar" onClick={() => agregar('hacer')}>
+          <IconAgregar aria-hidden="true" />Agregar verbo
+        </button>
         <p className="verbos-accion-nota">Quitar un verbo no cambia las notas que ya lo usan.</p>
         <div className="dialog-actions">
           <Button label="Volver a la lista de partida" variant="ghost" onClick={() => setLista(conClave(ACCIONES_POR_DEFECTO))} />
