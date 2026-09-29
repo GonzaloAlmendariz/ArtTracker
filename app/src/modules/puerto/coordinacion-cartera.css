@@ -50,11 +50,12 @@
 .coord-horizonte > .btn-quiet:last-child { margin: var(--space-1) 0 0; }
 
 /* Átomos compartidos de fila (nombre + meta + plazo) */
+/* D16b: nombre y dato envuelven en vez de cortarse con «…». */
 .coord-actividad-nombre {
-  overflow: hidden; color: var(--text); font-size: var(--text-micro);
-  font-weight: 640; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; overflow-wrap: anywhere; color: var(--text); font-size: var(--text-micro);
+  font-weight: 640; line-height: 1.3;
 }
-.coord-actividad-meta { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
+.coord-actividad-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.3; }
 .coord-actividad-dias {
   justify-self: end; padding: 1px var(--space-1); border-radius: var(--radius-pill);
   background: var(--surface-2); color: var(--text-soft);
@@ -189,12 +190,16 @@
 .coord-desvio.is-atraso { background: var(--danger-bg); color: var(--danger-fg); }
 .coord-desvio.is-adelanto { background: var(--success-bg); color: var(--success-fg); }
 .coord-revision-lista li > button {
-  width: 100%; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
-  align-items: center; gap: var(--space-2);
+  /* D16b: nombre arriba y dato debajo en la misma columna; en tres columnas
+     angostas, sin «…», se partían en 3 a 5 líneas. */
+  width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center; gap: 1px var(--space-2);
   min-height: var(--h-subnav-item); padding: var(--space-1) var(--space-2);
   border: 0; border-radius: var(--radius-control); background: transparent; text-align: left;
 }
 .coord-revision-lista li > button:hover { background: var(--surface-2); }
+.coord-revision-lista li > button > .coord-actividad-meta { grid-column: 1; grid-row: 2; }
+.coord-revision-lista li > button > .coord-actividad-dias { grid-column: 2; grid-row: 1 / span 2; }
 .coord-revision-lista li > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -1px; }
 .coord-nota { color: var(--text-faint); font-size: var(--text-micro); }
 
