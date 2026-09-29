@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   compromisosDeCartera, compromisosDeEntrada, compromisosPorResponsable, compromisosSueltos,
-  compromisosVencidos, faltasDeCompromiso,
+  compromisosVencidos, faltasDeCompromiso, tituloDeCompromiso,
 } from './compromisos.js';
 import { derivarEventosCalendario } from './domain.js';
 
@@ -222,4 +222,17 @@ test('Equipo no cuenta los compromisos abiertos de un proyecto finalizado', () =
     ],
   };
   assert.deepEqual(compromisosPorResponsable(data).get('r-1').map((c) => c.proyectoId), ['p-1']);
+});
+
+test('el título conserva las referencias que van dentro de la frase', () => {
+  assert.equal(
+    tituloDeCompromiso('Para el @[30 set 2026](fecha:2026-09-30) a @[Kamila](persona:r-2) queda pendiente tener la codificación'),
+    'Para el 30 set 2026 a Kamila queda pendiente tener la codificación',
+  );
+  assert.equal(
+    tituloDeCompromiso('Preguntarle a @[Renzo Paz](persona:r-1) por cómo va el campo'),
+    'Preguntarle a Renzo Paz por cómo va el campo',
+  );
+  // Aparte, al final o entre rayas, se siguen quitando.
+  assert.equal(tituloDeCompromiso('Enviar el informe @[Kamila](persona:r-2) @[14 ago](fecha:2026-08-14)'), 'Enviar el informe');
 });

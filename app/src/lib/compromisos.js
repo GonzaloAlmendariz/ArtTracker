@@ -13,10 +13,22 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
 // Quién, cuándo y cómo va ya se muestran aparte (responsables, fecha, estado):
 // el título es solo la acción, sin esas referencias ni las rayas que las unían.
+// Pero si la referencia va dentro de la frase («Para el 30 set a Kamila queda
+// pendiente…»), quitarla la rompe: ahí se queda con su etiqueta visible.
 const CLASES_APARTE = new Set(['persona', 'fecha', 'plazo', 'responsable', 'estado']);
+const TERMINA_EN_PALABRA = /[\p{L}\p{N}]\s*$/u;
+const EMPIEZA_EN_PALABRA = /^\s*[\p{L}\p{N}]/u;
 export function tituloDeCompromiso(texto = '') {
-  const sinReferencias = fragmentosInline(texto)
-    .map((f) => (f.tipo === 'referencia' && CLASES_APARTE.has(f.clase) ? ' — ' : f.texto))
+  const fragmentos = fragmentosInline(texto);
+  const sinReferencias = fragmentos
+    .map((f, i) => {
+      if (f.tipo !== 'referencia' || !CLASES_APARTE.has(f.clase)) return f.texto;
+      const antes = fragmentos[i - 1];
+      const despues = fragmentos[i + 1];
+      const dentroDeLaFrase = antes?.tipo !== 'referencia' && despues?.tipo !== 'referencia'
+        && TERMINA_EN_PALABRA.test(antes?.texto ?? '') && EMPIEZA_EN_PALABRA.test(despues?.texto ?? '');
+      return dentroDeLaFrase ? f.texto : ' — ';
+    })
     .join('');
   const limpio = textoPlano(sinReferencias, { unaLinea: true })
     .replace(/(\s[—–·|]\s*)+(?=\s[—–·|]\s)/g, '')
