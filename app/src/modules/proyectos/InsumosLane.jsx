@@ -55,7 +55,6 @@ export default function InsumosLane({
         <div>
           <span className="micro-label">Por recibir</span>
           <h2 id="insumos-title">Insumos <span className="tnum">{proyecto.insumos.length}</span></h2>
-          <p>Lo que el equipo necesita recibir antes de avanzar.</p>
         </div>
         {proyecto.insumos.length > 0 && (
           <Button

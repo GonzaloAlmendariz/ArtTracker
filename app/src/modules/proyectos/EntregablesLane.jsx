@@ -154,7 +154,6 @@ export default function EntregablesLane({
         <div>
           <span className="micro-label">Por entregar</span>
           <h2 id="entregables-title">Entregables <span className="tnum">{proyecto.entregables.length}</span></h2>
-          <p>Lo que el equipo entrega al cliente.</p>
         </div>
         {proyecto.entregables.length > 0 && (
           <HStack
