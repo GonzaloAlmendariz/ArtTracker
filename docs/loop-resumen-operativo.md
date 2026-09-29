@@ -158,6 +158,7 @@ aquí las animaciones sí corren. Siguiente: U44.
 | U67 | Ningún `qa:*` recorre el camino «con reunión de estatus» (la demo no trae reuniones): U62, U64 y U66 solo se vieron sembrando datos a mano | media | 0 rutas de QA con reunión | ☑ escenario en todos los qa:* |
 | U68 | `?demo=reunion` no está documentado: CLAUDE.md (Verificación) y el skill `ver-ui` solo nombran `?demo` | baja | 0 menciones | ☑ 2 |
 | U69 | Primera apertura con la cartera grande (40 proyectos con sobrecarga) todavía tarda ~1 s: perfilar qué domina tras U53–U57 | media | 1022 ms | ☑ ~810 ms (límite anotado) |
+| U70 | Diagnóstico visual de `?demo=reunion`: capturas 1440 y 900 en claro y oscuro con todo abierto, «Mi orden» con arrastre del ratón (U5 lo midió antes de U50), consola | media | sin medir | ☐ |
 | U55 | Pruebas del Resumen dependían del día real: `updMacro` sella el historial con el reloj y el 29 set quedó fuera del «hoy» fijo (28 set) | alta | 2 pruebas en rojo desde el 29 set | ☑ 0 |
 | U54 | `propuestasParaSobrecarga` rearma `matrizCarga` completa por cada movimiento simulado: crecimiento cuadrático (3 proyectos 1,1 s · 6 → 4,6 s · 12 → 18 s con sobrecarga) | alta | 12 proyectos: 18 s | ☑ 0,5 s, resultado idéntico |
 
