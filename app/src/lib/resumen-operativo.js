@@ -357,9 +357,10 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const referencia = fechaValida(desde)
     ? { desde: desde > hoy ? hoy : desde, origen: 'elegida', reunionId: null }
     : fechaDeReferencia(data, hoy);
-  const atenciones = calcularAtenciones(data, hoy);
-  // La capacidad del equipo es la misma para todos: se calcula una vez.
+  // La capacidad del equipo es la misma para todos y para las alertas: se
+  // calcula una vez (mismas 4 semanas desde el lunes de hoy).
   const planCapacidad = contextoCapacidad(data, hoy);
+  const atenciones = calcularAtenciones(data, hoy, { planCapacidad });
   const proyectos = proyectosOperativos(data.proyectos ?? [])
     .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad }));
   const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };

@@ -105,7 +105,9 @@ export function destacarDeAtencion(item) {
   return { tipo, id: item.sourceRef.id, nombre: nombre || null };
 }
 
-export function calcularAtenciones(data, hoy = hoyISO()) {
+// `planCapacidad` (opcional): el plan ya calculado para las 4 semanas desde el
+// lunes de `hoy`, para no rearmarlo cuando el llamador también lo necesita.
+export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDado = null } = {}) {
   const items = [];
   const proyectos = Array.isArray(data.proyectos) ? data.proyectos : [];
   const responsables = Array.isArray(data.responsables) ? data.responsables : [];
@@ -339,7 +341,7 @@ export function calcularAtenciones(data, hoy = hoyISO()) {
 
   const semana = lunesDe(hoy);
   const semanasCapacidad = Array.from({ length: 4 }, (_, indice) => addDays(semana, indice * 7));
-  const planCapacidad = analizarPlanCapacidad({ ...data, proyectos }, semanasCapacidad);
+  const planCapacidad = planDado ?? analizarPlanCapacidad({ ...data, proyectos }, semanasCapacidad);
   for (const carga of planCapacidad.sobrecargas.filter((item) => item.semana === semana)) {
     const responsableId = carga.responsableId;
     const responsable = responsables.find((r) => r.id === responsableId);
