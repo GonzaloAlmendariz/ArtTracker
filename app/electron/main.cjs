@@ -39,7 +39,8 @@ const reminderScheduler = createReminderScheduler({
       if (win.isMinimized()) win.restore();
       win.show();
       win.focus();
-      win.webContents.send('arttracker:open-calendar');
+      // El aviso del cierre del día abre su sección; los demás, el Calendario.
+      win.webContents.send('arttracker:open-calendar', reminder.id.startsWith('cierre-dia:') ? 'cierre-dia' : 'calendario');
     });
     notification.show();
   },

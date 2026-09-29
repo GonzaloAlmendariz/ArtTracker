@@ -51,3 +51,28 @@ test('no programa recordatorios de proyectos finalizados', () => {
   }, { ahora: new Date('2026-07-18T12:00:00.000Z') });
   assert.deepEqual(avisos, []);
 });
+
+test('avisa el cierre del día en días hábiles a la hora elegida y calla si ya se revisó todo', async () => {
+  const { GRUPO_EQUIPO_CUANTITATIVO_ID } = await import('./domain.js');
+  const data = {
+    responsables: [{ id: 'r-1', nombre: 'Ulises', estado: 'activo', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID }],
+    proyectos: [{ id: 'p-1', nombre: 'Alfa', estado: 'ejecucion', condicionOperativa: 'operativo' }],
+    macros: [{ id: 'm-1', proyectoId: 'p-1', nombre: 'Pasar fichas', inicio: '2026-09-28', fin: '2026-10-09', estado: 'en_curso', responsableIds: ['r-1'] }],
+    micros: [], bitacora: [], eventos: [], feriados: [{ fecha: '2026-10-08', nombre: 'Combate de Angamos' }],
+    ajustes: { cierreDia: { hora: '18:00', aviso: true } },
+    cierresDia: [],
+  };
+  const ahora = new Date('2026-09-29T15:00:00.000Z'); // martes 10:00 en Lima
+  const avisos = construirRecordatorios(data, { ahora }).filter((a) => a.id.startsWith('cierre-dia:'));
+  // Mar 29, mié 30, jue 1, vie 2, lun 5: sin fin de semana; el 8 queda fuera de la semana.
+  assert.deepEqual(avisos.map((a) => a.eventDate), ['2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-05']);
+  assert.equal(avisos[0].when, '2026-09-29T23:00:00.000Z');
+  assert.match(avisos[0].body, /Faltan 1 de 1/);
+
+  const revisado = { ...data, cierresDia: [{ fecha: '2026-09-29', responsableId: 'r-1', clave: 'macro:m-1', estado: 'bien' }] };
+  const sinHoy = construirRecordatorios(revisado, { ahora }).filter((a) => a.id.startsWith('cierre-dia:'));
+  assert.equal(sinHoy[0].eventDate, '2026-09-30');
+
+  const apagado = { ...data, ajustes: { cierreDia: { hora: '18:00', aviso: false } } };
+  assert.equal(construirRecordatorios(apagado, { ahora }).length, 0);
+});

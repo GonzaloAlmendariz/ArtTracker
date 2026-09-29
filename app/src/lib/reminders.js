@@ -1,5 +1,6 @@
 import { fechasDeEvento } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
+import { ajustesCierreDia, esDiaDeCierre, resumenDelCierre } from './cierre-dia.js';
 
 export const HORIZONTE_RECORDATORIOS_DIAS = 21;
 const MAX_RECORDATORIOS = 200;
@@ -45,5 +46,38 @@ export function construirRecordatorios(data, {
     if (salida.length >= MAX_RECORDATORIOS) break;
   }
 
+  salida.push(...recordatoriosCierreDia(data, { ahoraMs, limiteMs }).slice(0, Math.max(0, MAX_RECORDATORIOS - salida.length)));
   return salida.sort((a, b) => a.when.localeCompare(b.when) || a.title.localeCompare(b.title));
+}
+
+// Cierre del día: un aviso por día hábil a la hora elegida (5:30 pm por
+// defecto) durante la semana que viene. Hoy solo avisa si falta revisar a
+// alguien; los días siguientes se recalculan con cada cambio de datos.
+const DIAS_AVISO_CIERRE = 7;
+const fechaLima = (ms) => new Date(ms - 5 * 3600000).toISOString().slice(0, 10);
+export function recordatoriosCierreDia(data, { ahoraMs, limiteMs }) {
+  const { aviso, hora } = ajustesCierreDia(data);
+  if (!aviso) return [];
+  const salida = [];
+  const hoy = fechaLima(ahoraMs);
+  for (let i = 0; i < DIAS_AVISO_CIERRE; i += 1) {
+    const fecha = fechaLima(Date.parse(`${hoy}T12:00:00${LIMA_OFFSET}`) + i * 86400000);
+    if (!esDiaDeCierre(data, fecha)) continue;
+    const cuandoMs = instanteLima(fecha, hora);
+    if (cuandoMs == null || cuandoMs <= ahoraMs || cuandoMs > limiteMs) continue;
+    const resumen = resumenDelCierre(data, fecha);
+    if (!resumen.total) continue;
+    if (fecha === hoy && !resumen.faltan) continue;
+    const body = fecha === hoy
+      ? `Faltan ${resumen.faltan} de ${resumen.total} tareas por revisar con el equipo.`
+      : 'Pregunta a cada persona cómo va con sus tareas.';
+    salida.push({
+      id: `cierre-dia:${fecha}`,
+      title: 'Cierre del día',
+      body: limitarTexto(body, 280),
+      when: new Date(cuandoMs).toISOString(),
+      eventDate: fecha,
+    });
+  }
+  return salida;
 }

@@ -531,7 +531,7 @@ function Shell({ tema, onCambiarTema }) {
   // Texto cortado con elipsis: el completo al pasar el mouse (U39).
   useEffect(() => instalarTituloDeCortados(document), []);
 
-  useEffect(() => window.arttracker?.onOpenCalendar?.(() => navigate('/calendario/calendario')), [navigate]);
+  useEffect(() => window.arttracker?.onOpenCalendar?.((destino) => navigate(destino === 'cierre-dia' ? '/panorama/cierre-dia' : '/calendario/calendario')), [navigate]);
 
   // Dirección de ruta para la firma de motion (forward x+12 · back x−12),
   // derivada del orden de módulos del sidebar.
