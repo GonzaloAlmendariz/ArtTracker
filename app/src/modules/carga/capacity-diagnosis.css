@@ -406,6 +406,11 @@
 .capacity-effort-tag.is-intensivo { border-color: color-mix(in srgb, var(--danger) 38%, var(--border)); color: var(--danger-fg); }
 .capacity-project-line { color: var(--text-faint); font-size: var(--text-caption); }
 .capacity-project-line .proyecto-identidad { min-width: 0; flex: 1 1 auto; }
+/* D15: el nombre del proyecto envuelve en vez de cortarse con «…»; si con los
+   días al lado quedaría en tres líneas, los días bajan y el nombre usa el ancho. */
+.capacity-project-line { flex-wrap: wrap; }
+.capacity-project-line .proyecto-identidad { flex: 1 1 calc(var(--column-label) + var(--space-6)); }
+.capacity-project-line .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .capacity-project-meta { display: inline-flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; white-space: nowrap; }
 .capacity-project-line svg { width: var(--space-4); height: var(--space-4); flex: 0 0 auto; }
 

@@ -53,6 +53,8 @@
 /* Rótulo y plazo no se parten: cede el nombre del proyecto (elipsis). */
 .atencion-origen, .atencion-card-meta time { flex: none; white-space: nowrap; }
 .atencion-card-meta .atencion-proyecto { min-width: 0; }
+/* D15: el nombre del proyecto envuelve en vez de cortarse con «…». */
+.atencion-card-meta .atencion-proyecto .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .atencion-origen, .atencion-codigo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
 .atencion-codigo { padding-left: var(--space-1); border-left: 1px solid var(--border); }
 .atencion-card-meta time { margin-left: auto; padding: 2px var(--space-1); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--atencion-color) 7%, var(--surface-2)); color: color-mix(in srgb, var(--atencion-color) 62%, var(--text)); font-size: var(--text-micro); font-weight: 750; }
