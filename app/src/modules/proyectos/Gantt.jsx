@@ -737,6 +737,24 @@ export default function Gantt({
     });
   }, [idxHoy, diaW, proyecto?.id, alcance, abrirEnAtrasado]);
 
+  // M6: al cambiar de escala las barras saltaban a su nueva posición. Las
+  // filas reaparecen con un fundido corto (--dur-base) para que el cambio se
+  // lea como uno solo; con movimiento reducido no se anima.
+  const zoomPrevio = useRef(zoom);
+  useEffect(() => {
+    if (zoomPrevio.current === zoom) return;
+    zoomPrevio.current = zoom;
+    const cuerpo = ganttBodyRef.current;
+    if (!cuerpo || typeof cuerpo.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const raiz = getComputedStyle(document.documentElement);
+    const duracion = parseFloat(raiz.getPropertyValue('--dur-base')) || 0;
+    const curva = raiz.getPropertyValue('--ease-out').trim() || 'ease-out';
+    cuerpo.querySelectorAll('.gantt-track').forEach((pista) => {
+      pista.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: duracion, easing: curva });
+    });
+  }, [zoom]);
+
   // «Hoy»: lleva la columna de hoy a un tercio del ancho, como al abrir.
   const irAHoy = () => {
     const el = scrollRef.current;
