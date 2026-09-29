@@ -480,8 +480,14 @@
 .cal-timed-head svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; color: var(--event-color); }
 .cal-timed-block.has-conflict .cal-timed-head svg { color: var(--danger); }
 .cal-timed-head time { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); font-weight: 760; }
-.cal-timed-block strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); font-weight: 680; }
-.cal-timed-block small { color: var(--text-faint); font-size: var(--text-micro); }
+/* D21: en Semana y Día el título envuelve (sin «…») y el proyecto solo se
+   muestra si el bloque tiene alto para él; en uno de una hora no cabe. */
+.cal-timed-block { container-type: size; }
+.cal-timed-block strong { min-width: 0; overflow-wrap: anywhere; font-size: var(--text-micro); font-weight: 680; line-height: 1.25; }
+.cal-timed-block small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.25; overflow-wrap: anywhere; }
+@container (max-height: 4.5rem) { /* var() no vale en la condición: 72 px */
+  .cal-timed-block small { display: none; }
+}
 
 /* Marca de "ahora" en la vista Día (solo cuando el día visible es hoy). */
 .cal-now-line {
