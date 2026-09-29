@@ -94,11 +94,8 @@ function CierresAnio({ data, abrirProyecto }) {
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales del año">
-          <span><dt>Proyectos</dt><dd className="tnum">{proyectos.length}</dd></span>
-          <span><dt>Con acta</dt><dd className="tnum">{conActa}</dd></span>
-          <span data-attention={pendientes > 0 ? '' : undefined}><dt>Pendientes</dt><dd className="tnum">{pendientes}</dd></span>
-        </dl>
+        {/* Sin franja de totales: repetía, número por número, el anillo y la
+            barra de arriba (R2 del loop de movimiento). */}
       </section>
       <ViewRegion
         eyebrow="Actas de cierre"
@@ -230,12 +227,8 @@ function CoberturaDatos({ data }) {
             />
           </div>
         </section>
-        <dl className="gestion-kpi-band cifras-en-linea" aria-label="Totales de indicadores">
-          <span><dt>Datos completos</dt><dd className="tnum">{preparacion}%</dd></span>
-          <span><dt>Con datos</dt><dd className="tnum">{medidos}</dd></span>
-          <span><dt>Datos parciales</dt><dd className="tnum">{parciales}</dd></span>
-          <span data-attention={porInstrumentar > 0 ? '' : undefined}><dt>Sin datos</dt><dd className="tnum">{porInstrumentar}</dd></span>
-        </dl>
+        {/* Sin franja de totales: repetía, número por número, el anillo y la
+            barra de arriba (R2 del loop de movimiento). */}
       </section>
       <ViewRegion
         eyebrow="Fuente y % completo"
