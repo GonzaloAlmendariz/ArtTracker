@@ -57,7 +57,7 @@
 .registro-tipo[data-tipo="avance"].is-activo { background: var(--success-bg); border-color: var(--success); color: var(--success-fg); }
 .registro-tipo[data-tipo="dificultad"].is-activo { background: var(--warn-bg); border-color: var(--warn); color: var(--warn-fg); }
 .registro-tipo[data-tipo="observacion"].is-activo { background: var(--info-bg); border-color: var(--primary-border); color: var(--info-fg); }
-.registro-tipo[data-tipo="decision"].is-activo { background: color-mix(in srgb, var(--signal) 10%, var(--surface-paper)); border-color: var(--signal); color: var(--signal); }
+.registro-tipo[data-tipo="decision"].is-activo { background: color-mix(in srgb, var(--tipo-decision, var(--signal)) 10%, var(--surface-paper)); border-color: var(--tipo-decision, var(--signal)); color: var(--tipo-decision, var(--signal)); }
 .registro-tipo[data-tipo="reunion"].is-activo { background: var(--module-soft); border-color: var(--module-border); color: var(--module-accent); }
 .registro-tipo:active,
 .bitacora-template-btn:active { transform: scale(var(--press-control)); }

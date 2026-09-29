@@ -19,6 +19,9 @@
   --primary-rgb: 94,234,212;
   --primary-deep: #2DD4BF;
   --signal: #67E8F9;
+  /* D4: la señal quedaba a 15° de tono del primario (Observación); violeta a
+     84° (255° frente a 171°), 6,5:1 sobre surface-paper. */
+  --tipo-decision: #A78BFA;
   --primary-soft: rgb(94 234 212 / 12%);
   --primary-border: rgb(94 234 212 / 28%);
   --focus-ring: rgb(94 234 212 / 26%);
@@ -172,4 +175,12 @@
 }
 :root[data-theme="dark"] input[role="switch"]:not(:checked) + .astryx-switch .astryx-switch-thumb {
   background: var(--ink-secondary);
+}
+
+/* D4: la etiqueta «Decisión» usa su color propio en oscuro (en claro sigue
+   siendo la etiqueta de acento). */
+:root[data-theme="dark"] .chip--decision {
+  background: color-mix(in srgb, var(--tipo-decision) 12%, transparent);
+  border-color: color-mix(in srgb, var(--tipo-decision) 34%, var(--border));
+  color: var(--tipo-decision);
 }

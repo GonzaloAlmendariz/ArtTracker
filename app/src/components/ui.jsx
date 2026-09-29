@@ -474,7 +474,7 @@ const TONO_TIPO = {
   avance: 'chip--success',
   dificultad: 'chip--warn',
   observacion: 'chip--info',
-  decision: 'chip--accent',
+  decision: 'chip--accent chip--decision',
   reunion: 'chip--meeting',
 };
 export function ChipTipo({ tipo }) {

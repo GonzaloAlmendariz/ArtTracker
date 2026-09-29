@@ -1040,7 +1040,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-linea[data-estado="descartada"] .particular-linea-meta { opacity: .5; }
 .particular-linea-meta { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
 .particular-tipo { font-size: var(--text-micro); font-weight: 700; }
-.particular-tipo[data-tipo="decision"] { border-color: color-mix(in srgb, var(--signal) 40%, var(--border)); color: var(--signal); }
+.particular-tipo[data-tipo="decision"] { border-color: color-mix(in srgb, var(--tipo-decision, var(--signal)) 40%, var(--border)); color: var(--tipo-decision, var(--signal)); }
 .particular-tipo[data-tipo="pendiente"] { border-color: var(--primary-border); color: var(--primary); }
 .particular-tipo[data-tipo="enviado"] { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); color: var(--success-fg); }
 .particular-tipo[data-tipo="reunion"] { border-color: var(--module-border); color: var(--module-accent); }
