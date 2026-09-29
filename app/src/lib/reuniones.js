@@ -451,7 +451,7 @@ const PIEZAS_QUE_NO_VAN_AL_NOMBRE = new Set(['persona', 'responsable', 'fecha', 
 // Etiqueta del tipo de línea, sin tildes ni mayúsculas: «**Reunión acordada:**».
 const ETIQUETA_DE_LINEA = /^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?)?\*\*([^*\n]+?):\*\*/;
 const sinTildes = (texto) => String(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-const LINEAS_QUE_INFORMAN = new Set(['estado', 'enviado', 'reunion', 'reunion acordada', 'dependencia', 'rol', 'hito']);
+const LINEAS_QUE_INFORMAN = new Set(['estado', 'enviado', 'reunion', 'reunion acordada', 'dependencia', 'rol', 'hito', 'tema para reunion']);
 
 // «el viernes» antes de la fecha ya resuelta es cómo se dijo, no parte del
 // nombre: la fecha va en su propio campo.

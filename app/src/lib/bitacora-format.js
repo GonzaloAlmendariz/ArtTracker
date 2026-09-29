@@ -224,6 +224,7 @@ export const TIPOS_DE_LINEA = [
   { tipo: 'dependencia', etiqueta: 'Dependencia', detalle: 'Algo externo que condiciona una fecha' },
   { tipo: 'rol', etiqueta: 'Rol', detalle: 'Quién se hace cargo de qué' },
   { tipo: 'hito', etiqueta: 'Hito', detalle: 'Fecha clave del cronograma' },
+  { tipo: 'tema', etiqueta: 'Tema para reunión', detalle: 'Algo para conversar en otra reunión; $ para cuándo' },
 ];
 
 // Secciones de la nota: «/decisiones» escribe un encabezado y debajo una lista;

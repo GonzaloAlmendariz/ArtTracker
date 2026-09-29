@@ -11,6 +11,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { addDays, ESFUERZO_NORMAL, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { diasEntre } from '../../lib/schedule-baseline.js';
 import { contextoDePropuesta } from '../../lib/acordado.js';
+import { DESTINOS_DE_LINEA } from '../../lib/marcas-de-nota.js';
 import { acotar, acotarRango, diasHabiles, relativo } from '../../lib/selector-fecha.js';
 import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
 import { ContenidoInline } from '../../components/BitacoraFormattedContent.jsx';
@@ -274,7 +275,38 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
   );
 }
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar }) {
+// «Para seguir» (plan de notas, 29 sep): cada línea en prosa con su destino.
+// El texto no cambia; al registrar se le agrega la marca del destino.
+function ParaSeguir({ data, lineas, onDestino }) {
+  const nombre = (id) => (data.proyectos ?? []).find((proyecto) => proyecto.id === id)?.nombre ?? '';
+  const proyectos = [...new Set(lineas.map((linea) => linea.proyectoId))];
+  return (
+    <section className="acordado-seguir" aria-label="Para seguir">
+      <header>
+        <strong>Para seguir</strong>
+        <small>Elige qué es cada línea. Los compromisos y lo que esperas de otros van a Seguimiento, al calendario y a la próxima reunión.</small>
+      </header>
+      {proyectos.map((proyectoId) => (
+        <div key={proyectoId} className="acordado-seguir-proyecto">
+          <span className="micro-label">{nombre(proyectoId)}</span>
+          <ul>
+            {lineas.filter((linea) => linea.proyectoId === proyectoId).map((linea) => (
+              <li key={linea.id} data-destino={linea.destino}>
+                <select className="input" value={linea.destino} aria-label={`Qué es: ${linea.texto.slice(0, 60)}`}
+                  onChange={(evento) => onDestino(linea.id, evento.target.value)}>
+                  {DESTINOS_DE_LINEA.map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
+                </select>
+                <span className="acordado-seguir-texto"><ContenidoInline texto={sinViñeta(linea.linea)} /></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {} }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
@@ -286,15 +318,18 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
         <span className="micro-label">Revisar lo acordado</span>
-        <p>Marca los compromisos que quieres agregar al plan y ajusta lo que haga falta; los demás quedan solo en la nota.</p>
+        <p>Confirma qué es cada línea y, si algo va al plan, márcalo y ajústalo; lo demás queda solo en la nota.</p>
         <Cifras items={[
-          { valor: propuestas.length, etiqueta: propuestas.length === 1 ? 'compromiso' : 'compromisos' },
+          lineas.length > 0 && { valor: lineas.filter((l) => ['compromiso', 'esperando'].includes(l.destino)).length, etiqueta: 'para seguir' },
+          { valor: propuestas.length, etiqueta: propuestas.length === 1 ? 'propuesta al plan' : 'propuestas al plan' },
           { valor: aPlan.length, etiqueta: aPlan.length === 1 ? 'irá al plan' : 'irán al plan' },
           micros > 0 && { valor: micros, etiqueta: micros === 1 ? 'micro' : 'micros' },
           macrosNuevas > 0 && { valor: macrosNuevas, etiqueta: macrosNuevas === 1 ? 'macro nueva' : 'macros nuevas' },
           movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },
         ]} />
       </header>
+      {lineas.length > 0 && <ParaSeguir data={data} lineas={lineas} onDestino={onDestino} />}
+      {propuestas.length > 0 && lineas.length > 0 && <p className="acordado-seguir-plan micro-label">Al plan</p>}
       <ul className="acordado-lista">
         {propuestas.map((propuesta) => (
           <Tarjeta

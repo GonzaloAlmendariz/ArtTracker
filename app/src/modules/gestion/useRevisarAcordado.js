@@ -1,23 +1,57 @@
 // El paso «Revisar lo acordado», compartido por la reunión de estatus y la
 // particular: propuestas desde las notas, lo que el dueño marca y ajusta, y
 // el registro que agrega al plan en el mismo cambio y se puede deshacer.
+//
+// Desde el plan de notas (29 sep) tiene dos partes:
+// · «Para seguir»: cada línea en prosa que compromete a alguien llega con un
+//   destino propuesto (compromiso, esperando respuesta, evento, tema). Al
+//   registrar se le agrega la marca que la app ya lee; el texto no cambia.
+// · «Al plan»: las propuestas de actividad de siempre, solo para las líneas
+//   que citan el plan (#) o que el dueño manda al plan, y las fechas movidas.
 import { useMemo, useState } from 'react';
 import { propuestasDeLaReunion, registrarConLoAcordado } from '../../lib/acordado.js';
+import { accionesDeNota } from '../../lib/bitacora-format.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
+import { lineasParaSeguir, notasConMarcas } from '../../lib/marcas-de-nota.js';
+import { clasificarLineasDeNota } from '../../lib/lineas-de-nota.js';
 
 // `fecha`: el día de la reunión, que ancla «esta semana» a su viernes.
 export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
-  // Ninguna viene marcada; volver a la nota conserva lo marcado mientras la
-  // línea exista.
   const [paso, setPaso] = useState('nota');
-  const [marcadas, setMarcadas] = useState(() => new Set());
+  // Propuestas al plan: ninguna viene marcada; volver a la nota conserva lo
+  // marcado mientras la línea exista.
+  const [marcadasManual, setMarcadas] = useState(() => new Set());
   // Lo que el dueño corrige en cada fila (nombre, fase, responsable, fechas).
   const [ajustes, setAjustes] = useState({});
-  const propuestas = useMemo(
+  // Destino elegido a mano para cada línea para seguir (id → destino).
+  const [destinosElegidos, setDestinos] = useState({});
+
+  const lineas = useMemo(
+    () => lineasParaSeguir(notas, { acciones: accionesDeNota(data) })
+      .map((linea) => ({ ...linea, destino: destinosElegidos[linea.id] ?? linea.destino })),
+    [data, notas, destinosElegidos],
+  );
+  const destinoDe = useMemo(() => new Map(lineas.map((linea) => [linea.id, linea.destino])), [lineas]);
+  // Todas las líneas en prosa (también los hechos pasados y los detalles):
+  // ninguna llega al plan por su cuenta.
+  const enProsa = useMemo(() => new Set(notas.flatMap((nota) => clasificarLineasDeNota(nota.texto, { acciones: accionesDeNota(data) })
+    .map((linea) => `${nota.proyectoId}:${linea.indice}`))), [data, notas]);
+
+  const todas = useMemo(
     () => propuestasDeLaReunion(data, notas, hoy, fecha)
       .map((propuesta) => ({ ...propuesta, ...ajustes[propuesta.id] })),
     [data, notas, hoy, fecha, ajustes],
   );
+  // Una línea en prosa solo llega al plan si el dueño la manda ahí (o si cita
+  // el plan). Las fechas movidas y las casillas de siempre siguen igual.
+  const propuestas = todas.filter((propuesta) => propuesta.tipo === 'mover'
+    || !enProsa.has(propuesta.id) || destinoDe.get(propuesta.id) === 'plan');
+  // Mandar una línea al plan ya es elegirla: queda marcada.
+  const marcadas = useMemo(() => {
+    const salida = new Set(marcadasManual);
+    for (const [id, destino] of destinoDe) if (destino === 'plan') salida.add(id);
+    return salida;
+  }, [marcadasManual, destinoDe]);
   const aCrear = propuestas
     .filter((propuesta) => marcadas.has(propuesta.id) && propuesta.nombre.trim())
     .map((propuesta) => ({ ...propuesta, nombre: propuesta.nombre.trim() }));
@@ -28,18 +62,29 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
     return siguiente;
   });
   const ajustar = (id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }));
+  const cambiarDestino = (id, destino) => setDestinos((actual) => ({ ...actual, [id]: destino }));
+
+  // Lo elegido para seguir se escribe en las notas antes de registrarlas.
+  const elegidos = new Map(lineas.filter((linea) => !['plan', 'nada'].includes(linea.destino)).map((linea) => [linea.id, linea.destino]));
+  const marcar = (notasARegistrar) => notasConMarcas(notasARegistrar, elegidos, { hoy });
+
   // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
   // «Deshacer» los retira juntos.
   const cambioConPlan = (registro) => cambioDeshacible(registrarConLoAcordado(registro, aCrear));
   const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover').length;
   const movidas = aCrear.length - nuevas;
+  const cuenta = (destino) => [...elegidos.values()].filter((valor) => valor === destino).length;
+  const seguimiento = cuenta('compromiso') + cuenta('esperando');
   const alPlan = [
+    seguimiento === 1 ? '1 compromiso para seguir' : seguimiento > 1 ? `${seguimiento} compromisos para seguir` : '',
     nuevas === 1 ? '1 actividad nueva en el plan' : nuevas > 1 ? `${nuevas} actividades nuevas en el plan` : '',
     movidas === 1 ? '1 fecha movida' : movidas > 1 ? `${movidas} fechas movidas` : '',
   ].filter(Boolean).map((parte) => `; ${parte}`).join('');
+  const porRevisar = propuestas.length + lineas.length;
   return {
     propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan,
-    enRevision: paso === 'revisar' && propuestas.length > 0,
+    lineas, cambiarDestino, marcar, porRevisar,
+    enRevision: paso === 'revisar' && porRevisar > 0,
     irARevisar: () => setPaso('revisar'),
     volverALaNota: () => setPaso('nota'),
   };

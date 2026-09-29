@@ -191,7 +191,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
 
   const registrar = () => {
     const registro = mut.addEntradasReunion({
-      fecha, autorId, notas, reunionId: sesion?.id ?? null,
+      fecha, autorId, notas: acordado.marcar(notas), reunionId: sesion?.id ?? null,
       // Solo de los proyectos que se registran; el mutador además comprueba
       // que cada pendiente siga escrito en la nota nueva.
       arrastres: notas.flatMap((nota) => arrastres[nota.proyectoId] ?? []),
@@ -412,6 +412,8 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
             marcadas={acordado.marcadas}
             onAlternar={acordado.alternar}
             onAjustar={acordado.ajustar}
+            lineas={acordado.lineas}
+            onDestino={acordado.cambiarDestino}
           />
         ) : (<>
         {completando ? (
@@ -564,9 +566,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
             : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
-          {propuestas.length > 0 && !enRevision ? (
+          {acordado.porRevisar > 0 && !enRevision ? (
             <Button
-              label={`Revisar lo acordado (${propuestas.length})`}
+              label={`Revisar lo acordado (${acordado.porRevisar})`}
               variant="primary"
               isDisabled={notas.length === 0 || !autorId}
               {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}

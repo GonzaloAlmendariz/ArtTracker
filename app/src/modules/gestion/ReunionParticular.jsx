@@ -129,7 +129,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
   const registrar = () => {
     if (!valido) return;
     const cambio = acordado.cambioConPlan(mut.addEntradasReunion({
-      fecha, autorId, notas, titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE),
+      fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE),
     }));
     mutate(cambio.aplicar);
     let cerrarAviso = null;
@@ -200,6 +200,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
             marcadas={acordado.marcadas}
             onAlternar={acordado.alternar}
             onAjustar={acordado.ajustar}
+            lineas={acordado.lineas}
+            onDestino={acordado.cambiarDestino}
           />
         ) : (<>
         <div className="particular-meta">
@@ -465,9 +467,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, restoreFocus
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
             : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
-          {propuestas.length > 0 && !enRevision ? (
+          {acordado.porRevisar > 0 && !enRevision ? (
             <Button
-              label={`Revisar lo acordado (${propuestas.length})`}
+              label={`Revisar lo acordado (${acordado.porRevisar})`}
               variant="primary"
               isDisabled={!valido}
               {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}

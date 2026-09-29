@@ -864,6 +864,28 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .acordado-head { display: grid; gap: var(--space-1); }
 .acordado-head p { margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
 .acordado-lista { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+/* «Para seguir»: cada línea en prosa con su destino (plan de notas). */
+.acordado-seguir {
+  display: grid; gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.acordado-seguir > header { display: grid; gap: var(--space-1); }
+.acordado-seguir > header strong { color: var(--text); font-size: var(--text-note); }
+.acordado-seguir > header small { color: var(--text-faint); font-size: var(--text-caption); }
+.acordado-seguir-proyecto { display: grid; gap: var(--space-1); }
+.acordado-seguir-proyecto ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.acordado-seguir-proyecto li {
+  display: grid; align-items: start; gap: var(--space-3);
+  grid-template-columns: minmax(0, calc(var(--field-min-compact) + var(--space-8))) minmax(0, 1fr);
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--contenedor-interior);
+}
+.acordado-seguir-proyecto li[data-destino="nada"] .acordado-seguir-texto { color: var(--text-faint); }
+.acordado-seguir-texto { min-width: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
+.acordado-seguir-plan { margin: 0; }
 .acordado-tarjeta {
   display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
