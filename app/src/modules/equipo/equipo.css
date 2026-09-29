@@ -308,8 +308,10 @@
   justify-self: start;
   /* Radio concéntrico con el chip del proyecto (4,8 + 5 ≈ 10 px): la píldora
      entera no «cerraba» con la esquina del ícono. */
-  height: var(--h-control);
-  padding: 0 var(--space-2) 0 var(--space-1);
+  /* D17: alto mínimo, no fijo: con el nombre en dos líneas la píldora crece
+     y deja aire arriba y abajo. */
+  min-height: var(--h-control);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
   border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface-paper);
   transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
@@ -456,3 +458,6 @@
 /* La fila recién hecha espera con su marca y se desvanece (3 × --dur-slow). */
 @keyframes equipo-tarea-sale { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .equipo-tarea.is-saliendo { animation: equipo-tarea-sale calc(var(--dur-slow) * 3) var(--ease-std) forwards; }
+
+/* D17: el proyecto de cada actividad envuelve en vez de cortarse con «…». */
+.equipo-tarea-proy .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

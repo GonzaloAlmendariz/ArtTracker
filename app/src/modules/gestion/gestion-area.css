@@ -1196,3 +1196,5 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--text-micro); font-weight: 700; text-align: center;
   box-shadow: 0 1px 0 var(--border);
 }
+/* D17: el proyecto de cada decisión envuelve en vez de cortarse con «…». */
+.decisiones-tabla td .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
