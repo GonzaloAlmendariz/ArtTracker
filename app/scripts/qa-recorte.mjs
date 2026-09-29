@@ -33,7 +33,10 @@ function medir() {
     const cs = getComputedStyle(n);
     return /(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1;
   };
+  // Una vista puede desplazar el cuerpo entero (Lecciones): entonces todo se alcanza.
+  const cuerpoDesplazable = desplazable(cuerpo);
   const alcanzable = (n) => {
+    if (cuerpoDesplazable) return true;
     for (let a = n.parentElement; a && a !== cuerpo; a = a.parentElement) if (desplazable(a)) return true;
     return false;
   };

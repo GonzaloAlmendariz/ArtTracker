@@ -41,7 +41,8 @@
 .lecciones-grupo { display: grid; gap: var(--space-2); }
 .lecciones-grupo-titulo {
   display: flex; align-items: center; gap: var(--space-2);
-  margin: 0; color: var(--text); font-size: var(--text-section); font-weight: 720;
+  margin: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--border);
+  color: var(--text); font-size: var(--text-section); font-weight: 720;
 }
 .lecciones-grupo-num {
   display: inline-grid; place-items: center;
@@ -72,13 +73,16 @@
 .leccion-card[data-tipo="repetir"] .leccion-tipo { color: var(--success-fg); }
 .leccion-tipo svg { width: var(--icon-micro); height: var(--icon-micro); }
 .leccion-proyecto {
-  display: inline-flex; align-items: center; height: var(--space-5); padding: 0 var(--space-2);
+  display: inline-flex; align-items: center; height: var(--h-chip); padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--p-color, var(--primary)) 30%, var(--border));
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--p-color, var(--primary)) 9%, var(--surface));
   color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
   font-size: var(--text-micro); font-weight: 750;
 }
+/* Sobre el fondo teñido, el azul puro queda en 4,37:1: en claro se oscurece un
+   poco la tinta para llegar a 4,5 (en oscuro manda la del tema). */
+:root:not([data-theme="dark"]) .leccion-proyecto { --asignable-tinta: 80%; }
 .leccion-fecha { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); }
 .leccion-titulo { margin: 0; color: var(--text); font-size: var(--text-body); font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
 .leccion-cuerpo { display: grid; gap: var(--space-2); margin: 0; }
