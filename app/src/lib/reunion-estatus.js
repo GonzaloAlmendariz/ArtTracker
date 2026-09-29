@@ -7,7 +7,7 @@
 // Vive aparte de `reuniones.js` porque lee las alertas de `attention.js`, que
 // a su vez importa `reuniones.js`.
 import { calcularAtenciones } from './attention.js';
-import { esCompromisoDeEjemplo, textoPlano } from './bitacora-format.js';
+import { esCompromisoDeEjemplo, fragmentosInline, textoPlano } from './bitacora-format.js';
 import { addDays, hoyISO, lunesDe, responsableIdsOperativosProyecto, responsablesDeActividad } from './domain.js';
 import { miPerfil } from './enfoque.js';
 import { aCargoDe, jefeDirecto } from './jerarquia.js';
@@ -122,9 +122,35 @@ function textoDeTema(alerta, proyecto) {
 // Temas sugeridos por proyecto: sus alertas, en el orden de prioridad que ya
 // trae `calcularAtenciones`, como mucho `limite` por proyecto. Se calcula una
 // sola vez para todo el recorrido.
+// «Tema para reunión» (plan de notas): lo que en una reunión anterior se dejó
+// para conversar después. Aparece cuando llega su fecha (o siempre, si no la
+// tiene), durante 60 días; más viejo ya no es un tema, es historia.
+const LINEA_TEMA = /^\s*(?:[-*]\s+)?\*\*Tema para reuni[oó]n:\*\*\s*(.*)$/;
+export function temasDeNotas(data, hoy = hoyISO()) {
+  const porProyecto = new Map();
+  const desde = addDays(hoy, -60);
+  for (const entrada of data?.bitacora ?? []) {
+    if (!entrada?.proyectoId || !entrada.texto || !entrada.fecha || entrada.fecha >= hoy || entrada.fecha < desde) continue;
+    String(entrada.texto).split('\n').forEach((linea, indice) => {
+      const resto = linea.match(LINEA_TEMA)?.[1];
+      if (!resto?.trim()) return;
+      const fecha = fragmentosInline(resto).find((f) => f.tipo === 'referencia' && f.clase === 'fecha')?.valor?.slice(0, 10) ?? null;
+      if (fecha && fecha > hoy) return;
+      const lista = porProyecto.get(entrada.proyectoId) ?? [];
+      lista.push({
+        id: `tema:${entrada.id}:${indice}`, tipo: 'tema-de-nota', prioridad: 'media', origen: 'nota',
+        texto: textoPlano(resto, { unaLinea: true }), linea: 'tema', fecha, dias: null, ejemplos: [],
+      });
+      porProyecto.set(entrada.proyectoId, lista);
+    });
+  }
+  return porProyecto;
+}
+
 export function temasSugeridosPorProyecto(data, hoy = hoyISO(), { limite = LIMITE_TEMAS, atenciones = null } = {}) {
   const proyectos = new Map((data?.proyectos ?? []).map((proyecto) => [proyecto.id, proyecto]));
-  const porProyecto = new Map();
+  // Primero lo que el equipo dejó dicho para esta reunión; después las alertas.
+  const porProyecto = new Map([...temasDeNotas(data, hoy)].filter(([id]) => proyectos.has(id)));
   for (const alerta of atenciones ?? calcularAtenciones(data, hoy)) {
     if (!alerta.proyectoId || !proyectos.has(alerta.proyectoId)) continue;
     const lista = porProyecto.get(alerta.proyectoId) ?? [];
@@ -178,6 +204,8 @@ const LINEA_ESTADO = /^(\*\*Estado:\*\*)(.*)$/;
 export function anadirTemaANota(texto = '', tema) {
   const actual = String(texto ?? '');
   if (!tema?.texto || temaEnNota(actual, tema)) return actual;
+  // Un tema dejado en otra nota se agrega como una línea más, para conversarlo.
+  if (tema.linea === 'tema') return actual.trim() ? `${actual.replace(/\s+$/, '')}\n\n${tema.texto}` : tema.texto;
   if (tema.linea === 'pendiente') {
     const casilla = `- [ ] ${tema.texto}`;
     const lineas = actual.split('\n');

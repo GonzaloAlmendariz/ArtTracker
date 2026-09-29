@@ -239,3 +239,15 @@ test('un proyecto sin nadie asignado se muestra con los propios, no en «De otro
   assert.equal(proyectoDelEquipo(data, proyecto('p-ajeno'), ids), false);
   assert.equal(proyectoDelEquipo(data, proyecto('p-ajeno2', { asignaciones: [{ responsabilidad: 'coordinador', responsableId: 'r-9' }] }), ids), false);
 });
+
+test('un «Tema para reunión» de una nota anterior se sugiere cuando llega su fecha y se agrega como línea', async () => {
+  const { temasDeNotas, anadirTemaANota } = await import('./reunion-estatus.js');
+  const data = { bitacora: [
+    { id: 'e-1', proyectoId: 'p-1', fecha: '2026-09-29', texto: 'Algo\n**Tema para reunión:** mencionarles el riesgo @[12 oct](fecha:2026-10-12)' },
+    { id: 'e-2', proyectoId: 'p-1', fecha: '2026-09-29', texto: '**Tema para reunión:** preguntar por la convocatoria' },
+  ] };
+  assert.deepEqual([...(temasDeNotas(data, '2026-10-05').get('p-1') ?? [])].map((t) => t.texto), ['preguntar por la convocatoria']);
+  const temas = temasDeNotas(data, '2026-10-12').get('p-1');
+  assert.equal(temas.length, 2);
+  assert.equal(anadirTemaANota('**Estado:** en campo', temas[0]), '**Estado:** en campo\n\nmencionarles el riesgo 12 oct');
+});

@@ -102,26 +102,10 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
     return () => cancelAnimationFrame(frame);
   }, [asuntos, entradaSeleccionadaId]);
 
-  return (
-    <aside className="seguimiento-panel panel" aria-label="Seguimiento de la bitácora">
-      <header className="seguimiento-head">
-        <div>
-          <span className="micro-label">Seguimiento</span>
-          <h2 className="section-title">{verResueltos ? 'Resueltos' : 'Abiertos'}</h2>
-        </div>
-      </header>
-      <div className="seguimiento-metricas">
-        {!verResueltos && <span><strong className="tnum">{compromisos.length}</strong> {compromisos.length === 1 ? 'compromiso' : 'compromisos'}</span>}
-        <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
-        <span className={resumen.vencidas ? 'is-alerta' : ''}><strong className="tnum">{resumen.vencidas}</strong> vencidos</span>
-        <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
-          <strong className="tnum">{resumen.resueltas}</strong> {verResueltos ? 'ver abiertos' : 'resueltos'}
-        </button>
-      </div>
-
-      <div className="seguimiento-lista" ref={listaRef}>
-        {visibles.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
-        {visibles.map((compromiso) => {
+  const esEspera = (compromiso) => compromiso.cierre?.valor === 'esperando';
+  const propios = visibles.filter((compromiso) => !esEspera(compromiso));
+  const esperando = visibles.filter(esEspera);
+  const filaCompromiso = (compromiso, espera = false) => {
           const cumplido = saliendo.has(compromiso.id);
           const proyecto = data.proyectos.find((p) => p.id === compromiso.proyectoId);
           const vencido = Boolean(compromiso.fecha && compromiso.fecha < hoy);
@@ -130,7 +114,8 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
               <button
                 type="button"
                 className="seguimiento-cumplir"
-                aria-label={`Marcar como cumplido: ${compromiso.etiqueta || 'compromiso sin texto'}`}
+                aria-label={`${espera ? 'Llegó la respuesta' : 'Marcar como cumplido'}: ${compromiso.titulo || compromiso.etiqueta || 'compromiso sin texto'}`}
+                title={espera ? 'Llegó la respuesta' : 'Marcar como cumplido'}
                 onClick={() => cumplir(compromiso)}
                 disabled={cumplido}
               >
@@ -152,7 +137,33 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
               </span>
             </article>
           );
-        })}
+  };
+
+  return (
+    <aside className="seguimiento-panel panel" aria-label="Seguimiento de la bitácora">
+      <header className="seguimiento-head">
+        <div>
+          <span className="micro-label">Seguimiento</span>
+          <h2 className="section-title">{verResueltos ? 'Resueltos' : 'Abiertos'}</h2>
+        </div>
+      </header>
+      <div className="seguimiento-metricas">
+        {!verResueltos && <span><strong className="tnum">{compromisos.length - compromisos.filter(esEspera).length}</strong> {compromisos.length - compromisos.filter(esEspera).length === 1 ? 'compromiso' : 'compromisos'}</span>}
+        {!verResueltos && compromisos.some(esEspera) && <span><strong className="tnum">{compromisos.filter(esEspera).length}</strong> esperando</span>}
+        <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
+        <span className={resumen.vencidas ? 'is-alerta' : ''}><strong className="tnum">{resumen.vencidas}</strong> vencidos</span>
+        <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
+          <strong className="tnum">{resumen.resueltas}</strong> {verResueltos ? 'ver abiertos' : 'resueltos'}
+        </button>
+      </div>
+
+      <div className="seguimiento-lista" ref={listaRef}>
+        {/* Lo que alguien del equipo quedó en hacer, y aparte lo que se espera
+            de otros (plan de notas, 29 sep): una respuesta, una confirmación. */}
+        {propios.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
+        {propios.map((compromiso) => filaCompromiso(compromiso))}
+        {esperando.length > 0 && <h3 className="seguimiento-grupo">Esperando respuesta</h3>}
+        {esperando.map((compromiso) => filaCompromiso(compromiso, true))}
         {compromisos.length > 0 && asuntos.length > 0 && <h3 className="seguimiento-grupo">Asuntos de la bitácora</h3>}
         {asuntos.map((entrada) => {
           const proyecto = data.proyectos.find((p) => p.id === entrada.proyectoId);

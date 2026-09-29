@@ -92,5 +92,10 @@
   transition: background var(--dur-fast) var(--ease-std);
 }
 .bitacora-tarea-texto { min-width: 0; }
+/* El texto de la casilla llena el ancho: como botón heredaba el reparto parejo
+   de líneas (text-wrap: balance) y se cortaba a dos tercios. */
+.bitacora-tarea-toggle, .bitacora-tarea-toggle * { text-wrap: pretty; }
+/* Viñetas que detallan la casilla de arriba: con sangría bajo su texto. */
+.bitacora-contenido ul.bitacora-lista-detalle { margin-left: calc(var(--icon-standard) + var(--space-2)); margin-top: calc(var(--space-1) * -1); }
 .bitacora-tarea-toggle:hover { background: var(--surface-subtle); }
 .bitacora-tarea-toggle:hover .bitacora-tarea-check { border-color: var(--module-accent); }

@@ -43,7 +43,10 @@ export default function BitacoraFormattedContent({ texto, className = '', onTogg
         if (bloque.tipo === 'cita') return <blockquote key={index}><ContenidoInline texto={bloque.texto} /></blockquote>;
         if (bloque.tipo === 'lista' || bloque.tipo === 'lista-ordenada') {
           const Tag = bloque.tipo === 'lista' ? 'ul' : 'ol';
-          return <Tag key={index}>{bloque.items.map((item, itemIndex) => <li key={itemIndex}><ContenidoInline texto={item} /></li>)}</Tag>;
+          // Viñetas justo debajo de una casilla: son su detalle (lo que dirá el
+          // correo, los pasos de la tarea) y se leen con sangría bajo ella.
+          const esDetalle = bloques[index - 1]?.tipo === 'tareas';
+          return <Tag key={index} className={esDetalle ? 'bitacora-lista-detalle' : undefined}>{bloque.items.map((item, itemIndex) => <li key={itemIndex}><ContenidoInline texto={item} /></li>)}</Tag>;
         }
         if (bloque.tipo === 'tareas') {
           return (
