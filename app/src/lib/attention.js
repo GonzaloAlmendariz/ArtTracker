@@ -328,7 +328,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         ? `${evento.horaInicio}${evento.horaFin ? `–${evento.horaFin}` : ''}`
         : 'Todo el día';
       agregar({
-        id: `agenda:${evento.id}:${fecha}`, tipo: 'agenda', origen: 'Agenda',
+        // El enlace «Abrir» y su señal al llegar necesitan saber qué evento es.
+        id: `agenda:${evento.id}:${fecha}`, tipo: 'agenda', origen: 'Agenda', eventoId: evento.id,
         proyectoId: evento.proyectoId ?? null,
         responsableIds: evento.responsableIds ?? [],
         responsableId: (evento.responsableIds ?? []).length === 1 ? evento.responsableIds[0] : null,

@@ -1761,7 +1761,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   const p = data.proyectos.find((x) => x.id === e.proyectoId);
                   const estado = estadoVisual(e);
                   const Glifo = iconoFuenteEvento(e);
-                  return <button key={e.id} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': e.color }} onClick={() => seleccionar(e)}
+                  return <button key={e.id} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': e.color }} data-destacable={e.id} onClick={() => seleccionar(e)}
                     aria-label={`${e.titulo}, ${rangoTexto(e)}. Fuente ${fuenteEventoLabel(e)}. Estado ${estadoEventoLabel(e)}. Se edita en ${hogarEdicionLabel(e)}.${conflictosPorEvento.has(e.id) ? ' Tiene un cruce de horario.' : ''}`}>
                     <i aria-hidden="true" />
                     <span className="cal-agenda-time tnum">{e.horaInicio

@@ -238,3 +238,15 @@ test('una dependencia externa que llega después del inicio de su actividad pide
   const aTiempo = { ...data, macros: [{ ...data.macros[0], inicio: '2026-09-22', fin: '2026-09-25' }] };
   assert.equal(calcularAtenciones(aTiempo, '2026-09-01').some((i) => i.tipo === 'dependencia'), false);
 });
+
+test('calcularAtenciones: la alerta de agenda dice qué evento abrir (D20)', async () => {
+  const { calcularAtenciones } = await import('./attention.js');
+  const hoy = '2026-09-29';
+  const data = {
+    proyectos: [], macros: [], micros: [], bitacora: [], responsables: [], feriados: [],
+    eventos: [{ id: 'ev-1', titulo: 'Reunión con el cliente', fecha: '2026-10-01', horaInicio: '10:00', horaFin: '11:00', estado: 'pendiente', recurrencia: 'ninguna', responsableIds: [] }],
+  };
+  const agenda = calcularAtenciones(data, hoy).filter((item) => item.tipo === 'agenda');
+  assert.equal(agenda.length, 1);
+  assert.equal(agenda[0].eventoId, 'ev-1');
+});
