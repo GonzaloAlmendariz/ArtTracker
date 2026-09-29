@@ -29,7 +29,9 @@ export default function GanttDateHeader({
             <div key={semana.key}
               className={`gantt-semana ${semana.key === semanaActual ? 'is-actual' : ''}`}
               style={{ '--span': semana.span }} title={semana.detalle}>
-              <strong>{semana.label}</strong><span>{semana.detalle}</span>
+              {/* D16d: en una semana cortada por el borde del rango el rango de
+                  fechas no cabe; se omite (queda en el title) en vez de «…». */}
+              <strong>{semana.label}</strong>{semana.span >= 5 && <span>{semana.detalle}</span>}
             </div>
           ))}
           <div className="gantt-head-tail" aria-hidden="true" />

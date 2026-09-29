@@ -592,6 +592,8 @@ label.astryx-field-label {
 .view-bar-filters { flex: 0 1 auto; overflow: hidden; padding: var(--space-1); margin: calc(-1 * var(--space-1)); }
 .view-bar-filters > * { min-width: 0; flex: 0 1 auto; }
 .view-bar-filters > .filter-chips, .view-bar-filters > .btn-ghost { flex: none; }
+/* D16d: el filtro de proyecto no se encoge: el nombre elegido se cortaba con «…». */
+.view-bar-filters > .view-filter { flex: none; }
 .view-bar-spacer { flex: 1 1 0; min-width: 0; }
 .view-bar .btn-ghost { white-space: nowrap; }
 /* Filtros como chips (capa C): el activo lleva marca ✓, no el aspecto de una
@@ -624,7 +626,7 @@ label.astryx-field-label {
 /* En las barras, la lista mide lo que dice su opción elegida (no la más
    larga): «Agenda» ocupaba el ancho de «Reuniones y recordatorios» y le
    quitaba espacio a «Todos los proyectos», que se cortaba (Calendario, 1343). */
-.view-bar .view-filter select { width: auto; field-sizing: content; }
+.view-bar .view-filter select { width: auto; field-sizing: content; max-width: calc(var(--column-project) * 2); } /* D16d: el tope de 200 px cortaba «Encuesta de satisfacción ciudadana» */
 .view-filter.is-active select { border-color: var(--brand-primary-border); background-color: var(--brand-primary-soft); color: var(--brand-primary); }
 
 .chip-relativo { margin-left: var(--space-1); font-weight: 500; opacity: .8; }
