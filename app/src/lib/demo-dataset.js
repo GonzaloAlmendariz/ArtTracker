@@ -63,9 +63,29 @@ function fijarReloj(valor, fecha) {
 }
 const enFecha = (fecha, paso) => (d) => fijarReloj(paso(d), fecha);
 
-export function demoDataset({ hoy = hoyISO() } = {}) {
+// `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
+// hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
+// (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
+// el camino con reunión («Lo conversado», «Desde la última reunión»).
+export function demoDataset({ hoy = hoyISO(), conReunion = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
-  return semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
+  const datos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
+  if (!conReunion) return datos;
+  const fecha = addDays(hoy, -5);
+  const autorId = datos.ajustes?.miResponsableId ?? null;
+  const proyecto = (codigo) => datos.proyectos.find((p) => p.codigo === codigo)?.id;
+  const nota = (codigo, estado) => ({
+    id: `b-demo-reunion-${codigo}`, tipo: 'reunion', reunionId: 'reunion-demo', proyectoId: proyecto(codigo),
+    fecha, autorId, texto: `**Estado:** ${estado}`,
+  });
+  return {
+    ...datos,
+    bitacora: [
+      ...datos.bitacora,
+      nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.'),
+      nota('CLI-2026', 'La contraparte aún no valida el plan de trabajo; se pidió respuesta para el viernes.'),
+    ],
+  };
 }
 
 function guionDemo() {

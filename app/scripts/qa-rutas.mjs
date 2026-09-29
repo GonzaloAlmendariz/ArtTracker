@@ -71,6 +71,26 @@ const ESCENARIOS = [
       yield '/gestion-area/bitacora · nota abierta desde el registro';
     },
   },
+  {
+    // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
+    // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
+    // al final porque recarga los datos; deja la página otra vez en ?demo.
+    ruta: '/panorama/resumen-operativo',
+    toca: ['/panorama/resumen-operativo'],
+    async *pasos(pagina) {
+      const origen = new URL(pagina.url()).origin;
+      await pagina.goto(`${origen}/?demo=reunion#/panorama/resumen-operativo`);
+      await pagina.locator('.resumen-periodo').waitFor({ timeout: 8000 });
+      await pagina.getByRole('button', { name: 'Abrir todos', exact: true }).click({ timeout: 5000 });
+      await pagina.locator('.resumen-conversado').first().waitFor({ timeout: 5000 });
+      // Sin el puntero encima del botón: se mide la vista en reposo, no el hover.
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(400);
+      yield '/panorama/resumen-operativo · con reunión de estatus, todo abierto';
+      await pagina.goto(`${origen}/?demo#/proyectos`);
+      await pagina.waitForTimeout(1500);
+    },
+  },
 ];
 
 // Espera a que terminen las animaciones finitas (entrada de ruta, aparición

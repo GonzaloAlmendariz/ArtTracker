@@ -366,3 +366,14 @@ test('con la reunión de hoy ya registrada, la referencia es la anterior y lo di
   assert.equal(encuesta.paso.conversado.texto, 'Hoy se revisó el campo');
   assert.equal(fechaDeReferencia(base(), '2026-09-28').reunionHoy, undefined);
 });
+
+test('la demo con reunión (?demo=reunion) cuenta desde ella sin cambiar la salud; la de siempre no la trae', async () => {
+  const { demoDataset } = await import('./demo-dataset.js');
+  const hoy = '2026-09-29';
+  const siempre = resumenOperativo(demoDataset({ hoy }), { hoy });
+  const conReunion = resumenOperativo(demoDataset({ hoy, conReunion: true }), { hoy });
+  assert.equal(siempre.referencia.origen, 'semana');
+  assert.equal(conReunion.referencia.origen, 'reunion');
+  assert.deepEqual(conReunion.proyectos.filter((p) => p.paso.conversado).map((p) => p.codigo).sort(), ['CLI-2026', 'SAT-2026']);
+  assert.deepEqual(conReunion.proyectos.map((p) => [p.codigo, p.salud.puntaje]), siempre.proyectos.map((p) => [p.codigo, p.salud.puntaje]));
+});
