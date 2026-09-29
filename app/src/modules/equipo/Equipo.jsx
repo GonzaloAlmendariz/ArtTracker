@@ -320,6 +320,9 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
     };
   }, [data]);
   const ordenIntegrantes = useOrdenTabla(data.responsables, accesoresOrden);
+  // «Carga medida» distingue a quien se mide de quien no: si todos están en el
+  // mismo caso, la etiqueta se repetía en cada fila sin decir nada.
+  const medicionMixta = new Set(data.responsables.filter((r) => r.estado !== 'retirado').map((r) => responsableMedible(r))).size > 1;
   return (
     <ViewRegion
       eyebrow="Integrantes"
@@ -389,7 +392,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
               <td className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</td>
               <td className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
                 {grupoPorId.get(persona.grupoId)?.nombre ?? 'Sin grupo'}
-                {responsableMedible(persona) && (
+                {medicionMixta && responsableMedible(persona) && (
                   <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: su carga se mide.">
                     Carga medida
                   </em>
