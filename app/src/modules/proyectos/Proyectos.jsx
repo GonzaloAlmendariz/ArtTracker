@@ -753,13 +753,13 @@ export default function Proyectos({
               placeholder="Trabajo de campo"
               onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, nombre: value })}
             />}
-            <div className="form-inline">
+            <div className="form-inline is-arriba">
               <AppDateField label="Inicio" value={formEtapaCronograma.inicio}
                 fechaFinal={data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.deadline ?? null}
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, inicio: value ?? '' })} />
               <AppDateField label="Fin" value={formEtapaCronograma.fin} min={formEtapaCronograma.inicio || undefined}
                 fechaFinal={data.proyectos.find((p) => p.id === formEtapaCronograma.proyectoId)?.deadline ?? null}
-                ayuda="No antes del inicio; las macros de la fase deben caber"
+                ayuda="No antes del inicio"
                 onChange={(value) => setFormEtapaCronograma({ ...formEtapaCronograma, fin: value ?? '' })} />
             </div>
             {macrosDeFaseForm.length > 0
