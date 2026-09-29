@@ -81,7 +81,9 @@ export function Cifras({ items }) {
   );
 }
 
-export function PageHeader({ eyebrow, objeto = null, title, meta, action, className = '' }) {
+// `modes`: el modo de vista de la página (un ViewSwitch) vive en la cabecera
+// cuando no hay filtros que lo acompañen; así no ocupa una barra entera.
+export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, className = '' }) {
   return (
     <header
       className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
@@ -100,8 +102,9 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, classN
         </span>
         <h1>{title}</h1>
       </div>
-      {(meta || action) && (
+      {(meta || action || modes) && (
         <div className="page-header-end">
+          {modes && <div className="page-header-modes">{modes}</div>}
           {meta && <span className="page-header-meta">{metaComoCifras(meta)}</span>}
           {action}
         </div>

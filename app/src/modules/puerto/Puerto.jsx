@@ -22,7 +22,7 @@ import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
   Avatar, ChipDeadline, ChipEstadoProyecto, ChipPipeline, Cifras,
-  EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar,
+  EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch,
 } from '../../components/ui.jsx';
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
 import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
@@ -193,16 +193,14 @@ export default function Puerto({
     },
   }[seccion];
 
-  // En Estado y alertas por urgencia, la cola trae sus filtros: el modo entra
-  // en esa misma barra para que haya una sola fila.
-  const barraEnSuperficie = seccion === 'estado-alertas' && lecturaEstado === 'urgencia';
   const filtrarProyecto = cambiarParametro ? (id) => cambiarParametro('proyecto', id === 'todos' ? null : id) : null;
 
   return (
-    <div className={`page-frame puerto-frame ${barraDeVista && !barraEnSuperficie ? 'has-toolbar' : ''}`}>
+    <div className="page-frame puerto-frame">
       <PageHeader
         eyebrow="Panorama"
         title={tituloSeccion}
+        modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         meta={<Cifras items={[
           { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
           { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
@@ -228,13 +226,6 @@ export default function Puerto({
           </button>
         ) : null}
       />
-      {barraDeVista && !barraEnSuperficie && (
-        <ViewToolbar
-          className="page-frame-toolbar"
-          label={tituloSeccion}
-          modes={<ViewSwitch {...barraDeVista} />}
-        />
-      )}
       <div className="page-frame-body es-workbench">
         {seccion === 'vista-general' && enfoqueGeneral === 'resumen' && <Resumen data={data} hoy={hoy} stats={stats} abrirProyecto={abrirProyecto} navegar={navegar} />}
         {seccion === 'resumen-operativo' && <ResumenOperativo data={data} mutate={mutate} hoy={hoy} orden={ordenResumen} onCambiarOrden={(valor) => cambiarModo('modo', valor, 'atencion')} abrirProyecto={abrirProyecto} navegar={navegar} />}
@@ -264,7 +255,6 @@ export default function Puerto({
         {seccion === 'estado-alertas' && (
           <CentroAtencion
             vista={lecturaEstado === 'proyecto' ? 'salud' : 'alertas'}
-            modos={barraEnSuperficie ? <ViewSwitch {...barraDeVista} /> : null}
             proyectoFiltro={panoramaProyecto}
             onFiltrarProyecto={filtrarProyecto}
             data={data}

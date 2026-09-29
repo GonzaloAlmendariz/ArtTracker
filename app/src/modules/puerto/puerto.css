@@ -102,6 +102,11 @@
 .puerto-cifras { margin: 0; padding: var(--space-1) var(--space-4); display: grid; align-content: start; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface-paper); }
 .puerto-cifras > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); }
 .puerto-cifras > div + div { border-top: 1px solid var(--border); }
+/* En pantallas bajas, con el modo de vista ya en la cabecera, la columna casi
+   cabía entera (le sobraban 11 px): filas un poco más juntas y cabe sin scroll. */
+@media (max-height: 760px) {
+  .puerto-cifras > div { padding-block: calc(var(--space-2) - var(--space-1) / 2); }
+}
 .puerto-cifras dt { min-width: 0; color: var(--text-soft); font-size: var(--text-micro); }
 .puerto-cifras dt small { display: block; color: var(--warn-fg); font-weight: 700; }
 .puerto-cifras dd { margin: 0; font-size: var(--text-note); font-weight: 700; white-space: nowrap; }
