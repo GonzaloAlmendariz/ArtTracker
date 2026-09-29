@@ -22,7 +22,7 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // Sin tildes y en minúsculas, conservando el largo del texto (entrada en NFC):
 // así una coincidencia en el texto normalizado señala el mismo tramo del
 // original y se puede reemplazar sin perder las tildes de lo que se dijo.
-const normalizar = (texto) => String(texto ?? '').normalize('NFC').toLowerCase()
+export const normalizar = (texto) => String(texto ?? '').normalize('NFC').toLowerCase()
   .normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -380,15 +380,15 @@ const DECISION_SUAVE = /\b(?:acordamos|se acord(?:o|aron)|acordaron|quedamos en 
 // del inicio para que la línea diga lo decidido.
 const PREFIJO_DECISION = /^\s*(?:(?:finalmente|entonces|bueno|ok|y|al final),?\s+)?(?:se decid(?:e|io|ieron)|decidimos|decidieron|acordamos|se acord(?:o|aron)|acordaron|quedamos en|se acuerda|se defin(?:e|io)|definimos|queda(?:n)? (?:definido|decidido|establecido|aprobado)|quedo (?:definido|decidido|establecido|aprobado))\s+(?:que\s+)?/;
 
-const ENVIADO = /\b(?:se envi(?:o|aron)|enviamos|envie|ya (?:se )?(?:envi|mand|entreg|remiti)\w*|se mand(?:o|aron)|mandamos|se entreg(?:o|aron)|entregamos|entregue|se remiti(?:o|eron)|remitimos|hemos (?:enviado|entregado|mandado|remitido)|(?:fue|fueron) (?:enviad|entregad|remitid)[oa]s?|se subi(?:o|eron) (?:a|al)|se compartio)\b/;
+export const ENVIADO = /\b(?:se envi(?:o|aron)|enviamos|envie|ya (?:se )?(?:envi|mand|entreg|remiti)\w*|se mand(?:o|aron)|mandamos|se entreg(?:o|aron)|entregamos|entregue|se remiti(?:o|eron)|remitimos|hemos (?:enviado|entregado|mandado|remitido)|(?:fue|fueron) (?:enviad|entregad|remitid)[oa]s?|se subi(?:o|eron) (?:a|al)|se compartio)\b/;
 
 const REUNION = /\b(?:nos (?:volvemos a )?reuni(?:mos|remos)|volver a reunirnos|reunirnos|nos vemos (?:el|la|en|de nuevo)|nos juntamos|proxima reunion|siguiente reunion|nueva reunion|otra reunion|agendar (?:una )?reunion|programar (?:una )?reunion|convocar (?:a )?(?:una )?reunion|reunion de seguimiento|(?:tendremos|haremos|hacemos|habra|queda) (?:una )?reunion|coordinamos una reunion)\b/;
 
-const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos encargamos|va a|van a|voy a|vamos a|vas a|debe|deben|debemos|deberia|deberian|tiene que|tienen que|tengo que|tenemos que|hay que|queda(?:n)? pendiente|pendiente|se compromete|me comprometo|se comprometio|queda(?:n)? a cargo|a cargo de|quedo en|(?<!sin )falta(?:n)? (?:que|por|definir|enviar|revisar|cerrar|confirmar|el|la|los|las)|le toca|me toca|necesitamos que)\b/;
+export const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos encargamos|va a|van a|voy a|vamos a|vas a|debe|deben|debemos|deberia|deberian|tiene que|tienen que|tengo que|tenemos que|hay que|queda(?:n)? pendiente|pendiente|se compromete|me comprometo|se comprometio|queda(?:n)? a cargo|a cargo de|quedo en|(?<!sin )falta(?:n)? (?:que|por|definir|enviar|revisar|cerrar|confirmar|el|la|los|las)|le toca|me toca|necesitamos que)\b/;
 // El futuro simple es la forma más común de comprometerse en voz alta
 // («Kamila enviará…»). Se lee sobre el texto con tildes: sin ellas
 // «enviara» también es un subjuntivo.
-const FUTURO = /(?<![\p{L}])\p{L}{2,}(?:ará|erá|irá|arán|erán|irán)(?![\p{L}])/u;
+export const FUTURO = /(?<![\p{L}])\p{L}{2,}(?:ará|erá|irá|arán|erán|irán)(?![\p{L}])/u;
 
 const HITO = /\b(?:entrega|cierre|cierra|inicio|inicia|arranca|arranque|empieza|comienza|lanzamiento|fecha limite|plazo|vence|vencimiento|hito|presentacion|termina|culmina|sale a campo|campo)\b/;
 const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|al dia|en)|estamos|esta (?:listo|lista|atrasad|al dia|en|bien|casi)|en curso|terminamos|termino|terminado|completamos|completado|culminamos|llevamos|retraso|atraso|atrasad|demora|demorad|ya tenemos|ya esta|\d+\s*%|por ciento|sin novedad|problema|dificultad|riesgo|bloquead|se complico|se logro|logramos|seguimos|continua)\b/;
