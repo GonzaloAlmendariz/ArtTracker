@@ -104,14 +104,73 @@ const esInicioBloque = (linea) => /^(#{1,3}\s+|>\s?|[-*]\s+(?:\[[ xX]\]\s+)?|\d+
 // proponerse como macro o micro del plan (nunca sin confirmación).
 export const CLASES_REFERENCIA = ['persona', 'fecha', 'responsable', 'plazo', 'estado', 'entregable', 'macro', 'micro', 'accion'];
 
-export const ACCIONES_EN_LINEA = [
-  { valor: 'revisar', etiqueta: 'Revisar', detalle: 'Revisar un documento, una base o un avance' },
-  { valor: 'preparar', etiqueta: 'Preparar', detalle: 'Elaborar algo nuevo' },
-  { valor: 'enviar', etiqueta: 'Enviar', detalle: 'Mandar algo al cliente o al equipo' },
-  { valor: 'aprobar', etiqueta: 'Aprobar', detalle: 'Dar el visto bueno' },
-  { valor: 'coordinar', etiqueta: 'Coordinar', detalle: 'Ponerse de acuerdo con alguien' },
-  { valor: 'finalizar', etiqueta: 'Finalizar', detalle: 'Cerrar una actividad o entrega' },
+// Verbos de acción (dueño, 29 sep: «los verbos necesitan un ajuste que se
+// adapte mejor a lo que hago»). Cada verbo tiene un grupo que le dice a la app
+// qué es la línea: «hacer» → compromiso; «conversar» → tema para otra reunión;
+// «esperar» → algo que se espera de otros. La lista se puede editar (se guarda
+// en `ajustes.accionesNota`); esta es la de partida, armada con sus notas.
+export const GRUPOS_DE_ACCION = [
+  { id: 'hacer', etiqueta: 'Hacer', detalle: 'Compromiso de alguien del equipo' },
+  { id: 'conversar', etiqueta: 'Preguntar o conversar', detalle: 'Tema para otra reunión' },
+  { id: 'esperar', etiqueta: 'Esperar de otros', detalle: 'Se espera la respuesta de alguien' },
 ];
+export const ACCIONES_POR_DEFECTO = [
+  { valor: 'preparar', etiqueta: 'Preparar', grupo: 'hacer', detalle: 'Elaborar algo nuevo' },
+  { valor: 'revisar', etiqueta: 'Revisar', grupo: 'hacer', detalle: 'Revisar un documento, una base o un avance' },
+  { valor: 'finalizar', etiqueta: 'Finalizar', grupo: 'hacer', detalle: 'Cerrar una actividad o entrega' },
+  { valor: 'enviar', etiqueta: 'Enviar', grupo: 'hacer', detalle: 'Mandar algo al cliente o al equipo' },
+  { valor: 'evaluar', etiqueta: 'Evaluar', grupo: 'hacer', detalle: 'Analizar un riesgo o una opción' },
+  { valor: 'codificar', etiqueta: 'Codificar', grupo: 'hacer', detalle: 'Codificar una base o respuestas abiertas' },
+  { valor: 'procesar', etiqueta: 'Procesar', grupo: 'hacer', detalle: 'Procesar datos' },
+  { valor: 'coordinar', etiqueta: 'Coordinar', grupo: 'hacer', detalle: 'Ponerse de acuerdo con alguien' },
+  { valor: 'encargarse', etiqueta: 'Encargarse', grupo: 'hacer', detalle: 'Asumir una tarea' },
+  { valor: 'proponer', etiqueta: 'Proponer', grupo: 'hacer', detalle: 'Llevar una propuesta' },
+  { valor: 'preguntar', etiqueta: 'Preguntar', grupo: 'conversar', detalle: 'Consultar a alguien en la próxima reunión' },
+  { valor: 'mencionar', etiqueta: 'Mencionar', grupo: 'conversar', detalle: 'Llevar un tema a otra reunión' },
+  { valor: 'plantear', etiqueta: 'Plantear', grupo: 'conversar', detalle: 'Poner un asunto sobre la mesa' },
+  { valor: 'aclarar', etiqueta: 'Aclarar', grupo: 'conversar', detalle: 'Resolver una duda con alguien' },
+  { valor: 'confirmar', etiqueta: 'Confirmar', grupo: 'esperar', detalle: 'Se espera que alguien confirme' },
+  { valor: 'aprobar', etiqueta: 'Aprobar', grupo: 'esperar', detalle: 'Se espera el visto bueno' },
+  { valor: 'responder', etiqueta: 'Responder', grupo: 'esperar', detalle: 'Se espera una respuesta' },
+];
+// Compatibilidad: el nombre de siempre sigue siendo la lista de partida.
+export const ACCIONES_EN_LINEA = ACCIONES_POR_DEFECTO;
+
+const GRUPO_VALIDO = new Set(GRUPOS_DE_ACCION.map((grupo) => grupo.id));
+const valorDeEtiqueta = (etiqueta) => String(etiqueta ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  .toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Lista guardada → lista válida: etiqueta obligatoria, valor estable (si no
+// viene, sale de la etiqueta), sin valores repetidos y grupo conocido.
+// Sin lista guardada (o vacía) se usa la de partida.
+export function normalizarAccionesNota(lista) {
+  if (!Array.isArray(lista)) return ACCIONES_POR_DEFECTO;
+  const vistas = new Set();
+  const salida = [];
+  for (const item of lista) {
+    const etiqueta = String(item?.etiqueta ?? '').trim().slice(0, 40);
+    const valor = valorDeEtiqueta(item?.valor || etiqueta);
+    if (!etiqueta || !valor || vistas.has(valor)) continue;
+    vistas.add(valor);
+    salida.push({
+      valor, etiqueta,
+      grupo: GRUPO_VALIDO.has(item?.grupo) ? item.grupo : 'hacer',
+      detalle: String(item?.detalle ?? '').trim().slice(0, 120),
+    });
+  }
+  return salida.length ? salida : ACCIONES_POR_DEFECTO;
+}
+
+export const accionesDeNota = (data) => normalizarAccionesNota(data?.ajustes?.accionesNota);
+
+// Grupo de un chip de acción. Un chip de un verbo que ya no está en la lista
+// (quitado o de antes) cuenta como «hacer»: quitar un verbo no cambia las
+// notas que lo usan.
+export function grupoDeAccion(valor, acciones = ACCIONES_POR_DEFECTO) {
+  return acciones.find((accion) => accion.valor === valor)?.grupo
+    ?? ACCIONES_POR_DEFECTO.find((accion) => accion.valor === valor)?.grupo
+    ?? 'hacer';
+}
 
 export const RESPONSABLES_COLECTIVOS = [
   { valor: 'equipo', etiqueta: 'Equipo', detalle: 'Lo asume el equipo del proyecto' },

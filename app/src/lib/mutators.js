@@ -3,7 +3,7 @@ import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
   fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
-import { anotarEnCompromiso, referenciaComoTexto } from './bitacora-format.js';
+import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
 import { migrarIcono } from './iconos-proyecto.js';
 import { fechaRevisionPlan, planRecuperacion } from './health-actions.js';
@@ -123,6 +123,14 @@ export const guardarCalendarioExterno = (url) => (d) => {
   const { calendarioExternoUrl: _anterior, ...resto } = normalizarAjustes(d.ajustes);
   const limpia = esDireccionGoogleCalendar(url) ? String(url).trim() : '';
   return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
+};
+
+// Verbos de acción de las notas (U0 del plan de notas): reemplaza la lista
+// entera; una lista vacía o inválida vuelve a la de partida.
+export const actualizarAccionesNota = (lista) => (d) => {
+  const actual = normalizarAjustes(d.ajustes);
+  const acciones = normalizarAccionesNota(lista);
+  return { ...d, ajustes: normalizarAjustes({ ...actual, accionesNota: acciones }) };
 };
 
 export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {

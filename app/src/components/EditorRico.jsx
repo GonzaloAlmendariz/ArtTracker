@@ -14,7 +14,7 @@ import Highlight from '@tiptap/extension-highlight';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { Placeholder } from '@tiptap/extensions';
 import {
-  ACCIONES_EN_LINEA, CIERRES_EN_LINEA, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
+  ACCIONES_POR_DEFECTO, CIERRES_EN_LINEA, accionesDeNota, PLAZOS_SIN_DIA, RESPONSABLES_COLECTIVOS, SECCIONES_DE_NOTA, seccionDeEncabezado, TIPOS_DE_LINEA,
 } from '../lib/bitacora-format.js';
 import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
@@ -22,6 +22,9 @@ import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEti
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
 import { CasillaDeEjemplo, HuecosDePendiente, Referencia, TeclaDeMenu } from './editor-referencias.js';
 import MenuReferencias from './MenuReferencias.jsx';
+import VerbosDeAccion from './VerbosDeAccion.jsx';
+import { useStoreOpcional } from '../lib/store.jsx';
+import { actualizarAccionesNota } from '../lib/mutators.js';
 import {
   IconCita, IconDeshacer, IconLimpiarFormato, IconLista, IconListaOrdenada, IconListaTareas,
   IconNegrita, IconRehacer, IconResaltar, IconSeparador, IconSubtitulo, IconTitulo,
@@ -329,12 +332,16 @@ function buscarEnElPlan(consulta, entregables = [], actividades = []) {
 // se compromete a hacer), luego el tipo de la línea y los cierres.
 // En la toma de notas en vivo, el tipo va por secciones y no por línea: una
 // sección junta varias decisiones o pendientes sin repetir la etiqueta.
-function buscarBarra(consulta, captura = false) {
+function buscarBarra(consulta, captura = false, verbos = ACCIONES_POR_DEFECTO, abrirVerbos = null) {
   const aguja = NORMALIZAR(String(consulta ?? '').trim());
   const coincide = (etiqueta) => !aguja || NORMALIZAR(etiqueta).includes(aguja);
-  const acciones = ACCIONES_EN_LINEA.filter((accion) => coincide(accion.etiqueta)).map((accion) => ({
+  const acciones = verbos.filter((accion) => coincide(accion.etiqueta)).map((accion) => ({
     clase: 'accion', valor: accion.valor, etiqueta: accion.etiqueta, detalle: accion.detalle, grupo: 'Acciones',
   }));
+  // Al final de las acciones, la puerta para ajustar la lista (U0).
+  if (abrirVerbos && (!aguja || NORMALIZAR('editar verbos').includes(aguja))) {
+    acciones.push({ clase: 'editar-verbos', valor: 'editar-verbos', etiqueta: 'Editar verbos…', detalle: 'Agregar, renombrar o quitar acciones', grupo: 'Acciones', abrir: abrirVerbos });
+  }
   const tipos = captura
     ? SECCIONES_DE_NOTA.filter((seccion) => coincide(seccion.titulo)).map((seccion) => ({
       clase: 'seccion', valor: seccion.tipo, etiqueta: seccion.titulo, detalle: seccion.detalle, grupo: 'Sección',
@@ -381,6 +388,11 @@ function abrirSeccion({ editor, range, props }) {
 }
 
 function elegirDeBarra({ editor, range, props }) {
+  if (props.clase === 'editar-verbos') {
+    editor.chain().focus().deleteRange(range).run();
+    props.abrir?.();
+    return;
+  }
   if (props.clase === 'seccion') return abrirSeccion({ editor, range, props });
   if (props.clase === 'bloque') return darTipoALinea({ editor, range, props });
   if (props.clase === 'estado') return anotarCierre({ editor, range, props });
@@ -468,6 +480,12 @@ export default function EditorRico({
   const personasRef = useRef(personas);
   const entregablesRef = useRef(entregables);
   const actividadesRef = useRef(actividades);
+  // Verbos de acción de los ajustes (U0): se leen del store si lo hay; en el
+  // kit visual, sin store, se usa la lista de partida y no se ofrece editarla.
+  const store = useStoreOpcional();
+  const [editandoVerbos, setEditandoVerbos] = useState(false);
+  const verbosRef = useRef(accionesDeNota(store?.data));
+  const abrirVerbosRef = useRef(null);
   const comandoRef = useRef(null);
   const menuRef = useRef(null);
   // Consulta y opciones del menú al instante: el estado de React puede ir un
@@ -480,6 +498,8 @@ export default function EditorRico({
     personasRef.current = personas;
     entregablesRef.current = entregables;
     actividadesRef.current = actividades;
+    verbosRef.current = accionesDeNota(store?.data);
+    abrirVerbosRef.current = store?.mutate ? () => setEditandoVerbos(true) : null;
   });
   useEffect(() => { menuRef.current = menu; }, [menu]);
 
@@ -609,7 +629,7 @@ export default function EditorRico({
       // Cada tecla es su propia extensión: TipTap exige nombres únicos.
       TeclaDeMenu.extend({ name: 'teclaBarra' }).configure({
         char: '/', nombre: 'barra',
-        buscar: (consulta) => buscarBarra(consulta, captura), elegir: elegirDeBarra, render: () => puente(null),
+        buscar: (consulta) => buscarBarra(consulta, captura, verbosRef.current, abrirVerbosRef.current), elegir: elegirDeBarra, render: () => puente(null),
       }),
       TeclaDeMenu.extend({ name: 'teclaFecha' }).configure({
         char: '$', nombre: 'fecha', permitirEspacios: true,
@@ -729,6 +749,13 @@ export default function EditorRico({
         ancla={raizRef}
         onElegir={elegir}
       />
+      {editandoVerbos && store?.mutate && (
+        <VerbosDeAccion
+          acciones={accionesDeNota(store.data)}
+          onGuardar={(lista) => store.mutate(actualizarAccionesNota(lista))}
+          onCerrar={() => { setEditandoVerbos(false); editor?.commands.focus(); }}
+        />
+      )}
     </div>
   );
 }

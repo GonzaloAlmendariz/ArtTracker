@@ -3,6 +3,7 @@
 //
 // `compromisos.js` solo depende de `bitacora-format.js`, que tampoco importa
 // nada: la cadena no cierra ciclo con este módulo.
+import { normalizarAccionesNota } from './bitacora-format.js';
 import { compromisosDeCartera } from './compromisos.js';
 
 export const TIPOS_ENTRADA = ['avance', 'dificultad', 'observacion', 'decision', 'reunion'];
@@ -117,11 +118,15 @@ export function normalizarAjustes(valor) {
   const id = (v) => (typeof v === 'string' ? v.trim() : '');
   // Proyectos fijados (U23): ids únicos, en el orden en que se fijaron; el
   // campo solo existe si hay alguno.
-  const { proyectosFijados: fijadosRaw, ...resto } = origen;
+  const { proyectosFijados: fijadosRaw, accionesNota: accionesRaw, ...resto } = origen;
   const fijados = [...new Set((Array.isArray(fijadosRaw) ? fijadosRaw : []).map(id).filter(Boolean))];
+  // Verbos de acción: el campo solo existe si el dueño editó la lista; si no,
+  // se usa la de partida (accionesDeNota en bitacora-format.js).
+  const acciones = Array.isArray(accionesRaw) && accionesRaw.length ? normalizarAccionesNota(accionesRaw) : null;
   return {
     ...resto, miResponsableId: id(origen.miResponsableId), miGrupoId: id(origen.miGrupoId),
     ...(fijados.length ? { proyectosFijados: fijados } : {}),
+    ...(acciones ? { accionesNota: acciones } : {}),
   };
 }
 export const esfuerzoDeActividad = (actividad) => nivelDeEsfuerzo(actividad?.esfuerzo) ?? ESFUERZO_NORMAL;

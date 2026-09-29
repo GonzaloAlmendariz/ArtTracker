@@ -1,0 +1,26 @@
+/* Verbos de acción: tres grupos, cada verbo en una fila (nombre, grupo, quitar). */
+.verbos-accion { display: grid; gap: var(--space-3); }
+.verbos-accion-grupo {
+  display: grid; gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.verbos-accion-grupo > header { display: grid; gap: var(--space-1); }
+.verbos-accion-grupo > header strong { color: var(--text); font-size: var(--text-note); }
+.verbos-accion-grupo > header small { color: var(--text-faint); font-size: var(--text-caption); }
+.verbos-accion-grupo ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.verbos-accion-grupo li {
+  display: grid; align-items: center; gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--field-min-compact)) auto;
+}
+.verbos-accion-agregar {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  height: var(--h-control-compact); padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--primary); font-size: var(--text-caption); font-weight: 650;
+}
+.verbos-accion-agregar:hover { background: var(--primary-soft); }
+.verbos-accion-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.verbos-accion-nota { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }

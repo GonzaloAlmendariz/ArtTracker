@@ -100,3 +100,21 @@ test('los ítems de una sección se leen como líneas de su tipo sin repetir la 
   assert.equal(seccionDeEncabezado('### Decisión'), 'decision');
   assert.equal(seccionDeEncabezado('### Muestra con el cliente'), null);
 });
+
+test('los verbos de acción parten de la lista armada con las notas y se pueden editar sin romper las notas viejas', async () => {
+  const { normalizarAccionesNota, accionesDeNota, grupoDeAccion, ACCIONES_POR_DEFECTO } = await import('./bitacora-format.js');
+  assert.equal(accionesDeNota({}), ACCIONES_POR_DEFECTO);
+  assert.equal(normalizarAccionesNota([]), ACCIONES_POR_DEFECTO);
+  const lista = normalizarAccionesNota([
+    { etiqueta: 'Llamar a campo', grupo: 'desconocido' },
+    { valor: 'preparar', etiqueta: 'Preparar' },
+    { valor: 'preparar', etiqueta: 'Repetido' },
+    { etiqueta: '   ' },
+    { valor: 'mencionar', etiqueta: 'Mencionar', grupo: 'conversar' },
+  ]);
+  assert.deepEqual(lista.map((a) => `${a.valor}:${a.grupo}`), ['llamar-a-campo:hacer', 'preparar:hacer', 'mencionar:conversar']);
+  assert.equal(grupoDeAccion('mencionar', lista), 'conversar');
+  // Un verbo quitado de la lista sigue leyéndose con su grupo de partida o como «hacer».
+  assert.equal(grupoDeAccion('confirmar', lista), 'esperar');
+  assert.equal(grupoDeAccion('inventado', lista), 'hacer');
+});
