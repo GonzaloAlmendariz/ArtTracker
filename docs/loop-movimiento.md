@@ -133,11 +133,17 @@ encuentra nada pendiente.
 | D33 | Ficha del proyecto (a donde lleva «Abrir ficha» desde el Calendario): datos repetidos, notas que repiten botones o filas, textos cortados | media | 3 repeticiones claras | ☑ |
 | D34 | Encabezado común del proyecto (estado · aprobado · avance · fecha final) frente a la franja de la ficha: la fecha final sale 4 veces y el avance 2 en la misma pantalla | media | fecha ×4, avance ×2, código ×4 | ☑ avance ×1, código ×3 |
 | D35 | Ficha › Estado del proyecto: las 4 tarjetas de estado llevan siempre su párrafo explicativo (4 párrafos + nota de Finalizar): mostrar la explicación solo en el estado actual y en el sugerido | media | 4 párrafos visibles | ☐ SIGUIENTE |
+| R1 | Recorrido final · Equipo y carga (Carga actual, Proyección de carga, Funciones): datos repetidos, notas que repiten botón o fila, «…» | media | sin medir | ☐ |
+| R2 | Recorrido final · Gestión del área (Bitácora › Entradas y Seguimiento, Reuniones, Registro de decisiones, Cierres del año, Cobertura de datos) | media | sin medir | ☐ |
+| R3 | Recorrido final · Proyecto (Etapa del estudio, Funciones, Presupuesto, Controles y riesgos, Cierre) | media | sin medir | ☐ |
+| R4 | Recorrido final · Panorama (Vista general, Estado y alertas, Coordinación; el Resumen operativo tiene su propio loop en pausa y no entra) | media | sin medir | ☐ |
 
 ## Decisiones abiertas
 
 
 ## Decisiones tomadas
+
+- **El loop deja de ser indefinido** (dueño, 2026-09-29: «que el loop ya no sea indefinido que se detenga cuando hayamos hecho todos los recorridos necesarios»). La lista es cerrada: D35 y los recorridos R1–R4 del tablero, uno por vuelta, con el mismo criterio (nada repetido, notas que no repiten un botón o una fila, nada cortado con «…», texto contenido). Al cerrar R4 el loop termina: no se relanza el reloj y se deja un resumen final. Si un recorrido destapa algo grande, se anota como pendiente para el dueño en vez de abrir unidades nuevas.
 
 - **Colores de proyecto que se distinguen** (dueño, 2026-09-29: «ese azul con ese morado no se diferencian mucho»). El color que se sugiere a un proyecto nuevo sale de un reparto que salta de familia (Azul Carta, Terracota, Oliva, Violeta, Ámbar, Marea, Mora, Índigo, Petróleo): el primero que ningún proyecto usa. La paleta y su orden en el selector no cambian; los proyectos que ya tienen color lo conservan.
 
