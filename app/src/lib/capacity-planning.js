@@ -158,22 +158,13 @@ function rangoTarea(tarea) {
   return rangoMicro(tarea);
 }
 
-function moverTarea(data, tarea, desplazamientoDias) {
-  if (tarea.kind === 'macro') return {
-    ...data,
-    macros: data.macros.map((item) => item.id === tarea.id ? {
-      ...item,
-      inicio: addDays(item.inicio, desplazamientoDias),
-      fin: addDays(item.fin, desplazamientoDias),
-    } : item),
-  };
-  return {
-    ...data,
-    micros: data.micros.map((item) => item.id === tarea.id ? {
-      ...item,
-      fecha: addDays(item.fecha, desplazamientoDias),
-    } : item),
-  };
+// La tarea desplazada (sin copiar las colecciones: la simulación solo
+// necesita esa actividad; las disponibilidades no cambian).
+function tareaMovida(tarea, desplazamientoDias) {
+  const { kind, ...item } = tarea;
+  return kind === 'macro'
+    ? { ...item, inicio: addDays(item.inicio, desplazamientoDias), fin: addDays(item.fin, desplazamientoDias) }
+    : { ...item, fecha: addDays(item.fecha, desplazamientoDias) };
 }
 
 // Lo que el plan calcula una vez para simular: los aportes de cada actividad,
@@ -194,7 +185,7 @@ function prepararSimulacion(data, semanas) {
     if (!memo.has(clave)) memo.set(clave, capacidadDisponibleDias(data, responsableId, semana));
     return memo.get(clave);
   };
-  return { aportes, indice, celdas, capacidad, matriz: matrizDesdeAportes(semanas, aportes) };
+  return { aportes, indice, celdas, capacidad, matriz: matrizDesdeAportes(semanas, aportes), simulaciones: new Map() };
 }
 
 // La carga con una sola actividad cambiada, idéntica a recalcularla entera:
@@ -202,9 +193,16 @@ function prepararSimulacion(data, semanas) {
 // sus aportes en el mismo orden, y cada semana tocada conserva el orden de
 // personas de la suma completa (por el primer aporte de cada una). Antes se
 // rearmaba la matriz entera por simulación y el plan crecía de forma cuadrática.
-function matrizConCambio(data, semanas, base, tarea, simulado) {
+// La base no cambia entre sobrecargas y una tarea larga cae en varias: cada
+// simulación (tarea + cambio) se calcula una sola vez por plan.
+function matrizConCambio(data, semanas, base, tarea, cambiada, cambio) {
+  const memo = `${tarea.kind}:${tarea.id}:${cambio}`;
+  if (!base.simulaciones.has(memo)) base.simulaciones.set(memo, calcularMatrizConCambio(data, semanas, base, tarea, cambiada));
+  return base.simulaciones.get(memo);
+}
+
+function calcularMatrizConCambio(data, semanas, base, tarea, cambiada) {
   const key = tarea.kind === 'macro' ? 'macros' : 'micros';
-  const cambiada = simulado[key].find((item) => item.id === tarea.id);
   const [nuevo] = aportesCarga({ ...data, macros: [], micros: [], [key]: [cambiada] }, semanas);
   const k = base.indice.get(`${tarea.kind}:${tarea.id}`);
   const nuevas = new Map();
@@ -255,12 +253,9 @@ function matrizConCambio(data, semanas, base, tarea, simulado) {
   return matriz;
 }
 
-function reasignarTarea(data, tarea, responsableDestinoId) {
-  const key = tarea.kind === 'macro' ? 'macros' : 'micros';
-  return {
-    ...data,
-    [key]: data[key].map((item) => item.id === tarea.id ? { ...item, responsableId: responsableDestinoId } : item),
-  };
+function tareaReasignada(tarea, responsableDestinoId) {
+  const { kind, ...item } = tarea;
+  return { ...item, responsableId: responsableDestinoId };
 }
 
 function tareasMovibles(data, responsableId, semana) {
@@ -295,9 +290,8 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         fin: addDays(original.fin, desplazamientoDias),
       };
       if (propuesta.fin > proyecto.deadline || !semanasSet.has(lunesDe(propuesta.inicio))) break;
-      const simulado = moverTarea(data, tarea, desplazamientoDias);
-      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
-      const resumenSimulado = resumenMatriz(simulado, matrizSimulada, base.capacidad);
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, tareaMovida(tarea, desplazamientoDias), `mover:${desplazamientoDias}`);
+      const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
@@ -320,7 +314,7 @@ function propuestasParaSobrecarga(data, semanas, base, resumen, sobrecarga) {
         desplazamientoDias,
         lineaBaseAfectada: !!proyecto.cronogramaBaseline,
         excesoPersonaAntes: sobrecarga.exceso,
-        excesoPersonaDespues: excesoCelda(simulado, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
+        excesoPersonaDespues: excesoCelda(data, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
@@ -352,9 +346,8 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
       && equipoIds.has(responsable.id)
     );
     for (const responsableDestino of alternativas) {
-      const simulado = reasignarTarea(data, tarea, responsableDestino.id);
-      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, simulado);
-      const resumenSimulado = resumenMatriz(simulado, matrizSimulada, base.capacidad);
+      const matrizSimulada = matrizConCambio(data, semanas, base, tarea, tareaReasignada(tarea, responsableDestino.id), `reasignar:${responsableDestino.id}`);
+      const resumenSimulado = resumenMatriz(data, matrizSimulada, base.capacidad);
       const cargaPersonaDespues = matrizSimulada.get(sobrecarga.semana)?.get(sobrecarga.responsableId)?.dias ?? 0;
       const cargasDestino = semanas.map((semana) => ({
         semana,
@@ -362,7 +355,7 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
       }));
       const cargaDestinoMaxima = Math.max(0, ...cargasDestino.map((item) => item.dias));
       const destinoSobrecargado = cargasDestino.some((item) =>
-        item.dias > capacidadDisponibleDias(simulado, responsableDestino.id, item.semana));
+        item.dias > capacidadDisponibleDias(data, responsableDestino.id, item.semana));
       if (
         resumenSimulado.excesoTotal >= resumen.excesoTotal
         || resumenSimulado.celdasSobrecargadas > resumen.celdasSobrecargadas
@@ -388,9 +381,9 @@ function reasignacionesParaSobrecarga(data, semanas, base, resumen, sobrecarga) 
         desplazamientoDias: 0,
         lineaBaseAfectada: false,
         excesoPersonaAntes: sobrecarga.exceso,
-        excesoPersonaDespues: excesoCelda(simulado, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
+        excesoPersonaDespues: excesoCelda(data, sobrecarga.responsableId, sobrecarga.semana, cargaPersonaDespues),
         cargaDestinoDespues: cargaDestinoMaxima,
-        capacidadDestinoDias: capacidadDisponibleDias(simulado, responsableDestino.id, sobrecarga.semana),
+        capacidadDestinoDias: capacidadDisponibleDias(data, responsableDestino.id, sobrecarga.semana),
         excesoPortafolioAntes: resumen.excesoTotal,
         excesoPortafolioDespues: resumenSimulado.excesoTotal,
         beneficio: resumen.excesoTotal - resumenSimulado.excesoTotal,
