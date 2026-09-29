@@ -1019,7 +1019,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="ficha-deteccion" role="status">
                 <span>
                   <strong>Sugerido: {estadoCicloProyecto(deteccion.estado).label}</strong>
-                  <small>Sugerencia según las fechas y el avance del plan. Aplicar pide confirmarlo, igual que el cambio desde las tarjetas.</small>
+                  <small>Sugerencia según las fechas y el avance del plan.</small>
                 </span>
                 {/* Una acción, una interacción (U29): aplicar la sugerencia pasa
                     por la misma confirmación que elegir el estado a mano. */}

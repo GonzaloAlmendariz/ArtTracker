@@ -76,7 +76,6 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
   };
   const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
   const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
-  const enlace = (url) => (url ? <a href={url} target="_blank" rel="noreferrer" className="ficha-dato-enlace">{url.replace(/^https?:\/\//, '')}</a> : null);
   const etapa = (
     <button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}>
       <strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong>
@@ -113,8 +112,8 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
             {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? `, ${proyecto.aprobacionReferencia}` : ''}` : null}
           </Dato>
           <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
-          <Dato etiqueta="Carpeta en Drive" doble>{enlace(proyecto.driveUrl)}</Dato>
-          <Dato etiqueta="Cronograma (enlace externo)" doble>{enlace(proyecto.cronogramaUrl)}</Dato>
+          {/* Drive y el cronograma externo ya están arriba, en la franja del
+              proyecto, como botones que los abren: aquí solo se editan. */}
         </dl>
       ) : (
         <form className="ficha-grid" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
