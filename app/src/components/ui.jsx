@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
 import BitacoraFormattedContent from './BitacoraFormattedContent.jsx';
@@ -153,6 +153,28 @@ export function FiltroProyecto({ proyectos = [], value = 'todos', onChange, labe
 
 export function ViewSwitch({ value, onChange, options, label, className = '' }) {
   const rootRef = useRef(null);
+  // M4: una sola píldora que se desliza hasta la opción activa. Se mide del
+  // botón activo; la transición se enciende después de la primera medida para
+  // que no entre deslizándose desde el borde.
+  const [pildora, setPildora] = useState(null);
+  const [lista, setLista] = useState(false);
+  useLayoutEffect(() => {
+    const raiz = rootRef.current;
+    if (!raiz) return undefined;
+    const medir = () => {
+      const activo = raiz.querySelector('button.is-active');
+      setPildora(activo ? { x: activo.offsetLeft, y: activo.offsetTop, w: activo.offsetWidth, h: activo.offsetHeight } : null);
+    };
+    medir();
+    const observador = typeof ResizeObserver === 'function' ? new ResizeObserver(medir) : null;
+    observador?.observe(raiz);
+    return () => observador?.disconnect();
+  }, [value, options]);
+  useEffect(() => {
+    if (!pildora || lista) return undefined;
+    const cuadro = requestAnimationFrame(() => setLista(true));
+    return () => cancelAnimationFrame(cuadro);
+  }, [pildora, lista]);
   const moveFocus = (event, index) => {
     const enabled = Array.from(rootRef.current?.querySelectorAll('button:not(:disabled)') ?? []);
     const current = enabled.indexOf(event.currentTarget);
@@ -170,7 +192,15 @@ export function ViewSwitch({ value, onChange, options, label, className = '' }) 
   };
 
   return (
-    <div ref={rootRef} className={`seg-switch ${className}`.trim()} role="tablist" aria-label={label}>
+    <div
+      ref={rootRef}
+      className={`seg-switch ${pildora ? 'con-pildora' : ''} ${className}`.trim()}
+      data-lista={lista || undefined}
+      role="tablist"
+      aria-label={label}
+      style={pildora ? { '--seg-x': `${pildora.x}px`, '--seg-y': `${pildora.y}px`, '--seg-w': `${pildora.w}px`, '--seg-h': `${pildora.h}px` } : undefined}
+    >
+      {pildora && <span className="seg-switch-pildora" aria-hidden="true" />}
       {options.map((option, index) => {
         const active = option.id === value;
         const OptionIcon = option.Icon;

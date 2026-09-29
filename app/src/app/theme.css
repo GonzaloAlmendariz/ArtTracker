@@ -389,6 +389,7 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
    `control` (no pill) para NO colisionar con el pillbar de secciones (capa 2):
    cada capa de navegación se lee distinta. Activo = píldora blanca elevada. */
 .seg-switch {
+  position: relative; /* referencia de la píldora deslizante (M4) */
   display: inline-flex; gap: 2px;
   padding: var(--space-1);
   border: 1px solid var(--material-border);
@@ -416,6 +417,23 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   color: var(--brand-primary);
   background: var(--surface);
   box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+}
+/* M4: con píldora medida, el fondo activo es una sola pieza que se desliza
+   (transform y ancho por variables); el botón queda transparente encima. */
+.seg-switch.con-pildora { isolation: isolate; }
+.seg-switch.con-pildora button { position: relative; z-index: 1; }
+.seg-switch.con-pildora button.is-active { background: transparent; box-shadow: none; }
+.seg-switch-pildora {
+  position: absolute; top: 0; left: 0; z-index: 0;
+  width: var(--seg-w); height: var(--seg-h);
+  transform: translate3d(var(--seg-x), var(--seg-y), 0);
+  border-radius: var(--radius-inner);
+  background: var(--surface);
+  box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+  pointer-events: none;
+}
+.seg-switch[data-lista] .seg-switch-pildora {
+  transition: transform var(--dur-base) var(--ease-out), width var(--dur-base) var(--ease-out);
 }
 
 /* ---------- Capa 5: Inspector + fila de metadatos (átomo compartido) ----------
