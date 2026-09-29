@@ -179,6 +179,22 @@ function guionDemo() {
     d = addMicro({ proyectoId: pid['SAT-2026'], macroId: macroDe('SAT-2026', macro), nombre, fecha, dias, responsableId: resp })(d);
   }
 
+  // --- Dependencias (D6): para revisar la capa «Resaltar fechas críticas».
+  // Dos vínculos consistentes y uno por revisar (la supervisión empieza antes
+  // de que termine el campo). Directo en los datos: sin historial de cambios,
+  // para no mover «Qué pasó» del Resumen operativo. ---
+  const microDe = (codigo, nombre) => d.micros.find((m) => m.proyectoId === pid[codigo] && m.nombre === nombre)?.id;
+  const vinculos = new Map([
+    [`macro:${macroDe('SAT-2026', 'Trabajo de campo')}`, `macro:${macroDe('SAT-2026', 'Revisión del instrumento')}`],
+    [`macro:${macroDe('SAT-2026', 'Supervisión de campo')}`, `macro:${macroDe('SAT-2026', 'Trabajo de campo')}`],
+    [`micro:${microDe('SAT-2026', 'Piloto en Lima Norte')}`, `micro:${microDe('SAT-2026', 'Capacitación de encuestadores')}`],
+  ]);
+  d = {
+    ...d,
+    macros: d.macros.map((m) => (vinculos.has(`macro:${m.id}`) ? { ...m, predecesoraClave: vinculos.get(`macro:${m.id}`) } : m)),
+    micros: d.micros.map((m) => (vinculos.has(`micro:${m.id}`) ? { ...m, predecesoraClave: vinculos.get(`micro:${m.id}`) } : m)),
+  };
+
   // --- Micros: esfuerzo adicional que se apila sobre las macros ---
   d = addMicro({ proyectoId: pid['SAT-2026'], macroId: null, nombre: 'Piloto de campo', fecha: '2026-07-23', dias: 2, responsableId: renzo })(d);
   d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);
