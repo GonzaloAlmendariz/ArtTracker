@@ -1028,6 +1028,16 @@
 }
 .gantt-dependencies > path.is-critical { stroke: color-mix(in srgb, var(--danger) 78%, transparent); stroke-width: 1.55; }
 .gantt-dependencies > path.is-conflict { stroke: var(--danger); stroke-dasharray: 3 3; }
+/* M11: al activar la capa, cada dependencia se dibuja de origen a destino
+   (pathLength=1) y su flecha llega al final; la de conflicto, punteada, solo
+   aparece con un fundido. */
+@keyframes gantt-dependencia-traza { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes gantt-dependencia-aparece { from { opacity: 0; } to { opacity: 1; } }
+.gantt-dependencies > path:not(.is-conflict) {
+  stroke-dasharray: 1;
+  animation: gantt-dependencia-traza var(--dur-slow) var(--ease-productive) backwards;
+}
+.gantt-dependencies > path.is-conflict { animation: gantt-dependencia-aparece var(--dur-slow) var(--ease-std) backwards; }
 #gantt-arrow path { fill: color-mix(in srgb, var(--primary) 72%, transparent); }
 #gantt-arrow-critical path { fill: var(--danger); }
 
@@ -1648,3 +1658,8 @@
   display: flex; align-items: center; gap: var(--space-2);
   flex: none; margin-inline-start: auto;
 }
+
+/* M11: los rombos (entregables y fecha final) llegan con escala al aparecer.
+   `scale` y no `transform`, para no pisar la rotación de 45°. */
+@keyframes gantt-rombo-llega { from { scale: 0; } to { scale: 1; } }
+.gantt-body .gantt-rombo { animation: gantt-rombo-llega var(--dur-base) var(--ease-arrive) backwards; }

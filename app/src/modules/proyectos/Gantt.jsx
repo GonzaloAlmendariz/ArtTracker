@@ -1436,6 +1436,7 @@ export default function Gantt({
                 </marker>
               </defs>
               {conectores.map((conector) => <path key={conector.id} d={conector.d}
+                pathLength={conector.conflicto ? undefined : 1}
                 className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''}`}
                 markerEnd={`url(#${conector.critica ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />)}
             </svg>}
