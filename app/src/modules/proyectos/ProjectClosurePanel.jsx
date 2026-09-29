@@ -291,7 +291,8 @@ export default function ProjectClosurePanel({
               </section>
 
           <footer className="project-closure-actions">
-            <span>Resultado y aprendizajes son obligatorios; las desviaciones son opcionales.</span>
+            {/* Sin frase de obligatorios: ya lo dicen la etiqueta de cada campo y
+                «Requisitos para cerrar». */}
             <Button
               label="Registrar cierre"
               variant="primary"
