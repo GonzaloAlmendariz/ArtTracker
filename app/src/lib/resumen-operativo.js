@@ -285,8 +285,9 @@ export function resumenDeProyecto(dataOriginal, proyecto, opciones = {}) {
   return resumenDeProyectoSeguro(datosSeguros(dataOriginal), proyecto, opciones);
 }
 
-function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null, planCapacidad } = {}) {
-  const salud = evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
+function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null, planCapacidad, saludes = null } = {}) {
+  const salud = saludes?.get(proyecto.id) ?? evaluarSaludProyecto(data, proyecto.id, hoy, planCapacidad ? { planCapacidad } : {});
+  saludes?.set(proyecto.id, salud);
   // Un proyecto en pausa se nombra así: su salud no se juzga mientras espera.
   const enPausa = proyectoEnPausa(proyecto);
   const propias = (atenciones ?? calcularAtenciones(data, hoy)).filter((item) => item.proyectoId === proyecto.id);
@@ -351,18 +352,35 @@ export function ordenarResumen(proyectos, orden = 'atencion', ordenPropio = []) 
 
 // La cartera: todos los proyectos no finalizados (pausados incluidos), la frase de apertura y lo de cada
 // uno.
+// Lo que no depende del periodo ni del orden (datos normalizados, plan de
+// capacidad, alertas y salud de cada proyecto) se guarda por objeto de datos y
+// día: ampliar la semana o cambiar «Ordenar por» no lo recalcula. Los datos de
+// la app son inmutables (cada cambio crea un objeto nuevo).
+const bases = new WeakMap();
+function baseDelResumen(dataOriginal, hoy) {
+  const guardable = dataOriginal && typeof dataOriginal === 'object';
+  const previa = guardable ? bases.get(dataOriginal) : null;
+  // Además del objeto, cada colección: si alguien reasigna una en el mismo
+  // objeto (data.micros = […]), se recalcula.
+  const partes = guardable ? Object.values(dataOriginal) : [];
+  if (previa?.hoy === hoy && previa.partes.length === partes.length && previa.partes.every((parte, i) => parte === partes[i])) return previa;
+  const data = datosSeguros(dataOriginal ?? {});
+  // La capacidad del equipo es la misma para todos y para las alertas: se
+  // calcula una vez (mismas 4 semanas desde el lunes de hoy).
+  const planCapacidad = contextoCapacidad(data, hoy);
+  const base = { hoy, partes, data, planCapacidad, atenciones: calcularAtenciones(data, hoy, { planCapacidad }), saludes: new Map() };
+  if (guardable) bases.set(dataOriginal, base);
+  return base;
+}
+
 export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'atencion' } = {}) {
-  const data = datosSeguros(dataOriginal);
+  const { data, planCapacidad, atenciones, saludes } = baseDelResumen(dataOriginal, hoy);
   // Una fecha elegida inválida se ignora; una futura se acota a hoy.
   const referencia = fechaValida(desde)
     ? { desde: desde > hoy ? hoy : desde, origen: 'elegida', reunionId: null }
     : fechaDeReferencia(data, hoy);
-  // La capacidad del equipo es la misma para todos y para las alertas: se
-  // calcula una vez (mismas 4 semanas desde el lunes de hoy).
-  const planCapacidad = contextoCapacidad(data, hoy);
-  const atenciones = calcularAtenciones(data, hoy, { planCapacidad });
   const proyectos = proyectosOperativos(data.proyectos ?? [])
-    .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad }));
+    .map((proyecto) => resumenDeProyectoSeguro(data, proyecto, { hoy, desde: referencia.desde, atenciones, planCapacidad, saludes }));
   const conteo = { estable: 0, vigilado: 0, comprometido: 0, critico: 0, pausa: 0 };
   for (const proyecto of proyectos) conteo[proyecto.salud.nivel] = (conteo[proyecto.salud.nivel] ?? 0) + 1;
   const partes = [

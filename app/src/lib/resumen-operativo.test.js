@@ -332,3 +332,15 @@ test('las alertas con el plan de capacidad compartido son las mismas que sin él
     assert.deepEqual(calcularAtenciones(data, hoy, { planCapacidad: contextoCapacidad(data, hoy) }), propio);
   }
 });
+
+test('cambiar el periodo o el orden reutiliza la salud y el plan sin cambiar el resultado', async () => {
+  const { demoDataset } = await import('./demo-dataset.js');
+  const hoy = '2026-09-28';
+  const data = demoDataset({ hoy });
+  const limpio = (opciones) => resumenOperativo(structuredClone(data), { hoy, ...opciones });
+  for (const opciones of [{}, { desde: '2026-09-07' }, { orden: 'fecha' }, { desde: '2026-08-31', orden: 'etapa' }, {}]) {
+    assert.deepEqual(resumenOperativo(data, { hoy, ...opciones }), limpio(opciones), JSON.stringify(opciones));
+  }
+  // Otro día u otros datos no reutilizan lo guardado.
+  assert.deepEqual(resumenOperativo(data, { hoy: '2026-10-01' }), resumenOperativo(structuredClone(data), { hoy: '2026-10-01' }));
+});
