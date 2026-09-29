@@ -300,8 +300,10 @@ test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado',
     { id: 'en-3', nombre: 'Guía', fecha: '2026-10-09', estado: 'en_revision', transiciones: [{ de: 'en_curso', a: 'en_revision', fecha: '2026-09-26' }] },
   );
   const { avanceDesde } = resumenOperativo(data, { hoy: '2026-09-28' });
-  assert.equal(avanceDesde, 'Desde el 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida.');
+  assert.equal(avanceDesde, 'Desde la reunión del 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida.');
   assert.equal(resumenOperativo({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }, { hoy: '2026-09-28' }).avanceDesde, null);
+  // Sin reunión de estatus cuenta la última semana y lo dice así.
+  assert.match(resumenOperativo({ ...data, bitacora: [] }, { hoy: '2026-09-28' }).avanceDesde, /^Desde el 21 set: /);
 });
 
 test('«Qué viene» dice las micros con verbo y su duración si ocupan dos días', () => {

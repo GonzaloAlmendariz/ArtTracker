@@ -432,7 +432,10 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     hoy,
     referencia,
     apertura,
-    avanceDesde: desdeTexto ? `Desde el ${fmtCorto(referencia.desde)}: ${desdeTexto}.` : null,
+    // Mismo punto de partida que dicen los bloques («desde la reunión del …»).
+    avanceDesde: desdeTexto
+      ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}.`
+      : null,
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),
   };

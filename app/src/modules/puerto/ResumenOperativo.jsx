@@ -214,12 +214,19 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               <IconAnterior aria-hidden="true" />
             </button>
             <span className="resumen-periodo-texto" aria-live="polite">
-              <b>{semanasDelPeriodo === 1 ? 'La última semana' : `Las últimas ${semanasDelPeriodo} semanas`}</b>
-              <small className="tnum">
-                {semanasExtra === 0 && referencia.origen === 'reunion'
-                  ? `Desde la reunión de estatus del ${fmtCorto(referencia.desde)}`
-                  : `Desde el ${fmtCorto(referencia.desde)}`}
-              </small>
+              {/* Desde la reunión, el periodo no es «la última semana» (puede ser
+                  de 3 días o de 10): se nombra la reunión y su fecha va abajo. */}
+              {semanasExtra === 0 && referencia.origen === 'reunion' ? (
+                <>
+                  <b>Desde la última reunión</b>
+                  <small className="tnum">Reunión de estatus del {fmtCorto(referencia.desde)}</small>
+                </>
+              ) : (
+                <>
+                  <b>{semanasDelPeriodo === 1 ? 'La última semana' : `Las últimas ${semanasDelPeriodo} semanas`}</b>
+                  <small className="tnum">Desde el {fmtCorto(referencia.desde)}</small>
+                </>
+              )}
             </span>
             <button ref={acortarRef} type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
               disabled={semanasExtra === 0} onClick={() => moverPeriodo(-1)}>
