@@ -3,6 +3,13 @@ import assert from 'node:assert/strict';
 import { fechaDeReferencia, fechaValida, fraseDeProyecto, fraseDeTransicion, ordenarResumen, resumenOperativo, siguientePaso } from './resumen-operativo.js';
 import { guardarOrdenResumenOperativo, updMacro } from './mutators.js';
 
+// updMacro sella el historial con el reloj real; las pruebas fijan «hoy», así
+// que el cambio se fecha dentro del periodo para no depender del día en curso.
+const moverFin = (data) => {
+  const movido = updMacro('ma-1', { fin: '2026-10-10' }, { motivo: 'Lluvias' })(data);
+  return { ...movido, macros: movido.macros.map((m) => (m.id === 'ma-1' ? { ...m, historial: m.historial.map((h) => ({ ...h, cuando: '2026-09-26T15:00:00.000Z' })) } : m)) };
+};
+
 const base = () => ({
   ajustes: { miResponsableId: 'r1' },
   responsables: [{ id: 'r1', nombre: 'Gonzalo', estado: 'activo' }],
@@ -33,7 +40,7 @@ test('cuenta desde la última reunión de estatus anterior a hoy; sin reuniones,
 });
 
 test('por proyecto: frase, lo que pasó (con motivo), lo que viene y lo conversado', () => {
-  const data = updMacro('ma-1', { fin: '2026-10-10' }, { motivo: 'Lluvias' })(base());
+  const data = moverFin(base());
   const resumen = resumenOperativo(data, { hoy: '2026-09-28' });
   const encuesta = resumen.proyectos.find((p) => p.proyectoId === 'p-1');
   assert.match(encuesta.frase, /En campo, \d+ % de avance/);
@@ -287,7 +294,7 @@ test('«Qué pasó» dice cada estado del entregable con su frase, y el retroces
 });
 
 test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado', () => {
-  const data = updMacro('ma-1', { fin: '2026-10-10' }, { motivo: 'Lluvias' })(base());
+  const data = moverFin(base());
   data.proyectos[0].entregables.push(
     { id: 'en-2', nombre: 'Base', fecha: '2026-10-09', estado: 'entregado', transiciones: [{ de: 'aprobado', a: 'entregado', fecha: '2026-09-26' }] },
     { id: 'en-3', nombre: 'Guía', fecha: '2026-10-09', estado: 'en_revision', transiciones: [{ de: 'en_curso', a: 'en_revision', fecha: '2026-09-26' }] },
