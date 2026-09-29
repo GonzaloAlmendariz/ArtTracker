@@ -100,6 +100,22 @@ async function exportCalendar(_evt, content, suggestedName) {
   return true;
 }
 
+// M9: un proyecto como Markdown para Notion u Obsidian. Solo texto, con tope
+// de tamaño y extensión .md fija.
+async function exportMarkdown(_evt, content, suggestedName) {
+  if (typeof content !== 'string' || content.length > 2 * 1024 * 1024) throw new Error('Contenido Markdown no válido.');
+  const base = String(suggestedName ?? 'proyecto').replace(/\.md$/i, '').replace(/[^a-z0-9._-]+/gi, '-').slice(0, 80) || 'proyecto';
+  const win = BrowserWindow.getFocusedWindow();
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Exportar proyecto como Markdown',
+    defaultPath: `${base}.md`,
+    filters: [{ name: 'Markdown', extensions: ['md'] }],
+  });
+  if (canceled || !filePath) return false;
+  await writeFile(filePath, content, { encoding: 'utf8', mode: 0o600 });
+  return true;
+}
+
 async function exportPdfReport(content, suggestedName, title, { landscape = false } = {}) {
   const win = BrowserWindow.getFocusedWindow();
   const html = validatePortfolioReport(content);
@@ -287,6 +303,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:restore-backup', restoreBackup);
     ipcMain.handle('arttracker:export', exportData);
     ipcMain.handle('arttracker:export-calendar', exportCalendar);
+    ipcMain.handle('arttracker:export-markdown', exportMarkdown);
     ipcMain.handle('arttracker:export-portfolio', exportPortfolio);
     ipcMain.handle('arttracker:export-committee', exportCommittee);
     ipcMain.handle('arttracker:export-schedule', exportSchedule);

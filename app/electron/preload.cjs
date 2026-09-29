@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('arttracker', {
   restoreBackup: (id) => ipcRenderer.invoke('arttracker:restore-backup', id),
   export: (data) => ipcRenderer.invoke('arttracker:export', data),
   exportCalendar: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-calendar', content, suggestedName),
+  exportMarkdown: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-markdown', content, suggestedName),
   exportPortfolio: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-portfolio', content, suggestedName),
   exportCommittee: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-committee', content, suggestedName),
   exportSchedule: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-schedule', content, suggestedName),

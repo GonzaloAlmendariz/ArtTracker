@@ -9,6 +9,8 @@ import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
 import { fechaParaNuevaMicro, fechasParaNuevaFase, fechasParaNuevaMacro } from '../../lib/sugerencias-plan.js';
+import { nombreArchivoMarkdown, proyectoComoMarkdown } from '../../lib/proyecto-markdown.js';
+import { errorConPaso } from '../../lib/mensaje-error.js';
 import {
   cronogramaDicho, enviosPorConfirmar, lecturaDeProyecto, lineasDelActa, reunionesPorAgendar, rolesPorAsignar,
 } from '../../lib/reuniones.js';
@@ -28,7 +30,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -213,8 +215,27 @@ export default function Proyectos({
   proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar,
   nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
-  const { data, mutate } = useStore();
+  const { data, mutate, setError } = useStore();
   const toastProyecto = useToast();
+  // M9: el proyecto como Markdown para Notion u Obsidian (lo guarda el dueño).
+  const exportarMarkdown = async (proyecto) => {
+    const contenido = proyectoComoMarkdown(data, proyecto.id, hoyISO());
+    const nombre = nombreArchivoMarkdown(proyecto);
+    try {
+      let ok = true;
+      if (window.arttracker?.exportMarkdown) ok = await window.arttracker.exportMarkdown(contenido, nombre);
+      else {
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(new Blob([contenido], { type: 'text/markdown;charset=utf-8' }));
+        enlace.download = nombre;
+        enlace.click();
+        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
+      }
+      if (ok) toastProyecto({ body: `${proyecto.nombre} exportado como Markdown (${nombre})`, uniqueID: 'proyecto-markdown' });
+    } catch (error) {
+      setError?.(errorConPaso('No se pudo exportar el proyecto.', 'Elige otra carpeta y vuelve a intentarlo.', error));
+    }
+  };
   // Enlaces a otra sección con un lugar concreto: dejan volver y señalan.
   // `navegar` sigue para corregir la sección con replace (no es un salto).
   const irA = useIrA();
@@ -391,6 +412,10 @@ export default function Proyectos({
                 <IconEditar aria-hidden="true" /> Editar plan
               </button>
             )}
+            <button type="button" className="btn-ghost" onClick={() => exportarMarkdown(proyecto)}
+              title="Descarga el proyecto como Markdown para pegarlo en Notion u Obsidian: ficha, plan, entregables y bitácora reciente">
+              <IconExportar aria-hidden="true" /> Markdown
+            </button>
             <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
               onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
           </>
