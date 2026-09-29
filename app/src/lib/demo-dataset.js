@@ -20,7 +20,7 @@ import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
   actualizarMiPerfil, updSub, updEntrada, setControlProyecto, actualizarAsignacionesProyecto,
-  updMacro, confirmarActividadRealizada,
+  updMacro, confirmarActividadRealizada, addEvento,
 } from './mutators.js';
 
 // Pipe simple de producers inmutables (data) => data.
@@ -216,6 +216,11 @@ function guionDemo() {
   // --- Micros: esfuerzo adicional que se apila sobre las macros ---
   d = addMicro({ proyectoId: pid['SAT-2026'], macroId: null, nombre: 'Piloto de campo', fecha: '2026-07-23', dias: 2, responsableId: renzo })(d);
   d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);
+
+  // --- Eventos con hora (D20): para ver en el mes la hora a la derecha del
+  // título, como en la referencia del dueño (Calendario de macOS). ---
+  d = addEvento({ titulo: 'Reunión con el cliente', tipo: 'reunion', fecha: '2026-07-23', horaInicio: '10:00', horaFin: '11:00', proyectoId: pid['SAT-2026'], responsableIds: [renzo] })(d);
+  d = addEvento({ titulo: 'Revisión de tablas', tipo: 'reunion', fecha: '2026-07-24', horaInicio: '15:30', horaFin: '16:30', proyectoId: pid['DIG-2026'], responsableIds: [kamila] })(d);
 
   // --- Entregables ---
   d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', fecha: '2026-08-18', responsableIds: [renzo] })(d);
