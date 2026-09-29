@@ -460,7 +460,7 @@ for (const dateHeaderContract of [
     failures.push(`Cabecera temporal no conserva el contrato ${dateHeaderContract}`);
   }
 }
-if (!projectsGanttSource.includes('const ZOOM_DIA = [18, 22, 26, 32, 40];')) {
+if (!projectsGanttSource.includes('const ZOOM_DIA = [20, 22, 26, 32, 40];')) {
   failures.push('Cronograma no reserva ancho suficiente para todos los números diarios en escala panorámica');
 }
 for (const compactDateHeaderContract of [

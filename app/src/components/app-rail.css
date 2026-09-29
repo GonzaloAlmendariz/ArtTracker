@@ -177,7 +177,11 @@
 }
 .riel-c.is-cerrada .riel-c-item { opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .riel-c-item:hover { color: var(--text); }
-.riel-c-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+/* El anillo va hacia dentro, a la distancia de la píldora: pegado al borde
+   lo recortaba la curva de la C. */
+@layer arttracker {
+  .riel-c-item:focus-visible { outline-offset: calc(-2px - var(--space-1)) !important; }
+}
 .riel-c-item.active { color: var(--brand-primary); }
 .riel-c--objeto .riel-c-item.active { color: color-mix(in srgb, var(--p-color) 72%, var(--text)); }
 .riel-c-item.is-disabled { color: var(--text-faint); cursor: not-allowed; }
@@ -234,6 +238,9 @@
 /* D16: el nombre del proyecto abierto se lee entero (a 120 px, «Encuesta de
    satisfacción ciudadana» pide tres líneas y el tope de dos lo cortaba). */
 .riel-c-fila-objeto .riel-c-texto { display: block; -webkit-line-clamp: unset; overflow: visible; }
+/* Con el nombre en dos o tres líneas, la fila crece con él: con alto fijo el
+   texto se salía de su recuadro (y del anillo de foco). */
+.riel-c-fila-objeto .riel-c-item { height: auto; min-height: var(--riel-c-fila); padding-block: var(--space-2); }
 
 @keyframes riel-c-entra {
   from { opacity: 0; transform: translateX(var(--space-1)); }

@@ -176,7 +176,9 @@
   min-width: var(--label-w);
   display: flex; align-items: center; gap: var(--space-2);
   padding: 0 var(--space-2);
-  position: sticky; left: 0; z-index: 3;
+  /* z 5: por encima de rombos y rótulos de entregable (z 3) al desplazar;
+     bajo el encabezado (8) y la cinta de compromisos (7). */
+  position: sticky; left: 0; z-index: 5;
   background: var(--surface);
   border-right: 1px solid var(--border-strong);
 }
@@ -304,14 +306,9 @@
 .gantt-dia span { font-size: var(--text-micro); font-weight: 700; color: var(--text-faint); text-transform: uppercase; }
 .gantt-dia strong { font-size: var(--text-micro); font-weight: 600; color: var(--text-soft); }
 .gantt-dia.is-finde { background: var(--surface-mist); }
-/* En el zoom más abierto los números se pegarían («10111213»): se rotulan
-   solo los lunes y hoy (el mes ya está en su fila); el resto queda en su
-   aria-label. */
-.gantt-scroll.is-panorama .gantt-dia:not(.is-lunes, .is-hoy) strong { visibility: hidden; }
-/* P2: si hoy cae junto a un lunes (martes o domingo), sus números quedaban a
-   3 px; manda hoy y el lunes vecino se calla (la semana sigue en su fila). */
-.gantt-scroll.is-panorama .gantt-dia.is-lunes:has(+ .gantt-dia.is-hoy) strong,
-.gantt-scroll.is-panorama .gantt-dia.is-hoy + .gantt-dia.is-lunes strong { visibility: hidden; }
+/* En el zoom más abierto se ven todos los días del mes (pedido del dueño,
+   29 sep): cifras tabulares y un poco más juntas para que no se peguen. */
+.gantt-scroll.is-panorama .gantt-dia strong { letter-spacing: -.02em; }
 /* Feriado en el header: trama diagonal que lo distingue del finde liso. */
 .gantt-dia.is-feriado {
   background:
@@ -1589,6 +1586,21 @@
   overflow-wrap: anywhere;
 }
 .gantt-row.is-proyecto { height: auto; min-height: var(--gantt-row-project); }
+/* Todas las filas crecen con su nombre (antes solo la de proyecto): con alto
+   fijo, un nombre de tres o cuatro líneas se montaba sobre la fila vecina.
+   El alto de siempre queda como mínimo. */
+.gantt-row.is-etapa { height: auto; min-height: var(--space-7); }
+.gantt-row.is-etapa.is-ejecutiva { height: auto; min-height: calc(var(--gantt-row-project-roomy) + var(--space-3)); }
+.gantt-row.is-macro { height: auto; min-height: var(--gantt-row-macro); }
+.gantt-row.is-macro.es-dos-lineas { height: auto; min-height: var(--gantt-row-macro-wrap); }
+.gantt-row.is-micro { height: auto; min-height: var(--gantt-row-micro); }
+.gantt-row.is-entregable { height: auto; min-height: var(--gantt-row-deliverable); }
+.gantt-body .gantt-row:not(.is-proyecto, .is-entregable) .gantt-label { padding-block: calc(var(--space-1) / 2); }
+/* Los nombres llenan el ancho de la columna (dueño, 29 sep: «un wrap menos
+   agresivo»): el reparto parejo de botones y rótulos (`balance`) los partía
+   antes de tiempo y dejaba espacio libre a la derecha. */
+.gantt-label-text,
+.gantt-label-text strong { text-wrap: pretty; }
 
 /* ---------- Barra rediseñada (pedido del dueño) ----------
    Todos los controles comparten alto, borde y tipografía: las listas de

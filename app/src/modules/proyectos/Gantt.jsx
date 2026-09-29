@@ -55,7 +55,7 @@ import SelectorFecha from '../../components/SelectorFecha.jsx';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
-const ZOOM_DIA = [18, 22, 26, 32, 40];
+const ZOOM_DIA = [20, 22, 26, 32, 40];
 const DIAS_POR_SEMANA = 7;
 const NIVEL_INFO = {
   resumen: { etiqueta: 'Proyectos', corta: 'Resumen', ayuda: 'Una línea por proyecto para comparar la cartera' },
