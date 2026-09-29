@@ -335,8 +335,10 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
           {grupos.map((grupo) => (
             <section key={grupo.id} className="resumen-grupo" aria-labelledby={`resumen-grupo-${grupo.id}`}>
               <h3 className="resumen-grupo-titulo" id={`resumen-grupo-${grupo.id}`}>
-                {grupo.titulo}
-                <span className="tnum" aria-label={`${grupo.proyectos.length} ${grupo.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}>{grupo.proyectos.length}</span>
+                <span className="resumen-grupo-rotulo">
+                  {grupo.titulo}
+                  <span className="tnum" aria-label={`${grupo.proyectos.length} ${grupo.proyectos.length === 1 ? 'proyecto' : 'proyectos'}`}>{grupo.proyectos.length}</span>
+                </span>
               </h3>
               <ol className="resumen-proyectos">
                 {grupo.proyectos.map((proyecto) => filaDeProyecto(proyecto, proyectos.indexOf(proyecto)))}
