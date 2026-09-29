@@ -2,20 +2,25 @@
 // ?demo y cuenta los textos que se ven con elipsis o recortados, y los
 // selectores cuya opción elegida no cabe. Sirve para medir antes y después
 // de un ajuste de ancho (V14 de docs/loop-pulido.md).
-//   npm run qa:truncados -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
+// Con --exigir (D18 del loop de movimiento) falla si hay algún corte fuera de
+// los permitidos: las píldoras del calendario por mes (`.cal-event`), cuyo corte
+// es una decisión abierta del dueño (carriles de alto fijo).
+//   npm run qa:truncados -- [--ancho 1440] [--alto 900] [--url http://localhost:5199] [--exigir]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const ANCHO = Number(opcion(args, '--ancho', '1440'));
 const ALTO = Number(opcion(args, '--alto', '900'));
 const BASE = opcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
+const EXIGIR = args.includes('--exigir');
+const PERMITIDOS = '.cal-event';
 
 const navegador = await abrirNavegador();
 const pagina = await navegador.newPage({ viewport: { width: ANCHO, height: ALTO } });
 const proyectoId = await prepararPagina(pagina, BASE);
 const porRuta = new Map();
 for await (const ruta of recorrer(pagina, proyectoId)) {
-  const hallados = await pagina.evaluate(() => {
+  const hallados = await pagina.evaluate((permitidos) => {
     const salida = [];
     const visible = (r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
     for (const el of document.querySelectorAll('body *')) {
@@ -36,7 +41,7 @@ for await (const ruta of recorrer(pagina, proyectoId)) {
         const propio = `${n.getAttribute('title') ?? ''} ${n.getAttribute('aria-label') ?? ''}`.replace(/\s+/g, ' ');
         legible = n.hasAttribute('aria-describedby') || propio.includes(inicio);
       }
-      salida.push(`«${texto.replace(/\s+/g, ' ').slice(0, 50)}»${legible ? '' : ' (sin leerse completo)'}`);
+      salida.push(`«${texto.replace(/\s+/g, ' ').slice(0, 50)}»${legible ? '' : ' (sin leerse completo)'}${el.closest(permitidos) ? ' (permitido)' : ''}`);
     }
     const lienzo = document.createElement('canvas').getContext('2d');
     for (const select of document.querySelectorAll('select')) {
@@ -49,7 +54,7 @@ for await (const ruta of recorrer(pagina, proyectoId)) {
       if (lienzo.measureText(texto).width > disponible + 1) salida.push(`selector «${texto}»`);
     }
     return salida;
-  });
+  }, PERMITIDOS);
   if (hallados.length) porRuta.set(ruta, hallados);
 }
 await navegador.close();
@@ -62,4 +67,6 @@ for (const [ruta, lista] of porRuta) {
   console.log(`\n${ruta} (${lista.length})`);
   for (const texto of [...new Set(lista)].slice(0, 12)) console.log(`   ${texto}`);
 }
-console.log(`\nTruncados a ${ANCHO}×${ALTO}: ${total} en ${porRuta.size} rutas; ${ilegibles} sin forma de leerlos completos (censo, no falla).`);
+const noPermitidos = [...porRuta.values()].flat().filter((texto) => !texto.endsWith('(permitido)')).length;
+console.log(`\nTruncados a ${ANCHO}×${ALTO}: ${total} en ${porRuta.size} rutas; ${ilegibles} sin forma de leerlos completos; ${noPermitidos} fuera de lo permitido${EXIGIR ? '' : ' (censo, no falla)'}.`);
+if (EXIGIR && noPermitidos) process.exit(1);

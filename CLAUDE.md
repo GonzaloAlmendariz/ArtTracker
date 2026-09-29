@@ -61,7 +61,9 @@ Con el servidor de desarrollo en marcha (`?demo`), además de `qa:choques`,
 `qa:estetica`, `qa:dialogos` y `qa:jerga`: `npm run qa:recorte` (nada queda fuera
 de alcance en las vistas de trabajo), `npm run qa:bordes` (ningún texto toca el
 borde inferior de su fila o tarjeta), `npm run qa:suelto -- --exigir` (todo texto
-vive dentro de una caja: tarjeta, fila, barra o etiqueta) y `npm run qa:llegada` (los enlaces a otra
+vive dentro de una caja: tarjeta, fila, barra o etiqueta), `npm run qa:truncados -- --exigir`
+(ningún texto cortado con «…» salvo las píldoras del calendario por mes; correrlo
+también con `--ancho 1180 --alto 720`) y `npm run qa:llegada` (los enlaces a otra
 sección dejan volver y señalan el elemento; ver `docs/navegacion-ir-y-volver.md`).
 `?demo=reunion` carga la misma demo con una reunión de estatus reciente; los
 `qa:*` que recorren rutas la visitan en un escenario del Resumen operativo.

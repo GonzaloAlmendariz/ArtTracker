@@ -65,6 +65,14 @@ encuentra nada pendiente.
 - tokens: 423 usados, todos definidos.
 - visual-kit: 36 fallas preexistentes (ninguna unidad puede sumar).
 
+## Línea de base (2026-09-29, tras D17 b2686d2)
+
+- build: PASS (84 assets). lib: 611 pasan. electron: 22 pasan. sync agentic: 10 skills.
+- tokens: 430 usados, todos definidos. visual-kit: 36 fallas preexistentes (sin cambio).
+- qa:choques sin choques · qa:estetica ok · qa:dialogos ok · qa:jerga ok · qa:recorte ok ·
+  qa:bordes 4633 cajas · qa:llegada 10 enlaces · qa:suelto --exigir 7616 textos, 0 sueltos.
+- qa:truncados --exigir: 3 cortes en 1 ruta a 1440 y a 1180, todos permitidos (píldoras del mes).
+
 ## Tablero
 
 | # | Unidad | Prioridad | Medida antes | Estado |
@@ -101,6 +109,7 @@ encuentra nada pendiente.
 | D15 | Nombres de proyecto cortados con «…» en Proyección de carga (panel del día) y Estado y alertas (título de la alerta) | baja | 2 lugares | ☑ envuelven |
 | D16 | Censo de «…» (qa:truncados a 1440): corregir los evitables | media | 22 en 14 rutas | ☑ 22 → 3 (solo las píldoras del mes: decisión abierta) |
 | D17 | Censo de «…» a 1180×720 | media | 20 en 5 rutas | ☑ 3 en 1 ruta (solo píldoras del mes) |
+| D18 | Punto de control: batería completa y `qa:truncados --exigir` como gate | media | 20 cortes a 1180 antes de D17 | ☑ todo verde; 0 cortes fuera de lo permitido |
 | M10 | Texto suelto: corregir las vistas que marque M1, una por vuelta | alta | 32: todos en Resumen operativo (frase guía, «Ordenar por», rótulos de grupo) | ☑ 0 de 7525; `--exigir` pasa a gate |
 
 ## Decisiones abiertas
@@ -152,4 +161,5 @@ encuentra nada pendiente.
 | 2026-09-29 | D16b | 0b814e3 | Coordinación: `coord-actividad-nombre` y `coord-actividad-meta` (átomos de fila compartidos) cortaban con «…» (3 casos). Ahora envuelven. En Ciclo de revisión la fila tenía tres columnas angostas (144 y 111 px) y al envolver quedaba en 3 a 5 líneas (`qa:choques` estrujado ×6): el dato pasa debajo del nombre y los días a la derecha. Sin cortes en la ruta (`donde-corta`), choques 0, bordes 146, recorte ok, suelto 514; captura a 1180. Build PASS, visual-kit 36. |
 | 2026-09-29 | D16c | 5b9dc01 | Equipo › Funciones por proyecto (`/equipo/cobertura`): el nombre del proyecto en la cabecera (211 px) y «Cargo por confirmar, 3 proyectos» (126 px) cortaban con «…»; ahora envuelven. Al envolver apareció un defecto previo: la celda fija «Integrante» tenía `display: grid` en el `th`, dejaba de estirarse al alto de la fila y quedaba un hueco debajo (Kamila, Renzo, Ulises). La grilla pasa a un `div.matriz-integrante` dentro del `th`. Captura a 1180: filas alineadas. Sin cortes en la ruta; choques, bordes y estética en Equipo en verde; build PASS, visual-kit 36. |
 | 2026-09-29 | D16d | a186a47 | Cronograma: la semana cortada por el borde del rango («28 dic–3 ene», 61 px) ya no muestra el rango de fechas si tiene menos de 5 días (queda en su `title`). Bitácora: el filtro de proyecto de la barra tenía tope de 200 px y cortaba «Encuesta de satisfacción ciudadana»; en las barras el tope sube a 2 × `--column-project` (253 px medidos) y el filtro ya no se encoge. `qa:truncados` a 1440: 22 en 14 rutas (inicio de D16) → 3 en 1 ruta: las píldoras del calendario por mes (decisión abierta). Choques y recorte en verde en todas las rutas; build PASS, visual-kit 36. |
-| 2026-09-29 | D17 | (este commit) | `qa:truncados --ancho 1180 --alto 720`: 20 en 5 rutas. Lugares: la píldora de proyecto de cada actividad en Carga actual (8), el resumen por proyecto de Estado y alertas (identidad y señal, 6) y la columna de proyecto del Registro de decisiones (3). Ahora envuelven; la píldora de Carga actual pasa de alto fijo a mínimo con relleno vertical para que el nombre en dos líneas no toque su borde. Después: 3 en 1 ruta (píldoras del mes, decisión abierta). Capturas a 1180; choques 0, bordes 4633, recorte ok; build PASS, visual-kit 36. |
+| 2026-09-29 | D17 | b2686d2 | `qa:truncados --ancho 1180 --alto 720`: 20 en 5 rutas. Lugares: la píldora de proyecto de cada actividad en Carga actual (8), el resumen por proyecto de Estado y alertas (identidad y señal, 6) y la columna de proyecto del Registro de decisiones (3). Ahora envuelven; la píldora de Carga actual pasa de alto fijo a mínimo con relleno vertical para que el nombre en dos líneas no toque su borde. Después: 3 en 1 ruta (píldoras del mes, decisión abierta). Capturas a 1180; choques 0, bordes 4633, recorte ok; build PASS, visual-kit 36. |
+| 2026-09-29 | D18 | (este commit) | Batería completa tras ~35 commits del loop (cifras en «Línea de base (2026-09-29)»): todo en verde, visual-kit 36 sin cambio. `qa:truncados` acepta `--exigir`: falla si hay algún corte fuera de `.cal-event` (las píldoras del mes, decisión abierta) y dice «N fuera de lo permitido»; 0 a 1440 y a 1180. Mutante (volver `salud-cartera.css` a antes de D17) → sale 1. Queda en los gates de `CLAUDE.md` en los dos anchos. |
