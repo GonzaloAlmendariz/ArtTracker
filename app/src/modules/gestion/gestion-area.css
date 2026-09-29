@@ -389,6 +389,12 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 /* El compromiso marcable (`.bitacora-tarea-toggle`) vive en app/nota-contenido.css. */
 .reuniones-nota-head { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.reuniones-por-seguir {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--warn-bg); color: var(--warn-fg); font-size: var(--text-caption);
+}
 .reuniones-nota-head strong { margin-right: auto; font-size: var(--text-note); }
 .reuniones-nota-fecha { color: var(--text-faint); font-size: var(--text-micro); }
 .reuniones-abrir { flex: none; font-size: var(--text-micro); cursor: pointer; }

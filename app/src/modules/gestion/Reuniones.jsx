@@ -27,6 +27,7 @@ import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } fro
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
+import RevisarReunionRegistrada, { lineasDeSesion } from './RevisarReunionRegistrada.jsx';
 
 export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado = false, onRegistrarAtendido }) {
   const irA = useIrA();
@@ -44,6 +45,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const [abierta, setAbierta] = useState(null);
   // Editar una nota ya registrada (dueño, 29 sep: «por si se me olvidó algo»).
   const [editandoNota, setEditandoNota] = useState(null);
+  // Revisar lo acordado de una reunión ya registrada (U3).
+  const [revisandoSesion, setRevisandoSesion] = useState(null);
   const lapizRef = useRef(null);
   const registrarRef = useRef(null);
   const programarRef = useRef(null);
@@ -336,6 +339,17 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   </div>
                   {expandida && (
                     <div className="reuniones-sesion-cuerpo">
+                      {(() => {
+                        // Las líneas en prosa que todavía no se marcaron.
+                        const porSeguir = sesion.notas.every((nota) => mut.entradaBitacoraEditable(nota) && proyectoOperativo(proyecto(nota.proyectoId)))
+                          ? lineasDeSesion(data, sesion).length : 0;
+                        return porSeguir > 0 && (
+                          <div className="reuniones-por-seguir" role="note">
+                            <span><strong className="tnum">{porSeguir}</strong> {porSeguir === 1 ? 'línea compromete a alguien y aún no se sigue' : 'líneas comprometen a alguien y aún no se siguen'}.</span>
+                            <button type="button" className="chip" onClick={() => setRevisandoSesion(sesion)}>Revisar lo acordado</button>
+                          </div>
+                        );
+                      })()}
                       {sesion.notas.map((nota) => {
                         const p = proyecto(nota.proyectoId);
                         // Una nota generada por otro flujo, o de un proyecto ya
@@ -398,6 +412,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           restoreFocusRef={registrarRef}
           onCerrar={() => setProgramando(false)}
         />
+      )}
+      {revisandoSesion && (
+        <RevisarReunionRegistrada data={data} mutate={mutate} sesion={revisandoSesion} onCerrar={() => setRevisandoSesion(null)} />
       )}
       {editandoNota && (
         <FormularioEntrada

@@ -81,3 +81,13 @@ test('la hora escrita a mano se lee en 24 horas', () => {
   assert.equal(horaDeTexto('12 p.m.'), '12:00');
   assert.equal(horaDeTexto('sin hora'), null);
 });
+
+test('las viñetas bajo una línea que ya tiene casilla siguen siendo su detalle', () => {
+  const nota = [
+    '- [ ] @[Beto](persona:r-2) @[Preparar](accion:preparar) un correo al cliente.',
+    '',
+    '- Mencionarle la dificultad de desagregar por carrera.',
+    '- Comentarle las dificultades para llegar al nivel 9.',
+  ].join('\n');
+  assert.deepEqual(clasificarLineasDeNota(nota).map((linea) => [linea.indice, linea.tipo]), [[2, 'detalle'], [3, 'detalle']]);
+});

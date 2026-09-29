@@ -100,12 +100,11 @@
   border-radius: var(--radius-control);
   background: var(--surface);
 }
-/* Toma de notas en vivo: sin barra, el lienzo ocupa todo. Un «# tema» que
-   llegue al guardar se lee como una línea de sección, no como un título de
-   documento que parte la nota en dos. */
+/* Toma de notas en vivo: con la barra de formato arriba y el lienzo debajo.
+   Un «# tema» que llegue al guardar se lee como una línea de sección, no como
+   un título de documento que parte la nota en dos. */
 .editor-rico.is-captura {
-  grid-template-rows: minmax(0, 1fr);
-  padding-top: var(--space-3);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .editor-rico.is-captura .editor-rico-superficie :is(h1, h2, h3) {
   margin-block: 0;

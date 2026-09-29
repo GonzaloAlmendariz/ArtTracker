@@ -277,7 +277,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
 
 // «Para seguir» (plan de notas, 29 sep): cada línea en prosa con su destino.
 // El texto no cambia; al registrar se le agrega la marca del destino.
-function ParaSeguir({ data, lineas, onDestino }) {
+export function ParaSeguir({ data, lineas, onDestino, sinPlan = false }) {
   const nombre = (id) => (data.proyectos ?? []).find((proyecto) => proyecto.id === id)?.nombre ?? '';
   const proyectos = [...new Set(lineas.map((linea) => linea.proyectoId))];
   return (
@@ -294,7 +294,7 @@ function ParaSeguir({ data, lineas, onDestino }) {
               <li key={linea.id} data-destino={linea.destino}>
                 <select className="input" value={linea.destino} aria-label={`Qué es: ${linea.texto.slice(0, 60)}`}
                   onChange={(evento) => onDestino(linea.id, evento.target.value)}>
-                  {DESTINOS_DE_LINEA.map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
+                  {DESTINOS_DE_LINEA.filter((destino) => !sinPlan || destino.id !== 'plan').map((destino) => <option key={destino.id} value={destino.id}>{destino.etiqueta}</option>)}
                 </select>
                 <span className="acordado-seguir-texto"><ContenidoInline texto={sinViñeta(linea.linea)} /></span>
               </li>

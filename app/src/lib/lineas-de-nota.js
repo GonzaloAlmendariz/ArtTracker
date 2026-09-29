@@ -110,7 +110,10 @@ export function clasificarLineasDeNota(texto = '', { acciones = ACCIONES_POR_DEF
   lineas.forEach((linea, indice) => {
     // Una línea en blanco no corta: las viñetas suelen ir separadas de su tarea.
     if (!linea.trim()) return;
-    if (CASILLA.test(linea) || ETIQUETADA.test(linea) || ESTRUCTURA.test(linea)) { anterior = null; return; }
+    // Una casilla ya es un compromiso: sus viñetas siguen siendo su detalle.
+    if (CASILLA.test(linea)) { anterior = { tipo: 'compromiso', indice }; return; }
+    if (/^\s*(?:[-*]\s+)?\*\*Tema para reuni[oó]n:\*\*/.test(linea)) { anterior = { tipo: 'tema', indice }; return; }
+    if (ETIQUETADA.test(linea) || ESTRUCTURA.test(linea)) { anterior = null; return; }
     const l = leerLinea(linea, acciones);
     if (l.cerrada || !l.plano) return;
     // Las viñetas bajo un compromiso, un tema o algo esperado son su detalle

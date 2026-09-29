@@ -709,7 +709,10 @@ export default function EditorRico({
 
   return (
     <div className={`editor-rico ${compacto ? 'is-compacto' : ''} ${captura ? 'is-captura' : ''}`.replace(/\s+/g, ' ').trim()} ref={raizRef}>
-      {!captura && (
+      {/* La barra también en la toma de notas (dueño, 29 sep: «esta barra está
+          linda y el editor de la reunión la perdió»). */}
+      {(
+
         <div className="editor-rico-barra" role="toolbar" aria-label="Formato del texto">
           {construirAcciones(editor, compacto).map((grupo, indice) => (
             <div className="editor-rico-grupo" key={grupo[0].id}>
