@@ -16,7 +16,7 @@ export default function GanttInspector({
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
-  const tipo = esEtapa ? 'Fase del proyecto' : detalle.kind === 'macro' ? 'Macro con inicio y fin' : 'Micro de 1 o 2 días';
+  const tipo = esEtapa ? 'Fase' : detalle.kind === 'macro' ? 'Macro' : 'Micro';
   const entregablesPendientes = entregables.filter((item) => item.estado !== 'entregado');
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
     ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`
@@ -88,7 +88,8 @@ export default function GanttInspector({
 
       <dl className="gantt-inspector-details">
         <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">del {fmtLargo(detalle.inicio)} al {fmtLargo(detalle.fin)}</strong>{duracion != null && <span>{duracion} {duracion === 1 ? 'día calendario' : 'días calendario'}</span>}</dd></div>
-        <div><dt><IconProyecto aria-hidden="true" />Proyecto</dt><dd><ProyectoIdentidad proyecto={proyecto} size="micro" /><span>Fecha final: {fmtLargo(proyecto.deadline)}</span></dd></div>
+        {/* El proyecto ya va bajo el título: aquí solo lo que no se ve arriba. */}
+        {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Fin del proyecto</dt><dd className="tnum">{fmtLargo(proyecto.deadline)}</dd></div>}
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
           <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
           <dd>
