@@ -164,6 +164,11 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
                       <td>
                         <span className="decisiones-cell-texto">
                           <strong>{comoFrase(item.texto)}</strong>
+                          {item.puntos?.length > 0 && (
+                            <ul className="decisiones-puntos">
+                              {item.puntos.map((punto, indice) => <li key={indice}>{comoFrase(punto)}</li>)}
+                            </ul>
+                          )}
                           {detalle && <small>{detalle}</small>}
                         </span>
                       </td>

@@ -150,3 +150,19 @@ test('cada ítem bajo «Decisiones» es una decisión del registro', () => {
   assert.deepEqual(lineas.map((linea) => linea.texto), ['muestra a 400 casos', 'piloto una semana antes Ana']);
   assert.deepEqual(lineas[1].responsableIds, ['r-1']);
 });
+
+test('registroDeDecisiones: una entrada de decisión separa frase y puntos, sin casillas ni sus personas (D14)', () => {
+  const data = {
+    bitacora: [{
+      id: 'b1', tipo: 'decision', fecha: '2026-09-26', proyectoId: 'p1', autorId: 'r1', seguimientoResponsableId: 'r1',
+      texto: 'Funciones del proyecto actualizadas.\n- Asignada: Coordina, Gonzalo\n- Asignada: Ejecuta, Kamila\n\n- [ ] Enviar la base — @[Kamila](persona:r2) — @[1 oct 2026](fecha:2026-10-01)',
+    }],
+    eventos: [],
+  };
+  const [item] = registroDeDecisiones(data);
+  assert.equal(item.texto, 'Funciones del proyecto actualizadas.');
+  assert.deepEqual(item.puntos, ['Asignada: Coordina, Gonzalo', 'Asignada: Ejecuta, Kamila']);
+  assert.equal(item.texto.includes('·'), false);
+  assert.deepEqual(item.responsableIds, ['r1']);
+  assert.deepEqual(item.fechas, []);
+});

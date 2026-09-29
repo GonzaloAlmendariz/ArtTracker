@@ -18,6 +18,22 @@ const limpiar = (texto) => textoPlano(texto, { unaLinea: true })
   .trim()
   .replace(/^[\s—–,;:-]+|[\s—–,;:-]+$/g, '');
 
+// D14: una entrada entera de tipo decisión se leía aplanada («… · • Asignada:
+// … · ☐ Enviar…»). Se separa en su frase (los párrafos), sus puntos (las
+// viñetas) y se dejan fuera las casillas: un compromiso no es la decisión.
+function partesDeDecision(texto = '') {
+  const frase = [];
+  const puntos = [];
+  for (const linea of String(texto).replace(/\r\n?/g, '\n').split('\n')) {
+    const limpia = linea.trim();
+    if (!limpia || /^[-*]\s+\[[ xX]\]/.test(limpia)) continue;
+    const vineta = limpia.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/);
+    if (vineta) puntos.push(vineta[1]);
+    else frase.push(limpia);
+  }
+  return { frase: frase.join(' '), puntos };
+}
+
 const referencias = (texto, clase) => [...new Set(fragmentosInline(texto)
   .filter((f) => f.tipo === 'referencia' && f.clase === clase)
   .map((f) => f.valor))];
@@ -148,7 +164,9 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
     // cuentan en su resolución.
     const origen = entrada.origenComite;
     if (origen?.eventoId && resolucionesLeidas.has(clave(origen.eventoId, origen.itemId))) continue;
-    const nombrados = referencias(entrada.texto, 'persona');
+    const { frase, puntos } = partesDeDecision(entrada.texto);
+    const propio = [frase, ...puntos].join('\n');
+    const nombrados = referencias(propio, 'persona');
     const responsableIds = nombrados.length
       ? nombrados
       : entrada.seguimientoResponsableId ? [entrada.seguimientoResponsableId] : [];
@@ -156,11 +174,12 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
       id: `bitacora:${entrada.id}`,
       fecha: entrada.fecha,
       proyectoId: entrada.proyectoId ?? null,
-      texto: limpiar(entrada.texto),
+      texto: limpiar(frase || puntos[0] || entrada.texto),
+      puntos: (frase ? puntos : puntos.slice(1)).map(limpiar).filter(Boolean),
       tema: null,
       responsableIds,
       autorId: entrada.autorId ?? null,
-      fechas: referencias(entrada.texto, 'fecha'),
+      fechas: referencias(propio, 'fecha'),
       origen: 'bitacora',
       reunion: origen?.eventoId ? { tipo: 'estatus', id: origen.eventoId, fecha: null } : reunion,
       entradaId: entrada.id,
