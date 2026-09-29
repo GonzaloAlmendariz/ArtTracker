@@ -96,8 +96,28 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false } = {}) {
     id: `b-demo-reunion-${codigo}`, tipo: 'reunion', reunionId: 'reunion-demo', proyectoId: proyecto(codigo),
     fecha, autorId, texto: `**Estado:** ${estado}`,
   });
+  const persona = (nombre) => datos.responsables.find((r) => r.nombre.startsWith(nombre))?.id ?? null;
+  // La siguiente reunión de estatus, ya programada en el calendario con su
+  // agenda: así el QA ve su panel (agenda, reprogramar, lugar y enlace).
+  const siguiente = {
+    id: 'ev-demo-estatus', titulo: 'Reunión de estatus de cartera', tipo: 'reunion',
+    fecha: addDays(hoy, 2), horaInicio: '09:00', horaFin: '10:00',
+    proyectoId: null, responsableIds: [autorId, persona('Renzo'), persona('Kamila')].filter(Boolean),
+    descripcion: '', ubicacion: 'Sala de reuniones', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '',
+    recordatorioMinutos: 15, estado: 'pendiente',
+    origenComite: {
+      tipo: 'cartera',
+      agenda: [
+        { itemId: 'demo:sat-campo', prioridad: 'alta', proyectoId: proyecto('SAT-2026'), responsableId: persona('Renzo'),
+          titulo: 'Retraso del campo en Lima Sur', decision: 'Decidir si se refuerza el equipo o se mueve el cierre.' },
+        { itemId: 'demo:cli-plan', prioridad: 'media', proyectoId: proyecto('CLI-2026'), responsableId: persona('Kamila'),
+          titulo: 'Plan de trabajo sin validar', decision: 'Acordar una fecha límite con la contraparte.' },
+      ],
+    },
+  };
   return {
     ...datos,
+    eventos: [...(datos.eventos ?? []), siguiente],
     bitacora: [
       ...datos.bitacora,
       nota('SAT-2026', 'El campo arrancó con dos días de retraso por la capacitación; se acordó reforzar Lima Sur.'),

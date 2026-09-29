@@ -804,10 +804,12 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         <div><dt><IconHora aria-hidden="true" />Cuándo</dt><dd className="tnum">{rangoTexto(evento)}</dd></div>
         {/* El tipo ya va arriba; la fuente solo se muestra cuando no es el mismo
             lugar donde se edita (Cronograma y Cronograma se leía dos veces). */}
-        {!hogar.toLowerCase().includes(fuente.toLowerCase()) && <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd>{fuente}</dd></div>}
+        {!comite && !hogar.toLowerCase().includes(fuente.toLowerCase()) && <div><dt><Glifo aria-hidden="true" />Fuente</dt><dd>{fuente}</dd></div>}
         {evento.sourceKind !== 'externo' && <div><dt><IconEnCurso aria-hidden="true" />Estado</dt><dd>{estadoEventoLabel(evento)}</dd></div>}
         {evento.entregablesCount > 0 && <div><dt><IconEntregable aria-hidden="true" />Entregables</dt><dd><b>{evento.entregablesCount} {evento.entregablesCount === 1 ? 'entregable vinculado' : 'entregables vinculados'}</b><span>Deben entregarse antes de terminar la macro</span></dd></div>}
-        <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>
+        {/* En la reunión de estatus se edita en dos lugares (fecha y lugar aquí, lo
+            decidido en el Registro): lo explica la nota de abajo, no una fila. */}
+        {!comite && <div><dt><IconEditar aria-hidden="true" />Se edita en</dt><dd>{hogar}</dd></div>}
         {evento.recurrencia !== 'ninguna' && evento.recurrenciaHasta && <div><dt><IconCalendario aria-hidden="true" />Serie</dt><dd>
           <b>{RECURRENCIA_EVENTO_LABEL[evento.recurrencia]}</b>
           <span>Hasta el {fmtLargo(evento.recurrenciaHasta)}</span>
