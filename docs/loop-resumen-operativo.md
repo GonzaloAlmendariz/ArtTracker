@@ -103,27 +103,30 @@ encuentra nada pendiente.
 
 ## Pausa del 2026-09-29 (cierre de la sesión en la nube)
 
-Pausado a pedido del dueño («Ya podemos ir cerrando»). En esta sesión: U38–U64
-(ver Registro). Para retomar: leer este archivo, seguir «Reglas de cada vuelta»
-y empezar por la lista de abajo. En la nube, `export
-ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium` antes de los `qa:*`; para
-sembrar datos de QA sin tocar los reales, `addInitScript` con
-`localStorage['arttracker-data']` y abrir sin `?demo` (ver U60, U61).
-
-Reabierto el mismo 29 set a pedido del dueño («sigue con reloj»), cadencia
-60 s; lo hecho desde entonces va en el Registro (U65 en adelante).
+Pausado a pedido del dueño («Ok, cerramos»), tras una primera pausa y una
+reapertura el mismo día («sigue con reloj»). En la sesión: U38–U71 (ver
+Registro). Para retomar: leer este archivo, seguir «Reglas de cada vuelta» y
+empezar por la lista de abajo. En la nube, `export
+ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium` antes de los `qa:*`;
+`?demo=reunion` carga la demo con una reunión de estatus reciente.
 
 Pendientes, en orden:
 
-1. ~~**U65 · contraste de «Lo conversado»**~~ hecho (U66).
-2. **Pendiente 7 (abajo) en el Mac:** confirmar si los 10 avisos de
-   `qa:choques` completo también salen ahí. Si salen, cada uno es una unidad.
-3. **Decisión del dueño:** barra de modos en las demás secciones de Panorama.
+1. **U72 · batería completa** tras U65–U71: se lanzó y se detuvo al cerrar,
+   sin resultados. Esperado: build PASS, lib 594/1 (la 1 es
+   pulso-reference), electron 19 + 1 omitida, tokens ok, visual-kit 36,
+   jerga, recorte, estética, diálogos y llegada en verde (con el escenario de
+   reunión), choques de la ruta sin choques y completo con los 10 conocidos.
+2. **Pendiente 7 en el Mac:** confirmar si los 10 avisos de `qa:choques`
+   completo (8 de fuentes de Linux + 2 del Gantt de Línea de tiempo que
+   dependen del día) también salen ahí. Si salen, cada uno es una unidad.
+3. **Decisiones del dueño:** barra de modos en las demás secciones de
+   Panorama; rótulos de grupo por etapa o mes en «Ordenar por» (U71).
 4. **Fuera de la subtab, anotado:** «Kickoff» (anglicismo en la demo) y los
    nombres de factores «Exposición de riesgos» y «Conducción sin asignar».
 5. **Entorno:** `pulso-reference.test.js` falla en la nube porque el `.xlsx`
-   de `referencias/` no está versionado; en el Mac debería pasar. `qa:carga`
-   espera otro servidor en 127.0.0.1:5198.
+   de `referencias/` no está versionado. `qa:carga` espera otro servidor en
+   127.0.0.1:5198.
 
 ## Reapertura en la nube (2026-09-28, noche)
 
