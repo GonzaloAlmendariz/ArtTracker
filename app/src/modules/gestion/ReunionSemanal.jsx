@@ -10,7 +10,7 @@
 // Con `sesion` el diálogo entra en modo completar: la sesión ya existe, su fecha
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
 // sin nota. Corregir una nota ya escrita es trabajo de la bitácora del proyecto.
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -38,12 +38,32 @@ import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_TEXTO = 3000;
 
+// Borrador de la reunión (dueño, 29 sep: «se trabó y perdí todo mi progreso»):
+// lo escrito se guarda en el equipo mientras se redacta y se recupera al volver
+// a abrir el diálogo. Solo se borra al registrar la reunión o al descartarlo.
+const claveBorrador = (sesion) => `arttracker:borrador-reunion:${sesion?.id ?? 'nueva'}`;
+const leerBorrador = (clave) => {
+  try {
+    const borrador = JSON.parse(window.localStorage.getItem(clave) ?? 'null');
+    return borrador && Object.values(borrador.textos ?? {}).some((texto) => String(texto).trim()) ? borrador : null;
+  } catch { return null; }
+};
+const guardarBorrador = (clave, borrador) => {
+  try {
+    if (Object.values(borrador.textos).some((texto) => String(texto).trim())) window.localStorage.setItem(clave, JSON.stringify(borrador));
+    else window.localStorage.removeItem(clave);
+  } catch { /* sin almacenamiento: se sigue sin borrador */ }
+};
+const borrarBorrador = (clave) => { try { window.localStorage.removeItem(clave); } catch { /* nada */ } };
+
 export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, restoreFocusRef = null }) {
   const toast = useToast();
   const completando = Boolean(sesion);
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const medicionRef = useRef(iniciarMedicionOperativa('bitacora.reunion'));
-  const [fecha, setFecha] = useState(sesion?.fecha ?? hoyISO());
+  const clave = claveBorrador(sesion);
+  const [recuperado, setRecuperado] = useState(() => leerBorrador(clave));
+  const [fecha, setFecha] = useState(sesion?.fecha ?? recuperado?.fecha ?? hoyISO());
   // U36: quién está en la reunión según la estructura del equipo.
   const equipo = useMemo(() => equipoDeLaReunion(data), [data]);
   const autorFijo = autorDeRegistro(data);
@@ -81,8 +101,34 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   );
   // El texto se conserva aunque el proyecto se saque de la reunión: quitarlo por
   // error no debe borrar lo ya escrito.
-  const [textos, setTextos] = useState({});
-  const [incluidos, setIncluidos] = useState(() => new Set());
+  const [textos, setTextos] = useState(() => recuperado?.textos ?? {});
+  const [incluidos, setIncluidos] = useState(() => new Set(recuperado?.incluidos ?? []));
+  useEffect(() => {
+    guardarBorrador(clave, { fecha, textos, incluidos: [...incluidos], guardado: new Date().toISOString() });
+  }, [clave, fecha, textos, incluidos]);
+  // Descartar deja «Deshacer»: perder lo escrito por un clic es justo lo que
+  // el borrador quiere evitar.
+  const descartarBorrador = () => {
+    const copia = { fecha, textos, incluidos: [...incluidos] };
+    borrarBorrador(clave);
+    setTextos({});
+    setIncluidos(new Set());
+    setRecuperado(null);
+    let cerrar = null;
+    cerrar = toast({
+      body: 'Se descartó el borrador.',
+      uniqueID: 'reunion-borrador',
+      autoHideDuration: DURACION_AVISO,
+      endContent: (
+        <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          setFecha(copia.fecha);
+          setTextos(copia.textos);
+          setIncluidos(new Set(copia.incluidos));
+          cerrar?.();
+        }} />
+      ),
+    });
+  };
   const [arrastres, setArrastres] = useState({});
 
   // Ambas actualizaciones van en forma funcional: marcar dos proyectos dentro
@@ -152,6 +198,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     });
     const cambio = acordado.cambioConPlan(registro);
     mutate(cambio.aplicar);
+    borrarBorrador(clave);
     registrarMedicionOperativa(window.localStorage, medicionRef.current);
     const cuantos = `${notas.length} ${notas.length === 1 ? 'proyecto' : 'proyectos'}`;
     let cerrarAviso = null;
@@ -349,6 +396,13 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               Participan {equipo.integrantes.map((persona) => persona.nombre).join(', ')}
               <small> · según la estructura del equipo; se recorren sus proyectos</small>
             </span>
+          </p>
+        )}
+        {recuperado && !enRevision && (
+          <p className="reunion-borrador" role="status">
+            <IconHistorial aria-hidden="true" />
+            <span>Se recuperó lo que estabas escribiendo ({new Date(recuperado.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}).</span>
+            <Button label="Descartar borrador" variant="ghost" size="sm" onClick={descartarBorrador} />
           </p>
         )}
         {enRevision ? (

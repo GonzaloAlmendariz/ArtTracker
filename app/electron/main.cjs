@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, Menu } = require('electron');
+const { plantillaMenuContextual } = require('./menu-contextual.cjs');
 const { readFile, writeFile, unlink } = require('node:fs/promises');
 const { join } = require('node:path');
 const { execFile } = require('node:child_process');
@@ -181,6 +182,14 @@ function createWindow() {
       sandbox: true,
       webSecurity: true,
     },
+  });
+  // Clic derecho con las correcciones ortográficas y la edición de siempre.
+  win.webContents.on('context-menu', (_evt, params) => {
+    const plantilla = plantillaMenuContextual(params, {
+      reemplazar: (sugerencia) => win.webContents.replaceMisspelling(sugerencia),
+      agregarAlDiccionario: (palabra) => win.webContents.session.addWordToSpellCheckerDictionary(palabra),
+    });
+    if (plantilla.length) Menu.buildFromTemplate(plantilla).popup({ window: win });
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     const safeUrl = safeExternalUrl(url);
