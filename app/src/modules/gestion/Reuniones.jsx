@@ -23,11 +23,13 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconNuevoEvento, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
+import AgendarReunion from './AgendarReunion.jsx';
+import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
 import RevisarReunionRegistrada, { lineasDeSesion } from './RevisarReunionRegistrada.jsx';
 
 export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado = false, onRegistrarAtendido }) {
@@ -55,6 +57,11 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   // Reunión particular (F4c): un tema concreto, desde una transcripción.
   const [particular, setParticular] = useState(false);
   const particularRef = useRef(null);
+  // Reuniones agendadas: `true` agenda una nueva; un evento la edita.
+  const [agendando, setAgendando] = useState(null);
+  const [enCurso, setEnCurso] = useState(null);
+  const agendarRef = useRef(null);
+  const agendadas = useMemo(() => reunionesAgendadas(data), [data]);
   const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
   const sinAprobar = useMemo(() => proyectosDelRecorrido(data).sinAprobar.length, [data]);
 
@@ -121,6 +128,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 <IconCalendario aria-hidden="true" /> Programar reunión de estatus semanal
               </button>
             )}
+            <button ref={agendarRef} type="button" className="btn-ghost" onClick={() => setAgendando(true)}>
+              <IconNuevoEvento aria-hidden="true" /> Agendar reunión
+            </button>
             <button ref={particularRef} type="button" className="btn-ghost" onClick={() => setParticular(true)}>
               <IconVideollamada aria-hidden="true" /> Registrar reunión particular
             </button>
@@ -241,6 +251,50 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 <dt>Por conversar</dt><dd className="tnum">{pendientes.length}</dd>
               </span>
             </dl>
+            {agendadas.length > 0 && (
+              <section className="panel reuniones-agendadas" aria-label="Reuniones agendadas">
+                <header>
+                  <span className="micro-label">Reuniones agendadas</span>
+                  <span className="tnum">{agendadas.length} por registrar</span>
+                </header>
+                <ul>
+                  {agendadas.map((evento) => {
+                    const p = proyecto(evento.proyectoId);
+                    const reunion = evento.reunionParticular;
+                    const vinculo = etiquetaDeVinculo(data, evento);
+                    const paso = evento.fecha < hoyISO();
+                    return (
+                      <li key={evento.id} data-paso={paso ? '' : undefined}>
+                        <span className="reuniones-agendada-cuando tnum">
+                          <strong>{fmtCorto(evento.fecha)}</strong>
+                          {evento.horaInicio && <small>{evento.horaInicio}–{evento.horaFin}</small>}
+                        </span>
+                        <span className="reuniones-agendada-que">
+                          <strong>{evento.titulo}</strong>
+                          <small>
+                            {p && <span className="chip reuniones-chip-proyecto">{p.codigo}</span>}
+                            {reunion.contraparte && <span>Con {reunion.contraparte}</span>}
+                            {vinculo && <span>{reunion.vinculo?.clase === 'entregable' ? 'Entregable' : 'Compromiso'}: {vinculo}</span>}
+                            <span>{reunion.agenda.length} {reunion.agenda.length === 1 ? 'punto' : 'puntos'} de agenda</span>
+                            {paso && <span className="reuniones-agendada-aviso">Ya pasó y falta registrarla</span>}
+                          </small>
+                        </span>
+                        <span className="reuniones-agendada-acciones">
+                          <IconButton
+                            label={`Editar la agenda de ${evento.titulo}`}
+                            Icon={IconEditar}
+                            onClick={() => setAgendando(evento)}
+                          />
+                          <button type="button" className="btn-cta" onClick={() => setEnCurso(evento)}>
+                            <IconVideollamada aria-hidden="true" /> Abrir la reunión
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
           </section>
 
           <ViewRegion
@@ -430,6 +484,23 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           proyectoInicial={editandoNota.proyectoId}
           onCerrar={() => setEditandoNota(null)}
           restoreFocusRef={lapizRef}
+        />
+      )}
+      {agendando && (
+        <AgendarReunion
+          data={data}
+          mutate={mutate}
+          evento={agendando === true ? null : agendando}
+          restoreFocusRef={agendarRef}
+          onCerrar={() => setAgendando(null)}
+        />
+      )}
+      {enCurso && (
+        <ReunionParticular
+          data={data}
+          mutate={mutate}
+          agendada={enCurso}
+          onCerrar={() => setEnCurso(null)}
         />
       )}
       {particular && (

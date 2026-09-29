@@ -1,0 +1,160 @@
+// Reuniones agendadas: una reunión particular que se prepara antes de que
+// suceda. Se guarda como un evento del calendario que además lleva
+// `reunionParticular`: con quién es, qué entregable o compromiso trata y los
+// puntos de agenda. Al abrirla, cada punto de agenda es una sección de la nota
+// en vivo, así los comentarios quedan anotados por tema.
+//
+// Lectura pura, salvo los campos que se entregan a `addEvento`.
+import { referenciaComoTexto } from './bitacora-format.js';
+import { compromisosDeCartera } from './compromisos.js';
+import { fmtCorto } from './domain.js';
+import { proyectoOperativo } from './project-lifecycle.js';
+
+export const LIMITE_PUNTOS = 15;
+export const LIMITE_PUNTO = 140;
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const unaLinea = (texto) => String(texto ?? '').replace(/\s+/g, ' ').trim();
+
+// Los puntos escritos, sin vacíos, sin repetidos y con el largo permitido.
+export function puntosLimpios(puntos) {
+  const vistos = new Set();
+  const salida = [];
+  for (const punto of lista(puntos)) {
+    const titulo = unaLinea(typeof punto === 'string' ? punto : punto?.titulo).slice(0, LIMITE_PUNTO);
+    const clave = titulo.toLocaleLowerCase('es');
+    if (!titulo || vistos.has(clave)) continue;
+    vistos.add(clave);
+    salida.push({ id: (typeof punto === 'object' && punto?.id) || `p${salida.length + 1}`, titulo });
+    if (salida.length === LIMITE_PUNTOS) break;
+  }
+  return salida;
+}
+
+// Lo que la reunión puede tratar dentro de un proyecto: sus entregables aún no
+// entregados y sus compromisos abiertos.
+export function vinculosDeProyecto(data, proyectoId) {
+  if (!proyectoId) return [];
+  const proyecto = lista(data?.proyectos).find((item) => item.id === proyectoId);
+  const entregables = lista(proyecto?.entregables)
+    .filter((entregable) => entregable.estado !== 'entregado')
+    .map((entregable) => ({
+      value: `entregable:${entregable.id}`,
+      clase: 'entregable',
+      id: entregable.id,
+      label: entregable.nombre,
+      detalle: entregable.fecha ? `Entregable para el ${fmtCorto(entregable.fecha)}` : 'Entregable sin fecha',
+    }));
+  const compromisos = compromisosDeCartera(data, { soloAbiertos: true })
+    .filter((compromiso) => compromiso.proyectoId === proyectoId)
+    .map((compromiso) => ({
+      value: compromiso.id,
+      clase: 'compromiso',
+      id: compromiso.id,
+      entradaId: compromiso.entradaId,
+      indice: compromiso.indice,
+      label: compromiso.titulo,
+      detalle: compromiso.fecha ? `Compromiso para el ${fmtCorto(compromiso.fecha)}` : 'Compromiso sin fecha',
+    }));
+  return [...entregables, ...compromisos];
+}
+
+// El vínculo guardado en el evento: lo mínimo para volver a encontrarlo y su
+// nombre de ese momento, por si luego cambia o se cumple.
+export function vinculoParaGuardar(opcion) {
+  if (!opcion) return null;
+  return opcion.clase === 'entregable'
+    ? { clase: 'entregable', entregableId: opcion.id, etiqueta: opcion.label }
+    : { clase: 'compromiso', entradaId: opcion.entradaId, indice: opcion.indice, etiqueta: opcion.label };
+}
+
+// Nombre vigente del vínculo: el entregable o el compromiso tal como están hoy.
+export function etiquetaDeVinculo(data, evento) {
+  const vinculo = evento?.reunionParticular?.vinculo;
+  if (!vinculo) return '';
+  if (vinculo.clase === 'entregable') {
+    const proyecto = lista(data?.proyectos).find((item) => item.id === evento.proyectoId);
+    const entregable = lista(proyecto?.entregables).find((item) => item.id === vinculo.entregableId);
+    return entregable?.nombre ?? vinculo.etiqueta ?? '';
+  }
+  return vinculo.etiqueta ?? '';
+}
+
+// El texto del evento en el calendario: con quién y la agenda numerada.
+export function descripcionDeAgenda({ contraparte = '', vinculo = null, agenda = [] }) {
+  const partes = [];
+  if (unaLinea(contraparte)) partes.push(`Con ${unaLinea(contraparte)}.`);
+  if (vinculo?.etiqueta) partes.push(`Sobre ${vinculo.clase === 'entregable' ? 'el entregable' : 'el compromiso'}: ${vinculo.etiqueta}.`);
+  if (agenda.length) partes.push(['Agenda:', ...agenda.map((punto, indice) => `${indice + 1}. ${punto.titulo}`)].join('\n'));
+  return partes.join('\n\n');
+}
+
+export function camposReunionAgendada({
+  titulo, contraparte = '', fecha, horaInicio = '', horaFin = '', proyectoId,
+  responsableIds = [], enlace = '', ubicacion = '', agenda = [], vinculo = null,
+}) {
+  const puntos = puntosLimpios(agenda);
+  return {
+    titulo: unaLinea(titulo).slice(0, 160),
+    tipo: 'reunion',
+    fecha,
+    horaInicio,
+    horaFin,
+    proyectoId: proyectoId ?? null,
+    responsableIds: lista(responsableIds),
+    enlace: String(enlace ?? '').trim(),
+    ubicacion: unaLinea(ubicacion),
+    descripcion: descripcionDeAgenda({ contraparte, vinculo, agenda: puntos }),
+    reunionParticular: {
+      contraparte: unaLinea(contraparte).slice(0, 160),
+      agenda: puntos,
+      vinculo,
+      reunionId: null,
+    },
+  };
+}
+
+export const esReunionAgendada = (evento) => Boolean(evento?.reunionParticular);
+
+// Las reuniones agendadas que todavía no se registran, de la más próxima a la
+// más lejana. Las que ya pasaron sin registrar siguen aquí: su nota falta.
+export function reunionesAgendadas(data) {
+  const proyectosVigentes = new Set(lista(data?.proyectos).filter(proyectoOperativo).map((proyecto) => proyecto.id));
+  return lista(data?.eventos)
+    .filter((evento) => esReunionAgendada(evento)
+      && !evento.reunionParticular.reunionId
+      && evento.estado !== 'cancelado'
+      && (!evento.proyectoId || proyectosVigentes.has(evento.proyectoId)))
+    .sort((a, b) => `${a.fecha} ${a.horaInicio ?? ''}`.localeCompare(`${b.fecha} ${b.horaInicio ?? ''}`));
+}
+
+// La nota que se registra: a qué responde, con quién, y un apartado por cada
+// punto de agenda con lo que se dijo. Los puntos sin comentarios no se
+// escriben; lo que se habló fuera de la agenda va al final en «Otros temas».
+export const TITULO_OTROS_TEMAS = 'Otros temas';
+export function notaDeAgenda(evento, porPunto = {}, otros = '') {
+  const reunion = evento?.reunionParticular;
+  if (!reunion) return String(otros ?? '').trim();
+  const cuerpo = [];
+  for (const punto of lista(reunion.agenda)) {
+    const texto = String(porPunto?.[punto.id] ?? '').trim();
+    if (texto) cuerpo.push(`## ${punto.titulo}\n\n${texto}`);
+  }
+  const extra = String(otros ?? '').trim();
+  if (extra) cuerpo.push(cuerpo.length ? `## ${TITULO_OTROS_TEMAS}\n\n${extra}` : extra);
+  if (!cuerpo.length) return '';
+  const contexto = [];
+  const vinculo = reunion.vinculo;
+  if (vinculo?.clase === 'entregable' && vinculo.entregableId) {
+    contexto.push(`Sobre el entregable ${referenciaComoTexto('entregable', vinculo.entregableId, vinculo.etiqueta || 'entregable')}`);
+  } else if (vinculo?.clase === 'compromiso' && vinculo.etiqueta) {
+    contexto.push(`Sobre el compromiso: ${vinculo.etiqueta}`);
+  }
+  if (reunion.contraparte) contexto.push(`Con ${reunion.contraparte}`);
+  return [...contexto, ...cuerpo].join('\n\n');
+}
+
+// Puntos de agenda que todavía no tienen comentarios.
+export function puntosSinComentar(agenda, porPunto = {}) {
+  return lista(agenda).filter((punto) => !String(porPunto?.[punto.id] ?? '').trim()).map((punto) => punto.id);
+}

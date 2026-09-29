@@ -89,7 +89,7 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   // «Deshacer» los retira juntos.
   const cambioConPlan = (registro) => cambioDeshacible(
     (d) => efectosElegidos.reduce((acc, efecto) => efecto.aplicar(acc), registrarConLoAcordado(registro, aCrear)(d)),
-    { colecciones: ['bitacora', 'macros', 'micros', 'proyectos'] },
+    { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos'] },
   );
   const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover').length;
   const movidas = aCrear.length - nuevas;
