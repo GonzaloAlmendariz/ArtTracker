@@ -93,13 +93,12 @@ export default function GanttInspector({
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
           <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
           <dd>
-            {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong><small>Conducción de esta {detalle.kind}</small></span></span>}
+            {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong></span></span>}
             {!responsable && <strong>Sin responsable</strong>}
-            <span className="gantt-inspector-connection">
-              {responsable
-                ? 'Viene del Plan de trabajo; allí se cambia la asignación.'
-                : 'Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.'}
-            </span>
+            {/* Con responsable, «Abrir plan de trabajo» del pie ya dice dónde cambiarlo. */}
+            {!responsable && <span className="gantt-inspector-connection">
+              Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.
+            </span>}
           </dd>
         </div>}
         {esEtapa && <div><dt><IconJerarquia aria-hidden="true" />Contenido</dt><dd><strong>{detalle.actividades ?? 0} {(detalle.actividades ?? 0) === 1 ? 'macro o micro' : 'macros y micros'}</strong><span>{detalle.avance ?? 0}% completado</span></dd></div>}

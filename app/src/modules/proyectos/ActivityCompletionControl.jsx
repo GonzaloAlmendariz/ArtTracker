@@ -128,11 +128,10 @@ export default function ActivityCompletionControl({
               <strong>{esRealizada ? 'Ejecución confirmada' : 'Pendiente de confirmación'}</strong>
             </span>
           </header>
-          <p>{esRealizada
+          {/* Pendiente sin bloqueo: el botón de abajo ya dice qué hacer. */}
+          {(esRealizada || cierreBloqueado) && <p>{esRealizada
             ? 'Quién la realizó se ve aquí y en el Plan de trabajo.'
-            : cierreBloqueado
-              ? completionBlockedReason
-              : 'Confirma la ejecución sin salir del cronograma y registra quién estuvo a cargo.'}</p>
+            : completionBlockedReason}</p>}
           {trigger}
         </section>
       ) : trigger}

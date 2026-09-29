@@ -396,7 +396,9 @@ for (const inspectorBoundaryContract of [
 for (const inspectorContract of [
   'ariaLabel={`Detalle de ${detalle.nombre}`}',
   '<dt><IconParticipantes aria-hidden="true" />Responsable</dt>',
-  'Viene del Plan de trabajo; allí se cambia la asignación.',
+  // La asignación se cambia en el Plan (D31: con responsable lo dice el botón
+  // del pie; sin responsable, esta nota).
+  'Asigna esta actividad desde Plan de trabajo',
   'gantt-inspector-margin',
   'Abrir plan de trabajo',
 ]) {
