@@ -89,7 +89,7 @@ test('sin reuniones registradas toda la cartera activa figura como pendiente', (
 
 test('la reunión de estatus cuenta sobre proyectos aprobados; los no aprobados no quedan «por conversar»', () => {
   const data = base();
-  data.proyectos.push({ id: 'p-4', codigo: 'P-04', nombre: 'Cuatro', estado: 'activo', riesgos: [], controles: [], controlHistorial: [] });
+  data.proyectos.push({ id: 'p-4', codigo: 'P-04', nombre: 'Cuatro', estado: 'planificacion', riesgos: [], controles: [], controlHistorial: [] });
   // Sin reuniones: lo pendiente son solo los aprobados.
   assert.deepEqual(proyectosSinCubrir(data).map((proyecto) => proyecto.id), ['p-1', 'p-2', 'p-3']);
   // Conversar un no aprobado se registra, pero no sube ni baja la cobertura.
@@ -104,7 +104,7 @@ test('la reunión de estatus cuenta sobre proyectos aprobados; los no aprobados 
 
 test('sin proyectos aprobados la cobertura queda indefinida', () => {
   const data = base();
-  data.proyectos = data.proyectos.map((proyecto) => ({ ...proyecto, fechaAprobacion: '' }));
+  data.proyectos = data.proyectos.map((proyecto) => ({ ...proyecto, estado: 'planificacion', fechaAprobacion: '' }));
   assert.equal(resumenReuniones(data).coberturaUltima, null);
   assert.deepEqual(proyectosSinCubrir(data), []);
 });

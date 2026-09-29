@@ -42,8 +42,13 @@ export function estadoCicloProyecto(estadoId) {
 }
 
 // Aprobado = tiene fecha de aprobación (decisión del dueño, 2026-09-25).
+// Aprobado: tiene fecha de aprobación, o ya está en Ejecución o Finalizado
+// (nadie ejecuta un proyecto sin aprobar; en los datos reales la fecha a
+// menudo no se registró y la reunión de estatus los daba por «sin aprobar»).
 export function proyectoAprobado(proyecto) {
-  return Boolean(proyecto?.fechaAprobacion);
+  if (!proyecto) return false;
+  if (proyecto.fechaAprobacion) return true;
+  return ['ejecucion', 'finalizado'].includes(normalizarEstadoProyecto(proyecto.estado));
 }
 
 export function proyectoFinalizado(proyecto) {

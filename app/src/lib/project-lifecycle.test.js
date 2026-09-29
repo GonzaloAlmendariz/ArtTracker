@@ -41,9 +41,13 @@ test('la lista operativa oculta finalizados sin mutar la colección original', (
   assert.deepEqual(proyectosOperativos(null), []);
 });
 
-test('un proyecto cuenta como aprobado solo con fecha de aprobación', () => {
+test('un proyecto cuenta como aprobado con fecha de aprobación o si ya está en ejecución', () => {
   assert.equal(proyectoAprobado({ fechaAprobacion: '2026-08-12' }), true);
   assert.equal(proyectoAprobado({ fechaAprobacion: '' }), false);
+  assert.equal(proyectoAprobado({ estado: 'iniciado' }), false);
+  assert.equal(proyectoAprobado({ estado: 'planificacion' }), false);
+  assert.equal(proyectoAprobado({ estado: 'ejecucion' }), true);
+  assert.equal(proyectoAprobado({ estado: 'finalizado' }), true);
   assert.equal(proyectoAprobado({}), false);
   assert.equal(proyectoAprobado(null), false);
 });

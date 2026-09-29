@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anadirTemaANota, camposEventoEstatus, etiquetaProgramacion, eventoEstatusSemanal, fechasClaveDelRecorrido,
+  proyectoDelEquipo, anadirTemaANota, camposEventoEstatus, etiquetaProgramacion, eventoEstatusSemanal, fechasClaveDelRecorrido,
   lineaDeTema, participantesSugeridos, plazoCompacto, proximoLunes, proyectosDelRecorrido, equipoDeLaReunion,
   temaEnNota, temasSugeridosPorProyecto, TITULO_REUNION_ESTATUS,
 } from './reunion-estatus.js';
@@ -12,7 +12,7 @@ import { fechasDeEvento } from './domain.js';
 const HOY = '2026-09-25'; // viernes
 
 const proyecto = (id, extra = {}) => ({
-  id, codigo: id.toUpperCase(), nombre: `Proyecto ${id}`, estado: 'activo',
+  id, codigo: id.toUpperCase(), nombre: `Proyecto ${id}`, estado: 'planificacion',
   riesgos: [], controles: [], controlHistorial: [], entregables: [], asignaciones: [], ...extra,
 });
 
@@ -227,4 +227,15 @@ test('el compromiso de ejemplo se retira al guardar, también con la redacción 
   assert.equal(sinCompromisoDeRelleno('**Estado:** bien\n\n- [ ] Próximo paso, responsable y fecha'), '**Estado:** bien');
   assert.equal(sinCompromisoDeRelleno('**Estado:** bien\n\n- [ ] Próximo paso — responsable — fecha'), '**Estado:** bien');
   assert.doesNotMatch(PLANTILLA_REUNION_PROYECTO, /—/);
+});
+
+test('un proyecto sin nadie asignado se muestra con los propios, no en «De otros equipos»', () => {
+  const ids = new Set(['r-1']);
+  const data = {
+    macros: [{ id: 'm-1', proyectoId: 'p-ajeno', responsableIds: ['r-9'] }],
+    micros: [],
+  };
+  assert.equal(proyectoDelEquipo(data, proyecto('p-libre'), ids), true);
+  assert.equal(proyectoDelEquipo(data, proyecto('p-ajeno'), ids), false);
+  assert.equal(proyectoDelEquipo(data, proyecto('p-ajeno2', { asignaciones: [{ responsabilidad: 'coordinador', responsableId: 'r-9' }] }), ids), false);
 });

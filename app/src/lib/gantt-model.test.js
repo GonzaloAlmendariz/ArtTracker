@@ -50,7 +50,10 @@ test('la lente operativa combina responsable y vencimiento sin incluir tareas ce
 });
 
 test('«Solo aprobados» deja fuera los proyectos sin fecha de aprobación', () => {
-  const conAprobacion = proyectos.map((proyecto) => (proyecto.id === 'p-2' ? { ...proyecto, fechaAprobacion: '2026-06-01' } : proyecto));
+  // p-1 sigue en planificación y sin fecha: no está aprobado (en ejecución lo estaría).
+  const conAprobacion = proyectos.map((proyecto) => (proyecto.id === 'p-2'
+    ? { ...proyecto, fechaAprobacion: '2026-06-01' }
+    : { ...proyecto, estado: 'planificacion' }));
   assert.deepEqual(
     proyectosCronogramaVisibles(conAprobacion, { soloAprobados: true }).map((proyecto) => proyecto.id),
     ['p-2']

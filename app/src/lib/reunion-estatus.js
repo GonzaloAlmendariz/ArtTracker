@@ -41,10 +41,15 @@ export function equipoDeLaReunion(data) {
 
 // Un proyecto es del equipo si alguien del equipo tiene una función en él o
 // una macro o micro a su cargo.
+// Un proyecto sin nadie asignado (ni funciones ni macros o micros con
+// responsable) no es «de otro equipo»: todavía no es de nadie, y se muestra
+// con los propios para que no quede escondido en «De otros equipos».
 export function proyectoDelEquipo(data, proyecto, ids) {
-  if (responsableIdsOperativosProyecto(proyecto).some((id) => ids.has(id))) return true;
-  return [...(data?.macros ?? []), ...(data?.micros ?? [])]
-    .some((actividad) => actividad.proyectoId === proyecto.id && responsablesDeActividad(actividad).some((id) => ids.has(id)));
+  const operativos = responsableIdsOperativosProyecto(proyecto);
+  if (operativos.some((id) => ids.has(id))) return true;
+  const actividades = [...(data?.macros ?? []), ...(data?.micros ?? [])].filter((actividad) => actividad.proyectoId === proyecto.id);
+  if (actividades.some((actividad) => responsablesDeActividad(actividad).some((id) => ids.has(id)))) return true;
+  return operativos.length === 0 && actividades.every((actividad) => responsablesDeActividad(actividad).length === 0);
 }
 
 export function proyectosDelRecorrido(data, { equipo = null } = {}) {

@@ -30,7 +30,7 @@ function datos(ajustes = { miResponsableId: 'r-yo', miGrupoId: 'g-cuant' }) {
         controles: [{ id: 'campo', estado: 'en_revision', fechaObjetivo: '2026-09-27', responsableId: 'r-yo' }],
       },
       {
-        id: 'p-sin', nombre: 'Sin aprobar', estado: 'ejecucion', fechaAprobacion: '',
+        id: 'p-sin', nombre: 'Sin aprobar', estado: 'planificacion', fechaAprobacion: '',
         entregables: [{ id: 'e3', nombre: 'Propuesta', fecha: '2026-09-28', estado: 'en_revision', responsableIds: ['r-yo'] }],
       },
       {

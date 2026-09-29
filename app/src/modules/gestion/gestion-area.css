@@ -617,6 +617,14 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   column-gap: var(--space-4);
 }
 .reunion-proyecto-editor { display: grid; gap: var(--space-1); min-width: 0; }
+/* El campo de la nota llega hasta el alto del panel de fechas clave y temas
+   (dueño, 29 sep: «el campo de texto sale más corto de lo normal»): con su
+   mínimo de dos filas quedaba como una franja al lado de una columna alta. */
+.reunion-proyecto-nota { align-items: stretch; }
+.reunion-proyecto-editor { grid-template-rows: minmax(0, 1fr); grid-auto-rows: auto; align-content: stretch; }
+.reunion-proyecto-editor > .editor-rico { display: flex; flex-direction: column; min-height: calc(var(--row-tall) * 3); }
+.reunion-proyecto-editor > .editor-rico > .editor-rico-lienzo { flex: 1 1 auto; }
+.reunion-proyecto-editor > .editor-rico .editor-rico-superficie { height: 100%; }
 .reunion-contexto-lateral {
   display: grid;
   gap: var(--space-3);
