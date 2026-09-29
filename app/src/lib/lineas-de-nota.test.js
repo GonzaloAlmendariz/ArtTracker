@@ -91,3 +91,15 @@ test('las viñetas bajo una línea que ya tiene casilla siguen siendo su detalle
   ].join('\n');
   assert.deepEqual(clasificarLineasDeNota(nota).map((linea) => [linea.indice, linea.tipo]), [[2, 'detalle'], [3, 'detalle']]);
 });
+
+test('los ítems de una sección de la nota ya tienen tipo y no se proponen; las listas numeradas se leen', () => {
+  const nota = [
+    '### Decisiones',
+    '- ampliar la muestra @[Renzo](persona:r-1) @[2 oct](fecha:2026-10-02)',
+    '### Pendientes',
+    '- enviar base @[Ana](persona:r-2) @[3 oct](fecha:2026-10-03)',
+    '---',
+    '1. @[Ana](persona:r-2) revisar la base para el @[2 oct](fecha:2026-10-02)',
+  ].join('\n');
+  assert.deepEqual(clasificarLineasDeNota(nota).map((linea) => [linea.indice, linea.tipo]), [[5, 'compromiso']]);
+});

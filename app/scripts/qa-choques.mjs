@@ -96,7 +96,8 @@ function medir() {
     caja.right = Math.min(caja.right, ancho); caja.bottom = Math.min(caja.bottom, innerHeight);
     return caja.right - caja.left > TOL && caja.bottom - caja.top > TOL ? caja : null;
   };
-  const raiz = document.querySelector('.app-main') ?? document.body;
+  // Con un diálogo abierto se mide el diálogo (lo que se ve y se opera).
+  const raiz = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.querySelector('.app-main') ?? document.body;
   // Franjas fijas (position: sticky) con fondo opaco: lo que se desplaza
   // por debajo queda tapado, no choca. Se recorta la pieza por el lado donde
   // la franja se pega (la cinta del cronograma, al pie; encabezados, arriba).

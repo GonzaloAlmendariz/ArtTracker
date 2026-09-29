@@ -1,4 +1,6 @@
+import { Selector } from '@astryxdesign/core/Selector';
 import { ReadInspector } from '../../components/ui.jsx';
+import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { contar, diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
 import {
@@ -12,7 +14,7 @@ export default function GanttInspector({
   detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
   importacion, responsables, bitacora = [], actividadOriginal = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
-  readOnly = false,
+  readOnly = false, opcionesResponsables = [], onAsignarResponsable = null,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
@@ -95,9 +97,23 @@ export default function GanttInspector({
           <dd>
             {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong></span></span>}
             {!responsable && <strong>Sin responsable</strong>}
-            {/* Con responsable, «Abrir plan de trabajo» del pie ya dice dónde cambiarlo. */}
+            {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
+                asignar responsable»); es el mismo dato que en Plan de trabajo. */}
+            {!responsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
+              <Selector
+                label={`Responsable de ${detalle.nombre}`}
+                isLabelHidden
+                placeholder="Asignar responsable"
+                options={opcionesResponsables}
+                renderOption={renderOpcionTarjeta}
+                value={null}
+                onChange={(valor) => valor && onAsignarResponsable(valor)}
+              />
+            )}
             {!responsable && <span className="gantt-inspector-connection">
-              Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.
+              {onAsignarResponsable && !readOnly
+                ? 'Sin responsable no cuenta en la carga de nadie.'
+                : 'Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.'}
             </span>}
           </dd>
         </div>}

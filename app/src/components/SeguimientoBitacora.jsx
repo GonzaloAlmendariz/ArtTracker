@@ -1,3 +1,4 @@
+import { useEfectoAlCumplir } from './useEfectoAlCumplir.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { senalar } from '../app/llegada.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
@@ -51,6 +52,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
   // plazo): lo que alguien quedó en hacer, para cerrarlo aquí mismo. Vencidos
   // primero, luego por fecha; sin fecha al final.
   const toast = useToast();
+  const efectoAlCumplir = useEfectoAlCumplir();
   const compromisos = useMemo(() => {
     if (verResueltos) return [];
     const ids = new Set(entradas.map((entrada) => entrada.id));
@@ -78,7 +80,8 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
       return siguiente;
     }), espera);
     mutate(mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, compromiso.indice) }));
-    toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
+    // Si el verbo propone un paso siguiente, el aviso lo ofrece; si no, el de siempre.
+    if (!efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
   };
 
   useEffect(() => {
@@ -230,6 +233,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
           <p>{verResueltos ? 'Aquí verás los seguimientos que se resuelvan.' : 'Las dificultades nuevas aparecerán aquí.'}</p>
         </div>}
       </div>
+      {efectoAlCumplir.dialogo}
     </aside>
   );
 }

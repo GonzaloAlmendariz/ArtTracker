@@ -14,6 +14,7 @@ import { accionesDeNota } from '../../lib/bitacora-format.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { lineasParaSeguir, notasConMarcas } from '../../lib/marcas-de-nota.js';
 import { clasificarLineasDeNota } from '../../lib/lineas-de-nota.js';
+import { efectosAlRegistrar } from '../../lib/efectos-de-verbo.js';
 
 // `fecha`: el día de la reunión, que ancla «esta semana» a su viernes.
 export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
@@ -26,11 +27,28 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   // Destino elegido a mano para cada línea para seguir (id → destino).
   const [destinosElegidos, setDestinos] = useState({});
 
+  // Efectos del verbo que el dueño desmarcó (id de efecto).
+  const [efectosQuitados, setEfectosQuitados] = useState(() => new Set());
   const lineas = useMemo(
     () => lineasParaSeguir(notas, { acciones: accionesDeNota(data) })
-      .map((linea) => ({ ...linea, destino: destinosElegidos[linea.id] ?? linea.destino })),
-    [data, notas, destinosElegidos],
+      .map((linea) => {
+        const destino = destinosElegidos[linea.id] ?? linea.destino;
+        // Lo que el verbo propone en el plan al registrar (En curso, En
+        // revisión, a cargo), solo si la línea queda como compromiso.
+        const efectos = ['compromiso', 'esperando'].includes(destino)
+          ? efectosAlRegistrar(linea, data).map((efecto) => ({ ...efecto, marcado: !efectosQuitados.has(efecto.id) }))
+          : [];
+        return { ...linea, destino, efectos };
+      }),
+    [data, notas, destinosElegidos, efectosQuitados],
   );
+  const alternarEfecto = (id) => setEfectosQuitados((actual) => {
+    const siguiente = new Set(actual);
+    if (siguiente.has(id)) siguiente.delete(id);
+    else siguiente.add(id);
+    return siguiente;
+  });
+  const efectosElegidos = lineas.flatMap((linea) => linea.efectos.filter((efecto) => efecto.marcado));
   const destinoDe = useMemo(() => new Map(lineas.map((linea) => [linea.id, linea.destino])), [lineas]);
   // Todas las líneas en prosa (también los hechos pasados y los detalles):
   // ninguna llega al plan por su cuenta.
@@ -44,8 +62,7 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   );
   // Una línea en prosa solo llega al plan si el dueño la manda ahí (o si cita
   // el plan). Las fechas movidas y las casillas de siempre siguen igual.
-  const propuestas = todas.filter((propuesta) => propuesta.tipo === 'mover'
-    || !enProsa.has(propuesta.id) || destinoDe.get(propuesta.id) === 'plan');
+  const propuestas = todas.filter((propuesta) => !enProsa.has(propuesta.id) || destinoDe.get(propuesta.id) === 'plan');
   // Mandar una línea al plan ya es elegirla: queda marcada.
   const marcadas = useMemo(() => {
     const salida = new Set(marcadasManual);
@@ -70,7 +87,10 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
 
   // Un solo cambio: la reunión y lo que se agrega al plan van juntos, y
   // «Deshacer» los retira juntos.
-  const cambioConPlan = (registro) => cambioDeshacible(registrarConLoAcordado(registro, aCrear));
+  const cambioConPlan = (registro) => cambioDeshacible(
+    (d) => efectosElegidos.reduce((acc, efecto) => efecto.aplicar(acc), registrarConLoAcordado(registro, aCrear)(d)),
+    { colecciones: ['bitacora', 'macros', 'micros', 'proyectos'] },
+  );
   const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover').length;
   const movidas = aCrear.length - nuevas;
   const cuenta = (destino) => [...elegidos.values()].filter((valor) => valor === destino).length;
@@ -79,11 +99,12 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
     seguimiento === 1 ? '1 compromiso para seguir' : seguimiento > 1 ? `${seguimiento} compromisos para seguir` : '',
     nuevas === 1 ? '1 actividad nueva en el plan' : nuevas > 1 ? `${nuevas} actividades nuevas en el plan` : '',
     movidas === 1 ? '1 fecha movida' : movidas > 1 ? `${movidas} fechas movidas` : '',
+    efectosElegidos.length === 1 ? '1 cambio en el plan' : efectosElegidos.length > 1 ? `${efectosElegidos.length} cambios en el plan` : '',
   ].filter(Boolean).map((parte) => `; ${parte}`).join('');
   const porRevisar = propuestas.length + lineas.length;
   return {
     propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan,
-    lineas, cambiarDestino, marcar, porRevisar,
+    lineas, cambiarDestino, marcar, porRevisar, alternarEfecto,
     enRevision: paso === 'revisar' && porRevisar > 0,
     irARevisar: () => setPaso('revisar'),
     volverALaNota: () => setPaso('nota'),

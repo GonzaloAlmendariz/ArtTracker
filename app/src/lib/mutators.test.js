@@ -1190,3 +1190,27 @@ test('jerarquía: asignar jefatura a persona y a grupo, sin ciclos ni retirados'
   assert.strictEqual('jefeId' in d3.responsables[1], false);
   assert.strictEqual('jefeId' in asignarJefeDeGrupo('cuanti', null)(d1).gruposEquipo[0], false);
 });
+
+test('cambiar la fecha de un entregable vinculado mueve el fin de su actividad', async () => {
+  const { moverFinDeActividadDeEntregable } = await import('./mutators.js');
+  const base = () => ({
+    proyectos: [{ id: 'p-1', estado: 'ejecucion', etapas: [], entregables: [
+      { id: 'd-1', nombre: 'Informe', estado: 'pendiente', macroId: 'ma-1', microId: null, fecha: '2026-10-20' },
+      { id: 'd-2', nombre: 'Acta', estado: 'pendiente', macroId: null, microId: 'mi-1', fecha: '2026-10-02' },
+    ] }],
+    macros: [{ id: 'ma-1', proyectoId: 'p-1', nombre: 'Campo', estado: 'pendiente', inicio: '2026-09-28', fin: '2026-10-20' }],
+    micros: [{ id: 'mi-1', proyectoId: 'p-1', macroId: null, nombre: 'Reunión', estado: 'pendiente', fecha: '2026-10-02', dias: 1 }],
+    responsables: [], bitacora: [],
+  });
+  const conMacro = moverFinDeActividadDeEntregable('p-1', 'd-1', '2026-10-27')(base());
+  assert.equal(conMacro.macros[0].fin, '2026-10-27');
+  const conMicro = moverFinDeActividadDeEntregable('p-1', 'd-2', '2026-10-09')(base());
+  assert.equal(conMicro.micros[0].fecha, '2026-10-09');
+  assert.equal(conMicro.proyectos[0].entregables[1].fecha, '2026-10-09');
+  // Antes del inicio: la macro se corre entera con su duración.
+  const corrida = moverFinDeActividadDeEntregable('p-1', 'd-1', '2026-09-01')(base());
+  assert.equal(corrida.macros[0].fin, '2026-09-01');
+  assert.equal(corrida.macros[0].inicio, '2026-08-10');
+  const d = base();
+  assert.equal(moverFinDeActividadDeEntregable('p-1', 'd-1', 'no-es-fecha')(d), d);
+});

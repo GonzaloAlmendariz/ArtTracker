@@ -33,12 +33,14 @@ export function lineasParaSeguir(notas = [], { acciones } = {}) {
       linea: crudas[linea.indice] ?? '',
       id: `${nota.proyectoId}:${linea.indice}`,
       proyectoId: nota.proyectoId,
-      destino: linea.citas.some((cita) => cita.clase === 'macro' || cita.clase === 'micro') ? 'plan' : DESTINO_POR_TIPO[linea.tipo],
+      // Citar el plan sin verbo es hablar del plan (moverlo, agregarle algo);
+      // con verbo es un compromiso sobre eso (empezarlo, revisarlo, cerrarlo).
+      destino: !linea.accion && linea.citas.some((cita) => cita.clase === 'macro' || cita.clase === 'micro') ? 'plan' : DESTINO_POR_TIPO[linea.tipo],
     }));
   });
 }
 
-const sinVineta = (linea) => linea.replace(/^\s*[-*]\s+/, '');
+const sinVineta = (linea) => linea.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '');
 
 export function marcarLinea(linea, destino, { hoy } = {}) {
   const texto = sinVineta(linea).trimEnd();

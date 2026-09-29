@@ -1797,6 +1797,11 @@ export default function Gantt({
             ? (detalleSeleccionado.kind === 'macro' ? data.macros : data.micros).find((item) => item.id === detalleSeleccionado.id) ?? null
             : null}
           opcionesResponsables={opcionesResponsables}
+          onAsignarResponsable={readOnly ? undefined : (personaId) => {
+            if (!detalleSeleccionado || !['macro', 'micro'].includes(detalleSeleccionado.kind)) return;
+            const cambiar = detalleSeleccionado.kind === 'macro' ? mut.updMacro : mut.updMicro;
+            mutate(cambiar(detalleSeleccionado.id, { responsableIds: [personaId] }));
+          }}
           criticidad={criticidadSeleccionada}
           lineaBase={lineaBaseSeleccionada}
           predecesora={actividadPredecesora}

@@ -348,3 +348,24 @@ test('contar pone el sustantivo en número', async () => {
   assert.equal(contar(0, 'día', 'días'), '0 días');
   assert.equal(contar(3, 'cambio', 'cambios'), '3 cambios');
 });
+
+test('un entregable agendado con hora se ve como su evento, no repetido como ítem de todo el día', async () => {
+  const { derivarEventosCalendario } = await import('./domain.js');
+  const data = {
+    proyectos: [{ id: 'p-1', nombre: 'P', estado: 'ejecucion', etapas: [], entregables: [
+      { id: 'd-1', nombre: 'Informe', estado: 'pendiente', fecha: '2026-10-10' },
+      { id: 'd-2', nombre: 'Acta', estado: 'pendiente', fecha: '2026-10-02', macroId: 'ma-1' },
+    ] }],
+    macros: [{ id: 'ma-1', proyectoId: 'p-1', nombre: 'Reunión', estado: 'pendiente', inicio: '2026-10-02', fin: '2026-10-02' }],
+    micros: [], responsables: [], bitacora: [], feriados: [],
+    eventos: [
+      { id: 'ev-1', titulo: 'Informe', tipo: 'reunion', fecha: '2026-10-10', horaInicio: '15:00', horaFin: '16:00', estado: 'pendiente', responsableIds: [], origenEntregable: { proyectoId: 'p-1', entregableId: 'd-1' } },
+      { id: 'ev-2', titulo: 'Reunión', tipo: 'reunion', fecha: '2026-10-02', horaInicio: '10:00', horaFin: '11:00', estado: 'pendiente', responsableIds: [], origenEntregable: { proyectoId: 'p-1', entregableId: 'd-2' } },
+    ],
+  };
+  const ids = derivarEventosCalendario(data).map((item) => item.id);
+  assert.ok(!ids.includes('entregable:p-1:d-1'));
+  assert.ok(!ids.includes('macro:ma-1'));
+  assert.ok(ids.some((id) => id.startsWith('evento:ev-1')));
+  assert.equal(derivarEventosCalendario(data).find((item) => item.id.startsWith('evento:ev-1')).origenEntregable.entregableId, 'd-1');
+});

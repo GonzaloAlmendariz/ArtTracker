@@ -1,0 +1,38 @@
+// Borradores de lo que se está escribiendo (dueño, 29 sep: «se trabó y perdí
+// todo mi progreso»). Se guardan en el equipo mientras se redacta y se
+// recuperan al volver a abrir el formulario; se borran al registrar o al
+// descartarlos. `almacen` se inyecta para poder probarlo sin navegador.
+const almacenPorDefecto = () => (typeof window !== 'undefined' ? window.localStorage : null);
+
+// Hay algo que vale la pena guardar: algún texto escrito en los campos dados.
+export function tieneTexto(valor) {
+  if (typeof valor === 'string') return Boolean(valor.trim());
+  if (Array.isArray(valor)) return valor.some(tieneTexto);
+  if (valor && typeof valor === 'object') return Object.values(valor).some(tieneTexto);
+  return false;
+}
+
+export function leerBorrador(clave, { campos = null, almacen = almacenPorDefecto() } = {}) {
+  try {
+    const borrador = JSON.parse(almacen?.getItem(clave) ?? 'null');
+    if (!borrador || typeof borrador !== 'object') return null;
+    const aMirar = campos ? campos.map((campo) => borrador[campo]) : borrador;
+    return tieneTexto(aMirar) ? borrador : null;
+  } catch { return null; }
+}
+
+export function guardarBorrador(clave, borrador, { campos = null, almacen = almacenPorDefecto() } = {}) {
+  try {
+    const aMirar = campos ? campos.map((campo) => borrador[campo]) : borrador;
+    if (tieneTexto(aMirar)) almacen?.setItem(clave, JSON.stringify({ ...borrador, guardado: new Date().toISOString() }));
+    else almacen?.removeItem(clave);
+  } catch { /* sin almacenamiento: se sigue sin borrador */ }
+}
+
+export function borrarBorrador(clave, { almacen = almacenPorDefecto() } = {}) {
+  try { almacen?.removeItem(clave); } catch { /* nada */ }
+}
+
+export const horaDelBorrador = (borrador) => (borrador?.guardado
+  ? new Date(borrador.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })
+  : '');

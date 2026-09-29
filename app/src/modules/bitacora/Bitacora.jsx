@@ -10,149 +10,19 @@ import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegio
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
-import { autorDeRegistro, AVISO_QUIEN_REGISTRA, filtrarPorEnfoque } from '../../lib/enfoque.js';
-import { Dialog } from '../../components/DialogoFormulario.jsx';
-import { Button } from '@astryxdesign/core/Button';
-import { Selector } from '@astryxdesign/core/Selector';
+import { filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
 import { IconBitacora, IconAgregar, IconEditar, IconEliminar } from '../../lib/icons.js';
-import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import AppDateField from '../../components/AppDateField.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
-import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
-import { responsablesActivos } from '../../lib/team-management.js';
-import { alternarCompromiso, PLANTILLA_REUNION } from '../../lib/bitacora-format.js';
+import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
-import { proyectoOperativo, proyectosOperativos } from '../../lib/project-lifecycle.js';
-import BitacoraEditor from './BitacoraEditor.jsx';
-import { actividadesDeProyecto } from '../../lib/reuniones.js';
+import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
-import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './bitacora.css';
-import { marcaElegida, opcionPersona, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 
-// Diálogo profesional de registro: tipo como segmentos semánticos, detalle
-// multilínea, proyecto/autor/fecha explícitos.
-export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = null, onCerrar, restoreFocusRef = null }) {
-  const toast = useToast();
-  const autoresActivos = responsablesActivos(data);
-  // Con «Soy yo» elegido no se pregunta el autor: una entrada nueva es tuya y
-  // una editada conserva a quien la escribió.
-  const autorFijo = autorDeRegistro(data);
-  const autorHistorico = entrada?.autorId
-    ? data.responsables.find((persona) => persona.id === entrada.autorId && persona.estado === 'retirado')
-    : null;
-  const proyectosVivos = proyectosOperativos(data.proyectos);
-  const medicionRef = useRef(iniciarMedicionOperativa('bitacora.registrar'));
-  const [form, setForm] = useState({
-    proyectoId: entrada?.proyectoId ?? proyectoInicial ?? proyectosVivos[0]?.id,
-    tipo: entrada?.tipo ?? 'avance',
-    autorId: entrada?.autorId ?? autorFijo ?? autoresActivos.find((r) => r.rol === 'analista')?.id ?? autoresActivos[0]?.id,
-    fecha: entrada?.fecha ?? hoyISO(),
-    texto: entrada?.texto ?? '',
-  });
-  // Opciones como tarjeta: chip del proyecto con su color; avatar con el
-  // color del cargo (sin «nombre — detalle» en una sola línea).
-  const opcionesProyecto = proyectosVivos.map(opcionProyecto);
-  const opcionesAutor = [
-    ...autoresActivos.map((r) => opcionPersona(r)),
-    ...(autorHistorico ? [opcionPersona(autorHistorico, 'Ya no está en el equipo')] : []),
-  ];
-  const registrar = () => {
-    const campos = { ...form, texto: form.texto.trim() };
-    mutate(entrada ? mut.updEntrada(entrada.id, campos) : mut.addEntrada(campos));
-    if (!entrada) registrarMedicionOperativa(window.localStorage, medicionRef.current);
-    toast({ body: entrada ? 'Entrada actualizada' : 'Entrada registrada', uniqueID: entrada ? 'entrada-editada' : 'entrada' });
-    onCerrar();
-  };
-  return (
-    <Dialog
-      isOpen
-      onOpenChange={(open) => !open && onCerrar()}
-      purpose="form"
-      width="var(--dialog-width-import)"
-      maxHeight="calc(100vh - var(--space-8))"
-    >
-      <AppDialogHeader
-        title={entrada ? 'Editar entrada' : 'Registrar entrada'}
-        subtitle={entrada ? 'Solo cambia esta entrada' : 'Anota avances, reuniones, acuerdos, dificultades, observaciones o decisiones'}
-        onClose={onCerrar}
-        restoreFocusRef={restoreFocusRef}
-      />
-      <div className="astryx-dialog-cuerpo bitacora-form">
-        <div className="registro-tipos" role="radiogroup" aria-label="Tipo de entrada">
-          {Object.entries(TIPO_LABEL).map(([k, v]) => (
-            <button key={k} role="radio" aria-checked={form.tipo === k}
-              className={`registro-tipo ${form.tipo === k ? 'is-activo' : ''}`} data-tipo={k}
-              onClick={() => setForm((actual) => ({
-                ...actual,
-                tipo: k,
-                texto: k === 'reunion' && !actual.texto.trim() ? PLANTILLA_REUNION : actual.texto,
-              }))}>
-              {v}
-            </button>
-          ))}
-        </div>
-        {form.tipo === 'reunion' && (
-          <div className="bitacora-plantilla-nota" role="note">
-            <span>
-              {form.texto === PLANTILLA_REUNION
-                ? 'Se aplicó la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'
-                : 'Puedes partir de la plantilla de reunión: objetivo, temas, acuerdos y próximos pasos.'}
-            </span>
-            <button
-              type="button"
-              className="bitacora-template-btn"
-              disabled={form.texto === PLANTILLA_REUNION}
-              onClick={() => setForm((actual) => ({ ...actual, texto: PLANTILLA_REUNION }))}
-            >
-              {form.texto.trim() && form.texto !== PLANTILLA_REUNION ? 'Reemplazar con plantilla' : 'Aplicar plantilla'}
-            </button>
-          </div>
-        )}
-        <BitacoraEditor
-          value={form.texto}
-          tipo={form.tipo}
-          personas={responsablesActivos(data)}
-          entregables={data.proyectos.find((p) => p.id === form.proyectoId)?.entregables ?? []}
-          actividades={actividadesDeProyecto(data, form.proyectoId)}
-          onChange={(texto) => setForm((actual) => ({ ...actual, texto }))}
-        />
-        <div className="form-inline bitacora-form-meta">
-          <div style={{ flex: 1, minWidth: 'var(--field-min-standard)' }}>
-            <Selector label="Proyecto"
-              options={opcionesProyecto}
-              renderOption={renderOpcionTarjeta}
-              startIcon={marcaElegida(opcionesProyecto, form.proyectoId)}
-              value={form.proyectoId}
-              onChange={(v) => setForm({ ...form, proyectoId: v })} />
-          </div>
-          {!autorFijo && (
-            <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
-              <Selector label="Autor"
-                description={AVISO_QUIEN_REGISTRA}
-                options={opcionesAutor}
-                renderOption={renderOpcionTarjeta}
-                startIcon={marcaElegida(opcionesAutor, form.autorId)}
-                value={form.autorId}
-                onChange={(v) => setForm({ ...form, autorId: v })} />
-            </div>
-          )}
-          <AppDateField label="Fecha" value={form.fecha}
-            onChange={(value) => setForm({ ...form, fecha: value ?? hoyISO() })} />
-        </div>
-        <div className="dialog-actions">
-          <AvisoFaltante id="faltante-entrada" accion={entrada ? 'guardar' : 'registrarla'} faltantes={[!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto']} />
-          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label={entrada ? 'Guardar cambios' : 'Registrar entrada'} variant="primary"
-            {...motivoFaltante('faltante-entrada', [!form.texto.trim() && 'el contenido', !form.proyectoId && 'el proyecto'])}
-            isDisabled={!form.texto.trim() || !form.proyectoId} onClick={registrar} />
-        </div>
-      </div>
-    </Dialog>
-  );
-}
+export { FormularioEntrada } from './FormularioEntrada.jsx';
+import { FormularioEntrada } from './FormularioEntrada.jsx';
 
 const etiquetaDia = (fecha) => {
   const hoy = hoyISO();

@@ -6,7 +6,7 @@
 // escrito en la nota. La nota sigue siendo la única fuente de verdad.
 //
 // Lectura pura: no muta datos y no conoce el calendario ni la carga.
-import { bloquesBitacora, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
+import { bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -85,6 +85,9 @@ export function compromisosDeEntrada(entrada) {
         plazo,
         responsableIds: de('persona'),
         responsableColectivo: de('responsable')[0] ?? null,
+        // El verbo y lo que cita del plan: deciden qué se propone al cumplirlo.
+        accion: de('accion')[0] ? { valor: de('accion')[0], efecto: grupoDeAccion(de('accion')[0]) } : null,
+        citas: referencias.filter((f) => ['macro', 'micro', 'entregable'].includes(f.clase)).map((f) => ({ clase: f.clase, valor: f.valor })),
       });
     }
   }

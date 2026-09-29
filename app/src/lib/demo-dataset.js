@@ -236,6 +236,9 @@ function guionDemo() {
   // --- Micros: esfuerzo adicional que se apila sobre las macros ---
   d = addMicro({ proyectoId: pid['SAT-2026'], macroId: null, nombre: 'Piloto de campo', fecha: '2026-07-23', dias: 2, responsableId: renzo })(d);
   d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);
+  // Una micro todavía sin responsable (29 sep): el estado «Sin responsable» se
+  // ve y se asigna desde el detalle del cronograma.
+  d = addMicro({ proyectoId: pid['CLI-2026'], macroId: macroDe('CLI-2026', 'Kickoff y plan de trabajo'), nombre: 'Validar el plan con la contraparte', fecha: '2026-08-12', dias: 1, responsableId: null })(d);
 
   // --- Eventos con hora (D20): para ver en el mes la hora a la derecha del
   // título, como en la referencia del dueño (Calendario de macOS). ---
