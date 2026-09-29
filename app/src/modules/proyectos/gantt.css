@@ -308,6 +308,10 @@
    solo los lunes y hoy (el mes ya está en su fila); el resto queda en su
    aria-label. */
 .gantt-scroll.is-panorama .gantt-dia:not(.is-lunes, .is-hoy) strong { visibility: hidden; }
+/* P2: si hoy cae junto a un lunes (martes o domingo), sus números quedaban a
+   3 px; manda hoy y el lunes vecino se calla (la semana sigue en su fila). */
+.gantt-scroll.is-panorama .gantt-dia.is-lunes:has(+ .gantt-dia.is-hoy) strong,
+.gantt-scroll.is-panorama .gantt-dia.is-hoy + .gantt-dia.is-lunes strong { visibility: hidden; }
 /* Feriado en el header: trama diagonal que lo distingue del finde liso. */
 .gantt-dia.is-feriado {
   background:
