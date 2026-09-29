@@ -125,6 +125,7 @@ encuentra nada pendiente.
 | D26 | Revisión del dueño del panel del Calendario: título del compromiso con «— Kamila — 1 oct 2026», «Marcar como cumplido» roto, «Micro de 1 o 2 días» repetido, «Volver» sin la actividad, azul y morado que se confunden | alta | 5 defectos | ☑ |
 | D27 | Lecciones (`?modo=lecciones`): rótulos de grupo sueltos (qa:suelto 5), tarjetas fuera de alcance (qa:recorte 7 y 13), botón «SAT-2026» de 20 px de alto y contraste 4,37:1 (qa:estetica) | alta | suelto 10, recorte 2 vistas, estética 2 | ☑ 0 en los cuatro |
 | M10 | Texto suelto: corregir las vistas que marque M1, una por vuelta | alta | 32: todos en Resumen operativo (frase guía, «Ordenar por», rótulos de grupo) | ☑ 0 de 7525; `--exigir` pasa a gate |
+| D28 | Panel de detalle del Calendario en los demás tipos (fase, macro, entregable, fecha final, evento propio, reunión de estatus): repeticiones, rayas de unión, botones que no caben, lo mismo que marcó el dueño en micro y compromiso | alta | sin medir | ☐ SIGUIENTE |
 
 ## Decisiones abiertas
 
