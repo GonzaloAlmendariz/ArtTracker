@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
+import { Popover } from '@astryxdesign/core/Popover';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useStore } from '../../lib/store.jsx';
 import * as mut from '../../lib/mutators.js';
@@ -1153,6 +1154,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     conflictos
   ), [filtrados, periodoVisible, conflictos]);
   const exportables = resumenPeriodo.eventos;
+  // M7: para llevar la agenda a Google Calendar sirve un horizonte fijo, no
+  // solo lo que se ve: de hoy a tres meses, con los filtros activos.
+  const DIAS_HORIZONTE_EXPORTAR = 90;
+  const proximosExportables = useMemo(() => {
+    const hoy = hoyISO();
+    const hasta = addDays(hoy, DIAS_HORIZONTE_EXPORTAR);
+    return filtrados.filter((evento) => evento.fechaFin >= hoy && evento.fechaInicio <= hasta);
+  }, [filtrados]);
   const titulo = vista === 'mes' ? mesTitulo(ancla)
     : vista === 'semana' ? `${fmtCorto(rangoSemana[0])} al ${fmtLargo(rangoSemana[6])}`
       : vista === 'dia' ? fmtLargo(ancla)
@@ -1318,11 +1327,16 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     setSeleccionId(null);
     setEventoEliminar(null);
   };
-  const exportarVista = async () => {
+  const exportarVista = () => exportarIcs(exportables, nombreArchivoCalendario(vista, periodoVisible.inicio, periodoVisible.fin), `ArtTracker: ${titulo}`, periodoLabel);
+  const exportarProximos = () => {
+    const hoy = hoyISO();
+    const hasta = addDays(hoy, DIAS_HORIZONTE_EXPORTAR);
+    return exportarIcs(proximosExportables, nombreArchivoCalendario('proximos-3-meses', hoy, hasta), 'ArtTracker', `los próximos 3 meses`);
+  };
+  const exportarIcs = async (lista, nombre, nombreCalendario, etiqueta) => {
     try {
-      const nombre = nombreArchivoCalendario(vista, periodoVisible.inicio, periodoVisible.fin);
-      const contenido = generarCalendarioICS(exportables, {
-        nombre: `ArtTracker · ${titulo}`,
+      const contenido = generarCalendarioICS(lista, {
+        nombre: nombreCalendario,
         proyectos: data.proyectos,
         responsables: data.responsables,
       });
@@ -1336,7 +1350,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         enlace.click();
         URL.revokeObjectURL(enlace.href);
       }
-      if (ok) toast({ body: `${exportables.length} eventos de ${periodoLabel} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
+      if (ok) toast({ body: `${lista.length} eventos de ${etiqueta} exportados como archivo de calendario (.ics)`, uniqueID: 'calendar-export' });
     } catch (error) {
       setError(errorConPaso('No se pudo exportar el calendario.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', error));
     }
@@ -1421,9 +1435,41 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               </span>
               <strong className="cal-periodo" aria-live="polite">{titulo}</strong>
             </div>
-            <IconButton className="cal-export-btn" label={`Exportar ${periodoLabel} (${exportables.length}) como archivo de calendario (.ics)`} Icon={IconExportar}
-              onClick={() => correrAccion('ics', exportarVista)} disabled={!exportables.length || accionEnCurso === 'ics'}
-              disabledReason={accionEnCurso === 'ics' ? 'Exportando el archivo de calendario…' : 'No hay eventos visibles para exportar'} />
+            <Popover
+              placement="below"
+              alignment="end"
+              label="Exportar el calendario"
+              closeButtonLabel="Cerrar"
+              content={(
+                <div className="cal-exportar">
+                  <section className="cal-exportar-opciones" aria-label="Qué exportar">
+                    <span className="micro-label">Exportar como archivo de calendario</span>
+                    <button type="button" className="cal-exportar-opcion" disabled={!proximosExportables.length || accionEnCurso === 'ics'}
+                      onClick={() => correrAccion('ics', exportarProximos)}>
+                      <strong>Los próximos 3 meses</strong>
+                      <small>{proximosExportables.length} {proximosExportables.length === 1 ? 'evento' : 'eventos'} desde hoy, con los filtros activos</small>
+                    </button>
+                    <button type="button" className="cal-exportar-opcion" disabled={!exportables.length || accionEnCurso === 'ics'}
+                      onClick={() => correrAccion('ics', exportarVista)}>
+                      <strong>Lo que ves ahora</strong>
+                      <small>{exportables.length} {exportables.length === 1 ? 'evento' : 'eventos'} de {periodoLabel}</small>
+                    </button>
+                  </section>
+                  <section className="cal-exportar-guia" aria-label="Cómo verlo en Google Calendar">
+                    <span className="micro-label">Para verlo en Google Calendar</span>
+                    <ol>
+                      <li>Abre Google Calendar en el navegador.</li>
+                      <li>Entra a Configuración y elige Importar y exportar.</li>
+                      <li>Selecciona el archivo .ics y el calendario donde irá.</li>
+                    </ol>
+                  </section>
+                </div>
+              )}
+            >
+              <button type="button" className="btn-ghost cal-export-btn" aria-label="Exportar el calendario">
+                <IconExportar aria-hidden="true" /> Exportar
+              </button>
+            </Popover>
           </>
         )}
       />
