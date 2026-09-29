@@ -28,6 +28,7 @@ import {
   bloqueoFinalizacionActividad, rangoMicro,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
+import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia } from './cierre-dia.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
@@ -123,6 +124,34 @@ export const guardarCalendarioExterno = (url) => (d) => {
   const { calendarioExternoUrl: _anterior, ...resto } = normalizarAjustes(d.ajustes);
   const limpia = esDireccionGoogleCalendar(url) ? String(url).trim() : '';
   return { ...d, ajustes: limpia ? { ...resto, calendarioExternoUrl: limpia } : resto };
+};
+
+// Cierre del día: cómo va una tarea de una persona en una fecha. Un estado
+// vacío borra lo registrado; «No va bien» guarda el porqué. Se reemplaza lo
+// que hubiera ese mismo día: el cierre es una foto del día, no un hilo.
+export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo = '', titulo = '', proyectoId = null }) => (d) => {
+  if (!fecha || !responsableId || !clave) return d;
+  const resto = (d.cierresDia ?? []).filter((registro) => !(registro.fecha === fecha
+    && registro.responsableId === responsableId && registro.clave === clave));
+  if (!ESTADOS_CIERRE.includes(estado)) return { ...d, cierresDia: resto };
+  const previo = (d.cierresDia ?? []).find((registro) => registro.fecha === fecha
+    && registro.responsableId === responsableId && registro.clave === clave);
+  const registro = {
+    id: previo?.id ?? uid('cierre'),
+    fecha, responsableId, clave, estado,
+    motivo: estado === 'no' ? String(motivo ?? '').trim() : '',
+    titulo: String(titulo ?? '').trim(),
+    proyectoId: proyectoId ?? null,
+    registradoEn: new Date().toISOString(),
+  };
+  return { ...d, cierresDia: normalizarCierresDia([...resto, registro]) };
+};
+
+// Hora del aviso del cierre del día y si se avisa o no.
+export const actualizarAjustesCierreDia = (parcial) => (d) => {
+  const actual = normalizarAjustes(d.ajustes);
+  const cierreDia = { ...AJUSTES_CIERRE_DEFAULT, ...ajustesCierreDia(d), ...parcial };
+  return { ...d, ajustes: normalizarAjustes({ ...actual, cierreDia: ajustesCierreDia({ ajustes: { cierreDia } }) }) };
 };
 
 // Verbos de acción de las notas (U0 del plan de notas): reemplaza la lista

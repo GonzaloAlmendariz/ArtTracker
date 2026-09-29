@@ -20,7 +20,7 @@ export function medianaDias(valores) {
   return orden.length % 2 ? orden[mitad] : Math.round((orden[mitad - 1] + orden[mitad]) / 2);
 }
 
-function proyectosEnMarcha(data) {
+export function proyectosEnMarcha(data) {
   return new Map(lista(data?.proyectos)
     .filter((proyecto) => proyectoOperativo(proyecto) && !proyectoEnPausa(proyecto))
     .map((proyecto) => [proyecto.id, proyecto]));

@@ -609,6 +609,8 @@ export function migrarDatos(d) {
     bitacora: lista(origen.bitacora),
     lecciones: lista(origen.lecciones),
     eventos: lista(origen.eventos),
+    // Cierre del día: lo registrado al preguntar cómo va cada tarea (lib/cierre-dia.js).
+    cierresDia: lista(origen.cierresDia),
     feriados: lista(origen.feriados)
       .map((f) => ({ fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))
       .filter((f) => typeof f.fecha === 'string' && f.fecha),
