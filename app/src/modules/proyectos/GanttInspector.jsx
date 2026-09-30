@@ -2,7 +2,8 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { contar, diffDays, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { rangoLegible } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconDependencia, IconEditar, IconHistorial,
   IconHora, IconJerarquia, IconParticipantes, IconProyecto, IconEntregable,
@@ -12,7 +13,7 @@ import HistorialActividad from '../../components/HistorialActividad.jsx';
 
 export default function GanttInspector({
   detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
-  importacion, responsables, bitacora = [], actividadOriginal = null, onCerrar, onEditar, onAbrirProyecto,
+  importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
   readOnly = false, opcionesResponsables = [], onAsignarResponsable = null,
 }) {
@@ -23,7 +24,7 @@ export default function GanttInspector({
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
     ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`
     : undefined;
-  const duracion = detalle.inicio && detalle.fin ? diffDays(detalle.inicio, detalle.fin) + 1 : null;
+  const duracion = detalle.inicio && detalle.fin ? diasLaborables(detalle.inicio, detalle.fin, feriados).length || 1 : null;
   const margen = criticidad?.holgura;
   const estadoMargen = margen == null ? null : margen <= 0 ? 'critico' : margen <= 3 ? 'ajustado' : 'estable';
   const tituloMargen = estadoMargen === 'critico'
@@ -89,9 +90,10 @@ export default function GanttInspector({
       )}
 
       <dl className="gantt-inspector-details">
-        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">del {fmtLargo(detalle.inicio)} al {fmtLargo(detalle.fin)}</strong>{duracion != null && <span>{duracion} {duracion === 1 ? 'día calendario' : 'días calendario'}</span>}</dd></div>
+        {/* Un solo día se dice como día; la duración, en días hábiles. */}
+        <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoyISO())}</strong>{duracion != null && <span>{duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`}</span>}</dd></div>
         {/* El proyecto ya va bajo el título: aquí solo lo que no se ve arriba. */}
-        {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Fin del proyecto</dt><dd className="tnum">{fmtLargo(proyecto.deadline)}</dd></div>}
+        {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Cierre del proyecto</dt><dd><strong className="tnum">{rangoLegible(proyecto.deadline, proyecto.deadline, hoyISO())}</strong></dd></div>}
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>
           <dt><IconParticipantes aria-hidden="true" />Responsable</dt>
           <dd>

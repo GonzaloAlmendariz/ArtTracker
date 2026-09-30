@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   acotar, acotarRango, atajosDeFecha, casillasDelMes, diasHabiles, fechaCorta, fechaLarga,
-  fichasDeFecha, mesMas, permitido, primerDiaLibre, relativo,
-} from './selector-fecha.js';
+  fichasDeFecha, mesMas, permitido, primerDiaLibre, relativo, rangoLegible } from './selector-fecha.js';
 
 const HOY = '2026-09-28'; // lunes
 const feriados = new Set(['2026-10-08']);
@@ -99,4 +98,11 @@ test('intersectarLimites: el contexto recortado por min y max', async () => {
   assert.deepEqual(intersectarLimites(fase, { inicio: '2026-10-10', fin: null }), { ...fase, inicio: '2026-10-10' });
   assert.deepEqual(intersectarLimites(fase, null), fase);
   assert.deepEqual(intersectarLimites(null, { inicio: '2026-10-10' }), { inicio: '2026-10-10' });
+});
+
+test('un rango se lee como un día o como del… al…, con el año solo si no es el de hoy', () => {
+  assert.equal(rangoLegible('2026-10-07', '2026-10-07', '2026-09-30'), 'Miércoles 7 de octubre');
+  assert.equal(rangoLegible('2026-09-28', '2026-10-02', '2026-09-30'), 'Del lun 28 set al vie 2 oct');
+  assert.equal(rangoLegible('2026-12-31', '2027-01-04', '2026-09-30'), 'Del jue 31 dic al lun 4 ene 2027');
+  assert.equal(rangoLegible('', '2026-10-02'), '');
 });

@@ -1841,6 +1841,7 @@ export default function Gantt({
         <GanttInspector
           readOnly={readOnly}
           bitacora={data.bitacora}
+          feriados={feriadosSet(data)}
           detalle={detalleSeleccionado}
           proyecto={proyectoSeleccionado}
           responsable={detalleSeleccionado ? resp(detalleSeleccionado.responsableId) : null}

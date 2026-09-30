@@ -33,6 +33,14 @@ export function fechaLarga(iso, hoy = null) {
   return `${capital(DIAS_LARGOS[d.getDay()])} ${d.getDate()} de ${MESES_LARGOS[d.getMonth()]}${otroAnio ? ` de ${d.getFullYear()}` : ''}`;
 }
 
+// Un rango para leer: un solo día, «Miércoles 7 de octubre»; varios, «Del lun
+// 28 set al vie 2 oct». El año solo si no es el de hoy.
+export function rangoLegible(inicio, fin, hoy = null) {
+  if (!esIso(inicio)) return '';
+  if (!esIso(fin) || fin === inicio) return fechaLarga(inicio, hoy);
+  return `Del ${fechaCorta(inicio, hoy)} al ${fechaCorta(fin, hoy)}`;
+}
+
 export function relativo(iso, hoy) {
   const n = diffDays(hoy, iso);
   if (n === 0) return 'hoy';

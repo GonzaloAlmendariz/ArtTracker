@@ -1235,11 +1235,14 @@
 .gantt-inspector-alert { background: var(--danger-bg); color: var(--danger-fg); }
 .gantt-inspector-alert svg { width: var(--icon-micro); height: var(--icon-micro); }
 .gantt-inspector-details { display: grid; padding: var(--space-1) var(--space-4); }
-.gantt-inspector-details > div { display: grid; grid-template-columns: var(--gantt-detail-label) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent); }
+.gantt-inspector-details > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1); padding: var(--space-3) 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 76%, transparent); }
 .gantt-inspector-details > div:last-child { border-bottom: 0; }
 .gantt-inspector-details dt { display: flex; align-items: center; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; letter-spacing: .035em; text-transform: uppercase; }
 .gantt-inspector-details dt svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--primary); }
-.gantt-inspector-details dd { min-width: 0; display: grid; gap: var(--space-1); color: var(--text); font-size: var(--text-micro); }
+.gantt-inspector-details dd { min-width: 0; display: grid; gap: 2px; margin: 0; color: var(--text); font-size: var(--text-micro); }
+/* El rótulo arriba y el dato debajo, como en «Responsable»: el dato se lee
+   primero y el rótulo no se parte en dos líneas. */
+.gantt-inspector-details dd > strong { color: var(--text); font-size: var(--text-note); font-weight: 650; }
 .gantt-inspector-details dd > span { color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-inspector-person { display: flex !important; align-items: center; gap: var(--space-2); color: var(--text) !important; }
 .gantt-inspector-person > b { width: var(--size-control-compact); height: var(--size-control-compact); flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: var(--text-micro); }
