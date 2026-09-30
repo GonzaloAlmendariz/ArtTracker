@@ -41,7 +41,8 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import { detectarProyecto, esEvento } from '../../lib/domain.js';
+import { detectarProyecto, esEvento, feriadosSet } from '../../lib/domain.js';
+import { fechasDeSerie, nombreDeEntrega } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
   ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoAprobado, proyectoEnPausa, proyectoFinalizado,
@@ -294,6 +295,12 @@ export default function Proyectos({
   const ventanaMacroDeMicro = formMicro?.macroId
     ? data.macros.find((m) => m.id === formMicro.macroId) ?? null
     : null;
+  // Serie de entregas desde «Nueva micro» (reportes semanales).
+  const repetirSerie = Boolean(formMicro && !formMicro.id && formMicro.repetir && formMicro.macroId);
+  const serieSemanal = Number(formMicro?.cadaSemanas ?? 1) !== 2;
+  const fechasSerieForm = repetirSerie
+    ? fechasDeSerie({ desde: formMicro.fecha, hasta: formMicro.hasta, cadaSemanas: formMicro.cadaSemanas })
+    : [];
   const rangoMicroForm = formMicro?.fecha
     ? rangoMicro({ fecha: formMicro.fecha, dias: formMicro.dias })
     : null;
@@ -363,7 +370,22 @@ export default function Proyectos({
     setFormMacro(null);
   };
   const guardarMicro = () => {
-    const { id, proyectoId: actividadProyectoId, editor, motivo, ...campos } = formMicro;
+    const { id, proyectoId: actividadProyectoId, editor, motivo, repetir, hasta, cadaSemanas, conEntregable, ...campos } = formMicro;
+    // «Repetir»: una micro de un día por entrega, con su entregable, en un
+    // solo cambio que se puede deshacer.
+    if (repetirSerie) {
+      aplicarConDeshacer({
+        toast: toastProyecto, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'serie-entregas',
+        cambio: mut.crearSerieDeEntregas({
+          proyectoId: actividadProyectoId ?? proyecto.id, macroId: campos.macroId, nombre: campos.nombre,
+          fechas: fechasSerieForm, responsableIds: campos.responsableIds ?? [],
+          conEntregable: conEntregable !== false, semanal: serieSemanal,
+        }),
+        mensaje: `${fechasSerieForm.length} entregas de «${campos.nombre.trim()}» creadas${conEntregable !== false ? ', cada una con su entregable' : ''}`,
+      });
+      setFormMicro(null);
+      return;
+    }
     mutate(id ? mut.updMicro(id, campos, motivo?.trim() ? { motivo } : {}) : mut.addMicro({ proyectoId: actividadProyectoId ?? proyecto.id, ...campos }));
     setFormMicro(null);
   };
@@ -376,7 +398,7 @@ export default function Proyectos({
     && (microOriginal.fecha !== formMicro.fecha || (microOriginal.dias ?? 1) !== (formMicro.dias ?? 1));
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
   const faltantesMacro = formMacro ? [!formMacro.nombre && 'nombre', !formMacro.inicio && 'inicio', !formMacro.fin && 'fin'] : [];
-  const faltantesMicro = formMicro ? [!formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha'] : [];
+  const faltantesMicro = formMicro ? [!formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha', repetirSerie && formMicro.fecha && fechasSerieForm.length === 0 && 'la última entrega'] : [];
   const faltantesFase = formEtapaCronograma ? [
     !formEtapaCronograma.nombre.trim() && 'nombre', !formEtapaCronograma.inicio && 'inicio', !formEtapaCronograma.fin && 'fin',
     formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
@@ -690,10 +712,10 @@ export default function Proyectos({
                 fechaFinal={data.proyectos.find((p) => p.id === (formMicro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda={rangoTexto('Dentro de la macro', data.macros.find((m) => m.id === formMicro.macroId), 'Dentro de las fechas de su macro')}
                 onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
-              <Selector label="Duración"
+              {!repetirSerie && <Selector label="Duración"
                 options={OPCIONES_DIAS_MICRO}
                 value={String(formMicro.dias)}
-                onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />
+                onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />}
               {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
                   triggerDisplay="badges"
@@ -704,6 +726,49 @@ export default function Proyectos({
                   onChange={(ids) => setFormMicro({ ...formMicro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMicro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
+            {!formMicro.id && formMicro.macroId && formMicro.editor !== 'cronograma' && (
+              <Switch label="Repetir"
+                description="Para un reporte que se entrega el mismo día cada semana: crea una micro de un día por entrega dentro de esta macro."
+                value={Boolean(formMicro.repetir)}
+                onChange={(repetir) => setFormMicro({
+                  ...formMicro, repetir, dias: repetir ? 1 : formMicro.dias,
+                  hasta: formMicro.hasta ?? ventanaMacroDeMicro?.fin ?? formMicro.fecha,
+                  cadaSemanas: formMicro.cadaSemanas ?? 1, conEntregable: formMicro.conEntregable ?? true,
+                })} />
+            )}
+            {repetirSerie && (
+              <>
+                <div className="form-inline is-arriba">
+                  <AppDateField label="Última entrega" value={formMicro.hasta ?? ''}
+                    min={formMicro.fecha || undefined} max={ventanaMacroDeMicro?.fin || undefined}
+                    ayuda="La primera es la fecha de arriba; hasta el fin de la macro"
+                    onChange={(v) => setFormMicro({ ...formMicro, hasta: v ?? '' })} />
+                  <Selector label="Frecuencia"
+                    options={[{ value: '1', label: 'Cada semana' }, { value: '2', label: 'Cada dos semanas' }]}
+                    value={String(formMicro.cadaSemanas ?? 1)}
+                    onChange={(v) => setFormMicro({ ...formMicro, cadaSemanas: Number(v) })} />
+                </div>
+                <Switch label="Cada entrega con su entregable"
+                  description="El producto que se revisa y se entrega ese día, como el reporte de avance."
+                  value={formMicro.conEntregable !== false}
+                  onChange={(conEntregable) => setFormMicro({ ...formMicro, conEntregable })} />
+                {fechasSerieForm.length > 0 && (
+                  <div className="form-contexto">
+                    <div className="form-contexto-grupo">
+                      <span className="form-contexto-rol">{fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}</span>
+                      <ul className="form-contexto-lista es-serie">
+                        {fechasSerieForm.map((fecha, i) => (
+                          <li key={fecha}>
+                            <strong>{nombreDeEntrega(formMicro.nombre.trim() || 'Entrega', i + 1, serieSemanal)}</strong>
+                            <span className="form-contexto-rango tnum">{fmtCorto(fecha)}{feriadosSet(data).has(fecha) ? ', feriado' : ''}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
             {pideMotivoMicro && <CampoMotivoCambio valor={formMicro.motivo} onCambio={(motivo) => setFormMicro({ ...formMicro, motivo })} />}
             {ventanaMacroDeMicro && microFueraDeMacro && rangoMicroForm && (
               <div className="form-contexto" data-warn>
@@ -733,10 +798,10 @@ export default function Proyectos({
                 <Button label="Eliminar" variant="destructive"
                   onClick={() => setActividadEliminar({ kind: 'micro', id: formMicro.id, nombre: formMicro.nombre })} />
               )}
-              <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : 'crear la micro'} faltantes={faltantesMicro} />
+              <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
-              <Button label={formMicro.id ? 'Guardar cambios' : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
-                isDisabled={!formMicro.nombre || !formMicro.fecha}
+              <Button label={formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
+                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0)}
                 onClick={guardarMicro} />
             </div>
           </div>

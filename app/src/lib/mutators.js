@@ -14,6 +14,7 @@ import { normalizarDisponibilidadSemanal } from './availability.js';
 import { leerCierreFormalizadoProyecto } from './project-closure.js';
 import { validarIdentidadProyecto } from './project-identity.js';
 import { validarOportunidad } from './opportunity-validation.js';
+import { MAX_ENTREGAS_SERIE, nombreDeEntrega } from './serie-entregas.js';
 import { hayCiclo } from './jerarquia.js';
 import { registrarEnColeccion } from './historial-actividad.js';
 import { normalizarRealizacion } from './activity-completion.js';
@@ -1396,6 +1397,23 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
       ...origenSeguro(origen),
     }],
   };
+};
+// Serie de entregas (reportes semanales), en un solo cambio: una micro de un
+// día por fecha dentro de la macro y, si se pide, un entregable por micro.
+export const crearSerieDeEntregas = ({ proyectoId, macroId, nombre, fechas, responsableIds = [], conEntregable = true, semanal = true }) => (d) => {
+  const macro = d.macros.find((item) => item.id === macroId && item.proyectoId === proyectoId);
+  const base = String(nombre ?? '').trim();
+  const lista = [...new Set(Array.isArray(fechas) ? fechas : [])].filter(fechaIsoValida).sort().slice(0, MAX_ENTREGAS_SERIE);
+  if (!macro || !proyectoOperativo(d, proyectoId) || !base || lista.length === 0) return d;
+  let siguiente = d;
+  lista.forEach((fecha, i) => {
+    const antes = siguiente;
+    siguiente = addMicro({ proyectoId, macroId, nombre: nombreDeEntrega(base, i + 1, semanal), fecha, dias: 1, responsableIds })(siguiente);
+    if (siguiente === antes || !conEntregable) return;
+    const micro = siguiente.micros.at(-1);
+    siguiente = addEntregable(proyectoId, { nombre: micro.nombre, microId: micro.id, responsableIds })(siguiente);
+  });
+  return siguiente;
 };
 // Duplicar una micro o una macro sin micros (U20): copia nombre, fechas,
 // responsables y esfuerzo; nace pendiente, sin predecesora ni entregables, y

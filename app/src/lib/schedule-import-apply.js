@@ -2,6 +2,7 @@ import { rangoMicro, uid } from './domain.js';
 import { compararCronogramaImportado, normalizarTexto, recordarFasesElegidas } from './schedule-import.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { feriadosPeruEntre } from './feriados-peru.js';
+import { nombreDeEntrega } from './serie-entregas.js';
 
 const MODES = new Set(['create', 'integrate', 'replace']);
 const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -266,7 +267,7 @@ export function aplicarImportacionCronograma(data, {
     const previas = micros.filter((micro) => micro.macroId === macro.id);
     const entregas = activity.serie.fechas.map((fecha, i) => {
       const n = i + 1;
-      const nombre = `${activity.name}, ${activity.serie.semanal ? 'semana' : 'entrega'} ${n}`;
+      const nombre = nombreDeEntrega(activity.name, n, activity.serie.semanal);
       const previa = previas.find((micro) => micro.importSource?.activityKey === activity.key && micro.importSource?.entrega === n)
         ?? previas.find((micro) => micro.fecha === fecha);
       const micro = previa

@@ -497,6 +497,8 @@
   min-width: 0;
 }
 .form-contexto-lista strong { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* En la vista previa de una serie el nombre se lee entero. */
+.form-contexto-lista.es-serie strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .form-contexto-rango { flex: none; color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
 .form-contexto-aviso { margin: 0; color: var(--warn-fg); font-weight: 600; }
 .ficha-grid {
