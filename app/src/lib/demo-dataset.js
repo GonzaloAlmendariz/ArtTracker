@@ -21,8 +21,9 @@ import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
   actualizarMiPerfil, updSub, updEntrada, setControlProyecto, actualizarAsignacionesProyecto,
-  updMacro, confirmarActividadRealizada, addEvento,
+  updMacro, confirmarActividadRealizada, addEvento, crearSerieDeEntregas, addTareaFija,
 } from './mutators.js';
+import { fechasDeSerie } from './serie-entregas.js';
 
 // Pipe simple de producers inmutables (data) => data.
 const aplicar = (data, ...fns) => fns.reduce((acc, fn) => fn(acc), data);
@@ -332,9 +333,12 @@ function guionDemo() {
   d = addEvento({ titulo: 'Reunión con el cliente', tipo: 'reunion', fecha: '2026-07-23', horaInicio: '10:00', horaFin: '11:00', proyectoId: pid['SAT-2026'], responsableIds: [renzo] })(d);
   d = addEvento({ titulo: 'Revisión de tablas', tipo: 'reunion', fecha: '2026-07-24', horaInicio: '15:30', horaFin: '16:30', proyectoId: pid['DIG-2026'], responsableIds: [kamila] })(d);
 
-  // --- Entregables ---
-  d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', fecha: '2026-08-18', responsableIds: [renzo] })(d);
-  d = addEntregable(pid['SOC-2026'], { nombre: 'Base de datos final', fecha: '2026-08-25', responsableIds: [kamila] })(d);
+  // --- Entregables: cada uno dentro de la macro que lo produce, como en el
+  // modelo del dueño (docs/plan-trabajo-y-revision.md). ---
+  const etapaCampo = d.macros.find((m) => m.id === macroDe('SAT-2026', 'Trabajo de campo'))?.etapaId ?? null;
+  d = addMacro({ proyectoId: pid['SAT-2026'], etapaId: etapaCampo, nombre: 'Redacción del informe de campo', inicio: '2026-08-17', fin: '2026-08-18', responsableId: renzo })(d);
+  d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', macroId: macroDe('SAT-2026', 'Redacción del informe de campo'), responsableIds: [renzo] })(d);
+  d = addEntregable(pid['SOC-2026'], { nombre: 'Base de datos final', macroId: macroDe('SOC-2026', 'Procesamiento de datos'), responsableIds: [kamila] })(d);
 
   // --- Por revisar (F5): un entregable y un control Pulso en revisión ---
   const informeCampo = d.proyectos.find((p) => p.id === pid['SAT-2026']).entregables.at(-1).id;
@@ -353,6 +357,20 @@ function guionDemo() {
     kind: 'macro', id: macroDe('SOC-2026', 'Revisión de instrumentos'),
     ejecutor: 'pulso', responsableIds: [gonzalo], confirmadoEn: '2026-07-20T15:00:00.000Z',
   }))(d);
+
+  // --- El resto del modelo (30 set): una serie de reportes semanales, cada
+  // viernes dentro de «Supervisión de campo» y con su entregable, y una
+  // actividad diaria que dura lo que dura el campo. Fechadas antes de la
+  // última semana para no aparecer en «Qué pasó». ---
+  d = enFecha('2026-07-10', crearSerieDeEntregas({
+    proyectoId: pid['SAT-2026'], macroId: macroDe('SAT-2026', 'Supervisión de campo'), nombre: 'Reporte de avance del campo',
+    fechas: fechasDeSerie({ desde: '2026-07-31', hasta: '2026-08-21' }), responsableIds: [kamila],
+  }))(d);
+  // Los reportes van al cliente, con un día hábil para revisarlos.
+  for (const e of d.proyectos.find((p) => p.id === pid['SAT-2026']).entregables.filter((item) => item.nombre.startsWith('Reporte de avance del campo'))) {
+    d = updSub(pid['SAT-2026'], 'entregables', e.id, { clase: 'cliente', anticipacionDias: 1 })(d);
+  }
+  d = addTareaFija({ responsableId: ulises, titulo: 'Digitación de las fichas del día', dias: [1, 2, 3, 4, 5], macroId: macroDe('SAT-2026', 'Trabajo de campo'), desde: '2026-07-20' })(d);
 
   // --- Bitácora: entradas de distintos tipos y proyectos ---
   d = addEntrada({ proyectoId: pid['SAT-2026'], tipo: 'avance', texto: 'Piloto de campo completado en dos distritos; sin incidencias mayores.', autorId: renzo, fecha: '2026-07-21' })(d);
