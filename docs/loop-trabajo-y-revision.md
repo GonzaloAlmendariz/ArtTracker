@@ -151,4 +151,26 @@ la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
 | 2026-09-30 | U24 | 81a2f2a | D6 (otras revisiones del repo): qa:carga contra el build (arttracker-prod, 5200): 0 de 42 rutas con tareas > 50 ms, tope 150 ms ok. qa:usabilidad fallaba en «atajos»: `pideAyudaDeAtajos` (lib/atajos.js) no abría la ayuda si existía cualquier `[role="dialog"]`, y el selector «Elegir proyecto» (SelectorDeObjeto.jsx, Popover de Astryx) queda en el documento cerrado y sin cajas en todas las páginas de proyecto: «?» no hacía nada ahí (medido: 0 diálogos abiertos tras «?» en /proyectos/:id/ficha; en /panorama/vista-general sí abría). Arreglo: solo cuentan `dialog[open]` o un `role="dialog"` visible; prueba nueva (mutante con la regla vieja: 1 falla). La sonda de qa-usabilidad leía el primer `role=dialog` del documento (el selector cerrado): ahora lee el diálogo abierto o uno visible. Después: «?» abre «Atajos de teclado» en la ficha del proyecto; la regla «atajos» pasa. Queda «deshabilitado»: 7 botones sin motivo, todos en Panorama › Resumen operativo («Acortar una semana» ×5, «Subir» el primero y «Bajar» el último en ?modo=mio), preexistentes y del loop del Resumen operativo en pausa: anotados, sin tocar. lib 704, app 8, build PASS |
 | 2026-09-30 | D6b | a3b58d9 | qa:columnas: 0 columnas desalineadas a 1440. qa:saltos: 24 (censo). De hoy: los títulos de grupo de Revisión de productos son un falso positivo (la sonda cuenta el número del grupo, a otra altura, como segunda línea; medidos en 1 línea de 417 px); los nombres de la serie en la fila de entregable del cronograma quedaban «…del / campo, semana 1» → `text-wrap: balance` en `.gantt-deliverable-label strong`: la segunda línea mide 112–114 % de la primera, medido en el panel y en el Chrome de las sondas. El censo sigue listando 4 textos iguales desde otro elemento que no identifiqué. El resto (20) es preexistente y ajeno a lo de hoy. visual-kit 37, build PASS |
 | 2026-09-30 | U26a | 38ed99e | Pedido del dueño: «algo repetitivo… puede ser algo que se pase en cada momento en la misma fila». Antes: la serie de SAT-2026 ocupaba 8 filas del cronograma. Después: `seriesDeMicros`, `nombreDeSerie` y `estadoDeSerie` en lib/serie-entregas.js (micros «…, semana n» o «…, entrega n» de una misma macro, 2 o más); en Gantt.jsx `filasDeMicros` arma una fila `serie` («Reporte de avance del campo, cada semana», ícono Repetir, «0/4») con una marca por fecha y el rombo del entregable con el tono de su estado (GanttSerieRow.jsx); elegir una marca abre esa micro en el detalle (la selección la busca dentro de la serie). Los datos no cambian. Medido: 1 fila (antes 8), 4 marcas, 4 rombos; la marca 2 abre «semana 2». Mutante: exigir 5 entregas, 1 falla. Gates: build PASS, lib 705, app 8, choques 0, truncados 0 fuera (1440 y 1180), bordes 7972, suelto 13704, estética ok, jerga ok, visual-kit 37 |
-| 2026-09-30 | U26b | este commit | Antes: la serie ocupaba 4 filas en el Plan de trabajo. Después: una fila «Reporte de avance del campo, cada semana», «0 de 4 hechas», con su responsable y las fechas de entrega como botones (tono del estado de su entregable); cada fecha abre su micro en el detalle. Y, por la observación del dueño sobre la fila del cronograma («El formatito puede verse algo mejor»): la fila de serie muestra el nombre arriba y «Cada semana, 0 de 4 hechas» debajo, como la fila de entregable (42 px), sin el «0/4» suelto. Medido: plan 4 filas → 1; la fecha 3 abre «semana 3»; choques 0, bordes 7944, truncados a 1180 0 fuera de lo permitido, suelto 13676, lib 705, app 8, visual-kit 37, build PASS |
+| 2026-09-30 | U26b | ccc1d36 | Antes: la serie ocupaba 4 filas en el Plan de trabajo. Después: una fila «Reporte de avance del campo, cada semana», «0 de 4 hechas», con su responsable y las fechas de entrega como botones (tono del estado de su entregable); cada fecha abre su micro en el detalle. Y, por la observación del dueño sobre la fila del cronograma («El formatito puede verse algo mejor»): la fila de serie muestra el nombre arriba y «Cada semana, 0 de 4 hechas» debajo, como la fila de entregable (42 px), sin el «0/4» suelto. Medido: plan 4 filas → 1; la fecha 3 abre «semana 3»; choques 0, bordes 7944, truncados a 1180 0 fuera de lo permitido, suelto 13676, lib 705, app 8, visual-kit 37, build PASS |
+
+## Cierre del loop (30 set, a pedido del dueño)
+
+«Y finalizando el loop, evaluamos la posibilidad de agregar las tareas que te
+comenté a mis datos, evaluándolo muy bien». El loop se cierra aquí.
+
+Hecho: U1 a U8 del plan, U11 a U19, U24, U26a y U26b, con los diagnósticos D1
+a D6 y P1 (ver el registro). El formulario del equipo está publicado en su
+última versión (e30d03d6).
+
+Queda abierto, en este orden:
+
+1. Registrar en los datos reales las tareas del 30 set (Renzo, Kamila, Ulises
+   y las del dueño): evaluación cuidadosa con un ensayo que no escribe; se
+   aplica solo con confirmación (protocolo de U9: app cerrada, respaldo,
+   ensayo, escritura atómica).
+2. U25, cronograma oficial e interno (plan §9): propuesta lista, sin empezar.
+3. U20 a U23 (plan §8): esperan decisión del dueño; recomendación U21 y U20.
+4. U9 (el resto de los datos reales) y U10 (empaquetar e instalar): esperan
+   confirmación.
+5. Fuera de este loop: 7 botones deshabilitados sin motivo en Panorama ›
+   Resumen operativo (qa:usabilidad), del loop del Resumen operativo en pausa.

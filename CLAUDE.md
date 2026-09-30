@@ -32,9 +32,10 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
 - Modelo de trabajo, reporte diario del equipo y revisión de productos
   (abierto el 2026-09-30): fases, macros, eventos, micros, actividades
   recurrentes, entregables y series periódicas; `docs/plan-trabajo-y-revision.md`
-  guarda el modelo, las unidades U1 a U10 y las decisiones abiertas. En loop
-  indefinido desde el 2026-09-30: `docs/loop-trabajo-y-revision.md` guarda el
-  tablero y el registro.
+  guarda el modelo, las unidades U1 a U10, los casos reales (§8), el
+  cronograma oficial e interno (§9) y las series en una fila (§10). Loop
+  cerrado el 2026-09-30: `docs/loop-trabajo-y-revision.md` guarda el
+  registro y lo abierto en «Cierre del loop».
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 
