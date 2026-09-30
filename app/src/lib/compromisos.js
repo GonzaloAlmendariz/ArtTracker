@@ -95,7 +95,9 @@ export function compromisosDeEntrada(entrada) {
         // viernes; los demás plazos sin día no se inventan una fecha.
         fecha: fechas[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(entrada.fecha) : null),
         plazo,
-        responsableIds: de('persona'),
+        // Una persona nombrada dos veces en la misma línea es un solo
+        // responsable: si no, el compromiso le contaba doble.
+        responsableIds: [...new Set(de('persona'))],
         responsableColectivo: de('responsable')[0] ?? null,
         // El verbo y lo que cita del plan: deciden qué se propone al cumplirlo.
         accion: de('accion')[0] ? { valor: de('accion')[0], efecto: grupoDeAccion(de('accion')[0]) } : null,

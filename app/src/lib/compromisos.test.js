@@ -236,3 +236,13 @@ test('el título conserva las referencias que van dentro de la frase', () => {
   // Aparte, al final o entre rayas, se siguen quitando.
   assert.equal(tituloDeCompromiso('Enviar el informe @[Kamila](persona:r-2) @[14 ago](fecha:2026-08-14)'), 'Enviar el informe');
 });
+
+test('una persona nombrada dos veces en la misma línea cuenta una sola vez', () => {
+  const data = {
+    proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }],
+    bitacora: [{ id: 'b1', proyectoId: 'p1', fecha: '2026-09-29', texto: '- [ ] @[Kamila](persona:r-2) revisa la base y luego @[Kamila](persona:r-2) coordina con el ingeniero' }],
+  };
+  const [compromiso] = compromisosDeCartera(data);
+  assert.deepEqual(compromiso.responsableIds, ['r-2']);
+  assert.equal(compromisosPorResponsable(data).get('r-2').length, 1);
+});
