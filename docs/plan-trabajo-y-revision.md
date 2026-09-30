@@ -309,6 +309,18 @@ Preguntas abiertas: ¿una micro interna puede vivir dentro de una macro oficial
 (propuesta: sí, es el caso normal)? ¿Un entregable al cliente es siempre
 oficial (propuesta: sí por defecto, editable)?
 
+## 10. Lo que se repite va en una sola fila
+
+Observación del dueño (30 set): «no sé por qué algo repetitivo necesita una
+fila para cada evento que se repite; puede ser algo que se pase en cada
+momento en la misma fila si es repetitivo». Hoy una serie de 4 reportes
+semanales ocupa 8 filas en el cronograma. Propuesta (U26): los datos siguen
+igual (una micro de un día por entrega, con su entregable, para que el
+formulario y la revisión funcionen por fecha), pero el cronograma y el Plan de
+trabajo las muestran como una sola fila con el nombre de la serie («Reporte de
+avance del campo, cada semana») y una marca en cada fecha, con el rombo de su
+entregable encima y su estado; al elegir una marca se abre esa entrega.
+
 ## 7. Estado al abrir el plan
 
 - Código del reporte del equipo y del formulario: sin commit.

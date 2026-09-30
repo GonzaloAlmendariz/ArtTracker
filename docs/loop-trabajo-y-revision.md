@@ -101,6 +101,7 @@ paso; mientras no la haya, se saltan.
 | D5 | Cifras de cada naturaleza en los datos reales (solo lectura) | Media | | Cerrada |
 | U24 | «?» abre la ayuda de atajos también en las páginas de proyecto | Media | En /proyectos/:id/*, «?» no abría nada (el selector de proyecto cerrado tiene role="dialog" y bloqueaba la ayuda) | Cerrada |
 | D6b | Censos de columnas y saltos de línea | Baja | | Cerrada |
+| U26 | Una serie (algo que se repite) en una sola fila del cronograma, con una marca en cada fecha y su entregable en la misma fila | Alta | La serie de 4 reportes semanales ocupa 8 filas (4 micros y 4 filas de entregable) | Pendiente |
 | U25 | Cronograma oficial e interno: cada actividad y entregable sabe si es oficial (del cliente) o interno (agregado), se filtra y se marca en el cronograma y lo compartido lleva solo lo oficial | Alta | Hoy no hay forma de distinguirlos (solo `importSource` interno, sin interfaz); datos: 63 macros oficiales, 4 micros y 3 entregables internos | Pendiente |
 
 ## Decisiones abiertas
