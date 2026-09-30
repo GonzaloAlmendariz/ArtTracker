@@ -25,11 +25,12 @@ import { alternativasReprogramacionComite } from '../../lib/committee-planning.j
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
+import { eventosDeRevision } from '../../lib/revision.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
   IconEntregable, IconExportar, IconHecha, IconHora, IconJerarquia, IconListaTareas, IconNuevoEvento,
-  IconParticipantes, IconProyecto, IconRecordatorio, IconSiguiente,
+  IconParticipantes, IconProyecto, IconRecordatorio, IconSecRevisiones, IconSiguiente,
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
 import {
@@ -109,10 +110,10 @@ function Piezas({ items }) {
 const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
-  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable'].includes(evento.sourceKind) || evento.esEntregable;
+  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable', 'revision'].includes(evento.sourceKind) || evento.esEntregable;
   if (filtro === 'reuniones') return ['evento', 'externo'].includes(evento.sourceKind);
   if (filtro === 'cronograma') return ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
-  return ['entregable', 'deadline'].includes(evento.sourceKind) || evento.esEntregable;
+  return ['entregable', 'deadline', 'revision'].includes(evento.sourceKind) || evento.esEntregable;
 };
 const dentroDia = (evento, fecha) => evento.fechaInicio <= fecha && fecha <= evento.fechaFin;
 const estadoVisual = (evento) => {
@@ -126,9 +127,11 @@ const tipoEventoLabel = (evento) => {
   if (evento.sourceKind === 'externo') return 'Evento de Google Calendar';
   if (evento.sourceKind === 'etapa') return 'Fase';
   if (evento.sourceKind === 'macro') return evento.entregablesCount
-    ? `Macro con ${evento.entregablesCount} ${evento.entregablesCount === 1 ? 'entregable' : 'entregables'}`
+    ? `Macro con ${evento.entregablesCount} ${evento.entregablesCount === 1 ? 'entregable' : 'entregables'}${evento.alCliente ? ' al cliente' : ''}`
     : 'Macro';
-  if (evento.sourceKind === 'micro') return 'Micro';
+  if (evento.sourceKind === 'micro') return evento.alCliente ? 'Micro con entrega al cliente' : 'Micro';
+  if (evento.sourceKind === 'revision') return 'Inicio de revisión';
+  if (evento.sourceKind === 'entregable' && evento.alCliente) return 'Entrega al cliente';
   if (evento.sourceKind === 'compromiso') return 'Compromiso de bitácora';
   if (evento.sourceKind === 'deadline') return 'Fecha final';
   return TIPO_EVENTO_LABEL[evento.tipo] ?? evento.tipo;
@@ -137,7 +140,7 @@ const fuenteEventoLabel = (evento) => {
   if (evento.sourceKind === 'externo') return 'Google Calendar';
   if (evento.sourceKind === 'evento') return 'Calendario';
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
-  if (evento.sourceKind === 'entregable') return 'Insumos y entregables';
+  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Insumos y entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Proyecto';
 };
@@ -147,7 +150,7 @@ const hogarEdicionLabel = (evento) => {
   if (evento.sourceKind === 'evento') return 'Calendario';
   // El compromiso se corrige donde se escribió: en su nota.
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
-  if (evento.sourceKind === 'entregable') return 'Insumos y entregables';
+  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Insumos y entregables';
   if (evento.esEntregable) return 'Cronograma e Insumos y entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Ficha del proyecto';
@@ -160,6 +163,7 @@ const ICONO_FUENTE = {
   macro: IconCronograma,
   micro: IconActividades,
   entregable: IconEntregable,
+  revision: IconSecRevisiones,
   deadline: IconDeadline,
   compromiso: IconListaTareas,
 };
@@ -776,7 +780,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
     ? { destino: 'decisiones', label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
       ? { destino: 'cronograma', label: 'Abrir en Cronograma', onClick: () => onEditarCronograma(evento) }
-      : evento.sourceKind === 'entregable'
+      : ['entregable', 'revision'].includes(evento.sourceKind)
         ? { destino: 'insumos', label: 'Abrir en Insumos y entregables', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
         : evento.sourceKind === 'deadline'
           ? { destino: 'ficha', label: 'Abrir ficha del proyecto', onClick: () => abrirProyecto(evento.proyectoId) }
@@ -1133,7 +1137,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     return () => { vigente = false; };
   }, [urlExterna, puedeLeerExterno]);
   const [urlBorrador, setUrlBorrador] = useState('');
-  const eventos = useMemo(() => [...derivarEventosCalendario(data), ...externo.eventos], [data, externo.eventos]);
+  const eventos = useMemo(() => [...derivarEventosCalendario(data), ...eventosDeRevision(data), ...externo.eventos], [data, externo.eventos]);
   const totalHistoricos = useMemo(() => eventos.filter((evento) => evento.estado === 'cancelado').length, [eventos]);
   const conflictos = useMemo(() => calcularConflictosCalendario(data), [data]);
   const resumenConflictos = useMemo(() => ({

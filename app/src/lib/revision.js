@@ -10,7 +10,7 @@
 // Un entregable es interno (para el dueño) o al cliente (compromiso con
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
-import { addDays, esFinDeSemana, feriadosSet, responsablesDeEntregable } from './domain.js';
+import { addDays, esFinDeSemana, feriadosSet, fmtLargo, proyectoFinalizado, responsablesDeEntregable } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
@@ -65,6 +65,30 @@ export function ventanasDeRevision(proyectos, { feriados = null } = {}) {
     }
   }
   return ventanas;
+}
+
+// Calendario: el día en que empieza la revisión de cada entrega al cliente,
+// como un aviso de todo el día que lleva al entregable. Va aparte de
+// derivarEventosCalendario (domain.js) para no importar este módulo allí.
+export function eventosDeRevision(data) {
+  const activos = (data?.proyectos ?? []).filter((proyecto) => !proyectoFinalizado(proyecto));
+  const entregables = new Map(activos.flatMap((proyecto) => (proyecto.entregables ?? []).map((e) => [`${proyecto.id}:${e.id}`, e])));
+  return ventanasDeRevision(activos, { feriados: feriadosSet(data) }).map((v) => ({
+    id: `revision:${v.proyectoId}:${v.entregableId}`,
+    sourceId: v.entregableId,
+    sourceKind: 'revision',
+    tipo: 'revision',
+    titulo: `Revisión: ${v.nombre}`,
+    fechaInicio: v.desde,
+    fechaFin: v.desde,
+    todoElDia: true,
+    proyectoId: v.proyectoId,
+    responsableIds: responsablesDeEntregable(entregables.get(`${v.proyectoId}:${v.entregableId}`) ?? {}),
+    descripcion: `Empieza la revisión de coordinación; la entrega al cliente es el ${fmtLargo(v.hasta)}.`,
+    color: v.color,
+    estado: 'pendiente',
+    entregableId: v.entregableId,
+  }));
 }
 
 // Plazo de corrección por defecto: un día hábil después de devolverlo.

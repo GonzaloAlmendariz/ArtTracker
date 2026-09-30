@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision,
+  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -122,4 +122,25 @@ test('la ventana de revisión cubre los días hábiles antes de cada entrega al 
     { proyectoId: 'p1', entregableId: 'd1', nombre: 'Informe final', desde: '2026-10-09', hasta: '2026-10-16', color: '#2a7' },
   ]);
   assert.equal(ventanasDeRevision(proyectos, { feriados: new Set(['2026-10-12']) })[0].desde, '2026-10-08', 'un feriado adelanta el inicio');
+});
+
+test('el calendario marca el día en que empieza la revisión de una entrega al cliente', () => {
+  const data = {
+    feriados: [],
+    proyectos: [
+      { id: 'p1', nombre: 'Uno', estado: 'ejecucion', color: '#2a7', entregables: [
+        { id: 'd1', nombre: 'Informe final', fecha: '2026-10-16', estado: 'en_curso', clase: 'cliente', responsableIds: ['r-1'] },
+        { id: 'd2', nombre: 'Base interna', fecha: '2026-10-16', estado: 'en_curso' },
+      ] },
+      { id: 'p2', nombre: 'Cerrado', estado: 'finalizado', entregables: [
+        { id: 'd3', nombre: 'Informe viejo', fecha: '2026-10-16', estado: 'en_curso', clase: 'cliente' },
+      ] },
+    ],
+  };
+  const eventos = eventosDeRevision(data);
+  assert.equal(eventos.length, 1);
+  assert.deepEqual(
+    [eventos[0].sourceKind, eventos[0].titulo, eventos[0].fechaInicio, eventos[0].fechaFin, eventos[0].todoElDia, eventos[0].sourceId, eventos[0].responsableIds],
+    ['revision', 'Revisión: Informe final', '2026-10-09', '2026-10-09', true, 'd1', ['r-1']],
+  );
 });

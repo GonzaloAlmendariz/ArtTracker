@@ -1054,6 +1054,7 @@ export function derivarEventosCalendario(data) {
         descripcion: `Entregable · ${proyecto.nombre}`,
         color: proyecto.color,
         estado: entregable.estado,
+        ...(entregable.clase === 'cliente' ? { alCliente: true } : {}),
       });
     }
     if (proyecto.deadline) salida.push({
@@ -1102,6 +1103,7 @@ export function derivarEventosCalendario(data) {
       entregableId: entregables[0]?.id ?? null,
       entregableIds: entregables.map((entregable) => entregable.id),
       entregablesCount: entregables.length,
+      ...(entregables.some((entregable) => entregable.clase === 'cliente') ? { alCliente: true } : {}),
     });
   }
   for (const micro of data.micros) {
@@ -1129,6 +1131,7 @@ export function derivarEventosCalendario(data) {
       entregableId: entregables[0]?.id ?? null,
       entregableIds: entregables.map((entregable) => entregable.id),
       entregablesCount: entregables.length,
+      ...(entregables.some((entregable) => entregable.clase === 'cliente') ? { alCliente: true } : {}),
     });
   }
 
