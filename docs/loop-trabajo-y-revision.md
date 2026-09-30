@@ -71,7 +71,8 @@ paso; mientras no la haya, se saltan.
 | U4b | Un acuerdo que pasó al plan (Revisar lo acordado) deja de estar abierto; ya no se pide dos veces | Alta | 3 acuerdos reales de Ulises duplicados con sus micros | Cerrada |
 | U4c | Acuerdos sin pasar al plan: mostrar al dueño los acuerdos abiertos que aún no son macro ni micro, con la acción de pasarlos | Media | 1 acuerdo abierto en `?demo=reporte`, sin forma de pasarlo desde el Cierre del día | Cerrada |
 | U5 | Actividades recurrentes colgadas de su macro | Media | Una tarea diaria de una macro terminada (23 set) se seguía pidiendo | Cerrada |
-| U6 | Evento y micros de uno a cuatro días | Media | | Pendiente |
+| U6a | Micros de uno a cuatro días | Media | Micro de 3 días aceptada: no | Cerrada |
+| U6b | Evento: macro de un día que se realiza o se reprograma | Media | | Pendiente |
 | U7 | Series de entregables periódicos | Media | | Pendiente |
 | U8 | Cronograma, calendario e indicadores | Media | | Pendiente |
 | U9 | Corrección de los datos reales | Requiere al dueño | | En espera de confirmación |
@@ -97,4 +98,5 @@ la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
 | 2026-09-30 | U4 | 78e81eb | `/demo` después: elaboración 4 controles, en revisión 0 y no pendiente (faltan 6), con comentarios 3 opciones con ronda 2 y plazo; «Listo para revisión» pide confirmar y pasa a revisión (faltan 5); confirmación con «Listo para revisión», «En revisión de coordinación» y «Corrigiendo»; enlace local de Kamila muestra el estado que publicó ArtTracker |
 | 2026-09-30 | U4b | 166bc9b | Pregunta del dueño: «¿lo acordado en la reunión no se vuelve una micro/macro?». Sí: la actividad guarda `origen {entradaId, linea}`, pero `compromisosDeCartera` no lo miraba. Ahora el acuerdo trae `linea` y `enPlan`, y `soloAbiertos` lo excluye; con datos reales (lectura) reconoce los 3 de Ulises; mutante: 1 falla; lib 682 |
 | 2026-09-30 | U4c | f8f0358 | Cierre del día: «Pasar al plan» en cada acuerdo abierto con propuesta; muestra «Se crea como micro «Enviar la base corregida» en «Diseño de instrumento», para el 2 oct, a cargo de Kamila»; al crear, el acuerdo sale de la tarjeta y queda Deshacer; prueba en acordado.test.js; lib 683 |
-| 2026-09-30 | U5 | este commit | Después: la de la macro terminada ya no se pide, la de «Trabajo de campo» sí y con su proyecto; «Mientras dure» en Tareas diarias; en el formulario va dentro de su proyecto, fase y proceso; lib 685; pruebas de vigencia (dentro, fuera, macro hecha, macro borrada) |
+| 2026-09-30 | U5 | d834a6f | Después: la de la macro terminada ya no se pide, la de «Trabajo de campo» sí y con su proyecto; «Mientras dure» en Tareas diarias; en el formulario va dentro de su proyecto, fase y proceso; lib 685; pruebas de vigencia (dentro, fuera, macro hecha, macro borrada) |
+| 2026-09-30 | U6a | este commit | Antes: una micro de 3 días se rechazaba. Después: `DIAS_MICRO` (1 a 4) en `domain.js` gobierna la validación, la edición en fila, los diálogos, el arrastre del cronograma y los textos («de 1 a 4 días»); 5 días se rechaza. Mutante (volver a [1, 2]): 1 prueba falla. Gates: build PASS, lib 686, app 8, electron 28, visual-kit 37, tokens ok |

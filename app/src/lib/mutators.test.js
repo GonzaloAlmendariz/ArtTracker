@@ -182,13 +182,13 @@ test('las precedencias se limitan al proyecto, rechazan ciclos y se limpian al b
   assert.equal(sinMicro.macros[0].predecesoraClave, null);
 });
 
-test('rechaza macros invertidas y micros fuera de uno o dos días en altas y ediciones', () => {
+test('rechaza macros invertidas y micros fuera de uno a cuatro días en altas y ediciones', () => {
   const inicial = base();
   assert.strictEqual(addMacro({
     proyectoId: 'p-qa', nombre: 'Invertida', inicio: '2026-07-05', fin: '2026-07-04',
   })(inicial), inicial);
   assert.strictEqual(addMicro({
-    proyectoId: 'p-qa', nombre: 'Demasiado larga', fecha: '2026-07-05', dias: 3,
+    proyectoId: 'p-qa', nombre: 'Demasiado larga', fecha: '2026-07-05', dias: 5,
   })(inicial), inicial);
 
   const conMacro = addMacro({
@@ -1213,4 +1213,12 @@ test('cambiar la fecha de un entregable vinculado mueve el fin de su actividad',
   assert.equal(corrida.macros[0].inicio, '2026-08-10');
   const d = base();
   assert.equal(moverFinDeActividadDeEntregable('p-1', 'd-1', 'no-es-fecha')(d), d);
+});
+
+test('una micro dura de uno a cuatro días laborables', () => {
+  const base = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }], macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Limpieza', inicio: '2026-10-01', fin: '2026-10-16' }], micros: [], responsables: [] };
+  const con = (dias) => addMicro({ proyectoId: 'p1', macroId: 'm1', nombre: 'Reporte de inconsistencias', fecha: '2026-10-05', dias })(base);
+  for (const dias of [1, 2, 3, 4]) assert.equal(con(dias).micros.length, 1, `${dias} días`);
+  assert.equal(con(5), base, 'cinco días ya es una macro');
+  assert.equal(con(0), base);
 });

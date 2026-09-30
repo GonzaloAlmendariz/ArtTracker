@@ -2,7 +2,7 @@
 // - Barras con etiqueta y avatar del responsable DENTRO del recuadro
 //   (si no entra, la etiqueta sale al costado — estilo Notion, mejorado).
 // - Drag & drop: arrastrar la barra mueve las fechas; las asas de los bordes
-//   estiran inicio/fin (micros: duración 1–2 días). Clic sin arrastre = inspeccionar.
+//   estiran inicio/fin (micros: duración de 1 a 4 días). Clic sin arrastre = inspeccionar.
 // - Alcance desde la tira de proyectos; activos primero y cartera por fases.
 // - La fecha actual se centra al montar; finde sombreado; rombo-puerto.
 import { senalar } from '../../app/llegada.js';
@@ -16,7 +16,7 @@ import {
   contar, addDays, parseISO, hoyISO, esFinDeSemana, feriadoDe, feriadosSet, fmtCorto,
   fmtLargo, macrosDe, microsDe, rangoProyecto, rangoMicro, lunesDe, progresoProyecto, diffDays,
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
-  cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE,
+  cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { estadoCatalogo } from '../../lib/domain.js';
@@ -897,8 +897,8 @@ export default function Gantt({
         conDeshacer(fila, mut.updMicro(fila.id, { fecha }), mut.updMicro(fila.id, { fecha: fila.fecha }),
           `«${fila.nombre}» ahora es el ${fmtCorto(fecha)}`);
       } else if (modo === 'der') {
-        // La micro dura 1–2 días laborables por contrato de dominio
-        const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
+        // La micro dura de 1 a 4 días laborables por contrato de dominio
+        const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
         conDeshacer(fila, mut.updMicro(fila.id, { dias }), mut.updMicro(fila.id, { dias: fila.dias ?? 1 }),
           `«${fila.nombre}» ahora dura ${dias} ${dias === 1 ? 'día' : 'días'}`);
       }
@@ -920,7 +920,7 @@ export default function Gantt({
     if (!drag || drag.id !== fila.id) return base;
     const { modo, delta } = drag;
     if (fila.kind === 'micro' && modo === 'der') {
-      const dias = Math.max(1, Math.min(2, (fila.dias ?? 1) + delta));
+      const dias = Math.max(1, Math.min(MAX_DIAS_MICRO, (fila.dias ?? 1) + delta));
       return { ini: base.ini, fin: modelo.col(finMicro(fila.fecha, dias)) };
     }
     if (modo === 'mover') return { ini: base.ini + delta, fin: base.fin + delta };
@@ -1249,7 +1249,7 @@ export default function Gantt({
                 <span className="gantt-opciones-titulo">Cómo leerlo</span>
                 <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
                   <span><i className="estructura-macro" />Macro <em>con inicio y fin</em></span>
-                  <span><i className="estructura-micro" />Micro <em>de 1 o 2 días</em></span>
+                  <span><i className="estructura-micro" />Micro <em>de 1 a 4 días</em></span>
                   <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno con el tono de su estado</em></span>
                   <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
                 </span>
@@ -1692,7 +1692,7 @@ export default function Gantt({
                               onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
                           )}
                           {!readOnly && <span className="gantt-asa is-der"
-                            title={f.kind === 'micro' ? 'Duración: 1 o 2 días' : 'Estirar el fin'}
+                            title={f.kind === 'micro' ? 'Duración: de 1 a 4 días' : 'Estirar el fin'}
                             role="button" tabIndex={0}
                             aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y dos días' : 'un día'}`}
                             onKeyDown={(e) => {

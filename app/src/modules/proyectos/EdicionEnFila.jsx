@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { OPCIONES_DIAS_MICRO } from '../../lib/domain.js';
 
 // `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
 // calendario la muestra y no deja salir de ella, como en el formulario.
@@ -44,8 +45,7 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
           <label>
             <span className="sr-only">Duración</span>
             <select className="input" value={borrador.dias} onChange={cambiar('dias')}>
-              <option value={1}>1 día</option>
-              <option value={2}>2 días</option>
+              {OPCIONES_DIAS_MICRO.map((opcion) => <option key={opcion.value} value={Number(opcion.value)}>{opcion.label}</option>)}
             </select>
           </label>
         </>

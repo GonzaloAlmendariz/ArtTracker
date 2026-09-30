@@ -22,7 +22,7 @@ import {
   RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
   ESFUERZO_NORMAL, nivelDeEsfuerzo,
   esfuerzoDeActividad, esfuerzoDeActividadPersona, esfuerzoResumenActividad,
-  macroTieneMicros, responsablesDeActividad, entregablesDeMicro,
+  macroTieneMicros, responsablesDeActividad, entregablesDeMicro, OPCIONES_DIAS_MICRO,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -662,8 +662,8 @@ export default function Proyectos({
                 // Dice qué es una micro y, sobre todo, de qué macro forma parte.
                 const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
                 return macroPadre
-                  ? `Actividad de 1 o 2 días dentro de «${macroPadre.nombre}»; las dependencias se definen en Cronograma`
-                  : 'Actividad de 1 o 2 días; elige su macro abajo';
+                  ? `Actividad de 1 a 4 días dentro de «${macroPadre.nombre}»; las dependencias se definen en Cronograma`
+                  : 'Actividad de 1 a 4 días; elige su macro abajo';
               })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} (${proyectoFormMicro.codigo})` : undefined}
             onClose={() => setFormMicro(null)}
@@ -685,7 +685,7 @@ export default function Proyectos({
                 ayuda={rangoTexto('Dentro de la macro', data.macros.find((m) => m.id === formMicro.macroId), 'Dentro de las fechas de su macro')}
                 onChange={(v) => setFormMicro({ ...formMicro, fecha: v ?? '' })} />
               <Selector label="Duración"
-                options={[{ value: '1', label: '1 día' }, { value: '2', label: '2 días' }]}
+                options={OPCIONES_DIAS_MICRO}
                 value={String(formMicro.dias)}
                 onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />
               {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
@@ -1921,7 +1921,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           </dl>
         </div>
         <PistaPrimerUso id="plan">
-          Cada fase agrupa macros con inicio y fin, y cada macro agrupa micros de 1 o 2 días. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+          Cada fase agrupa macros con inicio y fin, y cada macro agrupa micros de 1 a 4 días. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
         </PistaPrimerUso>
       </header>
 
@@ -1998,7 +1998,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
                 {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
-                <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 o 2 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
+                <button className="btn-ghost acts-mini" title="Agregar una micro: actividad de 1 a 4 días dentro de esta macro" onClick={() => setFormMicro({ proyectoId: proyecto.id, macroId: m.id, nombre: '', fecha: fechaParaNuevaMicro(m, micros.filter((mi) => mi.macroId === m.id)) ?? m.inicio, dias: 1, responsableIds: responsablesDeActividad(m), esfuerzoPorResponsable: reconciliarEsfuerzoPersona(responsablesDeActividad(m), m.esfuerzoPorResponsable), predecesoraClave: null, editor: 'plan' })}>
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
               </div>

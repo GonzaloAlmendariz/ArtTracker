@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, diffDays, feriadosSet, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -55,7 +55,7 @@ const horarioEventoValido = ({ horaInicio = '', horaFin = '' }) => {
   return Boolean(horaInicio) === Boolean(horaFin);
 };
 const macroValida = ({ inicio, fin }) => fechaIsoValida(inicio) && fechaIsoValida(fin) && inicio <= fin;
-const microValida = ({ fecha, dias }) => fechaIsoValida(fecha) && [1, 2].includes(Number(dias));
+const microValida = ({ fecha, dias }) => fechaIsoValida(fecha) && DIAS_MICRO.includes(Number(dias));
 const coleccionActividad = (kind) => kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
 const limpiarRealizacionSiSeReabre = (patch) => (
   Object.hasOwn(patch, 'estado') && patch.estado !== 'hecha'

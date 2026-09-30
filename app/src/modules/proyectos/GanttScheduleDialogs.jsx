@@ -7,7 +7,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { opcionActividad, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import { macrosDe, microsDe } from '../../lib/domain.js';
+import { macrosDe, microsDe, OPCIONES_DIAS_MICRO } from '../../lib/domain.js';
 import CampoMotivo, { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import * as mut from '../../lib/mutators.js';
@@ -99,7 +99,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
           <div className="form-inline">
             <AppDateField label="Fecha" value={form.fecha} onChange={(v) => set({ fecha: v ?? '' })} />
             <Selector label="Duración"
-              options={[{ value: '1', label: '1 día' }, { value: '2', label: '2 días' }]}
+              options={OPCIONES_DIAS_MICRO}
               value={String(form.dias ?? 1)}
               onChange={(v) => set({ dias: Number(v) })} />
           </div>

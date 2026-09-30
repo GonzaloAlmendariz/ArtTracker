@@ -2,13 +2,13 @@
 // usabilidad, decisión del dueño 2026-09-25): nombre, fechas y responsable en
 // la misma fila, tras una acción explícita. Lectura pura: arma el borrador,
 // dice qué falta y devuelve solo los campos que cambiaron.
-import { responsablesDeActividad } from './domain.js';
+import { DIAS_MICRO, responsablesDeActividad } from './domain.js';
 
 export function borradorDeFila(kind, actividad) {
   const responsables = responsablesDeActividad(actividad);
   return kind === 'macro'
     ? { nombre: actividad.nombre ?? '', inicio: actividad.inicio ?? '', fin: actividad.fin ?? '', responsableId: responsables[0] ?? '', varios: responsables.length > 1 }
-    : { nombre: actividad.nombre ?? '', fecha: actividad.fecha ?? '', dias: actividad.dias === 2 ? 2 : 1, responsableId: responsables[0] ?? '', varios: responsables.length > 1 };
+    : { nombre: actividad.nombre ?? '', fecha: actividad.fecha ?? '', dias: DIAS_MICRO.includes(Number(actividad.dias)) ? Number(actividad.dias) : 1, responsableId: responsables[0] ?? '', varios: responsables.length > 1 };
 }
 
 // Lo que falta para guardar, en palabras de la interfaz.

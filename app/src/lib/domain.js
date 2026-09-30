@@ -810,6 +810,11 @@ export function rangoProyecto(data, proyecto) {
 }
 
 // Rango de fechas (micro respeta su duración en días laborables)
+// Una micro es una tarea específica: de uno a cuatro días laborables (el
+// dueño: «suele tardar entre uno, dos, tres, hasta cuatro días»).
+export const DIAS_MICRO = Object.freeze([1, 2, 3, 4]);
+export const MAX_DIAS_MICRO = DIAS_MICRO.at(-1);
+export const OPCIONES_DIAS_MICRO = Object.freeze(DIAS_MICRO.map((n) => ({ value: String(n), label: n === 1 ? '1 día' : `${n} días` })));
 export function rangoMicro(micro) {
   const dias = micro.dias ?? 1;
   let fin = micro.fecha;
