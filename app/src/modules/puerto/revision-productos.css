@@ -25,6 +25,9 @@
 .revision-metricas dd { margin: 0; font-size: var(--text-note); font-weight: 700; }
 .revision-metricas [data-tono="warn"] dd { color: var(--warn-fg); }
 .revision-metricas [data-tono="danger"] dd { color: var(--danger-fg); }
+/* Los indicadores internos se separan de lo que hay que hacer hoy. */
+.revision-metricas > .revision-indicador { background: var(--surface-2); }
+.revision-metricas > div:not(.revision-indicador) + .revision-indicador { margin-left: var(--space-2); }
 
 .revision-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));

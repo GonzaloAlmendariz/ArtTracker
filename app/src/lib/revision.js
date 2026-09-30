@@ -10,7 +10,7 @@
 // Un entregable es interno (para el dueño) o al cliente (compromiso con
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
-import { addDays, esFinDeSemana, feriadosSet, fmtLargo, proyectoFinalizado, responsablesDeEntregable } from './domain.js';
+import { addDays, esFinDeSemana, feriadosSet, fmtLargo, proyectoFinalizado, responsablesDeEntregable, toISO } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
@@ -177,4 +177,34 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
   grupos.corrigiendo.sort(porPlazo);
   grupos.proximas.sort((a, b) => a.fechaRevision.localeCompare(b.fechaRevision));
   return grupos;
+}
+
+// Indicadores internos, solo para el dueño: cuántas rondas necesita un
+// producto y cuántos llegaron sobre la hora (la primera ronda se envió
+// después del día en que debía empezar su revisión). Cuentan los proyectos
+// en marcha; las correcciones vencidas ya están en la bandeja.
+export function indicadoresRevision(data) {
+  const feriados = feriadosSet(data);
+  let conRondas = 0;
+  let rondas = 0;
+  let masDeDos = 0;
+  let sobreLaHora = 0;
+  for (const proyecto of lista(data?.proyectos)) {
+    if (!proyectoOperativo(proyecto)) continue;
+    for (const entregable of lista(proyecto.entregables)) {
+      const propias = normalizarRondas(entregable.rondas);
+      if (!propias.length) continue;
+      conRondas += 1;
+      rondas += propias.length;
+      if (propias.length > 2) masDeDos += 1;
+      const desde = fechaRevision(entregable, feriados);
+      if (desde && toISO(new Date(propias[0].enviadoEn)) > desde) sobreLaHora += 1;
+    }
+  }
+  return {
+    conRondas,
+    rondasPorProducto: conRondas ? Math.round((rondas / conRondas) * 10) / 10 : null,
+    masDeDos,
+    sobreLaHora,
+  };
 }

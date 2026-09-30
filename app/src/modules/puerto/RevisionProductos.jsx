@@ -12,7 +12,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet, fmtFechaHora, fmtLargo } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, bandejaRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { IconCalendario, IconEntregable, IconSecRevisiones } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import './revision-productos.css';
@@ -115,6 +115,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const toast = useToast();
   const bandeja = useMemo(() => bandejaRevision(data, hoy), [data, hoy]);
   const feriados = useMemo(() => feriadosSet(data), [data]);
+  const indicadores = useMemo(() => indicadoresRevision(data), [data]);
   const [devolviendo, setDevolviendo] = useState(null);
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
   const ids = (item) => ({ proyectoId: item.proyecto.id, entregableId: item.entregable.id });
@@ -154,6 +155,19 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           <div data-tono={bandeja.vencidas.length ? 'danger' : undefined}><dt>Corrección vencida</dt><dd className="tnum">{bandeja.vencidas.length}</dd></div>
           <div><dt>Corrigiendo</dt><dd className="tnum">{bandeja.corrigiendo.length}</dd></div>
           <div><dt>Próximas revisiones</dt><dd className="tnum">{bandeja.proximas.length}</dd></div>
+          {/* Indicadores internos: cómo viene el ciclo, no qué hacer hoy. */}
+          <div className="revision-indicador"
+            title={indicadores.conRondas
+              ? `Promedio de rondas de ${indicadores.conRondas} ${indicadores.conRondas === 1 ? 'producto revisado' : 'productos revisados'}; ${indicadores.masDeDos} ${indicadores.masDeDos === 1 ? 'necesitó' : 'necesitaron'} más de dos`
+              : 'Aún no hay productos revisados'}>
+            <dt>Rondas por producto</dt>
+            <dd className="tnum">{indicadores.rondasPorProducto == null ? 'Sin rondas' : indicadores.rondasPorProducto.toLocaleString('es-PE', { maximumFractionDigits: 1 })}</dd>
+          </div>
+          <div className="revision-indicador" data-tono={indicadores.sobreLaHora ? 'warn' : undefined}
+            title="Productos cuya primera ronda llegó después del día en que debía empezar su revisión">
+            <dt>Llegaron sobre la hora</dt>
+            <dd className="tnum">{indicadores.sobreLaHora}</dd>
+          </div>
         </dl>
       </div>
 

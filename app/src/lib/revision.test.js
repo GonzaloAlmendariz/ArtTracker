@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision,
+  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -143,4 +143,21 @@ test('el calendario marca el día en que empieza la revisión de una entrega al 
     [eventos[0].sourceKind, eventos[0].titulo, eventos[0].fechaInicio, eventos[0].fechaFin, eventos[0].todoElDia, eventos[0].sourceId, eventos[0].responsableIds],
     ['revision', 'Revisión: Informe final', '2026-10-09', '2026-10-09', true, 'd1', ['r-1']],
   );
+});
+
+test('indicadores del dueño: rondas por producto y productos que llegaron sobre la hora', () => {
+  const ronda = (dia, resultado = 'comentarios') => ({ enviadoEn: `${dia}T15:00:00.000Z`, resultado, comentarios: resultado === 'comentarios' ? 'Ajustar' : '' });
+  const data = {
+    feriados: [],
+    proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', entregables: [
+      // Al cliente, revisión desde el 9 oct: llegó a tiempo y tuvo 3 rondas.
+      { id: 'd1', nombre: 'Informe', fecha: '2026-10-16', estado: 'aprobado', clase: 'cliente', rondas: [ronda('2026-10-08'), ronda('2026-10-12'), ronda('2026-10-14', 'visto_bueno')] },
+      // Interno, revisión desde el 15 oct: llegó el 16, sobre la hora.
+      { id: 'd2', nombre: 'Base', fecha: '2026-10-16', estado: 'en_revision', rondas: [ronda('2026-10-16', null)] },
+      // Sin rondas: no cuenta.
+      { id: 'd3', nombre: 'Tablas', fecha: '2026-10-20', estado: 'en_curso' },
+    ] }],
+  };
+  assert.deepEqual(indicadoresRevision(data), { conRondas: 2, rondasPorProducto: 2, masDeDos: 1, sobreLaHora: 1 });
+  assert.deepEqual(indicadoresRevision({ proyectos: [] }), { conRondas: 0, rondasPorProducto: null, masDeDos: 0, sobreLaHora: 0 });
 });
