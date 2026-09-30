@@ -532,7 +532,7 @@
 .gantt-row.is-entregado .gantt-deliverable-icon { border-color: color-mix(in srgb, var(--success) 34%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
 .gantt-deliverable-label { min-width: 0; flex: 1; display: grid; gap: 1px; }
 .gantt-deliverable-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
 .gantt-deliverable-label small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
 /* Por encima de la línea de hoy (z 2): la línea discontinua no debe tachar
    el rótulo del entregable. */
