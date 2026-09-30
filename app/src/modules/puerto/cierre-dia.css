@@ -69,9 +69,8 @@
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .cierre-tarea[data-estado="no"] { background: var(--danger-bg); }
-/* El proyecto de cada tarea se reconoce de un vistazo: franja de su color al
-   costado y su nombre arriba del título. */
-.cierre-tarea[data-proyecto] { box-shadow: inset var(--active-rail-w) 0 var(--p-color); }
+/* El proyecto de cada tarea se reconoce de un vistazo: su ícono y su nombre,
+   en su color, arriba del título (sin franjas de color al costado). */
 .cierre-tarea-proyecto { justify-self: start; max-width: 100%; gap: var(--space-1); }
 /* El ícono al alto del texto: la línea del proyecto no agranda la tarjeta. */
 .cierre-tarea-proyecto > svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
@@ -183,17 +182,22 @@
 .cierre-contado {
   display: grid; gap: 2px; margin: 0;
   padding: var(--space-1) var(--space-2);
-  border-left: 3px solid var(--border); border-radius: var(--radius-small);
+  border-radius: var(--radius-small);
   background: var(--surface-2); font-size: var(--text-micro); line-height: 1.4;
 }
 .cierre-contado strong { color: var(--text-soft); }
 .cierre-contado span { color: var(--text); overflow-wrap: anywhere; }
-.cierre-contado[data-avance="avance"] { border-left-color: var(--primary); }
-.cierre-contado[data-avance="terminada"] { border-left-color: var(--success-fg); }
+/* El tono lo lleva la etiqueta, con un punto de su color; sin franjas al
+   costado ni rellenos de color, salvo lo que está en espera. */
+.cierre-contado strong { display: inline-flex; align-items: center; gap: var(--space-1); }
+.cierre-contado strong::before {
+  content: ""; width: var(--indicator-dot); height: var(--indicator-dot); flex: none;
+  border-radius: var(--radius-pill); background: currentColor;
+}
+.cierre-contado[data-avance="avance"] strong { color: var(--primary); }
 .cierre-contado[data-avance="terminada"] strong { color: var(--success-fg); }
-.cierre-contado[data-avance="trabada"] { border-left-color: var(--danger-fg); background: var(--danger-bg); }
+.cierre-contado[data-avance="trabada"] { background: var(--danger-bg); }
 .cierre-contado[data-avance="trabada"] strong { color: var(--danger-fg); }
-.cierre-contado[data-avance="reprogramada"] { border-left-color: var(--warn-fg); }
 .cierre-contado[data-avance="reprogramada"] strong { color: var(--warn-fg); }
 
 .cierre-reporte-extra { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
@@ -264,7 +268,7 @@
 .cierre-ficha {
   flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-control); background: var(--surface);
   color: var(--text); font: inherit; text-align: left;
   transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
@@ -276,11 +280,9 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
 .cierre-ficha-copia { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .cierre-ficha-copia strong { font-size: var(--text-note); line-height: 1.25; overflow-wrap: anywhere; }
 .cierre-ficha-copia > span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 640; }
-.cierre-ficha[data-estado="a-tiempo"] { border-left-color: var(--success-fg); }
 .cierre-ficha[data-estado="a-tiempo"] .cierre-ficha-copia > span { color: var(--success-fg); }
-.cierre-ficha[data-estado="tarde"] { border-left-color: var(--warn-fg); }
 .cierre-ficha[data-estado="tarde"] .cierre-ficha-copia > span { color: var(--warn-fg); }
-.cierre-ficha[data-estado="falta"] { border-color: var(--danger-fg); border-left-color: var(--danger-fg); background: var(--danger-bg); }
+.cierre-ficha[data-estado="falta"] { border-color: color-mix(in srgb, var(--danger-fg) 40%, var(--border)); background: var(--danger-bg); }
 .cierre-ficha[data-estado="falta"] .cierre-ficha-copia > span { color: var(--danger-fg); }
 .cierre-ficha-trabada {
   flex: none; padding: 1px var(--space-2); border-radius: var(--radius-pill);
@@ -307,6 +309,34 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
 .cierre-entregables-informados svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--primary); }
 .cierre-entregables-informados span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cierre-entregables-informados strong { flex: none; color: var(--primary); }
+
+/* El producto de una tarea y en qué va, en una línea bajo el título. */
+.cierre-productos { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cierre-productos li {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); row-gap: 0;
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-small);
+  background: var(--surface-2); font-size: var(--text-micro); line-height: 1.35;
+}
+.cierre-productos svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--text-faint); }
+.cierre-productos span { flex: 1 1 12ch; min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.cierre-productos strong { flex: none; color: var(--text-soft); font-weight: 650; }
+.cierre-productos li[data-fase="comentarios"] svg,
+.cierre-productos li[data-fase="comentarios"] strong { color: var(--warn-fg); }
+.cierre-productos li[data-fase="listo"] strong,
+.cierre-productos li[data-fase="revision"] strong { color: var(--primary); }
+.cierre-productos li[data-fase="visto_bueno"] strong { color: var(--success-fg); }
+
+/* Lo que la persona entrega en la semana y aún no está entre sus tareas. */
+.cierre-proximas { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+.cierre-proximas ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.cierre-proximas li {
+  display: grid; gap: 1px; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small); background: var(--surface-2);
+  font-size: var(--text-micro); line-height: 1.35;
+}
+.cierre-proximas-nombre { display: flex; align-items: flex-start; gap: var(--space-1); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.cierre-proximas-nombre > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; margin-top: 1px; color: var(--text-faint); }
+.cierre-proximas li > strong { color: var(--text-soft); font-weight: 650; }
 
 /* Acuerdo sin pasar al plan: la propuesta se lee antes de crearla. */
 .cierre-pasar-plan {

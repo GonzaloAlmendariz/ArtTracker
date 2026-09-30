@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
+  diaEnFrase, productosDeTarea, proximasEntregas,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -184,4 +185,26 @@ test('un producto que llegó fuera del formulario entra directo a la revisión d
   assert.deepEqual([item.entregable.id, item.recibido], ['d1', true]);
   assert.equal(recibirParaRevision({ proyectoId: 'p1', entregableId: 'd1', fecha })(d), d, 'con una ronda abierta no abre otra');
   assert.equal(recibirParaRevision({ proyectoId: 'p1', entregableId: 'd2', fecha })(base), base, 'uno con visto bueno no vuelve');
+});
+
+test('el cierre del día muestra el producto de cada tarea y lo que se entrega en la semana', () => {
+  let d = base();
+  d.responsables.push({ id: 'r-kam', nombre: 'Kamila', estado: 'activo' });
+  d.macros.push({ id: 'm2', proyectoId: 'p1', nombre: 'Estructura del informe', inicio: '2026-10-01', fin: '2026-10-05', estado: 'pendiente', responsableIds: ['r-kam'] });
+  d.proyectos[0].entregables.push(
+    { id: 'e2', nombre: 'Informe, primer avance', fecha: '2026-10-05', estado: 'pendiente', macroId: 'm2' },
+    { id: 'e3', nombre: 'Informe final', fecha: '2026-10-20', estado: 'pendiente', macroId: 'm2' },
+    { id: 'e4', nombre: 'Base limpia', fecha: '2026-10-02', estado: 'entregado', macroId: 'm2' },
+  );
+  d = marcarListoParaRevision({ ...ids, enviadoPor: 'r-uli', fecha: '2026-09-29T15:00:00.000Z' })(d);
+  d = empezarRevision({ ...ids, fecha: '2026-09-29T16:00:00.000Z' })(d);
+  d = devolverConComentarios({ ...ids, comentarios: 'Pasarlo a un script', plazo: '2026-09-30', fecha: '2026-09-30T09:00:00.000Z' })(d);
+  const hoy = '2026-09-30';
+  assert.deepEqual(productosDeTarea(d, 'micro:mi1', hoy).map((p) => [p.nombre, p.texto]), [['PPT de casos de burla', 'Corrección para hoy']]);
+  assert.deepEqual(productosDeTarea(d, 'fija:x', hoy), []);
+  // Kamila aún no tiene tareas hoy: su avance del lunes se anuncia, lo cerrado y lo lejano no.
+  assert.deepEqual(proximasEntregas(d, 'r-kam', hoy).map((p) => [p.nombre, p.texto]), [['Informe, primer avance', 'Entrega el lunes 5 oct']]);
+  assert.deepEqual(proximasEntregas(d, 'r-kam', hoy, { excluir: new Set(['macro:m2']) }), []);
+  assert.deepEqual(proximasEntregas(d, 'r-uli', hoy), []);
+  assert.deepEqual(['2026-10-01', '2026-10-02', '2026-10-07', '2026-09-28'].map((f) => diaEnFrase(f, hoy)), ['mañana', 'el viernes 2 oct', 'el 7 oct', 'el 28 set']);
 });

@@ -130,6 +130,10 @@ function conReporteDelEquipo(datos, hoy) {
     ? { ...proyecto, entregables: [...(proyecto.entregables ?? []), {
       id: 'demo-producto-kamila', nombre: 'Cuestionario con preguntas filtro ajustadas', fecha: addDays(hoy, 1),
       estado: 'en_curso', microId: microKamila.clave.split(':')[1], responsableIds: [kamila.responsableId],
+    }, {
+      // Lo que entrega la otra semana: el Cierre del día lo anuncia aparte.
+      id: 'demo-proxima-kamila', nombre: 'Informe, primer avance (introducción y metodología)', fecha: addDays(hoy, 5),
+      estado: 'pendiente', responsableIds: [kamila.responsableId],
     }] }
     : proyecto));
   // Un evento de hoy (macro de un día) que Renzo informa como reprogramado.

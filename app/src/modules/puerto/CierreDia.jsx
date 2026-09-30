@@ -16,6 +16,7 @@ import {
 } from '../../lib/reporte-equipo.js';
 import { traerReportesAhora, useEstadoReporte } from '../../lib/reporte-equipo-sync.js';
 import { pasarCompromisoAlPlan, propuestaParaCompromiso } from '../../lib/acordado.js';
+import { productosDeTarea, proximasEntregas } from '../../lib/revision.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Switch } from '@astryxdesign/core/Switch';
@@ -78,7 +79,7 @@ function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
   );
 }
 
-function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir }) {
+function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, productos = [], entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir }) {
   const estado = registro?.estado ?? null;
   const [recienMarcada, setRecienMarcada] = useState(false);
   const elegir = (valor) => {
@@ -103,6 +104,19 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
+      {/* El producto que sale de esta tarea y en qué va: la corrección y su */}
+      {/* plazo, o el día en que se entrega. */}
+      {productos.length > 0 && (
+        <ul className="cierre-productos" aria-label="Productos de esta tarea">
+          {productos.map((producto) => (
+            <li key={producto.id} data-fase={producto.fase}>
+              <IconEntregable aria-hidden="true" />
+              <span>{producto.nombre}</span>
+              <strong className="tnum">{producto.texto}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
       {alPlan && <PasarAlPlan {...alPlan} />}
       {contado && (
         <p className="cierre-contado" data-avance={contado.avance}>
@@ -111,7 +125,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         </p>
       )}
       {entregablesInformados.length > 0 && (
-        <ul className="cierre-entregables-informados" aria-label="Entregables informados">
+        <ul className="cierre-entregables-informados" aria-label="Entregables según su reporte">
           {entregablesInformados.map((e) => (
             <li key={e.id}>
               <IconEntregable aria-hidden="true" />
@@ -377,6 +391,8 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             const reporte = reporteHoy(responsableId);
             const contadoDe = new Map((reporte?.tareas ?? []).map((t) => [t.clave, t]));
             const informadosDe = (clave) => (reporte?.entregables ?? []).filter((e) => e.tareaClave === clave);
+            // Lo que entrega en la semana y aún no está entre sus tareas de hoy.
+            const proximas = proximasEntregas(data, responsableId, hoy, { excluir: new Set(tareas.map((t) => t.clave)) });
             return (
               <ViewRegion
                 key={responsableId}
@@ -413,6 +429,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                       historial={historialDeTarea(data, responsableId, tarea.clave, hoy, 5, indice)}
                       anterior={ultimoRegistroPrevio(data, responsableId, tarea.clave, hoy)}
                       contado={contadoDe.get(tarea.clave)}
+                      productos={productosDeTarea(data, tarea.clave, hoy)}
                       entregablesInformados={informadosDe(tarea.clave)}
                       fase={faseDe(tarea)}
                       hoy={hoy}
@@ -422,6 +439,23 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                     />
                   ))}
                 </ul>
+                {proximas.length > 0 && (
+                  <section className="cierre-proximas" aria-label={`Próximas entregas de ${persona.nombre}`}>
+                    <span className="micro-label">Próximas entregas</span>
+                    <ul>
+                      {proximas.map((entrega) => (
+                        <li key={entrega.id} style={entrega.proyecto.color ? { '--p-color': entrega.proyecto.color } : undefined}>
+                          <ProyectoIdentidad proyecto={entrega.proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
+                          <span className="cierre-proximas-nombre">
+                            <IconEntregable aria-hidden="true" />
+                            {entrega.nombre}
+                          </span>
+                          <strong className="tnum">{entrega.texto}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
                 {reporte && (reporte.extras.length > 0 || reporte.general) && (
                   <section className="cierre-reporte-extra" aria-label={`Otras actividades y observaciones de ${persona.nombre}`}>
                     <span className="micro-label">Otras actividades y observaciones</span>

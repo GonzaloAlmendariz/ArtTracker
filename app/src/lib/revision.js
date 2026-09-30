@@ -10,7 +10,10 @@
 // Un entregable es interno (para el dueño) o al cliente (compromiso con
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
-import { addDays, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo, proyectoFinalizado, responsablesDeEntregable, toISO } from './domain.js';
+import {
+  addDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo,
+  proyectoFinalizado, responsablesDeActividad, responsablesDeEntregable, toISO,
+} from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
@@ -228,4 +231,61 @@ export function cuandoConHora(valor, hoy) {
   const d = new Date(valor ?? '');
   if (Number.isNaN(d.getTime())) return '';
   return `${cuandoEnFrase(toISO(d), hoy)}, ${HORA_FRASE.format(d)}`;
+}
+
+// En qué va un producto, dicho para el dueño: la corrección y su plazo, si
+// espera o está en su revisión, o cuándo se entrega.
+// Dentro de la semana, la fecha lleva su día: «el lunes 5 oct».
+const DIA_SEMANA = new Intl.DateTimeFormat('es-PE', { weekday: 'long', timeZone: 'UTC' });
+export function diaEnFrase(fecha, hoy) {
+  const frase = cuandoEnFrase(fecha, hoy);
+  if (!frase.startsWith('el ') || !ISO.test(hoy ?? '') || fecha < hoy || fecha > addDays(hoy, 6)) return frase;
+  return `el ${DIA_SEMANA.format(new Date(`${fecha}T12:00:00Z`))} ${fmtCorto(fecha)}`;
+}
+
+// En qué va un producto, dicho en una frase corta para su tarea del cierre.
+export function textoDeProducto(entregable, hoy) {
+  const ciclo = cicloDe(entregable);
+  if (ciclo.fase === 'comentarios') return `Corrección para ${diaEnFrase(ciclo.plazo, hoy)}`;
+  if (ciclo.fase === 'listo') return 'Espera tu revisión';
+  if (ciclo.fase === 'revision') return 'En tu revisión';
+  if (ciclo.fase === 'visto_bueno') return 'Con visto bueno';
+  return entregable.fecha ? `Entrega ${diaEnFrase(entregable.fecha, hoy)}` : 'Sin fecha de entrega';
+}
+
+// Los productos abiertos de una tarea del cierre («macro:id» o «micro:id»).
+export function productosDeTarea(data, clave, hoy) {
+  const [kind, id] = String(clave ?? '').split(':');
+  const actividad = kind === 'macro' ? lista(data?.macros).find((m) => m.id === id)
+    : kind === 'micro' ? lista(data?.micros).find((m) => m.id === id) : null;
+  const proyecto = actividad ? lista(data?.proyectos).find((p) => p.id === actividad.proyectoId) : null;
+  if (!proyecto) return [];
+  return (kind === 'macro' ? entregablesDeMacro(proyecto, id) : entregablesDeMicro(proyecto, id))
+    .filter((e) => !entregableCerrado(e))
+    .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', fase: cicloDe(e).fase, texto: textoDeProducto(e, hoy) }));
+}
+
+// Lo que una persona entrega en los próximos días y aún no está entre sus
+// tareas de hoy (el primer avance del informe el lunes, por ejemplo).
+export function proximasEntregas(data, responsableId, hoy, { dias = 7, excluir = new Set() } = {}) {
+  const limite = addDays(hoy, dias);
+  const actividades = new Map([
+    ...lista(data?.macros).map((m) => [`macro:${m.id}`, m]),
+    ...lista(data?.micros).map((m) => [`micro:${m.id}`, m]),
+  ]);
+  const salida = [];
+  for (const proyecto of lista(data?.proyectos)) {
+    if (!proyectoOperativo(proyecto) || proyectoEnPausa(proyecto)) continue;
+    for (const e of lista(proyecto.entregables)) {
+      if (entregableCerrado(e) || !ISO.test(e.fecha ?? '') || e.fecha <= hoy || e.fecha > limite) continue;
+      const clave = e.microId ? `micro:${e.microId}` : e.macroId ? `macro:${e.macroId}` : null;
+      if (clave && excluir.has(clave)) continue;
+      const actividad = clave ? actividades.get(clave) : null;
+      const suyo = responsablesDeEntregable(e).includes(responsableId)
+        || (actividad && responsablesDeActividad(actividad).includes(responsableId));
+      if (!suyo) continue;
+      salida.push({ id: e.id, nombre: e.nombre, fecha: e.fecha, proyecto, texto: textoDeProducto(e, hoy) });
+    }
+  }
+  return salida.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
