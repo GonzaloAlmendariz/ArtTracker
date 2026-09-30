@@ -91,7 +91,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         </button>
         <span className="cierre-tarea-meta">
           <span className="cierre-tipo" data-tipo={tarea.tipo}>{TIPO_LABEL[tarea.tipo]}</span>
-          {fase && <span>{`Macro: ${fase}`}</span>}
+          {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
           {proyecto && <span>{proyecto.nombre}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
@@ -228,6 +228,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
   const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
   // La macro de una micro: la fase en la que se enmarca.
   const faseDe = (tarea) => {
+    if (tarea.tipo === 'fija') return tarea.macroId ? data.macros.find((m) => m.id === tarea.macroId)?.nombre ?? null : null;
     if (tarea.tipo !== 'micro') return null;
     const micro = data.micros.find((m) => `micro:${m.id}` === tarea.clave);
     return micro?.macroId ? data.macros.find((m) => m.id === micro.macroId)?.nombre ?? null : null;

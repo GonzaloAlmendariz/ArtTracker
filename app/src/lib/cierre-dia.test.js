@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ajustesCierreDia, diasHabilesPrevios, historialDeTarea, resumenDelCierre, textoDiasFija,
+  fijaVigente, ajustesCierreDia, diasHabilesPrevios, historialDeTarea, resumenDelCierre, textoDiasFija,
   tareasDelCierre, ultimoRegistroPrevio,
 } from './cierre-dia.js';
 import { actualizarAjustesCierreDia, registrarCierreDia } from './mutators.js';
@@ -151,4 +151,20 @@ test('quitar una tarea fija conserva su historia si ya se revisó antes', async 
   assert.equal(d.tareasFijas[0].hasta, '2026-09-28');
   assert.deepEqual(d.cierresDia.map((r) => r.fecha), ['2026-09-28']);
   assert.ok(!tareasDelCierre(d, HOY)[0].tareas.some((t) => t.tipo === 'fija'));
+});
+
+test('una actividad recurrente colgada de una macro solo se pide en sus fechas', () => {
+  const d = baseData();
+  d.macros.push({ id: 'm-campo', proyectoId: 'p1', nombre: 'Campo de CCSS', inicio: '2026-09-21', fin: '2026-10-02', estado: 'en_curso', responsableIds: ['r-uli'] });
+  d.tareasFijas = [{ id: 'f1', responsableId: 'r-uli', titulo: 'Escanear las fichas del día', dias: [1, 2, 3, 4, 5], proyectoId: null, macroId: 'm-campo', desde: '2026-09-01' }];
+  const fija = d.tareasFijas[0];
+  assert.equal(fijaVigente(fija, '2026-09-29', d), true);
+  assert.equal(fijaVigente(fija, '2026-10-05', d), false, 'terminó la macro');
+  assert.equal(fijaVigente(fija, '2026-09-18', d), false, 'aún no empieza');
+  const uli = tareasDelCierre(d, '2026-09-29').find((p) => p.responsableId === 'r-uli');
+  const tarea = uli.tareas.find((t) => t.tipo === 'fija');
+  assert.deepEqual([tarea.proyectoId, tarea.macroId], ['p1', 'm-campo']);
+  d.macros.at(-1).estado = 'hecha';
+  assert.equal(fijaVigente(fija, '2026-09-29', d), false, 'macro hecha');
+  assert.equal(fijaVigente({ ...fija, macroId: 'no-existe' }, '2026-09-29', d), true, 'si la macro ya no existe, rige como antes');
 });

@@ -542,14 +542,20 @@ const SCRIPT = String.raw`
   // cronograma (igualA) no se pide dos veces.
   function propias() { return hoja.tareas.filter(function (t) { return !t.igualA; }); }
   function repetidasDe(clave) { return hoja.tareas.filter(function (t) { return t.igualA === clave; }); }
+  // Una tarea diaria de un proyecto (por ejemplo, escanear las fichas del día
+  // mientras dura el campo) va dentro de ese proyecto; sin proyecto, en
+  // «Tareas diarias».
   function tareasDe(proyectoId) {
-    return propias().filter(function (t) { return t.tipo !== 'fija' && (t.proyectoId || null) === proyectoId; });
+    return propias().filter(function (t) {
+      if (t.tipo === 'fija') return Boolean(proyectoId) && t.proyectoId === proyectoId;
+      return (t.proyectoId || null) === proyectoId;
+    });
   }
   // Todas las tareas asignadas se registran: ninguna queda oculta.
   function visible() { return true; }
   function proyectosConTareas() {
     var ids = {};
-    hoja.tareas.forEach(function (t) { if (t.tipo !== 'fija' && t.proyectoId) ids[t.proyectoId] = true; });
+    hoja.tareas.forEach(function (t) { if (t.proyectoId) ids[t.proyectoId] = true; });
     return hoja.proyectos.filter(function (p) { return ids[p.id]; });
   }
   // Urgencia de un grupo: primero lo vencido, luego lo que vence antes.
@@ -561,7 +567,7 @@ const SCRIPT = String.raw`
   // Los grupos del reporte, en el orden en que conviene llenarlos.
   function grupos() {
     var salida = [];
-    var fijas = propias().filter(function (t) { return t.tipo === 'fija'; });
+    var fijas = propias().filter(function (t) { return t.tipo === 'fija' && !t.proyectoId; });
     if (fijas.length) salida.push({ ancla: 'diarias', titulo: 'Tareas diarias', tareas: fijas });
     proyectosConTareas()
       .map(function (p) { return { ancla: 'p-' + p.id, proyecto: p, titulo: p.nombre, tareas: tareasDe(p.id) }; })
@@ -782,7 +788,7 @@ const SCRIPT = String.raw`
       var porProceso = {};
       var sueltas = [];
       porFase[f.llave].forEach(function (t) {
-        if (t.tipo === 'micro' && t.macro) {
+        if ((t.tipo === 'micro' || t.tipo === 'fija') && t.macro) {
           if (!porProceso[t.macro.id]) { porProceso[t.macro.id] = []; procesos.push(t.macro); }
           porProceso[t.macro.id].push(t);
         } else sueltas.push(t);
@@ -1163,6 +1169,8 @@ const SCRIPT = String.raw`
       ],
       tareas: [
         { clave: 'fija:1', tipo: 'fija', titulo: 'Registro de fichas del día anterior', proyectoId: null, plazo: 'Lunes a viernes' },
+        { clave: 'fija:2', tipo: 'fija', titulo: 'Escaneo de las fichas del día', proyectoId: 'p-sat', plazo: 'Lunes a viernes, mientras dure el campo',
+          fase: { id: 'f-campo', nombre: 'Trabajo de campo' }, macro: { id: 'm-campo', nombre: 'Supervisión del trabajo de campo' } },
         { clave: 'micro:1', tipo: 'micro', titulo: 'Depuración de la base del piloto', proyectoId: 'p-hab', plazo: 'Día 2 de 4',
           fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' }, companeros: ['Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'avance', nota: 'Revisión de 60 de 180 casos.' },

@@ -125,6 +125,15 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
   // entregables abiertos.
   const contexto = (tarea, responsableId) => {
     const [kind, id] = tarea.clave.split(':');
+    // Una actividad recurrente con macro va dentro de su proceso y su fase.
+    if (kind === 'fija' && tarea.macroId) {
+      const macroFija = macros.get(tarea.macroId);
+      const etapaFija = macroFija?.etapaId ? lista(proyectosPorId.get(macroFija.proyectoId)?.etapas).find((e) => e.id === macroFija.etapaId) : null;
+      return {
+        fase: etapaFija ? { id: etapaFija.id, nombre: etapaFija.nombre } : null,
+        macro: macroFija ? { id: macroFija.id, nombre: macroFija.nombre } : null,
+      };
+    }
     const actividad = kind === 'micro' ? micros.get(id) : kind === 'macro' ? macros.get(id) : null;
     if (!actividad) return {};
     const proyecto = proyectosPorId.get(actividad.proyectoId);

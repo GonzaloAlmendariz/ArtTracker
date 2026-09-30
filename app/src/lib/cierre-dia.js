@@ -51,10 +51,23 @@ export function textoDiasFija(dias) {
 }
 const diaDeSemana = (iso) => new Date(`${iso}T00:00:00.000Z`).getUTCDay();
 // Vigente en una fecha: ya empezó, no se retiró y toca ese día de la semana.
-export const fijaVigente = (fija, fecha) => Boolean(fija?.titulo)
+// Una actividad recurrente puede colgar de una macro (`macroId`): entonces
+// solo rige mientras la macro está en fechas y no está hecha, como las
+// fichas del día que se escanean mientras dura un campo.
+export function macroDeFija(data, fija) {
+  return fija?.macroId ? lista(data?.macros).find((macro) => macro.id === fija.macroId) ?? null : null;
+}
+export const fijaVigente = (fija, fecha, data = null) => Boolean(fija?.titulo)
+  && fijaEnFechasDeSuMacro(fija, fecha, data)
   && (!fija.desde || fija.desde <= fecha)
   && (!fija.hasta || fecha <= fija.hasta)
   && normalizarDiasFija(fija.dias).includes(diaDeSemana(fecha));
+function fijaEnFechasDeSuMacro(fija, fecha, data) {
+  if (!fija?.macroId || !data) return true;
+  const macro = macroDeFija(data, fija);
+  if (!macro) return true;
+  return macro.estado !== 'hecha' && Boolean(macro.inicio) && Boolean(macro.fin) && macro.inicio <= fecha && fecha <= macro.fin;
+}
 export const tareasFijasDe = (data, responsableId) => lista(data?.tareasFijas)
   .filter((fija) => fija.responsableId === responsableId && !fija.hasta)
   .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
@@ -147,13 +160,16 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
   for (const micro of lista(data?.micros)) actividad(micro, 'micro', rangoMicro(micro));
 
   for (const fija of lista(data?.tareasFijas)) {
-    if (!fijaVigente(fija, hoy)) continue;
-    if (fija.proyectoId && !activos.has(fija.proyectoId)) continue;
+    if (!fijaVigente(fija, hoy, data)) continue;
+    const macroFija = macroDeFija(data, fija);
+    const proyectoFija = fija.proyectoId ?? macroFija?.proyectoId ?? null;
+    if (proyectoFija && !activos.has(proyectoFija)) continue;
     agregar([fija.responsableId], {
       clave: `fija:${fija.id}`,
       tipo: 'fija',
       titulo: fija.titulo,
-      proyectoId: fija.proyectoId ?? null,
+      proyectoId: proyectoFija,
+      ...(macroFija ? { macroId: macroFija.id } : {}),
       dias: normalizarDiasFija(fija.dias),
       vencida: false,
     });

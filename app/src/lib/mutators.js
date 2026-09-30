@@ -152,13 +152,16 @@ export const registrarCierreDia = ({ fecha, responsableId, clave, estado, motivo
 // Tareas diarias fijas de una persona (lib/cierre-dia.js). Empiezan a
 // preguntarse desde `desde`; al quitarlas se retiran con `hasta` para que lo
 // registrado en días anteriores conserve su título y su historia.
-const limpiarFija = ({ titulo, dias, proyectoId }) => ({
+const limpiarFija = ({ titulo, dias, proyectoId, macroId }) => ({
   titulo: String(titulo ?? '').trim().slice(0, 160),
   dias: normalizarDiasFija(dias),
   proyectoId: proyectoId || null,
+  // La macro durante la que se hace (opcional): solo se pide en sus fechas.
+  macroId: macroId || null,
 });
-export const addTareaFija = ({ responsableId, titulo, dias, proyectoId = null, desde }) => (d) => {
-  const limpia = limpiarFija({ titulo, dias, proyectoId });
+export const addTareaFija = ({ responsableId, titulo, dias, proyectoId = null, macroId = null, desde }) => (d) => {
+  const macro = macroId ? (d.macros ?? []).find((item) => item.id === macroId) : null;
+  const limpia = limpiarFija({ titulo, dias, proyectoId: macro?.proyectoId ?? proyectoId, macroId: macro?.id ?? null });
   if (!responsableId || !limpia.titulo || !desde) return d;
   return { ...d, tareasFijas: [...(d.tareasFijas ?? []), { id: uid('fija'), responsableId, ...limpia, desde }] };
 };
@@ -166,7 +169,10 @@ export const updTareaFija = (id, patch) => (d) => ({
   ...d,
   tareasFijas: (d.tareasFijas ?? []).map((fija) => {
     if (fija.id !== id) return fija;
-    const limpia = limpiarFija({ ...fija, ...patch });
+    const combinada = { ...fija, ...patch };
+    // Con macro, el proyecto es el de la macro.
+    const macro = combinada.macroId ? (d.macros ?? []).find((item) => item.id === combinada.macroId) : null;
+    const limpia = limpiarFija({ ...combinada, macroId: macro?.id ?? null, proyectoId: macro?.proyectoId ?? combinada.proyectoId });
     return limpia.titulo ? { ...fija, ...limpia } : fija;
   }),
 });

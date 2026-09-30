@@ -188,3 +188,13 @@ test('la hoja lleva la fase de cada tarea y un plazo sin juicio para el equipo',
   assert.equal(atrasada.plazo, 'Fecha prevista: 25 set');
   assert.ok(!hoja.personas.some((p) => p.tareas.some((t) => /Venci/.test(t.plazo))));
 });
+
+test('la hoja lleva la macro y la fase de una actividad recurrente', () => {
+  const d = conReporte();
+  d.proyectos[0].etapas = [{ id: 'e-campo', nombre: 'Trabajo de campo', inicio: '2026-09-01', fin: '2026-10-30' }];
+  d.macros = d.macros.map((m) => (m.id === 'm1' ? { ...m, etapaId: 'e-campo' } : m));
+  d.tareasFijas = [{ id: 'f1', responsableId: 'r-uli', titulo: 'Escanear las fichas del día', dias: [1, 2, 3, 4, 5], proyectoId: 'p1', macroId: 'm1', desde: '2026-09-01' }];
+  const uli = hojasDelEquipo(d, HOY, 1).hojas[0].personas.find((p) => p.responsableId === 'r-uli');
+  const fija = uli.tareas.find((t) => t.tipo === 'fija');
+  assert.deepEqual([fija.proyectoId, fija.macro?.nombre, fija.fase?.nombre], ['p1', 'Campo', 'Trabajo de campo']);
+});

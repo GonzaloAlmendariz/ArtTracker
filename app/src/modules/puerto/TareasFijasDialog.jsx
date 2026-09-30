@@ -12,11 +12,12 @@ import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.js
 import { IconButton } from '../../components/ui.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { DIAS_LABORABLES, tareasFijasDe, textoDiasFija } from '../../lib/cierre-dia.js';
+import { fmtCorto } from '../../lib/domain.js';
 import { proyectosEnMarcha } from '../../lib/coordination.js';
 import { IconEditar, IconEliminar } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 
-const VACIO = { id: null, titulo: '', dias: [1, 2, 3, 4, 5], proyectoId: '' };
+const VACIO = { id: null, titulo: '', dias: [1, 2, 3, 4, 5], proyectoId: '', macroId: '' };
 
 export default function TareasFijasDialog({ data, mutate, hoy, personas, responsableInicial, onClose }) {
   const toast = useToast();
@@ -26,6 +27,13 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
   const fijas = tareasFijasDe(data, responsableId);
   const proyectos = [...proyectosEnMarcha(data).values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const nombreProyecto = (id) => data.proyectos.find((proyecto) => proyecto.id === id)?.nombre;
+  // «Mientras dure»: las macros en curso o por venir del proyecto elegido.
+  // Una tarea diaria colgada de una macro solo se pide en sus fechas.
+  const macrosDisponibles = (data.macros ?? [])
+    .filter((macro) => macro.estado !== 'hecha' && macro.fin && macro.fin >= hoy)
+    .filter((macro) => (form.proyectoId ? macro.proyectoId === form.proyectoId : proyectos.some((p) => p.id === macro.proyectoId)))
+    .sort((a, b) => (a.inicio ?? '').localeCompare(b.inicio ?? ''));
+  const nombreMacro = (id) => data.macros.find((macro) => macro.id === id)?.nombre;
 
   const alternarDia = (dia) => setForm((actual) => {
     const dias = actual.dias.includes(dia) ? actual.dias.filter((d) => d !== dia) : [...actual.dias, dia];
@@ -67,12 +75,12 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
               <li key={fija.id} data-editando={form.id === fija.id || undefined}>
                 <span className="tareas-fijas-copia">
                   <strong>{fija.titulo}</strong>
-                  <small>{[textoDiasFija(fija.dias), nombreProyecto(fija.proyectoId)].filter(Boolean).join(', ')}</small>
+                  <small>{[textoDiasFija(fija.dias), nombreProyecto(fija.proyectoId), fija.macroId ? `mientras dure «${nombreMacro(fija.macroId) ?? 'su macro'}»` : null].filter(Boolean).join(', ')}</small>
                 </span>
                 <IconButton
                   label={`Editar «${fija.titulo}»`}
                   Icon={IconEditar}
-                  onClick={() => setForm({ id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '' })}
+                  onClick={() => setForm({ id: fija.id, titulo: fija.titulo, dias: [...fija.dias], proyectoId: fija.proyectoId ?? '', macroId: fija.macroId ?? '' })}
                 />
                 <IconButton label={`Quitar «${fija.titulo}»`} Icon={IconEliminar} danger onClick={() => quitar(fija)} />
               </li>
@@ -111,7 +119,21 @@ export default function TareasFijasDialog({ data, mutate, hoy, personas, respons
             label="Proyecto"
             options={[{ value: '', label: 'Sin proyecto' }, ...proyectos.map((proyecto) => ({ value: proyecto.id, label: proyecto.nombre }))]}
             value={form.proyectoId}
-            onChange={(valor) => setForm({ ...form, proyectoId: valor ?? '' })}
+            onChange={(valor) => setForm({ ...form, proyectoId: valor ?? '', macroId: '' })}
+          />
+          <Selector
+            label="Mientras dure"
+            placeholder="Siempre, hasta quitarla"
+            hasClear
+            options={macrosDisponibles.map((macro) => ({
+              value: macro.id,
+              label: `${macro.nombre}${form.proyectoId ? '' : ` (${nombreProyecto(macro.proyectoId)})`}, ${fmtCorto(macro.inicio)} a ${fmtCorto(macro.fin)}`,
+            }))}
+            value={form.macroId || null}
+            onChange={(valor) => {
+              const macro = valor ? data.macros.find((item) => item.id === valor) : null;
+              setForm({ ...form, macroId: valor ?? '', proyectoId: macro?.proyectoId ?? form.proyectoId });
+            }}
           />
         </fieldset>
 
