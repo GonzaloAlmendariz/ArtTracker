@@ -61,8 +61,21 @@ const ISO_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const MAX_SCHEDULE_FILE_BYTES = 8 * 1024 * 1024;
 
+// Algunos libros guardados por otras herramientas (no Excel) llegan con las
+// tildes como referencias («Env&#237;o»): se leen como la letra que son.
+const ENTIDADES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+export function decodificarEntidades(texto) {
+  const valor = String(texto ?? '');
+  if (!valor.includes('&')) return valor;
+  return valor.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entera, cuerpo) => {
+    if (cuerpo[0] !== '#') return ENTIDADES[cuerpo.toLowerCase()] ?? entera;
+    const n = cuerpo[1].toLowerCase() === 'x' ? parseInt(cuerpo.slice(2), 16) : parseInt(cuerpo.slice(1), 10);
+    return Number.isInteger(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : entera;
+  });
+}
+
 export function normalizarTexto(value) {
-  return String(value ?? '')
+  return decodificarEntidades(value)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[“”"']/g, '')
@@ -73,7 +86,7 @@ export function normalizarTexto(value) {
 
 function text(value) {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return toIso(value);
-  return String(value ?? '').replace(/\s+/g, ' ').trim();
+  return decodificarEntidades(value).replace(/\s+/g, ' ').trim();
 }
 
 function toIso(date) {

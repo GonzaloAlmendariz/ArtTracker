@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizarLibroCronograma, compararCronogramaImportado, recordarFasesElegidas, serieDeMarcas } from './schedule-import.js';
+import { analizarLibroCronograma, compararCronogramaImportado, decodificarEntidades, recordarFasesElegidas, serieDeMarcas } from './schedule-import.js';
 
 const dailyWorkbook = () => ({
   fileName: 'Cronograma_CONTABILIDAD_12_05_26RV.xlsx',
@@ -260,4 +260,15 @@ test('una serie pide al menos tres entregas separadas por una a dos semanas', ()
   assert.deepEqual(serieDeMarcas(['2026-09-04', '2026-09-18', '2026-10-02'])?.semanal, false, 'cada dos semanas');
   assert.equal(serieDeMarcas(['2026-09-01', '2026-09-04', '2026-09-18']), null, 'un hueco de tres días no es regular');
   assert.equal(serieDeMarcas(['2026-09-01', '2026-10-01', '2026-11-02']), null, 'una vez al mes queda fuera');
+});
+
+test('los textos con tildes escritas como referencias se leen con su letra', () => {
+  assert.equal(decodificarEntidades('Env&#237;o de reporte, a&#xF1;o &amp; fase'), 'Envío de reporte, año & fase');
+  assert.equal(decodificarEntidades('Costo &x; sin cambio'), 'Costo &x; sin cambio');
+  const libro = libroConSerie();
+  libro.sheets[0].data[3][0] = 'Env&#237;o de reporte del trabajo de campo';
+  libro.sheets[0].data[4][0] = 'Reuni&#243;n de coordinaci&#243;n';
+  const plan = analizarLibroCronograma(libro);
+  assert.deepEqual(plan.activities.map((a) => a.name), ['Trabajo de campo en aulas', 'Envío de reporte del trabajo de campo', 'Reunión de coordinación']);
+  assert.equal(plan.activities[1].serie?.fechas.length, 4, 'la serie se sigue reconociendo');
 });
