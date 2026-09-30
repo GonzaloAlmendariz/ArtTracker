@@ -72,7 +72,8 @@ function Conexion() {
 export default function ReporteEquipoDialog({ data, mutate, onClose }) {
   const toast = useToast();
   const conexion = useEstadoReporte();
-  const { activo, enlaces, equipo } = ajustesReporteEquipo(data);
+  const ajustes = ajustesReporteEquipo(data);
+  const { activo, enlaces, equipo } = ajustes;
   const enlaceEquipo = equipo && conexion.configurado ? enlaceDelEquipo(conexion.url, equipo) : '';
   const { hora, sabado } = ajustesCierreDia(data);
   const personas = personasDelCierre(data);
@@ -115,6 +116,16 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
               onChange={(valor) => mutate(mut.activarReporteEquipo(valor))}
             />
           </span>
+          {activo && (
+            <span className="reporte-interruptor">
+              <Switch
+                label="Todas las tareas son obligatorias"
+                description="Apagado, cada persona puede enviar su reporte aunque le falten tareas por registrar."
+                value={ajustes.obligatorio}
+                onChange={(valor) => mutate(mut.exigirReporteCompleto(valor))}
+              />
+            </span>
+          )}
         </section>
 
         {activo && (

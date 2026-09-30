@@ -215,7 +215,7 @@ export const activarReporteEquipo = (activo) => (d) => {
   const actual = ajustesReporteEquipo(d);
   const enlaces = { ...actual.enlaces };
   if (activo) for (const persona of personasDelCierre(d)) enlaces[persona.id] ??= nuevoToken();
-  const siguiente = conReporte(d, { activo: Boolean(activo), enlaces, equipo: actual.equipo || (activo ? nuevoToken() : '') });
+  const siguiente = conReporte(d, { ...actual, activo: Boolean(activo), enlaces, equipo: actual.equipo || (activo ? nuevoToken() : '') });
   const nuncaEligioHora = !d.ajustes?.cierreDia?.hora;
   return activo && nuncaEligioHora ? actualizarAjustesCierreDia({ hora: HORA_LIMITE_INICIAL })(siguiente) : siguiente;
 };
@@ -226,6 +226,8 @@ export const renovarEnlaceReporte = (responsableId) => (d) => {
 };
 // Enlace del equipo nuevo: el anterior deja de funcionar al publicar.
 export const renovarEnlaceEquipo = () => (d) => conReporte(d, { ...ajustesReporteEquipo(d), equipo: nuevoToken() });
+// Exigir que cada persona registre todas sus tareas antes de enviar.
+export const exigirReporteCompleto = (obligatorio) => (d) => conReporte(d, { ...ajustesReporteEquipo(d), obligatorio: obligatorio === true });
 // Reportes traídos del servicio; sin novedades, los datos no cambian.
 export const guardarReportesEquipo = (recibidos) => (d) => fusionarReportes(d, recibidos);
 

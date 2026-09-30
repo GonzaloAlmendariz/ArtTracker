@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos } from './domain.js';
 import { esDiaDeCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import {
-  activarReporteEquipo, guardarReportesEquipo, marcarTrabajaSabado, renovarEnlaceReporte,
+  activarReporteEquipo, exigirReporteCompleto, guardarReportesEquipo, marcarTrabajaSabado, renovarEnlaceReporte,
 } from './mutators.js';
 import {
   unirRepetidas, ajustesReporteEquipo, estadoReportesDelDia, etiquetaAvance, hojasDelEquipo, normalizarReportesDia, textoAvisoReportes,
@@ -214,4 +214,14 @@ test('un evento llega a la hoja solo su día y se informa como realizado o repro
   assert.equal(etiquetaAvance(cap, 'reprogramada'), 'Reprogramado');
   assert.equal(etiquetaAvance({ tipo: 'fija' }, 'nada'), 'No realizada');
   assert.equal(etiquetaAvance({ tipo: 'micro' }, 'terminada'), 'Completada');
+});
+
+test('por ahora el reporte no exige todas las tareas; el dueño lo puede exigir y se conserva', () => {
+  const d = conReporte();
+  assert.equal(ajustesReporteEquipo(d).obligatorio, false);
+  assert.equal(hojasDelEquipo(d, HOY, 1).hojas[0].obligatorio, false);
+  const exigido = exigirReporteCompleto(true)(d);
+  assert.equal(hojasDelEquipo(exigido, HOY, 1).hojas[0].obligatorio, true);
+  assert.equal(ajustesReporteEquipo(renovarEnlaceReporte('r-kam')(exigido)).obligatorio, true, 'renovar un enlace no lo apaga');
+  assert.equal(ajustesReporteEquipo(activarReporteEquipo(true)(exigido)).obligatorio, true, 'volver a encender tampoco');
 });

@@ -966,18 +966,26 @@ const SCRIPT = String.raw`
   }
 
   function pendientes() { return propias().filter(function (t) { return !respondida(t); }); }
+  // Si el dueño no exige todas las tareas, el reporte se envía con las que haya.
+  function exigeTodas() { return Boolean(hoja && hoja.obligatorio === true); }
   function actualizarPie() {
     var texto = document.getElementById('pie-texto');
     if (!texto) return;
     var total = propias().length;
     var faltan = pendientes().length;
     var extras = Object.keys(estado.extras).some(function (k) { return String(estado.extras[k] || '').trim(); }) || estado.general.trim();
+    var registradas = total - faltan;
     texto.textContent = total
-      ? (faltan ? (faltan === 1 ? 'Falta 1 tarea por registrar' : 'Faltan ' + faltan + ' tareas por registrar') : 'Todas las tareas registradas')
+      ? (!faltan ? 'Todas las tareas registradas'
+        : exigeTodas() ? (faltan === 1 ? 'Falta 1 tarea por registrar' : 'Faltan ' + faltan + ' tareas por registrar')
+          : registradas + ' de ' + total + ' registradas; se puede enviar así')
       : (extras ? 'Listo para enviar' : 'Sin información registrada');
     texto.setAttribute('data-completo', String(total > 0 && !faltan));
-    document.getElementById('pie-barra').style.width = (total ? Math.round(((total - faltan) / total) * 100) : (extras ? 100 : 0)) + '%';
-    document.getElementById('enviar').disabled = enviando || (!total && !extras);
+    document.getElementById('pie-barra').style.width = (total ? Math.round((registradas / total) * 100) : (extras ? 100 : 0)) + '%';
+    // Sin exigir todas, basta con una respuesta propia (una tarea en revisión
+    // de coordinación no cuenta: no hay nada que enviar de ella).
+    var respondidas = propias().filter(function (t) { var r = estado.tareas[t.clave]; return r && r.avance; }).length;
+    document.getElementById('enviar').disabled = enviando || (exigeTodas() ? (!total && !extras) : (!respondidas && !extras));
   }
 
   function mostrarMensaje(texto) {
@@ -989,7 +997,7 @@ const SCRIPT = String.raw`
   function enviar(confirmado) {
     confirmado = confirmado === true;
     if (!hoja || !document.getElementById(confirmado ? 'confirmar' : 'enviar')) return;
-    var falta = pendientes();
+    var falta = exigeTodas() ? pendientes() : [];
     if (falta.length) {
       // Todas las tareas asignadas se registran: se lleva a la primera pendiente.
       var tarjeta = app.querySelector('[data-tarea="' + CSS.escape(falta[0].clave) + '"]');

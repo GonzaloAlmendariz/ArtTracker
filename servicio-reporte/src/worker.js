@@ -104,7 +104,7 @@ function limpiarHoja(hoja) {
     })).filter((t) => t.clave && t.titulo),
   })).filter((persona) => TOKEN.test(persona.token) && persona.responsableId && persona.nombre);
   const equipo = TOKEN.test(texto(hoja.equipo, 32).toLowerCase()) ? texto(hoja.equipo, 32).toLowerCase() : '';
-  return { fecha: hoja.fecha, horaLimite: HORA.test(hoja.horaLimite ?? '') ? hoja.horaLimite : '17:40', equipo, proyectos, personas };
+  return { fecha: hoja.fecha, horaLimite: HORA.test(hoja.horaLimite ?? '') ? hoja.horaLimite : '17:40', equipo, obligatorio: hoja.obligatorio === true, proyectos, personas };
 }
 
 async function publicarHojas(request, env) {
@@ -173,6 +173,8 @@ async function hojaDePersona(env, token, ahoraMs) {
     ok: true,
     fecha,
     horaLimite: hoja.horaLimite,
+    // Sin exigir todas las tareas, se puede enviar el reporte a medias.
+    obligatorio: hoja.obligatorio === true,
     nombre: persona.nombre,
     cargo: persona.cargo ?? '',
     funciones: persona.funciones ?? {},

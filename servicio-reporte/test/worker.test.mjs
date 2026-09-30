@@ -119,6 +119,16 @@ test('un evento se informa como realizado o reprogramado, con la nueva fecha', a
   assert.deepEqual(reporte.tareas.map((t) => [t.clave, t.avance]), [['macro:cap', 'reprogramada']], 'solo un evento se reprograma');
 });
 
+test('la hoja dice si exige todas las tareas; por defecto no', async () => {
+  const env = nuevoEnv();
+  await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [hoja()] }, { dueno: true });
+  assert.equal((await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json()).obligatorio, false);
+  await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [{ ...hoja(), obligatorio: true }] }, { dueno: true });
+  assert.equal((await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json()).obligatorio, true);
+  const parcial = await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: FECHA, tareas: [{ clave: 'fija:f1', avance: 'terminada' }] });
+  assert.equal(parcial.status, 200, 'un reporte con una sola de sus tareas se acepta');
+});
+
 test('un enlace sin hoja hoy avisa cuándo le toca, y uno desconocido no existe', async () => {
   const env = nuevoEnv();
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [hoja('2026-10-05')] }, { dueno: true });

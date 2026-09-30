@@ -49,7 +49,9 @@ export function ajustesReporteEquipo(data) {
   // Enlace del equipo: uno solo para todos (p. ej. en el grupo de WhatsApp);
   // al abrirlo, cada quien elige quién es.
   const equipo = TOKEN.test(origen.equipo ?? '') ? origen.equipo : '';
-  return { activo: origen.activo === true, enlaces, equipo };
+  // Por ahora el reporte no es obligatorio (dueño, 30 set): cada persona puede
+  // enviarlo aunque falten tareas. El dueño lo puede exigir desde el diálogo.
+  return { activo: origen.activo === true, enlaces, equipo, obligatorio: origen.obligatorio === true };
 }
 
 export function nuevoToken() {
@@ -107,7 +109,7 @@ export function textoPlazoEquipo(tarea, hoy) {
 // Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin
 // nadie que reporte va en `quitar`, para que el servicio borre una hoja vieja.
 export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
-  const { enlaces, equipo } = ajustesReporteEquipo(data);
+  const { enlaces, equipo, obligatorio } = ajustesReporteEquipo(data);
   const { hora } = ajustesCierreDia(data);
   const proyectos = [...proyectosEnMarcha(data).values()].map((proyecto) => ({
     id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '',
@@ -199,7 +201,7 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
           })),
         }))
       : [];
-    if (personas.length) hojas.push({ fecha, horaLimite: hora, equipo, proyectos, personas });
+    if (personas.length) hojas.push({ fecha, horaLimite: hora, equipo, obligatorio, proyectos, personas });
     else quitar.push(fecha);
   }
   return { hojas, quitar };
