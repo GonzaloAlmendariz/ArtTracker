@@ -53,11 +53,19 @@ export const esMac = () => (typeof navigator !== 'undefined' && /Mac/i.test(navi
 
 export const textoTecla = (tecla, mac = esMac()) => (tecla === 'mod' ? (mac ? '⌘' : 'Ctrl') : tecla);
 
+// Un diálogo cuenta si está abierto o se ve: un selector cerrado (el de
+// proyecto, con role="dialog" y sin cajas) no bloquea la ayuda.
+function hayDialogoAbierto(documento) {
+  const candidatos = documento?.querySelectorAll?.('dialog[open], [role="dialog"]');
+  if (!candidatos) return Boolean(documento?.querySelector?.('dialog[open], [role="dialog"]'));
+  return [...candidatos].some((el) => el.matches?.('dialog[open]') || (el.getClientRects?.().length ?? 1) > 0);
+}
+
 // «?» abre la ayuda salvo mientras se escribe o con otro diálogo abierto.
 export function pideAyudaDeAtajos(event, documento = globalThis.document) {
   if (event.key !== '?' || event.metaKey || event.ctrlKey || event.altKey) return false;
   const destino = event.target;
   if (destino?.closest?.('input, textarea, select, [contenteditable="true"], [role="combobox"]')) return false;
-  if (documento?.querySelector?.('dialog[open], [role="dialog"]')) return false;
+  if (hayDialogoAbierto(documento)) return false;
   return true;
 }

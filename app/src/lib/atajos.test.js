@@ -13,6 +13,16 @@ test('«?» pide la ayuda fuera de campos y sin otro diálogo abierto', () => {
   assert.equal(pideAyudaDeAtajos(evento('k'), doc(false)), false);
 });
 
+test('un selector cerrado con role="dialog" no bloquea la ayuda; uno visible sí', () => {
+  const conElementos = (...elementos) => ({ querySelector: () => elementos[0] ?? null, querySelectorAll: () => elementos });
+  const cerrado = { matches: () => false, getClientRects: () => [] };
+  const visible = { matches: () => false, getClientRects: () => [{}] };
+  const dialogoAbierto = { matches: (sel) => sel === 'dialog[open]', getClientRects: () => [] };
+  assert.equal(pideAyudaDeAtajos(evento('?'), conElementos(cerrado)), true, 'el selector de proyecto cerrado');
+  assert.equal(pideAyudaDeAtajos(evento('?'), conElementos(cerrado, visible)), false);
+  assert.equal(pideAyudaDeAtajos(evento('?'), conElementos(dialogoAbierto)), false);
+});
+
 test('la lista de atajos tiene grupos con teclas y descripción, y mod según el sistema', () => {
   assert.ok(GRUPOS_ATAJOS.length >= 4);
   for (const grupo of GRUPOS_ATAJOS) for (const a of grupo.atajos) assert.ok(a.teclas.length && a.que);

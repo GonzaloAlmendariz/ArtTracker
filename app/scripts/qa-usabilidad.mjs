@@ -304,7 +304,10 @@ await pagina.keyboard.press('Shift+?');
 await pagina.waitForTimeout(400);
 await pagina.waitForTimeout(600);
 sondas.ayudaAtajos = await pagina.evaluate(() => {
-  const d = document.querySelector('dialog[open], [role=dialog]');
+  // El diálogo abierto, o uno visible: un selector cerrado con role=dialog
+  // (el de proyecto) queda en el documento y no es lo que abrió «?».
+  const d = document.querySelector('dialog[open]')
+    ?? [...document.querySelectorAll('[role=dialog]')].find((el) => el.getClientRects().length > 0);
   return d ? d.textContent.trim().slice(0, 60) : null;
 });
 await pagina.keyboard.press('Escape');
