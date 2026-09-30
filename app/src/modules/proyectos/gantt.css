@@ -664,7 +664,7 @@
 .gantt-barra.is-macro.es-evento {
   width: var(--space-4); height: var(--space-4); flex: none;
   padding: 0;
-  border-radius: calc(var(--space-1) / 2);
+  border-radius: 0; /* esquinas rectas: un rombo de hito, en la escalera de radios */
   transform: rotate(45deg);
 }
 .gantt-barra.is-macro.es-evento.estado-pendiente { border-color: color-mix(in srgb, var(--p-color) 72%, var(--border)); }

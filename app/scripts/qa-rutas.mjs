@@ -175,6 +175,32 @@ const ESCENARIOS = [
     },
   },
   {
+    // ?demo=reporte: reportes del equipo de hoy, un producto al cliente con
+    // dos rondas y un evento reprogramado. Mide la bandeja con productos, el
+    // Cierre del día con lo que contó cada persona y la cinta del cronograma
+    // con la ventana de revisión. Recarga los datos y deja la página en ?demo.
+    ruta: '/panorama/revisiones',
+    toca: ['/panorama/revisiones', '/panorama/cierre-dia', '/panorama/linea-tiempo'],
+    async *pasos(pagina) {
+      const origen = new URL(pagina.url()).origin;
+      const reposo = async () => { await pagina.mouse.move(0, 0); await pagina.waitForTimeout(400); };
+      await pagina.goto(`${origen}/?demo=reporte#/panorama/revisiones`);
+      await pagina.locator('.revision-fila').first().waitFor({ timeout: 8000 });
+      await reposo();
+      yield '/panorama/revisiones · con productos por revisar';
+      await pagina.evaluate(() => { location.hash = '#/panorama/cierre-dia'; });
+      await pagina.locator('.cierre-contado').first().waitFor({ timeout: 8000 });
+      await reposo();
+      yield '/panorama/cierre-dia · con los reportes del equipo';
+      await pagina.evaluate(() => { location.hash = '#/panorama/linea-tiempo'; });
+      await pagina.locator('.gantt-ventana-revision').first().waitFor({ timeout: 8000 });
+      await reposo();
+      yield '/panorama/linea-tiempo · con la ventana de revisión';
+      await pagina.goto(`${origen}/?demo#/proyectos`);
+      await pagina.waitForTimeout(1500);
+    },
+  },
+  {
     // La demo no trae reuniones de estatus: ?demo=reunion agrega una hace 5
     // días para medir «Lo conversado» y «Desde la última reunión» (U67). Va
     // al final porque recarga los datos; deja la página otra vez en ?demo.
