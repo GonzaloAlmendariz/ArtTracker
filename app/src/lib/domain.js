@@ -181,11 +181,22 @@ export const responsablesDeEntregable = (entregable) => {
 // Medición acotada: solo el Equipo cuantitativo se mide (carga, tiempos de
 // resolución, proyección). Los demás integrantes participan y aparecen, pero
 // no reciben métricas de desempeño.
-export const responsableMedible = (responsable) =>
+// El grupo que se mide: la demo y las instalaciones antiguas usan un id fijo;
+// quien creó sus grupos en la app tiene el suyo, y se reconoce por su nombre
+// («Equipo cuantitativo»).
+const nombreDeGrupo = (texto) => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+export function grupoMedidoId(data) {
+  const grupos = Array.isArray(data?.gruposEquipo) ? data.gruposEquipo : [];
+  if (grupos.some((grupo) => grupo?.id === GRUPO_EQUIPO_CUANTITATIVO_ID)) return GRUPO_EQUIPO_CUANTITATIVO_ID;
+  return grupos.find((grupo) => nombreDeGrupo(grupo?.nombre) === 'equipo cuantitativo')?.id ?? GRUPO_EQUIPO_CUANTITATIVO_ID;
+}
+export const responsableMedible = (responsable, grupoId = GRUPO_EQUIPO_CUANTITATIVO_ID) =>
   Boolean(responsable) && responsable.estado !== 'retirado'
-  && responsable.grupoId === GRUPO_EQUIPO_CUANTITATIVO_ID;
-export const responsablesMedibles = (data) =>
-  (data?.responsables ?? []).filter(responsableMedible);
+  && responsable.grupoId === grupoId;
+export const responsablesMedibles = (data) => {
+  const grupoId = grupoMedidoId(data);
+  return (data?.responsables ?? []).filter((responsable) => responsableMedible(responsable, grupoId));
+};
 
 // Vocabulario oficial: ESTADO (ciclo) y ETAPA (momento del estudio) son ejes
 // independientes. `PIPELINE` se conserva solo como alias de lectura legacy

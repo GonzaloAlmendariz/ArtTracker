@@ -6,7 +6,7 @@ import { useStore } from '../../lib/store.jsx';
 import {
   contar, hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
   ROL_LABEL, ESTADO_LABEL, factorDeEsfuerzo,
-  esfuerzoDeActividadPersona, responsableMedible, responsablesDeActividad, responsablesMedibles,
+  esfuerzoDeActividadPersona, grupoMedidoId, responsableMedible, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
 import * as mut from '../../lib/mutators.js';
@@ -106,7 +106,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
   // Medición acotada: la carga solo se calcula para el Equipo cuantitativo.
   // Quien no es medible conserva sus tareas visibles y declara la ausencia
   // de métrica en lugar de mostrar un cero falso.
-  const medible = responsableMedible(resp);
+  const medible = responsableMedible(resp, grupoMedidoId(data));
   const todas = tareasDePersona(data, resp.id);
   const tareas = todas.filter((t) => verHechas || t.estado !== 'hecha' || recienHechas.has(`${t.kind}-${t.id}`));
   const carga = medible ? (matrizCarga(data, [semana]).get(semana)?.get(resp.id)?.dias ?? 0) : 0;
@@ -322,7 +322,8 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
   const ordenIntegrantes = useOrdenTabla(data.responsables, accesoresOrden);
   // «Carga medida» distingue a quien se mide de quien no: si todos están en el
   // mismo caso, la etiqueta se repetía en cada fila sin decir nada.
-  const medicionMixta = new Set(data.responsables.filter((r) => r.estado !== 'retirado').map((r) => responsableMedible(r))).size > 1;
+  const grupoMedido = grupoMedidoId(data);
+  const medicionMixta = new Set(data.responsables.filter((r) => r.estado !== 'retirado').map((r) => responsableMedible(r, grupoMedido))).size > 1;
   return (
     <ViewRegion
       eyebrow="Integrantes"
@@ -392,7 +393,7 @@ function DirectorioEquipo({ data, perfil, onSoyYo, onEditar, onRetirar, onReacti
               <td className="equipo-gestion-rol">{ROL_LABEL[persona.rol]}</td>
               <td className={`equipo-gestion-grupo ${persona.grupoId ? '' : 'is-empty'}`}>
                 {grupoPorId.get(persona.grupoId)?.nombre ?? 'Sin grupo'}
-                {medicionMixta && responsableMedible(persona) && (
+                {medicionMixta && responsableMedible(persona, grupoMedido) && (
                   <em className="equipo-badge-medible" title="Integrante del grupo Equipo cuantitativo: su carga se mide.">
                     Carga medida
                   </em>

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  derivarEventosCalendario, detectarProyecto, esEvento, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
+  derivarEventosCalendario, detectarProyecto, esEvento, grupoMedidoId, responsablesMedibles, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
   macroAceptaEntregables, entregableRequiereReasignacion,
@@ -382,4 +382,19 @@ test('un entregable agendado con hora se ve como su evento, no repetido como ít
   assert.ok(!ids.includes('macro:ma-1'));
   assert.ok(ids.some((id) => id.startsWith('evento:ev-1')));
   assert.equal(derivarEventosCalendario(data).find((item) => item.id.startsWith('evento:ev-1')).origenEntregable.entregableId, 'd-1');
+});
+
+test('el equipo que se mide se reconoce por su nombre si no tiene el id fijo', () => {
+  const personas = [
+    { id: 'r1', nombre: 'Renzo', estado: 'activo', grupoId: 'ge-propio' },
+    { id: 'r2', nombre: 'Kamila', estado: 'activo', grupoId: 'ge-propio' },
+    { id: 'r3', nombre: 'Gabriela', estado: 'activo', grupoId: 'ge-cuali' },
+    { id: 'r4', nombre: 'Ulises', estado: 'retirado', grupoId: 'ge-propio' },
+  ];
+  const propio = { gruposEquipo: [{ id: 'ge-propio', nombre: 'Equipo Cuantitativo' }, { id: 'ge-cuali', nombre: 'Equipo cualitativo' }], responsables: personas };
+  assert.equal(grupoMedidoId(propio), 'ge-propio');
+  assert.deepEqual(responsablesMedibles(propio).map((p) => p.nombre), ['Renzo', 'Kamila']);
+  const conFijo = { gruposEquipo: [{ id: GRUPO_EQUIPO_CUANTITATIVO_ID, nombre: 'Equipo cuantitativo' }, { id: 'ge-propio', nombre: 'Equipo cuantitativo' }], responsables: [{ id: 'a', estado: 'activo', grupoId: GRUPO_EQUIPO_CUANTITATIVO_ID }] };
+  assert.equal(grupoMedidoId(conFijo), GRUPO_EQUIPO_CUANTITATIVO_ID, 'la demo sigue igual');
+  assert.equal(responsablesMedibles({ gruposEquipo: [], responsables: personas }).length, 0);
 });
