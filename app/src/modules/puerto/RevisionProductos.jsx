@@ -12,8 +12,9 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, cuandoEnFrase, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
-import { IconCalendario, IconEntregable, IconSecRevisiones } from '../../lib/icons.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
+import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import * as mut from '../../lib/mutators.js';
 import './revision-productos.css';
 
@@ -60,46 +61,67 @@ function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
   );
 }
 
+// Una fecha como dato suelto: «Hoy», «Mañana», «Lunes 5 oct», «8 oct».
+const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
+
 function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
   const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
-  // Fechas dichas como en una frase: «hoy», «mañana» o «el 1 oct».
-  let detalle;
-  if (grupo === 'esperando') detalle = `${quien ? `${quien} lo envió` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
-  else if (grupo === 'revisando') detalle = item.recibido
-    ? `Recibido ${cuandoConHora(item.enviadoEn, hoy)}`
-    : `${quien ? `Enviado por ${quien}` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
-  else if (grupo === 'proximas') detalle = `Revisión desde ${cuandoEnFrase(item.fechaRevision, hoy)}; entrega ${cuandoEnFrase(entregable.fecha, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
-  else detalle = `Corrección para ${cuandoEnFrase(ciclo.plazo, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
+  // Los datos en pares, siempre en el mismo orden: qué toca y cuándo, luego quién.
+  const datos = [];
+  if (grupo === 'esperando' || grupo === 'revisando') {
+    if (item.recibido) datos.push(['Lo recibiste', cuandoConHora(item.enviadoEn, hoy)]);
+    else {
+      datos.push(['Llegó', cuandoConHora(item.enviadoEn, hoy)]);
+      if (quien) datos.push(['Lo envió', quien]);
+    }
+  } else if (grupo === 'proximas') {
+    datos.push(['Revisión desde', fechaDato(item.fechaRevision, hoy)], ['Entrega', fechaDato(entregable.fecha, hoy)]);
+  } else {
+    datos.push(['Corrección para', fechaDato(ciclo.plazo, hoy), grupo === 'vencidas' ? 'danger' : 'warn']);
+  }
+  if (grupo !== 'esperando' && grupo !== 'revisando' && equipo) datos.push(['A cargo de', equipo]);
   return (
     <li className="revision-fila" data-grupo={grupo}>
-      <div className="revision-fila-copia">
-        <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Insumos y entregables">
-          <IconEntregable aria-hidden="true" />
-          {entregable.nombre}
-        </button>
-        <span className="revision-fila-meta">
-          <span className="revision-proyecto" style={proyecto.color ? { '--c': proyecto.color } : undefined}><i aria-hidden="true" />{proyecto.nombre}</span>
-          {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-          {ciclo.ronda > 0 && <span>Ronda {ciclo.ronda}</span>}
-        </span>
-        <span className="revision-fila-detalle">{detalle}</span>
-        {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
-          <p className="revision-comentarios">{ciclo.comentarios}</p>
+      <div className="revision-fila-cabeza">
+        <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="revision-fila-proyecto" />
+        {(item.clase === 'cliente' || ciclo.ronda > 0) && (
+          <span className="revision-fila-marcas">
+            {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
+            {ciclo.ronda > 0 && <span className="revision-ronda tnum">Ronda {ciclo.ronda}</span>}
+          </span>
         )}
       </div>
+      <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Insumos y entregables">
+        <IconEntregable aria-hidden="true" />
+        {entregable.nombre}
+      </button>
+      <dl className="revision-datos">
+        {datos.map(([etiqueta, valor, tono]) => (
+          <div key={etiqueta} data-tono={tono}>
+            <dt>{etiqueta}</dt>
+            <dd className="tnum">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+      {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
+        <figure className="revision-comentarios">
+          <figcaption><IconCita aria-hidden="true" /> Tus comentarios{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
+          <p>{ciclo.comentarios}</p>
+        </figure>
+      )}
       {(grupo === 'esperando' || grupo === 'revisando') && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
-          {grupo === 'esperando' && <Button label="Empezar revisión" variant="ghost" size="sm" onClick={onEmpezar} />}
-          <Button label="Devolver con comentarios" variant="ghost" size="sm" onClick={onDevolver} />
-          <Button label="Dar visto bueno" variant="secondary" size="sm" onClick={onVistoBueno} />
+          {grupo === 'esperando' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={onEmpezar} />}
+          <Button label="Devolver con comentarios" variant="secondary" size="sm" onClick={onDevolver} />
+          <Button label="Dar visto bueno" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
         </div>
       )}
       {/* Llegó por correo o en persona, sin pasar por el formulario. */}
       {['proximas', 'corrigiendo', 'vencidas'].includes(grupo) && (
         <div className="revision-acciones" role="group" aria-label={`Recepción de ${entregable.nombre}`}>
-          <Button label="Ya lo recibí" variant="ghost" size="sm" onClick={onRecibir} />
+          <Button label="Ya lo recibí" variant="secondary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onRecibir} />
         </div>
       )}
     </li>
