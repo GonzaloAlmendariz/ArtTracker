@@ -28,6 +28,7 @@ contextBridge.exposeInMainWorld('arttracker', {
     olvidar: () => ipcRenderer.invoke('arttracker:reporte-olvidar'),
     publicar: (paquete) => ipcRenderer.invoke('arttracker:reporte-publicar', paquete),
     leer: (desde) => ipcRenderer.invoke('arttracker:reporte-leer', desde),
+    avisos: (desde) => ipcRenderer.invoke('arttracker:reporte-avisos', desde),
     avisar: (aviso) => ipcRenderer.invoke('arttracker:reporte-aviso', aviso),
   },
 });

@@ -4,7 +4,7 @@ import {
   anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto,
 } from './revision.js';
 import {
-  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, updSub,
+  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
 } from './mutators.js';
 
 const base = () => ({
@@ -76,4 +76,16 @@ test('un entregable antiguo queda interno, sin rondas y con su historia intacta'
   assert.equal(cicloDe(e).fase, 'elaboracion');
   const cliente = updSub('p1', 'entregables', 'e1', { clase: 'cliente', anticipacionDias: 5 })(base());
   assert.deepEqual([entregable(cliente).clase, entregable(cliente).anticipacionDias], ['cliente', 5]);
+});
+
+test('un aviso del equipo abre la ronda una sola vez, aunque vuelva a leerse', () => {
+  const aviso = { proyectoId: 'p1', entregableId: 'e1', responsableId: 'r-uli', enviadoEn: '2026-09-29T15:00:00.000Z' };
+  let d = registrarAvisoListo(aviso)(base());
+  assert.equal(entregable(d).rondas.length, 1);
+  assert.equal(entregable(d).rondas[0].enviadoPor, 'r-uli');
+  d = devolverConComentarios({ ...ids, comentarios: 'Ajustar', fecha: '2026-09-29T18:00:00.000Z' })(d);
+  assert.equal(registrarAvisoListo(aviso)(d), d, 'el mismo aviso no reabre una ronda cerrada');
+  const otro = registrarAvisoListo({ ...aviso, proyectoId: null, enviadoEn: '2026-09-30T10:00:00.000Z' })(d);
+  assert.equal(entregable(otro).rondas.length, 2, 'uno nuevo abre la ronda 2, aunque no traiga el proyecto');
+  assert.equal(registrarAvisoListo({ ...aviso, entregableId: 'no-existe' })(d), d);
 });

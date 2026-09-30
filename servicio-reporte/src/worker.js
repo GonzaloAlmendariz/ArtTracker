@@ -89,6 +89,15 @@ function limpiarHoja(hoja) {
       entregables: lista(t?.entregables).slice(0, 20).map((e) => ({
         id: texto(e?.id, 80), nombre: texto(e?.nombre, 200), fecha: ISO.test(e?.fecha ?? '') ? e.fecha : '',
         estado: texto(e?.estado, 20), estadoTexto: texto(e?.estadoTexto, 40),
+        // Ciclo de revisión (lib/revision.js de ArtTracker): fase, ronda,
+        // comentarios del dueño y plazo de corrección.
+        ciclo: e?.ciclo ? {
+          fase: texto(e.ciclo.fase, 20),
+          ronda: Math.max(0, Math.min(20, Number(e.ciclo.ronda) || 0)),
+          comentarios: texto(e.ciclo.comentarios, 4000),
+          plazo: ISO.test(e.ciclo.plazo ?? '') ? e.ciclo.plazo : null,
+          fechaRevision: ISO.test(e.ciclo.fechaRevision ?? '') ? e.ciclo.fechaRevision : null,
+        } : null,
       })).filter((e) => e.id && e.nombre),
     })).filter((t) => t.clave && t.titulo),
   })).filter((persona) => TOKEN.test(persona.token) && persona.responsableId && persona.nombre);
@@ -251,6 +260,47 @@ async function guardarReporte(request, env, token, ahoraMs) {
   return json({ ok: true, reporte });
 }
 
+// ── Producto listo para revisión ─────────────────────────────────────────────
+// El aviso sale en el momento, sin esperar al reporte del día: ArtTracker lo
+// trae, abre la ronda de revisión y avisa al dueño.
+async function avisarListo(request, env, token, ahoraMs) {
+  const fecha = fechaLima(ahoraMs);
+  const hoja = await leerHoja(env, fecha);
+  const persona = hoja?.personas.find((p) => p.token === token);
+  if (!persona) return error('No hay un reporte habilitado hoy para este enlace.', 404);
+  const cuerpo = await leerJson(request);
+  const tarea = persona.tareas.find((t) => (t.entregables ?? []).some((e) => e.id === cuerpo?.entregableId));
+  const entregable = tarea?.entregables.find((e) => e.id === cuerpo.entregableId);
+  if (!entregable) return error('Este producto no está entre las tareas de hoy.', 404);
+  const aviso = {
+    fecha,
+    enviadoEn: new Date(ahoraMs).toISOString(),
+    responsableId: persona.responsableId,
+    nombre: persona.nombre,
+    entregableId: entregable.id,
+    entregable: entregable.nombre,
+    tareaClave: tarea.clave,
+    proyectoId: tarea.proyectoId,
+  };
+  await env.REPORTES.put(`aviso:${fecha}:${persona.responsableId}:${entregable.id}`, JSON.stringify(aviso), { expirationTtl: TTL_REPORTE });
+  return json({ ok: true, aviso });
+}
+
+async function listarAvisos(env, desde) {
+  const salida = [];
+  let cursor;
+  do {
+    const pagina = await env.REPORTES.list({ prefix: 'aviso:', cursor });
+    for (const { name } of pagina.keys) {
+      if (name.slice(6, 16) < desde) continue;
+      const crudo = await env.REPORTES.get(name);
+      if (crudo) salida.push(JSON.parse(crudo));
+    }
+    cursor = pagina.list_complete ? undefined : pagina.cursor;
+  } while (cursor);
+  return salida.sort((a, b) => a.enviadoEn.localeCompare(b.enviadoEn));
+}
+
 // ── Aviso al teléfono (opcional) ────────────────────────────────────────────
 // Si AVISO_NTFY tiene la dirección de un tema de ntfy.sh, a la hora límite
 // llega al teléfono quién reportó y quién no, aunque la Mac esté apagada.
@@ -291,6 +341,11 @@ export async function atender(request, env, ahoraMs = Date.now()) {
         return json({ ok: true, hoy: fechaLima(ahoraMs), avisoTelefono: Boolean(env.AVISO_NTFY) });
       }
       if (ruta === '/api/dueno/hojas' && request.method === 'PUT') return await publicarHojas(request, env);
+      if (ruta === '/api/dueno/avisos' && request.method === 'GET') {
+        const desde = url.searchParams.get('desde');
+        const inicio = ISO.test(desde ?? '') ? desde : fechaLima(ahoraMs - 7 * DIA_MS);
+        return json({ ok: true, avisos: await listarAvisos(env, inicio) });
+      }
       if (ruta === '/api/dueno/reportes' && request.method === 'GET') {
         const desde = url.searchParams.get('desde');
         const inicio = ISO.test(desde ?? '') ? desde : fechaLima(ahoraMs - 7 * DIA_MS);
@@ -299,6 +354,8 @@ export async function atender(request, env, ahoraMs = Date.now()) {
       return error('Ruta no encontrada.', 404);
     }
 
+    const listo = ruta.match(/^\/api\/r\/([a-f0-9]{32})\/listo$/);
+    if (listo && request.method === 'POST') return await avisarListo(request, env, listo[1], ahoraMs);
     const api = ruta.match(/^\/api\/r\/([a-f0-9]{32})$/);
     if (api) {
       if (request.method === 'GET') {

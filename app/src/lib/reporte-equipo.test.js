@@ -153,6 +153,7 @@ test('la hoja lleva la fase de cada micro, con quién se comparte y los entregab
   assert.deepEqual(micro.macro, { id: 'm1', nombre: 'Campo' });
   assert.deepEqual(micro.companeros, ['Kamila']);
   assert.deepEqual(micro.entregables.map((e) => [e.nombre, e.estadoTexto]), [['Base de campo', 'En curso']]);
+  assert.deepEqual(micro.entregables[0].ciclo, { fase: 'elaboracion', ronda: 0, comentarios: '', plazo: null, fechaRevision: '2026-10-01' });
   assert.deepEqual(uli.funciones, { p1: ['Ejecuta'] });
 });
 

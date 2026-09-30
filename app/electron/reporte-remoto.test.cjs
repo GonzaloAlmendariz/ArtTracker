@@ -53,6 +53,8 @@ test('publica hojas y trae reportes con la clave guardada', async () => {
   await remoto.publicar({ hojas: [{ fecha: '2026-09-29' }], quitar: ['2026-10-04', 'mal'] });
   const put = pedidos.find((p) => p.method === 'PUT');
   assert.deepEqual(JSON.parse(put.body).quitar, ['2026-10-04']);
+  await remoto.leerAvisos('2026-09-22');
+  assert.match(pedidos.at(-1).url, /\/api\/dueno\/avisos\?desde=2026-09-22$/);
   const res = await remoto.leerReportes('2026-09-22');
   assert.equal(res.reportes.length, 1);
   assert.match(pedidos.at(-1).url, /desde=2026-09-22$/);

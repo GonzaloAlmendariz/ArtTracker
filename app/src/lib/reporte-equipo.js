@@ -8,10 +8,11 @@
 // cuenta; «Va bien / No va bien» sigue siendo el juicio del dueño.
 import {
   ESTADO_ENTREGABLE_LABEL, RESPONSABILIDAD_LABEL, ROL_LABEL, addDays, entregableCerrado, entregablesDeMacro,
-  entregablesDeMicro, fmtCorto, hoyISO, responsablesDeActividad,
+  entregablesDeMicro, feriadosSet, fmtCorto, hoyISO, responsablesDeActividad,
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
+import { cicloDe, fechaRevision } from './revision.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -106,6 +107,7 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
   const personasPorId = new Map(lista(data?.responsables).map((persona) => [persona.id, persona]));
   const proyectosPorId = new Map(lista(data?.proyectos).map((proyecto) => [proyecto.id, proyecto]));
   const macros = new Map(lista(data?.macros).map((macro) => [macro.id, macro]));
+  const feriados = feriadosSet(data);
   const micros = new Map(lista(data?.micros).map((micro) => [micro.id, micro]));
   // Qué hace cada quien en cada proyecto: sus funciones en las asignaciones.
   const funcionesDe = (responsableId) => {
@@ -132,7 +134,14 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
     const etapa = etapaId ? lista(proyecto?.etapas).find((e) => e.id === etapaId) : null;
     const entregables = (kind === 'micro' ? entregablesDeMicro(proyecto, id) : entregablesDeMacro(proyecto, id))
       .filter((e) => !entregableCerrado(e))
-      .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', estado: e.estado ?? 'pendiente', estadoTexto: ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente' }));
+      .map((e) => {
+        const ciclo = cicloDe(e);
+        return {
+          id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', estado: e.estado ?? 'pendiente',
+          estadoTexto: ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente',
+          ciclo: { fase: ciclo.fase, ronda: ciclo.ronda, comentarios: ciclo.comentarios, plazo: ciclo.plazo, fechaRevision: fechaRevision(e, feriados) },
+        };
+      });
     const companeros = responsablesDeActividad(actividad)
       .filter((otro) => otro !== responsableId)
       .map((otro) => nombres.get(otro))

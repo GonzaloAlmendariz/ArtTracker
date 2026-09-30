@@ -349,6 +349,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:reporte-olvidar', () => reporteRemoto.olvidar());
     ipcMain.handle('arttracker:reporte-publicar', (_evt, paquete) => reporteRemoto.publicar(paquete));
     ipcMain.handle('arttracker:reporte-leer', (_evt, desde) => reporteRemoto.leerReportes(desde));
+    ipcMain.handle('arttracker:reporte-avisos', (_evt, desde) => reporteRemoto.leerAvisos(desde));
     ipcMain.handle('arttracker:reporte-aviso', avisoDelReporte);
     ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);

@@ -83,6 +83,13 @@ function createReporteRemoto({ leer, escribir, cifrar, descifrar, fetchImpl = gl
       const quitar = Array.isArray(paquete?.quitar) ? paquete.quitar.filter((f) => ISO.test(f)).slice(0, 14) : [];
       return pedir(actual, 'PUT', '/api/dueno/hojas', { hojas, quitar });
     },
+    // Productos que el equipo marcó listos para revisión.
+    async leerAvisos(desde) {
+      const actual = await config();
+      if (!actual) return { ok: false, error: 'Falta conectar el servicio del reporte.' };
+      const fecha = ISO.test(desde ?? '') ? desde : '';
+      return pedir(actual, 'GET', `/api/dueno/avisos${fecha ? `?desde=${fecha}` : ''}`);
+    },
     async leerReportes(desde) {
       const actual = await config();
       if (!actual) return { ok: false, error: 'Falta conectar el servicio del reporte.' };

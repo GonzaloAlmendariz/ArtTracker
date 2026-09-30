@@ -187,3 +187,14 @@ test('el enlace del equipo lista quién reporta hoy y quién ya envió', async (
   assert.equal((await pedir(env, 'GET', `/api/equipo/${'f'.repeat(32)}`)).status, 404);
   assert.equal((await pedir(env, 'GET', `/equipo/${EQUIPO}`)).status, 200);
 });
+
+test('el aviso de producto listo sale en el momento y el dueño lo lee', async () => {
+  const env = nuevoEnv();
+  await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [hoja()] }, { dueno: true });
+  const res = await pedir(env, 'POST', `/api/r/${TOKEN_K}/listo`, { entregableId: 'd1' });
+  assert.equal(res.status, 200);
+  assert.equal((await pedir(env, 'POST', `/api/r/${TOKEN_K}/listo`, { entregableId: 'ajeno' })).status, 404);
+  assert.equal((await pedir(env, 'GET', `/api/dueno/avisos?desde=${FECHA}`)).status, 401);
+  const { avisos } = await (await pedir(env, 'GET', `/api/dueno/avisos?desde=${FECHA}`, null, { dueno: true })).json();
+  assert.deepEqual(avisos.map((a) => [a.nombre, a.entregable, a.tareaClave, a.proyectoId]), [['Kamila', 'Base depurada', 'micro:m1', 'p1']]);
+});

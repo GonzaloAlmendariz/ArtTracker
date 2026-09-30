@@ -122,9 +122,18 @@ function conReporteDelEquipo(datos, hoy) {
       }),
     }));
   };
+  // Un producto interno colgado de la primera micro de Kamila: con él se
+  // prueba el aviso «listo para revisión» desde el formulario del equipo.
+  const microKamila = kamila?.tareas.find((t) => t.tipo === 'micro');
+  const conProductoDeKamila = (proyectos) => proyectos.map((proyecto) => (microKamila && proyecto.id === microKamila.proyectoId
+    ? { ...proyecto, entregables: [...(proyecto.entregables ?? []), {
+      id: 'demo-producto-kamila', nombre: 'Cuestionario con preguntas filtro ajustadas', fecha: addDays(hoy, 1),
+      estado: 'en_curso', microId: microKamila.clave.split(':')[1], responsableIds: [kamila.responsableId],
+    }] }
+    : proyecto));
   return {
     ...datos,
-    proyectos: conCiclo(datos.proyectos),
+    proyectos: conProductoDeKamila(conCiclo(datos.proyectos)),
     ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
     reportesDia: [
       reporte(kamila, '17:12', true, [

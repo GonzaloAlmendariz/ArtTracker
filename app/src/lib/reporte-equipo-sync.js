@@ -9,7 +9,7 @@ import { ajustesCierreDia, esDiaDeCierre } from './cierre-dia.js';
 import {
   ajustesReporteEquipo, estadoReportesDelDia, fusionarReportes, hojasDelEquipo, textoAvisoReportes,
 } from './reporte-equipo.js';
-import { guardarReportesEquipo } from './mutators.js';
+import { guardarReportesEquipo, registrarAvisoListo } from './mutators.js';
 
 const CADA_LECTURA_MS = 5 * 60 * 1000;
 const CADA_REVISION_MS = 30 * 1000;
@@ -48,6 +48,7 @@ function puenteDesarrollo() {
     olvidar: async () => { try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } return { ok: true }; },
     publicar: async (paquete) => (leer() ? pedir(leer(), 'PUT', '/api/dueno/hojas', paquete) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
     leer: async (desde) => (leer() ? pedir(leer(), 'GET', `/api/dueno/reportes?desde=${desde}`) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
+    avisos: async (desde) => (leer() ? pedir(leer(), 'GET', `/api/dueno/avisos?desde=${desde}`) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
     avisar: async ({ title, body }) => {
       if (typeof Notification === 'undefined') return false;
       if (Notification.permission === 'default') await Notification.requestPermission();
@@ -106,8 +107,29 @@ async function traer() {
   const res = await canal.leer(addDays(hoyISO(), -7));
   if (!res.ok) { fijar({ leyendo: false, error: res.error }); return null; }
   vivo.mutate?.(guardarReportesEquipo(res.reportes));
+  await traerAvisos(canal);
   fijar({ leyendo: false, error: '', ultimaLectura: new Date().toISOString() });
   return res.reportes;
+}
+
+// Productos que el equipo marcó listos: cada aviso nuevo abre su ronda de
+// revisión (una sola vez) y avisa al dueño en el momento.
+async function traerAvisos(canal) {
+  if (!canal.avisos) return;
+  const res = await canal.avisos(addDays(hoyISO(), -7));
+  if (!res?.ok || !res.avisos?.length) return;
+  let d = vivo.data;
+  const nuevos = [];
+  for (const aviso of res.avisos) {
+    const siguiente = registrarAvisoListo(aviso)(d);
+    if (siguiente !== d) { nuevos.push(aviso); d = siguiente; }
+  }
+  if (!nuevos.length) return;
+  vivo.mutate?.((actual) => res.avisos.reduce((acc, aviso) => registrarAvisoListo(aviso)(acc), actual));
+  const body = nuevos.length === 1
+    ? `${nuevos[0].nombre}: ${nuevos[0].entregable}`
+    : nuevos.map((aviso) => `${aviso.nombre}: ${aviso.entregable}`).join('; ');
+  await canal.avisar?.({ title: nuevos.length === 1 ? 'Producto listo para revisión' : `${nuevos.length} productos listos para revisión`, body });
 }
 export const traerReportesAhora = () => traer();
 

@@ -65,7 +65,8 @@ paso; mientras no la haya, se saltan.
 | U1 | Lenguaje y agrupación del formulario: fase, proceso, tareas; «En espera»; sin rojo ni «Venció» | Alta | En `/demo`: 2 «Etapa», 8 «impedimento», 1 «Venció» en rojo | Cerrada |
 | U2a | Modelo del ciclo de revisión: clase, anticipación, rondas, mutadores y `lib/revision.js` | Alta | 675 pruebas; sin `revision.js` | Cerrada |
 | U2b | Plan de trabajo: editar clase y anticipación, ver rondas y comentarios, editar el encargado de la entrega | Alta | 3 campos en la edición del entregable; encargado sin interfaz | Cerrada |
-| U3 | Bandeja «Por revisar» y aviso inmediato | Alta | | Pendiente |
+| U3a | Aviso inmediato: `POST /api/r/<token>/listo`, lectura del dueño, ronda abierta una sola vez y ciclo de cada producto en la hoja | Alta | Sin aviso: el producto listo solo se sabía en el reporte de la tarde | Cerrada |
+| U3b | Bandeja «Por revisar» en Panorama con acciones: empezar revisión, visto bueno, devolver con comentarios y plazo | Alta | | Pendiente |
 | U4 | Formulario: una tarea, un ciclo | Alta | | Pendiente |
 | U5 | Actividades recurrentes colgadas de su macro | Media | | Pendiente |
 | U6 | Evento y micros de uno a cuatro días | Media | | Pendiente |
@@ -87,4 +88,5 @@ la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
 | 2026-09-30 | U0 | 9e6c054 8785d4d 491c421 c0124a8 | Árbol limpio; mutante de compromisos: 18 pasan, 1 falla al revertir |
 | 2026-09-30 | U1 | ce9085f | `/demo` después: 0 «Etapa», 0 «impedimento», 0 «Venció», 0 en rojo, 0 «·»; fases Diseño, Procesamiento, Análisis e informes; mutante de plazo neutro: 1 falla al revertir; lib 675 |
 | 2026-09-30 | U2a | a20a93b | 4 pruebas nuevas (ciclo de 3 rondas, feriado, entregable antiguo); mutante sin apertura de ronda: 2 fallan; lib 679 |
-| 2026-09-30 | U2b | este commit | Edición del entregable: 3 campos nuevos (para quién, revisión, encargado); fila con «Al cliente», «Revisión desde el 20 oct» y «Listo para revisión, ronda 2»; historial con rondas y comentarios; guardado del encargado probado en `?demo=reporte`; 1440×900 y 1180×720 sin desbordes |
+| 2026-09-30 | U2b | b9f298c | Edición del entregable: 3 campos nuevos (para quién, revisión, encargado); fila con «Al cliente», «Revisión desde el 20 oct» y «Listo para revisión, ronda 2»; historial con rondas y comentarios; guardado del encargado probado en `?demo=reporte`; 1440×900 y 1180×720 sin desbordes |
+| 2026-09-30 | U3a | este commit | Recorrido local: `POST /listo` con el enlace de Kamila → Traer reportes → «Cuestionario con preguntas filtro ajustadas» en revisión, ronda 1; traer de nuevo no abre otra; mutante sin control de duplicado: 1 falla; lib 680, servicio 15 |

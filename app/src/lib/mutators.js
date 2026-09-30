@@ -1051,6 +1051,17 @@ export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor =
 };
 export const reenviarCorregido = marcarListoParaRevision;
 
+// Un aviso «listo para revisión» que llegó del reporte del equipo. Se aplica
+// una sola vez: si ya hay una ronda con ese mismo envío, no se repite aunque
+// el aviso vuelva a leerse después de cerrada la ronda.
+export const registrarAvisoListo = (aviso) => (d) => {
+  const proyecto = d.proyectos.find((p) => p.id === aviso?.proyectoId && (p.entregables ?? []).some((e) => e.id === aviso.entregableId))
+    ?? d.proyectos.find((p) => (p.entregables ?? []).some((e) => e.id === aviso?.entregableId));
+  const e = proyecto?.entregables.find((item) => item.id === aviso.entregableId);
+  if (!e || (e.rondas ?? []).some((r) => r.enviadoEn === aviso.enviadoEn)) return d;
+  return marcarListoParaRevision({ proyectoId: proyecto.id, entregableId: e.id, enviadoPor: aviso.responsableId ?? null, fecha: aviso.enviadoEn })(d);
+};
+
 // El dueño toma el producto: queda en sus manos.
 export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
