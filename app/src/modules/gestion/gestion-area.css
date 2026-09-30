@@ -1250,9 +1250,23 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-3);
 }
 .agendar-meta .input { width: 100%; min-width: 0; }
-.agendar-agenda { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); }
+/* La agenda es el centro del formulario: va en su propia bandeja, con los
+   puntos numerados como quedarán en la nota. */
+.agendar-agenda {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  display: grid;
+  gap: var(--space-2);
+}
 .agendar-agenda legend {
+  float: left;
+  width: 100%;
   margin-bottom: var(--space-1);
+  padding: 0;
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
@@ -1266,7 +1280,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   align-items: center;
   gap: var(--space-2);
 }
-.agendar-agenda .input { width: 100%; min-width: 0; }
+.agendar-agenda .input { width: 100%; min-width: 0; background: var(--surface-paper); }
 .agendar-punto-n {
   display: inline-grid;
   place-items: center;
@@ -1279,41 +1293,120 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   font-weight: 700;
 }
 .agendar-punto-acciones { display: inline-flex; gap: var(--space-1); }
-.agendar-punto-acciones svg { width: var(--icon-standard); height: var(--icon-standard); }
+.particular-btn.is-icono { justify-content: center; width: var(--h-control-standard); padding: 0; }
+.particular-btn.is-icono svg { width: var(--icon-standard); height: var(--icon-standard); }
 .agendar-agregar { justify-self: start; }
 .agendar-opcional { color: var(--text-soft); font-weight: 500; }
 
-/* Reuniones agendadas: la banda de lo que viene. */
-.reuniones-agendadas { display: grid; gap: var(--space-2); padding: var(--space-3); }
-.reuniones-agendadas > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.reuniones-agendadas > header .tnum { color: var(--text-soft); font-size: var(--text-caption); }
+/* Reuniones agendadas: la banda de lo que viene. Cada fila lee como la
+   entrada de una agenda: el día a la izquierda, el tema al centro y quién va
+   y cómo abrirla a la derecha. */
+.reuniones-agendadas { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); }
+.reuniones-agendadas > header { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
+.reuniones-agendadas > header > span:first-child { display: grid; gap: 2px; min-width: 0; }
 .reuniones-agendadas ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .reuniones-agendadas li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface);
+  background: var(--surface-paper);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
-.reuniones-agendadas li[data-paso] { border-color: var(--warning); }
-.reuniones-agendada-cuando { display: grid; min-width: calc(var(--space-8) * 2); }
-.reuniones-agendada-cuando small,
-.reuniones-agendada-que small { color: var(--text-soft); font-size: var(--text-caption); }
+.reuniones-agendadas li:hover { border-color: var(--border-strong); box-shadow: var(--shadow-low); }
+.reuniones-agendadas li[data-paso] { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
+.reuniones-agendada-cuando {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: calc(var(--space-8) * 2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  text-align: center;
+}
+.reuniones-agendada-cuando small:first-child {
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+.reuniones-agendada-cuando strong { font-size: var(--text-body); line-height: 1.2; }
+.reuniones-agendada-cuando small:last-child:not(:first-child) { color: var(--text-soft); font-size: var(--text-caption); }
+.reuniones-agendadas li[data-hoy] .reuniones-agendada-cuando { background: var(--module-soft, var(--primary-soft)); }
+.reuniones-agendadas li[data-hoy] .reuniones-agendada-cuando small:first-child { color: var(--module-accent, var(--primary)); }
+.reuniones-agendadas li[data-paso] .reuniones-agendada-cuando { background: color-mix(in srgb, var(--warning) 10%, var(--surface-paper)); }
 .reuniones-agendada-que { display: grid; gap: var(--space-1); min-width: 0; }
-.reuniones-agendada-que small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.reuniones-agendada-que > strong { font-size: var(--text-note); line-height: 1.3; }
+.reuniones-agendada-que small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
 .reuniones-agendada-aviso { color: var(--warning-text); font-weight: 600; }
 .reuniones-agendada-acciones { display: inline-flex; align-items: center; gap: var(--space-2); }
+.reuniones-agendada-equipo { display: inline-flex; margin-right: var(--space-2); }
+.reuniones-agendada-equipo .avatar { box-shadow: 0 0 0 2px var(--surface-paper); }
+.reuniones-agendada-equipo .avatar + .avatar { margin-left: calc(var(--space-1) * -1.5); }
 
-/* Reunión agendada: un campo por punto de agenda. */
+@media (max-width: 900px) {
+  .reuniones-agendadas li { grid-template-columns: auto minmax(0, 1fr); }
+  .reuniones-agendada-acciones { grid-column: 1 / -1; justify-content: flex-end; }
+}
+
+/* Reunión agendada: un campo por punto de agenda. Cada punto es un tramo con
+   su título arriba; al tener comentarios se marca con el color de hecho, así
+   se ve de un vistazo qué falta tratar. */
 .particular-puntos { display: grid; gap: var(--space-2); }
-.particular-puntos-avance { margin: 0; color: var(--text-soft); font-size: var(--text-caption); }
-.particular-puntos ol { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.particular-punto { display: grid; gap: var(--space-1); min-width: 0; }
-.particular-punto > header { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.particular-puntos-avance {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.particular-puntos-avance .progress { flex: none; width: calc(var(--space-8) * 2); }
+.particular-puntos ol { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.particular-punto {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-std);
+}
+.particular-punto:focus-within,
+.particular-punto[data-comentado]:focus-within { border-color: var(--brand-primary); }
+/* Dentro del punto, el marco lo pone el punto: el lienzo va a ras y sin su
+   propio anillo, que aquí sería un segundo borde. */
+.particular-punto .editor-rico.is-compacto .editor-rico-superficie { border-radius: 0; }
+@layer arttracker {
+  .particular-punto .editor-rico.is-compacto .editor-rico-superficie:focus-visible { outline: 0 !important; }
+}
+.particular-punto[data-comentado] { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); }
+.particular-punto > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
 .particular-punto > header strong { min-width: 0; font-size: var(--text-body); }
-.particular-punto > header svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--success); }
-.particular-punto > header small { color: var(--text-soft); font-size: var(--text-caption); }
+.particular-punto > header svg { flex: none; margin-left: auto; width: var(--icon-standard); height: var(--icon-standard); color: var(--success); }
+.particular-punto > header small { margin-left: auto; color: var(--text-soft); font-size: var(--text-caption); }
+.particular-punto[data-comentado] .agendar-punto-n { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+.particular-punto.is-otros { border-style: dashed; background: transparent; }
+.particular-punto.is-otros > header { background: transparent; }
 .particular-punto.is-otros .agendar-punto-n { background: transparent; border: 1px dashed var(--module-border); }

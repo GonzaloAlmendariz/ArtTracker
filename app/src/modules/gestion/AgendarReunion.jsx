@@ -21,7 +21,7 @@ import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../compone
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { Avatar } from '../../components/ui.jsx';
-import { IconAgregar, IconCerrar } from '../../lib/icons.js';
+import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
 
 let secuencia = 0;
 const nuevoPunto = (titulo = '') => ({ id: `p${Date.now().toString(36)}${(secuencia += 1)}`, titulo });
@@ -233,11 +233,15 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
                   }}
                 />
                 <span className="agendar-punto-acciones">
-                  <button type="button" className="particular-btn" disabled={indice === 0}
-                    aria-label={`Subir el punto ${indice + 1}`} onClick={() => moverPunto(punto.id, -1)}>↑</button>
-                  <button type="button" className="particular-btn" disabled={indice === puntos.length - 1}
-                    aria-label={`Bajar el punto ${indice + 1}`} onClick={() => moverPunto(punto.id, 1)}>↓</button>
-                  <button type="button" className="particular-btn" aria-label={`Quitar el punto ${indice + 1}`}
+                  <button type="button" className="particular-btn is-icono" disabled={indice === 0}
+                    aria-label={`Subir el punto ${indice + 1}`} title="Subir (Alt + ↑)" onClick={() => moverPunto(punto.id, -1)}>
+                    <IconOrdenAsc aria-hidden="true" />
+                  </button>
+                  <button type="button" className="particular-btn is-icono" disabled={indice === puntos.length - 1}
+                    aria-label={`Bajar el punto ${indice + 1}`} title="Bajar (Alt + ↓)" onClick={() => moverPunto(punto.id, 1)}>
+                    <IconOrdenDesc aria-hidden="true" />
+                  </button>
+                  <button type="button" className="particular-btn is-icono" title="Quitar" aria-label={`Quitar el punto ${indice + 1}`}
                     disabled={puntos.length === 1 && !punto.titulo} onClick={() => quitarPunto(punto.id)}>
                     <IconCerrar aria-hidden="true" />
                   </button>

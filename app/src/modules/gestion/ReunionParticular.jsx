@@ -26,7 +26,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
-import { estiloAsignable } from '../../components/ui.jsx';
+import { estiloAsignable, Progress } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -219,7 +219,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     : proyectoIds.length === 0
       ? 'Marca el proyecto del que se habla'
       : notas.length === 0
-        ? 'Escribe la nota de al menos un proyecto'
+        ? (proyectoAgenda ? 'Anota lo que se dijo en al menos un punto' : 'Escribe la nota de al menos un proyecto')
         : excedidas.length
           ? 'Una nota supera el largo permitido; acórtala'
           : notas.length === 1
@@ -582,9 +582,10 @@ function PuntosDeAgenda({ agenda, porPunto, otros, onPunto, onOtros, editorProps
   const sinComentar = new Set(puntosSinComentar(agenda, porPunto));
   return (
     <div className="particular-puntos">
-      <p className="particular-puntos-avance tnum" role="status">
+      <div className="particular-puntos-avance tnum" role="status">
+        <Progress pct={Math.round(((agenda.length - sinComentar.size) / agenda.length) * 100)} />
         {agenda.length - sinComentar.size} de {agenda.length} puntos con comentarios
-      </p>
+      </div>
       <ol>
         {agenda.map((punto, indice) => (
           <li key={punto.id} className="particular-punto" data-comentado={sinComentar.has(punto.id) ? undefined : ''}>

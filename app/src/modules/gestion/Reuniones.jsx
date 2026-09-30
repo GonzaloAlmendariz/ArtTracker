@@ -17,7 +17,7 @@ import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDelArea, compromisosDeEntrada } from '../../lib/compromisos.js';
 import { useEfectoAlCumplir } from '../../components/useEfectoAlCumplir.jsx';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
-import { Cifras, IconButton, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { Avatar, Cifras, IconButton, PageHeader, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { FormularioEntrada } from '../bitacora/Bitacora.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
@@ -31,6 +31,17 @@ import ReunionParticular from './ReunionParticular.jsx';
 import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
 import RevisarReunionRegistrada, { lineasDeSesion } from './RevisarReunionRegistrada.jsx';
+
+// Cuándo cae una reunión agendada, dicho como se diría: hoy, mañana o el día.
+const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+function diaRelativo(fecha) {
+  const hoy = hoyISO();
+  const manana = new Date(`${hoy}T12:00:00`);
+  manana.setDate(manana.getDate() + 1);
+  if (fecha === hoy) return 'Hoy';
+  if (fecha === manana.toISOString().slice(0, 10)) return 'Mañana';
+  return DIAS_SEMANA[new Date(`${fecha}T12:00:00`).getDay()];
+}
 
 export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado = false, onRegistrarAtendido }) {
   const irA = useIrA();
@@ -62,6 +73,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const [enCurso, setEnCurso] = useState(null);
   const agendarRef = useRef(null);
   const agendadas = useMemo(() => reunionesAgendadas(data), [data]);
+  const hoy = hoyISO();
+  const pasadas = agendadas.filter((evento) => evento.fecha < hoy).length;
   const serie = useMemo(() => eventoEstatusSemanal(data), [data]);
   const sinAprobar = useMemo(() => proyectosDelRecorrido(data).sinAprobar.length, [data]);
 
@@ -254,32 +267,50 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             {agendadas.length > 0 && (
               <section className="panel reuniones-agendadas" aria-label="Reuniones agendadas">
                 <header>
-                  <span className="micro-label">Reuniones agendadas</span>
-                  <span className="tnum">{agendadas.length} por registrar</span>
+                  <span>
+                    <span className="micro-label">Próximas</span>
+                    <h3 className="section-title">Reuniones agendadas</h3>
+                  </span>
+                  <Cifras items={[
+                    { valor: agendadas.length, etiqueta: 'por registrar' },
+                    pasadas > 0 && { valor: pasadas, etiqueta: pasadas === 1 ? 'ya pasó' : 'ya pasaron' },
+                  ]} />
                 </header>
                 <ul>
                   {agendadas.map((evento) => {
                     const p = proyecto(evento.proyectoId);
                     const reunion = evento.reunionParticular;
                     const vinculo = etiquetaDeVinculo(data, evento);
-                    const paso = evento.fecha < hoyISO();
+                    const paso = evento.fecha < hoy;
+                    const equipo = (evento.responsableIds ?? []).map(persona).filter(Boolean);
                     return (
-                      <li key={evento.id} data-paso={paso ? '' : undefined}>
+                      <li key={evento.id} data-paso={paso ? '' : undefined} data-hoy={evento.fecha === hoy ? '' : undefined}>
                         <span className="reuniones-agendada-cuando tnum">
+                          <small>{diaRelativo(evento.fecha)}</small>
                           <strong>{fmtCorto(evento.fecha)}</strong>
                           {evento.horaInicio && <small>{evento.horaInicio}–{evento.horaFin}</small>}
                         </span>
                         <span className="reuniones-agendada-que">
                           <strong>{evento.titulo}</strong>
                           <small>
-                            {p && <span className="chip reuniones-chip-proyecto">{p.codigo}</span>}
+                            {p && (
+                              <span className="chip reuniones-chip-proyecto" style={p.color ? { '--p-color': p.color } : undefined}>
+                                <IconoProyecto proyecto={p} size="micro" />
+                                {p.codigo}
+                              </span>
+                            )}
                             {reunion.contraparte && <span>Con {reunion.contraparte}</span>}
                             {vinculo && <span>{reunion.vinculo?.clase === 'entregable' ? 'Entregable' : 'Compromiso'}: {vinculo}</span>}
-                            <span>{reunion.agenda.length} {reunion.agenda.length === 1 ? 'punto' : 'puntos'} de agenda</span>
+                            <span className="tnum">{reunion.agenda.length} {reunion.agenda.length === 1 ? 'punto' : 'puntos'} de agenda</span>
                             {paso && <span className="reuniones-agendada-aviso">Ya pasó y falta registrarla</span>}
                           </small>
                         </span>
                         <span className="reuniones-agendada-acciones">
+                          {equipo.length > 0 && (
+                            <span className="reuniones-agendada-equipo" aria-label={`Del equipo: ${equipo.map((item) => item.nombre).join(', ')}`}>
+                              {equipo.map((item) => <Avatar key={item.id} resp={item} />)}
+                            </span>
+                          )}
                           <IconButton
                             label={`Editar la agenda de ${evento.titulo}`}
                             Icon={IconEditar}
