@@ -24,6 +24,17 @@
       ],
       "cwd": "app",
       "port": 5200
+    },
+    {
+      "name": "reporte-local",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "local",
+        "--prefix",
+        "servicio-reporte"
+      ],
+      "port": 8790
     }
   ]
 }

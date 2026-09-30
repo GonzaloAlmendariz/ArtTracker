@@ -1,0 +1,11 @@
+{
+  "name": "arttracker-reporte",
+  "private": true,
+  "type": "module",
+  "description": "Servicio web del reporte diario del equipo de ArtTracker (Cloudflare Worker + KV)",
+  "scripts": {
+    "local": "node --watch-path=src --watch-path=scripts scripts/servidor-local.mjs",
+    "test": "node --test test/*.test.mjs",
+    "desplegar": "npx wrangler deploy"
+  }
+}

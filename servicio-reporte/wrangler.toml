@@ -1,0 +1,20 @@
+# Servicio del reporte diario del equipo (ver LEEME.md).
+name = "arttracker-reporte"
+main = "src/worker.js"
+compatibility_date = "2026-09-01"
+# Se publica en <nombre>.<cuenta>.workers.dev; sin versiones de prueba
+# con su propia dirección (compartirían los mismos reportes).
+workers_dev = true
+preview_urls = false
+
+# Guarda las hojas del día y los reportes. El id lo da
+# «npx wrangler kv namespace create REPORTES» (ver LEEME.md, paso 3).
+[[kv_namespaces]]
+binding = "REPORTES"
+id = "e69f917fee42435f9d6460ffd5f53235"
+
+# Aviso opcional al teléfono: cada 10 minutos entre las 4 y las 7 p. m. de
+# Lima (21–23 h UTC), de lunes a sábado. Solo avisa una vez por día, después
+# de la hora límite, y solo si AVISO_NTFY está configurado.
+[triggers]
+crons = ["*/10 21-23 * * 1-6"]
