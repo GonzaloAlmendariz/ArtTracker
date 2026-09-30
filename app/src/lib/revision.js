@@ -10,7 +10,7 @@
 // Un entregable es interno (para el dueño) o al cliente (compromiso con
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
-import { addDays, esFinDeSemana, feriadosSet, fmtLargo, proyectoFinalizado, responsablesDeEntregable, toISO } from './domain.js';
+import { addDays, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo, proyectoFinalizado, responsablesDeEntregable, toISO } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
@@ -207,4 +207,23 @@ export function indicadoresRevision(data) {
     masDeDos,
     sobreLaHora,
   };
+}
+
+// Fechas dentro de una frase de la bandeja: «hoy», «mañana», «ayer» o «el 1
+// oct» (con el año solo si no es el de hoy). Con hora para un envío: «hoy,
+// 09:30 a. m.».
+export function cuandoEnFrase(fecha, hoy) {
+  if (!ISO.test(fecha ?? '')) return '';
+  if (ISO.test(hoy ?? '')) {
+    if (fecha === hoy) return 'hoy';
+    if (fecha === addDays(hoy, 1)) return 'mañana';
+    if (fecha === addDays(hoy, -1)) return 'ayer';
+  }
+  return `el ${hoy && fecha.slice(0, 4) !== hoy.slice(0, 4) ? fmtLargo(fecha) : fmtCorto(fecha)}`;
+}
+const HORA_FRASE = new Intl.DateTimeFormat('es-PE', { hour: '2-digit', minute: '2-digit' });
+export function cuandoConHora(valor, hoy) {
+  const d = new Date(valor ?? '');
+  if (Number.isNaN(d.getTime())) return '';
+  return `${cuandoEnFrase(toISO(d), hoy)}, ${HORA_FRASE.format(d)}`;
 }

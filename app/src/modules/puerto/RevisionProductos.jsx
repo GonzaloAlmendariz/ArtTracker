@@ -11,14 +11,13 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { feriadosSet, fmtFechaHora, fmtLargo } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, bandejaRevision, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
+import { feriadosSet } from '../../lib/domain.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, cuandoEnFrase, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { IconCalendario, IconEntregable, IconSecRevisiones } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import './revision-productos.css';
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
-const enviado = (iso) => fmtFechaHora(iso) || '';
 
 function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
   const [comentarios, setComentarios] = useState('');
@@ -61,15 +60,16 @@ function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
   );
 }
 
-function FilaRevision({ item, grupo, personaDe, onEmpezar, onVistoBueno, onDevolver, onAbrir }) {
+function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, onDevolver, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
   const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
+  // Fechas dichas como en una frase: «hoy», «mañana» o «el 1 oct».
   let detalle;
-  if (grupo === 'esperando') detalle = `${quien ? `${quien} lo envió` : 'Enviado'} el ${enviado(item.enviadoEn)}`;
-  else if (grupo === 'revisando') detalle = `${quien ? `Enviado por ${quien}` : 'Enviado'} el ${enviado(item.enviadoEn)}`;
-  else if (grupo === 'proximas') detalle = `Revisión desde el ${fmtLargo(item.fechaRevision)}; entrega el ${fmtLargo(entregable.fecha)}${equipo ? `. A cargo de ${equipo}` : ''}`;
-  else detalle = `Corrección para el ${fmtLargo(ciclo.plazo)}${equipo ? `. A cargo de ${equipo}` : ''}`;
+  if (grupo === 'esperando') detalle = `${quien ? `${quien} lo envió` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
+  else if (grupo === 'revisando') detalle = `${quien ? `Enviado por ${quien}` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
+  else if (grupo === 'proximas') detalle = `Revisión desde ${cuandoEnFrase(item.fechaRevision, hoy)}; entrega ${cuandoEnFrase(entregable.fecha, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
+  else detalle = `Corrección para ${cuandoEnFrase(ciclo.plazo, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
   return (
     <li className="revision-fila" data-grupo={grupo}>
       <div className="revision-fila-copia">
@@ -133,7 +133,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onAbrir: abrir };
+  const acciones = { hoy, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onAbrir: abrir };
 
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;

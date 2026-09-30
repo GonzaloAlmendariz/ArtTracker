@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision,
+  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -160,4 +160,12 @@ test('indicadores del dueño: rondas por producto y productos que llegaron sobre
   };
   assert.deepEqual(indicadoresRevision(data), { conRondas: 2, rondasPorProducto: 2, masDeDos: 1, sobreLaHora: 1 });
   assert.deepEqual(indicadoresRevision({ proyectos: [] }), { conRondas: 0, rondasPorProducto: null, masDeDos: 0, sobreLaHora: 0 });
+});
+
+test('las fechas de la bandeja se dicen como en una frase', () => {
+  const hoy = '2026-09-30';
+  assert.deepEqual(['2026-09-30', '2026-10-01', '2026-09-29', '2026-10-05', '2027-01-04'].map((f) => cuandoEnFrase(f, hoy)),
+    ['hoy', 'mañana', 'ayer', 'el 5 oct', 'el 4 ene 2027']);
+  assert.equal(cuandoEnFrase('', hoy), '');
+  assert.match(cuandoConHora('2026-09-30T17:00:00.000Z', hoy), /^hoy, \d{2}:\d{2}/);
 });
