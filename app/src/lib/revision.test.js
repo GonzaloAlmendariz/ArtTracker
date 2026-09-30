@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto,
+} from './revision.js';
+import {
+  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, updSub,
+} from './mutators.js';
+
+const base = () => ({
+  responsables: [{ id: 'r-uli', nombre: 'Ulises', estado: 'activo' }],
+  proyectos: [{
+    id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [], insumos: [],
+    entregables: [{ id: 'e1', nombre: 'PPT de casos de burla', fecha: '2026-09-30', estado: 'pendiente', microId: 'mi1',
+      transiciones: [{ de: 'pendiente', a: 'en_curso', fecha: '2026-09-28T10:00:00.000Z' }, { de: 'en_curso', a: 'pendiente', fecha: '2026-09-28T11:00:00.000Z' }] }],
+  }],
+  macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-09-21', fin: '2026-10-02', estado: 'en_curso' }],
+  micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Finalizar PPT', fecha: '2026-09-30', dias: 1, estado: 'pendiente' }],
+  feriados: [{ fecha: '2026-10-08', nombre: 'Combate de Angamos' }],
+});
+const entregable = (d) => d.proyectos[0].entregables[0];
+const ids = { proyectoId: 'p1', entregableId: 'e1' };
+
+test('ciclo completo con tres rondas: listo, revisión, comentarios y visto bueno', () => {
+  let d = base();
+  d = marcarListoParaRevision({ ...ids, enviadoPor: 'r-uli', fecha: '2026-09-29T15:00:00.000Z' })(d);
+  assert.equal(entregable(d).estado, 'en_revision');
+  assert.equal(cicloDe(entregable(d)).fase, 'listo');
+  assert.equal(cicloDe(entregable(d)).turno, 'dueno');
+  d = empezarRevision({ ...ids, fecha: '2026-09-29T17:00:00.000Z' })(d);
+  assert.equal(cicloDe(entregable(d)).fase, 'revision');
+  d = devolverConComentarios({ ...ids, comentarios: 'Ajustar los títulos de las láminas 3 a 5', fecha: '2026-09-30T09:00:00.000Z' })(d);
+  let ciclo = cicloDe(entregable(d));
+  assert.deepEqual([ciclo.fase, ciclo.turno, ciclo.ronda, ciclo.plazo], ['comentarios', 'equipo', 1, '2026-10-01']);
+  assert.equal(entregable(d).estado, 'en_curso');
+  d = reenviarCorregido({ ...ids, enviadoPor: 'r-uli', fecha: '2026-10-01T10:00:00.000Z' })(d);
+  d = devolverConComentarios({ ...ids, comentarios: 'Falta la fuente', plazo: '2026-10-05', fecha: '2026-10-01T16:00:00.000Z' })(d);
+  assert.equal(cicloDe(entregable(d)).plazo, '2026-10-05');
+  d = reenviarCorregido({ ...ids, enviadoPor: 'r-uli', fecha: '2026-10-02T10:00:00.000Z' })(d);
+  d = darVistoBueno({ ...ids, fecha: '2026-10-02T12:00:00.000Z' })(d);
+  const final = entregable(d);
+  assert.equal(final.estado, 'aprobado');
+  assert.equal(cicloDe(final).fase, 'visto_bueno');
+  assert.deepEqual(final.rondas.map((r) => [r.n, r.resultado]), [[1, 'comentarios'], [2, 'comentarios'], [3, 'visto_bueno']]);
+  // Las transiciones previas se conservan y cada cambio de estado suma una.
+  assert.equal(final.transiciones.length, 2 + 6);
+  assert.equal(final.transiciones.filter((t) => t.a === 'en_revision').length, 3);
+});
+
+test('no abre una segunda ronda mientras hay una abierta, ni devuelve sin comentarios', () => {
+  let d = marcarListoParaRevision({ ...ids, fecha: '2026-09-29T15:00:00.000Z' })(base());
+  assert.equal(marcarListoParaRevision({ ...ids, fecha: '2026-09-29T16:00:00.000Z' })(d), d);
+  assert.equal(devolverConComentarios({ ...ids, comentarios: '  ' })(d), d);
+  d = darVistoBueno(ids)(d);
+  assert.equal(marcarListoParaRevision(ids)(d), d, 'un producto aprobado no vuelve a revisión por sí solo');
+});
+
+test('la fecha de revisión se adelanta en días hábiles según la clase', () => {
+  const feriados = new Set(['2026-10-08']);
+  assert.equal(fechaRevision({ fecha: '2026-10-09', clase: 'cliente' }), '2026-10-02');
+  assert.equal(fechaRevision({ fecha: '2026-10-09', clase: 'cliente' }, feriados), '2026-10-01');
+  assert.equal(fechaRevision({ fecha: '2026-10-05' }), '2026-10-02', 'interno: un día hábil antes, saltando el fin de semana');
+  assert.equal(fechaRevision({ fecha: '2026-10-09', clase: 'cliente', anticipacionDias: 7 }), '2026-09-30');
+  assert.equal(moverDiasHabiles('2026-10-02', 1), '2026-10-05');
+  assert.equal(plazoCorreccionPorDefecto('2026-10-07', feriados), '2026-10-09');
+});
+
+test('un entregable antiguo queda interno, sin rondas y con su historia intacta', () => {
+  const d = updSub('p1', 'entregables', 'e1', { nombre: 'PPT de casos de burla (v2)' })(base());
+  const e = entregable(d);
+  assert.equal(e.clase, undefined);
+  assert.equal(e.rondas, undefined);
+  assert.equal(claseDe(e), 'interno');
+  assert.equal(anticipacionDe(e), 1);
+  assert.equal(e.transiciones.length, 2);
+  assert.equal(cicloDe(e).fase, 'elaboracion');
+  const cliente = updSub('p1', 'entregables', 'e1', { clase: 'cliente', anticipacionDias: 5 })(base());
+  assert.deepEqual([entregable(cliente).clase, entregable(cliente).anticipacionDias], ['cliente', 5]);
+});

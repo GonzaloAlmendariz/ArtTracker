@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, diffDays, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, diffDays, feriadosSet, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -30,6 +30,7 @@ import {
 import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
+import { CLASES_ENTREGABLE, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
@@ -853,6 +854,13 @@ const normalizarSub = (key, item) => {
     : (item.responsableId ? [item.responsableId] : []);
   const encargadoEntregaId = typeof item.encargadoEntregaId === 'string' && item.encargadoEntregaId
     ? item.encargadoEntregaId : null;
+  // Ciclo de revisión (lib/revision.js): clase, anticipación y rondas. Solo
+  // se guardan si existen; un entregable antiguo queda interno y sin rondas.
+  const clase = CLASES_ENTREGABLE.includes(item.clase) ? item.clase : null;
+  const anticipacion = Math.round(Number(item.anticipacionDias));
+  const anticipacionDias = item.anticipacionDias != null && Number.isFinite(anticipacion) && anticipacion >= 0 && anticipacion <= 30
+    ? anticipacion : null;
+  const rondas = normalizarRondas(item.rondas);
   return {
     id: item.id,
     nombre,
@@ -863,6 +871,9 @@ const normalizarSub = (key, item) => {
     ...(encargadoEntregaId ? { encargadoEntregaId } : {}),
     ...(item.importSource ? { importSource: item.importSource } : {}),
     ...(transiciones.length ? { transiciones } : {}),
+    ...(clase ? { clase } : {}),
+    ...(anticipacionDias != null ? { anticipacionDias } : {}),
+    ...(rondas.length ? { rondas } : {}),
   };
 };
 const agregarSub = (pid, key, item) => (d) => {
@@ -1025,6 +1036,50 @@ export const marcarEntregadoSegunNota = ({ proyectoId, entregableId, entradaId }
     })),
   };
 };
+// ── Ciclo de revisión de un entregable (lib/revision.js) ───────────────────
+// Cada paso cambia las rondas y, cuando corresponde, el estado por updSub:
+// así se siguen registrando las transiciones que miden el ciclo.
+const entregableDe = (d, pid, id) => d.proyectos.find((p) => p.id === pid)?.entregables?.find((e) => e.id === id) ?? null;
+const conRondas = (rondas, cambio) => rondas.map((r, i) => (i === rondas.length - 1 ? { ...r, ...cambio } : r));
+
+// El equipo avisa que el producto está listo (o corregido): abre una ronda.
+export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString() }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  if (!e || e.estado === 'entregado' || e.estado === 'aprobado' || rondaAbierta(e)) return d;
+  const rondas = [...(e.rondas ?? []), { enviadoEn: fecha, enviadoPor }];
+  return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d);
+};
+export const reenviarCorregido = marcarListoParaRevision;
+
+// El dueño toma el producto: queda en sus manos.
+export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const abierta = e && rondaAbierta(e);
+  if (!abierta || abierta.revisionDesde) return d;
+  return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(e.rondas, { revisionDesde: fecha }) })(d);
+};
+
+export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const abierta = e && rondaAbierta(e);
+  if (!abierta) return d;
+  const rondas = conRondas(e.rondas, { revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'visto_bueno', cerradaEn: fecha });
+  return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'aprobado' })(d);
+};
+
+// Vuelve a manos del equipo con comentarios y un plazo (1 día hábil si no
+// se indica otro).
+export const devolverConComentarios = ({ proyectoId, entregableId, comentarios, plazo = null, fecha = new Date().toISOString() }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const abierta = e && rondaAbierta(e);
+  if (!abierta || !String(comentarios ?? '').trim()) return d;
+  const plazoCorreccion = plazo || plazoCorreccionPorDefecto(fecha.slice(0, 10), feriadosSet(d));
+  const rondas = conRondas(e.rondas, {
+    revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: String(comentarios).trim(), plazoCorreccion, cerradaEn: fecha,
+  });
+  return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_curso' })(d);
+};
+
 export const delSub = (pid, key, id) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   if (!proyecto || !SUBLISTAS_PROYECTO.has(key) || !proyecto[key]?.some((item) => item.id === id)) return d;
