@@ -482,6 +482,30 @@
   font-size: var(--text-micro);
 }
 .gantt-row.is-micro { height: var(--gantt-row-micro); }
+/* Serie: lo que se repite, en una sola fila con una marca por fecha. */
+.gantt-row.is-serie { height: var(--gantt-row-micro); }
+.gantt-row.is-serie .gantt-label { padding-left: var(--space-2); }
+.gantt-serie-nombre { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
+.gantt-serie-nombre > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--primary); }
+.gantt-serie-nombre > span { min-width: 0; overflow-wrap: anywhere; }
+.gantt-serie-cuenta { flex: none; color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+.gantt-serie-marca {
+  position: absolute; top: 50%; z-index: 2;
+  left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
+  display: inline-flex; padding: var(--space-1);
+  border: 0; border-radius: var(--radius-pill); background: transparent;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.gantt-serie-marca:hover, .gantt-serie-marca.is-selected { background: var(--primary-soft); }
+.gantt-serie-marca:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.gantt-serie-punto {
+  width: var(--indicator-node); height: var(--indicator-node);
+  border: 2px solid color-mix(in srgb, var(--p-color, var(--primary)) 62%, var(--border-strong));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 26%, var(--surface-paper));
+}
+.gantt-serie-marca[data-estado="hecha"] .gantt-serie-punto { background: var(--success); border-color: var(--success-fg); }
 .gantt-row.is-micro .gantt-label { padding-left: var(--space-2); }
 .gantt-row.is-micro .gantt-label-text { color: var(--text-soft); font-size: var(--text-caption); }
 .gantt-row.is-entregable {

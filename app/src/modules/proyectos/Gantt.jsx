@@ -45,6 +45,8 @@ import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import GanttDateHeader from './GanttDateHeader.jsx';
 import GanttDeliverableRow from './GanttDeliverableRow.jsx';
+import GanttSerieRow from './GanttSerieRow.jsx';
+import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
@@ -413,6 +415,49 @@ export default function Gantt({
       const actividades = [...macrosCoincidentes, ...micros];
       const analisisCritico = rutaCriticaPorProyecto.get(p.id);
       const criticidadDe = (kind, id) => analisisCritico?.items.get(claveActividadCronograma(kind, id));
+      // Las micros de una macro, con cada serie (lo que se repite) en una sola
+      // fila con una marca por fecha, y el entregable de cada micro debajo.
+      const filasDeMicros = (m, prefijo) => {
+        const propias = micros.filter((mi) => mi.macroId === m.id);
+        const series = seriesDeMicros(propias);
+        const serieDe = new Map(series.flatMap((serie) => serie.micros.map((mi) => [mi.id, serie])));
+        let posicion = 0;
+        for (const mi of propias) {
+          const serie = serieDe.get(mi.id);
+          if (serie && serie.micros[0].id !== mi.id) continue;
+          posicion += 1;
+          const wbs = `${prefijo}.${posicion}`;
+          if (serie) {
+            const visibles = serie.micros.filter((x) => !(ocultarHechas && x.estado === 'hecha'));
+            if (!visibles.length) continue;
+            const entregas = visibles.map((x) => ({
+              micro: { ...x, ...rangoMicro(x) },
+              entregable: entregablesDeMicro(p, x.id)[0] ?? null,
+            }));
+            filas.push({
+              kind: 'serie', id: `serie:${m.id}:${serie.base}`, proyectoId: p.id, pColor: pc, wbs,
+              nombre: nombreDeSerie(serie), entregas, estado: estadoDeSerie(visibles),
+              inicio: entregas[0].micro.inicio, fin: entregas.at(-1).micro.fin,
+            });
+            continue;
+          }
+          if (ocultarHechas && mi.estado === 'hecha') continue;
+          const r = rangoMicro(mi);
+          filas.push({ kind: 'micro', ...mi, inicio: r.inicio, fin: r.fin, pColor: pc, wbs });
+          // El entregable de una micro se intercala justo debajo de ella: es
+          // su resultado directo, no un compromiso al cierre de la macro.
+          if (nivel === 'detalle') {
+            for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
+              if (ocultarHechas && entregable.estado === 'entregado') continue;
+              filas.push({
+                kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
+                wbs: `${wbs}.R${rIndex + 1}`,
+                esExterno: false,
+              });
+            }
+          }
+        }
+      };
       const criticasProyecto = [
         ...macrosCoincidentes.map((actividad) => criticidadDe('macro', actividad.id)),
         ...micros.map((actividad) => criticidadDe('micro', actividad.id)),
@@ -470,23 +515,7 @@ export default function Gantt({
             kind: 'macro', ...m, pColor: pc, wbs: `${eIndex + 1}.${mIndex + 1}`,
             entregables: entregablesDeMacro(p, m.id),
           });
-          for (const [miIndex, mi] of micros.filter((mi) => mi.macroId === m.id).entries()) {
-            if (ocultarHechas && mi.estado === 'hecha') continue;
-            const r = rangoMicro(mi);
-            filas.push({ kind: 'micro', ...mi, inicio: r.inicio, fin: r.fin, pColor: pc, wbs: `${eIndex + 1}.${mIndex + 1}.${miIndex + 1}` });
-            // El entregable de una micro se intercala justo debajo de ella: es
-            // su resultado directo, no un compromiso al cierre de la macro.
-            if (nivel === 'detalle') {
-              for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
-                if (ocultarHechas && entregable.estado === 'entregado') continue;
-                filas.push({
-                  kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
-                  wbs: `${eIndex + 1}.${mIndex + 1}.${miIndex + 1}.R${rIndex + 1}`,
-                  esExterno: false,
-                });
-              }
-            }
-          }
+          filasDeMicros(m, `${eIndex + 1}.${mIndex + 1}`);
           if (nivel === 'detalle') {
             for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
               if (ocultarHechas && entregable.estado === 'entregado') continue;
@@ -514,21 +543,7 @@ export default function Gantt({
               kind: 'macro', ...m, pColor: pc, wbs: `S.${mIndex + 1}`,
               entregables: entregablesDeMacro(p, m.id),
             });
-            for (const [miIndex, mi] of micros.filter((x) => x.macroId === m.id).entries()) {
-              if (ocultarHechas && mi.estado === 'hecha') continue;
-              const rm = rangoMicro(mi);
-              filas.push({ kind: 'micro', ...mi, inicio: rm.inicio, fin: rm.fin, pColor: pc, wbs: `S.${mIndex + 1}.${miIndex + 1}` });
-              if (nivel === 'detalle') {
-                for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
-                  if (ocultarHechas && entregable.estado === 'entregado') continue;
-                  filas.push({
-                    kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
-                    wbs: `S.${mIndex + 1}.${miIndex + 1}.R${rIndex + 1}`,
-                    esExterno: false,
-                  });
-                }
-              }
-            }
+            filasDeMicros(m, `S.${mIndex + 1}`);
             if (nivel === 'detalle') {
               for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
                 if (ocultarHechas && entregable.estado === 'entregado') continue;
@@ -575,9 +590,17 @@ export default function Gantt({
     filas: modelo?.filas,
   });
 
-  const detalleSeleccionado = seleccion && modelo?.filas.find((fila) =>
+  // Una micro de una serie no tiene fila propia: se busca dentro de la serie.
+  const detalleSeleccionado = seleccion && (modelo?.filas.find((fila) =>
     fila.kind === seleccion.kind && fila.id === seleccion.id && fila.proyectoId === seleccion.proyectoId
-  );
+  ) ?? (seleccion.kind === 'micro' ? (() => {
+    for (const fila of modelo?.filas ?? []) {
+      if (fila.kind !== 'serie' || fila.proyectoId !== seleccion.proyectoId) continue;
+      const entrega = fila.entregas.find((item) => item.micro.id === seleccion.id);
+      if (entrega) return { kind: 'micro', ...entrega.micro, pColor: fila.pColor, wbs: fila.wbs };
+    }
+    return null;
+  })() : null));
   const proyectoSeleccionado = detalleSeleccionado
     ? data.proyectos.find((item) => item.id === detalleSeleccionado.proyectoId)
     : null;
@@ -1455,6 +1478,12 @@ export default function Gantt({
                 markerEnd={`url(#${conector.critica ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />)}
             </svg>}
             {filas.map((f) => {
+              if (f.kind === 'serie') {
+                return <GanttSerieRow key={`serie-${f.proyectoId}-${f.id}`}
+                  fila={f} col={col} hoy={hoy}
+                  seleccionadaId={seleccion?.kind === 'micro' && seleccion.proyectoId === f.proyectoId ? seleccion.id : null}
+                  onSeleccionar={(micro, trigger) => seleccionarFila({ kind: 'micro', id: micro.id, proyectoId: f.proyectoId }, trigger)} />;
+              }
               if (f.kind === 'entregable') {
                 return <GanttDeliverableRow key={`entregable-${f.proyectoId}-${f.id}`}
                   fila={f} col={col} totalDias={dias.length} hoy={hoy}

@@ -1,0 +1,48 @@
+// Fila de una serie en el lienzo temporal: lo que se repite (el reporte de
+// cada semana) va en una sola fila, con una marca por fecha. Cada marca es la
+// micro de ese día; si tiene entregable, lleva su rombo con el tono de su
+// estado. Elegir una marca abre esa entrega en el detalle.
+import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
+import { IconRepetir } from '../../lib/icons.js';
+
+export default function GanttSerieRow({ fila, col, hoy, seleccionadaId = null, onSeleccionar }) {
+  const hechas = fila.entregas.filter(({ micro }) => micro.estado === 'hecha').length;
+  const siguiente = fila.entregas.find(({ micro }) => micro.estado !== 'hecha') ?? fila.entregas.at(-1);
+  return (
+    <div className={`gantt-row is-serie ${fila.entregas.some(({ micro }) => micro.id === seleccionadaId) ? 'is-selected' : ''}`} style={{ '--p-color': fila.pColor }}>
+      <div className="gantt-label">
+        <span className="gantt-indent" aria-hidden="true" />
+        <span className="gantt-wbs tnum">{fila.wbs}</span>
+        <i className={`gantt-status estado-${fila.estado}`} role="img" aria-label={ESTADO_LABEL[fila.estado] ?? fila.estado} title={ESTADO_LABEL[fila.estado] ?? fila.estado} />
+        <button type="button" className="gantt-label-text es-clic gantt-serie-nombre"
+          title={`Ver la próxima entrega de ${fila.nombre}`}
+          onClick={(event) => onSeleccionar?.(siguiente.micro, event.currentTarget)}>
+          <IconRepetir aria-hidden="true" />
+          <span>{fila.nombre}</span>
+        </button>
+        <span className="gantt-serie-cuenta tnum" title={`${hechas} de ${fila.entregas.length} entregas hechas`}>{hechas}/{fila.entregas.length}</span>
+      </div>
+      <div className="gantt-track">
+        {fila.entregas.map(({ micro, entregable }) => {
+          const vencida = micro.estado !== 'hecha' && Boolean(hoy) && micro.fin < hoy;
+          const estado = entregable
+            ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado)
+            : (ESTADO_LABEL[micro.estado] ?? micro.estado);
+          return (
+            <button key={micro.id} type="button"
+              className={`gantt-serie-marca ${micro.id === seleccionadaId ? 'is-selected' : ''}`}
+              style={{ '--col': col(micro.inicio) }}
+              data-estado={micro.estado}
+              title={`${micro.nombre}. ${fmtCorto(micro.inicio)}. ${vencida ? 'Fuera de fecha' : estado}`}
+              aria-label={`${micro.nombre}, ${fmtCorto(micro.inicio)}. ${vencida ? 'Fuera de fecha' : estado}. Abrir el detalle`}
+              onClick={(event) => onSeleccionar?.(micro, event.currentTarget)}>
+              {entregable
+                ? <i className={`gantt-rombo ${vencida ? 'is-vencido' : ''}`} data-estado={entregable.estado} aria-hidden="true" />
+                : <i className="gantt-serie-punto" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
