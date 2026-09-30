@@ -460,6 +460,10 @@
   transform: translate(-50%, -50%);
   transition: background var(--dur-fast) var(--ease-std);
 }
+/* En la vista por fases, la barra sube y los rombos de sus entregables van en
+   su propia franja debajo, en su fecha: así no tapan el avance de la fase. */
+.gantt-row.is-etapa.is-ejecutiva .gantt-pieza.is-etapa { align-items: flex-start; padding-top: var(--space-2); }
+.gantt-row.is-etapa.is-ejecutiva .gantt-fase-rombo { top: auto; bottom: var(--space-1); transform: translateX(-50%); }
 .gantt-fase-rombo:hover { background: var(--primary-soft); }
 .gantt-fase-rombo:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .gantt-fase-rombo.is-linked { background: var(--primary-soft); }
