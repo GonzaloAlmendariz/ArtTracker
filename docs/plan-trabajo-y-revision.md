@@ -238,6 +238,42 @@ Valores propuestos hasta que el dueño confirme:
 | Plazo de corrección por defecto | 1 día hábil (confirmado) |
 | Actividad recurrente que abarca dos proyectos | Una por macro (una en cada campo), no una sola compartida |
 
+## 8. Casos reales del 30 set: la naturaleza de las actividades
+
+El dueño compartió lo pendiente del equipo para ese día como insumo para
+precisar el modelo (no para registrarlo todavía). Cada caso, con su naturaleza
+y la pieza que le corresponde:
+
+| Caso | Naturaleza | Pieza | ¿Lo cubre la app? |
+|---|---|---|---|
+| Renzo: cálculo de envíos por correo con la data de DTI, comparado con la acreditación anterior, con las limitaciones de DM y la opción de Mailchimp (vie 2 oct) | Producir un análisis para revisión interna; necesita un insumo de un tercero (DTI) y usa un antecedente (la acreditación anterior) | Micro con entregable interno | Sí el entregable y su revisión. No: el insumo de DTI no queda ligado al entregable que lo necesita |
+| Renzo: estructura y cuerpo de los correos por actor (vie 2 oct) | Producir un borrador para revisión interna | Micro con entregable interno | Sí |
+| Kamila: script en R de la limpieza de ACNUR CBI hasta la segunda ronda (hoy) | Corregir un producto devuelto; el comentario cambia la forma del producto (de limpieza manual a script) | Ronda de corrección del entregable | Sí, con el ciclo de revisión. ACNUR no tiene plan todavía (0 fases, 0 macros) |
+| Kamila: estructura del informe de CCSS, introducción y metodología, primer avance (lun 5 oct) | Avanzar por partes un producto mayor, antes de lo que dice el cronograma (el informe final figura del 2 al 13 nov) | Entregable que es avance de otro | No: cada entregable es un producto completo; un avance no tiene lugar propio |
+| Ulises: cuerpo del correo a estudiantes de noveno (hoy) | Producir un borrador para revisión interna | Micro con entregable interno | Sí |
+| Ulises: enviar ese correo si hay autorización del cliente; si no, después | Ejecutar una acción puntual condicionada a una autorización externa, que a su vez espera una tarea del dueño | Micro de un día con condición | A medias: el equipo puede marcar «En espera», pero el plan no dice qué se espera ni de quién |
+| Dueño: enviar a CCSS el cambio de metodología (hoy) | Coordinar: una tarea propia que habilita la de otro | Compromiso del dueño | Sí el compromiso. No: el vínculo con la tarea que desbloquea |
+| Dueño: registrar en la bitácora el cambio de metodología y el porqué | Decidir y dejar constancia | Decisión en la bitácora | Sí la decisión. No: la decisión no queda ligada a las actividades que cambia |
+
+Tipos de actividad que aparecen (la naturaleza, no el nombre):
+
+1. **Producir**: un producto que se revisa (informe, borrador, script).
+2. **Corregir**: rehacer un producto devuelto con comentarios.
+3. **Avanzar por partes**: entregar una parte de un producto mayor antes de terminarlo.
+4. **Ejecutar una acción puntual**: enviar, capacitar, presentar; a veces condicionada.
+5. **Sostener**: lo recurrente mientras dura una macro (fichas del día).
+6. **Coordinar**: lo que hace el dueño para habilitar el trabajo de otro.
+7. **Decidir y registrar**: el cambio y su porqué, en la bitácora.
+
+Piezas que faltan, propuestas como unidades (esperan decisión del dueño):
+
+| Unidad | Qué agrega | Pregunta abierta |
+|---|---|---|
+| U20. Avances de un producto | Un entregable puede ser avance de otro («Informe final, avance 1: introducción y metodología»), con su fecha y su revisión; el producto final muestra sus avances | ¿El avance es un entregable propio ligado al final (propuesta) o una ronda del mismo? |
+| U21. Actividad condicionada | Una micro declara qué espera y de quién («Autorización de CCSS»); el formulario lo muestra, «En espera» no es falla y la bandeja del dueño lo recuerda; se puede ligar al compromiso del dueño que la habilita | ¿Basta un texto de condición o se liga siempre a un compromiso? |
+| U22. Insumo que necesita un entregable | Un insumo (la data de DTI) se liga al entregable que lo necesita; si el insumo no llegó, el entregable lo avisa | ¿Se muestra también en el formulario del equipo? |
+| U23. Decisión que cambia actividades | La entrada de decisión de la bitácora se liga a las actividades que cambia (el correo a estudiantes de noveno) y se ve desde ellas | ¿Hace falta o basta con mencionarlas en el texto? |
+
 ## 7. Estado al abrir el plan
 
 - Código del reporte del equipo y del formulario: sin commit.
