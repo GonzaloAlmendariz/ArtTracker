@@ -1,0 +1,250 @@
+# Plan: modelo de trabajo, reporte diario y revisión de productos
+
+Abierto el 2026-09-30. Recoge lo que el dueño estableció sobre cómo se organiza
+el trabajo del equipo y cómo debe reflejarlo ArtTracker: en el Plan de trabajo,
+en el reporte diario que llena el equipo (servicio-reporte/) y en la revisión
+de cada producto.
+
+Reglas de escritura para todo lo que salga de este plan:
+
+- Sin el punto medio «·» como separador, en la app, en el formulario y en los
+  mensajes. Se separa con puntuación normal o en líneas distintas.
+- Hacia el equipo, lenguaje neutro y llano: sin «macro», «micro»,
+  «compromiso» ni «entregable»; sin rojo ni «Venció»; nada que suene a falla.
+  Por dentro, el dueño sí ve vencidos, rondas y demoras.
+- Formulario del equipo: siempre en tema claro, pensado para computadora.
+
+## 1. El modelo: siete piezas
+
+| Pieza | Qué es | Ejemplo real |
+|---|---|---|
+| Fase | La división más general del proyecto; agrupa macros. Los cronogramas casi nunca la traen; se infiere al importar y se ajusta a mano. | Diseño, Trabajo de campo, Procesamiento |
+| Macro de proceso | Un proceso a cargo de una a tres personas (casi siempre una) que dura una o dos semanas. | Monitoreo del campo; limpieza y sistematización; gráficos del informe |
+| Evento | Una responsabilidad de un solo día que habilita lo siguiente. Es una macro de un día, marcada como evento. | Capacitación de encuestadores: sin ella no se sale a campo |
+| Micro | Una tarea específica de uno a cuatro días, casi siempre dentro de una macro. | Entregar el reporte de inconsistencias dentro de la limpieza |
+| Actividad recurrente | Algo que se hace todos los días o en días fijos mientras dura su macro. No es un producto. | Ulises escanea las fichas del día de CCSS y de Hostigamiento mientras dura cada campo |
+| Entregable | Lo que produce una micro o una macro sin micros. No toda actividad lo tiene. Es interno (para revisión del dueño) o al cliente (compromiso con fecha). | Base limpia y consistenciada; bitácora de campo; PPT de casos de burla; informe final |
+| Serie de entregables periódicos | Un mismo producto que se entrega cada cierto tiempo durante una macro. Se representa con la macro, una micro por fecha y un entregable por micro. | Reporte de avance del trabajo de campo cada viernes |
+
+Relación entre piezas:
+
+```
+Proyecto
+ └─ Fase
+     └─ Macro (proceso o evento)
+         ├─ Actividades recurrentes (solo mientras la macro está en fechas)
+         ├─ Entregable (si la macro no tiene micros)
+         └─ Micro
+             └─ Entregable (si produce algo)
+```
+
+## 2. Lo que la app hace hoy y lo que falta
+
+| Pieza | Hoy | Falta |
+|---|---|---|
+| Fase | `proyecto.etapas` y `macro.etapaId`. Se infiere solo al importar (`schedule-import.js`, `PHASES`) y se edita en el Plan de trabajo. | Corregir la incoherencia: «capacitación» es Campo al importar pero Diseño en `detectarProyecto` (`domain.js`). |
+| Macro de proceso | Completa. | Nada de base. |
+| Evento | No existe como tipo; es una macro de un día más. | Bandera `evento` en la macro; en el Gantt, forma de hito; se relaciona con los controles Pulso (por ejemplo, el de Campo). |
+| Micro | `dias` limitado a 1 o 2 (`microValida` en `mutators.js`, redimensionado y leyenda en `Gantt.jsx`). | Ampliar a 1 a 4 días. |
+| Actividad recurrente | `tareasFijas`: por persona, con un proyecto opcional, sin macro ni periodo (rige desde que se crea hasta que se retira). | Colgarla de una macro: se pide solo entre el inicio y el fin de esa macro, en los días elegidos. Migrar las tareas fijas existentes. |
+| Entregable | Cuelga de una micro o de una macro sin micros; cinco estados; `transiciones` ya cuenta rondas; lista «Por revisar» en `enfoque.js`; métricas de revisión en `coordination.js`. | Clase (interno o al cliente), anticipación de la revisión, comentarios y plazo de corrección por ronda, turno visible (equipo o dueño), aviso inmediato. |
+| Serie periódica | El importador une la primera y la última marca de la fila en un bloque (`markedRange` en `schedule-import.js`). | Detectar series al importar y crearlas a mano en el Plan de trabajo. |
+
+Casos reales detectados al revisar los cronogramas importados: solo dos filas
+son series (marcas separadas por una semana; los demás huecos son fines de
+semana o feriados).
+
+| Cronograma | Actividad | Fechas marcadas |
+|---|---|---|
+| PUCP Hostigamiento | Envío de reporte del trabajo de campo | vie 11, 18 y 25 de setiembre; vie 2 de octubre |
+| Ser Adolescente | Reporte de avance del trabajo de campo | lun 19 y 26 de octubre; lun 2 y mié 11 de noviembre |
+
+## 3. El ciclo de revisión de un producto
+
+```
+En manos del equipo ──► Listo para revisión ──► En revisión del dueño ──► Visto bueno ──► Entregado al cliente
+        ▲                  (aviso inmediato)               │
+        └────── Con comentarios, plazo de corrección ◄─────┘   (ronda 1, 2, 3…)
+```
+
+- El equipo puede terminar antes de la fecha; se espera que así sea. Cada
+  entregable tiene una fecha de revisión: la fecha de entrega menos la
+  anticipación (interno: 1 día hábil; al cliente: la que fije el dueño).
+- Al marcar «Listo para revisión», el aviso sale en el momento (no espera al
+  reporte de las 5:40 p. m.) y al dueño le llega una notificación.
+- El dueño confirma «En revisión» cuando lo toma; el equipo ve que está en sus
+  manos y ese día no se le pide nada sobre ese producto.
+- El dueño da el visto bueno o lo devuelve con comentarios y un plazo de
+  corrección (1 día hábil por defecto, ajustable en cada devolución).
+- Cada vuelta es una ronda con sus comentarios, fechas y turno. Puede haber
+  una, dos o tres rondas.
+- Correspondencia con los estados actuales, sin crear estados nuevos:
+
+| Momento del ciclo | Estado guardado | Detalle |
+|---|---|---|
+| En manos del equipo | `pendiente` o `en_curso` | |
+| Listo para revisión | `en_revision` | ronda abierta, sin fecha de inicio de revisión |
+| En revisión del dueño | `en_revision` | ronda con fecha de inicio de revisión |
+| Con comentarios | `en_curso` | última ronda cerrada con comentarios y plazo |
+| Visto bueno | `aprobado` | |
+| Entregado al cliente | `entregado` | |
+
+## 4. Qué se pregunta cada día en el formulario del equipo
+
+Agrupación: proyecto, fase, proceso, tareas. Sin nombres internos.
+
+| Elemento | Opciones del día |
+|---|---|
+| Proceso sin producto (supervisión de campo) | Sin avance, En avance, Completado, En espera (con nota) |
+| Actividad recurrente de ese proceso | Realizada, No realizada, En espera (solo los días que tocan) |
+| Tarea con producto | Sin avance hoy, Avancé, Listo para revisión, En espera. Luego «En revisión de coordinación». Si vuelve: comentarios, ronda y plazo, con Corrigiendo, Corrección lista, En espera |
+| Evento | Solo su día: Realizado, Reprogramado |
+| Reporte de una serie | Solo cuando se acerca su fecha, con su propio ciclo de revisión |
+| Acuerdo de reunión | Como hoy; se une a la tarea que repite |
+
+«En espera» reemplaza a «Con impedimento» y pide «¿Qué se espera o qué apoyo
+se necesita?». Todas las tareas asignadas son obligatorias; los proyectos con
+función pero sin tareas del día son opcionales.
+
+## 5. Unidades de trabajo, en orden
+
+Cada unidad se cierra con: `cd app && npm run build`, `node --test
+app/src/lib/*.test.js`, `node --test app/electron/*.test.cjs`, `cd
+servicio-reporte && npm test`, revisión visual con `?demo=reporte` y `/demo`,
+y `grep -n "·"` sobre los archivos tocados.
+
+### U1. Lenguaje y agrupación del formulario
+
+- Agrupar por fase, luego proceso, luego tareas (hoy dice «Etapa» sobre la
+  macro, lo que choca con el modelo).
+- «En espera» en lugar de «Con impedimento», también en ArtTracker.
+- Sin rojo ni «Venció» hacia el equipo; fechas neutras.
+- Archivos: `servicio-reporte/src/formulario.js`, `app/src/lib/reporte-equipo.js`
+  (la hoja lleva la fase), `CierreDia.jsx`.
+- Terminado: el formulario no muestra términos internos, rojo ni «·».
+
+### U2. Entregables: clase, anticipación y rondas
+
+- Campos nuevos del entregable: `clase` (`interno` o `cliente`, por defecto
+  `interno`), `anticipacionDias` (por defecto 1 si es interno; al cliente, el
+  valor que fije el dueño), `rondas[]` con `enviadoEn`, `enviadoPor`,
+  `revisionDesde`, `resultado` (`visto_bueno` o `comentarios`), `comentarios`,
+  `plazoCorreccion`, `cerradaEn`.
+- Mutadores: `marcarListoParaRevision`, `empezarRevision`, `darVistoBueno`,
+  `devolverConComentarios`, `reenviarCorregido`. Registran también
+  `transiciones` para no romper las métricas actuales.
+- Migración: los entregables existentes quedan como internos, sin rondas; las
+  transiciones previas se conservan.
+- Plan de trabajo (`EntregablesLane.jsx`, `InsumosEntregables.jsx`): editar
+  clase y anticipación; ver rondas y comentarios; editar el encargado de la
+  entrega (hoy existe en el modelo pero ninguna vista lo edita).
+- Terminado: pruebas de dominio del ciclo completo con tres rondas.
+
+### U3. Bandeja «Por revisar» y aviso inmediato
+
+- Servicio: `POST /api/r/<token>/listo` para avisar que un producto está listo
+  sin esperar el reporte; el dueño lo lee con la clave.
+- ArtTracker: al traer un aviso, aplica `marcarListoParaRevision` y notifica
+  («Kamila envió a revisión: PPT de casos de burla»).
+- Panorama: bandeja con los productos listos, en revisión y con comentarios
+  vencidos; acciones empezar revisión, visto bueno, devolver con comentarios y
+  plazo. Parte de la lista «Por revisar» que ya existe en `enfoque.js`.
+- La hoja publicada lleva el estado del ciclo, la ronda, los comentarios y el
+  plazo, para que el equipo los vea.
+- Terminado: recorrido completo en local, desde marcar listo en el formulario
+  hasta el visto bueno en ArtTracker, con dos rondas.
+
+### U4. Formulario: una tarea, un ciclo
+
+- La tarea con producto muestra su ciclo en lugar de las opciones genéricas.
+- En revisión del dueño, la tarea no cuenta como pendiente.
+- Con comentarios, muestra los comentarios, la ronda y el plazo.
+- Terminado: la confirmación y el resumen reflejan el ciclo.
+
+### U5. Actividades recurrentes colgadas de su macro
+
+- Campo `macroId` y días de la semana en la actividad recurrente; vigente
+  solo entre el inicio y el fin de la macro.
+- Plan de trabajo: crear y editar actividades recurrentes dentro de la macro.
+- Migrar las `tareasFijas` actuales (quedan sin macro y siguen funcionando
+  como hoy hasta que el dueño las asigne).
+- Formulario y Cierre del día: la actividad aparece bajo su proceso.
+- Terminado: el caso de Ulises con fichas diarias en dos campos distintos.
+
+### U6. Evento y micros de uno a cuatro días
+
+- Bandera `evento` en la macro (de un día); forma de hito en el Gantt;
+  relación opcional con un control Pulso.
+- `microValida`, redimensionado del Gantt, leyenda y pruebas para 1 a 4 días.
+- Resolver la incoherencia de «capacitación» entre importador y detección.
+
+### U7. Series de entregables periódicos
+
+- Importador: si las marcas de una fila están separadas por cinco o más días
+  hábiles de forma regular, crear la macro, una micro de un día por marca y un
+  entregable por micro («Reporte de avance, semana 1»…).
+- Plan de trabajo: «Repetir cada…» para crear una serie a mano (día de la
+  semana, desde, hasta).
+- Formulario: cada reporte aparece solo cuando se acerca su fecha.
+- Terminado: reimportar los dos cronogramas reales en una copia y comprobar
+  las dos series.
+
+### U8. Cronograma, calendario e indicadores
+
+- Gantt: ventana de revisión antes de cada entrega al cliente.
+- Calendario: entregas al cliente e inicio de su revisión.
+- Indicadores internos (solo para el dueño): rondas por producto, productos
+  que llegan sobre la hora, correcciones vencidas.
+
+### U9. Corrección de los datos reales (con confirmación en cada paso)
+
+Respaldo con `npm run respaldar`, prueba en seco, escritura con
+`writeDataAtomic`, y la app cerrada.
+
+- PUCP Hostigamiento: convertir «Envío de reporte del trabajo de campo» en la
+  serie de cuatro reportes; mover el entregable «Reporte del trabajo de campo»
+  al reporte del 2 de octubre; marcar como entregados los ya enviados.
+  Renombrar o borrar «Reunión de coordinación para la estructura del
+  entregable» y «Aprobación de entregables».
+- Ser Adolescente: responsables según funciones (Campo: Sabina;
+  Procesamiento: Ulises; Cualitativo: Gabriela; el dueño en evaluación del
+  piloto y entrega final; ¿Renzo en la edición final del cuestionario?);
+  productos propuestos; estados que no calzan con las fechas; serie de
+  reportes de avance; errata «Llimpieza».
+- Perfil de CCSS: Magda en «Ejecución de encuestas»; Renzo y Kamila en
+  «Procesamiento de datos»; renombrar «Envío de Informe en Word y PPT» a
+  «Informe en Word y PPT»; revisar los dos acuerdos abiertos.
+- ACNUR PDM CBI y Hostigamiento UNSA: importar sus cronogramas o crear la
+  actividad mínima de lo que Kamila hace hoy; la línea de UNSA «a la espera»
+  pasa a Esperando respuesta.
+- Marcar a Kamila como «Trabaja los sábados».
+
+### U10. Puesta en marcha
+
+- Commits por unidad (`cerrar-trabajo`), empaquetado (`npm run empaquetar`) e
+  instalación.
+- En la app instalada: conectar el servicio, encender el reporte, pegar el
+  enlace del equipo en el grupo de WhatsApp.
+- Opcional: aviso al celular con ntfy (`servicio-reporte/LEEME.md`).
+
+## 6. Decisiones abiertas
+
+Valores propuestos hasta que el dueño confirme:
+
+| Decisión | Propuesta |
+|---|---|
+| Anticipación de revisión de un entregable al cliente | 5 días hábiles, editable por entregable |
+| Cuando el equipo marca «Listo para revisión» | Pasa solo a la bandeja; el dueño confirma «En revisión» al tomarlo |
+| Plazo de corrección por defecto | 1 día hábil (confirmado) |
+| Actividad recurrente que abarca dos proyectos | Una por macro (una en cada campo), no una sola compartida |
+
+## 7. Estado al abrir el plan
+
+- Código del reporte del equipo y del formulario: sin commit.
+- Servicio publicado en https://arttracker-reporte.flowtracker-gonzalo.workers.dev
+  (demostración en `/demo`).
+- Datos reales: corregido PUCP Hostigamiento el 30 de setiembre (productos de
+  Ulises, estados de tres macros, tres líneas del acta cumplidas). Respaldo en
+  `~/Documents/ArtTracker-backups/arttracker-2026-09-30_025519.json`.
+- Corregido en la app: un acuerdo que nombraba dos veces a la misma persona
+  se le contaba doble (`compromisos.js`).

@@ -29,6 +29,12 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   2026-09-29 al terminar la lista de recorridos): animación, texto contenido,
   identidad de proyecto, cronograma y Google Calendar sin cuenta;
   `docs/loop-movimiento.md` guarda el registro y las observaciones abiertas.
+- Modelo de trabajo, reporte diario del equipo y revisión de productos
+  (abierto el 2026-09-30): fases, macros, eventos, micros, actividades
+  recurrentes, entregables y series periódicas; `docs/plan-trabajo-y-revision.md`
+  guarda el modelo, las unidades U1 a U10 y las decisiones abiertas. En loop
+  indefinido desde el 2026-09-30: `docs/loop-trabajo-y-revision.md` guarda el
+  tablero y el registro.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

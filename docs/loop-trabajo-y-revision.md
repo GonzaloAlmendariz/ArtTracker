@@ -1,0 +1,85 @@
+# Loop de trabajo y revisión
+
+Estado vivo del loop indefinido declarado el 2026-09-30 a pedido del dueño,
+para ejecutar `docs/plan-trabajo-y-revision.md` unidad por unidad. Vara, con
+sus palabras: «que sea entendible, didáctico y que sobre todo tenga un orden
+que les permita registrar esa información todos los días y yo pueda recabar y
+revisar esa información siempre».
+
+El detalle de cada unidad (qué cambia, archivos, criterio de terminado) está
+en el plan; este archivo guarda el tablero, las reglas de cada vuelta y el
+registro.
+
+## Reglas de cada vuelta
+
+1. Leer el encargo del loop y `git status --short`.
+2. Tomar la primera unidad pendiente del tablero que no requiera al dueño.
+3. `scope-lock` breve: archivos, exclusiones, validación.
+4. Medir antes con un número (conteo en `?demo=reporte` o `/demo`, prueba en
+   rojo, cifra de un script).
+5. Corregir lo mínimo con tokens y componentes existentes.
+6. Mutante: si el arreglo trae una prueba o un gate, revertir y verlo en rojo.
+7. Gates (abajo) y QA visual en tema claro, 1440×900 y 1180×720, más el
+   formulario del equipo en 1280×800.
+8. Commit atómico en español, sin push, con `git add` de rutas explícitas.
+9. Línea en «Registro» (el hash de la unidad se anota en el commit de la
+   siguiente).
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un diagnóstico completo no
+encuentra nada pendiente. U9 y U10 se hacen solo con su confirmación, paso a
+paso; mientras no la haya, se saltan.
+
+## Límites que vienen del producto
+
+- Macros y micros siguen siendo el vocabulario del cronograma en ArtTracker;
+  hacia el equipo, lenguaje llano sin esos términos.
+- Leer no es editar: seleccionar muestra detalle; editar requiere una acción
+  explícita.
+- Sin segunda navegación; la bandeja «Por revisar» vive en Panorama.
+- Datos Pulso, trazabilidad, responsables históricos y bitácora intactos; las
+  migraciones conservan `transiciones`.
+- Sin «·» como separador en ningún texto.
+- Formulario del equipo: tema claro, computadora primero, lenguaje neutro.
+- Nunca datos reales fuera de U9; el objeto de trabajo es `?demo=reporte` en
+  `http://localhost:5199` y el servicio local en `http://localhost:8790`
+  (`/demo` y los enlaces que publica la demo).
+
+## Línea de base (2026-09-30)
+
+| Gate | Cifra |
+|---|---|
+| `cd app && npm run build` | PASS, bundle productivo sin Kit visual (87 assets) |
+| `node --test app/src/lib/*.test.js` | 674 pasan, 0 fallan |
+| `node --test app/electron/*.test.cjs` | 28 pasan |
+| `cd servicio-reporte && npm test` | 14 pasan |
+| `cd app && npm run check:tokens` | 431 usados, todos definidos |
+| `cd app && npm run check:visual-kit` | 38 fallas preexistentes; ninguna unidad suma |
+| `node agentic/sync-agentic-os.mjs --check` | en sincronía, 10 skills |
+
+## Tablero
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U0 | Guardar en commits el reporte del equipo y el formulario ya hechos (26 archivos sin commit) | Alta | 26 archivos en `git status` | Pendiente |
+| U1 | Lenguaje y agrupación del formulario: fase, proceso, tareas; «En espera»; sin rojo ni «Venció» | Alta | | Pendiente |
+| U2 | Entregables: clase, anticipación y rondas con comentarios y plazo | Alta | | Pendiente |
+| U3 | Bandeja «Por revisar» y aviso inmediato | Alta | | Pendiente |
+| U4 | Formulario: una tarea, un ciclo | Alta | | Pendiente |
+| U5 | Actividades recurrentes colgadas de su macro | Media | | Pendiente |
+| U6 | Evento y micros de uno a cuatro días | Media | | Pendiente |
+| U7 | Series de entregables periódicos | Media | | Pendiente |
+| U8 | Cronograma, calendario e indicadores | Media | | Pendiente |
+| U9 | Corrección de los datos reales | Requiere al dueño | | En espera de confirmación |
+| U10 | Puesta en marcha (empaquetar, instalar, conectar) | Requiere al dueño | | En espera de confirmación |
+
+## Decisiones abiertas
+
+Ver la sección 6 del plan. Hasta que el dueño confirme, se usan las propuestas:
+anticipación al cliente de 5 días hábiles; «Listo para revisión» entra solo a
+la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
