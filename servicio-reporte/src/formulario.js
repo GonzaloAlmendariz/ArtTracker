@@ -158,6 +158,23 @@ const ESTILOS = String.raw`
   .informar button + button { border-left: 1px solid var(--border-strong); }
   .informar button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
   .funcion { color: var(--ink-secondary); font-size: var(--text-caption); }
+  /* Producto de la tarea y su ciclo */
+  .producto { display: grid; gap: 2px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-mist); }
+  .producto-rotulo { display: flex; align-items: center; gap: 6px; color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .producto-rotulo svg { width: 14px; height: 14px; color: var(--primary); }
+  .producto-nombre { font-size: var(--text-note); font-weight: 650; overflow-wrap: anywhere; }
+  .producto small { color: var(--ink-tertiary); font-size: var(--text-caption); }
+  .producto-estado { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--primary); font-size: var(--text-caption); font-weight: 650; }
+  .producto-estado svg { width: 14px; height: 14px; }
+  .producto-estado[data-fase="visto_bueno"] { color: var(--success-fg); }
+  .producto-comentarios { display: grid; gap: 4px; margin-top: 6px; padding: 8px 10px; border-left: 3px solid var(--warn-fg); border-radius: var(--radius-small); background: var(--surface-paper); font-size: var(--text-caption); line-height: 1.45; overflow-wrap: anywhere; }
+  .producto-comentarios b { color: var(--warn-fg); font-weight: 650; }
+  .envio-revision { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 10px; border: 1px solid var(--primary-border); border-radius: var(--radius-control); background: var(--primary-soft); }
+  .envio-revision p { color: var(--ink-secondary); font-size: var(--text-caption); }
+  .envio-revision .boton { width: auto; min-height: 34px; font-size: var(--text-note); }
+  .opcion[aria-pressed="true"][data-valor="listo"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
+  .resumen li b[data-valor="listo"] { color: var(--success-fg); }
+  .resumen li b[data-valor="coordinacion"] { color: var(--primary); }
   /* Índice del reporte */
   .indice { display: grid; gap: 4px; }
   .indice-item {
@@ -397,7 +414,7 @@ const SCRIPT = String.raw`
     return t.content.firstChild;
   }
   // «En espera» se dibuja con el reloj, no con un triángulo de alerta.
-  function iconoAvance(valor) { return icono(valor === 'trabada' ? 'hora' : valor); }
+  function iconoAvance(valor) { return icono(valor === 'trabada' ? 'hora' : valor === 'listo' ? 'aprobado' : valor); }
   function rotulo(nombre, texto) { return el('h2', { clase: 'micro-label' }, [icono(nombre), texto]); }
 
   // Orden de progreso: sin avance → en avance → completada; el impedimento
@@ -416,10 +433,11 @@ const SCRIPT = String.raw`
   var NOTA = {
     avance: { rotulo: 'Detalle del avance', ayuda: 'Ej.: revisión de 40 encuestas del piloto' },
     terminada: { rotulo: 'Resultado obtenido (opcional)', ayuda: 'Ej.: base depurada enviada a coordinación' },
+    listo: { rotulo: 'Nota para coordinación (opcional)', ayuda: 'Ej.: se revisaron los 180 casos; quedan dos dudas en la sección 3' },
     trabada: { rotulo: '¿Qué se espera o qué apoyo se necesita?', ayuda: 'Ej.: confirmación de la muestra por parte del cliente', obligatoria: true },
     nada: { rotulo: 'Motivo (opcional)', ayuda: 'Ej.: prioridad asignada a otro proyecto' }
   };
-  var ETIQUETA = { avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance' };
+  var ETIQUETA = { avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance', listo: 'Listo para revisión' };
   var ETIQUETA_DIARIA = { terminada: 'Realizada', trabada: 'En espera', nada: 'No realizada' };
   function etiqueta(tipo, avance) { return (tipo === 'fija' ? ETIQUETA_DIARIA[avance] : null) || ETIQUETA[avance]; }
   // Sin vocabulario interno de ArtTracker (macro, micro, compromiso,
@@ -428,18 +446,20 @@ const SCRIPT = String.raw`
   var TIPO = { compromiso: 'Acordado en reunión' };
 
   var hoja = null;
-  var estado = { proyectos: [], tareas: {}, entregables: {}, extras: {}, general: '' };
-  // Ciclo de un entregable en ArtTracker. Desde el reporte solo se informan
-  // pasos posteriores al estado registrado; «Aprobado» lo decide coordinación.
-  var CICLO = [
-    { valor: 'pendiente', texto: 'Pendiente' },
-    { valor: 'en_curso', texto: 'En curso', informable: true },
-    { valor: 'en_revision', texto: 'En revisión', informable: true },
-    { valor: 'aprobado', texto: 'Aprobado' },
-    { valor: 'entregado', texto: 'Entregado', informable: true }
+  var estado = { proyectos: [], tareas: {}, entregables: {}, enviados: {}, extras: {}, general: '' };
+  // Tarea con producto: su estado es el del producto. «Listo para revisión»
+  // y «Corrección lista» se confirman con un botón, porque avisan en el momento.
+  var OPCIONES_PRODUCTO = [
+    { valor: 'nada', texto: 'Sin avance hoy' },
+    { valor: 'avance', texto: 'Avancé' },
+    { valor: 'listo', texto: 'Listo para revisión' },
+    { valor: 'trabada', texto: 'En espera' }
   ];
-  var ESTADO_ENTREGABLE = { pendiente: 'Pendiente', en_curso: 'En curso', en_revision: 'En revisión', aprobado: 'Aprobado', entregado: 'Entregado' };
-  function posicion(valor) { for (var i = 0; i < CICLO.length; i += 1) if (CICLO[i].valor === valor) return i; return 0; }
+  var OPCIONES_CORRECCION = [
+    { valor: 'avance', texto: 'Corrigiendo' },
+    { valor: 'listo', texto: 'Corrección lista' },
+    { valor: 'trabada', texto: 'En espera' }
+  ];
   var claveBorrador = '';
   var enviando = false;
 
@@ -511,7 +531,7 @@ const SCRIPT = String.raw`
     try { localStorage.removeItem(claveBorrador); } catch (e) { /* sin almacenamiento */ }
   }
   function desdeReporte(reporte) {
-    var s = { proyectos: (reporte.proyectos || []).slice(), tareas: {}, entregables: {}, extras: {}, general: reporte.general || '' };
+    var s = { proyectos: (reporte.proyectos || []).slice(), tareas: {}, entregables: {}, enviados: {}, extras: {}, general: reporte.general || '' };
     (reporte.entregables || []).forEach(function (e) { s.entregables[e.id] = e.estado; });
     (reporte.tareas || []).forEach(function (t) { s.tareas[t.clave] = { avance: t.avance, nota: t.nota || '' }; });
     (reporte.extras || []).forEach(function (x) { s.extras[x.proyectoId || 'otros'] = x.nota; });
@@ -558,7 +578,41 @@ const SCRIPT = String.raw`
     destino.setAttribute('data-llegada', '');
     setTimeout(function () { destino.removeAttribute('data-llegada'); }, 1600);
   }
-  function respondida(tarea) { var r = estado.tareas[tarea.clave]; return Boolean(r && r.avance); }
+  // El producto de una tarea y dónde está su ciclo. Un aviso enviado desde
+  // aquí cuenta como «listo» aunque la hoja todavía no lo sepa.
+  function productoDe(tarea) { return (tarea.entregables || [])[0] || null; }
+  function faseDe(tarea) {
+    var p = productoDe(tarea);
+    if (!p) return null;
+    if (estado.enviados && estado.enviados[p.id]) return 'listo';
+    return (p.ciclo && p.ciclo.fase) || 'elaboracion';
+  }
+  // Con coordinación: en revisión o con visto bueno; ese día no se pide nada.
+  function enManosDeCoordinacion(tarea) { var f = faseDe(tarea); return f === 'listo' || f === 'revision' || f === 'visto_bueno'; }
+  function opcionesDe(tarea) {
+    if (tarea.tipo === 'fija') return OPCIONES_DIARIA;
+    var f = faseDe(tarea);
+    if (!f) return OPCIONES;
+    if (f === 'comentarios') return OPCIONES_CORRECCION;
+    if (f === 'elaboracion') return OPCIONES_PRODUCTO;
+    return null;
+  }
+  function etiquetaDe(tarea, avance) {
+    if (faseDe(tarea) === 'comentarios') return { avance: 'Corrigiendo', listo: 'Corrección lista', trabada: 'En espera' }[avance] || etiqueta(tarea.tipo, avance);
+    return etiqueta(tarea.tipo, avance);
+  }
+  function respondida(tarea) {
+    if (enManosDeCoordinacion(tarea)) return true;
+    var r = estado.tareas[tarea.clave];
+    return Boolean(r && r.avance);
+  }
+  // «Listo para revisión» elegido pero sin enviar todavía.
+  function faltaEnviar() {
+    return propias().find(function (t) {
+      var r = estado.tareas[t.clave];
+      return r && r.avance === 'listo' && productoDe(t) && !(estado.enviados && estado.enviados[productoDe(t).id]);
+    });
+  }
   function faltaMotivo() {
     return hoja.tareas.find(function (t) {
       var r = estado.tareas[t.clave];
@@ -575,44 +629,61 @@ const SCRIPT = String.raw`
     app.replaceChildren(marca(), el('div', { clase: 'tarjeta' }, [el('h1', { texto: titulo }), el('p', { texto: texto })]));
   }
 
-  function pintarEntregables(tarea) {
-    if (!tarea.entregables || !tarea.entregables.length) return null;
-    return el('div', { clase: 'entregables' }, [el('p', null, [icono('entregable'), tarea.entregables.length === 1 ? 'Producto por entregar' : 'Productos por entregar'])].concat(
-      tarea.entregables.map(function (e) {
-        var actual = posicion(e.estado);
-        var informado = estado.entregables[e.id] || null;
-        var ciclo = el('ol', { clase: 'ciclo', 'aria-label': 'Estado de ' + e.nombre });
-        CICLO.forEach(function (paso, i) {
-          var fase = i < actual ? 'pasado' : i === actual ? 'registrado' : 'siguiente';
-          var puede = paso.informable && i > actual;
-          var elegido = informado === paso.valor;
-          ciclo.appendChild(el('li', { 'data-fase': fase, 'data-elegido': elegido }, [
-            puede
-              ? el('button', {
-                type: 'button', 'aria-pressed': String(elegido), title: 'Informar: ' + paso.texto, texto: paso.texto,
-                onclick: function () {
-                  if (estado.entregables[e.id] === paso.valor) delete estado.entregables[e.id]; else estado.entregables[e.id] = paso.valor;
-                  guardarBorrador(); pintar();
-                }
-              })
-              : el('span', { texto: paso.texto, title: fase === 'registrado' ? 'Estado registrado' : (paso.informable ? '' : 'Lo registra coordinación') })
-          ]));
-        });
-        var detalle = (e.fecha ? 'Fecha límite ' + fechaCorta(e.fecha) + ', ' : '')
-          + (informado ? 'se informará «' + ESTADO_ENTREGABLE[informado] + '»' : 'registrado como «' + (ESTADO_ENTREGABLE[e.estado] || 'Pendiente') + '»');
-        return el('div', { clase: 'entregable' }, [
-          el('div', { clase: 'entregable-copia' }, [el('strong', { texto: e.nombre }), el('small', { texto: detalle })]),
-          ciclo
-        ]);
+  function enviarARevision(tarea, boton) {
+    var p = productoDe(tarea);
+    boton.disabled = true;
+    boton.querySelector('span').textContent = 'Enviando…';
+    var listo = function (enviadoEn) {
+      estado.enviados[p.id] = enviadoEn;
+      guardarBorrador();
+      pintar();
+    };
+    if (DEMO) { setTimeout(function () { listo(new Date().toISOString()); }, 300); return; }
+    fetch(API + '/listo', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ entregableId: p.id }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.ok) { listo(res.aviso.enviadoEn); return; }
+        pintar(); mostrarMensaje(res.error || 'No fue posible enviar el aviso. Puede reintentarse.');
       })
-    ));
+      .catch(function () { pintar(); mostrarMensaje('Sin conexión. El aviso puede reintentarse en un momento.'); });
+  }
+
+  // El producto de la tarea: qué es, cuándo se revisa y dónde está su ciclo.
+  function pintarProducto(tarea) {
+    var p = productoDe(tarea);
+    if (!p) return null;
+    var f = faseDe(tarea);
+    var c = p.ciclo || {};
+    var fechas = [c.fechaRevision ? 'Para revisión: ' + fechaCorta(c.fechaRevision) : null, p.fecha ? 'Entrega: ' + fechaCorta(p.fecha) : null].filter(Boolean).join('. ');
+    var hijos = [
+      el('p', { clase: 'producto-rotulo' }, [icono('entregable'), 'Producto']),
+      el('strong', { clase: 'producto-nombre', texto: p.nombre }),
+      fechas ? el('small', { texto: fechas }) : null
+    ];
+    if (f === 'listo' || f === 'revision') {
+      var enviadoLocal = estado.enviados && estado.enviados[p.id];
+      hijos.push(el('p', { clase: 'producto-estado', 'data-fase': 'revision' }, [icono('hora'),
+        enviadoLocal ? 'Enviado a revisión a las ' + horaDe(enviadoLocal) + '; en revisión de coordinación' : 'En revisión de coordinación' + (c.ronda > 1 ? ', ronda ' + c.ronda : '')]));
+    } else if (f === 'visto_bueno') {
+      hijos.push(el('p', { clase: 'producto-estado', 'data-fase': 'visto_bueno' }, [icono('aprobado'), 'Con visto bueno de coordinación']));
+    } else if (f === 'comentarios') {
+      hijos.push(el('div', { clase: 'producto-comentarios' }, [
+        el('p', null, [el('b', { texto: 'Comentarios de coordinación, ronda ' + c.ronda }), c.plazo ? '. Plazo de corrección: ' + fechaCorta(c.plazo) : '']),
+        c.comentarios ? el('p', { texto: c.comentarios }) : null
+      ]));
+    }
+    // Otros productos de la misma tarea, solo como referencia.
+    (tarea.entregables || []).slice(1).forEach(function (otro) {
+      hijos.push(el('small', { texto: 'También: ' + otro.nombre + (otro.fecha ? ', entrega ' + fechaCorta(otro.fecha) : '') }));
+    });
+    return el('div', { clase: 'producto', 'data-fase': f }, hijos);
   }
 
   function pintarTarea(tarea, enFase) {
     var r = estado.tareas[tarea.clave] || {};
-    var opciones = tarea.tipo === 'fija' ? OPCIONES_DIARIA : OPCIONES;
-    var grupo = el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length === 3 });
-    opciones.forEach(function (o) {
+    var opciones = opcionesDe(tarea);
+    var grupo = opciones ? el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length === 3 }) : null;
+    (opciones || []).forEach(function (o) {
       grupo.appendChild(el('button', {
         type: 'button', clase: 'opcion', 'data-valor': o.valor, 'aria-pressed': String(r.avance === o.valor),
         onclick: function () {
@@ -646,15 +717,25 @@ const SCRIPT = String.raw`
       ]),
       grupo
     ];
-    var entregables = pintarEntregables(tarea);
-    if (r.avance) {
+    var producto = pintarProducto(tarea);
+    if (producto) hijos.splice(1, 0, producto);
+    if (r.avance && opciones) {
       var n = NOTA[r.avance];
       var area = el('textarea', { rows: '2', placeholder: n.ayuda, 'data-clave': tarea.clave, maxlength: '1000' });
       area.value = r.nota || '';
       area.addEventListener('input', function () { estado.tareas[tarea.clave].nota = area.value; guardarBorrador(); actualizarPie(); });
       hijos.push(el('label', { clase: 'nota', 'data-obligatoria': Boolean(n.obligatoria) }, [el('span', { texto: n.rotulo }), area]));
     }
-    if (entregables) hijos.push(entregables);
+    // Enviar a revisión: confirmación explícita, porque avisa en el momento.
+    if (r.avance === 'listo' && opciones && productoDe(tarea)) {
+      var correccion = faseDe(tarea) === 'comentarios';
+      var boton = el('button', { type: 'button', clase: 'boton boton-envio', 'data-enviar': tarea.clave }, [icono('aprobado'), el('span', { texto: correccion ? 'Enviar la corrección' : 'Enviar a revisión' })]);
+      boton.addEventListener('click', function () { enviarARevision(tarea, boton); });
+      hijos.push(el('div', { clase: 'envio-revision' }, [
+        el('p', { texto: 'Al enviar, coordinación recibe el aviso de inmediato.' }),
+        boton
+      ]));
+    }
     return el('div', { clase: 'tarea', 'data-tipo': tarea.tipo, 'data-tarea': tarea.clave, 'data-en-fase': Boolean(enFase) }, hijos);
   }
 
@@ -901,11 +982,24 @@ const SCRIPT = String.raw`
       }
       return;
     }
+    var sinEnviar = faltaEnviar();
+    if (sinEnviar) {
+      var tarjeta = app.querySelector('[data-tarea="' + CSS.escape(sinEnviar.clave) + '"]');
+      if (tarjeta) {
+        tarjeta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        tarjeta.setAttribute('data-llegada', '');
+        setTimeout(function () { tarjeta.removeAttribute('data-llegada'); }, 1600);
+      }
+      mostrarMensaje('Falta enviar a revisión «' + productoDe(sinEnviar).nombre + '».');
+      return;
+    }
     var tareas = hoja.tareas.filter(visible).map(function (t) {
       var r = estado.tareas[t.igualA || t.clave];
-      return r && r.avance ? { clave: t.clave, avance: r.avance, nota: String(r.nota || '').trim() } : null;
+      if (!r || !r.avance) return null;
+      // «Listo para revisión» ya avisó por su cuenta; en el reporte es una tarea completada.
+      return { clave: t.clave, avance: r.avance === 'listo' ? 'terminada' : r.avance, nota: String(r.nota || '').trim(), listo: r.avance === 'listo' };
     }).filter(Boolean);
-    var entregablesInformados = Object.keys(estado.entregables || {}).map(function (id) { return { id: id, estado: estado.entregables[id] }; });
+    var entregablesInformados = [];
     var extras = Object.keys(estado.extras).map(function (k) {
       return { proyectoId: k === 'otros' ? null : k, nota: String(estado.extras[k] || '').trim() };
     }).filter(function (x) {
@@ -933,7 +1027,7 @@ const SCRIPT = String.raw`
     }
     fetch(API, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ fecha: hoja.fecha, proyectos: trabajados, tareas: tareas, entregables: entregablesInformados, extras: extras, general: estado.general.trim() })
+      body: JSON.stringify({ fecha: hoja.fecha, proyectos: trabajados, tareas: tareas.map(function (t) { return { clave: t.clave, avance: t.avance, nota: t.nota }; }), extras: extras, general: estado.general.trim() })
     }).then(function (r) { return r.json().then(function (cuerpo) { return { ok: r.ok, cuerpo: cuerpo }; }); })
       .then(function (res) {
         enviando = false;
@@ -954,22 +1048,19 @@ const SCRIPT = String.raw`
         el('h3', { texto: g.titulo }),
         el('ul', { clase: 'resumen' }, g.tareas.map(function (t) {
           var r = porClave[t.clave];
+          // Una tarea cuyo producto está con coordinación no trae opción del día.
+          var valor = r ? (r.listo ? 'listo' : r.avance) : null;
+          var texto = r ? etiquetaDe(t, valor) : (faseDe(t) === 'visto_bueno' ? 'Con visto bueno' : 'En revisión de coordinación');
           return el('li', null, [
             el('span', null, [
               t.titulo,
               r && r.nota ? el('small', { clase: 'confirmar-nota', texto: r.nota }) : null
             ]),
-            el('b', { 'data-valor': r.avance }, [iconoAvance(r.avance), etiqueta(t.tipo, r.avance)])
+            el('b', { 'data-valor': valor || 'coordinacion' }, [valor ? iconoAvance(valor) : icono('hora'), texto])
           ]);
         }))
       ]);
     });
-    var nombres = {};
-    hoja.tareas.forEach(function (t) { (t.entregables || []).forEach(function (e) { nombres[e.id] = e.nombre; }); });
-    if (entregablesInformados.length) {
-      bloques.push(el('section', { clase: 'confirmar-grupo' }, [el('h3', { texto: 'Productos por entregar' }), el('ul', { clase: 'resumen' },
-        entregablesInformados.map(function (e) { return el('li', null, [el('span', { texto: nombres[e.id] || '' }), el('b', { 'data-valor': 'terminada' }, [icono('entregable'), ESTADO_ENTREGABLE[e.estado]])]); }))]));
-    }
     var nombresProyecto = {};
     hoja.proyectos.forEach(function (p) { nombresProyecto[p.id] = p.nombre; });
     var otrasNotas = extras.map(function (x) { return el('li', null, [el('span', null, [el('b', { texto: (nombresProyecto[x.proyectoId] || 'Otras actividades') + ': ' }), x.nota])]); });
@@ -1031,11 +1122,9 @@ const SCRIPT = String.raw`
         el('h1', { texto: hoja.nombre }),
         el('p', { clase: 'fecha-mayus', texto: fechaLarga(hoja.fecha) + '. Registrado a las ' + horaDe(r.enviadoEn) + (r.aTiempo ? ', dentro del plazo.' : ', fuera del plazo.') }),
         DEMO ? el('p', { clase: 'ejemplo' }, [icono('trabada'), el('span', { texto: 'Demostración: no se guardó información.' })]) : null,
-        r.tareas.length || (r.entregables || []).length ? el('ul', { clase: 'resumen' }, r.tareas.map(function (t) {
+        r.tareas.length ? el('ul', { clase: 'resumen' }, r.tareas.map(function (t) {
           return el('li', null, [el('span', { texto: titulos[t.clave] || t.titulo }), el('b', { 'data-valor': t.avance }, [iconoAvance(t.avance), etiqueta(tipos[t.clave], t.avance)])]);
-        }).concat((r.entregables || []).map(function (e) {
-          return el('li', null, [el('span', { texto: 'Producto: ' + (e.nombre || '') }), el('b', { 'data-valor': 'terminada' }, [icono('entregable'), ESTADO_ENTREGABLE[e.estado]])]);
-        }))) : null,
+        })) : null,
         el('div', { clase: 'confirmar-acciones' }, [
           el('button', { type: 'button', clase: 'boton-secundario', texto: 'Modificar reporte', onclick: function () { estado = desdeReporte(r); pintar(); window.scrollTo(0, 0); } }),
           EQUIPO || DEMO ? el('button', { type: 'button', clase: 'cambiar', texto: 'Registrar el reporte de otra persona', onclick: cambiarPersona }) : null
@@ -1063,6 +1152,7 @@ const SCRIPT = String.raw`
     var cargoEjemplo = persona ? persona.cargo : 'Analista';
     var hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
     var ayer = new Date(Date.parse(hoy + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10);
+    var manana = new Date(Date.parse(hoy + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
     return {
       ok: true, fecha: hoy, horaLimite: limiteDeEjemplo(), nombre: nombreEjemplo, cargo: cargoEjemplo, reporte: null,
       funciones: { 'p-hab': ['Ejecuta', 'Procesamiento'], 'p-sat': ['Informa'] },
@@ -1076,12 +1166,16 @@ const SCRIPT = String.raw`
         { clave: 'micro:1', tipo: 'micro', titulo: 'Depuración de la base del piloto', proyectoId: 'p-hab', plazo: 'Día 2 de 4',
           fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' }, companeros: ['Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'avance', nota: 'Revisión de 60 de 180 casos.' },
-          entregables: [{ id: 'd-base', nombre: 'Base depurada del piloto', fecha: hoy, estado: 'en_curso', estadoTexto: 'En curso' }] },
+          entregables: [{ id: 'd-base', nombre: 'Base depurada del piloto', fecha: manana, estado: 'en_curso', estadoTexto: 'En curso',
+            ciclo: { fase: 'elaboracion', ronda: 0, comentarios: '', plazo: null, fechaRevision: hoy } }] },
         { clave: 'micro:3', tipo: 'micro', titulo: 'Codificación de preguntas abiertas', proyectoId: 'p-hab', plazo: 'Día 1 de 3',
-          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' } },
+          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' },
+          entregables: [{ id: 'd-codigos', nombre: 'Libro de códigos de preguntas abiertas', fecha: manana, estado: 'en_revision', estadoTexto: 'En revisión',
+            ciclo: { fase: 'revision', ronda: 1, comentarios: '', plazo: null, fechaRevision: hoy } }] },
         { clave: 'macro:1', tipo: 'macro', titulo: 'Tablas de frecuencias para el informe', proyectoId: 'p-hab', plazo: 'Día 1 de 5',
           fase: { id: 'f-inf', nombre: 'Análisis e informes' },
-          entregables: [{ id: 'd-tablas', nombre: 'Tablas de frecuencias (Excel)', fecha: hoy, estado: 'pendiente', estadoTexto: 'Pendiente' }] },
+          entregables: [{ id: 'd-tablas', nombre: 'Tablas de frecuencias (Excel)', fecha: manana, estado: 'en_curso', estadoTexto: 'En curso',
+            ciclo: { fase: 'comentarios', ronda: 2, comentarios: 'Agregar el total por fila y revisar las etiquetas de la pregunta 12.', plazo: manana, fechaRevision: hoy } }] },
         { clave: 'micro:2', tipo: 'micro', titulo: 'Ajuste de preguntas filtro', proyectoId: 'p-sat', plazo: 'Fecha prevista: lunes', vencida: true,
           fase: { id: 'f-dis', nombre: 'Diseño' }, macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Kamila Ríos', 'Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'trabada', nota: 'Pendiente la versión final del cuestionario.' } },
@@ -1094,7 +1188,7 @@ const SCRIPT = String.raw`
     hoja = datos;
     claveBorrador = 'reporte:' + token + ':' + hoja.fecha;
     var borrador = leerBorrador();
-    if (borrador) { estado = borrador; estado.entregables = estado.entregables || {}; }
+    if (borrador) { estado = borrador; estado.entregables = estado.entregables || {}; estado.enviados = estado.enviados || {}; }
     else if (hoja.reporte) estado = desdeReporte(hoja.reporte);
     // estado.proyectos guarda los proyectos sin tareas que se muestran como
     // opcionales; de entrada, aquellos donde la persona tiene una función.
@@ -1118,7 +1212,7 @@ const SCRIPT = String.raw`
   function cargarPersona(tokenPersona) {
     token = tokenPersona;
     API = '/api/r/' + token;
-    estado = { proyectos: [], tareas: {}, entregables: {}, extras: {}, general: '' };
+    estado = { proyectos: [], tareas: {}, entregables: {}, enviados: {}, extras: {}, general: '' };
     if (DEMO) {
       var persona = EJEMPLO_EQUIPO.find(function (p) { return p.token === tokenPersona; });
       arrancar(hojaDeEjemplo(persona));

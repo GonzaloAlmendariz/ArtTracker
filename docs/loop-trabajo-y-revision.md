@@ -67,7 +67,7 @@ paso; mientras no la haya, se saltan.
 | U2b | Plan de trabajo: editar clase y anticipación, ver rondas y comentarios, editar el encargado de la entrega | Alta | 3 campos en la edición del entregable; encargado sin interfaz | Cerrada |
 | U3a | Aviso inmediato: `POST /api/r/<token>/listo`, lectura del dueño, ronda abierta una sola vez y ciclo de cada producto en la hoja | Alta | Sin aviso: el producto listo solo se sabía en el reporte de la tarde | Cerrada |
 | U3b | Bandeja «Por revisar» en Panorama con acciones: empezar revisión, visto bueno, devolver con comentarios y plazo | Alta | 0 productos listos visibles sin entrar a cada proyecto | Cerrada |
-| U4 | Formulario: una tarea, un ciclo | Alta | | Pendiente |
+| U4 | Formulario: una tarea, un ciclo | Alta | En `/demo`: 6 controles por tarea con producto; tarea en revisión contaba como pendiente (faltan 7) | Cerrada |
 | U5 | Actividades recurrentes colgadas de su macro | Media | | Pendiente |
 | U6 | Evento y micros de uno a cuatro días | Media | | Pendiente |
 | U7 | Series de entregables periódicos | Media | | Pendiente |
@@ -91,4 +91,5 @@ la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
 | 2026-09-30 | U2b | b9f298c | Edición del entregable: 3 campos nuevos (para quién, revisión, encargado); fila con «Al cliente», «Revisión desde el 20 oct» y «Listo para revisión, ronda 2»; historial con rondas y comentarios; guardado del encargado probado en `?demo=reporte`; 1440×900 y 1180×720 sin desbordes |
 | 2026-09-30 | U3a | 580417c | Recorrido local: `POST /listo` con el enlace de Kamila → Traer reportes → «Cuestionario con preguntas filtro ajustadas» en revisión, ronda 1; traer de nuevo no abre otra; mutante sin control de duplicado: 1 falla; lib 680, servicio 15 |
 | 2026-09-30 | U3b | e7cd8ca | Panorama › Revisión de productos (destino 29, contrato de navegación actualizado como en Cierre del día): en `?demo=reporte` 1 esperando, 1 próxima; devolver con comentarios mueve el producto a «El equipo está corrigiendo» con plazo jue 1 oct; 1440×900 y 1180×720 sin recortes; lib 681; kit visual 39→37 (token `--active-rail-w`) |
-| 2026-09-30 | U3b ajuste | este commit | Pedido del dueño: «Tu responsabilidad» y «Responsabilidad del equipo» en vez de turnos |
+| 2026-09-30 | U3b ajuste | 5268bab | Pedido del dueño: «Tu responsabilidad» y «Responsabilidad del equipo» en vez de turnos |
+| 2026-09-30 | U4 | este commit | `/demo` después: elaboración 4 controles, en revisión 0 y no pendiente (faltan 6), con comentarios 3 opciones con ronda 2 y plazo; «Listo para revisión» pide confirmar y pasa a revisión (faltan 5); confirmación con «Listo para revisión», «En revisión de coordinación» y «Corrigiendo»; enlace local de Kamila muestra el estado que publicó ArtTracker |
