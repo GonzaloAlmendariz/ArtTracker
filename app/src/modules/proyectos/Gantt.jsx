@@ -19,7 +19,7 @@ import {
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
-import { estadoCatalogo } from '../../lib/domain.js';
+import { esEvento, estadoCatalogo } from '../../lib/domain.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, useAccionEnCurso } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -1250,6 +1250,7 @@ export default function Gantt({
                 <span className="gantt-legend-group gantt-legend-structure" aria-label="Tipos de fila">
                   <span><i className="estructura-macro" />Macro <em>con inicio y fin</em></span>
                   <span><i className="estructura-micro" />Micro <em>de 1 a 4 días</em></span>
+                  <span><i className="estructura-evento" />Evento <em>macro de un día, rombo grande</em></span>
                   <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno con el tono de su estado</em></span>
                   <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
                 </span>
@@ -1587,7 +1588,9 @@ export default function Gantt({
               const span = pos ? pos.fin - pos.ini + 1 : 0;
               const anchoPx = span * diaW;
               const claveEtiqueta = `${f.proyectoId}:${f.kind}:${f.id}`;
-              const layoutEtiqueta = layoutsEtiqueta.get(claveEtiqueta) ?? 'una-linea';
+              // Un evento (macro de un día) es un rombo: su nombre va al costado.
+              const evento = f.kind === 'macro' && esEvento(f);
+              const layoutEtiqueta = evento ? 'fuera' : (layoutsEtiqueta.get(claveEtiqueta) ?? 'una-linea');
               // La barra prueba una línea, luego dos; si el texto aún desborda, sale al costado.
               const etiquetaDentro = layoutEtiqueta !== 'fuera';
               const dosLineas = f.kind === 'macro' && etiquetaDentro && layoutEtiqueta === 'dos-lineas';
@@ -1646,7 +1649,7 @@ export default function Gantt({
                     )}
                     {pos && (
                       <div
-                        className={`gantt-pieza is-${f.kind} ${enDrag ? 'is-en-drag' : ''}`}
+                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${enDrag ? 'is-en-drag' : ''}`}
                         style={{ '--col': pos.ini, '--span': span }}
                         ref={(element) => {
                           const key = claveActividadCronograma(f.kind, f.id);
@@ -1655,12 +1658,12 @@ export default function Gantt({
                         }}
                       >
                         <div
-                          className={`gantt-barra is-${f.kind} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
+                          className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}. ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre}. ${fechas}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
@@ -1674,14 +1677,14 @@ export default function Gantt({
                             }
                           }}
                         >
-                          {(f.kind === 'macro' || anchoPx >= 60) && r && (
+                          {!evento && (f.kind === 'macro' || anchoPx >= 60) && r && (
                             <span className="gantt-avatar" aria-hidden="true">{r.iniciales}</span>
                           )}
                           {etiquetaDentro && <span className="gantt-barra-texto" aria-hidden="true"
                             data-gantt-label-key={claveEtiqueta}
                             data-gantt-label-kind={f.kind}
                             data-gantt-label-layout={dosLineas ? 'dos-lineas' : 'una-linea'}>{f.nombre}</span>}
-                          {!readOnly && f.kind === 'macro' && (
+                          {!readOnly && f.kind === 'macro' && !evento && (
                             <span className="gantt-asa is-izq" title="Estirar el inicio"
                               role="button" tabIndex={0} aria-label={`Cambiar inicio de ${f.nombre}. Flechas para ajustar un día`}
                               onKeyDown={(e) => {
@@ -1691,10 +1694,10 @@ export default function Gantt({
                               }}
                               onPointerDown={(e) => iniciarDrag(e, f, 'izq')} />
                           )}
-                          {!readOnly && <span className="gantt-asa is-der"
+                          {!readOnly && !evento && <span className="gantt-asa is-der"
                             title={f.kind === 'micro' ? 'Duración: de 1 a 4 días' : 'Estirar el fin'}
                             role="button" tabIndex={0}
-                            aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y dos días' : 'un día'}`}
+                            aria-label={`Cambiar duración de ${f.nombre}. Flechas para ajustar ${f.kind === 'micro' ? 'entre uno y cuatro días' : 'un día'}`}
                             onKeyDown={(e) => {
                               if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
                               e.preventDefault(); e.stopPropagation();

@@ -12,7 +12,7 @@ import {
 import TareasFijasDialog from './TareasFijasDialog.jsx';
 import ReporteEquipoDialog from './ReporteEquipoDialog.jsx';
 import {
-  AVANCE_LABEL, ajustesReporteEquipo, estadoReportesDelDia, horaDeEnvio, reporteDe, textoPlazoTarea,
+  ajustesReporteEquipo, etiquetaAvance, estadoReportesDelDia, horaDeEnvio, reporteDe, textoPlazoTarea,
 } from '../../lib/reporte-equipo.js';
 import { traerReportesAhora, useEstadoReporte } from '../../lib/reporte-equipo-sync.js';
 import { pasarCompromisoAlPlan, propuestaParaCompromiso } from '../../lib/acordado.js';
@@ -26,6 +26,7 @@ import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
+const tipoDe = (tarea) => (tarea.evento ? 'Evento' : TIPO_LABEL[tarea.tipo]);
 
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -90,7 +91,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           {tarea.titulo}
         </button>
         <span className="cierre-tarea-meta">
-          <span className="cierre-tipo" data-tipo={tarea.tipo}>{TIPO_LABEL[tarea.tipo]}</span>
+          <span className="cierre-tipo" data-tipo={tarea.tipo}>{tipoDe(tarea)}</span>
           {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
           {proyecto && <span>{proyecto.nombre}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
@@ -99,7 +100,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
       {alPlan && <PasarAlPlan {...alPlan} />}
       {contado && (
         <p className="cierre-contado" data-avance={contado.avance}>
-          <strong>{AVANCE_LABEL[contado.avance]}</strong>
+          <strong>{etiquetaAvance(tarea, contado.avance)}</strong>
           {contado.nota && <span>{contado.nota}</span>}
         </p>
       )}

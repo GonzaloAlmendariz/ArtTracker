@@ -98,6 +98,27 @@ test('«Me trabé» sin motivo y un reporte vacío se rechazan', async () => {
   assert.equal((await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: '2026-10-02', general: 'x' })).status, 409);
 });
 
+test('un evento se informa como realizado o reprogramado, con la nueva fecha', async () => {
+  const env = nuevoEnv();
+  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
+    { clave: 'macro:cap', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p1', plazo: 'Para hoy' },
+    { clave: 'micro:m1', tipo: 'micro', titulo: 'Limpiar base', proyectoId: 'p1', plazo: 'Día 2 de 4' },
+  ] }]);
+  await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [conEvento] }, { dueno: true });
+  const abierta = await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json();
+  assert.equal(abierta.tareas.find((t) => t.clave === 'macro:cap').evento, true);
+  assert.equal(abierta.tareas.find((t) => t.clave === 'micro:m1').evento, false);
+  const sinFecha = await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: FECHA, tareas: [{ clave: 'macro:cap', avance: 'reprogramada' }] });
+  assert.equal(sinFecha.status, 422);
+  const envio = await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: FECHA, tareas: [
+    { clave: 'macro:cap', avance: 'reprogramada', nota: 'Jueves 8, por cambio del local' },
+    { clave: 'micro:m1', avance: 'reprogramada', nota: 'no aplica' },
+  ] });
+  assert.equal(envio.status, 200);
+  const { reporte } = await envio.json();
+  assert.deepEqual(reporte.tareas.map((t) => [t.clave, t.avance]), [['macro:cap', 'reprogramada']], 'solo un evento se reprograma');
+});
+
 test('un enlace sin hoja hoy avisa cuándo le toca, y uno desconocido no existe', async () => {
   const env = nuevoEnv();
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [hoja('2026-10-05')] }, { dueno: true });

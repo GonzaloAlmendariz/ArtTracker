@@ -1222,3 +1222,18 @@ test('una micro dura de uno a cuatro días laborables', () => {
   assert.equal(con(5), base, 'cinco días ya es una macro');
   assert.equal(con(0), base);
 });
+
+test('un evento es una macro de un solo día y deja de serlo si se alarga', () => {
+  const base = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [{ id: 'e1', nombre: 'Campo', inicio: '2026-10-01', fin: '2026-10-30' }] }], macros: [], micros: [], responsables: [] };
+  const nueva = (inicio, fin) => addMacro({ proyectoId: 'p1', etapaId: 'e1', nombre: 'Capacitación de encuestadores', inicio, fin, evento: true })(base).macros[0];
+  assert.equal(nueva('2026-10-05', '2026-10-05').evento, true);
+  assert.equal(nueva('2026-10-05', '2026-10-07').evento, undefined, 'una macro de tres días no es evento');
+  const conEvento = addMacro({ proyectoId: 'p1', etapaId: 'e1', nombre: 'Capacitación', inicio: '2026-10-05', fin: '2026-10-05', evento: true })(base);
+  const id = conEvento.macros[0].id;
+  assert.equal(updMacro(id, { inicio: '2026-10-06', fin: '2026-10-06' })(conEvento).macros[0].evento, true, 'moverla de día sigue siendo evento');
+  assert.equal(updMacro(id, { fin: '2026-10-08' })(conEvento).macros[0].evento, false, 'alargarla la vuelve macro de proceso');
+  const sinEvento = updMacro(id, { evento: false })(conEvento);
+  assert.equal(sinEvento.macros[0].evento, false);
+  const larga = addMacro({ proyectoId: 'p1', etapaId: 'e1', nombre: 'Encuestas', inicio: '2026-10-05', fin: '2026-10-09' })(base);
+  assert.equal(updMacro(larga.macros[0].id, { evento: true })(larga).macros[0].evento, false, 'no se marca evento en una macro de varios días');
+});

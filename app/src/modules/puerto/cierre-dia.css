@@ -184,6 +184,8 @@
 .cierre-contado[data-avance="terminada"] strong { color: var(--success-fg); }
 .cierre-contado[data-avance="trabada"] { border-left-color: var(--danger-fg); background: var(--danger-bg); }
 .cierre-contado[data-avance="trabada"] strong { color: var(--danger-fg); }
+.cierre-contado[data-avance="reprogramada"] { border-left-color: var(--warn-fg); }
+.cierre-contado[data-avance="reprogramada"] strong { color: var(--warn-fg); }
 
 .cierre-reporte-extra { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
 .cierre-reporte-extra ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }

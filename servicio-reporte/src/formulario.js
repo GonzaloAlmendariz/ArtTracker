@@ -131,6 +131,8 @@ const ESTILOS = String.raw`
   .tipo[data-tipo="micro"] { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
   .tipo[data-tipo="compromiso"] { background: var(--warn-bg); color: var(--warn-fg); }
   .tipo[data-tipo="fija"] { background: var(--surface-mist); color: var(--ink-secondary); }
+  .tipo[data-tipo="evento"] { display: inline-flex; align-items: center; gap: 4px; background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+  .tipo[data-tipo="evento"] svg { width: 11px; height: 11px; }
   /* Fase del plan: divisor discreto. Proceso: la macro que agrupa tareas. */
   .fase-titulo { padding: 12px 16px 4px; border-top: 1px solid var(--border); color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .bloque > header + .fase-titulo { border-top: 0; }
@@ -270,6 +272,7 @@ const ESTILOS = String.raw`
   .opcion[aria-pressed="true"][data-valor="terminada"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
   .opcion[aria-pressed="true"][data-valor="trabada"] { border-color: var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); }
   .opcion[aria-pressed="true"][data-valor="nada"] { border-color: var(--border-strong); background: var(--surface-mist); color: var(--ink); }
+  .opcion[aria-pressed="true"][data-valor="reprogramada"] { border-color: var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); }
   .nota { display: grid; gap: 4px; }
   .nota > span { color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; }
   .nota[data-obligatoria] > span { color: var(--danger-fg); }
@@ -327,6 +330,7 @@ const ESTILOS = String.raw`
   .resumen li b[data-valor="terminada"] { color: var(--success-fg); }
   .resumen li b[data-valor="trabada"] { color: var(--warn-fg); }
   .resumen li b[data-valor="nada"] { color: var(--ink-tertiary); }
+  .resumen li b[data-valor="reprogramada"] { color: var(--warn-fg); }
   .cargando { display: grid; gap: 10px; }
   .cargando i { display: block; height: 14px; border-radius: 4px; background: var(--surface-mist); }
   .cargando i:nth-child(1) { width: 45%; height: 20px; }
@@ -379,6 +383,8 @@ const ICONOS = {
   terminada: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   trabada: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   nada: '<circle cx="12" cy="12" r="10"/>',
+  reprogramada: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/>',
+  evento: '<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/>',
   hora: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16.5 12"/>',
   proyectos: '<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/>',
   actividades: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
@@ -430,20 +436,31 @@ const SCRIPT = String.raw`
     { valor: 'terminada', texto: 'Realizada' },
     { valor: 'trabada', texto: 'En espera' }
   ];
+  // Un evento (una capacitación, por ejemplo) ocurre en su día o se mueve.
+  var OPCIONES_EVENTO = [
+    { valor: 'terminada', texto: 'Realizado' },
+    { valor: 'reprogramada', texto: 'Reprogramado' }
+  ];
   var NOTA = {
     avance: { rotulo: 'Detalle del avance', ayuda: 'Ej.: revisión de 40 encuestas del piloto' },
     terminada: { rotulo: 'Resultado obtenido (opcional)', ayuda: 'Ej.: base depurada enviada a coordinación' },
     listo: { rotulo: 'Nota para coordinación (opcional)', ayuda: 'Ej.: se revisaron los 180 casos; quedan dos dudas en la sección 3' },
     trabada: { rotulo: '¿Qué se espera o qué apoyo se necesita?', ayuda: 'Ej.: confirmación de la muestra por parte del cliente', obligatoria: true },
-    nada: { rotulo: 'Motivo (opcional)', ayuda: 'Ej.: prioridad asignada a otro proyecto' }
+    nada: { rotulo: 'Motivo (opcional)', ayuda: 'Ej.: prioridad asignada a otro proyecto' },
+    reprogramada: { rotulo: '¿Para qué fecha queda y por qué?', ayuda: 'Ej.: jueves 8 de octubre, por cambio del local', obligatoria: true }
   };
+  var NOTA_EVENTO = { terminada: { rotulo: 'Comentario (opcional)', ayuda: 'Ej.: asistieron 18 de 20 encuestadores' } };
+  function notaDe(tarea, avance) { return (tarea.evento && NOTA_EVENTO[avance]) || NOTA[avance]; }
   var ETIQUETA = { avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance', listo: 'Listo para revisión' };
   var ETIQUETA_DIARIA = { terminada: 'Realizada', trabada: 'En espera', nada: 'No realizada' };
-  function etiqueta(tipo, avance) { return (tipo === 'fija' ? ETIQUETA_DIARIA[avance] : null) || ETIQUETA[avance]; }
+  var ETIQUETA_EVENTO = { terminada: 'Realizado', reprogramada: 'Reprogramado' };
+  function etiqueta(tipo, avance) { return (tipo === 'fija' ? ETIQUETA_DIARIA[avance] : tipo === 'evento' ? ETIQUETA_EVENTO[avance] : null) || ETIQUETA[avance]; }
+  // El evento es una tarea del plan con su propia manera de responderse.
+  function tipoDe(tarea) { return tarea.evento ? 'evento' : tarea.tipo; }
   // Sin vocabulario interno de ArtTracker (macro, micro, compromiso,
   // entregable): el equipo solo ve tareas, etapas y productos por entregar.
   // Solo lo acordado en una reunión lleva una marca, porque explica su origen.
-  var TIPO = { compromiso: 'Acordado en reunión' };
+  var TIPO = { compromiso: 'Acordado en reunión', evento: 'Evento de un día' };
 
   var hoja = null;
   var estado = { proyectos: [], tareas: {}, entregables: {}, enviados: {}, extras: {}, general: '' };
@@ -596,6 +613,7 @@ const SCRIPT = String.raw`
   // Con coordinación: en revisión o con visto bueno; ese día no se pide nada.
   function enManosDeCoordinacion(tarea) { var f = faseDe(tarea); return f === 'listo' || f === 'revision' || f === 'visto_bueno'; }
   function opcionesDe(tarea) {
+    if (tarea.evento) return OPCIONES_EVENTO;
     if (tarea.tipo === 'fija') return OPCIONES_DIARIA;
     var f = faseDe(tarea);
     if (!f) return OPCIONES;
@@ -605,7 +623,7 @@ const SCRIPT = String.raw`
   }
   function etiquetaDe(tarea, avance) {
     if (faseDe(tarea) === 'comentarios') return { avance: 'Corrigiendo', listo: 'Corrección lista', trabada: 'En espera' }[avance] || etiqueta(tarea.tipo, avance);
-    return etiqueta(tarea.tipo, avance);
+    return etiqueta(tipoDe(tarea), avance);
   }
   function respondida(tarea) {
     if (enManosDeCoordinacion(tarea)) return true;
@@ -622,7 +640,7 @@ const SCRIPT = String.raw`
   function faltaMotivo() {
     return hoja.tareas.find(function (t) {
       var r = estado.tareas[t.clave];
-      return r && r.avance === 'trabada' && !String(r.nota || '').trim() && visible(t);
+      return r && (r.avance === 'trabada' || r.avance === 'reprogramada') && !String(r.nota || '').trim() && visible(t);
     });
   }
   function cuandoFue(iso) {
@@ -688,7 +706,7 @@ const SCRIPT = String.raw`
   function pintarTarea(tarea, enFase) {
     var r = estado.tareas[tarea.clave] || {};
     var opciones = opcionesDe(tarea);
-    var grupo = opciones ? el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length === 3 }) : null;
+    var grupo = opciones ? el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length <= 3 }) : null;
     (opciones || []).forEach(function (o) {
       grupo.appendChild(el('button', {
         type: 'button', clase: 'opcion', 'data-valor': o.valor, 'aria-pressed': String(r.avance === o.valor),
@@ -701,7 +719,7 @@ const SCRIPT = String.raw`
         }
       }, [iconoAvance(o.valor), el('span', { texto: o.texto })]));
     });
-    var meta = TIPO[tarea.tipo] ? [el('span', { clase: 'tipo', 'data-tipo': tarea.tipo, texto: TIPO[tarea.tipo] })] : [];
+    var meta = TIPO[tipoDe(tarea)] ? [el('span', { clase: 'tipo', 'data-tipo': tipoDe(tarea) }, [tarea.evento ? icono('evento') : null, TIPO[tipoDe(tarea)]])] : [];
     if (tarea.plazo) meta.push(el('span', { clase: tarea.vencida ? 'vencida' : '', texto: tarea.plazo }));
     var hijos = [
       el('div', null, [
@@ -716,7 +734,7 @@ const SCRIPT = String.raw`
         tarea.anterior ? el('p', { clase: 'anterior' }, [
           icono('historial'),
           el('span', null, [
-            el('b', { texto: cuandoFue(tarea.anterior.fecha) + ': ' + etiqueta(tarea.tipo, tarea.anterior.avance) + '.' }),
+            el('b', { texto: cuandoFue(tarea.anterior.fecha) + ': ' + etiqueta(tipoDe(tarea), tarea.anterior.avance) + '.' }),
             tarea.anterior.nota ? ' ' + tarea.anterior.nota : null
           ])
         ]) : null
@@ -726,7 +744,7 @@ const SCRIPT = String.raw`
     var producto = pintarProducto(tarea);
     if (producto) hijos.splice(1, 0, producto);
     if (r.avance && opciones) {
-      var n = NOTA[r.avance];
+      var n = notaDe(tarea, r.avance);
       var area = el('textarea', { rows: '2', placeholder: n.ayuda, 'data-clave': tarea.clave, maxlength: '1000' });
       area.value = r.nota || '';
       area.addEventListener('input', function () { estado.tareas[tarea.clave].nota = area.value; guardarBorrador(); actualizarPie(); });
@@ -983,7 +1001,7 @@ const SCRIPT = String.raw`
       var campo = app.querySelector('textarea[data-clave="' + CSS.escape(trabada.clave) + '"]');
       if (campo) {
         campo.setAttribute('aria-invalid', 'true');
-        campo.insertAdjacentElement('afterend', el('small', { clase: 'falta', role: 'alert', texto: 'Falta indicar qué se espera.' }));
+        campo.insertAdjacentElement('afterend', el('small', { clase: 'falta', role: 'alert', texto: trabada.evento ? 'Falta indicar la nueva fecha.' : 'Falta indicar qué se espera.' }));
         campo.scrollIntoView({ block: 'center' });
       }
       return;
@@ -1120,7 +1138,7 @@ const SCRIPT = String.raw`
     var r = hoja.reporte;
     var titulos = {};
     var tipos = {};
-    hoja.tareas.forEach(function (t) { titulos[t.clave] = t.titulo; tipos[t.clave] = t.tipo; });
+    hoja.tareas.forEach(function (t) { titulos[t.clave] = t.titulo; tipos[t.clave] = tipoDe(t); });
     app.replaceChildren(
       marca(),
       el('div', { clase: 'tarjeta' }, [
@@ -1184,6 +1202,8 @@ const SCRIPT = String.raw`
           fase: { id: 'f-inf', nombre: 'Análisis e informes' },
           entregables: [{ id: 'd-tablas', nombre: 'Tablas de frecuencias (Excel)', fecha: manana, estado: 'en_curso', estadoTexto: 'En curso',
             ciclo: { fase: 'comentarios', ronda: 2, comentarios: 'Agregar el total por fila y revisar las etiquetas de la pregunta 12.', plazo: manana, fechaRevision: hoy } }] },
+        { clave: 'macro:2', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p-sat', plazo: 'Para hoy',
+          fase: { id: 'f-campo', nombre: 'Trabajo de campo' } },
         { clave: 'micro:2', tipo: 'micro', titulo: 'Ajuste de preguntas filtro', proyectoId: 'p-sat', plazo: 'Fecha prevista: lunes', vencida: true,
           fase: { id: 'f-dis', nombre: 'Diseño' }, macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Kamila Ríos', 'Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'trabada', nota: 'Pendiente la versión final del cuestionario.' } },

@@ -649,13 +649,15 @@ export function migrarDatos(d) {
 // Detección del estado real del proyecto a partir de sus fechas y actividades.
 // Devuelve sugerencias { estado?, pipeline? } SOLO cuando difieren de lo actual.
 // `pipeline` es una señal legacy del cronograma; nunca cambia ETAPA.
+// La capacitación del equipo de campo es de Campo, como en el importador
+// (schedule-import.js): sin ella no se sale a campo.
 const PIPELINE_PATRONES = [
-  ['campo', /campo|levantamiento|despliegue|encuesta|recolec/i],
+  ['campo', /campo|levantamiento|despliegue|encuesta|recolec|capacitaci/i],
   ['procesamiento', /proces|consistencia|depuraci|digitaci|codificaci/i],
   ['analisis', /an[aá]lisis|tabulad|comparativ/i],
   ['informe', /informe|reporte|redacci|presentaci/i],
   ['cierre', /cierre|entrega final/i],
-  ['diseno', /dise[ñn]|instrument|ajuste|piloto|metodol|muestral|capacitaci/i],
+  ['diseno', /dise[ñn]|instrument|ajuste|piloto|metodol|muestral/i],
 ];
 export function detectarProyecto(data, p, hoy = hoyISO()) {
   const sugerencia = {};
@@ -815,6 +817,10 @@ export function rangoProyecto(data, proyecto) {
 export const DIAS_MICRO = Object.freeze([1, 2, 3, 4]);
 export const MAX_DIAS_MICRO = DIAS_MICRO.at(-1);
 export const OPCIONES_DIAS_MICRO = Object.freeze(DIAS_MICRO.map((n) => ({ value: String(n), label: n === 1 ? '1 día' : `${n} días` })));
+// Un evento es una macro de un solo día que habilita lo siguiente (la
+// capacitación de encuestadores: sin ella no se sale a campo). La bandera solo
+// vale mientras la macro dure un día.
+export const esEvento = (macro) => Boolean(macro?.evento) && Boolean(macro.inicio) && macro.inicio === macro.fin;
 export function rangoMicro(micro) {
   const dias = micro.dias ?? 1;
   let fin = micro.fecha;

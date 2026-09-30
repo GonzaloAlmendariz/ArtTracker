@@ -6,7 +6,7 @@ import {
   activarReporteEquipo, guardarReportesEquipo, marcarTrabajaSabado, renovarEnlaceReporte,
 } from './mutators.js';
 import {
-  unirRepetidas, ajustesReporteEquipo, estadoReportesDelDia, hojasDelEquipo, normalizarReportesDia, textoAvisoReportes,
+  unirRepetidas, ajustesReporteEquipo, estadoReportesDelDia, etiquetaAvance, hojasDelEquipo, normalizarReportesDia, textoAvisoReportes,
 } from './reporte-equipo.js';
 import { ajustesCierreDia } from './cierre-dia.js';
 
@@ -197,4 +197,21 @@ test('la hoja lleva la macro y la fase de una actividad recurrente', () => {
   const uli = hojasDelEquipo(d, HOY, 1).hojas[0].personas.find((p) => p.responsableId === 'r-uli');
   const fija = uli.tareas.find((t) => t.tipo === 'fija');
   assert.deepEqual([fija.proyectoId, fija.macro?.nombre, fija.fase?.nombre], ['p1', 'Campo', 'Trabajo de campo']);
+});
+
+test('un evento llega a la hoja solo su día y se informa como realizado o reprogramado', () => {
+  const d = conReporte();
+  d.macros.push({ id: 'm-cap', proyectoId: 'p1', nombre: 'Capacitación de encuestadores', inicio: HOY, fin: HOY, estado: 'pendiente', responsableIds: ['r-kam'], evento: true });
+  const { hojas } = hojasDelEquipo(d, HOY, 2);
+  const tareasDe = (hoja) => hoja.personas.find((p) => p.responsableId === 'r-kam').tareas;
+  const cap = tareasDe(hojas[0]).find((t) => t.clave === 'macro:m-cap');
+  assert.deepEqual([cap.evento, cap.plazo], [true, 'Para hoy']);
+  assert.equal(tareasDe(hojas[0]).find((t) => t.clave === 'macro:m2').evento, undefined, 'una macro de proceso no es evento');
+  assert.equal(tareasDe(hojas[1]).find((t) => t.clave === 'macro:m-cap')?.evento, true, 'al día siguiente sigue, sin marcarse, como pendiente');
+  const reporte = normalizarReportesDia([{ fecha: HOY, responsableId: 'r-kam', enviadoEn: `${HOY}T21:00:00.000Z`, tareas: [{ clave: 'macro:m-cap', avance: 'reprogramada', nota: 'Jueves 1' }] }]);
+  assert.equal(reporte[0]?.tareas[0]?.avance, 'reprogramada');
+  assert.equal(etiquetaAvance(cap, 'terminada'), 'Realizado');
+  assert.equal(etiquetaAvance(cap, 'reprogramada'), 'Reprogramado');
+  assert.equal(etiquetaAvance({ tipo: 'fija' }, 'nada'), 'No realizada');
+  assert.equal(etiquetaAvance({ tipo: 'micro' }, 'terminada'), 'Completada');
 });

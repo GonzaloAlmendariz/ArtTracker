@@ -131,8 +131,21 @@ function conReporteDelEquipo(datos, hoy) {
       estado: 'en_curso', microId: microKamila.clave.split(':')[1], responsableIds: [kamila.responsableId],
     }] }
     : proyecto));
+  // Un evento de hoy (macro de un día) que Renzo informa como reprogramado.
+  const proyectoEvento = datos.proyectos.find((p) => p.id === renzo?.tareas[0]?.proyectoId);
+  const etapaEvento = proyectoEvento?.etapas?.find((e) => /campo/i.test(e.nombre)) ?? proyectoEvento?.etapas?.[0];
+  const eventoHoy = proyectoEvento ? {
+    id: 'demo-evento-capacitacion', proyectoId: proyectoEvento.id, etapaId: etapaEvento?.id ?? null,
+    nombre: 'Capacitación de supervisores de campo', inicio: hoy, fin: hoy, estado: 'pendiente', evento: true,
+    responsableId: renzo.responsableId, responsableIds: [renzo.responsableId], predecesoraClave: null,
+  } : null;
+  const eventoReprogramado = eventoHoy ? [{
+    clave: `macro:${eventoHoy.id}`, titulo: eventoHoy.nombre, tipo: 'macro', proyectoId: eventoHoy.proyectoId,
+    avance: 'reprogramada', nota: 'Pasa al jueves; el local no estuvo disponible.',
+  }] : [];
   return {
     ...datos,
+    macros: eventoHoy ? [...datos.macros, eventoHoy] : datos.macros,
     proyectos: conProductoDeKamila(conCiclo(datos.proyectos)),
     ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
     reportesDia: [
@@ -146,7 +159,8 @@ function conReporteDelEquipo(datos, hoy) {
         [2, 'nada', 'Prioridad asignada al piloto.'],
       ]),
       reporte(diana, '16:50', true, [], [], 'Apoyo en la revisión de cuestionarios de otro equipo.'),
-    ].filter(Boolean).map((r) => (r.responsableId === kamila?.responsableId && kamila.tareas[0]
+    ].filter(Boolean).map((r) => (r.responsableId === renzo?.responsableId ? { ...r, tareas: [...r.tareas, ...eventoReprogramado] } : r))
+      .map((r) => (r.responsableId === kamila?.responsableId && kamila.tareas[0]
       ? { ...r, entregables: [{ id: 'demo-entregable', nombre: 'Cuestionario final validado', tareaClave: kamila.tareas[0].clave, estado: 'en_revision' }] }
       : r)),
   };

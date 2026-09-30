@@ -109,6 +109,13 @@
   border-radius: var(--radius-compact);
   background: var(--primary);
 }
+.gantt-legend i.estructura-evento {
+  width: var(--space-3); height: var(--space-3);
+  margin-inline: var(--space-1);
+  border-radius: calc(var(--space-1) / 2);
+  background: var(--primary);
+  transform: rotate(45deg);
+}
 .gantt-legend i.estructura-micro {
   width: var(--space-5); height: var(--indicator-dot);
   border: 1px solid var(--primary-border);
@@ -643,6 +650,19 @@
   box-shadow: var(--shadow-popover);
   cursor: grabbing;
 }
+
+/* Evento: macro de un día dibujada como hito. Rombo grande con el color del
+   proyecto (el del entregable es pequeño y va en la fila de la fase); el
+   nombre sale al costado y no se estira, solo se mueve. */
+.gantt-pieza.es-evento { justify-content: center; }
+.gantt-barra.is-macro.es-evento {
+  width: var(--space-4); height: var(--space-4); flex: none;
+  padding: 0;
+  border-radius: calc(var(--space-1) / 2);
+  transform: rotate(45deg);
+}
+.gantt-barra.is-macro.es-evento.estado-pendiente { border-color: color-mix(in srgb, var(--p-color) 72%, var(--border)); }
+.gantt-pieza.es-evento .gantt-barra-texto-fuera { left: calc(50% + var(--space-3)); margin-left: 0; }
 
 .gantt-project-range {
   position: absolute;

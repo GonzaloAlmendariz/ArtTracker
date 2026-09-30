@@ -18,10 +18,19 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TOKEN = /^[a-f0-9]{32}$/;
 
-export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada']);
+// `reprogramada` solo lo usa un evento (una macro de un día): no se hizo en su
+// día y queda para otra fecha.
+export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada', 'reprogramada']);
 // «En espera» y no «Con impedimento»: que nadie evite marcarlo por miedo a
 // que suene a falla. El valor guardado sigue siendo `trabada`.
-export const AVANCE_LABEL = Object.freeze({ avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance' });
+export const AVANCE_LABEL = Object.freeze({ avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance', reprogramada: 'Reprogramado' });
+// El rótulo según la tarea: un evento se «realiza» y una tarea diaria se
+// «realiza» o no; lo demás avanza o se completa.
+export function etiquetaAvance(tarea, avance) {
+  if (tarea?.evento && avance === 'terminada') return 'Realizado';
+  if (tarea?.tipo === 'fija') return { terminada: 'Realizada', nada: 'No realizada' }[avance] ?? AVANCE_LABEL[avance];
+  return AVANCE_LABEL[avance];
+}
 // Hora límite con la que se estrena el reporte: el equipo envía antes de las 5:40 p. m.
 export const HORA_LIMITE_INICIAL = '17:40';
 // Estados de un entregable que la persona puede informar desde su reporte.
@@ -185,6 +194,7 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
             plazo: textoPlazoEquipo(tarea, fecha),
             fin: tarea.fin ?? '',
             vencida: Boolean(tarea.vencida),
+            ...(tarea.evento ? { evento: true } : {}),
             ...(tarea.igualA ? { igualA: tarea.igualA } : {}),
           })),
         }))

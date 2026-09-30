@@ -14,7 +14,8 @@ import { paginaFormulario, paginaInicio } from './formulario.js';
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 const TOKEN = /^[a-f0-9]{32}$/;
-export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada']);
+// `reprogramada`: un evento (macro de un día) que no ocurrió y se movió.
+export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada', 'reprogramada']);
 export const ESTADOS_ENTREGABLE = Object.freeze(['en_curso', 'en_revision', 'entregado']);
 const DIA_MS = 86400000;
 const TTL_HOJA = 40 * 24 * 3600;
@@ -82,6 +83,7 @@ function limpiarHoja(hoja) {
       plazo: texto(t?.plazo, 60),
       fin: ISO.test(t?.fin ?? '') ? t.fin : '',
       vencida: Boolean(t?.vencida),
+      evento: Boolean(t?.evento),
       igualA: texto(t?.igualA, 160) || null,
       fase: t?.fase?.id ? { id: texto(t.fase.id, 80), nombre: texto(t.fase.nombre, 120) } : null,
       macro: t?.macro?.id ? { id: texto(t.macro.id, 80), nombre: texto(t.macro.nombre, 200) } : null,
@@ -224,6 +226,8 @@ async function guardarReporte(request, env, token, ahoraMs) {
     if (!tarea || !AVANCES.includes(respuesta?.avance)) continue;
     const nota = texto(respuesta.nota, 1000);
     if (respuesta.avance === 'trabada' && !nota) return error(`Falta indicar qué se espera en «${tarea.titulo}».`, 422);
+    if (respuesta.avance === 'reprogramada' && !tarea.evento) continue;
+    if (respuesta.avance === 'reprogramada' && !nota) return error(`Falta indicar la nueva fecha de «${tarea.titulo}».`, 422);
     tareas.push({ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId, avance: respuesta.avance, nota });
   }
   const extras = lista(cuerpo.extras).slice(0, 40)

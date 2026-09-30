@@ -39,8 +39,9 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
+import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
-import { detectarProyecto } from '../../lib/domain.js';
+import { detectarProyecto, esEvento } from '../../lib/domain.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
   ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoAprobado, proyectoEnPausa, proyectoFinalizado,
@@ -461,7 +462,7 @@ export default function Proyectos({
                     id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre,
                     inicio: m.inicio, fin: m.fin, responsableIds: responsablesDeActividad(m),
                     esfuerzo: esfuerzoDeActividad(m),
-                    predecesoraClave: m.predecesoraClave ?? null, editor: 'cronograma',
+                    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'cronograma',
                   })}
                   onEditarMicro={(mi) => setFormMicro({
                     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
@@ -594,6 +595,11 @@ export default function Proyectos({
                   onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
+            {formMacro.inicio && formMacro.inicio === formMacro.fin && !macroFormConMicros && (
+              <Switch label="Evento de un día"
+                description="Una responsabilidad de un solo día que habilita lo siguiente, como una capacitación. El equipo lo informa como realizado o reprogramado."
+                value={Boolean(formMacro.evento)} onChange={(evento) => setFormMacro({ ...formMacro, evento })} />
+            )}
             {pideMotivoMacro && <CampoMotivoCambio valor={formMacro.motivo} onCambio={(motivo) => setFormMacro({ ...formMacro, motivo })} />}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
@@ -1625,7 +1631,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre, inicio: m.inicio, fin: m.fin,
     responsableIds: responsablesDeActividad(m),
     esfuerzoPorResponsable: esfuerzoPersonaInicial(m, responsablesDeActividad(m)),
-    predecesoraClave: m.predecesoraClave ?? null, editor: 'plan',
+    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'plan',
   });
   const editarMicro = (mi) => setFormMicro({
     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
@@ -1987,7 +1993,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>{esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>{esEvento(m) ? 'Evento de un día' : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
                   <MarcaFueraDeFase macro={m} fase={e} />

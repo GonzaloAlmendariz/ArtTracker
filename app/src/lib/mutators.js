@@ -1181,7 +1181,7 @@ const origenSeguro = (origen) => (origen && typeof origen.entradaId === 'string'
   }
   : {});
 
-export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen }) => (d) => {
+export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, evento }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !macroValida({ inicio, fin })) return d;
   const id = uid('m');
   const propiaClave = claveActividadCronograma('macro', id);
@@ -1199,6 +1199,8 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
       ...(epr ? { esfuerzoPorResponsable: epr } : {}),
       predecesoraClave: predecesoraSegura(d, proyectoId, propiaClave, predecesoraClave),
       ...origenSeguro(origen),
+      // Evento: solo una macro de un día puede serlo.
+      ...(evento === true && inicio === fin ? { evento: true } : {}),
     }],
   };
 };
@@ -1232,6 +1234,13 @@ export const updMacro = (id, patch, nota = {}) => (d) => {
     patchConReglas = macroTieneMicros(d, id)
       ? (({ esfuerzoPorResponsable: _ignoradoEpr, ...resto }) => resto)(patchConReglas)
       : { ...patchConReglas, esfuerzoPorResponsable: esfuerzoPorResponsableSeguro(d, patchConReglas.esfuerzoPorResponsable) };
+  }
+  // Evento: se marca solo en una macro de un día; si la macro se alarga, deja
+  // de serlo.
+  const inicioNuevo = patchConReglas.inicio ?? actual.inicio;
+  const finNuevo = patchConReglas.fin ?? actual.fin;
+  if (Object.hasOwn(patchConReglas, 'evento') || actual.evento) {
+    patchConReglas = { ...patchConReglas, evento: (patchConReglas.evento ?? actual.evento) === true && inicioNuevo === finNuevo };
   }
   const patchEstadoSeguro = limpiarRealizacionSiSeReabre(patchConReglas);
   const limpio = Object.hasOwn(patchEstadoSeguro, 'predecesoraClave') ? {
@@ -1406,7 +1415,7 @@ export const duplicarActividad = (kind, id) => (d) => {
     predecesoraClave: null,
   };
   const siguiente = kind === 'macro'
-    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin })(d)
+    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin, evento: original.evento })(d)
     : addMicro({ ...comun, macroId: original.macroId, fecha: original.fecha, dias: original.dias ?? 1 })(d);
   if (siguiente === d) return d;
   const lista = siguiente[coleccion];

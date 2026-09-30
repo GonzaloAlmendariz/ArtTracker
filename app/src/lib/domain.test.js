@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  derivarEventosCalendario, detectarProyecto, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
+  derivarEventosCalendario, detectarProyecto, esEvento, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
   macroAceptaEntregables, entregableRequiereReasignacion,
@@ -293,6 +293,20 @@ test('completar todas las tareas no suplanta el cierre formal del proyecto', () 
   };
 
   assert.deepEqual(detectarProyecto(data, proyecto, '2026-07-19'), {});
+});
+
+test('la capacitación del equipo es de Campo, como en el importador', () => {
+  const proyecto = { id: 'p-1', estado: 'ejecucion', etapaPipeline: null, etapas: [{ id: 'e-1', nombre: 'Capacitación del equipo', inicio: '2026-09-01', fin: '2026-10-30' }] };
+  assert.equal(detectarProyecto({ macros: [], micros: [] }, proyecto, '2026-09-30').pipeline, 'campo');
+  const diseno = { ...proyecto, etapas: [{ ...proyecto.etapas[0], nombre: 'Diseño muestral' }] };
+  assert.equal(detectarProyecto({ macros: [], micros: [] }, diseno, '2026-09-30').pipeline, 'diseno');
+});
+
+test('un evento es una macro marcada de un solo día', () => {
+  assert.equal(esEvento({ evento: true, inicio: '2026-10-05', fin: '2026-10-05' }), true);
+  assert.equal(esEvento({ evento: true, inicio: '2026-10-05', fin: '2026-10-06' }), false);
+  assert.equal(esEvento({ inicio: '2026-10-05', fin: '2026-10-05' }), false);
+  assert.equal(esEvento(null), false);
 });
 
 test('el calendario operativo excluye finalizados y no atribuye hitos a todo el equipo', () => {
