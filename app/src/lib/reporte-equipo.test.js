@@ -173,3 +173,17 @@ test('un acuerdo de reunión que repite una tarea del cronograma se une a ella',
   assert.equal(tareas[1].igualA, 'micro:a');
   assert.equal(tareas[2].igualA, undefined);
 });
+
+test('la hoja lleva la fase de cada tarea y un plazo sin juicio para el equipo', () => {
+  const d = conReporte();
+  d.proyectos[0].etapas = [{ id: 'e-campo', nombre: 'Trabajo de campo', inicio: '2026-09-01', fin: '2026-10-30' }];
+  d.macros = d.macros.map((m) => ({ ...m, etapaId: 'e-campo' }));
+  d.macros.push({ id: 'm9', proyectoId: 'p1', nombre: 'Atrasada', inicio: '2026-09-21', fin: '2026-09-25', estado: 'en_curso', responsableIds: ['r-kam'], etapaId: 'e-campo' });
+  const [hoja] = hojasDelEquipo(d, HOY, 1).hojas;
+  const uli = hoja.personas.find((p) => p.responsableId === 'r-uli');
+  assert.deepEqual(uli.tareas.find((t) => t.clave === 'micro:mi1').fase, { id: 'e-campo', nombre: 'Trabajo de campo' });
+  const kam = hoja.personas.find((p) => p.responsableId === 'r-kam');
+  const atrasada = kam.tareas.find((t) => t.clave === 'macro:m9');
+  assert.equal(atrasada.plazo, 'Fecha prevista: 25 set');
+  assert.ok(!hoja.personas.some((p) => p.tareas.some((t) => /Venci/.test(t.plazo))));
+});

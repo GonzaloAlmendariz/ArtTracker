@@ -18,7 +18,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const TOKEN = /^[a-f0-9]{32}$/;
 
 export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada']);
-export const AVANCE_LABEL = Object.freeze({ avance: 'En avance', terminada: 'Completada', trabada: 'Con impedimento', nada: 'Sin avance' });
+// «En espera» y no «Con impedimento»: que nadie evite marcarlo por miedo a
+// que suene a falla. El valor guardado sigue siendo `trabada`.
+export const AVANCE_LABEL = Object.freeze({ avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance' });
 // Hora límite con la que se estrena el reporte: el equipo envía antes de las 5:40 p. m.
 export const HORA_LIMITE_INICIAL = '17:40';
 // Estados de un entregable que la persona puede informar desde su reporte.
@@ -80,6 +82,18 @@ export function unirRepetidas(tareas) {
   });
 }
 
+// El plazo como lo ve el equipo: sin «Venció» ni juicio, solo la fecha.
+export function textoPlazoEquipo(tarea, hoy) {
+  if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
+  if (tarea.tipo === 'compromiso') {
+    if (!tarea.fin) return 'Sin fecha';
+    return tarea.fin === hoy ? 'Para hoy' : `Fecha prevista: ${fmtCorto(tarea.fin)}`;
+  }
+  if (tarea.vencida) return `Fecha prevista: ${fmtCorto(tarea.fin)}`;
+  if (tarea.diasTotales === 1) return 'Para hoy';
+  return `Día ${tarea.diaActual} de ${tarea.diasTotales}`;
+}
+
 // Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin
 // nadie que reporte va en `quitar`, para que el servicio borre una hoja vieja.
 export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
@@ -113,6 +127,9 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
     if (!actividad) return {};
     const proyecto = proyectosPorId.get(actividad.proyectoId);
     const macro = kind === 'micro' && actividad.macroId ? macros.get(actividad.macroId) : null;
+    // La fase del plan: la de la macro (o la de la macro de la micro).
+    const etapaId = (macro ?? (kind === 'macro' ? actividad : null))?.etapaId;
+    const etapa = etapaId ? lista(proyecto?.etapas).find((e) => e.id === etapaId) : null;
     const entregables = (kind === 'micro' ? entregablesDeMicro(proyecto, id) : entregablesDeMacro(proyecto, id))
       .filter((e) => !entregableCerrado(e))
       .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', estado: e.estado ?? 'pendiente', estadoTexto: ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente' }));
@@ -120,7 +137,12 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
       .filter((otro) => otro !== responsableId)
       .map((otro) => nombres.get(otro))
       .filter(Boolean);
-    return { macro: macro ? { id: macro.id, nombre: macro.nombre } : null, companeros, entregables };
+    return {
+      fase: etapa ? { id: etapa.id, nombre: etapa.nombre } : null,
+      macro: macro ? { id: macro.id, nombre: macro.nombre } : null,
+      companeros,
+      entregables,
+    };
   };
   const hojas = [];
   const quitar = [];
@@ -142,7 +164,7 @@ export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
             tipo: tarea.tipo,
             titulo: tarea.titulo,
             proyectoId: tarea.proyectoId ?? null,
-            plazo: textoPlazoTarea(tarea, fecha),
+            plazo: textoPlazoEquipo(tarea, fecha),
             fin: tarea.fin ?? '',
             vencida: Boolean(tarea.vencida),
             ...(tarea.igualA ? { igualA: tarea.igualA } : {}),

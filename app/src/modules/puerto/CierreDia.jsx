@@ -127,8 +127,8 @@ const horaBonita = (hhmm) => {
 
 // Reporte de hoy: lo primero que se lee al abrir el aviso. Una ficha por
 // persona con su envío (en plazo, fuera de plazo o pendiente) y sus
-// impedimentos; tocarla lleva a su tarjeta. Primero quien falta, luego quien
-// reporta impedimentos.
+// tareas en espera; tocarla lleva a su tarjeta. Primero quien falta, luego
+// quien tiene tareas en espera.
 function ReportesDeHoy({ reportes, hora, pasoLaHora, conexion, conTarjeta }) {
   const trabadas = (reporte) => (reporte?.tareas ?? []).filter((tarea) => tarea.avance === 'trabada').length;
   const orden = (item) => (!item.reporte ? 0 : trabadas(item.reporte) ? 1 : 2);
@@ -172,7 +172,7 @@ function ReportesDeHoy({ reportes, hora, pasoLaHora, conexion, conTarjeta }) {
                 <strong>{persona.nombre}</strong>
                 <span className="tnum">{texto}</span>
               </span>
-              {detenidas > 0 && <span className="cierre-ficha-trabada">{detenidas === 1 ? '1 con impedimento' : `${detenidas} con impedimento`}</span>}
+              {detenidas > 0 && <span className="cierre-ficha-trabada">{detenidas === 1 ? '1 en espera' : `${detenidas} en espera`}</span>}
             </>
           );
           return (

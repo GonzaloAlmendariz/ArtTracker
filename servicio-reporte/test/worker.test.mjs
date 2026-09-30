@@ -17,6 +17,7 @@ const hoja = (fecha = FECHA, personas = null) => ({
   personas: personas ?? [
     { token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
       { clave: 'micro:m1', tipo: 'micro', titulo: 'Limpiar base', proyectoId: 'p1', plazo: 'Día 2 de 4',
+        fase: { id: 'f1', nombre: 'Procesamiento y sistematización' },
         macro: { id: 'ma1', nombre: 'Procesamiento' }, companeros: ['Renzo'],
         entregables: [{ id: 'd1', nombre: 'Base depurada', fecha: '2026-10-05', estado: 'en_curso', estadoTexto: 'En curso' }] },
       { clave: 'fija:f1', tipo: 'fija', titulo: 'Pasar fichas', proyectoId: null, plazo: 'Todos los días' },
@@ -164,6 +165,7 @@ test('la hoja conserva fase, compañeros y entregables, y el reporte informa su 
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [{ ...hoja(), personas: hoja().personas.map((p) => ({ ...p, cargo: 'Practicante', funciones: { p1: ['Ejecuta'] } })) }] }, { dueno: true });
   const abierta = await (await pedir(env, 'GET', `/api/r/${TOKEN_K}`)).json();
   assert.equal(abierta.tareas[0].macro.nombre, 'Procesamiento');
+  assert.equal(abierta.tareas[0].fase.nombre, 'Procesamiento y sistematización');
   assert.deepEqual(abierta.tareas[0].companeros, ['Renzo']);
   assert.equal(abierta.tareas[0].entregables[0].nombre, 'Base depurada');
   assert.equal(abierta.cargo, 'Practicante');

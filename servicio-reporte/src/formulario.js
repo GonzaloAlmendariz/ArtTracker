@@ -128,17 +128,17 @@ const ESTILOS = String.raw`
   .tarea-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 3px; color: var(--ink-tertiary); font-size: var(--text-micro); }
   /* Tipo de tarea: cada uno con su propia marca, para no confundirlos. */
   .tipo { padding: 0 6px; border: 1px solid transparent; border-radius: var(--radius-small); font-weight: 700; }
-  .tipo[data-tipo="fase"] { background: var(--primary); color: var(--on-primary); }
   .tipo[data-tipo="micro"] { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
   .tipo[data-tipo="compromiso"] { background: var(--warn-bg); color: var(--warn-fg); }
   .tipo[data-tipo="fija"] { background: var(--surface-mist); color: var(--ink-secondary); }
-  /* Fase (macro con micros): encabeza y agrupa sus micros. */
-  .fase { display: flex; align-items: center; gap: 8px; padding: 10px 16px 8px; border-top: 1px solid var(--border); background: var(--surface-mist); }
-  .fase:first-of-type { border-top: 0; }
-  .fase .tipo { flex: none; font-size: var(--text-micro); }
-  .fase strong { flex: 1; min-width: 0; font-size: var(--text-note); font-weight: 700; overflow-wrap: anywhere; }
-  .fase small { color: var(--ink-tertiary); font-size: var(--text-micro); white-space: nowrap; }
-  .fase + .tarea { border-top: 0; }
+  /* Fase del plan: divisor discreto. Proceso: la macro que agrupa tareas. */
+  .fase-titulo { padding: 12px 16px 4px; border-top: 1px solid var(--border); color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .bloque > header + .fase-titulo { border-top: 0; }
+  .proceso { display: flex; align-items: baseline; gap: 8px; padding: 8px 16px 4px; }
+  .proceso strong { flex: 1; min-width: 0; font-size: var(--text-note); font-weight: 700; overflow-wrap: anywhere; }
+  .proceso small { color: var(--ink-tertiary); font-size: var(--text-micro); white-space: nowrap; }
+  .proceso + .tarea { border-top: 0; }
+  .fase-titulo + .tarea, .fase-titulo + .proceso { border-top: 0; }
   .tarea[data-en-fase] { padding-left: 32px; position: relative; }
   .tarea[data-en-fase]::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; width: 2px; background: var(--primary-border); }
   .grupo-titulo { padding: 10px 16px 6px; border-top: 1px solid var(--border); color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -231,7 +231,8 @@ const ESTILOS = String.raw`
   .confirmar-acciones .boton-secundario { justify-self: auto; }
   #pie-texto[data-alerta] { color: var(--danger-fg); }
   .funcion b { color: var(--ink); font-weight: 650; }
-  .tarea-meta .vencida { color: var(--danger-fg); font-weight: 700; }
+  /* Hacia el equipo, una fecha pasada no se pinta de rojo. */
+  .tarea-meta .vencida { color: var(--ink-tertiary); }
   .anterior { display: flex; gap: 6px; align-items: flex-start; margin-top: 6px; color: var(--ink-secondary); font-size: var(--text-caption); line-height: 1.4; overflow-wrap: anywhere; }
   .anterior svg { width: 14px; height: 14px; margin-top: 1px; color: var(--ink-tertiary); }
   .anterior b { font-weight: 650; }
@@ -250,7 +251,7 @@ const ESTILOS = String.raw`
   .opcion:active { transform: scale(.97); }
   .opcion[aria-pressed="true"][data-valor="avance"] { border-color: var(--primary); background: var(--info-bg); color: var(--info-fg); }
   .opcion[aria-pressed="true"][data-valor="terminada"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
-  .opcion[aria-pressed="true"][data-valor="trabada"] { border-color: var(--danger-fg); background: var(--danger-bg); color: var(--danger-fg); }
+  .opcion[aria-pressed="true"][data-valor="trabada"] { border-color: var(--warn-fg); background: var(--warn-bg); color: var(--warn-fg); }
   .opcion[aria-pressed="true"][data-valor="nada"] { border-color: var(--border-strong); background: var(--surface-mist); color: var(--ink); }
   .nota { display: grid; gap: 4px; }
   .nota > span { color: var(--ink-secondary); font-size: var(--text-micro); font-weight: 700; }
@@ -307,7 +308,7 @@ const ESTILOS = String.raw`
   .resumen li b svg { width: 14px; height: 14px; }
   .resumen li b[data-valor="avance"] { color: var(--info-fg); }
   .resumen li b[data-valor="terminada"] { color: var(--success-fg); }
-  .resumen li b[data-valor="trabada"] { color: var(--danger-fg); }
+  .resumen li b[data-valor="trabada"] { color: var(--warn-fg); }
   .resumen li b[data-valor="nada"] { color: var(--ink-tertiary); }
   .cargando { display: grid; gap: 10px; }
   .cargando i { display: block; height: 14px; border-radius: 4px; background: var(--surface-mist); }
@@ -395,6 +396,8 @@ const SCRIPT = String.raw`
     t.innerHTML = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONOS[nombre] + '</svg>';
     return t.content.firstChild;
   }
+  // «En espera» se dibuja con el reloj, no con un triángulo de alerta.
+  function iconoAvance(valor) { return icono(valor === 'trabada' ? 'hora' : valor); }
   function rotulo(nombre, texto) { return el('h2', { clase: 'micro-label' }, [icono(nombre), texto]); }
 
   // Orden de progreso: sin avance → en avance → completada; el impedimento
@@ -403,21 +406,21 @@ const SCRIPT = String.raw`
     { valor: 'nada', texto: 'Sin avance' },
     { valor: 'avance', texto: 'En avance' },
     { valor: 'terminada', texto: 'Completada' },
-    { valor: 'trabada', texto: 'Con impedimento' }
+    { valor: 'trabada', texto: 'En espera' }
   ];
   var OPCIONES_DIARIA = [
     { valor: 'nada', texto: 'No realizada' },
     { valor: 'terminada', texto: 'Realizada' },
-    { valor: 'trabada', texto: 'Con impedimento' }
+    { valor: 'trabada', texto: 'En espera' }
   ];
   var NOTA = {
     avance: { rotulo: 'Detalle del avance', ayuda: 'Ej.: revisión de 40 encuestas del piloto' },
     terminada: { rotulo: 'Resultado obtenido (opcional)', ayuda: 'Ej.: base depurada enviada a coordinación' },
-    trabada: { rotulo: 'Impedimento y apoyo requerido', ayuda: 'Ej.: pendiente la confirmación de la muestra por el cliente', obligatoria: true },
+    trabada: { rotulo: '¿Qué se espera o qué apoyo se necesita?', ayuda: 'Ej.: confirmación de la muestra por parte del cliente', obligatoria: true },
     nada: { rotulo: 'Motivo (opcional)', ayuda: 'Ej.: prioridad asignada a otro proyecto' }
   };
-  var ETIQUETA = { avance: 'En avance', terminada: 'Completada', trabada: 'Con impedimento', nada: 'Sin avance' };
-  var ETIQUETA_DIARIA = { terminada: 'Realizada', trabada: 'Con impedimento', nada: 'No realizada' };
+  var ETIQUETA = { avance: 'En avance', terminada: 'Completada', trabada: 'En espera', nada: 'Sin avance' };
+  var ETIQUETA_DIARIA = { terminada: 'Realizada', trabada: 'En espera', nada: 'No realizada' };
   function etiqueta(tipo, avance) { return (tipo === 'fija' ? ETIQUETA_DIARIA[avance] : null) || ETIQUETA[avance]; }
   // Sin vocabulario interno de ArtTracker (macro, micro, compromiso,
   // entregable): el equipo solo ve tareas, etapas y productos por entregar.
@@ -619,7 +622,7 @@ const SCRIPT = String.raw`
           // El detalle del avance o del impedimento se escribe sin otro toque.
           guardarBorrador(); pintar(elegida && (o.valor === 'avance' || o.valor === 'trabada') ? tarea.clave : null);
         }
-      }, [icono(o.valor), el('span', { texto: o.texto })]));
+      }, [iconoAvance(o.valor), el('span', { texto: o.texto })]));
     });
     var meta = TIPO[tarea.tipo] ? [el('span', { clase: 'tipo', 'data-tipo': tarea.tipo, texto: TIPO[tarea.tipo] })] : [];
     if (tarea.plazo) meta.push(el('span', { clase: tarea.vencida ? 'vencida' : '', texto: tarea.plazo }));
@@ -680,27 +683,40 @@ const SCRIPT = String.raw`
         cuenta ? el('span', { clase: 'pildora', texto: cuenta, 'data-completo': completo }) : null
       ]));
     }
+    // Orden del modelo: fase del plan → proceso (macro con tareas) → tareas.
+    // Lo acordado en reunión va al final, fuera de las fases.
     var fases = [];
     var porFase = {};
-    var sueltas = [];
     var compromisos = [];
     tareas.forEach(function (t) {
-      if (t.tipo === 'compromiso') compromisos.push(t);
-      else if (t.tipo === 'micro' && t.macro) {
-        if (!porFase[t.macro.id]) { porFase[t.macro.id] = []; fases.push(t.macro); }
-        porFase[t.macro.id].push(t);
-      } else sueltas.push(t);
+      if (t.tipo === 'compromiso') { compromisos.push(t); return; }
+      var llave = t.fase ? t.fase.id : '';
+      if (!porFase[llave]) { porFase[llave] = []; fases.push({ llave: llave, fase: t.fase }); }
+      porFase[llave].push(t);
     });
-    fases.forEach(function (macro) {
-      var micros = porFase[macro.id];
-      cuerpo.push(el('div', { clase: 'fase' }, [
-        el('span', { clase: 'tipo', 'data-tipo': 'fase', texto: 'Etapa' }),
-        el('strong', { texto: macro.nombre }),
-        el('small', { texto: micros.length === 1 ? '1 tarea' : micros.length + ' tareas' })
-      ]));
-      micros.forEach(function (t) { cuerpo.push(pintarTarea(t, true)); });
+    var hayFases = fases.some(function (f) { return f.fase; });
+    fases.forEach(function (f) {
+      if (hayFases) cuerpo.push(el('p', { clase: 'fase-titulo', texto: f.fase ? f.fase.nombre : 'Otras tareas' }));
+      var procesos = [];
+      var porProceso = {};
+      var sueltas = [];
+      porFase[f.llave].forEach(function (t) {
+        if (t.tipo === 'micro' && t.macro) {
+          if (!porProceso[t.macro.id]) { porProceso[t.macro.id] = []; procesos.push(t.macro); }
+          porProceso[t.macro.id].push(t);
+        } else sueltas.push(t);
+      });
+      procesos.forEach(function (macro) {
+        var parte = porProceso[macro.id];
+        cuerpo.push(el('div', { clase: 'proceso' }, [
+          el('strong', { texto: macro.nombre }),
+          el('small', { texto: parte.length === 1 ? '1 tarea' : parte.length + ' tareas' })
+        ]));
+        parte.forEach(function (t) { cuerpo.push(pintarTarea(t, true)); });
+      });
+      sueltas.forEach(function (t) { cuerpo.push(pintarTarea(t, false)); });
     });
-    sueltas.forEach(function (t) { cuerpo.push(pintarTarea(t, false)); });
+    if (compromisos.length && hayFases) cuerpo.push(el('p', { clase: 'fase-titulo', texto: 'Acordado en reuniones' }));
     compromisos.forEach(function (t) { cuerpo.push(pintarTarea(t, false)); });
     if (!tareas.length) cuerpo.push(el('p', { clase: 'sin-tareas', texto: 'Sin tareas programadas para hoy.' }));
     if (llaveExtra) cuerpo.push(pintarExtra(llaveExtra));
@@ -880,7 +896,7 @@ const SCRIPT = String.raw`
       var campo = app.querySelector('textarea[data-clave="' + CSS.escape(trabada.clave) + '"]');
       if (campo) {
         campo.setAttribute('aria-invalid', 'true');
-        campo.insertAdjacentElement('afterend', el('small', { clase: 'falta', role: 'alert', texto: 'Falta describir el impedimento.' }));
+        campo.insertAdjacentElement('afterend', el('small', { clase: 'falta', role: 'alert', texto: 'Falta indicar qué se espera.' }));
         campo.scrollIntoView({ block: 'center' });
       }
       return;
@@ -943,7 +959,7 @@ const SCRIPT = String.raw`
               t.titulo,
               r && r.nota ? el('small', { clase: 'confirmar-nota', texto: r.nota }) : null
             ]),
-            el('b', { 'data-valor': r.avance }, [icono(r.avance), etiqueta(t.tipo, r.avance)])
+            el('b', { 'data-valor': r.avance }, [iconoAvance(r.avance), etiqueta(t.tipo, r.avance)])
           ]);
         }))
       ]);
@@ -1016,7 +1032,7 @@ const SCRIPT = String.raw`
         el('p', { clase: 'fecha-mayus', texto: fechaLarga(hoja.fecha) + '. Registrado a las ' + horaDe(r.enviadoEn) + (r.aTiempo ? ', dentro del plazo.' : ', fuera del plazo.') }),
         DEMO ? el('p', { clase: 'ejemplo' }, [icono('trabada'), el('span', { texto: 'Demostración: no se guardó información.' })]) : null,
         r.tareas.length || (r.entregables || []).length ? el('ul', { clase: 'resumen' }, r.tareas.map(function (t) {
-          return el('li', null, [el('span', { texto: titulos[t.clave] || t.titulo }), el('b', { 'data-valor': t.avance }, [icono(t.avance), etiqueta(tipos[t.clave], t.avance)])]);
+          return el('li', null, [el('span', { texto: titulos[t.clave] || t.titulo }), el('b', { 'data-valor': t.avance }, [iconoAvance(t.avance), etiqueta(tipos[t.clave], t.avance)])]);
         }).concat((r.entregables || []).map(function (e) {
           return el('li', null, [el('span', { texto: 'Producto: ' + (e.nombre || '') }), el('b', { 'data-valor': 'terminada' }, [icono('entregable'), ESTADO_ENTREGABLE[e.estado]])]);
         }))) : null,
@@ -1058,18 +1074,19 @@ const SCRIPT = String.raw`
       tareas: [
         { clave: 'fija:1', tipo: 'fija', titulo: 'Registro de fichas del día anterior', proyectoId: null, plazo: 'Lunes a viernes' },
         { clave: 'micro:1', tipo: 'micro', titulo: 'Depuración de la base del piloto', proyectoId: 'p-hab', plazo: 'Día 2 de 4',
-          macro: { id: 'm-proc', nombre: 'Procesamiento de datos' }, companeros: ['Renzo Vargas'],
+          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' }, companeros: ['Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'avance', nota: 'Revisión de 60 de 180 casos.' },
           entregables: [{ id: 'd-base', nombre: 'Base depurada del piloto', fecha: hoy, estado: 'en_curso', estadoTexto: 'En curso' }] },
         { clave: 'micro:3', tipo: 'micro', titulo: 'Codificación de preguntas abiertas', proyectoId: 'p-hab', plazo: 'Día 1 de 3',
-          macro: { id: 'm-proc', nombre: 'Procesamiento de datos' } },
+          fase: { id: 'f-proc', nombre: 'Procesamiento' }, macro: { id: 'm-proc', nombre: 'Limpieza y sistematización de la base' } },
         { clave: 'macro:1', tipo: 'macro', titulo: 'Tablas de frecuencias para el informe', proyectoId: 'p-hab', plazo: 'Día 1 de 5',
+          fase: { id: 'f-inf', nombre: 'Análisis e informes' },
           entregables: [{ id: 'd-tablas', nombre: 'Tablas de frecuencias (Excel)', fecha: hoy, estado: 'pendiente', estadoTexto: 'Pendiente' }] },
-        { clave: 'micro:2', tipo: 'micro', titulo: 'Ajuste de preguntas filtro', proyectoId: 'p-sat', plazo: 'Venció el lunes', vencida: true,
-          macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Kamila Ríos', 'Renzo Vargas'],
+        { clave: 'micro:2', tipo: 'micro', titulo: 'Ajuste de preguntas filtro', proyectoId: 'p-sat', plazo: 'Fecha prevista: lunes', vencida: true,
+          fase: { id: 'f-dis', nombre: 'Diseño' }, macro: { id: 'm-inst', nombre: 'Revisión del instrumento' }, companeros: ['Kamila Ríos', 'Renzo Vargas'],
           anterior: { fecha: ayer, avance: 'trabada', nota: 'Pendiente la versión final del cuestionario.' } },
-        { clave: 'compromiso:2', tipo: 'compromiso', titulo: 'Enviar la versión corregida del cuestionario al cliente', proyectoId: 'p-sat', plazo: 'Vence mañana' },
-        { clave: 'compromiso:1', tipo: 'compromiso', titulo: 'Envío del acta de reunión al equipo', proyectoId: null, plazo: 'Vence hoy' }
+        { clave: 'compromiso:2', tipo: 'compromiso', titulo: 'Enviar la versión corregida del cuestionario al cliente', proyectoId: 'p-sat', plazo: 'Fecha prevista: mañana' },
+        { clave: 'compromiso:1', tipo: 'compromiso', titulo: 'Envío del acta de reunión al equipo', proyectoId: null, plazo: 'Para hoy' }
       ]
     };
   }

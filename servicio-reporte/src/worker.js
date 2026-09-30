@@ -83,6 +83,7 @@ function limpiarHoja(hoja) {
       fin: ISO.test(t?.fin ?? '') ? t.fin : '',
       vencida: Boolean(t?.vencida),
       igualA: texto(t?.igualA, 160) || null,
+      fase: t?.fase?.id ? { id: texto(t.fase.id, 80), nombre: texto(t.fase.nombre, 120) } : null,
       macro: t?.macro?.id ? { id: texto(t.macro.id, 80), nombre: texto(t.macro.nombre, 200) } : null,
       companeros: lista(t?.companeros).slice(0, 12).map((n) => texto(n, 80)).filter(Boolean),
       entregables: lista(t?.entregables).slice(0, 20).map((e) => ({
@@ -213,7 +214,7 @@ async function guardarReporte(request, env, token, ahoraMs) {
     const tarea = tareasPorClave.get(respuesta?.clave);
     if (!tarea || !AVANCES.includes(respuesta?.avance)) continue;
     const nota = texto(respuesta.nota, 1000);
-    if (respuesta.avance === 'trabada' && !nota) return error(`Falta describir el impedimento en «${tarea.titulo}».`, 422);
+    if (respuesta.avance === 'trabada' && !nota) return error(`Falta indicar qué se espera en «${tarea.titulo}».`, 422);
     tareas.push({ clave: tarea.clave, titulo: tarea.titulo, tipo: tarea.tipo, proyectoId: tarea.proyectoId, avance: respuesta.avance, nota });
   }
   const extras = lista(cuerpo.extras).slice(0, 40)
