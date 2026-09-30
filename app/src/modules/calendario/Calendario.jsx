@@ -26,6 +26,7 @@ import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { eventosDeRevision } from '../../lib/revision.js';
+import { etiquetaDeVinculo } from '../../lib/reuniones-agendadas.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
@@ -837,7 +838,19 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         {/* En fases, macros, micros y entregables el detalle es un texto armado
             («Micro del cronograma») que repite la fuente: solo se muestra el
             que alguien escribió. */}
-        {evento.descripcion && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd>{evento.descripcion}</dd></div>}
+        {/* Una reunión agendada se lee por partes: con quién, sobre qué y la
+            agenda numerada; el resto de eventos muestra su detalle con sus
+            saltos de línea. */}
+        {evento.reunionParticular?.contraparte && <div><dt><IconParticipantes aria-hidden="true" />Con</dt><dd>{evento.reunionParticular.contraparte}</dd></div>}
+        {evento.reunionParticular?.vinculo && <div><dt><IconEntregable aria-hidden="true" />Sobre</dt><dd>
+          {evento.reunionParticular.vinculo.clase === 'entregable' && proyecto
+            ? <button type="button" className="cal-text-link" onClick={() => abrirProyecto(proyecto.id, `insumos-entregables?entregable=${encodeURIComponent(evento.reunionParticular.vinculo.entregableId)}`)}>{etiquetaDeVinculo(data, evento)}</button>
+            : <span className="cal-dato">{etiquetaDeVinculo(data, evento)}</span>}
+        </dd></div>}
+        {evento.reunionParticular?.agenda?.length > 0 && <div><dt><IconListaTareas aria-hidden="true" />Agenda</dt><dd>
+          <ol className="cal-agenda-puntos">{evento.reunionParticular.agenda.map((punto) => <li key={punto.id}>{punto.titulo}</li>)}</ol>
+        </dd></div>}
+        {evento.descripcion && !evento.reunionParticular && !comite && !editableCronograma && evento.sourceKind !== 'entregable' && <div><dt><IconDescripcion aria-hidden="true" />Detalle</dt><dd className="cal-detalle-texto">{evento.descripcion}</dd></div>}
         {evento.ubicacion && <div><dt><IconUbicacion aria-hidden="true" />Ubicación</dt><dd>{evento.ubicacion}</dd></div>}
         {evento.enlace && <div><dt><IconVideollamada aria-hidden="true" />Enlace</dt><dd><button className="cal-text-link" onClick={() => abrirEnlace(evento.enlace)}>Abrir enlace <IconEnlaceExterno aria-hidden="true" /></button></dd></div>}
       </dl>

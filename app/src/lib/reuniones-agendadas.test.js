@@ -85,3 +85,17 @@ test('registrada, la reunión sale de la lista; cancelada o de un proyecto cerra
   assert.deepEqual(reunionesAgendadas(d), []);
   assert.equal(d.bitacora.filter((entrada) => entrada.reunionId === 'reu-b').length, 1);
 });
+
+test('el calendario recibe con quién, sobre qué y la agenda por separado', async () => {
+  const { derivarEventosCalendario } = await import('./domain.js');
+  const campos = camposReunionAgendada({
+    titulo: 'Coordinación del entregable', contraparte: 'OIGD', fecha: '2026-10-02', horaInicio: '10:00', horaFin: '11:00', proyectoId: 'p1',
+    agenda: ['Informe de campo', 'PPT con los casos de burla', 'Formato de los entregables'],
+    vinculo: { clase: 'entregable', entregableId: 'd1', etiqueta: 'Estructura del entregable' },
+  });
+  const data = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [], entregables: [] }], macros: [], micros: [], bitacora: [], eventos: [{ id: 'ev1', ...campos }] };
+  const evento = derivarEventosCalendario(data).find((e) => e.sourceId === 'ev1');
+  assert.equal(evento.reunionParticular.contraparte, 'OIGD');
+  assert.deepEqual(evento.reunionParticular.agenda.map((p) => p.titulo), ['Informe de campo', 'PPT con los casos de burla', 'Formato de los entregables']);
+  assert.equal(evento.reunionParticular.vinculo.entregableId, 'd1');
+});

@@ -986,6 +986,8 @@ export function derivarEventosCalendario(data) {
         recurrenciaHasta: evento.recurrenciaHasta ?? '',
         recordatorioMinutos: Number(evento.recordatorioMinutos) || 0,
         origenEntregable: evento.origenEntregable ?? null,
+        // Reunión agendada: con quién, sobre qué y la agenda, por separado.
+        reunionParticular: evento.reunionParticular ?? null,
         esRecurrencia: fecha !== evento.fecha,
       });
     }
