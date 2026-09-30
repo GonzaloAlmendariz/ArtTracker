@@ -97,7 +97,7 @@ Agrupación: proyecto, fase, proceso, tareas. Sin nombres internos.
 |---|---|
 | Proceso sin producto (supervisión de campo) | Sin avance, En avance, Completado, En espera (con nota) |
 | Actividad recurrente de ese proceso | Realizada, No realizada, En espera (solo los días que tocan) |
-| Tarea con producto | Sin avance hoy, Avancé, Listo para revisión, En espera. Luego «En revisión de coordinación». Si vuelve: comentarios, ronda y plazo, con Corrigiendo, Corrección lista, En espera |
+| Tarea con producto | Sin avance, En avance, Listo para revisión, En espera. Luego «En revisión de coordinación». Si vuelve: comentarios, ronda y plazo, con Corrigiendo, Corrección lista, En espera |
 | Evento | Solo su día: Realizado, Reprogramado |
 | Reporte de una serie | Solo cuando se acerca su fecha, con su propio ciclo de revisión |
 | Acuerdo de reunión | Lo normal es que pase al plan como macro o micro (Revisar lo acordado) y se pregunte como tarea; solo los acuerdos que aún no pasan al plan aparecen como «Acordado en reunión» |

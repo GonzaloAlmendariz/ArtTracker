@@ -467,8 +467,8 @@ const SCRIPT = String.raw`
   // Tarea con producto: su estado es el del producto. «Listo para revisión»
   // y «Corrección lista» se confirman con un botón, porque avisan en el momento.
   var OPCIONES_PRODUCTO = [
-    { valor: 'nada', texto: 'Sin avance hoy' },
-    { valor: 'avance', texto: 'Avancé' },
+    { valor: 'nada', texto: 'Sin avance' },
+    { valor: 'avance', texto: 'En avance' },
     { valor: 'listo', texto: 'Listo para revisión' },
     { valor: 'trabada', texto: 'En espera' }
   ];
@@ -1064,32 +1064,38 @@ const SCRIPT = String.raw`
       .catch(function () { enviando = false; pintar(); mostrarMensaje('Sin conexión. El borrador se conserva en este dispositivo; el envío puede reintentarse.'); });
   }
 
-  function pintarConfirmacion(tareas, entregablesInformados, extras) {
+  // El resumen de lo registrado es el mismo al confirmar y al ver lo enviado:
+  // los grupos del formulario, en su orden, con los mismos rótulos.
+  function bloquesResumen(tareas, extras, general) {
     var porClave = {};
     tareas.forEach(function (t) { porClave[t.clave] = t; });
     var bloques = grupos().map(function (g) {
-      return el('section', { clase: 'confirmar-grupo' }, [
-        el('h3', { texto: g.titulo }),
-        el('ul', { clase: 'resumen' }, g.tareas.map(function (t) {
-          var r = porClave[t.clave];
-          // Una tarea cuyo producto está con coordinación no trae opción del día.
-          var valor = r ? (r.listo ? 'listo' : r.avance) : null;
-          var texto = r ? etiquetaDe(t, valor) : (faseDe(t) === 'visto_bueno' ? 'Con visto bueno' : 'En revisión de coordinación');
-          return el('li', null, [
-            el('span', null, [
-              t.titulo,
-              r && r.nota ? el('small', { clase: 'confirmar-nota', texto: r.nota }) : null
-            ]),
-            el('b', { 'data-valor': valor || 'coordinacion' }, [valor ? iconoAvance(valor) : icono('hora'), texto])
-          ]);
-        }))
-      ]);
-    });
+      var filas = g.tareas.map(function (t) {
+        var r = porClave[t.clave];
+        // Una tarea cuyo producto está con coordinación no trae opción del día.
+        if (!r && !enManosDeCoordinacion(t)) return null;
+        // En el reporte guardado, «Listo para revisión» queda como completada.
+        var valor = r ? ((r.listo || (productoDe(t) && r.avance === 'terminada')) ? 'listo' : r.avance) : null;
+        var texto = r ? etiquetaDe(t, valor) : (faseDe(t) === 'visto_bueno' ? 'Con visto bueno' : 'En revisión de coordinación');
+        return el('li', null, [
+          el('span', null, [
+            t.titulo,
+            r && r.nota ? el('small', { clase: 'confirmar-nota', texto: r.nota }) : null
+          ]),
+          el('b', { 'data-valor': valor || 'coordinacion' }, [valor ? iconoAvance(valor) : icono('hora'), texto])
+        ]);
+      }).filter(Boolean);
+      return filas.length ? el('section', { clase: 'confirmar-grupo' }, [el('h3', { texto: g.titulo }), el('ul', { clase: 'resumen' }, filas)]) : null;
+    }).filter(Boolean);
     var nombresProyecto = {};
     hoja.proyectos.forEach(function (p) { nombresProyecto[p.id] = p.nombre; });
-    var otrasNotas = extras.map(function (x) { return el('li', null, [el('span', null, [el('b', { texto: (nombresProyecto[x.proyectoId] || 'Otras actividades') + ': ' }), x.nota])]); });
-    if (estado.general.trim()) otrasNotas.push(el('li', null, [el('span', null, [el('b', { texto: 'Observaciones: ' }), estado.general.trim()])]));
+    var otrasNotas = (extras || []).map(function (x) { return el('li', null, [el('span', null, [el('b', { texto: (nombresProyecto[x.proyectoId] || 'Otras actividades') + ': ' }), x.nota])]); });
+    if (String(general || '').trim()) otrasNotas.push(el('li', null, [el('span', null, [el('b', { texto: 'Observaciones: ' }), String(general).trim()])]));
     if (otrasNotas.length) bloques.push(el('section', { clase: 'confirmar-grupo' }, [el('h3', { texto: 'Otras actividades y observaciones' }), el('ul', { clase: 'resumen' }, otrasNotas)]));
+    return bloques;
+  }
+  function pintarConfirmacion(tareas, entregablesInformados, extras) {
+    var bloques = bloquesResumen(tareas, extras, estado.general);
     app.replaceChildren(marca(), el('div', { clase: 'tarjeta confirmar' }, [
       el('p', { clase: 'micro-label' }, [icono('cierre'), 'Confirmación del reporte']),
       el('h1', { texto: hoja.nombre }),
@@ -1136,24 +1142,19 @@ const SCRIPT = String.raw`
 
   function pintarEnviado() {
     var r = hoja.reporte;
-    var titulos = {};
-    var tipos = {};
-    hoja.tareas.forEach(function (t) { titulos[t.clave] = t.titulo; tipos[t.clave] = tipoDe(t); });
     app.replaceChildren(
       marca(),
-      el('div', { clase: 'tarjeta' }, [
+      el('div', { clase: 'tarjeta confirmar' }, [
         el('p', { clase: 'estado-ok' }, [icono('aprobado'), 'Reporte enviado']),
         el('h1', { texto: hoja.nombre }),
         el('p', { clase: 'fecha-mayus', texto: fechaLarga(hoja.fecha) + '. Registrado a las ' + horaDe(r.enviadoEn) + (r.aTiempo ? ', dentro del plazo.' : ', fuera del plazo.') }),
         DEMO ? el('p', { clase: 'ejemplo' }, [icono('trabada'), el('span', { texto: 'Demostración: no se guardó información.' })]) : null,
-        r.tareas.length ? el('ul', { clase: 'resumen' }, r.tareas.map(function (t) {
-          return el('li', null, [el('span', { texto: titulos[t.clave] || t.titulo }), el('b', { 'data-valor': t.avance }, [iconoAvance(t.avance), etiqueta(tipos[t.clave], t.avance)])]);
-        })) : null,
+      ].concat(bloquesResumen(r.tareas || [], r.extras || [], r.general || '')).concat([
         el('div', { clase: 'confirmar-acciones' }, [
           el('button', { type: 'button', clase: 'boton-secundario', texto: 'Modificar reporte', onclick: function () { estado = desdeReporte(r); pintar(); window.scrollTo(0, 0); } }),
           EQUIPO || DEMO ? el('button', { type: 'button', clase: 'cambiar', texto: 'Registrar el reporte de otra persona', onclick: cambiarPersona }) : null
         ])
-      ])
+      ]))
     );
   }
 
