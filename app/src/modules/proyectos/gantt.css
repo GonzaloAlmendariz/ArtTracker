@@ -483,12 +483,13 @@
 }
 .gantt-row.is-micro { height: var(--gantt-row-micro); }
 /* Serie: lo que se repite, en una sola fila con una marca por fecha. */
-.gantt-row.is-serie { height: var(--gantt-row-micro); }
-.gantt-row.is-serie .gantt-label { padding-left: var(--space-2); }
-.gantt-serie-nombre { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
-.gantt-serie-nombre > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--primary); }
-.gantt-serie-nombre > span { min-width: 0; overflow-wrap: anywhere; }
-.gantt-serie-cuenta { flex: none; color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+.gantt-row.is-serie { height: auto; min-height: var(--gantt-row-deliverable); }
+.gantt-row.is-serie .gantt-label { padding-left: var(--space-2); padding-block: var(--space-1); }
+.gantt-serie-nombre { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; text-align: left; }
+.gantt-serie-nombre > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; margin-top: 2px; color: var(--primary); }
+.gantt-serie-copia { min-width: 0; display: grid; gap: 1px; }
+.gantt-serie-copia strong { color: var(--text); font-size: var(--text-caption); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance; }
+.gantt-serie-copia small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .gantt-serie-marca {
   position: absolute; top: 50%; z-index: 2;
   left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);

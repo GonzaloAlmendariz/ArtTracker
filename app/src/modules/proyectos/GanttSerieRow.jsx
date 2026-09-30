@@ -14,13 +14,16 @@ export default function GanttSerieRow({ fila, col, hoy, seleccionadaId = null, o
         <span className="gantt-indent" aria-hidden="true" />
         <span className="gantt-wbs tnum">{fila.wbs}</span>
         <i className={`gantt-status estado-${fila.estado}`} role="img" aria-label={ESTADO_LABEL[fila.estado] ?? fila.estado} title={ESTADO_LABEL[fila.estado] ?? fila.estado} />
+        {/* El nombre arriba y, debajo, cada cuánto y cuántas van hechas. */}
         <button type="button" className="gantt-label-text es-clic gantt-serie-nombre"
           title={`Ver la próxima entrega de ${fila.nombre}`}
           onClick={(event) => onSeleccionar?.(siguiente.micro, event.currentTarget)}>
           <IconRepetir aria-hidden="true" />
-          <span>{fila.nombre}</span>
+          <span className="gantt-serie-copia">
+            <strong>{fila.base}</strong>
+            <small className="tnum">{fila.frecuencia}, {hechas} de {fila.entregas.length} {fila.entregas.length === 1 ? 'hecha' : 'hechas'}</small>
+          </span>
         </button>
-        <span className="gantt-serie-cuenta tnum" title={`${hechas} de ${fila.entregas.length} entregas hechas`}>{hechas}/{fila.entregas.length}</span>
       </div>
       <div className="gantt-track">
         {fila.entregas.map(({ micro, entregable }) => {

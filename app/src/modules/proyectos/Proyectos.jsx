@@ -30,7 +30,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta,
+  IconActividades, IconAgregar, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -42,7 +42,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { detectarProyecto, esEvento, feriadosSet } from '../../lib/domain.js';
-import { fechasDeSerie, nombreDeEntrega } from '../../lib/serie-entregas.js';
+import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
   ESTADOS_CICLO_PROYECTO, estadoCicloProyecto, proyectoAprobado, proyectoEnPausa, proyectoFinalizado,
@@ -2075,7 +2075,47 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   <IconAgregar aria-hidden="true" /> Micro
                 </button>
               </div>
-              {!estaColapsada(m.id) && micros.filter((mi) => mi.macroId === m.id).map((mi) => {
+              {!estaColapsada(m.id) && (() => {
+                // Lo que se repite va en una sola fila: la serie, con una fecha
+                // por entrega; cada fecha abre su micro.
+                const seriesMacro = seriesDeMicros(micros.filter((mi) => mi.macroId === m.id));
+                const serieDe = new Map(seriesMacro.flatMap((serie) => serie.micros.map((mi) => [mi.id, serie])));
+                return micros.filter((mi) => mi.macroId === m.id).map((mi) => {
+                const serie = serieDe.get(mi.id);
+                if (serie && serie.micros[0].id !== mi.id) return null;
+                if (serie) {
+                  const hechas = serie.micros.filter((x) => x.estado === 'hecha').length;
+                  return (
+                    <div key={`serie-${serie.clave}`} className="acts-micro-grupo acts-serie">
+                      <div className="acts-fila is-micro is-serie" data-estado={estadoDeSerie(serie.micros)}>
+                        <span className="acts-serie-icono" aria-hidden="true"><IconRepetir /></span>
+                        <span className="acts-fila-info acts-serie-info">
+                          <span className="acts-fila-copy"><span>{nombreDeSerie(serie)}</span></span>
+                          <span className="tnum">{hechas} de {serie.micros.length} hechas</span>
+                        </span>
+                        {asignadosDe(serie.micros[0]).length > 0 && <PeopleGroup people={asignadosDe(serie.micros[0])} limit={3} className="acts-personas" />}
+                      </div>
+                      <div className="acts-results is-micro acts-serie-fechas">
+                        <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregas</span>
+                        <div className="acts-results-list">
+                          {serie.micros.map((x) => {
+                            const entregable = entregablesDeMicro(proyecto, x.id)[0];
+                            const estado = entregable ? (ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado) : (ESTADO_LABEL[x.estado] ?? x.estado);
+                            return (
+                              <button key={x.id} type="button" className="acts-serie-fecha tnum"
+                                data-estado={entregable?.estado ?? x.estado}
+                                title={`${x.nombre}. ${estado}`}
+                                aria-label={`${x.nombre}, ${fmtCorto(x.fecha)}. ${estado}. Ver detalle`}
+                                onClick={(ev) => clicFila(ev, 'micro', x)}>
+                                {fmtCorto(x.fecha)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
                 const entregablesMicro = entregablesDeMicro(proyecto, mi.id);
                 return (
                 <div key={mi.id} className="acts-micro-grupo" {...propsZona('micro', mi.id, m.id)}>
@@ -2112,7 +2152,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   ) : null}
                 </div>
                 );
-              })}
+              });
+              })()}
               {!estaColapsada(m.id) && (esHoja ? (
                 entregables.length > 0 ? (
                   <div className="acts-results">

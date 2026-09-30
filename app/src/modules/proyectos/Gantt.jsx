@@ -436,7 +436,8 @@ export default function Gantt({
             }));
             filas.push({
               kind: 'serie', id: `serie:${m.id}:${serie.base}`, proyectoId: p.id, pColor: pc, wbs,
-              nombre: nombreDeSerie(serie), entregas, estado: estadoDeSerie(visibles),
+              nombre: nombreDeSerie(serie), base: serie.base, frecuencia: serie.semanal ? 'Cada semana' : 'Cada dos semanas',
+              entregas, estado: estadoDeSerie(visibles),
               inicio: entregas[0].micro.inicio, fin: entregas.at(-1).micro.fin,
             });
             continue;

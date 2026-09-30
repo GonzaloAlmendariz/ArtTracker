@@ -833,6 +833,20 @@
 .acts-results-label { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
 .acts-results-label svg { width: var(--icon-compact); height: var(--icon-compact); }
 .acts-results-list { min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+/* Serie (lo que se repite): una fila y sus fechas como botones; cada fecha
+   abre su micro y toma el tono del estado de su entregable. */
+.acts-serie-icono { flex: none; display: inline-grid; place-items: center; width: var(--size-control-compact); color: var(--primary); }
+.acts-serie-icono svg { width: var(--icon-compact); height: var(--icon-compact); }
+.acts-serie-fecha {
+  min-height: var(--h-chip); padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 650; cursor: pointer;
+}
+.acts-serie-fecha:hover { border-color: var(--primary-border); color: var(--text); }
+.acts-serie-fecha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.acts-serie-fecha:is([data-estado="en_curso"], [data-estado="en_revision"]) { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.acts-serie-fecha:is([data-estado="hecha"], [data-estado="aprobado"], [data-estado="entregado"]) { border-color: color-mix(in srgb, var(--success-fg) 40%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
 /* Cada resultado proyecta nombre + estado del entregable: abrir su hogar y
    avanzar el ciclo canónico con el mismo mutador que Insumos y entregables. */
 .acts-result {
