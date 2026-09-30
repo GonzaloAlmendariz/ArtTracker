@@ -1066,7 +1066,13 @@
   min-width: 0;
   width: 100%;
   justify-content: flex-start;
+  /* El nombre del próximo entregable se lee entero: envuelve en vez de «…». */
+  height: auto;
+  min-height: var(--size-control-compact);
+  padding-block: var(--space-1);
+  text-align: left;
 }
+.insumos-next-action span { overflow: visible; text-overflow: clip; white-space: normal; }
 .insumos-next-title strong,
 .insumos-next > strong {
   overflow: hidden;
@@ -1220,6 +1226,10 @@
   min-width: 0;
   min-height: 0;
   display: grid;
+  /* Cada fila mide lo que pide su contenido y la lista se desplaza: con alto
+     fijo y muchas filas, la grilla repartía el alto y los pasos de una fila
+     quedaban encima de la siguiente. */
+  grid-auto-rows: max-content;
   align-content: start;
   overflow-y: auto;
   overscroll-behavior: contain;
