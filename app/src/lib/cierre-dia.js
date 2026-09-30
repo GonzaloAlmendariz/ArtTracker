@@ -181,6 +181,7 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
         titulo: texto.charAt(0).toUpperCase() + texto.slice(1),
         proyectoId: compromiso.proyectoId,
         entradaId: compromiso.entradaId,
+        linea: compromiso.linea,
         fin: compromiso.fecha,
         vencida: Boolean(compromiso.fecha && compromiso.fecha < hoy),
       });

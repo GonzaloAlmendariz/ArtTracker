@@ -184,3 +184,22 @@ export function contextoDePropuesta(data, propuesta, propuestas = []) {
   const fase = comoFase(etapa(propuesta.etapaId));
   return { fechaFinal, contexto: fase ? { tipo: 'fase', ...fase, micros: [], otras: [] } : null };
 }
+
+// Un acuerdo abierto que aún no pasó al plan (compromisos.js: sin `enPlan`):
+// la misma propuesta que «Revisar lo acordado» haría para su línea, o null
+// si la línea no se lee como una actividad.
+export function propuestaParaCompromiso(data, compromiso, hoy) {
+  if (!compromiso || compromiso.enPlan || compromiso.linea == null) return null;
+  const nota = (data.bitacora ?? []).find((entrada) => entrada.id === compromiso.entradaId);
+  if (!nota?.proyectoId) return null;
+  return propuestasDeLaReunion(data, [nota], hoy, nota.fecha ?? hoy)
+    .find((propuesta) => propuesta.linea === compromiso.linea && propuesta.tipo !== 'mover') ?? null;
+}
+
+// Pasa el acuerdo al plan: crea la macro o micro con su origen (la nota y la
+// línea), así el acuerdo deja de contarse como abierto.
+export function pasarCompromisoAlPlan(data, compromiso, propuesta) {
+  const nota = (data.bitacora ?? []).find((entrada) => entrada.id === compromiso?.entradaId);
+  if (!nota || !propuesta) return (d) => d;
+  return crearLoAcordado([propuesta], new Map([[nota.proyectoId, nota]]))[0];
+}

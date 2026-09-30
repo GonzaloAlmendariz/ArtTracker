@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearLoAcordado, propuestasDeLaReunion } from './acordado.js';
+import { crearLoAcordado, pasarCompromisoAlPlan, propuestaParaCompromiso, propuestasDeLaReunion } from './acordado.js';
+import { compromisosDeCartera } from './compromisos.js';
 
 const base = () => ({
   proyectos: [{
@@ -111,4 +112,20 @@ test('propuestasDeLaReunion: una micro sin fecha sobre una macro ya terminada va
   assert.equal(propuesta.tipo, 'micro');
   assert.equal(propuesta.macroId, 'ma-0');
   assert.equal(propuesta.fin, '2026-09-28');
+});
+
+test('un acuerdo abierto se pasa al plan y deja de contarse como abierto', async () => {
+  const { demoDataset } = await import('./demo-dataset.js');
+  const hoy = '2026-09-30';
+  const d = demoDataset({ hoy, conReporte: true });
+  const [abierto] = compromisosDeCartera(d, { soloAbiertos: true });
+  assert.ok(abierto, 'la demo trae un acuerdo abierto');
+  const propuesta = propuestaParaCompromiso(d, abierto, hoy);
+  assert.equal(propuesta.linea, abierto.linea);
+  assert.ok(['micro', 'macro'].includes(propuesta.tipo));
+  const despues = pasarCompromisoAlPlan(d, abierto, propuesta)(d);
+  const creada = [...despues.macros, ...despues.micros].find((a) => a.origen?.entradaId === abierto.entradaId && a.origen?.linea === abierto.linea);
+  assert.ok(creada, 'la actividad guarda de qué línea salió');
+  assert.equal(compromisosDeCartera(despues, { soloAbiertos: true }).some((c) => c.id === abierto.id), false);
+  assert.equal(propuestaParaCompromiso(despues, compromisosDeCartera(despues).find((c) => c.id === abierto.id), hoy), null, 'ya en el plan no se propone de nuevo');
 });

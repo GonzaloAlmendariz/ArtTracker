@@ -15,10 +15,14 @@ import {
   AVANCE_LABEL, ajustesReporteEquipo, estadoReportesDelDia, horaDeEnvio, reporteDe, textoPlazoTarea,
 } from '../../lib/reporte-equipo.js';
 import { traerReportesAhora, useEstadoReporte } from '../../lib/reporte-equipo-sync.js';
+import { pasarCompromisoAlPlan, propuestaParaCompromiso } from '../../lib/acordado.js';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { useToast } from '@astryxdesign/core/Toast';
 import { Switch } from '@astryxdesign/core/Switch';
+import { Button } from '@astryxdesign/core/Button';
 import * as mut from '../../lib/mutators.js';
 import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { IconActualizar, IconAgregar, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
+import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
@@ -50,7 +54,29 @@ function NotaMotivo({ inicial, enfocar = false, onGuardar }) {
   );
 }
 
-function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, entregablesInformados = [], hoy, onRegistrar, onAbrir }) {
+// Un acuerdo que aún no pasó al plan: la propuesta de «Revisar lo acordado»
+// se muestra antes de crearla; crearla deja Deshacer.
+function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
+  const [abierto, setAbierto] = useState(false);
+  if (!abierto) {
+    return (
+      <button type="button" className="cierre-pasar-plan" onClick={() => setAbierto(true)}>
+        <IconCronograma aria-hidden="true" /> Pasar al plan
+      </button>
+    );
+  }
+  return (
+    <div className="cierre-pasar-plan-panel" role="group" aria-label={`Pasar al plan: ${propuesta.nombre}`}>
+      <p>{textoDestino}</p>
+      <span>
+        <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setAbierto(false)} />
+        <Button label="Crear en el plan" variant="primary" size="sm" onClick={onPasar} />
+      </span>
+    </div>
+  );
+}
+
+function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir }) {
   const estado = registro?.estado ?? null;
   const [recienMarcada, setRecienMarcada] = useState(false);
   const elegir = (valor) => {
@@ -70,6 +96,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
+      {alPlan && <PasarAlPlan {...alPlan} />}
       {contado && (
         <p className="cierre-contado" data-avance={contado.avance}>
           <strong>{AVANCE_LABEL[contado.avance]}</strong>
@@ -226,6 +253,28 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
     .filter((persona) => !persona.tareas.length && !reporteHoy(persona.responsableId))
     .map((persona) => personaDe(persona.responsableId)).filter(Boolean);
 
+  // Acuerdos que aún no pasaron al plan: su propuesta de macro o micro.
+  const toast = useToast();
+  const alPlanDe = (tarea) => {
+    if (tarea.tipo !== 'compromiso') return null;
+    const compromiso = { entradaId: tarea.entradaId, linea: tarea.linea };
+    const propuesta = propuestaParaCompromiso(data, compromiso, hoy);
+    if (!propuesta) return null;
+    const macro = propuesta.macroId ? data.macros.find((m) => m.id === propuesta.macroId) : null;
+    const etapa = propuesta.etapaId ? proyectoDe(propuesta.proyectoId)?.etapas?.find((e) => e.id === propuesta.etapaId) : null;
+    const quien = personaDe(propuesta.responsableId)?.nombre;
+    const textoDestino = propuesta.tipo === 'micro'
+      ? `Se crea como micro «${propuesta.nombre}» en «${macro?.nombre ?? 'la macro en curso'}», para el ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`
+      : `Se crea como macro «${propuesta.nombre}»${etapa ? ` en la fase «${etapa.nombre}»` : ''}, del ${fmtCorto(propuesta.inicio)} al ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`;
+    return {
+      propuesta,
+      textoDestino,
+      onPasar: () => aplicarConDeshacer({
+        toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, propuesta), colecciones: ['macros', 'micros'],
+        mensaje: `«${propuesta.nombre}» pasó al plan como ${propuesta.tipo}`, uniqueID: 'acuerdo-al-plan',
+      }),
+    };
+  };
   const registrar = (responsableId, tarea) => ({ estado, motivo }) => mutate(mut.registrarCierreDia({
     fecha: hoy, responsableId, clave: tarea.clave, estado, motivo, titulo: tarea.titulo, proyectoId: tarea.proyectoId,
   }));
@@ -360,6 +409,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                       fase={faseDe(tarea)}
                       hoy={hoy}
                       onRegistrar={registrar(responsableId, tarea)}
+                      alPlan={alPlanDe(tarea)}
                       onAbrir={() => abrir(tarea)}
                     />
                   ))}

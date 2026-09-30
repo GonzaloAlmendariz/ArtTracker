@@ -296,3 +296,19 @@ button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-o
 .cierre-entregables-informados svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--primary); }
 .cierre-entregables-informados span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cierre-entregables-informados strong { flex: none; color: var(--primary); }
+
+/* Acuerdo sin pasar al plan: la propuesta se lee antes de crearla. */
+.cierre-pasar-plan {
+  justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0; border: 0; background: none;
+  color: var(--primary); font-size: var(--text-micro); font-weight: 650; cursor: pointer;
+}
+.cierre-pasar-plan > svg { width: var(--icon-compact); height: var(--icon-compact); }
+.cierre-pasar-plan:hover { text-decoration: underline; text-underline-offset: 2px; }
+.cierre-pasar-plan:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
+.cierre-pasar-plan-panel {
+  display: grid; gap: var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control); background: var(--primary-soft);
+}
+.cierre-pasar-plan-panel p { margin: 0; color: var(--text); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }
+.cierre-pasar-plan-panel span { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
