@@ -164,10 +164,19 @@ a D6 y P1 (ver el registro). El formulario del equipo está publicado en su
 
 Queda abierto, en este orden:
 
-1. Registrar en los datos reales las tareas del 30 set (Renzo, Kamila, Ulises
-   y las del dueño): evaluación cuidadosa con un ensayo que no escribe; se
-   aplica solo con confirmación (protocolo de U9: app cerrada, respaldo,
-   ensayo, escritura atómica).
+1. ~~Registrar en los datos reales las tareas del 30 set~~: HECHO el 30 set
+   ~13:36 con el «sí» del dueño. Respaldo previo
+   `~/Documents/ArtTracker-backups/arttracker-2026-09-30_133635.json`; escrito
+   con `writeDataAtomic` de la app (dejó `.bak`). Se agregaron: ACRED26
+   «Acreditación institucional» (fase, macro «Plan de envíos de correo», 2
+   micros y 2 entregables de Renzo, uno con SurveyMonkey y Mailchimp); en CBI26
+   la fase «Procesamiento y sistematización», la macro «Limpieza de datos,
+   rondas 1 y 2» y el «Script en R» devuelto con el comentario del dueño y
+   plazo hoy; en CCSS26 la macro del primer avance del informe (1 al 5 oct), 2
+   micros de Ulises (cuerpo del correo y envío a los 28 de noveno si CCSS
+   autoriza) y 2 entradas de bitácora (compromiso del dueño y la decisión del
+   seguimiento de noveno, que el dueño completará). Verificado: todo lo previo
+   intacto. Sin asignar: el enlace de Kobo aparte para esas respuestas.
 2. U25, cronograma oficial e interno (plan §9): propuesta lista, sin empezar.
 3. U20 a U23 (plan §8): esperan decisión del dueño; recomendación U21 y U20.
 4. U9 (el resto de los datos reales) y U10 (empaquetar e instalar): esperan
