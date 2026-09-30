@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto,
+  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -88,4 +88,23 @@ test('un aviso del equipo abre la ronda una sola vez, aunque vuelva a leerse', (
   const otro = registrarAvisoListo({ ...aviso, proyectoId: null, enviadoEn: '2026-09-30T10:00:00.000Z' })(d);
   assert.equal(entregable(otro).rondas.length, 2, 'uno nuevo abre la ronda 2, aunque no traiga el proyecto');
   assert.equal(registrarAvisoListo({ ...aviso, entregableId: 'no-existe' })(d), d);
+});
+
+test('la bandeja ordena los productos por turno y aparta las correcciones vencidas', () => {
+  let d = base();
+  d.proyectos[0].entregables.push(
+    { id: 'e2', nombre: 'Base limpia', fecha: '2026-10-06', estado: 'en_curso', macroId: 'm1' },
+    { id: 'e3', nombre: 'Informe final', fecha: '2026-12-01', estado: 'pendiente', clase: 'cliente' },
+    { id: 'e4', nombre: 'Bitácora', fecha: '2026-10-02', estado: 'en_curso', microId: 'mi1' },
+  );
+  d = marcarListoParaRevision({ ...ids, fecha: '2026-09-29T15:00:00.000Z' })(d);
+  d = marcarListoParaRevision({ proyectoId: 'p1', entregableId: 'e4', fecha: '2026-09-28T10:00:00.000Z' })(d);
+  d = devolverConComentarios({ proyectoId: 'p1', entregableId: 'e4', comentarios: 'Faltan dos días', plazo: '2026-09-29', fecha: '2026-09-28T12:00:00.000Z' })(d);
+  const b = bandejaRevision(d, '2026-09-30');
+  assert.deepEqual(b.esperando.map((i) => i.entregable.id), ['e1']);
+  assert.deepEqual(b.vencidas.map((i) => i.entregable.id), ['e4']);
+  assert.deepEqual(b.corrigiendo, []);
+  assert.deepEqual(b.proximas.map((i) => [i.entregable.id, i.fechaRevision]), [['e2', '2026-10-05']]);
+  d = empezarRevision({ ...ids, fecha: '2026-09-30T09:00:00.000Z' })(d);
+  assert.deepEqual(bandejaRevision(d, '2026-09-30').revisando.map((i) => i.entregable.id), ['e1']);
 });

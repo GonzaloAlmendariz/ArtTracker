@@ -129,7 +129,7 @@ async function traerAvisos(canal) {
   const body = nuevos.length === 1
     ? `${nuevos[0].nombre}: ${nuevos[0].entregable}`
     : nuevos.map((aviso) => `${aviso.nombre}: ${aviso.entregable}`).join('; ');
-  await canal.avisar?.({ title: nuevos.length === 1 ? 'Producto listo para revisión' : `${nuevos.length} productos listos para revisión`, body });
+  await canal.avisar?.({ title: nuevos.length === 1 ? 'Producto listo para revisión' : `${nuevos.length} productos listos para revisión`, body, destino: 'revisiones' });
 }
 export const traerReportesAhora = () => traer();
 

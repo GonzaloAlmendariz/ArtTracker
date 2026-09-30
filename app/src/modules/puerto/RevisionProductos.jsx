@@ -1,0 +1,195 @@
+// Revisión de productos — Panorama. La bandeja del dueño: lo que el equipo
+// marcó listo espera su revisión; lo que tomó queda en sus manos; lo que
+// devolvió con comentarios lo está corrigiendo el equipo (con los plazos
+// vencidos aparte); y las revisiones de los próximos días se ven antes de
+// que lleguen (lib/revision.js).
+import { useMemo, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { useToast } from '@astryxdesign/core/Toast';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import AppDateField from '../../components/AppDateField.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { feriadosSet, fmtFechaHora, fmtLargo } from '../../lib/domain.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
+import { IconCalendario, IconEntregable, IconSecRevisiones } from '../../lib/icons.js';
+import * as mut from '../../lib/mutators.js';
+import './revision-productos.css';
+
+const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+const enviado = (iso) => fmtFechaHora(iso) || '';
+
+function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
+  const [comentarios, setComentarios] = useState('');
+  const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
+  const listo = comentarios.trim() && plazo;
+  return (
+    <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
+      <AppDialogHeader title="Devolver con comentarios" onClose={onClose} />
+      <form
+        className="astryx-dialog-cuerpo form-stack revision-devolver"
+        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ comentarios: comentarios.trim(), plazo }); }}
+      >
+        <p className="revision-devolver-producto">
+          <strong>{item.entregable.nombre}</strong>
+          <span>{item.proyecto.nombre}, ronda {item.ciclo.ronda}</span>
+        </p>
+        <label className="revision-devolver-comentarios">
+          <span>Comentarios</span>
+          <textarea
+            rows={5}
+            autoFocus
+            value={comentarios}
+            placeholder="Qué debe ajustarse antes de volver a enviarlo"
+            onChange={(event) => setComentarios(event.target.value)}
+          />
+        </label>
+        <AppDateField
+          label="Plazo de corrección"
+          value={plazo}
+          onChange={(fecha) => setPlazo(fecha ?? '')}
+          ayuda="Por defecto, un día hábil"
+        />
+        <div className="dialog-actions">
+          <span style={{ flex: 1 }} />
+          <Button label="Cancelar" variant="ghost" onClick={onClose} />
+          <Button label="Devolver al equipo" variant="primary" type="submit" isDisabled={!listo} />
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function FilaRevision({ item, grupo, personaDe, onEmpezar, onVistoBueno, onDevolver, onAbrir }) {
+  const { entregable, ciclo, proyecto } = item;
+  const quien = personaDe(item.enviadoPor)?.nombre;
+  const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
+  let detalle;
+  if (grupo === 'esperando') detalle = `${quien ? `${quien} lo envió` : 'Enviado'} el ${enviado(item.enviadoEn)}`;
+  else if (grupo === 'revisando') detalle = `${quien ? `Enviado por ${quien}` : 'Enviado'} el ${enviado(item.enviadoEn)}`;
+  else if (grupo === 'proximas') detalle = `Revisión desde el ${fmtLargo(item.fechaRevision)}; entrega el ${fmtLargo(entregable.fecha)}${equipo ? `. A cargo de ${equipo}` : ''}`;
+  else detalle = `Corrección para el ${fmtLargo(ciclo.plazo)}${equipo ? `. A cargo de ${equipo}` : ''}`;
+  return (
+    <li className="revision-fila" data-grupo={grupo}>
+      <div className="revision-fila-copia">
+        <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Insumos y entregables">
+          <IconEntregable aria-hidden="true" />
+          {entregable.nombre}
+        </button>
+        <span className="revision-fila-meta">
+          <span className="revision-proyecto" style={proyecto.color ? { '--c': proyecto.color } : undefined}><i aria-hidden="true" />{proyecto.nombre}</span>
+          {item.clase === 'cliente' && <span className="revision-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
+          {ciclo.ronda > 0 && <span>Ronda {ciclo.ronda}</span>}
+        </span>
+        <span className="revision-fila-detalle">{detalle}</span>
+        {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
+          <p className="revision-comentarios">{ciclo.comentarios}</p>
+        )}
+      </div>
+      {(grupo === 'esperando' || grupo === 'revisando') && (
+        <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
+          {grupo === 'esperando' && <Button label="Empezar revisión" variant="ghost" size="sm" onClick={onEmpezar} />}
+          <Button label="Devolver con comentarios" variant="ghost" size="sm" onClick={onDevolver} />
+          <Button label="Dar visto bueno" variant="secondary" size="sm" onClick={onVistoBueno} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Grupo({ id, titulo, items, vacio, ...props }) {
+  return (
+    <section className="revision-grupo" aria-label={titulo} data-grupo={id}>
+      <h3 className="micro-label">{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
+      {items.length ? (
+        <ul className="revision-lista">
+          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={() => props.onVistoBueno(item)} onDevolver={() => props.onDevolver(item)} onAbrir={() => props.onAbrir(item)} />)}
+        </ul>
+      ) : <p className="revision-vacio">{vacio}</p>}
+    </section>
+  );
+}
+
+export default function RevisionProductos({ data, mutate, hoy, navegar }) {
+  const toast = useToast();
+  const bandeja = useMemo(() => bandejaRevision(data, hoy), [data, hoy]);
+  const feriados = useMemo(() => feriadosSet(data), [data]);
+  const [devolviendo, setDevolviendo] = useState(null);
+  const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
+  const ids = (item) => ({ proyectoId: item.proyecto.id, entregableId: item.entregable.id });
+
+  const empezar = (item) => mutate(mut.empezarRevision(ids(item)));
+  const vistoBueno = (item) => aplicarConDeshacer({
+    toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos'],
+    mensaje: `Visto bueno a «${item.entregable.nombre}»`, uniqueID: 'revision-visto-bueno',
+  });
+  const devolver = (item, { comentarios, plazo }) => {
+    setDevolviendo(null);
+    aplicarConDeshacer({
+      toast, mutate, cambio: mut.devolverConComentarios({ ...ids(item), comentarios, plazo }), colecciones: ['proyectos'],
+      mensaje: `«${item.entregable.nombre}» vuelve al equipo con tus comentarios`, uniqueID: 'revision-devolver',
+    });
+  };
+  const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
+  const acciones = { personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onAbrir: abrir };
+
+  const tuTurno = bandeja.esperando.length + bandeja.revisando.length;
+  const turnoEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
+  const vacio = !tuTurno && !turnoEquipo && !bandeja.proximas.length;
+
+  return (
+    <ViewGrid template="rows-band-main" className="revision-page">
+      <div className="view-toolbar revision-banda" aria-label="Resumen de la revisión de productos">
+        <div className="revision-banda-dia">
+          <IconCalendario aria-hidden="true" />
+          <span>
+            <span className="micro-label">Revisión de productos</span>
+            <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
+          </span>
+        </div>
+        <dl className="revision-metricas">
+          <div data-tono={bandeja.esperando.length ? 'warn' : undefined}><dt>Esperan tu revisión</dt><dd className="tnum">{bandeja.esperando.length}</dd></div>
+          <div><dt>En tu revisión</dt><dd className="tnum">{bandeja.revisando.length}</dd></div>
+          <div data-tono={bandeja.vencidas.length ? 'danger' : undefined}><dt>Corrección vencida</dt><dd className="tnum">{bandeja.vencidas.length}</dd></div>
+          <div><dt>Corrigiendo</dt><dd className="tnum">{bandeja.corrigiendo.length}</dd></div>
+          <div><dt>Próximas revisiones</dt><dd className="tnum">{bandeja.proximas.length}</dd></div>
+        </dl>
+      </div>
+
+      {vacio ? (
+        <ViewRegion center flat label="Sin productos por revisar">
+          <EmptyState
+            Icon={IconSecRevisiones}
+            title="Nada por revisar"
+            description="Cuando alguien del equipo marque un producto como listo, aparecerá aquí para que lo revises."
+          />
+        </ViewRegion>
+      ) : (
+        <ViewGrid className="revision-grid">
+          <ViewRegion title="Tu turno" label="Productos en tu turno" flush bodyClassName="revision-region-cuerpo">
+            <Grupo id="esperando" titulo="Esperan tu revisión" items={bandeja.esperando} vacio="Nadie ha enviado un producto." {...acciones} />
+            <Grupo id="revisando" titulo="En tu revisión" items={bandeja.revisando} vacio="No tienes productos en revisión." {...acciones} />
+          </ViewRegion>
+          <ViewRegion title="Turno del equipo" label="Productos en manos del equipo" flush bodyClassName="revision-region-cuerpo">
+            <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo." {...acciones} />
+            <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección." {...acciones} />
+          </ViewRegion>
+          <ViewRegion title="Lo que viene" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
+            <Grupo id="proximas" titulo="Próximas revisiones" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />
+          </ViewRegion>
+        </ViewGrid>
+      )}
+
+      {devolviendo && (
+        <DevolverDialog
+          item={devolviendo}
+          hoy={hoy}
+          feriados={feriados}
+          onDevolver={(datos) => devolver(devolviendo, datos)}
+          onClose={() => setDevolviendo(null)}
+        />
+      )}
+    </ViewGrid>
+  );
+}

@@ -101,6 +101,7 @@ export {
   ChartGantt as IconSecLineaTiempo,
   Network as IconSecCoordinacion,
   ClipboardCheck as IconSecCierreDia,
+  FileSearch as IconSecRevisiones,
   BellRing as IconSecAlertas,
   TrendingUp as IconSecIndicadores,
   IdCard as IconSecFicha,

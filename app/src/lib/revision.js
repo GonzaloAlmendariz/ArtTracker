@@ -10,7 +10,8 @@
 // Un entregable es interno (para el dueño) o al cliente (compromiso con
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
-import { addDays, esFinDeSemana } from './domain.js';
+import { addDays, esFinDeSemana, feriadosSet, responsablesDeEntregable } from './domain.js';
+import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -85,4 +86,52 @@ export function cicloDe(entregable) {
     return { ...base, fase: 'comentarios', turno: 'equipo', comentarios: ultima.comentarios, plazo: ultima.plazoCorreccion };
   }
   return { ...base, fase: 'elaboracion', turno: 'equipo' };
+}
+
+// ── Bandeja del dueño ───────────────────────────────────────────────────────
+// Los productos ordenados por turno: lo que espera su revisión, lo que tiene
+// en sus manos, lo que el equipo está corrigiendo (con las correcciones cuyo
+// plazo ya pasó aparte) y las revisiones que vienen en los próximos días.
+export const GRUPOS_BANDEJA = Object.freeze([
+  { id: 'esperando', titulo: 'Esperan tu revisión' },
+  { id: 'revisando', titulo: 'En tu revisión' },
+  { id: 'vencidas', titulo: 'Corrección con plazo vencido' },
+  { id: 'corrigiendo', titulo: 'El equipo está corrigiendo' },
+  { id: 'proximas', titulo: 'Próximas revisiones' },
+]);
+
+export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
+  const feriados = feriadosSet(data);
+  const grupos = Object.fromEntries(GRUPOS_BANDEJA.map((g) => [g.id, []]));
+  const limite = addDays(hoy, horizonteDias);
+  for (const proyecto of lista(data?.proyectos)) {
+    if (!proyectoOperativo(proyecto) || proyectoEnPausa(proyecto)) continue;
+    for (const entregable of lista(proyecto.entregables)) {
+      const ciclo = cicloDe(entregable);
+      const ultima = lista(entregable.rondas).at(-1) ?? null;
+      const item = {
+        id: `${proyecto.id}:${entregable.id}`,
+        proyecto: { id: proyecto.id, nombre: proyecto.nombre, color: proyecto.color ?? '' },
+        entregable,
+        ciclo,
+        clase: claseDe(entregable),
+        fechaRevision: fechaRevision(entregable, feriados),
+        enviadoPor: ultima?.enviadoPor ?? null,
+        enviadoEn: ultima?.enviadoEn ?? null,
+        responsableIds: responsablesDeEntregable(entregable),
+      };
+      if (ciclo.fase === 'listo') grupos.esperando.push(item);
+      else if (ciclo.fase === 'revision') grupos.revisando.push(item);
+      else if (ciclo.fase === 'comentarios') grupos[ciclo.plazo && ciclo.plazo < hoy ? 'vencidas' : 'corrigiendo'].push(item);
+      else if (ciclo.fase === 'elaboracion' && item.fechaRevision && item.fechaRevision <= limite) grupos.proximas.push(item);
+    }
+  }
+  const porEnvio = (a, b) => (a.enviadoEn ?? '').localeCompare(b.enviadoEn ?? '');
+  grupos.esperando.sort(porEnvio);
+  grupos.revisando.sort(porEnvio);
+  const porPlazo = (a, b) => (a.ciclo.plazo ?? '').localeCompare(b.ciclo.plazo ?? '');
+  grupos.vencidas.sort(porPlazo);
+  grupos.corrigiendo.sort(porPlazo);
+  grupos.proximas.sort((a, b) => a.fechaRevision.localeCompare(b.fechaRevision));
+  return grupos;
 }

@@ -14,7 +14,7 @@ import BrandBootMark from '../components/BrandBootMark.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
-  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecAlertas, IconSecIndicadores,
+  IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora,
@@ -69,6 +69,7 @@ const ICONO_SECCION = {
   'panorama:resumen-operativo': IconSecResumenOperativo,
   'panorama:coordinacion': IconSecCoordinacion,
   'panorama:cierre-dia': IconSecCierreDia,
+  'panorama:revisiones': IconSecRevisiones,
   'panorama:estado-alertas': IconSecAlertas,
   'panorama:indicadores': IconSecIndicadores,
   'proyectos:ficha': IconSecFicha,
@@ -533,7 +534,9 @@ function Shell({ tema, onCambiarTema }) {
   // Texto cortado con elipsis: el completo al pasar el mouse (U39).
   useEffect(() => instalarTituloDeCortados(document), []);
 
-  useEffect(() => window.arttracker?.onOpenCalendar?.((destino) => navigate(destino === 'cierre-dia' ? '/panorama/cierre-dia' : '/calendario/calendario')), [navigate]);
+  useEffect(() => window.arttracker?.onOpenCalendar?.((destino) => navigate({
+    'cierre-dia': '/panorama/cierre-dia', revisiones: '/panorama/revisiones',
+  }[destino] ?? '/calendario/calendario')), [navigate]);
 
   // Dirección de ruta para la firma de motion (forward x+12 · back x−12),
   // derivada del orden de módulos del sidebar.

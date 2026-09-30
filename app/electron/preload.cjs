@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld('arttracker', {
   syncReminders: (reminders) => ipcRenderer.invoke('arttracker:sync-reminders', reminders),
   publicarSnapshot: (snapshot) => ipcRenderer.invoke('arttracker:publish-web-snapshot', snapshot),
   onOpenCalendar: (callback) => {
-    const handler = (_event, destino) => callback(destino === 'cierre-dia' ? 'cierre-dia' : 'calendario');
+    const handler = (_event, destino) => callback(['cierre-dia', 'revisiones'].includes(destino) ? destino : 'calendario');
     ipcRenderer.on('arttracker:open-calendar', handler);
     return () => ipcRenderer.removeListener('arttracker:open-calendar', handler);
   },
