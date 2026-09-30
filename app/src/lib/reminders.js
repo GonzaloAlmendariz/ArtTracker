@@ -1,6 +1,7 @@
 import { fechasDeEvento } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { ajustesCierreDia, esDiaDeCierre, resumenDelCierre } from './cierre-dia.js';
+import { ajustesReporteEquipo } from './reporte-equipo.js';
 
 export const HORIZONTE_RECORDATORIOS_DIAS = 21;
 const MAX_RECORDATORIOS = 200;
@@ -55,9 +56,11 @@ export function construirRecordatorios(data, {
 // alguien; los días siguientes se recalculan con cada cambio de datos.
 const DIAS_AVISO_CIERRE = 7;
 const fechaLima = (ms) => new Date(ms - 5 * 3600000).toISOString().slice(0, 10);
+// Con el reporte del equipo encendido, el aviso lo da su propio reloj
+// (reporte-equipo-sync.js), que dice quién envió y quién no.
 export function recordatoriosCierreDia(data, { ahoraMs, limiteMs }) {
   const { aviso, hora } = ajustesCierreDia(data);
-  if (!aviso) return [];
+  if (!aviso || ajustesReporteEquipo(data).activo) return [];
   const salida = [];
   const hoy = fechaLima(ahoraMs);
   for (let i = 0; i < DIAS_AVISO_CIERRE; i += 1) {

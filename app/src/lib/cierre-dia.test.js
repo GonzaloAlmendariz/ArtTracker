@@ -113,13 +113,13 @@ test('el historial salta fines de semana y feriados y lee lo registrado', () => 
 });
 
 test('ajustes del aviso: 5:30 pm por defecto y hora validada', () => {
-  assert.deepEqual(ajustesCierreDia({}), { hora: '17:30', aviso: true });
+  assert.deepEqual(ajustesCierreDia({}), { hora: '17:30', aviso: true, sabado: [] });
   let d = migrarDatos({});
   assert.deepEqual(d.cierresDia, []);
   d = actualizarAjustesCierreDia({ hora: '18:00' })(d);
-  assert.deepEqual(ajustesCierreDia(d), { hora: '18:00', aviso: true });
+  assert.deepEqual(ajustesCierreDia(d), { hora: '18:00', aviso: true, sabado: [] });
   d = actualizarAjustesCierreDia({ hora: '99:99', aviso: false })(d);
-  assert.deepEqual(ajustesCierreDia(d), { hora: '17:30', aviso: false });
+  assert.deepEqual(ajustesCierreDia(d), { hora: '17:30', aviso: false, sabado: [] });
 });
 
 test('las tareas diarias fijas entran los días que tocan, primero en la lista', async () => {

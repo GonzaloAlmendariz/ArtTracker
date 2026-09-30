@@ -137,7 +137,7 @@
 }
 
 .cierre-fijas-boton { margin-left: auto; }
-.cierre-fijas-boton + .cierre-aviso { margin-left: 0; }
+.cierre-fijas-boton ~ .cierre-aviso { margin-left: 0; }
 
 /* Diálogo de tareas diarias */
 .tareas-fijas-lista { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
@@ -168,3 +168,131 @@
 .tareas-fijas-dia:hover { border-color: var(--primary); }
 .tareas-fijas-dia[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--surface); }
 .tareas-fijas-dia:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* Reporte del equipo: lo que cada persona contó desde su enlace. */
+.cierre-persona-meta { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); }
+.cierre-contado {
+  display: grid; gap: 2px; margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--border); border-radius: var(--radius-small);
+  background: var(--surface-2); font-size: var(--text-micro); line-height: 1.4;
+}
+.cierre-contado strong { color: var(--text-soft); }
+.cierre-contado span { color: var(--text); overflow-wrap: anywhere; }
+.cierre-contado[data-avance="avance"] { border-left-color: var(--primary); }
+.cierre-contado[data-avance="terminada"] { border-left-color: var(--success-fg); }
+.cierre-contado[data-avance="terminada"] strong { color: var(--success-fg); }
+.cierre-contado[data-avance="trabada"] { border-left-color: var(--danger-fg); background: var(--danger-bg); }
+.cierre-contado[data-avance="trabada"] strong { color: var(--danger-fg); }
+
+.cierre-reporte-extra { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
+.cierre-reporte-extra ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.cierre-reporte-extra li {
+  display: grid; gap: 1px; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small); background: var(--surface-2);
+  font-size: var(--text-micro); line-height: 1.4;
+}
+.cierre-reporte-extra li strong { color: var(--text-soft); }
+.cierre-reporte-extra li span { overflow-wrap: anywhere; }
+
+/* Diálogo del reporte del equipo */
+.reporte-equipo { display: grid; gap: var(--space-4); }
+.reporte-nota { margin: 0; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.5; }
+.reporte-bloque { display: grid; gap: var(--space-2); }
+.reporte-bloque > h3 { margin: 0; }
+.reporte-conectar { display: grid; gap: var(--space-2); }
+.reporte-conectar label { display: grid; gap: 2px; font-size: var(--text-micro); font-weight: 640; color: var(--text-soft); }
+.reporte-conectar small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
+.reporte-conectar .field-error { color: var(--danger-fg); }
+.reporte-conectar > button { justify-self: start; }
+.reporte-conectado {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); background: var(--success-bg);
+}
+.reporte-conectado > span { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.reporte-conectado strong { color: var(--success-fg); font-size: var(--text-note); }
+.reporte-conectado small { color: var(--text-soft); font-size: var(--text-micro); overflow-wrap: anywhere; }
+.reporte-personas { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-control); }
+.reporte-personas > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding: var(--space-3);
+}
+.reporte-personas > li + li { border-top: 1px solid var(--border); }
+.reporte-persona-nombre { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-note); font-weight: 700; }
+.reporte-persona-sabado { justify-self: end; }
+.reporte-persona-sabado label { color: var(--text-soft); font-size: var(--text-micro); font-weight: 640; letter-spacing: normal; text-transform: none; }
+.reporte-enlace {
+  grid-column: 1 / -1; padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-small); background: var(--surface-2);
+  font-family: var(--font-data); font-size: var(--text-micro); overflow-wrap: anywhere; user-select: all;
+}
+.reporte-persona-acciones { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.reporte-personas > li > .reporte-nota,
+.reporte-personas > li > .btn-ghost { grid-column: 1 / -1; justify-self: start; }
+/* El interruptor habla en voz de frase, como el de la banda. */
+.reporte-interruptor { display: flex; align-items: center; }
+.reporte-interruptor label { color: var(--text); font-size: var(--text-note); font-weight: 640; letter-spacing: normal; text-transform: none; }
+
+/* Reporte de hoy: fila completa al pie de la banda. */
+.cierre-reportes {
+  flex-basis: 100%; display: grid; gap: var(--space-2);
+  padding-top: var(--space-2); border-top: 1px solid var(--border);
+}
+.cierre-reportes-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.cierre-reportes-cabeza > strong { font-size: var(--text-note); }
+.cierre-reportes-cabeza > strong[data-tono="ok"] { color: var(--success-fg); }
+.cierre-reportes-cabeza > strong[data-tono="warn"] { color: var(--warn-fg); }
+.cierre-reportes-cabeza > strong[data-tono="danger"] { color: var(--danger-fg); }
+.cierre-reportes-cabeza > small { color: var(--text-faint); font-size: var(--text-micro); }
+.cierre-reportes-cabeza > .icon-btn { margin-left: auto; }
+.cierre-reportes-fichas {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--grid-module) * 4), 1fr));
+  gap: var(--space-2); margin: 0; padding: 0; list-style: none;
+}
+.cierre-reportes-fichas > li { display: flex; min-width: 0; }
+.cierre-ficha {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-left: 3px solid var(--border);
+  border-radius: var(--radius-control); background: var(--surface);
+  color: var(--text); font: inherit; text-align: left;
+  transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+button.cierre-ficha { cursor: pointer; }
+button.cierre-ficha:hover { background: var(--surface-2); }
+button.cierre-ficha:active { transform: scale(0.98); }
+button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cierre-ficha-copia { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cierre-ficha-copia strong { font-size: var(--text-note); line-height: 1.25; overflow-wrap: anywhere; }
+.cierre-ficha-copia > span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 640; }
+.cierre-ficha[data-estado="a-tiempo"] { border-left-color: var(--success-fg); }
+.cierre-ficha[data-estado="a-tiempo"] .cierre-ficha-copia > span { color: var(--success-fg); }
+.cierre-ficha[data-estado="tarde"] { border-left-color: var(--warn-fg); }
+.cierre-ficha[data-estado="tarde"] .cierre-ficha-copia > span { color: var(--warn-fg); }
+.cierre-ficha[data-estado="falta"] { border-color: var(--danger-fg); border-left-color: var(--danger-fg); background: var(--danger-bg); }
+.cierre-ficha[data-estado="falta"] .cierre-ficha-copia > span { color: var(--danger-fg); }
+.cierre-ficha-trabada {
+  flex: none; padding: 1px var(--space-2); border-radius: var(--radius-pill);
+  background: var(--danger-bg); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 700;
+}
+
+/* La cabecera de cada persona (nombre, avance, agregar) cabe en una línea:
+   el título es un nombre corto y no necesita reservar el 60 % del ancho. */
+.cierre-persona .view-region-head { flex-wrap: nowrap; }
+.cierre-persona .view-region-head-copy { flex: 1 1 auto; }
+
+/* Tipos de tarea diferenciados, como en el formulario del equipo. */
+.cierre-tipo[data-tipo="macro"] { background: var(--primary); color: var(--surface); }
+.cierre-tipo[data-tipo="micro"] { background: var(--primary-soft); color: var(--primary); }
+.cierre-tipo[data-tipo="compromiso"] { background: var(--warn-bg); color: var(--warn-fg); }
+
+/* Entregables cuyo estado informó la persona en su reporte. */
+.cierre-entregables-informados { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.cierre-entregables-informados li {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1) var(--space-2); border-radius: var(--radius-small);
+  background: var(--surface-2); font-size: var(--text-micro);
+}
+.cierre-entregables-informados svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; color: var(--primary); }
+.cierre-entregables-informados span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cierre-entregables-informados strong { flex: none; color: var(--primary); }

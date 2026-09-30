@@ -16,6 +16,7 @@
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, fmtLargo, hoyISO } from './domain.js';
+import { tareasDelCierre } from './cierre-dia.js';
 import {
   addResponsable, addProyecto, addEtapa, addMacro, addMicro,
   addEntregable, marcarFeriado, cambiarEtapaEstudio, addEntrada, updProyecto,
@@ -80,14 +81,56 @@ function conCompromisoAbierto(datos, hoy) {
   };
 }
 
+// ?demo=reporte: el reporte del equipo encendido, con envíos de hoy. Kamila
+// envió en plazo y reporta un impedimento; Renzo, fuera de plazo; Diana solo
+// dejó observaciones; Ulises no envió. Así el QA ve cada estado sin el servicio.
+function conReporteDelEquipo(datos, hoy) {
+  const personas = tareasDelCierre(datos, hoy);
+  const nombre = (id) => datos.responsables.find((r) => r.id === id)?.nombre ?? '';
+  const de = (inicio) => personas.find((p) => nombre(p.responsableId).startsWith(inicio));
+  const enlaces = Object.fromEntries(personas.map((p, i) => [p.responsableId, String(i + 1).repeat(32).slice(0, 32)]));
+  const a = (hora) => new Date(Date.parse(`${hoy}T${hora}:00-05:00`)).toISOString();
+  const reporte = (persona, hora, aTiempo, tareas, extras = [], general = '') => (persona ? {
+    fecha: hoy, responsableId: persona.responsableId, enviadoEn: a(hora), primeroEn: a(hora), envios: 1, aTiempo,
+    proyectos: [...new Set(persona.tareas.map((t) => t.proyectoId).filter(Boolean))],
+    tareas: tareas.map(([i, avance, nota]) => persona.tareas[i] && ({
+      clave: persona.tareas[i].clave, titulo: persona.tareas[i].titulo, tipo: persona.tareas[i].tipo,
+      proyectoId: persona.tareas[i].proyectoId ?? null, avance, nota,
+    })).filter(Boolean),
+    extras, general, entregables: [],
+  } : null);
+  const kamila = de('Kamila');
+  const renzo = de('Renzo');
+  const diana = de('Diana');
+  return {
+    ...datos,
+    ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
+    reportesDia: [
+      reporte(kamila, '17:12', true, [
+        [0, 'avance', 'Ajuste de saltos de P12 a P18; prueba con 10 casos.'],
+        [1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.'],
+      ], [{ proyectoId: kamila?.tareas[0]?.proyectoId ?? null, nota: 'Revisión del diccionario de variables con Renzo.' }], 'Se requiere una reunión breve para revisar la base.'),
+      reporte(renzo, '18:05', false, [
+        [0, 'terminada', 'Capacitación realizada a 12 encuestadores.'],
+        [1, 'avance', 'Coordinación de rutas del piloto con el equipo de campo.'],
+        [2, 'nada', 'Prioridad asignada al piloto.'],
+      ]),
+      reporte(diana, '16:50', true, [], [], 'Apoyo en la revisión de cuestionarios de otro equipo.'),
+    ].filter(Boolean).map((r) => (r.responsableId === kamila?.responsableId && kamila.tareas[0]
+      ? { ...r, entregables: [{ id: 'demo-entregable', nombre: 'Cuestionario final validado', tareaClave: kamila.tareas[0].clave, estado: 'en_revision' }] }
+      : r)),
+  };
+}
+
 // `conReunion` (?demo=reunion): la misma cartera con una reunión de estatus
 // hace 5 días que dejó estado en SAT y CLI. La demo por defecto no la trae
 // (así se ve «Aún no hay reuniones…»); esta variante deja que el QA recorra
 // el camino con reunión («Lo conversado», «Desde la última reunión»).
-export function demoDataset({ hoy = hoyISO(), conReunion = false } = {}) {
+export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const datos = conCompromisoAbierto(corridos, hoy);
+  const conCompromiso = conCompromisoAbierto(corridos, hoy);
+  const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);
   const autorId = datos.ajustes?.miResponsableId ?? null;

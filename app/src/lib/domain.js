@@ -611,6 +611,8 @@ export function migrarDatos(d) {
     eventos: lista(origen.eventos),
     // Cierre del día: lo registrado al preguntar cómo va cada tarea (lib/cierre-dia.js).
     cierresDia: lista(origen.cierresDia),
+    // Reporte del equipo: lo que cada persona envió desde su enlace (lib/reporte-equipo.js).
+    reportesDia: lista(origen.reportesDia),
     tareasFijas: lista(origen.tareasFijas),
     feriados: lista(origen.feriados)
       .map((f) => ({ fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))

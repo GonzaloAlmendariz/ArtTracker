@@ -4,7 +4,13 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: './',
-  server: { port: 5199, strictPort: true },
+  server: {
+    port: 5199,
+    strictPort: true,
+    // Solo en desarrollo: el navegador habla con el servicio local del
+    // reporte del equipo (cd servicio-reporte && npm run local).
+    proxy: { '/__reporte': { target: 'http://localhost:8790', rewrite: (ruta) => ruta.replace(/^\/__reporte/, '') } },
+  },
   // Una sola copia de React aunque los subpaths de @astryxdesign/core se
   // pre-bundleen por separado (evita «Invalid hook call» en dev).
   resolve: {

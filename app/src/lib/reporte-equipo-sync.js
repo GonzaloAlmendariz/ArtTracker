@@ -1,0 +1,167 @@
+// Reloj del reporte del equipo: mientras ArtTracker está abierto publica las
+// hojas de la semana, trae los reportes cada pocos minutos y, a la hora
+// límite, avisa quién envió y quién no. La conexión la hace Electron
+// (window.arttracker.reporteEquipo); en el navegador de desarrollo se usa un
+// puente al servicio local (npm run local en servicio-reporte/).
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { addDays, hoyISO } from './domain.js';
+import { ajustesCierreDia, esDiaDeCierre } from './cierre-dia.js';
+import {
+  ajustesReporteEquipo, estadoReportesDelDia, fusionarReportes, hojasDelEquipo, textoAvisoReportes,
+} from './reporte-equipo.js';
+import { guardarReportesEquipo } from './mutators.js';
+
+const CADA_LECTURA_MS = 5 * 60 * 1000;
+const CADA_REVISION_MS = 30 * 1000;
+const ESPERA_PUBLICAR_MS = 4000;
+// Pasadas tres horas de la hora límite ya no se avisa: la Mac estuvo apagada.
+const VENTANA_AVISO_MS = 3 * 3600 * 1000;
+const CLAVE_AVISADO = 'arttracker:reporte-avisado';
+
+// ── Canal ───────────────────────────────────────────────────────────────────
+function puenteDesarrollo() {
+  const CLAVE = 'arttracker:reporte-dev';
+  const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
+  const pedir = async (config, metodo, ruta, cuerpo) => {
+    try {
+      const respuesta = await fetch(`/__reporte${ruta}`, {
+        method: metodo,
+        headers: { authorization: `Bearer ${config.clave}`, 'content-type': 'application/json' },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      });
+      const datos = await respuesta.json().catch(() => null);
+      if (respuesta.status === 401) return { ok: false, error: 'La clave del servicio no es correcta.' };
+      return datos?.ok ? datos : { ok: false, error: datos?.error || `El servicio respondió ${respuesta.status}.` };
+    } catch {
+      return { ok: false, error: 'No se pudo conectar con el servicio del reporte.' };
+    }
+  };
+  return {
+    estado: async () => ({ configurado: Boolean(leer()), url: leer()?.url ?? '' }),
+    conectar: async ({ url, clave }) => {
+      const prueba = await pedir({ clave }, 'GET', '/api/dueno/estado');
+      if (!prueba.ok) return prueba;
+      const origen = String(url).trim().replace(/\/+$/, '');
+      try { localStorage.setItem(CLAVE, JSON.stringify({ url: origen, clave })); } catch { /* sin almacenamiento */ }
+      return { ok: true, url: origen, avisoTelefono: Boolean(prueba.avisoTelefono) };
+    },
+    olvidar: async () => { try { localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } return { ok: true }; },
+    publicar: async (paquete) => (leer() ? pedir(leer(), 'PUT', '/api/dueno/hojas', paquete) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
+    leer: async (desde) => (leer() ? pedir(leer(), 'GET', `/api/dueno/reportes?desde=${desde}`) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
+    avisar: async ({ title, body }) => {
+      if (typeof Notification === 'undefined') return false;
+      if (Notification.permission === 'default') await Notification.requestPermission();
+      if (Notification.permission === 'granted') new Notification(title, { body });
+      return true;
+    },
+  };
+}
+
+let canalCache;
+export function canalReporte() {
+  if (canalCache !== undefined) return canalCache;
+  if (typeof window === 'undefined') return null;
+  canalCache = window.arttracker?.reporteEquipo ?? (import.meta.env?.DEV ? puenteDesarrollo() : null);
+  return canalCache;
+}
+
+// ── Estado compartido (lo lee el Cierre del día) ─────────────────────────────
+let estado = { disponible: false, configurado: false, url: '', ultimaLectura: null, error: '', leyendo: false };
+const oyentes = new Set();
+const fijar = (parcial) => {
+  estado = { ...estado, ...parcial };
+  for (const oyente of oyentes) oyente();
+};
+const suscribir = (oyente) => { oyentes.add(oyente); return () => oyentes.delete(oyente); };
+export const useEstadoReporte = () => useSyncExternalStore(suscribir, () => estado);
+
+export async function refrescarConexion() {
+  const canal = canalReporte();
+  if (!canal) { fijar({ disponible: false }); return estado; }
+  const { configurado, url } = await canal.estado();
+  fijar({ disponible: true, configurado, url, error: '' });
+  return estado;
+}
+
+export async function conectarServicio(datos) {
+  const canal = canalReporte();
+  if (!canal) return { ok: false, error: 'La conexión solo funciona en la app de escritorio.' };
+  const res = await canal.conectar(datos);
+  if (res.ok) fijar({ configurado: true, url: res.url, error: '' });
+  return res;
+}
+
+export async function olvidarServicio() {
+  await canalReporte()?.olvidar();
+  fijar({ configurado: false, url: '', ultimaLectura: null });
+}
+
+// El último `data` y `mutate` que montó el reloj: «Traer reportes» los usa.
+const vivo = { data: null, mutate: null };
+
+async function traer() {
+  const canal = canalReporte();
+  if (!canal || !estado.configurado || !vivo.data) return null;
+  fijar({ leyendo: true });
+  const res = await canal.leer(addDays(hoyISO(), -7));
+  if (!res.ok) { fijar({ leyendo: false, error: res.error }); return null; }
+  vivo.mutate?.(guardarReportesEquipo(res.reportes));
+  fijar({ leyendo: false, error: '', ultimaLectura: new Date().toISOString() });
+  return res.reportes;
+}
+export const traerReportesAhora = () => traer();
+
+const leerAvisado = () => { try { return localStorage.getItem(CLAVE_AVISADO); } catch { return null; } };
+const marcarAvisado = (fecha) => { try { localStorage.setItem(CLAVE_AVISADO, fecha); } catch { /* sin almacenamiento */ } };
+
+// A la hora límite: trae lo último y avisa una vez por día.
+async function revisarAviso() {
+  const data = vivo.data;
+  if (!data || !estado.configurado) return;
+  const { hora, aviso } = ajustesCierreDia(data);
+  const hoy = hoyISO();
+  if (!aviso || !esDiaDeCierre(data, hoy) || leerAvisado() === hoy) return;
+  const limiteMs = Date.parse(`${hoy}T${hora}:00-05:00`);
+  const ahora = Date.now();
+  if (ahora < limiteMs || ahora > limiteMs + VENTANA_AVISO_MS) return;
+  marcarAvisado(hoy);
+  const recibidos = await traer();
+  const resumen = estadoReportesDelDia(recibidos ? fusionarReportes(vivo.data, recibidos) : vivo.data, hoy);
+  const body = textoAvisoReportes(resumen);
+  if (body) await canalReporte()?.avisar({ title: 'Reporte del equipo', body });
+}
+
+// Se monta una vez, en la raíz de la app.
+export function useSincronizarReporte(data, mutate) {
+  vivo.data = data;
+  vivo.mutate = mutate;
+  const activo = Boolean(data) && ajustesReporteEquipo(data).activo;
+  const configurado = useSyncExternalStore(suscribir, () => estado.configurado);
+  const publicado = useRef('');
+
+  useEffect(() => { refrescarConexion(); }, []);
+
+  // Publicar las hojas cuando cambian las tareas, el equipo o la hora.
+  const paquete = useMemo(
+    () => (activo && configurado ? JSON.stringify(hojasDelEquipo(data, hoyISO())) : ''),
+    [activo, configurado, data],
+  );
+  useEffect(() => {
+    if (!paquete || paquete === publicado.current) return undefined;
+    const reloj = setTimeout(async () => {
+      const res = await canalReporte()?.publicar(JSON.parse(paquete));
+      if (res?.ok) publicado.current = paquete;
+      else if (res) fijar({ error: res.error });
+    }, ESPERA_PUBLICAR_MS);
+    return () => clearTimeout(reloj);
+  }, [paquete]);
+
+  useEffect(() => {
+    if (!activo || !configurado) return undefined;
+    traer();
+    const lectura = setInterval(traer, CADA_LECTURA_MS);
+    const revision = setInterval(revisarAviso, CADA_REVISION_MS);
+    revisarAviso();
+    return () => { clearInterval(lectura); clearInterval(revision); };
+  }, [activo, configurado]);
+}

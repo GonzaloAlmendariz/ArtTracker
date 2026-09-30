@@ -27,22 +27,26 @@ const COMPROMISOS_ANTICIPACION_DIAS = 7;
 
 // Tareas diarias fijas: lo que una persona hace todos los días (o algunos
 // días de la semana) sin que sea una actividad del cronograma, como «pasar
-// las fichas del día anterior». Días: 1 = lunes … 5 = viernes.
+// las fichas del día anterior». Días: 1 = lunes … 5 = viernes; el sábado (6)
+// solo cuenta para quien trabaja los sábados (ajustes.cierreDia.sabado).
 export const DIAS_LABORABLES = Object.freeze([
   { dia: 1, corto: 'Lun', largo: 'lunes' },
   { dia: 2, corto: 'Mar', largo: 'martes' },
   { dia: 3, corto: 'Mié', largo: 'miércoles' },
   { dia: 4, corto: 'Jue', largo: 'jueves' },
   { dia: 5, corto: 'Vie', largo: 'viernes' },
+  { dia: 6, corto: 'Sáb', largo: 'sábado' },
 ]);
 const TODOS_LOS_DIAS = [1, 2, 3, 4, 5];
+const DIAS_VALIDOS = [1, 2, 3, 4, 5, 6];
 export const normalizarDiasFija = (dias) => {
-  const validos = [...new Set(lista(dias).map(Number).filter((dia) => TODOS_LOS_DIAS.includes(dia)))].sort();
+  const validos = [...new Set(lista(dias).map(Number).filter((dia) => DIAS_VALIDOS.includes(dia)))].sort();
   return validos.length ? validos : [...TODOS_LOS_DIAS];
 };
 export function textoDiasFija(dias) {
   const normales = normalizarDiasFija(dias);
-  if (normales.length === 5) return 'Todos los días';
+  if (normales.length === 6) return 'De lunes a sábado';
+  if (normales.length === 5 && !normales.includes(6)) return 'Todos los días';
   return DIAS_LABORABLES.filter((d) => normales.includes(d.dia)).map((d) => d.corto).join(', ');
 }
 const diaDeSemana = (iso) => new Date(`${iso}T00:00:00.000Z`).getUTCDay();
@@ -55,15 +59,29 @@ export const tareasFijasDe = (data, responsableId) => lista(data?.tareasFijas)
   .filter((fija) => fija.responsableId === responsableId && !fija.hasta)
   .sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
 
-export const AJUSTES_CIERRE_DEFAULT = Object.freeze({ hora: '17:30', aviso: true });
+// `sabado`: ids de quienes también trabajan los sábados.
+export const AJUSTES_CIERRE_DEFAULT = Object.freeze({ hora: '17:30', aviso: true, sabado: [] });
 export function ajustesCierreDia(data) {
   const origen = data?.ajustes?.cierreDia ?? {};
   const hora = /^([01]\d|2[0-3]):[0-5]\d$/.test(origen.hora ?? '') ? origen.hora : AJUSTES_CIERRE_DEFAULT.hora;
-  return { hora, aviso: origen.aviso !== false };
+  const sabado = [...new Set(lista(origen.sabado).filter((id) => typeof id === 'string' && id))];
+  return { hora, aviso: origen.aviso !== false, sabado };
 }
 
-// Día hábil: ni fin de semana ni feriado. El cierre solo se pide en días hábiles.
-export const esDiaDeCierre = (data, iso) => !esFinDeSemana(iso) && !feriadosSet(data).has(iso);
+// Día de cierre: de lunes a viernes, y el sábado si alguien trabaja ese día;
+// nunca un feriado ni un domingo.
+export function esDiaDeCierre(data, iso) {
+  if (feriadosSet(data).has(iso)) return false;
+  if (!esFinDeSemana(iso)) return true;
+  return diaDeSemana(iso) === 6 && ajustesCierreDia(data).sabado.length > 0;
+}
+// Si una persona trabaja en esa fecha: días hábiles para todos; el sábado,
+// solo para quien lo tiene marcado.
+export function trabajaEl(data, responsableId, iso) {
+  if (feriadosSet(data).has(iso)) return false;
+  if (!esFinDeSemana(iso)) return true;
+  return diaDeSemana(iso) === 6 && ajustesCierreDia(data).sabado.includes(responsableId);
+}
 
 // Días hábiles previos a `hasta` (sin incluirlo), del más antiguo al más reciente.
 export function diasHabilesPrevios(data, hasta, cuantos) {
@@ -86,20 +104,22 @@ const avanceDePlan = (data, inicio, fin, hoy) => {
 // Las tareas que se preguntan hoy, por persona del equipo cuantitativo.
 // A quién se pregunta: el equipo del dueño según «Mi perfil» (su grupo y
 // quienes tiene a cargo); sin perfil, el equipo cuantitativo. El dueño no se
-// pregunta a sí mismo y un integrante retirado ya no entra.
-export function personasDelCierre(data) {
+// pregunta a sí mismo y un integrante retirado ya no entra. Con `fecha`, solo
+// quienes trabajan ese día (el sábado, quien lo tiene marcado).
+export function personasDelCierre(data, fecha = null) {
   const perfil = miPerfil(data);
   const yo = perfil.yo?.id ?? data?.ajustes?.miResponsableId ?? null;
   const base = perfil.grupo || perfil.idsEquipo.size > 1
     ? lista(data?.responsables).filter((persona) => perfil.idsEquipo.has(persona.id))
     : responsablesMedibles(data);
-  return base.filter((persona) => persona.estado !== 'retirado' && persona.id !== yo);
+  return base.filter((persona) => persona.estado !== 'retirado' && persona.id !== yo
+    && (!fecha || !esFinDeSemana(fecha) || trabajaEl(data, persona.id, fecha)));
 }
 
 // Una macro con micros se pregunta por sus micros; sin micros, por sí misma.
 export function tareasDelCierre(data, hoy = hoyISO()) {
   const activos = proyectosEnMarcha(data);
-  const personas = personasDelCierre(data);
+  const personas = personasDelCierre(data, hoy);
   const porPersona = new Map(personas.map((persona) => [persona.id, []]));
   const agregar = (ids, tarea) => {
     for (const id of ids) porPersona.get(id)?.push({ ...tarea, responsableId: id });

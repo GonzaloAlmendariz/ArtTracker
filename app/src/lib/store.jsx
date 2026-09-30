@@ -19,8 +19,10 @@ const backend = {
     if (import.meta.env.DEV && !window.arttracker
       && new URLSearchParams(window.location.search).has('demo')) {
       const { demoDataset } = await import('./demo-dataset.js');
-      // ?demo=reunion: la misma demo con una reunión de estatus reciente.
-      return demoDataset({ conReunion: new URLSearchParams(window.location.search).get('demo') === 'reunion' });
+      // ?demo=reunion: la misma demo con una reunión de estatus reciente;
+      // ?demo=reporte: con el reporte del equipo encendido y envíos de hoy.
+      const variante = new URLSearchParams(window.location.search).get('demo');
+      return demoDataset({ conReunion: variante === 'reunion', conReporte: variante === 'reporte' });
     }
     if (window.arttracker) return window.arttracker.load();
     const raw = localStorage.getItem(LS_KEY);

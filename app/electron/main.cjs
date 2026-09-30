@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, Menu, safeStorage } = require('electron');
 const { plantillaMenuContextual } = require('./menu-contextual.cjs');
 const { readFile, writeFile, unlink } = require('node:fs/promises');
 const { join } = require('node:path');
@@ -20,6 +20,7 @@ const { safeReportName, validatePortfolioReport } = require('./portfolio-report.
 const { createReminderScheduler } = require('./reminders.cjs');
 const { safeExternalUrl, leerCalendarioExterno } = require('./security.cjs');
 const { registerAppLifecycle } = require('./app-lifecycle.cjs');
+const { createReporteRemoto } = require('./reporte-remoto.cjs');
 
 const DEV = process.env.ARTTRACKER_DEV === '1';
 const DEV_URL = 'http://localhost:5199';
@@ -29,22 +30,44 @@ const DEV_MAX_REINTENTOS = 60;
 const DEV_REINTENTO_MS = 1000;
 const dataDir = () => app.getPath('userData');
 const dataPath = () => join(dataDir(), 'arttracker-data.json');
-const reminderScheduler = createReminderScheduler({
-  notify: (reminder) => {
-    if (!Notification.isSupported()) return;
-    const notification = new Notification({ title: reminder.title, body: reminder.body });
-    notification.on('click', () => {
-      const win = BrowserWindow.getAllWindows()[0];
-      if (!win) return;
-      if (win.isMinimized()) win.restore();
-      win.show();
-      win.focus();
-      // El aviso del cierre del día abre su sección; los demás, el Calendario.
-      win.webContents.send('arttracker:open-calendar', reminder.id.startsWith('cierre-dia:') ? 'cierre-dia' : 'calendario');
-    });
-    notification.show();
-  },
+function mostrarAviso(reminder) {
+  if (!Notification.isSupported()) return;
+  const notification = new Notification({ title: reminder.title, body: reminder.body });
+  notification.on('click', () => {
+    const win = BrowserWindow.getAllWindows()[0];
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+    // El aviso del cierre del día abre su sección; los demás, el Calendario.
+    win.webContents.send('arttracker:open-calendar', reminder.id.startsWith('cierre-dia:') ? 'cierre-dia' : 'calendario');
+  });
+  notification.show();
+}
+const reminderScheduler = createReminderScheduler({ notify: mostrarAviso });
+
+// Reporte del equipo: la dirección del servicio y la clave del dueño se
+// guardan aparte de los datos, con la clave cifrada por el sistema.
+const reporteConfigPath = () => join(dataDir(), 'reporte-equipo.json');
+const reporteRemoto = createReporteRemoto({
+  leer: () => readFile(reporteConfigPath(), 'utf8'),
+  escribir: (texto) => writeFile(reporteConfigPath(), texto, { encoding: 'utf8', mode: 0o600 }),
+  cifrar: (texto) => (safeStorage.isEncryptionAvailable()
+    ? `s:${safeStorage.encryptString(texto).toString('base64')}`
+    : `p:${texto}`),
+  descifrar: (texto) => (texto.startsWith('s:')
+    ? safeStorage.decryptString(Buffer.from(texto.slice(2), 'base64'))
+    : texto.slice(2)),
 });
+// Aviso de la hora límite: el cuerpo lo arma la interfaz después de traer los
+// reportes; al tocarlo se abre el Cierre del día.
+function avisoDelReporte(_evt, aviso) {
+  const title = typeof aviso?.title === 'string' ? aviso.title.trim().slice(0, 120) : '';
+  const body = typeof aviso?.body === 'string' ? aviso.body.trim().slice(0, 280) : '';
+  if (!title) return false;
+  mostrarAviso({ id: 'cierre-dia:reporte', title, body });
+  return true;
+}
 
 async function loadData() {
   return readDataFile(dataPath());
@@ -321,6 +344,12 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:publish-web-snapshot', publishWebSnapshot);
     ipcMain.handle('arttracker:import', importData);
     ipcMain.handle('arttracker:read-external-calendar', (_evt, url) => leerCalendarioExterno(url));
+    ipcMain.handle('arttracker:reporte-estado', () => reporteRemoto.estado());
+    ipcMain.handle('arttracker:reporte-conectar', (_evt, datos) => reporteRemoto.conectar(datos));
+    ipcMain.handle('arttracker:reporte-olvidar', () => reporteRemoto.olvidar());
+    ipcMain.handle('arttracker:reporte-publicar', (_evt, paquete) => reporteRemoto.publicar(paquete));
+    ipcMain.handle('arttracker:reporte-leer', (_evt, desde) => reporteRemoto.leerReportes(desde));
+    ipcMain.handle('arttracker:reporte-aviso', avisoDelReporte);
     ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);
       if (safeUrl) return shell.openExternal(safeUrl);

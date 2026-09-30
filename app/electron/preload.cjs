@@ -22,4 +22,12 @@ contextBridge.exposeInMainWorld('arttracker', {
   import: () => ipcRenderer.invoke('arttracker:import'),
   openExternal: (url) => ipcRenderer.invoke('arttracker:open-external', url),
   leerCalendarioExterno: (url) => ipcRenderer.invoke('arttracker:read-external-calendar', url),
+  reporteEquipo: {
+    estado: () => ipcRenderer.invoke('arttracker:reporte-estado'),
+    conectar: (datos) => ipcRenderer.invoke('arttracker:reporte-conectar', datos),
+    olvidar: () => ipcRenderer.invoke('arttracker:reporte-olvidar'),
+    publicar: (paquete) => ipcRenderer.invoke('arttracker:reporte-publicar', paquete),
+    leer: (desde) => ipcRenderer.invoke('arttracker:reporte-leer', desde),
+    avisar: (aviso) => ipcRenderer.invoke('arttracker:reporte-aviso', aviso),
+  },
 });

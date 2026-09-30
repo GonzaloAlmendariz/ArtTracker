@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
+import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -384,6 +385,7 @@ function contextoDePathname(pathname) {
 
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError } = useStore();
+  useSincronizarReporte(data, mutate);
   const aviso = avisoDeError(error);
   const navigate = useNavigate();
   const location = useLocation();

@@ -4,31 +4,25 @@
 // «Va bien» o «No va bien» con el porqué. Una tarjeta por persona, cada una
 // con su propio scroll (arquetipo Workbench).
 import { useEffect, useMemo, useState } from 'react';
-import { contar, fmtCorto } from '../../lib/domain.js';
+import { ESTADO_ENTREGABLE_LABEL, contar, fmtCorto } from '../../lib/domain.js';
 import {
   ESTADO_CIERRE_LABEL, ajustesCierreDia, esDiaDeCierre, historialDeTarea, indiceDeCierres,
   registroDe, resumenDelCierre, tareasDelCierre, textoDiasFija, ultimoRegistroPrevio,
 } from '../../lib/cierre-dia.js';
 import TareasFijasDialog from './TareasFijasDialog.jsx';
+import ReporteEquipoDialog from './ReporteEquipoDialog.jsx';
+import {
+  AVANCE_LABEL, ajustesReporteEquipo, estadoReportesDelDia, horaDeEnvio, reporteDe, textoPlazoTarea,
+} from '../../lib/reporte-equipo.js';
+import { traerReportesAhora, useEstadoReporte } from '../../lib/reporte-equipo-sync.js';
 import { Switch } from '@astryxdesign/core/Switch';
 import * as mut from '../../lib/mutators.js';
 import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
-import { IconAgregar, IconAlerta, IconBitacora, IconCalendario, IconHecha, IconRecordatorio } from '../../lib/icons.js';
+import { IconActualizar, IconAgregar, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
 
-const textoPlazo = (tarea, hoy) => {
-  if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
-  if (tarea.tipo === 'compromiso') {
-    if (!tarea.fin) return 'Sin fecha';
-    if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
-    return tarea.fin === hoy ? 'Vence hoy' : `Vence el ${fmtCorto(tarea.fin)}`;
-  }
-  if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
-  if (tarea.diasTotales === 1) return 'Solo hoy';
-  return `Día ${tarea.diaActual} de ${tarea.diasTotales}`;
-};
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -56,7 +50,7 @@ function NotaMotivo({ inicial, enfocar = false, onGuardar }) {
   );
 }
 
-function TareaCierre({ tarea, persona, proyecto, registro, historial, anterior, hoy, onRegistrar, onAbrir }) {
+function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, entregablesInformados = [], hoy, onRegistrar, onAbrir }) {
   const estado = registro?.estado ?? null;
   const [recienMarcada, setRecienMarcada] = useState(false);
   const elegir = (valor) => {
@@ -70,11 +64,29 @@ function TareaCierre({ tarea, persona, proyecto, registro, historial, anterior, 
           {tarea.titulo}
         </button>
         <span className="cierre-tarea-meta">
-          <span className="cierre-tipo">{TIPO_LABEL[tarea.tipo]}</span>
+          <span className="cierre-tipo" data-tipo={tarea.tipo}>{TIPO_LABEL[tarea.tipo]}</span>
+          {fase && <span>{`Macro: ${fase}`}</span>}
           {proyecto && <span>{proyecto.nombre}</span>}
-          <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazo(tarea, hoy)}</span>
+          <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
+      {contado && (
+        <p className="cierre-contado" data-avance={contado.avance}>
+          <strong>{AVANCE_LABEL[contado.avance]}</strong>
+          {contado.nota && <span>{contado.nota}</span>}
+        </p>
+      )}
+      {entregablesInformados.length > 0 && (
+        <ul className="cierre-entregables-informados" aria-label="Entregables informados">
+          {entregablesInformados.map((e) => (
+            <li key={e.id}>
+              <IconEntregable aria-hidden="true" />
+              <span>{e.nombre}</span>
+              <strong>{ESTADO_ENTREGABLE_LABEL[e.estado]}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="cierre-tarea-control" role="group" aria-label={`Cómo va ${tarea.titulo} de ${persona.nombre}`}>
         <button type="button" className="cierre-opcion" data-valor="bien" aria-pressed={estado === 'bien'} onClick={() => elegir('bien')}>
           <IconHecha aria-hidden="true" /> {ESTADO_CIERRE_LABEL.bien}
@@ -108,6 +120,78 @@ function TareaCierre({ tarea, persona, proyecto, registro, historial, anterior, 
   );
 }
 
+const horaBonita = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h >= 12 ? 'p. m.' : 'a. m.'}`;
+};
+
+// Reporte de hoy: lo primero que se lee al abrir el aviso. Una ficha por
+// persona con su envío (en plazo, fuera de plazo o pendiente) y sus
+// impedimentos; tocarla lleva a su tarjeta. Primero quien falta, luego quien
+// reporta impedimentos.
+function ReportesDeHoy({ reportes, hora, pasoLaHora, conexion, conTarjeta }) {
+  const trabadas = (reporte) => (reporte?.tareas ?? []).filter((tarea) => tarea.avance === 'trabada').length;
+  const orden = (item) => (!item.reporte ? 0 : trabadas(item.reporte) ? 1 : 2);
+  const fichas = [...reportes.personas].sort((a, b) => orden(a) - orden(b));
+  const ir = (persona) => {
+    const tarjeta = document.querySelector(`[aria-label="${CSS.escape(`Cierre de ${persona.nombre}`)}"]`);
+    if (!tarjeta) return;
+    tarjeta.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    tarjeta.setAttribute('data-llegada', '');
+    setTimeout(() => tarjeta.removeAttribute('data-llegada'), 1800);
+  };
+  const faltan = reportes.faltan.length;
+  return (
+    <section className="cierre-reportes" aria-label="Reporte de hoy del equipo">
+      <div className="cierre-reportes-cabeza">
+        <span className="micro-label">Reporte de hoy</span>
+        <strong className="tnum" data-tono={faltan ? (pasoLaHora ? 'danger' : 'warn') : 'ok'}>
+          {faltan ? `${reportes.enviaron.length} de ${reportes.personas.length} reportes recibidos` : 'Todos los reportes recibidos'}
+        </strong>
+        <small>Plazo {horaBonita(hora)}</small>
+        {conexion.configurado && (
+          <IconButton
+            label={conexion.leyendo ? 'Trayendo los reportes…' : `Traer los reportes ahora${conexion.ultimaLectura ? ` (último: ${horaDeEnvio(conexion.ultimaLectura)})` : ''}`}
+            Icon={IconActualizar}
+            disabled={conexion.leyendo}
+            onClick={() => traerReportesAhora()}
+          />
+        )}
+      </div>
+      <ul className="cierre-reportes-fichas">
+        {fichas.map(({ persona, reporte }) => {
+          const estado = reporte ? (reporte.aTiempo ? 'a-tiempo' : 'tarde') : (pasoLaHora ? 'falta' : 'espera');
+          const detenidas = trabadas(reporte);
+          const texto = reporte
+            ? `${reporte.aTiempo ? 'Enviado' : 'Fuera de plazo'} ${horaDeEnvio(reporte.enviadoEn)}`
+            : (pasoLaHora ? 'Sin reporte' : 'Pendiente');
+          const contenido = (
+            <>
+              <Avatar resp={persona} />
+              <span className="cierre-ficha-copia">
+                <strong>{persona.nombre}</strong>
+                <span className="tnum">{texto}</span>
+              </span>
+              {detenidas > 0 && <span className="cierre-ficha-trabada">{detenidas === 1 ? '1 con impedimento' : `${detenidas} con impedimento`}</span>}
+            </>
+          );
+          return (
+            <li key={persona.id}>
+              {conTarjeta.has(persona.id) ? (
+                <button type="button" className="cierre-ficha" data-estado={estado} onClick={() => ir(persona)} title={`Ver la tarjeta de ${persona.nombre}`}>
+                  {contenido}
+                </button>
+              ) : (
+                <span className="cierre-ficha" data-estado={estado}>{contenido}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar }) {
   const personas = useMemo(() => tareasDelCierre(data, hoy), [data, hoy]);
   const resumen = useMemo(() => resumenDelCierre(data, hoy, personas), [data, hoy, personas]);
@@ -115,17 +199,32 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
   const ajustes = ajustesCierreDia(data);
   const personaDe = (id) => data.responsables.find((persona) => persona.id === id);
   const proyectoDe = (id) => data.proyectos.find((proyecto) => proyecto.id === id);
+  // La macro de una micro: la fase en la que se enmarca.
+  const faseDe = (tarea) => {
+    if (tarea.tipo !== 'micro') return null;
+    const micro = data.micros.find((m) => `micro:${m.id}` === tarea.clave);
+    return micro?.macroId ? data.macros.find((m) => m.id === micro.macroId)?.nombre ?? null : null;
+  };
   const diaHabil = esDiaDeCierre(data, hoy);
+  const reporteActivo = ajustesReporteEquipo(data).activo;
+  const reportes = useMemo(() => estadoReportesDelDia(data, hoy), [data, hoy]);
+  const conexion = useEstadoReporte();
+  const [dialogoReporte, setDialogoReporte] = useState(false);
+  const pasoLaHora = Date.now() > Date.parse(`${hoy}T${ajustes.hora}:00-05:00`);
   // Primero quien tiene más tareas (orden fijo: marcar no mueve las tarjetas);
   // quien no tiene tareas hoy se nombra en la banda, sin tarjeta vacía.
+  const reporteHoy = (responsableId) => (reporteActivo ? reporteDe(data, hoy, responsableId) : null);
   const conTareas = personas
-    .filter((persona) => persona.tareas.length)
+    // Quien no tiene tareas pero envió su reporte también tiene tarjeta.
+    .filter((persona) => persona.tareas.length || reporteHoy(persona.responsableId))
     .map((persona) => ({
       ...persona,
       revisadas: persona.tareas.filter((tarea) => registroDe(indice, hoy, persona.responsableId, tarea.clave)).length,
     }))
     .sort((a, b) => b.tareas.length - a.tareas.length);
-  const sinTareas = personas.filter((persona) => !persona.tareas.length).map((persona) => personaDe(persona.responsableId)).filter(Boolean);
+  const sinTareas = personas
+    .filter((persona) => !persona.tareas.length && !reporteHoy(persona.responsableId))
+    .map((persona) => personaDe(persona.responsableId)).filter(Boolean);
 
   const registrar = (responsableId, tarea) => ({ estado, motivo }) => mutate(mut.registrarCierreDia({
     fecha: hoy, responsableId, clave: tarea.clave, estado, motivo, titulo: tarea.titulo, proyectoId: tarea.proyectoId,
@@ -169,7 +268,10 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             <div className="cierre-sin-tareas"><dt>Sin tareas en curso hoy</dt><dd>{sinTareas.map((persona) => persona.nombre).join(', ')}</dd></div>
           )}
         </dl>
-        <button type="button" className="btn-ghost cierre-fijas-boton" onClick={() => setDialogoFijas({ responsableId: conTareas[0]?.responsableId ?? personas[0].responsableId })}>
+        <button type="button" className="btn-ghost cierre-fijas-boton" onClick={() => setDialogoReporte(true)}>
+          <IconEnlace aria-hidden="true" /> Reporte del equipo
+        </button>
+        <button type="button" className="btn-ghost" onClick={() => setDialogoFijas({ responsableId: conTareas[0]?.responsableId ?? personas[0].responsableId })}>
           <IconAgregar aria-hidden="true" /> Tareas diarias
         </button>
         <div className="cierre-aviso">
@@ -190,6 +292,15 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             onChange={(event) => event.target.value && mutate(mut.actualizarAjustesCierreDia({ hora: event.target.value }))}
           />
         </div>
+        {reporteActivo && reportes.personas.length > 0 && (
+          <ReportesDeHoy
+            reportes={reportes}
+            hora={ajustes.hora}
+            pasoLaHora={pasoLaHora}
+            conexion={conexion}
+            conTarjeta={new Set(conTareas.map((persona) => persona.responsableId))}
+          />
+        )}
       </div>
 
       {conTareas.length === 0 ? (
@@ -206,6 +317,9 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
             const persona = personaDe(responsableId);
             if (!persona) return null;
             const completa = revisadas === tareas.length;
+            const reporte = reporteHoy(responsableId);
+            const contadoDe = new Map((reporte?.tareas ?? []).map((t) => [t.clave, t]));
+            const informadosDe = (clave) => (reporte?.entregables ?? []).filter((e) => e.tareaClave === clave);
             return (
               <ViewRegion
                 key={responsableId}
@@ -213,8 +327,12 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                 title={<span className="cierre-persona-titulo"><Avatar resp={persona} />{persona.nombre}</span>}
                 label={`Cierre de ${persona.nombre}`}
                 meta={(
-                  <span className="cierre-persona-avance tnum" data-completa={completa || undefined}>
-                    {completa ? 'Todo revisado' : `${revisadas} de ${contar(tareas.length, 'revisada', 'revisadas')}`}
+                  <span className="cierre-persona-meta">
+                    {tareas.length > 0 && (
+                      <span className="cierre-persona-avance tnum" data-completa={completa || undefined}>
+                        {completa ? 'Todo revisado' : `${revisadas} de ${contar(tareas.length, 'revisada', 'revisadas')}`}
+                      </span>
+                    )}
                   </span>
                 )}
                 actions={(
@@ -237,17 +355,37 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                       registro={registroDe(indice, hoy, responsableId, tarea.clave)}
                       historial={historialDeTarea(data, responsableId, tarea.clave, hoy, 5, indice)}
                       anterior={ultimoRegistroPrevio(data, responsableId, tarea.clave, hoy)}
+                      contado={contadoDe.get(tarea.clave)}
+                      entregablesInformados={informadosDe(tarea.clave)}
+                      fase={faseDe(tarea)}
                       hoy={hoy}
                       onRegistrar={registrar(responsableId, tarea)}
                       onAbrir={() => abrir(tarea)}
                     />
                   ))}
                 </ul>
+                {reporte && (reporte.extras.length > 0 || reporte.general) && (
+                  <section className="cierre-reporte-extra" aria-label={`Otras actividades y observaciones de ${persona.nombre}`}>
+                    <span className="micro-label">Otras actividades y observaciones</span>
+                    <ul>
+                      {reporte.extras.map((extra, i) => (
+                        <li key={i}>
+                          <strong>{proyectoDe(extra.proyectoId)?.nombre ?? 'Otros'}</strong>
+                          <span>{extra.nota}</span>
+                        </li>
+                      ))}
+                      {reporte.general && (
+                        <li><strong>Observaciones</strong><span>{reporte.general}</span></li>
+                      )}
+                    </ul>
+                  </section>
+                )}
               </ViewRegion>
             );
           })}
         </ViewGrid>
       )}
+      {dialogoReporte && <ReporteEquipoDialog data={data} mutate={mutate} onClose={() => setDialogoReporte(false)} />}
       {dialogoFijas && (
         <TareasFijasDialog
           data={data}

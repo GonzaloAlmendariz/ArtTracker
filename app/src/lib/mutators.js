@@ -28,7 +28,8 @@ import {
   bloqueoFinalizacionActividad, rangoMicro,
 } from './domain.js';
 import { normalizarPresupuestoProyecto } from './project-budget.js';
-import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija } from './cierre-dia.js';
+import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
+import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
@@ -190,6 +191,35 @@ export const actualizarAjustesCierreDia = (parcial) => (d) => {
   const cierreDia = { ...AJUSTES_CIERRE_DEFAULT, ...ajustesCierreDia(d), ...parcial };
   return { ...d, ajustes: normalizarAjustes({ ...actual, cierreDia: ajustesCierreDia({ ajustes: { cierreDia } }) }) };
 };
+
+// Quién trabaja los sábados: entra al cierre y al reporte de ese día.
+export const marcarTrabajaSabado = (responsableId, trabaja) => (d) => {
+  const { sabado } = ajustesCierreDia(d);
+  const siguiente = trabaja ? [...new Set([...sabado, responsableId])] : sabado.filter((id) => id !== responsableId);
+  return actualizarAjustesCierreDia({ sabado: siguiente })(d);
+};
+
+// Reporte del equipo (lib/reporte-equipo.js). Al encenderlo, cada persona del
+// cierre recibe su enlace; la primera vez la hora límite pasa a 5:40 p. m. si
+// el dueño nunca había elegido otra.
+const conReporte = (d, reporteEquipo) => ({ ...d, ajustes: normalizarAjustes({ ...normalizarAjustes(d.ajustes), reporteEquipo }) });
+export const activarReporteEquipo = (activo) => (d) => {
+  const actual = ajustesReporteEquipo(d);
+  const enlaces = { ...actual.enlaces };
+  if (activo) for (const persona of personasDelCierre(d)) enlaces[persona.id] ??= nuevoToken();
+  const siguiente = conReporte(d, { activo: Boolean(activo), enlaces, equipo: actual.equipo || (activo ? nuevoToken() : '') });
+  const nuncaEligioHora = !d.ajustes?.cierreDia?.hora;
+  return activo && nuncaEligioHora ? actualizarAjustesCierreDia({ hora: HORA_LIMITE_INICIAL })(siguiente) : siguiente;
+};
+// Enlace nuevo para una persona: el anterior deja de funcionar al publicar.
+export const renovarEnlaceReporte = (responsableId) => (d) => {
+  const actual = ajustesReporteEquipo(d);
+  return conReporte(d, { ...actual, enlaces: { ...actual.enlaces, [responsableId]: nuevoToken() } });
+};
+// Enlace del equipo nuevo: el anterior deja de funcionar al publicar.
+export const renovarEnlaceEquipo = () => (d) => conReporte(d, { ...ajustesReporteEquipo(d), equipo: nuevoToken() });
+// Reportes traídos del servicio; sin novedades, los datos no cambian.
+export const guardarReportesEquipo = (recibidos) => (d) => fusionarReportes(d, recibidos);
 
 // Verbos de acción de las notas (U0 del plan de notas): reemplaza la lista
 // entera; una lista vacía o inválida vuelve a la de partida.

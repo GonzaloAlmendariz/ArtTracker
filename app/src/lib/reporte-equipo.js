@@ -1,0 +1,243 @@
+// Reporte del equipo: cada persona cuenta al final del día, desde su propio
+// enlace, qué hizo en cada proyecto y cómo le fue en cada tarea. ArtTracker
+// publica la «hoja» de cada día en el servicio web (servicio-reporte/) y trae
+// los reportes enviados a `data.reportesDia`, una fila por día y persona.
+//
+// La hora límite es la misma del aviso del Cierre del día: a esa hora se
+// avisa quién envió su reporte y quién no. El reporte es lo que la persona
+// cuenta; «Va bien / No va bien» sigue siendo el juicio del dueño.
+import {
+  ESTADO_ENTREGABLE_LABEL, RESPONSABILIDAD_LABEL, ROL_LABEL, addDays, entregableCerrado, entregablesDeMacro,
+  entregablesDeMicro, fmtCorto, hoyISO, responsablesDeActividad,
+} from './domain.js';
+import { proyectosEnMarcha } from './coordination.js';
+import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
+
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const TOKEN = /^[a-f0-9]{32}$/;
+
+export const AVANCES = Object.freeze(['avance', 'terminada', 'trabada', 'nada']);
+export const AVANCE_LABEL = Object.freeze({ avance: 'En avance', terminada: 'Completada', trabada: 'Con impedimento', nada: 'Sin avance' });
+// Hora límite con la que se estrena el reporte: el equipo envía antes de las 5:40 p. m.
+export const HORA_LIMITE_INICIAL = '17:40';
+// Estados de un entregable que la persona puede informar desde su reporte.
+// Es información para el dueño: el estado real se cambia en ArtTracker.
+export const ESTADOS_ENTREGABLE_INFORMADOS = Object.freeze(['en_curso', 'en_revision', 'entregado']);
+// Días que se publican por adelantado: así el sábado hay hoja aunque la Mac
+// esté apagada.
+export const DIAS_PUBLICADOS = 7;
+
+export function ajustesReporteEquipo(data) {
+  const origen = data?.ajustes?.reporteEquipo ?? {};
+  const enlaces = {};
+  for (const [id, token] of Object.entries(origen.enlaces ?? {})) {
+    if (id && TOKEN.test(token ?? '')) enlaces[id] = token;
+  }
+  // Enlace del equipo: uno solo para todos (p. ej. en el grupo de WhatsApp);
+  // al abrirlo, cada quien elige quién es.
+  const equipo = TOKEN.test(origen.equipo ?? '') ? origen.equipo : '';
+  return { activo: origen.activo === true, enlaces, equipo };
+}
+
+export function nuevoToken() {
+  const bytes = new Uint8Array(16);
+  globalThis.crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export const enlaceDePersona = (base, token) => `${String(base ?? '').replace(/\/+$/, '')}/r/${token}`;
+export const enlaceDelEquipo = (base, token) => `${String(base ?? '').replace(/\/+$/, '')}/equipo/${token}`;
+
+// El plazo, dicho igual en ArtTracker y en el formulario del equipo.
+export function textoPlazoTarea(tarea, hoy) {
+  if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
+  if (tarea.tipo === 'compromiso') {
+    if (!tarea.fin) return 'Sin fecha';
+    if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
+    return tarea.fin === hoy ? 'Vence hoy' : `Vence el ${fmtCorto(tarea.fin)}`;
+  }
+  if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
+  if (tarea.diasTotales === 1) return 'Solo hoy';
+  return `Día ${tarea.diaActual} de ${tarea.diasTotales}`;
+}
+
+// Un acuerdo de reunión que repite una tarea del cronograma («Ulises
+// finalizar PPT de casos de burla para 30 set» y la micro «Finalizar PPT de
+// casos de burla») se marca con `igualA`: el formulario lo presenta una sola
+// vez y registra lo mismo para ambos.
+const normal = (texto) => String(texto ?? '').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+export function unirRepetidas(tareas) {
+  const plan = tareas.filter((t) => t.tipo === 'macro' || t.tipo === 'micro')
+    .map((t) => ({ clave: t.clave, titulo: normal(t.titulo) }))
+    .filter((t) => t.titulo.length >= 12);
+  return tareas.map((tarea) => {
+    if (tarea.tipo !== 'compromiso') return tarea;
+    const texto = normal(tarea.titulo);
+    const igual = plan.find((t) => texto.includes(t.titulo));
+    return igual ? { ...tarea, igualA: igual.clave } : tarea;
+  });
+}
+
+// Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin
+// nadie que reporte va en `quitar`, para que el servicio borre una hoja vieja.
+export function hojasDelEquipo(data, desde = hoyISO(), dias = DIAS_PUBLICADOS) {
+  const { enlaces, equipo } = ajustesReporteEquipo(data);
+  const { hora } = ajustesCierreDia(data);
+  const proyectos = [...proyectosEnMarcha(data).values()].map((proyecto) => ({
+    id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo ?? '', color: proyecto.color ?? '',
+  }));
+  const nombres = new Map(lista(data?.responsables).map((persona) => [persona.id, persona.nombre]));
+  const personasPorId = new Map(lista(data?.responsables).map((persona) => [persona.id, persona]));
+  const proyectosPorId = new Map(lista(data?.proyectos).map((proyecto) => [proyecto.id, proyecto]));
+  const macros = new Map(lista(data?.macros).map((macro) => [macro.id, macro]));
+  const micros = new Map(lista(data?.micros).map((micro) => [micro.id, micro]));
+  // Qué hace cada quien en cada proyecto: sus funciones en las asignaciones.
+  const funcionesDe = (responsableId) => {
+    const salida = {};
+    for (const proyecto of proyectosPorId.values()) {
+      const propias = lista(proyecto.asignaciones)
+        .filter((a) => a?.sujetoTipo !== 'recurso' && a?.responsableId === responsableId)
+        .map((a) => RESPONSABILIDAD_LABEL[a.responsabilidad])
+        .filter(Boolean);
+      if (propias.length) salida[proyecto.id] = [...new Set(propias)];
+    }
+    return salida;
+  };
+  // Contexto de una macro o micro: su fase, con quién la comparte y sus
+  // entregables abiertos.
+  const contexto = (tarea, responsableId) => {
+    const [kind, id] = tarea.clave.split(':');
+    const actividad = kind === 'micro' ? micros.get(id) : kind === 'macro' ? macros.get(id) : null;
+    if (!actividad) return {};
+    const proyecto = proyectosPorId.get(actividad.proyectoId);
+    const macro = kind === 'micro' && actividad.macroId ? macros.get(actividad.macroId) : null;
+    const entregables = (kind === 'micro' ? entregablesDeMicro(proyecto, id) : entregablesDeMacro(proyecto, id))
+      .filter((e) => !entregableCerrado(e))
+      .map((e) => ({ id: e.id, nombre: e.nombre, fecha: e.fecha ?? '', estado: e.estado ?? 'pendiente', estadoTexto: ESTADO_ENTREGABLE_LABEL[e.estado] ?? 'Pendiente' }));
+    const companeros = responsablesDeActividad(actividad)
+      .filter((otro) => otro !== responsableId)
+      .map((otro) => nombres.get(otro))
+      .filter(Boolean);
+    return { macro: macro ? { id: macro.id, nombre: macro.nombre } : null, companeros, entregables };
+  };
+  const hojas = [];
+  const quitar = [];
+  for (let i = 0; i < dias; i += 1) {
+    const fecha = addDays(desde, i);
+    const personas = esDiaDeCierre(data, fecha)
+      ? tareasDelCierre(data, fecha)
+        .filter((persona) => enlaces[persona.responsableId])
+        .map((persona) => ({
+          token: enlaces[persona.responsableId],
+          responsableId: persona.responsableId,
+          nombre: nombres.get(persona.responsableId) ?? '',
+          cargo: ROL_LABEL[personasPorId.get(persona.responsableId)?.rol] && personasPorId.get(persona.responsableId)?.rol !== 'sin_definir'
+            ? ROL_LABEL[personasPorId.get(persona.responsableId).rol] : '',
+          funciones: funcionesDe(persona.responsableId),
+          tareas: unirRepetidas(persona.tareas).map((tarea) => ({
+            ...contexto(tarea, persona.responsableId),
+            clave: tarea.clave,
+            tipo: tarea.tipo,
+            titulo: tarea.titulo,
+            proyectoId: tarea.proyectoId ?? null,
+            plazo: textoPlazoTarea(tarea, fecha),
+            fin: tarea.fin ?? '',
+            vencida: Boolean(tarea.vencida),
+            ...(tarea.igualA ? { igualA: tarea.igualA } : {}),
+          })),
+        }))
+      : [];
+    if (personas.length) hojas.push({ fecha, horaLimite: hora, equipo, proyectos, personas });
+    else quitar.push(fecha);
+  }
+  return { hojas, quitar };
+}
+
+// ── Reportes recibidos ──────────────────────────────────────────────────────
+const texto = (valor, max) => String(valor ?? '').trim().slice(0, max);
+function limpiarReporte(reporte) {
+  if (!reporte || !ISO.test(reporte.fecha ?? '') || !reporte.responsableId || !reporte.enviadoEn) return null;
+  if (!Number.isFinite(Date.parse(reporte.enviadoEn))) return null;
+  return {
+    fecha: reporte.fecha,
+    responsableId: String(reporte.responsableId),
+    enviadoEn: reporte.enviadoEn,
+    primeroEn: reporte.primeroEn ?? reporte.enviadoEn,
+    envios: Math.max(1, Number(reporte.envios) || 1),
+    aTiempo: reporte.aTiempo !== false,
+    proyectos: lista(reporte.proyectos).filter((id) => typeof id === 'string'),
+    tareas: lista(reporte.tareas)
+      .filter((t) => t?.clave && AVANCES.includes(t.avance))
+      .map((t) => ({ clave: String(t.clave), titulo: texto(t.titulo, 400), tipo: texto(t.tipo, 20), proyectoId: t.proyectoId ?? null, avance: t.avance, nota: texto(t.nota, 1000) })),
+    entregables: lista(reporte.entregables)
+      .filter((e) => e?.id && ESTADOS_ENTREGABLE_INFORMADOS.includes(e.estado))
+      .map((e) => ({ id: String(e.id), nombre: texto(e.nombre, 200), tareaClave: String(e.tareaClave ?? ''), estado: e.estado })),
+    extras: lista(reporte.extras)
+      .map((x) => ({ proyectoId: x?.proyectoId ?? null, nota: texto(x?.nota, 1500) }))
+      .filter((x) => x.nota),
+    general: texto(reporte.general, 2000),
+  };
+}
+const llave = (reporte) => `${reporte.fecha}|${reporte.responsableId}`;
+
+export function normalizarReportesDia(valor) {
+  const porLlave = new Map();
+  for (const crudo of lista(valor)) {
+    const reporte = limpiarReporte(crudo);
+    if (!reporte) continue;
+    const previo = porLlave.get(llave(reporte));
+    if (!previo || previo.enviadoEn < reporte.enviadoEn) porLlave.set(llave(reporte), reporte);
+  }
+  return [...porLlave.values()];
+}
+
+// Suma lo que llegó del servicio. Devuelve los mismos datos si no hay nada
+// nuevo, para no guardar ni avisar de gusto.
+export function fusionarReportes(data, recibidos) {
+  const actuales = new Map(lista(data?.reportesDia).map((reporte) => [llave(reporte), reporte]));
+  let cambios = 0;
+  for (const reporte of normalizarReportesDia(recibidos)) {
+    const previo = actuales.get(llave(reporte));
+    if (previo && previo.enviadoEn >= reporte.enviadoEn) continue;
+    actuales.set(llave(reporte), reporte);
+    cambios += 1;
+  }
+  return cambios ? { ...data, reportesDia: [...actuales.values()] } : data;
+}
+
+export function reporteDe(data, fecha, responsableId) {
+  return lista(data?.reportesDia).find((reporte) => reporte.fecha === fecha && reporte.responsableId === responsableId) ?? null;
+}
+
+// Quién debía reportar ese día y quién lo hizo. Deben reportar todas las
+// personas del cierre que trabajan ese día y tienen enlace, tengan o no
+// tareas: también cuenta lo que hicieron fuera de la lista.
+export function estadoReportesDelDia(data, fecha = hoyISO()) {
+  const { activo, enlaces } = ajustesReporteEquipo(data);
+  if (!activo || !esDiaDeCierre(data, fecha)) return { activo, personas: [], enviaron: [], faltan: [] };
+  const personas = personasDelCierre(data, fecha)
+    .filter((persona) => enlaces[persona.id])
+    .map((persona) => ({ persona, reporte: reporteDe(data, fecha, persona.id) }));
+  return {
+    activo,
+    personas,
+    enviaron: personas.filter((p) => p.reporte).map((p) => p.persona),
+    faltan: personas.filter((p) => !p.reporte).map((p) => p.persona),
+  };
+}
+
+export function textoAvisoReportes({ enviaron, faltan }) {
+  const nombres = (personas) => personas.map((persona) => persona.nombre).join(', ');
+  if (!enviaron.length && !faltan.length) return '';
+  if (!faltan.length) return `Reportes completos: ${nombres(enviaron)}.`;
+  if (!enviaron.length) return `Ningún reporte recibido. Pendientes: ${nombres(faltan)}.`;
+  return `Recibidos: ${nombres(enviaron)}. Pendientes: ${nombres(faltan)}.`;
+}
+
+// Hora del envío en Lima, «17:12».
+export function horaDeEnvio(iso) {
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? new Date(ms - 5 * 3600000).toISOString().slice(11, 16) : '';
+}
