@@ -1991,8 +1991,10 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
           </dl>
         </div>
-        <PistaPrimerUso id="plan">
-          Cada fase agrupa macros con inicio y fin, y cada macro agrupa micros de 1 a 4 días. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+        {/* Qué es cada pieza del plan (docs/plan-trabajo-y-revision.md, §1). Id
+            nuevo: quien cerró la pista anterior la ve una vez con este texto. */}
+        <PistaPrimerUso id="plan-piezas">
+          <b>Fase</b>: agrupa macros. <b>Macro</b>: proceso con inicio y fin; si dura un solo día y habilita lo siguiente, como una capacitación, márcala como <b>evento</b>. <b>Micro</b>: tarea de 1 a 4 días dentro de una macro; «Repetir» crea un reporte de cada semana. <b>Entregable</b>: lo que se revisa o se entrega, dentro de su macro o micro. Las <b>tareas diarias</b> se definen en Cierre del día. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
         </PistaPrimerUso>
       </header>
 
