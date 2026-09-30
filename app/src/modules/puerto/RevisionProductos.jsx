@@ -134,9 +134,9 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
   const acciones = { personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onAbrir: abrir };
 
-  const tuTurno = bandeja.esperando.length + bandeja.revisando.length;
-  const turnoEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
-  const vacio = !tuTurno && !turnoEquipo && !bandeja.proximas.length;
+  const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
+  const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
+  const vacio = !tuResponsabilidad && !delEquipo && !bandeja.proximas.length;
 
   return (
     <ViewGrid template="rows-band-main" className="revision-page">
@@ -167,11 +167,11 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         </ViewRegion>
       ) : (
         <ViewGrid className="revision-grid">
-          <ViewRegion title="Tu turno" label="Productos en tu turno" flush bodyClassName="revision-region-cuerpo">
+          <ViewRegion title="Tu responsabilidad" label="Productos bajo tu responsabilidad" flush bodyClassName="revision-region-cuerpo">
             <Grupo id="esperando" titulo="Esperan tu revisión" items={bandeja.esperando} vacio="Nadie ha enviado un producto." {...acciones} />
             <Grupo id="revisando" titulo="En tu revisión" items={bandeja.revisando} vacio="No tienes productos en revisión." {...acciones} />
           </ViewRegion>
-          <ViewRegion title="Turno del equipo" label="Productos en manos del equipo" flush bodyClassName="revision-region-cuerpo">
+          <ViewRegion title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" flush bodyClassName="revision-region-cuerpo">
             <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo." {...acciones} />
             <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección." {...acciones} />
           </ViewRegion>
