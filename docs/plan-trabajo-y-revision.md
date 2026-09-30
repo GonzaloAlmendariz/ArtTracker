@@ -274,6 +274,41 @@ Piezas que faltan, propuestas como unidades (esperan decisión del dueño):
 | U22. Insumo que necesita un entregable | Un insumo (la data de DTI) se liga al entregable que lo necesita; si el insumo no llegó, el entregable lo avisa | ¿Se muestra también en el formulario del equipo? |
 | U23. Decisión que cambia actividades | La entrada de decisión de la bitácora se liga a las actividades que cambia (el correo a estudiantes de noveno) y se ve desde ellas | ¿Hace falta o basta con mencionarlas en el texto? |
 
+## 9. Cronograma oficial y cronograma interno
+
+Pedido del dueño (30 set): «Hay que diferenciar entre el cronograma general y
+el cronograma interno. Básicamente el cronograma interno son todas las cosas
+que adicionamos al cronograma oficial, pero tenemos que ser capaces de poder
+hacer esa distinción».
+
+| | Oficial | Interno |
+|---|---|---|
+| Qué es | Lo acordado con el cliente: el Excel importado o el plan que se le envió | Lo que el equipo agrega para cumplirlo: micros, revisiones, entregables internos, series |
+| De dónde sale | Por defecto, lo importado del cronograma del cliente | Por defecto, lo creado en ArtTracker |
+| Quién lo cambia | Una nueva versión del cliente (reimportar) o el dueño | El dueño y el equipo |
+
+Datos reales (30 set, solo lectura): en HSVG26, CCSS26 y DARS26 las 63 macros
+vienen del Excel del cliente (oficiales); lo agregado son 4 micros y 3
+entregables en HSVG26 (internos). UNSA26 y CBI26 no tienen cronograma cargado.
+
+Propuesta (U25):
+
+1. Cada macro, micro y entregable sabe si es oficial o interno. Por defecto se
+   deduce del origen (importado = oficial; creado en la app = interno) y el
+   dueño lo puede cambiar con un interruptor «Parte del cronograma oficial»
+   (sirve para los proyectos sin Excel, donde el oficial se arma a mano).
+2. El cronograma permite ver «Oficial» u «Oficial e interno», y marca lo
+   interno para distinguirlo de un vistazo.
+3. Lo que se comparte con el cliente (Markdown del proyecto, vista compartida)
+   lleva solo lo oficial.
+4. Reimportar actualiza lo oficial y conserva lo interno (el modo «Actualizar
+   e integrar» ya conserva lo que solo está en ArtTracker).
+5. El formulario del equipo no cambia: cada persona ve todas sus tareas.
+
+Preguntas abiertas: ¿una micro interna puede vivir dentro de una macro oficial
+(propuesta: sí, es el caso normal)? ¿Un entregable al cliente es siempre
+oficial (propuesta: sí por defecto, editable)?
+
 ## 7. Estado al abrir el plan
 
 - Código del reporte del equipo y del formulario: sin commit.
