@@ -4,7 +4,7 @@ import {
   bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
 } from './revision.js';
 import {
-  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
+  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
 } from './mutators.js';
 
 const base = () => ({
@@ -168,4 +168,20 @@ test('las fechas de la bandeja se dicen como en una frase', () => {
     ['hoy', 'mañana', 'ayer', 'el 5 oct', 'el 4 ene 2027']);
   assert.equal(cuandoEnFrase('', hoy), '');
   assert.match(cuandoConHora('2026-09-30T17:00:00.000Z', hoy), /^hoy, \d{2}:\d{2}/);
+});
+
+test('un producto que llegó fuera del formulario entra directo a la revisión del dueño', () => {
+  const base = { feriados: [], responsables: [], macros: [], micros: [], proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', entregables: [
+    { id: 'd1', nombre: 'Informe', fecha: '2026-10-16', estado: 'en_curso', clase: 'cliente' },
+    { id: 'd2', nombre: 'Base', fecha: '2026-10-16', estado: 'aprobado' },
+  ] }] };
+  const fecha = '2026-10-09T15:05:00.000Z';
+  const d = recibirParaRevision({ proyectoId: 'p1', entregableId: 'd1', fecha })(base);
+  const e = d.proyectos[0].entregables[0];
+  assert.equal(e.estado, 'en_revision');
+  assert.deepEqual(e.rondas.map((r) => [r.enviadoPor, r.enviadoEn, r.revisionDesde]), [[null, fecha, fecha]]);
+  const item = bandejaRevision(d, '2026-10-09').revisando[0];
+  assert.deepEqual([item.entregable.id, item.recibido], ['d1', true]);
+  assert.equal(recibirParaRevision({ proyectoId: 'p1', entregableId: 'd1', fecha })(d), d, 'con una ronda abierta no abre otra');
+  assert.equal(recibirParaRevision({ proyectoId: 'p1', entregableId: 'd2', fecha })(base), base, 'uno con visto bueno no vuelve');
 });

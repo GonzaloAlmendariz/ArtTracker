@@ -1077,6 +1077,14 @@ export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().t
   return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(e.rondas, { revisionDesde: fecha }) })(d);
 };
 
+// Un producto que llegó fuera del formulario (por correo o en persona): el
+// dueño lo registra y lo toma en el mismo paso, en una ronda nueva sin
+// remitente cuya revisión empieza al recibirlo.
+export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
+  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha })(d);
+  return abierto === d ? d : empezarRevision({ proyectoId, entregableId, fecha })(abierto);
+};
+
 export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   const abierta = e && rondaAbierta(e);

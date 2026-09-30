@@ -161,6 +161,8 @@ export function bandejaRevision(data, hoy, { horizonteDias = 7 } = {}) {
         fechaRevision: fechaRevision(entregable, feriados),
         enviadoPor: ultima?.enviadoPor ?? null,
         enviadoEn: ultima?.enviadoEn ?? null,
+        // Registrado por el dueño al recibirlo fuera del formulario.
+        recibido: Boolean(ultima && !ultima.enviadoPor && ultima.revisionDesde && ultima.revisionDesde === ultima.enviadoEn),
         responsableIds: responsablesDeEntregable(entregable),
       };
       if (ciclo.fase === 'listo') grupos.esperando.push(item);

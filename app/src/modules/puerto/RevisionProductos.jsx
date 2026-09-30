@@ -60,14 +60,16 @@ function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
   );
 }
 
-function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, onDevolver, onAbrir }) {
+function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
   const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
   // Fechas dichas como en una frase: «hoy», «mañana» o «el 1 oct».
   let detalle;
   if (grupo === 'esperando') detalle = `${quien ? `${quien} lo envió` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
-  else if (grupo === 'revisando') detalle = `${quien ? `Enviado por ${quien}` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
+  else if (grupo === 'revisando') detalle = item.recibido
+    ? `Recibido ${cuandoConHora(item.enviadoEn, hoy)}`
+    : `${quien ? `Enviado por ${quien}` : 'Enviado'} ${cuandoConHora(item.enviadoEn, hoy)}`;
   else if (grupo === 'proximas') detalle = `Revisión desde ${cuandoEnFrase(item.fechaRevision, hoy)}; entrega ${cuandoEnFrase(entregable.fecha, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
   else detalle = `Corrección para ${cuandoEnFrase(ciclo.plazo, hoy)}${equipo ? `. A cargo de ${equipo}` : ''}`;
   return (
@@ -94,6 +96,12 @@ function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, on
           <Button label="Dar visto bueno" variant="secondary" size="sm" onClick={onVistoBueno} />
         </div>
       )}
+      {/* Llegó por correo o en persona, sin pasar por el formulario. */}
+      {['proximas', 'corrigiendo', 'vencidas'].includes(grupo) && (
+        <div className="revision-acciones" role="group" aria-label={`Recepción de ${entregable.nombre}`}>
+          <Button label="Ya lo recibí" variant="ghost" size="sm" onClick={onRecibir} />
+        </div>
+      )}
     </li>
   );
 }
@@ -104,7 +112,7 @@ function Grupo({ id, titulo, items, vacio, ...props }) {
       <h3 className="micro-label">{titulo}<span className="tnum" data-hay={items.length > 0 || undefined}>{items.length}</span></h3>
       {items.length ? (
         <ul className="revision-lista">
-          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={() => props.onVistoBueno(item)} onDevolver={() => props.onDevolver(item)} onAbrir={() => props.onAbrir(item)} />)}
+          {items.map((item) => <FilaRevision key={item.id} item={item} grupo={id} {...props} onEmpezar={() => props.onEmpezar(item)} onVistoBueno={() => props.onVistoBueno(item)} onDevolver={() => props.onDevolver(item)} onRecibir={() => props.onRecibir(item)} onAbrir={() => props.onAbrir(item)} />)}
         </ul>
       ) : <p className="revision-vacio">{vacio}</p>}
     </section>
@@ -125,6 +133,10 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     toast, mutate, cambio: mut.darVistoBueno(ids(item)), colecciones: ['proyectos'],
     mensaje: `Visto bueno a «${item.entregable.nombre}»`, uniqueID: 'revision-visto-bueno',
   });
+  const recibir = (item) => aplicarConDeshacer({
+    toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos'],
+    mensaje: `«${item.entregable.nombre}» pasa a tu revisión`, uniqueID: 'revision-recibir',
+  });
   const devolver = (item, { comentarios, plazo }) => {
     setDevolviendo(null);
     aplicarConDeshacer({
@@ -133,7 +145,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { hoy, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onAbrir: abrir };
+  const acciones = { hoy, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onAbrir: abrir };
 
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
