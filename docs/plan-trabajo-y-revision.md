@@ -265,6 +265,19 @@ Tipos de actividad que aparecen (la naturaleza, no el nombre):
 6. **Coordinar**: lo que hace el dueño para habilitar el trabajo de otro.
 7. **Decidir y registrar**: el cambio y su porqué, en la bitácora.
 
+Precisiones del dueño (30 set):
+
+- **ACNUR PDM CBI es un ciclo mensual**: cada mes llega una base nueva y sobre
+  ella se llama, se limpia, se codifica y se llena la bitácora. Es una serie,
+  pero de procesos (macros) por ronda, no de entregas de un día; «particular
+  incluso para ACNUR». Candidato a unidad: ciclo mensual de rondas (una macro
+  por ronda con sus micros de llamadas, limpieza, codificación y bitácora).
+- **Lo interno se adelanta a lo oficial**: «oficialmente la fase de informe
+  empieza allí, pero a la interna siempre se pueden ir avanzando cosas para
+  ganar tiempo». Un avance interno puede empezar antes que su fase oficial sin
+  que sea un error (ver §9: lo interno fuera de las fechas de la fase oficial
+  no debería avisar como «fuera de fase»).
+
 Piezas que faltan, propuestas como unidades (esperan decisión del dueño):
 
 | Unidad | Qué agrega | Pregunta abierta |
@@ -304,6 +317,10 @@ Propuesta (U25):
 4. Reimportar actualiza lo oficial y conserva lo interno (el modo «Actualizar
    e integrar» ya conserva lo que solo está en ArtTracker).
 5. El formulario del equipo no cambia: cada persona ve todas sus tareas.
+
+6. Una actividad interna puede adelantarse a las fechas de su fase oficial (el
+   primer avance del informe de CCSS, del 1 al 5 oct, cuando la fase de
+   informe empieza el 19 oct): no se marca «fuera de fase».
 
 Preguntas abiertas: ¿una micro interna puede vivir dentro de una macro oficial
 (propuesta: sí, es el caso normal)? ¿Un entregable al cliente es siempre
