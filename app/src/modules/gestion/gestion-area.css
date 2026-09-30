@@ -356,7 +356,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);
   overflow: auto;
-  border-left: 2px solid var(--border-strong);
+  border-radius: var(--radius-small);
   background: var(--surface-subtle);
   color: var(--text-soft);
   font: inherit;
@@ -383,7 +383,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--border);
-  border-left: var(--space-1) solid var(--module-accent);
   border-radius: var(--radius-control);
   background: var(--surface);
 }
@@ -587,7 +586,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-1);
   margin: 0 var(--space-4) var(--space-2) calc(var(--space-4) + var(--icon-standard) + var(--space-2));
   padding: var(--space-2) var(--space-3);
-  border-left: var(--space-1) solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--surface-subtle);
   color: var(--text-soft);
@@ -847,8 +845,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   max-height: calc(var(--row-tall) * 3);
   overflow-y: auto;
   padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--warn);
-  border-radius: 0 var(--radius-compact) var(--radius-compact) 0;
+  border-radius: var(--radius-compact);
   background: var(--warn-bg);
 }
 .reunion-sueltos-titulo { margin: 0; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 700; }
@@ -915,7 +912,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .acordado-check:disabled { opacity: .4; cursor: not-allowed; }
 .acordado-cuerpo { display: grid; gap: var(--space-3); min-width: 0; }
 .acordado-frase {
-  margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--border-strong);
+  margin: 0;
   color: var(--text-soft); font-size: var(--text-note); line-height: 1.8;
 }
 .acordado-origen { display: block; color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; }
@@ -1066,11 +1063,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
-  border-left: 2px solid transparent;
 }
 .particular-linea:last-child { border-bottom: 0; }
 .particular-linea[data-estado="aceptada"] {
-  border-left-color: var(--success);
   background: color-mix(in srgb, var(--success) 5%, var(--surface));
 }
 .particular-linea[data-estado="descartada"] .particular-linea-texto,

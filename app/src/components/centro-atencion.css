@@ -33,7 +33,6 @@
    de una fila a otra según cuántas personas llevaba cada alerta (V13). */
 .atencion-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) var(--column-project); align-items: center; gap: var(--space-2); min-height: var(--grid-module); padding-right: var(--space-3); border-bottom: 1px solid var(--border); }
 .atencion-card:last-child { border-bottom: 0; }
-.atencion-card::before { content: ''; position: absolute; inset: calc(var(--space-3) - 2px) auto calc(var(--space-3) - 2px) 0; width: var(--active-rail-w); border-radius: 0 var(--radius-compact) var(--radius-compact) 0; background: var(--atencion-color); }
 /* Pasar y seleccionar en neutro: el color de la prioridad vive solo en la
    franja de la izquierda (pedido del dueño: los rellenos naranja o verde no
    se veían minimalistas). */

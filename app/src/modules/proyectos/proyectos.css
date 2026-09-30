@@ -277,7 +277,6 @@
 .ficha-resumen-card .ficha-resumen-alerta {
   justify-self: stretch;
   padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--warn);
   border-radius: var(--radius-compact);
   background: var(--warn-bg);
   color: var(--warn-fg);
@@ -304,10 +303,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-2);
   align-items: baseline;
-  padding-left: var(--space-2);
-  border-left: 2px solid var(--primary-border);
 }
-.ficha-economica-linea li[data-vacio] { border-left-color: var(--border); }
+.ficha-economica-linea li[data-vacio] { color: var(--text-faint); }
 .ficha-economica-paso { color: var(--text-soft); font-size: var(--text-note); }
 .ficha-economica-linea strong { color: var(--text); font-size: var(--text-note); font-weight: 700; white-space: nowrap; }
 .ficha-economica-linea li[data-vacio] strong { color: var(--text-faint); font-weight: 600; }
@@ -384,13 +381,11 @@
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
-  padding-left: var(--space-2);
-  border-left: 2px solid var(--border-strong);
   font-size: var(--text-caption);
 }
 .ficha-conversado-compromisos li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); }
 .ficha-conversado-compromisos li small { flex: none; color: var(--text-faint); }
-.ficha-conversado-compromisos li.is-suelto { border-left-color: var(--warn); }
+.ficha-conversado-compromisos li.is-suelto span { color: var(--warn-fg); }
 .ficha-conversado-compromisos > small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Medidor de proporción (cobertura / avance / entregas): convierte el número
    del encabezado en una lectura visual y da cuerpo a la tarjeta alta. */
@@ -462,14 +457,12 @@
   margin-top: calc(-1 * var(--space-1));
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-left: 2px solid var(--primary-border);
   border-radius: var(--radius-small);
   background: var(--surface-ice);
   font-size: var(--text-note);
 }
 .form-contexto[data-warn] {
   border-color: color-mix(in srgb, var(--warn) 32%, var(--border));
-  border-left-color: var(--warn);
   background: color-mix(in srgb, var(--warn-bg) 55%, var(--surface-paper));
 }
 .form-contexto-grupo { display: grid; gap: var(--space-1); }
@@ -738,7 +731,7 @@
 .acts-fila.is-micro {
   margin-left: var(--space-6);
   padding-left: var(--space-1);
-  border-left: 2px solid var(--brand-primary-border);
+  border-left: 1px solid var(--border);
 }
 /* Nombre, fechas y marcas en columnas fijas: las fechas y los avisos quedan
    alineados de fila a fila en vez de seguir el largo de cada nombre. */
@@ -919,7 +912,7 @@
 .acts-micro-grupo { display: grid; gap: 0; }
 .acts-results.is-micro {
   margin-left: var(--space-9);
-  border-left: 2px solid var(--brand-primary-border);
+  border-left: 1px solid var(--border);
   border-top-color: color-mix(in srgb, var(--primary) 10%, var(--border));
 }
 /* Entregables huérfanos en una macro con micros: fuera de la regla, se marcan
@@ -1269,13 +1262,11 @@
 .entregables-rows > li {
   grid-template-columns: auto minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto;
 }
-.insumos-rows > li[data-estado="pendiente"] { box-shadow: inset var(--active-rail-w) 0 var(--warn-fg); }
 /* El chip de estado es el control para marcar la recepción: con su círculo
    (vacío o marcado) se lee como algo que se toca. */
 .insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
 .insumos-rows button.chip svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .entregables-rows > li[data-vencido][data-prioritario] {
-  box-shadow: inset var(--active-rail-w) 0 var(--danger);
   background: color-mix(in srgb, var(--danger-bg) 58%, var(--surface));
 }
 .insumos-rows > li:focus-within,
@@ -1487,7 +1478,6 @@
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-compact);
   background: var(--surface-subtle);
-  box-shadow: inset var(--active-rail-w) 0 var(--border-strong);
 }
 .entregable-historial-lista {
   display: grid;

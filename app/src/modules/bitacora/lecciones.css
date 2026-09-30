@@ -60,7 +60,7 @@
   --leccion-color: var(--warn);
   display: grid; gap: var(--space-2); align-content: start;
   padding: var(--space-3) var(--space-4) var(--space-2);
-  border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--leccion-color);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface); box-shadow: var(--shadow-low);
 }

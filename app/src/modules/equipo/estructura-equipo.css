@@ -2,7 +2,7 @@
 .estructura-raiz { display: grid; align-content: start; gap: var(--space-3); min-height: 100%; padding: var(--space-2); border-radius: var(--radius-control); }
 .estructura-raiz[data-sobre] { outline: 2px dashed var(--primary-border); outline-offset: -2px; }
 .estructura-arbol, .estructura-hijos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.estructura-hijos { margin-top: var(--space-2); margin-left: var(--space-5); padding-left: var(--space-3); border-left: 2px solid var(--brand-primary-border); }
+.estructura-hijos { margin-top: var(--space-2); margin-left: var(--space-5); padding-left: var(--space-3); border-left: 1px solid var(--border); }
 .estructura-persona {
   display: inline-flex; max-width: 100%;
   border: 1px solid var(--border); border-radius: var(--radius-control);

@@ -59,17 +59,10 @@
   overflow: hidden;
 }
 
-.project-closure-metrics > div::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--active-rail-w);
-  background: var(--text-faint);
-}
 
-.project-closure-metrics > div[data-tone="success"]::before { background: var(--success); }
-.project-closure-metrics > div[data-tone="pending"]::before { background: var(--warn); }
-.project-closure-metrics > div[data-tone="reopened"]::before { background: var(--primary); }
+.project-closure-metrics > div[data-tone="success"] dd { color: var(--success-fg); }
+.project-closure-metrics > div[data-tone="pending"] dd { color: var(--warn-fg); }
+.project-closure-metrics > div[data-tone="reopened"] dd { color: var(--primary); }
 
 .project-closure-metrics dt {
   color: var(--text-faint);

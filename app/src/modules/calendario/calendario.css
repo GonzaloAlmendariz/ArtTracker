@@ -152,7 +152,7 @@
 .cal-conflict-side { min-width: 0; display: grid; align-content: start; gap: var(--space-1); }
 .cal-conflict-open { min-width: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--event-color, var(--border)); border-radius: var(--radius-small); background: var(--surface-paper); text-align: left; }
 .cal-conflict-open:hover,
-.cal-conflict-open.is-selected { border-color: var(--primary-border); border-left-color: var(--event-color, var(--primary)); background: var(--primary-soft); }
+.cal-conflict-open.is-selected { border-color: var(--primary-border); background: var(--primary-soft); }
 .cal-conflict-glyph { width: var(--icon-standard); height: var(--icon-standard); flex: none; color: var(--event-color, var(--primary)); }
 .cal-conflict-open > svg:last-child { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
 .cal-conflict-owner {
@@ -469,7 +469,6 @@
   padding: calc(var(--space-1) - 1px) var(--space-2);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--event-color) 34%, var(--border));
-  border-left: var(--active-rail-w) solid var(--event-color);
   border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--event-color) 10%, var(--surface-paper));
   color: color-mix(in srgb, var(--event-color) 82%, var(--text));
@@ -478,7 +477,7 @@
 }
 .cal-timed-block:hover { z-index: 3; box-shadow: 0 2px var(--indicator-dot) color-mix(in srgb, var(--event-color) 22%, transparent); }
 .cal-timed-block.is-selected { z-index: 3; box-shadow: 0 0 0 2px color-mix(in srgb, var(--event-color) 35%, transparent); border-color: var(--event-color); }
-.cal-timed-block.has-conflict { border-color: color-mix(in srgb, var(--danger) 62%, var(--border)); border-left-color: var(--danger); }
+.cal-timed-block.has-conflict { border-color: color-mix(in srgb, var(--danger) 62%, var(--border)); }
 .cal-timed-block.is-cancelado { border-style: dashed; color: var(--text-faint); background: color-mix(in srgb, var(--danger-bg) 40%, var(--surface-paper)); }
 .cal-timed-block.is-cancelado strong { text-decoration: line-through; text-decoration-thickness: 1px; }
 .cal-timed-head { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
@@ -731,9 +730,7 @@
 .cal-committee-copy > p { display: grid; gap: 2px; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.4; }
 .cal-committee-copy > p small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
 .cal-committee-owner { color: var(--text-faint); font-size: var(--text-micro); }
-.cal-committee-resolution { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-2); border-left: 2px solid var(--success); border-radius: 0 var(--radius-small) var(--radius-small) 0; background: rgb(255 255 255 / 72%); }
-.cal-committee-resolution[data-estado="diferida"] { border-left-color: var(--warn); }
-.cal-committee-resolution[data-estado="escalada"] { border-left-color: var(--danger); }
+.cal-committee-resolution { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-2); border-radius: var(--radius-small); background: rgb(255 255 255 / 72%); }
 .cal-committee-resolution strong { color: var(--success-fg); font-size: var(--text-micro); letter-spacing: .04em; text-transform: uppercase; }
 .cal-committee-resolution[data-estado="diferida"] strong { color: var(--warn-fg); }
 .cal-committee-resolution[data-estado="escalada"] strong { color: var(--danger-fg); }

@@ -347,7 +347,6 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
           <button key={p.id} className="puerto-project-row" data-estado={p.estado}
             style={{ '--p-color': p.color }} onClick={() => abrirProyecto(p.id)}>
             <span className="puerto-row-project">
-              <i aria-hidden="true" />
               <IconoProyecto proyecto={p} size="grande" />
                 {/* El estado va en el renglón del código: al lado del nombre le
                     quitaba el ancho que el nombre necesita. */}
