@@ -481,7 +481,10 @@
 .gantt-row.is-micro .gantt-label { padding-left: var(--space-2); }
 .gantt-row.is-micro .gantt-label-text { color: var(--text-soft); font-size: var(--text-caption); }
 .gantt-row.is-entregable {
-  height: var(--gantt-row-deliverable);
+  /* Crece si el nombre necesita dos líneas (una serie: «Reporte de avance
+     del campo, semana 1»): el nombre se lee entero, sin «…». */
+  height: auto;
+  min-height: var(--gantt-row-deliverable);
   flex: none;
   background: color-mix(in srgb, var(--primary-soft) 18%, var(--surface));
 }
@@ -490,6 +493,9 @@
 .gantt-row.is-entregable.is-external .gantt-label,
 .gantt-row.is-entregable.is-external .gantt-track { background-color: color-mix(in srgb, var(--warn-bg) 22%, var(--surface)); }
 .gantt-row.is-entregable .gantt-label { gap: var(--space-2); }
+/* El número del entregable («1.2.2.R1») es más largo que el de una macro:
+   ocupa lo que mide y no se monta sobre el nombre. */
+.gantt-row.is-entregable .gantt-wbs { width: auto; min-width: var(--gantt-toolbar-control); white-space: nowrap; }
 .gantt-indent.is-output::after {
   content: "";
   position: absolute;
@@ -521,9 +527,8 @@
 .gantt-deliverable-icon svg { width: var(--icon-compact); height: var(--icon-compact); }
 .gantt-row.is-entregado .gantt-deliverable-icon { border-color: color-mix(in srgb, var(--success) 34%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
 .gantt-deliverable-label { min-width: 0; flex: 1; display: grid; gap: 1px; }
-.gantt-deliverable-label strong,
 .gantt-deliverable-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 700; }
+.gantt-deliverable-label strong { color: var(--text); font-size: var(--text-caption); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .gantt-deliverable-label small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
 /* Por encima de la línea de hoy (z 2): la línea discontinua no debe tachar
    el rótulo del entregable. */
