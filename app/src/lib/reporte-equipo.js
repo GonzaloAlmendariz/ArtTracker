@@ -40,6 +40,10 @@ export const ESTADOS_ENTREGABLE_INFORMADOS = Object.freeze(['en_curso', 'en_revi
 // esté apagada.
 export const DIAS_PUBLICADOS = 7;
 
+// Dirección del servicio donde el equipo llena su reporte (Cloudflare). Se
+// propone al conectar; no es secreta: el equipo la abre en su navegador.
+export const SERVICIO_REPORTE_PREDETERMINADO = 'https://arttracker-reporte.flowtracker-gonzalo.workers.dev';
+
 export function ajustesReporteEquipo(data) {
   const origen = data?.ajustes?.reporteEquipo ?? {};
   const enlaces = {};

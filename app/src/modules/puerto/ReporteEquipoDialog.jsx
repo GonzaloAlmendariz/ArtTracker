@@ -9,7 +9,7 @@ import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { Avatar, IconButton, abrirEnlace } from '../../components/ui.jsx';
 import { ajustesCierreDia, personasDelCierre } from '../../lib/cierre-dia.js';
-import { ajustesReporteEquipo, enlaceDePersona, enlaceDelEquipo } from '../../lib/reporte-equipo.js';
+import { SERVICIO_REPORTE_PREDETERMINADO, ajustesReporteEquipo, enlaceDePersona, enlaceDelEquipo } from '../../lib/reporte-equipo.js';
 import {
   conectarServicio, olvidarServicio, refrescarConexion, useEstadoReporte,
 } from '../../lib/reporte-equipo-sync.js';
@@ -23,7 +23,7 @@ const horaBonita = (hhmm) => {
 
 function Conexion() {
   const conexion = useEstadoReporte();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(SERVICIO_REPORTE_PREDETERMINADO);
   const [clave, setClave] = useState('');
   const [estado, setEstado] = useState({ enviando: false, error: '' });
 
@@ -46,10 +46,15 @@ function Conexion() {
     setEstado({ enviando: true, error: '' });
     const res = await conectarServicio({ url, clave });
     setEstado({ enviando: false, error: res.ok ? '' : res.error });
-    if (res.ok) { setUrl(''); setClave(''); }
+    if (res.ok) { setUrl(SERVICIO_REPORTE_PREDETERMINADO); setClave(''); }
   };
   return (
     <form className="reporte-conectar" onSubmit={conectar}>
+      {/* Qué es y por qué se pide, antes de los campos. */}
+      <p className="reporte-nota">
+        El equipo llena su reporte en una página web. Para publicar ahí las tareas de cada día y traer los reportes,
+        ArtTracker se conecta una sola vez con ese servicio. La dirección ya está puesta; falta la clave.
+      </p>
       <label>
         <span>Dirección del servicio</span>
         <input className="input" type="url" autoComplete="off" spellCheck={false} value={url}
@@ -58,9 +63,9 @@ function Conexion() {
       <label>
         <span>Clave del servicio</span>
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={clave}
-          placeholder="La misma que guardaste al instalarlo" onChange={(event) => setClave(event.target.value)} />
+          placeholder="Pega aquí la clave del servicio" onChange={(event) => setClave(event.target.value)} />
       </label>
-      <small>Los pasos para instalar el servicio están en servicio-reporte/LEEME.md. La clave queda guardada en el llavero de tu Mac.</small>
+      <small>La clave es la línea CLAVE_DUENO del archivo servicio-reporte/.dev.vars. Se pide una sola vez y queda guardada en el llavero de tu Mac.</small>
       {estado.error && <small className="field-error" role="alert">{estado.error}</small>}
       <button type="submit" className="btn-ghost" disabled={!url.trim() || !clave.trim() || estado.enviando}>
         {estado.enviando ? 'Conectando…' : 'Conectar'}
@@ -104,7 +109,7 @@ export default function ReporteEquipoDialog({ data, mutate, onClose }) {
         </p>
 
         <section className="reporte-bloque" aria-label="Servicio web">
-          <h3 className="micro-label">Servicio web</h3>
+          <h3 className="micro-label">Conexión con el formulario del equipo</h3>
           <Conexion />
         </section>
 
