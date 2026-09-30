@@ -63,12 +63,21 @@
 .cierre-tareas { display: grid; margin: 0; padding: 0; list-style: none; }
 .cierre-tarea {
   display: grid; gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
+  /* Más compacta en vertical: la línea del proyecto no alarga la columna. */
+  padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 .cierre-tarea[data-estado="no"] { background: var(--danger-bg); }
-.cierre-tarea-copia { min-width: 0; display: grid; gap: 2px; }
+/* El proyecto de cada tarea se reconoce de un vistazo: franja de su color al
+   costado y su nombre arriba del título. */
+.cierre-tarea[data-proyecto] { box-shadow: inset var(--active-rail-w) 0 var(--p-color); }
+.cierre-tarea-proyecto { justify-self: start; max-width: 100%; gap: var(--space-1); }
+/* El ícono al alto del texto: la línea del proyecto no agranda la tarjeta. */
+.cierre-tarea-proyecto > svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
+.cierre-tarea-proyecto strong { overflow: visible; color: color-mix(in srgb, var(--p-color) 72%, var(--text)); font-size: var(--text-micro); font-weight: 750; line-height: 1.2; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+.cierre-tarea-sin-proyecto { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+.cierre-tarea-copia { min-width: 0; display: grid; gap: 1px; }
 .cierre-tarea-titulo {
   justify-self: start; padding: 0; border: 0; background: none;
   color: var(--text); font-size: var(--text-note); font-weight: 640; line-height: 1.3;

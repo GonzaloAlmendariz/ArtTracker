@@ -23,6 +23,7 @@ import { Button } from '@astryxdesign/core/Button';
 import * as mut from '../../lib/mutators.js';
 import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
@@ -85,15 +86,20 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
     onRegistrar({ estado: estado === valor ? null : valor, motivo: registro?.motivo ?? '' });
   };
   return (
-    <li className="cierre-tarea" data-estado={estado ?? undefined}>
+    <li className="cierre-tarea" data-estado={estado ?? undefined} data-proyecto={proyecto ? '' : undefined}
+      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}>
       <div className="cierre-tarea-copia">
+        {/* El proyecto primero y a la vista: su ícono, su color y su nombre. */}
+        {/* Una tarea diaria sin proyecto ya lo dice su etiqueta «Diaria». */}
+        {proyecto
+          ? <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
+          : tarea.tipo !== 'fija' && <span className="cierre-tarea-sin-proyecto">Sin proyecto</span>}
         <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={{ compromiso: 'Abrir la nota en la bitácora', fija: 'Editar las tareas diarias' }[tarea.tipo] ?? 'Abrir en el plan de trabajo'}>
           {tarea.titulo}
         </button>
         <span className="cierre-tarea-meta">
           <span className="cierre-tipo" data-tipo={tarea.tipo}>{tipoDe(tarea)}</span>
           {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
-          {proyecto && <span>{proyecto.nombre}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
       </div>
