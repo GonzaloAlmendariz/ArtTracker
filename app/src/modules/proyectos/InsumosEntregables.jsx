@@ -8,6 +8,7 @@ import {
 } from '../../lib/domain.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
+import { anticipacionDe, claseDe } from '../../lib/revision.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
@@ -81,7 +82,10 @@ function borradorTieneCambios(kind, item, borrador) {
   if (kind === 'insumo') return cambioNombre;
   return cambioNombre || borrador.fecha !== item.fecha
     || (borrador.macroId ?? null) !== (item.macroId ?? null)
-    || (borrador.microId ?? null) !== (item.microId ?? null);
+    || (borrador.microId ?? null) !== (item.microId ?? null)
+    || (borrador.clase ?? 'interno') !== claseDe(item)
+    || (borrador.anticipacionDias ?? anticipacionDe(item)) !== anticipacionDe(item)
+    || (borrador.encargadoEntregaId ?? null) !== (item.encargadoEntregaId ?? null);
 }
 
 function razonEdicionNoGuardable(kind, item, borrador) {
@@ -248,6 +252,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       fecha: entregable.fecha,
       macroId: entregable.macroId ?? null,
       microId: entregable.microId ?? null,
+      clase: claseDe(entregable),
+      anticipacionDias: anticipacionDe(entregable),
+      encargadoEntregaId: entregable.encargadoEntregaId ?? null,
     });
   };
 
@@ -341,7 +348,13 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       toast({ body: razonVisible, uniqueID: 'entregable-fecha' });
       return;
     }
-    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId })(moverPadre ? moverPadre(d) : d));
+    // Revisión: clase, anticipación y quién lo envía (lib/revision.js).
+    const revision = {
+      clase: edicionEntregable.clase ?? 'interno',
+      anticipacionDias: edicionEntregable.anticipacionDias ?? anticipacionDe(entregable),
+      encargadoEntregaId: edicionEntregable.encargadoEntregaId ?? null,
+    };
+    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision })(moverPadre ? moverPadre(d) : d));
     setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);
     if (moverPadre) toast({ body: `Se movió «${vinculada.nombre}» al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);

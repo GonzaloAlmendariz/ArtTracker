@@ -102,8 +102,29 @@ function conReporteDelEquipo(datos, hoy) {
   const kamila = de('Kamila');
   const renzo = de('Renzo');
   const diana = de('Diana');
+  // Un entregable al cliente con dos rondas: la primera volvió con
+  // comentarios y la segunda está en revisión del dueño.
+  const conCiclo = (proyectos) => {
+    let hecho = false;
+    return proyectos.map((proyecto) => ({
+      ...proyecto,
+      entregables: (proyecto.entregables ?? []).map((e) => {
+        if (hecho || e.estado === 'entregado') return e;
+        hecho = true;
+        return {
+          ...e, estado: 'en_revision', clase: 'cliente', anticipacionDias: 5,
+          rondas: [
+            { n: 1, enviadoEn: a('10:00').replace(hoy, addDays(hoy, -2)), enviadoPor: renzo?.responsableId ?? null, revisionDesde: a('15:00').replace(hoy, addDays(hoy, -2)),
+              resultado: 'comentarios', comentarios: 'Unificar el formato de las tablas y revisar la redacción de la sección 3.', plazoCorreccion: addDays(hoy, -1), cerradaEn: a('17:00').replace(hoy, addDays(hoy, -2)) },
+            { n: 2, enviadoEn: a('09:30'), enviadoPor: renzo?.responsableId ?? null, revisionDesde: null, resultado: null, comentarios: '', plazoCorreccion: null, cerradaEn: null },
+          ],
+        };
+      }),
+    }));
+  };
   return {
     ...datos,
+    proyectos: conCiclo(datos.proyectos),
     ajustes: { ...datos.ajustes, cierreDia: { ...(datos.ajustes?.cierreDia ?? {}), hora: '17:40' }, reporteEquipo: { activo: true, enlaces, equipo: 'e'.repeat(32) } },
     reportesDia: [
       reporte(kamila, '17:12', true, [

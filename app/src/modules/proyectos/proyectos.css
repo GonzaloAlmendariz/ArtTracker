@@ -1895,3 +1895,39 @@
   .acts-fila:not(.is-micro) > .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) { grid-column: 2; grid-row: 2; align-self: center; margin-bottom: 0; }
   .acts-fila-info > :is(.acts-vencida, .acts-fuera-macro) ~ :is(.acts-vencida, .acts-fuera-macro) { grid-column: 3; }
 }
+
+/* Revisión del entregable (lib/revision.js): para quién es, desde cuándo
+   se revisa y en qué parte del ciclo está. Estos textos envuelven: nunca «…». */
+.entregable-deadline small.entregable-revision,
+.entregable-deadline small.entregable-ciclo-texto {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.entregable-revision { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.entregable-clase {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 700;
+}
+.entregable-deadline small.entregable-ciclo-texto { color: var(--primary); font-weight: 650; }
+.entregable-deadline small.entregable-ciclo-texto[data-fase="comentarios"] { color: var(--warn-fg); }
+.entregable-deadline small.entregable-ciclo-texto[data-fase="visto_bueno"],
+.entregable-deadline small.entregable-ciclo-texto[data-fase="entregado"] { color: var(--success-fg); }
+.entregable-rondas-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.entregable-rondas-lista li {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.entregable-rondas-lista strong { color: var(--text); font-size: var(--text-caption); }
+.entregable-ronda-resultado { color: var(--text); }
+.entregable-ronda-resultado[data-resultado="visto_bueno"] { color: var(--success-fg); font-weight: 650; }
+.entregable-ronda-resultado[data-resultado="comentarios"] { color: var(--warn-fg); }
