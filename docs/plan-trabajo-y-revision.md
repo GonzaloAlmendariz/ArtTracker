@@ -100,7 +100,7 @@ Agrupación: proyecto, fase, proceso, tareas. Sin nombres internos.
 | Tarea con producto | Sin avance hoy, Avancé, Listo para revisión, En espera. Luego «En revisión de coordinación». Si vuelve: comentarios, ronda y plazo, con Corrigiendo, Corrección lista, En espera |
 | Evento | Solo su día: Realizado, Reprogramado |
 | Reporte de una serie | Solo cuando se acerca su fecha, con su propio ciclo de revisión |
-| Acuerdo de reunión | Como hoy; se une a la tarea que repite |
+| Acuerdo de reunión | Lo normal es que pase al plan como macro o micro (Revisar lo acordado) y se pregunte como tarea; solo los acuerdos que aún no pasan al plan aparecen como «Acordado en reunión» |
 
 «En espera» reemplaza a «Con impedimento» y pide «¿Qué se espera o qué apoyo
 se necesita?». Todas las tareas asignadas son obligatorias; los proyectos con

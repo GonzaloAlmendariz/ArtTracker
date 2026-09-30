@@ -246,3 +246,22 @@ test('una persona nombrada dos veces en la misma línea cuenta una sola vez', ()
   assert.deepEqual(compromiso.responsableIds, ['r-2']);
   assert.equal(compromisosPorResponsable(data).get('r-2').length, 1);
 });
+
+test('un acuerdo que pasó al plan como micro deja de estar abierto', () => {
+  const texto = [
+    '**Acuerdos:**',
+    '- [ ] @[Ulises](persona:r-uli) finalizar PPT de casos de burla',
+    '- [ ] @[Ulises](persona:r-uli) finalizar bitácora de campo',
+  ].join('\n');
+  const data = {
+    proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }],
+    bitacora: [{ id: 'b1', proyectoId: 'p1', fecha: '2026-09-29', texto }],
+    micros: [{ id: 'mi1', proyectoId: 'p1', nombre: 'Finalizar PPT de casos de burla', origen: { entradaId: 'b1', linea: 1 } }],
+    macros: [],
+  };
+  const todos = compromisosDeCartera(data);
+  assert.deepEqual(todos.map((c) => c.linea), [1, 2]);
+  assert.deepEqual(todos[0].enPlan, { kind: 'micro', id: 'mi1', nombre: 'Finalizar PPT de casos de burla' });
+  assert.deepEqual(compromisosDeCartera(data, { soloAbiertos: true }).map((c) => c.linea), [2]);
+  assert.equal(compromisosPorResponsable(data).get('r-uli').length, 1);
+});

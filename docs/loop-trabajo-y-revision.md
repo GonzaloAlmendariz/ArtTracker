@@ -68,6 +68,8 @@ paso; mientras no la haya, se saltan.
 | U3a | Aviso inmediato: `POST /api/r/<token>/listo`, lectura del dueño, ronda abierta una sola vez y ciclo de cada producto en la hoja | Alta | Sin aviso: el producto listo solo se sabía en el reporte de la tarde | Cerrada |
 | U3b | Bandeja «Por revisar» en Panorama con acciones: empezar revisión, visto bueno, devolver con comentarios y plazo | Alta | 0 productos listos visibles sin entrar a cada proyecto | Cerrada |
 | U4 | Formulario: una tarea, un ciclo | Alta | En `/demo`: 6 controles por tarea con producto; tarea en revisión contaba como pendiente (faltan 7) | Cerrada |
+| U4b | Un acuerdo que pasó al plan (Revisar lo acordado) deja de estar abierto; ya no se pide dos veces | Alta | 3 acuerdos reales de Ulises duplicados con sus micros | Cerrada |
+| U4c | Acuerdos sin pasar al plan: mostrar al dueño los acuerdos abiertos que aún no son macro ni micro, con la acción de pasarlos | Media | | Pendiente |
 | U5 | Actividades recurrentes colgadas de su macro | Media | | Pendiente |
 | U6 | Evento y micros de uno a cuatro días | Media | | Pendiente |
 | U7 | Series de entregables periódicos | Media | | Pendiente |
@@ -92,4 +94,5 @@ la bandeja y el dueño confirma al tomarlo; una actividad recurrente por macro.
 | 2026-09-30 | U3a | 580417c | Recorrido local: `POST /listo` con el enlace de Kamila → Traer reportes → «Cuestionario con preguntas filtro ajustadas» en revisión, ronda 1; traer de nuevo no abre otra; mutante sin control de duplicado: 1 falla; lib 680, servicio 15 |
 | 2026-09-30 | U3b | e7cd8ca | Panorama › Revisión de productos (destino 29, contrato de navegación actualizado como en Cierre del día): en `?demo=reporte` 1 esperando, 1 próxima; devolver con comentarios mueve el producto a «El equipo está corrigiendo» con plazo jue 1 oct; 1440×900 y 1180×720 sin recortes; lib 681; kit visual 39→37 (token `--active-rail-w`) |
 | 2026-09-30 | U3b ajuste | 5268bab | Pedido del dueño: «Tu responsabilidad» y «Responsabilidad del equipo» en vez de turnos |
-| 2026-09-30 | U4 | este commit | `/demo` después: elaboración 4 controles, en revisión 0 y no pendiente (faltan 6), con comentarios 3 opciones con ronda 2 y plazo; «Listo para revisión» pide confirmar y pasa a revisión (faltan 5); confirmación con «Listo para revisión», «En revisión de coordinación» y «Corrigiendo»; enlace local de Kamila muestra el estado que publicó ArtTracker |
+| 2026-09-30 | U4 | 78e81eb | `/demo` después: elaboración 4 controles, en revisión 0 y no pendiente (faltan 6), con comentarios 3 opciones con ronda 2 y plazo; «Listo para revisión» pide confirmar y pasa a revisión (faltan 5); confirmación con «Listo para revisión», «En revisión de coordinación» y «Corrigiendo»; enlace local de Kamila muestra el estado que publicó ArtTracker |
+| 2026-09-30 | U4b | este commit | Pregunta del dueño: «¿lo acordado en la reunión no se vuelve una micro/macro?». Sí: la actividad guarda `origen {entradaId, linea}`, pero `compromisosDeCartera` no lo miraba. Ahora el acuerdo trae `linea` y `enPlan`, y `soloAbiertos` lo excluye; con datos reales (lectura) reconoce los 3 de Ulises; mutante: 1 falla; lib 682 |

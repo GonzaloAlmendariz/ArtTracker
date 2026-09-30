@@ -63,6 +63,11 @@ export function compromisosDeEntrada(entrada) {
   if (!entrada?.texto) return [];
   const salida = [];
   let indice = -1;
+  // Línea del texto de cada casilla, contadas como en `alternarCompromiso`:
+  // es la que guarda una actividad creada desde el acta (`origen.linea`).
+  const lineasConCasilla = String(entrada.texto).replace(/\r\n?/g, '\n').split('\n')
+    .map((linea, i) => (/^[-*]\s+\[[ xX]\]/.test(linea) ? i : -1))
+    .filter((i) => i >= 0);
   for (const bloque of bloquesBitacora(entrada.texto)) {
     if (bloque.tipo !== 'tareas') continue;
     for (const item of bloque.items) {
@@ -76,6 +81,7 @@ export function compromisosDeEntrada(entrada) {
         id: `compromiso:${entrada.id}:${indice}`,
         entradaId: entrada.id,
         indice,
+        linea: lineasConCasilla[indice] ?? null,
         proyectoId: entrada.proyectoId ?? null,
         reunionId: entrada.reunionId ?? null,
         fechaEntrada: entrada.fecha ?? null,
@@ -111,10 +117,31 @@ export function compromisosDeEntrada(entrada) {
 // Todos los compromisos de la bitácora. `soloAbiertos` deja fuera los cumplidos,
 // y `conFecha` los que no están anclados a un día —útil para el calendario, que
 // solo puede mostrar lo que tiene fecha.
+// Un acuerdo que se pasó al plan (Revisar lo acordado crea la macro o micro
+// con `origen: {entradaId, linea}`) ya vive como actividad: deja de estar
+// abierto aquí para no pedirse dos veces.
+function actividadesDesdeActas(data) {
+  const salida = new Map();
+  for (const [kind, lista_] of [['macro', data?.macros], ['micro', data?.micros]]) {
+    for (const actividad of lista(lista_)) {
+      const origen = actividad?.origen;
+      if (origen?.entradaId && Number.isInteger(origen.linea)) {
+        salida.set(`${origen.entradaId}:${origen.linea}`, { kind, id: actividad.id, nombre: actividad.nombre });
+      }
+    }
+  }
+  return salida;
+}
+
 export function compromisosDeCartera(data, { soloAbiertos = false, conFecha = false } = {}) {
+  const enPlan = actividadesDesdeActas(data);
   return lista(data?.bitacora)
     .flatMap((entrada) => compromisosDeEntrada(entrada))
-    .filter((compromiso) => (!soloAbiertos || (!compromiso.completada && !compromiso.arrastrado))
+    .map((compromiso) => {
+      const actividad = compromiso.linea != null ? enPlan.get(`${compromiso.entradaId}:${compromiso.linea}`) : null;
+      return actividad ? { ...compromiso, enPlan: actividad } : compromiso;
+    })
+    .filter((compromiso) => (!soloAbiertos || (!compromiso.completada && !compromiso.arrastrado && !compromiso.enPlan))
       && (!conFecha || Boolean(compromiso.fecha)));
 }
 
