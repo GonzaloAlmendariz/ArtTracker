@@ -837,6 +837,11 @@ const SCRIPT = String.raw`
   }
 
   function pintar(enfocarClave) {
+    // Repintar no debe mandar el foco del teclado al inicio de la página: la
+    // opción recién elegida sigue enfocada.
+    var activo = document.activeElement;
+    var tareaActiva = activo && activo.classList && activo.classList.contains('opcion') ? activo.closest('[data-tarea]') : null;
+    var previo = tareaActiva ? { clave: tareaActiva.getAttribute('data-tarea'), valor: activo.getAttribute('data-valor') } : null;
     var lateral = [];
     var partes = [];
     var iniciales = hoja.nombre.split(' ').filter(Boolean).slice(0, 2).map(function (p) { return p.charAt(0).toUpperCase(); }).join('');
@@ -952,9 +957,11 @@ const SCRIPT = String.raw`
     pintarPlazo();
     actualizarPie();
     ajustarTodos();
-    if (enfocarClave) {
-      var area = app.querySelector('textarea[data-clave="' + CSS.escape(enfocarClave) + '"]');
-      if (area) area.focus({ preventScroll: true });
+    var area = enfocarClave ? app.querySelector('textarea[data-clave="' + CSS.escape(enfocarClave) + '"]') : null;
+    if (area) area.focus({ preventScroll: true });
+    else if (previo) {
+      var opcion = app.querySelector('[data-tarea="' + CSS.escape(previo.clave) + '"] .opcion[data-valor="' + CSS.escape(previo.valor) + '"]');
+      if (opcion) opcion.focus({ preventScroll: true });
     }
   }
 
