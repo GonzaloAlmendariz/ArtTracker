@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analizarLibroCronograma, compararCronogramaImportado, recordarFasesElegidas } from './schedule-import.js';
+import { analizarLibroCronograma, compararCronogramaImportado, recordarFasesElegidas, serieDeMarcas } from './schedule-import.js';
 
 const dailyWorkbook = () => ({
   fileName: 'Cronograma_CONTABILIDAD_12_05_26RV.xlsx',
@@ -224,4 +224,40 @@ test('no confunde con el encabezado una actividad que empieza con «Actividades�
   assert.equal(plan.activities[2].phase, 'Trabajo de campo');
   assert.equal(plan.activities[2].phaseSource, 'palabra');
   assert.ok(!plan.warnings.some((warning) => /año/.test(warning)));
+});
+
+// Grilla de lunes a viernes (el fin de semana no tiene columna), del 7 set al 2 oct.
+const DIAS_SERIE = [7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 1, 2];
+const filaSerie = (nombre, marcas) => [nombre, 'Pulso', ...DIAS_SERIE.map((_, i) => (marcas.includes(i) ? 'X' : null))];
+const libroConSerie = () => ({
+  fileName: 'Cronograma PUCP 2026.xlsx',
+  defaultYear: 2026,
+  sheets: [{
+    sheet: 'Cronograma',
+    data: [
+      [null, null, 'SETIEMBRE', ...Array(17).fill(null), 'OCTUBRE'],
+      ['Actividades', 'Responsables', ...DIAS_SERIE],
+      filaSerie('Trabajo de campo en aulas', [5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
+      filaSerie('Envío de reporte del trabajo de campo', [4, 9, 14, 19]),
+      filaSerie('Reunión de coordinación', [5, 6, 10, 11]),
+    ],
+  }],
+});
+
+test('una fila con una marca cada semana es una serie de entregas; las marcas seguidas no', () => {
+  const plan = analizarLibroCronograma(libroConSerie());
+  const [campo, reporte, reunion] = plan.activities;
+  assert.deepEqual(reporte.serie, { fechas: ['2026-09-11', '2026-09-18', '2026-09-25', '2026-10-02'], semanal: true });
+  assert.deepEqual([reporte.start, reporte.end], ['2026-09-11', '2026-10-02']);
+  assert.equal(campo.serie, undefined, 'lunes a viernes seguidos, con el fin de semana en medio, no es una serie');
+  assert.equal(reunion.serie, undefined, 'dos días seguidos cada semana no es una serie');
+  assert.equal(plan.stats.series, 1);
+});
+
+test('una serie pide al menos tres entregas separadas por una a dos semanas', () => {
+  assert.equal(serieDeMarcas(['2026-09-11', '2026-09-18']), null, 'dos marcas pueden ser inicio y fin');
+  assert.deepEqual(serieDeMarcas(['2026-10-19', '2026-10-26', '2026-11-02', '2026-11-11'])?.semanal, true, 'un miércoles tras dos lunes sigue siendo semanal');
+  assert.deepEqual(serieDeMarcas(['2026-09-04', '2026-09-18', '2026-10-02'])?.semanal, false, 'cada dos semanas');
+  assert.equal(serieDeMarcas(['2026-09-01', '2026-09-04', '2026-09-18']), null, 'un hueco de tres días no es regular');
+  assert.equal(serieDeMarcas(['2026-09-01', '2026-10-01', '2026-11-02']), null, 'una vez al mes queda fuera');
 });

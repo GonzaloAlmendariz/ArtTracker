@@ -332,7 +332,35 @@ function markedRange(row, axis) {
     }
   }
   if (dates.length === 0) return null;
-  return { start: dates[0], end: dates.at(-1), evidence: 'grid', markers: [...kinds], confidence: 0.96 };
+  const serie = serieDeMarcas(dates);
+  return { start: dates[0], end: dates.at(-1), evidence: 'grid', markers: [...kinds], confidence: 0.96, ...(serie ? { serie } : {}) };
+}
+
+// Días hábiles (lunes a viernes) después de `desde` y hasta `hasta`.
+function diasHabilesEntre(desde, hasta) {
+  let n = 0;
+  const fin = Date.parse(`${hasta}T00:00:00Z`);
+  for (let t = Date.parse(`${desde}T00:00:00Z`) + 86400000; t <= fin; t += 86400000) {
+    const dia = new Date(t).getUTCDay();
+    if (dia !== 0 && dia !== 6) n += 1;
+  }
+  return n;
+}
+
+// Una fila con marcas sueltas y regulares es una serie de entregas: «Envío de
+// reporte del trabajo de campo» los viernes 11, 18 y 25 set y 2 oct. Cada
+// marca será una micro de un día con su entregable, en vez de una macro que
+// cubre todo el mes. Las marcas seguidas (lunes a viernes, con el fin de
+// semana en medio) no son una serie: son una actividad de varios días.
+export const SERIE_MIN_ENTREGAS = 3;
+const SERIE_HUECO_MIN = 5;
+const SERIE_HUECO_MAX = 10;
+export function serieDeMarcas(fechas) {
+  if (!Array.isArray(fechas) || fechas.length < SERIE_MIN_ENTREGAS) return null;
+  const huecos = fechas.slice(1).map((fecha, i) => diasHabilesEntre(fechas[i], fecha));
+  if (huecos.some((hueco) => hueco < SERIE_HUECO_MIN || hueco > SERIE_HUECO_MAX)) return null;
+  // Semanal si ninguna entrega está a más de una semana y media de la anterior.
+  return { fechas: [...fechas], semanal: huecos.every((hueco) => hueco <= 7) };
 }
 
 function parsePeriod(value, yearHint) {
@@ -583,6 +611,7 @@ function analyzeSheet(sheet, fileName, defaultYear, aprendidas = new Map()) {
       dateEvidence: range.evidence,
       dateConfidence: range.confidence,
       markers: range.markers ?? [],
+      ...(range.serie ? { serie: range.serie } : {}),
       responsibleRaw: responsible,
       responsibilityType: responsibilityType(responsible),
       responsibleId: null,
@@ -653,6 +682,7 @@ function analyzeSheet(sheet, fileName, defaultYear, aprendidas = new Map()) {
       phases: phases.length,
       externalGates: activities.filter((item) => item.externalGate).length,
       deliverables: activities.filter((item) => item.deliverableCandidate).length,
+      series: activities.filter((item) => item.serie).length,
       unresolved: unresolved.length,
     },
   };

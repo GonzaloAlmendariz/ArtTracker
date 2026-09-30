@@ -1,5 +1,5 @@
 import { Switch } from '@astryxdesign/core/Switch';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
@@ -10,7 +10,7 @@ import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-im
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
 import {
   IconAlerta, IconCompuerta, IconCronograma, IconEntregable, IconImportar,
-  IconParticipantes, IconProyecto,
+  IconParticipantes, IconProyecto, IconRepetir,
 } from '../../lib/icons.js';
 import './schedule-import.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
@@ -291,15 +291,18 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
               <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada actividad del Excel se crea como una macro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
-                return <tr key={activity.key} className={activity.include === false ? 'is-excluded' : ''}>
+                return <Fragment key={activity.key}><tr className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
                 <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group}, ` : ''}fila {activity.row}{activity.product ? `, ${activity.product}` : ''}</small></td>
                 <td><select aria-label={activityFieldLabel('Fase', activity)} aria-invalid={!fieldValidity.phase} value={activity.phase} onChange={(event) => editActivity(activity.key, { phase: event.target.value, phaseInferred: false, phaseManual: true })}>{phaseOptions.map((phase) => <option key={phase}>{phase}</option>)}</select><PhaseOrigin activity={activity} /></td>
-                <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '' })} /></td>
-                <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '' })} /></td>
+                <td><SelectorFecha etiqueta={activityFieldLabel('Inicio', activity)} invalido={!fieldValidity.start} valor={activity.start || null} onCambio={(v) => editActivity(activity.key, { start: v ?? '', serie: undefined })} /></td>
+                <td><SelectorFecha etiqueta={activityFieldLabel('Fin', activity)} invalido={!fieldValidity.end} valor={activity.end || null} onCambio={(v) => editActivity(activity.key, { end: v ?? '', serie: undefined })} /></td>
                 <td><span className={`schedule-source-tag is-${activity.responsibilityType}`}>{activity.externalGate && <IconCompuerta aria-hidden="true" />}{activity.responsibleRaw || 'Sin responsable'}</span><small>{activity.dateEvidence === 'columns' ? 'Fechas declaradas' : activity.dateEvidence === 'grid' ? `Marcas ${activity.markers.join('/') || 'X'}` : 'Periodo escrito'}</small></td>
                 <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
-              </tr>;
+              </tr>
+              {/* Una serie (reportes semanales) se explica en su propia fila: cuántas entregas y cuándo. */}
+              {activity.serie && <tr className={`schedule-serie-fila ${activity.include === false ? 'is-excluded' : ''}`}><td /><td colSpan={6}><IconRepetir aria-hidden="true" />{`Se repite ${activity.serie.semanal ? 'cada semana' : 'cada dos semanas'}: ${activity.serie.fechas.length} entregas (${activity.serie.fechas.map(fmtCorto).join(', ')}). Cada una será una micro de un día con su entregable.`}</td></tr>}
+              </Fragment>;
               })}</tbody>
             </AppDataTable>
           </div>
@@ -327,7 +330,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
             label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
             description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}
             value={registrarFeriados} onChange={(valor) => { setRegistrarFeriados(valor); setConfirmed(false); }} /></div>}
-          <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.filter((item) => item.deliverableCandidate).length} entregables al final de sus macros, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
+          <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.reduce((n, item) => n + (item.serie ? item.serie.fechas.length : item.deliverableCandidate ? 1 : 0), 0)} entregables al final de sus macros o en cada entrega de una serie, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
         </section>
         {feriadosPropuestos.excelNoOficiales.length > 0 && <div className="schedule-replace-warning is-info"><IconAlerta aria-hidden="true" /><span><strong>{feriadosPropuestos.excelNoOficiales.length === 1 ? 'El Excel marca un feriado que no es nacional' : `El Excel marca ${feriadosPropuestos.excelNoOficiales.length} feriados que no son nacionales`}</strong><small>{feriadosPropuestos.excelNoOficiales.map(fmtCorto).join(', ')} no {feriadosPropuestos.excelNoOficiales.length === 1 ? 'está' : 'están'} en el calendario de feriados del Perú, así que no se registra. Si es un feriado regional, agrégalo en Equipo.</small></span></div>}
         {mode === 'replace' && <div className="schedule-replace-warning"><IconAlerta aria-hidden="true" /><span><strong>Reemplazo total del plan de trabajo</strong><small>Las macros y micros actuales de {project.codigo} dejarán de estar activas. ArtTracker conservará el plan anterior como referencia y registrará la decisión en la bitácora.</small></span></div>}

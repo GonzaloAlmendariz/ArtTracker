@@ -131,4 +131,6 @@ export {
   Link as IconEnlace,
   Copy as IconCopiar,
   RefreshCw as IconActualizar,
+  // Serie de entregas (reportes semanales) al importar un cronograma.
+  Repeat as IconRepetir,
 } from 'lucide-react';

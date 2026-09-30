@@ -36,6 +36,7 @@ export function fingerprintImportacionCronograma({ projectId, plan, mode, update
       key: item.key, signature: item.signature, name: item.name, phase: item.phase,
       start: item.start, end: item.end, responsibleId: item.responsibleId ?? null,
       product: item.product ?? '', deliverableCandidate: Boolean(item.deliverableCandidate),
+      ...(item.serie ? { serie: item.serie.fechas } : {}),
     })),
   };
   return `imp-v1-${hashText(stableStringify(payload))}`;
@@ -248,11 +249,42 @@ export function aplicarImportacionCronograma(data, {
       ...importedMacros,
     ]
     : [...otherProjectMacros, ...importedMacros];
-  const micros = mode !== 'integrate'
+  const microsBase = mode !== 'integrate'
     ? (data.micros ?? []).filter((item) => item.proyectoId !== projectId)
     : (data.micros ?? []);
 
   const importedMacroByActivityKey = new Map(importedMacros.map((macro) => [macro.importSource?.key, macro]));
+  // Series (reportes semanales): cada entrega es una micro de un día dentro de
+  // la macro de la fila. Al reimportar, una entrega conocida conserva su micro
+  // y solo cambia de fecha.
+  const microsDeSerie = [];
+  const seriesMicros = new Map();
+  let micros = microsBase;
+  for (const activity of activities.filter((item) => item.serie?.fechas?.length)) {
+    const macro = importedMacroByActivityKey.get(activity.key);
+    if (!macro) continue;
+    const previas = micros.filter((micro) => micro.macroId === macro.id);
+    const entregas = activity.serie.fechas.map((fecha, i) => {
+      const n = i + 1;
+      const nombre = `${activity.name}, ${activity.serie.semanal ? 'semana' : 'entrega'} ${n}`;
+      const previa = previas.find((micro) => micro.importSource?.activityKey === activity.key && micro.importSource?.entrega === n)
+        ?? previas.find((micro) => micro.fecha === fecha);
+      const micro = previa
+        ? { ...previa, fecha, dias: 1 }
+        : {
+          id: uid('mi'), proyectoId: projectId, macroId: macro.id, nombre, fecha, dias: 1, estado: 'pendiente',
+          responsableId: activity.responsibleId, responsableIds: activity.responsibleId ? [activity.responsibleId] : [],
+          predecesoraClave: null,
+          importSource: { importId, activityKey: activity.key, entrega: n },
+        };
+      return { n, micro };
+    });
+    micros = micros.map((micro) => entregas.find((e) => e.micro.id === micro.id)?.micro ?? micro);
+    const nuevas = entregas.filter(({ micro }) => !previas.some((previa) => previa.id === micro.id)).map(({ micro }) => micro);
+    micros = [...micros, ...nuevas];
+    microsDeSerie.push(...nuevas);
+    seriesMicros.set(activity.key, entregas);
+  }
   const macroById = new Map(macros.filter((macro) => macro.proyectoId === projectId).map((macro) => [macro.id, macro]));
   const deliverables = (project.entregables ?? []).map((deliverable) => {
     const macro = deliverable.macroId ? macroById.get(deliverable.macroId) : null;
@@ -260,7 +292,26 @@ export function aplicarImportacionCronograma(data, {
   });
   let deliverablesAdded = 0;
   if (createDeliverables) {
-    for (const activity of activities.filter((item) => item.deliverableCandidate)) {
+    // Cada entrega de una serie trae su entregable, colgado de su micro.
+    for (const [activityKey, entregas] of seriesMicros) {
+      for (const { n, micro } of entregas) {
+        const existingIndex = deliverables.findIndex((item) =>
+          item.microId === micro.id
+          || (item.importSource?.activityKey === activityKey && item.importSource?.entrega === n));
+        if (existingIndex >= 0) {
+          deliverables[existingIndex] = { ...deliverables[existingIndex], fecha: micro.fecha, microId: micro.id };
+          continue;
+        }
+        deliverables.push({
+          id: uid('d'), nombre: micro.nombre, fecha: micro.fecha, estado: 'pendiente', microId: micro.id,
+          importSource: { importId, activityKey, entrega: n },
+        });
+        deliverablesAdded += 1;
+      }
+    }
+    // Una macro con micros no lleva entregable propio: en una serie, los
+    // entregables van en cada entrega.
+    for (const activity of activities.filter((item) => item.deliverableCandidate && !seriesMicros.has(item.key))) {
       const name = deliverableName(activity);
       const macro = importedMacroByActivityKey.get(activity.key);
       const existingIndex = deliverables.findIndex((item) =>
@@ -308,6 +359,8 @@ export function aplicarImportacionCronograma(data, {
       unchanged: comparison.unchangedCount,
       retained: mode === 'integrate' ? comparison.retainedCount : 0,
       deliverables: deliverablesAdded,
+      series: seriesMicros.size,
+      microsDeSerie: microsDeSerie.length,
     },
     fingerprint,
     preimage,

@@ -179,3 +179,49 @@ test('propone los feriados nacionales del periodo, los registra y los retira al 
   const revertido = revertirImportacionCronograma(next, { projectId: 'p-1' });
   assert.deepEqual(revertido.feriados, [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }]);
 });
+
+const planConSerie = (fechas = ['2026-09-11', '2026-09-18', '2026-09-25', '2026-10-02']) => ({
+  ...plan(),
+  activities: [{
+    key: 'Cronograma:4', signature: 'informe|envio de reporte del trabajo de campo', row: 4,
+    name: 'Envío de reporte del trabajo de campo', phase: 'Trabajo de campo', phaseInferred: false,
+    start: fechas[0], end: fechas.at(-1), responsibleId: 'r-1',
+    responsibleRaw: 'Pulso', responsibilityType: 'internal', product: null,
+    dateEvidence: 'grid', dateConfidence: 0.96, externalGate: false,
+    deliverableCandidate: true, include: true,
+    serie: { fechas, semanal: true },
+  }],
+});
+
+test('una serie entra como macro con una micro de un día y un entregable por entrega', () => {
+  const datos = aplicarImportacionCronograma(base(), { projectId: 'p-1', plan: planConSerie(), mode: 'replace', appliedAt: '2026-09-30T12:00:00.000Z' });
+  const macro = datos.macros.find((m) => m.nombre === 'Envío de reporte del trabajo de campo');
+  assert.deepEqual([macro.inicio, macro.fin], ['2026-09-11', '2026-10-02']);
+  const micros = datos.micros.filter((mi) => mi.macroId === macro.id);
+  assert.deepEqual(micros.map((mi) => [mi.nombre, mi.fecha, mi.dias, mi.responsableId]), [
+    ['Envío de reporte del trabajo de campo, semana 1', '2026-09-11', 1, 'r-1'],
+    ['Envío de reporte del trabajo de campo, semana 2', '2026-09-18', 1, 'r-1'],
+    ['Envío de reporte del trabajo de campo, semana 3', '2026-09-25', 1, 'r-1'],
+    ['Envío de reporte del trabajo de campo, semana 4', '2026-10-02', 1, 'r-1'],
+  ]);
+  const entregables = datos.proyectos[0].entregables;
+  assert.deepEqual(entregables.map((e) => [e.fecha, micros.find((mi) => mi.id === e.microId)?.fecha]), [
+    ['2026-09-11', '2026-09-11'], ['2026-09-18', '2026-09-18'], ['2026-09-25', '2026-09-25'], ['2026-10-02', '2026-10-02'],
+  ]);
+  assert.ok(!entregables.some((e) => e.macroId === macro.id), 'la macro con micros no lleva entregable propio');
+  assert.equal(datos.proyectos[0].cronogramaImportaciones[0].counts.microsDeSerie, 4);
+});
+
+test('reimportar una serie mueve la entrega que cambió de fecha sin duplicarla', () => {
+  const primera = aplicarImportacionCronograma(base(), { projectId: 'p-1', plan: planConSerie(), mode: 'replace', appliedAt: '2026-09-30T12:00:00.000Z' });
+  const segunda = aplicarImportacionCronograma(primera, {
+    projectId: 'p-1', plan: { ...planConSerie(['2026-09-11', '2026-09-18', '2026-09-25', '2026-10-05']), version: '2026-10-01' },
+    mode: 'integrate', appliedAt: '2026-10-01T12:00:00.000Z',
+  });
+  const macro = segunda.macros.find((m) => m.nombre === 'Envío de reporte del trabajo de campo');
+  const micros = segunda.micros.filter((mi) => mi.macroId === macro.id);
+  assert.equal(micros.length, 4);
+  assert.equal(micros.at(-1).fecha, '2026-10-05');
+  assert.equal(segunda.proyectos[0].entregables.length, 4);
+  assert.equal(segunda.proyectos[0].entregables.find((e) => e.microId === micros.at(-1).id).fecha, '2026-10-05');
+});
