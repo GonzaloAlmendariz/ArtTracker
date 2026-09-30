@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto,
+  bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision,
 } from './revision.js';
 import {
   darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -107,4 +107,19 @@ test('la bandeja ordena los productos por turno y aparta las correcciones vencid
   assert.deepEqual(b.proximas.map((i) => [i.entregable.id, i.fechaRevision]), [['e2', '2026-10-05']]);
   d = empezarRevision({ ...ids, fecha: '2026-09-30T09:00:00.000Z' })(d);
   assert.deepEqual(bandejaRevision(d, '2026-09-30').revisando.map((i) => i.entregable.id), ['e1']);
+});
+
+test('la ventana de revisión cubre los días hábiles antes de cada entrega al cliente', () => {
+  const proyectos = [{
+    id: 'p1', color: '#2a7', entregables: [
+      { id: 'd1', nombre: 'Informe final', fecha: '2026-10-16', estado: 'en_curso', clase: 'cliente' },
+      { id: 'd2', nombre: 'Base interna', fecha: '2026-10-16', estado: 'en_curso' },
+      { id: 'd3', nombre: 'Informe entregado', fecha: '2026-10-09', estado: 'entregado', clase: 'cliente' },
+      { id: 'd4', nombre: 'Sin anticipación', fecha: '2026-10-09', estado: 'pendiente', clase: 'cliente', anticipacionDias: 0 },
+    ],
+  }];
+  assert.deepEqual(ventanasDeRevision(proyectos), [
+    { proyectoId: 'p1', entregableId: 'd1', nombre: 'Informe final', desde: '2026-10-09', hasta: '2026-10-16', color: '#2a7' },
+  ]);
+  assert.equal(ventanasDeRevision(proyectos, { feriados: new Set(['2026-10-12']) })[0].desde, '2026-10-08', 'un feriado adelanta el inicio');
 });

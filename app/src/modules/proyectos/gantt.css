@@ -109,6 +109,12 @@
   border-radius: var(--radius-compact);
   background: var(--primary);
 }
+.gantt-legend i.estructura-ventana-revision {
+  width: var(--space-5); height: var(--space-2);
+  border: 1px dashed color-mix(in srgb, var(--primary) 50%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+}
 .gantt-legend i.estructura-evento {
   width: var(--space-3); height: var(--space-3);
   margin-inline: var(--space-1);
@@ -1403,6 +1409,19 @@
 }
 .gantt-rombo.es-contorno { border-color: var(--border-strong); background: var(--surface); }
 
+/* Ventana de revisión antes de una entrega al cliente: franja tenue del color
+   del proyecto que termina en el rombo de la entrega. */
+.gantt-ventana-revision {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
+  width: calc((var(--span) - 1) * var(--day-w));
+  height: var(--space-2);
+  transform: translateY(-50%);
+  border: 1px dashed color-mix(in srgb, var(--p-color, var(--primary)) 50%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--p-color, var(--primary)) 16%, transparent);
+}
 .gantt-ribbon-slot {
   position: absolute;
   top: 50%;

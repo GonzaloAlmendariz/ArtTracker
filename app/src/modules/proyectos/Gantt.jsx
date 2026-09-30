@@ -20,6 +20,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
+import { ventanasDeRevision } from '../../lib/revision.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, useAccionEnCurso } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -1041,6 +1042,16 @@ export default function Gantt({
   // proyectos visibles se marcan sobre el eje temporal, agrupados por día,
   // como una franja fija en el borde inferior del cronograma.
   const compromisosPorDia = new Map();
+  // Entregas al cliente: la revisión de coordinación empieza días hábiles
+  // antes (lib/revision.js); la cinta la dibuja como una franja bajo el rombo.
+  const ventanasRevision = ventanasDeRevision(proyectosVisibles, { feriados: feriadosSet(data) })
+    .filter((v) => v.hasta >= modelo.desdeReal && v.desde <= modelo.hastaReal)
+    .map((v) => {
+      const ini = col(v.desde < modelo.desdeReal ? modelo.desdeReal : v.desde);
+      const fin = col(v.hasta > modelo.hastaReal ? modelo.hastaReal : v.hasta);
+      return { ...v, ini, span: fin - ini + 1 };
+    });
+  const ventanaDe = new Map(ventanasRevision.map((v) => [`${v.proyectoId}:${v.entregableId}`, v]));
   for (const p of proyectosVisibles) {
     for (const entregable of p.entregables ?? []) {
       if (!entregable.fecha) continue;
@@ -1052,6 +1063,7 @@ export default function Gantt({
         proyectoId: p.id,
         proyectoCodigo: p.codigo,
         pColor: p.color,
+        revisionDesde: ventanaDe.get(`${p.id}:${entregable.id}`)?.desde ?? null,
       });
       compromisosPorDia.set(entregable.fecha, grupo);
     }
@@ -1253,6 +1265,7 @@ export default function Gantt({
                   <span><i className="estructura-evento" />Evento <em>macro de un día, rombo grande</em></span>
                   <span><i className="gantt-rombo estructura-entregable" data-estado="pendiente" />Entregable <em>rombo relleno con el tono de su estado</em></span>
                   <span><i className="gantt-rombo es-contorno estructura-deadline" />Fecha final <em>rombo contorno</em></span>
+                  <span><i className="estructura-ventana-revision" />Revisión <em>antes de entregar al cliente</em></span>
                 </span>
                 <span className="gantt-legend-group gantt-legend-state" aria-label="Estados del trabajo">
                   <span><i className="estado-en_curso" />En curso</span>
@@ -1729,7 +1742,7 @@ export default function Gantt({
               <div className="gantt-vinculo-linea" style={{ '--col': col(vinculo.fecha) }} aria-hidden="true" />
             )}
           </div>
-          {cintaCompromisos.length > 0 && (
+          {(cintaCompromisos.length > 0 || ventanasRevision.length > 0) && (
             <div className="gantt-ribbon" role="group"
               aria-label={`Cinta de compromisos: ${totalCompromisos} ${totalCompromisos === 1 ? 'entregable' : 'entregables'} en la ventana visible`}>
               <div className="gantt-label gantt-ribbon-label">
@@ -1737,11 +1750,17 @@ export default function Gantt({
                 <span className="gantt-ribbon-count tnum" aria-hidden="true">{totalCompromisos}</span>
               </div>
               <div className="gantt-track gantt-ribbon-track">
+                {ventanasRevision.map((v) => (
+                  <span key={`revision-${v.proyectoId}-${v.entregableId}`} className="gantt-ventana-revision"
+                    style={{ '--col': v.ini, '--span': v.span, '--p-color': v.color ?? undefined }}
+                    title={`Revisión de «${v.nombre}» del ${fmtCorto(v.desde)} al ${fmtCorto(v.hasta)}, antes de la entrega al cliente`}
+                    aria-hidden="true" />
+                ))}
                 {cintaCompromisos.map(({ fecha, items }) => {
                   const vencido = items.some((item) => item.estado !== 'entregado' && fecha < hoy);
                   const estadoCinta = estadoGrupoCinta(items);
                   const principal = items.find((item) => item.estado !== 'entregado') ?? items[0];
-                  const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}`).join('. ');
+                  const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente; revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
                   const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
                   const etiqueta = `${items.length === 1 ? 'Entregable' : `${items.length} entregables`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;
                   const rombo = <i className={`gantt-rombo ${vencido ? 'is-vencido' : ''}`} data-estado={estadoCinta} aria-hidden="true" />;

@@ -48,6 +48,25 @@ export function moverDiasHabiles(iso, dias, feriados = null) {
 export const fechaRevision = (entregable, feriados = null) =>
   moverDiasHabiles(entregable?.fecha, -anticipacionDe(entregable), feriados);
 
+// Ventanas de revisión de las entregas al cliente: desde que empieza la
+// revisión de coordinación hasta la entrega. El cronograma las dibuja bajo el
+// rombo de la entrega, para ver con tiempo cuándo debe llegar el producto.
+export function ventanasDeRevision(proyectos, { feriados = null } = {}) {
+  const ventanas = [];
+  for (const proyecto of proyectos ?? []) {
+    for (const entregable of proyecto?.entregables ?? []) {
+      if (claseDe(entregable) !== 'cliente' || !ISO.test(entregable.fecha ?? '') || entregable.estado === 'entregado') continue;
+      const desde = fechaRevision(entregable, feriados);
+      if (!desde || desde >= entregable.fecha) continue;
+      ventanas.push({
+        proyectoId: proyecto.id, entregableId: entregable.id, nombre: entregable.nombre,
+        desde, hasta: entregable.fecha, color: proyecto.color ?? null,
+      });
+    }
+  }
+  return ventanas;
+}
+
 // Plazo de corrección por defecto: un día hábil después de devolverlo.
 export const plazoCorreccionPorDefecto = (fecha, feriados = null) => moverDiasHabiles(fecha, 1, feriados);
 
