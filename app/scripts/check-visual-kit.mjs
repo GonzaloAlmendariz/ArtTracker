@@ -543,7 +543,10 @@ for (const interactionContract of [
   'setElementoEliminar(elemento);',
   'onSolicitarEliminacion={abrirEliminacion}',
   "? razonEdicionNoGuardable('insumo', insumo, edicionInsumo)",
-  "? razonEdicionNoGuardable('entregable', entregable, edicionEntregable)",
+  // U5 (1 oct): el entregable suma el motivo de un cambio de fecha oficial a
+  // las mismas razones; el contrato accesible sigue siendo una sola función.
+  "? razonEdicionEntregable('entregable', entregable, edicionEntregable)",
+  'const razonEdicionEntregable = (kind, item, borrador) => razonEdicionNoGuardable(kind, item, borrador)',
   "setAnuncio('Escribe el nombre del insumo.');",
   'if (razonNuevoEntregable) {',
   'setAnuncio(razonNuevoEntregable);',

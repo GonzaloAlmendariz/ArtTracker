@@ -36,6 +36,7 @@ import {
 } from '../../lib/revision.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
+import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
@@ -96,6 +97,7 @@ export default function EntregablesLane({
     cerrar: cerrarEdicionEntregable,
     guardar: guardarEdicionEntregable,
     nombresRef: nombresEntregableRef,
+    pideMotivo: pideMotivoFecha = () => false,
     razonNoGuardable: razonEdicionNoGuardable,
     tieneCambios: borradorTieneCambios,
   },
@@ -364,6 +366,9 @@ export default function EntregablesLane({
                                   // su actividad (el entregable sigue a su macro o micro).
                                   ayuda={edicionEntregable.microId || edicionEntregable.macroId ? 'Al guardar, mueve también el fin de la actividad vinculada' : undefined}
                                 />
+                                {pideMotivoFecha(entregable, edicionEntregable) && (
+                                  <CampoMotivoCambio valor={edicionEntregable.motivo ?? ''} onCambio={(motivo) => actualizarEdicionActiva({ motivo })} />
+                                )}
                                 <Selector
                                   label="Para quién"
                                   options={CLASES_ENTREGABLE.map((clase) => ({ value: clase, label: clase === 'interno' ? 'Interno, para tu revisión' : 'Al cliente' }))}
@@ -569,6 +574,22 @@ export default function EntregablesLane({
                                             </span>
                                           )}
                                           {!ronda.resultado && <span className="entregable-ronda-resultado">{ronda.revisionDesde ? 'En tu revisión' : 'Esperando tu revisión'}</span>}
+                                        </li>
+                                      ))}
+                                    </ol>
+                                  </>
+                                )}
+                                {Array.isArray(entregable.cambiosFecha) && entregable.cambiosFecha.length > 0 && (
+                                  <>
+                                    <span className="micro-label">Cambios de fecha</span>
+                                    <ol className="entregable-historial-lista">
+                                      {entregable.cambiosFecha.map((cambio, indice) => (
+                                        <li key={`${cambio.fecha}-${indice}`}>
+                                          <span className="entregable-cambio-fecha">
+                                            Del {fmtLargo(cambio.de)} al {fmtLargo(cambio.a)}
+                                            {cambio.motivo && <small>{cambio.motivo}</small>}
+                                          </span>
+                                          <time className="tnum" dateTime={cambio.fecha}>{fmtTransicion(cambio.fecha)}</time>
                                         </li>
                                       ))}
                                     </ol>

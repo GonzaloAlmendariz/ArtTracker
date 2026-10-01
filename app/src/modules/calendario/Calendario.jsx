@@ -45,6 +45,8 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
+import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -326,9 +328,16 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   const recurrenciaValida = !esSerie || (form.recurrenciaHasta && form.recurrenciaHasta >= form.fecha);
   const horarioCompleto = Boolean(form.horaInicio) === Boolean(form.horaFin);
   const horarioValido = horarioCompleto && (!form.horaInicio || form.horaFin > form.horaInicio);
-  const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido;
+  // Evento de un entregable oficial: cambiar su día mueve una fecha pactada
+  // con el cliente, y eso pide el motivo (U5).
+  const proyectoVinculado = form.origenEntregable ? data.proyectos.find((p) => p.id === form.origenEntregable.proyectoId) : null;
+  const entregableVinculado = proyectoVinculado?.entregables?.find((e) => e.id === form.origenEntregable.entregableId) ?? null;
+  const pideMotivo = Boolean(entregableVinculado && form.fecha && form.fecha !== entregableVinculado.fecha)
+    && pideMotivoFechaEntregable(data, proyectoVinculado, entregableVinculado);
+  const faltaMotivo = pideMotivo && !motivoValido(form.motivoCambio);
+  const valido = form.titulo.trim() && form.fecha && recurrenciaValida && horarioValido && !faltaMotivo;
   const faltantes = [
-    !form.titulo.trim() && 'título', !form.fecha && 'fecha',
+    !form.titulo.trim() && 'título', !form.fecha && 'fecha', faltaMotivo && 'el motivo del cambio de fecha',
     !recurrenciaValida && 'fin de la repetición (desde la fecha del evento)',
     !horarioCompleto && 'hora de inicio y de fin, o ninguna',
     horarioCompleto && !horarioValido && 'que la hora de fin sea posterior al inicio',
@@ -338,7 +347,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
   return (
     <form className="cal-form" onSubmit={(e) => {
       e.preventDefault();
-      if (valido) onGuardar({ ...form, titulo: form.titulo.trim(), descripcion: form.descripcion.trim() });
+      if (valido) onGuardar({ ...form, titulo: form.titulo.trim(), descripcion: form.descripcion.trim(), motivoCambio: pideMotivo ? form.motivoCambio : '' });
     }}>
 
       <div className="field">
@@ -373,6 +382,7 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
       {!horarioValido && <small id="cal-error-horario" className="cal-form-alert" role="alert">
         {horarioCompleto ? 'La hora de fin debe ser posterior al inicio.' : 'Indica hora de inicio y fin, o deja ambas vacías.'}
       </small>}
+      {pideMotivo && <CampoMotivoCambio valor={form.motivoCambio ?? ''} onCambio={(motivo) => set('motivoCambio', motivo)} />}
       <div className="cal-form-grid">
         <div className="field">
           <label htmlFor="cal-recurrencia">Repetición</label>
@@ -1388,17 +1398,17 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       origenEntregable: { proyectoId: item.proyectoId, entregableId },
     });
   };
-  const guardar = (campos) => {
+  const guardar = ({ motivoCambio = '', ...campos }) => {
     // Un evento vinculado a un entregable que cambia de día lleva al entregable
-    // (y a su actividad, si la tiene) a ese día.
+    // (y a su actividad, si la tiene) a ese día; si es oficial, con su motivo.
     const vinculo = campos.origenEntregable;
     const entregable = vinculo ? data.proyectos.find((p) => p.id === vinculo.proyectoId)?.entregables?.find((e) => e.id === vinculo.entregableId) : null;
     const moverEntregable = entregable && campos.fecha && campos.fecha !== entregable.fecha
       ? (d) => {
-        const movido = mut.moverFinDeActividadDeEntregable(vinculo.proyectoId, entregable.id, campos.fecha)(d);
+        const movido = mut.moverFinDeActividadDeEntregable(vinculo.proyectoId, entregable.id, campos.fecha, motivoCambio)(d);
         if (movido !== d) return movido;
         if (entregable.macroId || entregable.microId) return d;
-        return mut.updSub(vinculo.proyectoId, 'entregables', entregable.id, { fecha: campos.fecha })(d);
+        return mut.updSub(vinculo.proyectoId, 'entregables', entregable.id, { fecha: campos.fecha }, { motivo: motivoCambio })(d);
       }
       : null;
     mutate((d) => {

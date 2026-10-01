@@ -870,6 +870,15 @@ const normalizarSub = (key, item) => {
   const anticipacionDias = item.anticipacionDias != null && Number.isFinite(anticipacion) && anticipacion >= 0 && anticipacion <= 30
     ? anticipacion : null;
   const rondas = normalizarRondas(item.rondas);
+  // Cambios de fecha de un entregable sin actividad (U5): de, a, cuándo y,
+  // si es oficial, el motivo. El vinculado los guarda en su macro o micro.
+  const cambiosFecha = (Array.isArray(item.cambiosFecha) ? item.cambiosFecha : [])
+    .filter((cambio) => fechaIsoValida(cambio?.de) && fechaIsoValida(cambio?.a) && typeof cambio?.fecha === 'string')
+    .map((cambio) => ({
+      de: cambio.de, a: cambio.a, fecha: cambio.fecha,
+      ...(typeof cambio.motivo === 'string' && cambio.motivo.trim() ? { motivo: cambio.motivo.trim().slice(0, 200) } : {}),
+    }))
+    .slice(-50);
   return {
     id: item.id,
     nombre,
@@ -883,6 +892,7 @@ const normalizarSub = (key, item) => {
     ...(clase ? { clase } : {}),
     ...(anticipacionDias != null ? { anticipacionDias } : {}),
     ...(rondas.length ? { rondas } : {}),
+    ...(cambiosFecha.length ? { cambiosFecha } : {}),
     // Avance de un entregable formal (dueño, 1 oct): el id del entregable que
     // adelanta. Opcional; el llamador valida que exista en el proyecto.
     ...(typeof item.avanceDe === 'string' && item.avanceDe && item.avanceDe !== item.id ? { avanceDe: item.avanceDe } : {}),
@@ -938,13 +948,14 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
 // La fecha de un entregable vinculado es el fin de su actividad (dueño, 29 sep:
 // «no me deja cambiar la fecha»): cambiarla mueve ese fin y el entregable la
 // sigue. Devuelve el mismo estado si el plan no deja moverla (fase, reglas).
-export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha) => (d) => {
+// `motivo` (U5): por qué cambió una fecha oficial; queda en el historial.
+export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha, motivoCambio = '') => (d) => {
   const proyecto = (d.proyectos ?? []).find((item) => item.id === proyectoId);
   const entregable = proyecto?.entregables?.find((item) => item.id === entregableId);
   if (!entregable || !fechaIsoValida(fecha)) return d;
   const micro = entregable.microId ? d.micros.find((item) => item.id === entregable.microId) : null;
   const macro = entregable.macroId ? d.macros.find((item) => item.id === entregable.macroId) : null;
-  const motivo = { motivo: `Fecha del entregable «${entregable.nombre}»` };
+  const motivo = { motivo: motivoCambio?.trim() || `Fecha del entregable «${entregable.nombre}»` };
   if (micro) {
     const fin = rangoMicro(micro).fin;
     return fin === fecha ? d : updMicro(micro.id, { fecha: addDays(micro.fecha, diffDays(fin, fecha)) }, motivo)(d);
@@ -962,7 +973,7 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha)
   return d;
 };
 
-export const updSub = (pid, key, id, patch) => (d) => {
+export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   const actual = SUBLISTAS_PROYECTO.has(key) ? proyecto?.[key]?.find((item) => item.id === id) : null;
   const candidata = actual ? { ...actual, ...patch, id } : null;
@@ -1003,6 +1014,9 @@ export const updSub = (pid, key, id, patch) => (d) => {
   }
   const cambiaEstadoEntregable = key === 'entregables' && candidata
     && typeof patch?.estado === 'string' && patch.estado !== actual?.estado;
+  // Sin actividad, el entregable guarda su propio cambio de fecha (U5).
+  const fechaSuelta = key === 'entregables' && candidata && !vinculoEntregable.macroId && !vinculoEntregable.microId
+    && fechaIsoValida(candidata.fecha) && candidata.fecha !== actual?.fecha ? candidata.fecha : null;
   const limpio = candidata ? normalizarSub(key, {
     ...candidata,
     ...vinculoEntregable,
@@ -1011,6 +1025,12 @@ export const updSub = (pid, key, id, patch) => (d) => {
       transiciones: [
         ...(Array.isArray(actual.transiciones) ? actual.transiciones : []),
         { de: actual.estado, a: patch.estado, fecha: new Date().toISOString() },
+      ],
+    } : {}),
+    ...(fechaSuelta ? {
+      cambiosFecha: [
+        ...(Array.isArray(actual.cambiosFecha) ? actual.cambiosFecha : []),
+        { de: actual.fecha, a: fechaSuelta, fecha: new Date().toISOString(), ...(nota?.motivo ? { motivo: nota.motivo } : {}) },
       ],
     } : {}),
   }) : null;

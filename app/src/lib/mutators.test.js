@@ -1215,6 +1215,27 @@ test('cambiar la fecha de un entregable vinculado mueve el fin de su actividad',
   assert.equal(moverFinDeActividadDeEntregable('p-1', 'd-1', 'no-es-fecha')(d), d);
 });
 
+test('el motivo de mover una fecha oficial queda en el historial: de la actividad o del entregable suelto (U5)', async () => {
+  const { moverFinDeActividadDeEntregable } = await import('./mutators.js');
+  const base = () => ({
+    proyectos: [{ id: 'p-1', estado: 'ejecucion', etapas: [], entregables: [
+      { id: 'd-1', nombre: 'Informe', estado: 'pendiente', macroId: 'ma-1', clase: 'cliente', fecha: '2026-10-20' },
+      { id: 'd-2', nombre: 'Base final', estado: 'pendiente', clase: 'cliente', fecha: '2026-10-23' },
+    ] }],
+    macros: [{ id: 'ma-1', proyectoId: 'p-1', nombre: 'Campo', estado: 'pendiente', inicio: '2026-09-28', fin: '2026-10-20' }],
+    micros: [], responsables: [], bitacora: [],
+  });
+  const motivo = 'Acuerdo con el cliente: amplió el campo una semana';
+  const conMacro = moverFinDeActividadDeEntregable('p-1', 'd-1', '2026-10-27', motivo)(base());
+  assert.equal(conMacro.macros[0].historial.at(-1).motivo, motivo);
+  const suelto = updSub('p-1', 'entregables', 'd-2', { fecha: '2026-10-30' }, { motivo: 'Actualización de fechas pactadas' })(base());
+  const cambio = suelto.proyectos[0].entregables[1].cambiosFecha.at(-1);
+  assert.deepEqual({ de: cambio.de, a: cambio.a, motivo: cambio.motivo }, { de: '2026-10-23', a: '2026-10-30', motivo: 'Actualización de fechas pactadas' });
+  // El vinculado no duplica el cambio en el entregable: vive en su macro.
+  const vinculado = updSub('p-1', 'entregables', 'd-1', { nombre: 'Informe final' })(conMacro);
+  assert.equal(vinculado.proyectos[0].entregables[0].cambiosFecha, undefined);
+});
+
 test('una micro dura de uno a cuatro días laborables', () => {
   const base = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }], macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Limpieza', inicio: '2026-10-01', fin: '2026-10-16' }], micros: [], responsables: [] };
   const con = (dias) => addMicro({ proyectoId: 'p1', macroId: 'm1', nombre: 'Reporte de inconsistencias', fecha: '2026-10-05', dias })(base);

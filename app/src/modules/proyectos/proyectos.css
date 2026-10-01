@@ -1208,6 +1208,7 @@
   padding-block: var(--space-1);
 }
 .lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }
+.lista-edicion-entregable .campo-motivo { grid-column: 1 / -1; }
 .lista-edicion-fecha,
 .lista-edicion-fecha .input {
   min-width: 0;
@@ -1546,6 +1547,18 @@
   font-weight: 620;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Un cambio de fecha lleva su motivo debajo, entero (sin «…»). */
+.entregable-historial-lista li > span.entregable-cambio-fecha {
+  display: grid;
+  gap: var(--space-1);
+  overflow: visible;
+  white-space: normal;
+}
+.entregable-cambio-fecha small {
+  color: var(--text-soft);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .entregable-historial-lista time {
   flex: 0 0 auto;

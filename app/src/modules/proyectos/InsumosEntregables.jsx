@@ -9,6 +9,7 @@ import {
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
 import { anticipacionDe, claseDe } from '../../lib/revision.js';
+import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
@@ -124,6 +125,17 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const setAnuncio = useCallback((texto) => {
     setAnuncioState((actual) => ({ id: actual.id + 1, texto }));
   }, []);
+  // Mover la fecha de algo oficial pide su motivo (U5). Cambiar de actividad
+  // no es mover la fecha: el entregable toma la del nuevo padre.
+  const pideMotivoFecha = (entregable, borrador) => {
+    if (!entregable || !borrador?.fecha || borrador.fecha === entregable.fecha) return false;
+    const conPadreNuevo = Boolean(borrador.macroId || borrador.microId)
+      && ((borrador.macroId ?? null) !== (entregable.macroId ?? null) || (borrador.microId ?? null) !== (entregable.microId ?? null));
+    return !conPadreNuevo && pideMotivoFechaEntregable(data, proyecto, entregable);
+  };
+  const razonEdicionEntregable = (kind, item, borrador) => razonEdicionNoGuardable(kind, item, borrador)
+    ?? (kind === 'entregable' && pideMotivoFecha(item, borrador) && !motivoValido(borrador.motivo)
+      ? 'Elige el motivo del cambio de fecha.' : undefined);
 
   useLayoutEffect(() => {
     workbenchRef.current?.closest('.proy-contenido')?.scrollTo({
@@ -326,7 +338,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     event.preventDefault();
     const entregable = proyecto.entregables.find((item) => item.id === id);
     const razon = entregable && edicionEntregable
-      ? razonEdicionNoGuardable('entregable', entregable, edicionEntregable)
+      ? razonEdicionEntregable('entregable', entregable, edicionEntregable)
       : 'El entregable ya no está disponible.';
     if (razon) {
       setAnuncio(razon);
@@ -342,8 +354,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     const vinculada = (microId && data.micros.find((item) => item.id === microId)) || (macroId && data.macros.find((item) => item.id === macroId)) || null;
     // Solo se mueve si el vínculo no cambió en esta edición (si cambió, manda el nuevo padre).
     const mismoVinculo = (entregable.macroId ?? null) === macroId && (entregable.microId ?? null) === microId;
+    const motivo = pideMotivoFecha(entregable, edicionEntregable) ? edicionEntregable.motivo : '';
     const moverPadre = vinculada && mismoVinculo && fecha && fecha !== entregable.fecha
-      ? mut.moverFinDeActividadDeEntregable(proyecto.id, id, fecha) : null;
+      ? mut.moverFinDeActividadDeEntregable(proyecto.id, id, fecha, motivo) : null;
     // Si el plan no deja mover la actividad (fase, reglas), se dice antes de
     // guardar y no se cambia nada.
     if (moverPadre && moverPadre(data) === data) {
@@ -359,7 +372,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       encargadoEntregaId: edicionEntregable.encargadoEntregaId ?? null,
       avanceDe: edicionEntregable.avanceDe ?? null,
     };
-    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision })(moverPadre ? moverPadre(d) : d));
+    mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision }, { motivo })(moverPadre ? moverPadre(d) : d));
     setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);
     if (moverPadre) toast({ body: `Se movió «${vinculada.nombre}» al ${fmtLargo(fecha)}; el entregable la sigue.`, uniqueID: 'entregable-fecha' });
     cerrarEdicionEntregable(id);
@@ -486,7 +499,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             cerrar: cerrarEdicionEntregable,
             guardar: guardarEdicionEntregable,
             nombresRef: nombresEntregableRef,
-            razonNoGuardable: razonEdicionNoGuardable,
+            pideMotivo: pideMotivoFecha,
+            razonNoGuardable: razonEdicionEntregable,
             tieneCambios: borradorTieneCambios,
           }}
           estadoCiclo={{ solicitar: solicitarCambioEstado }}

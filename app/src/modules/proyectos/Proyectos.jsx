@@ -60,6 +60,7 @@ import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CampoMotivoCambio, { motivoValido, pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
+import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
@@ -1751,6 +1752,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const realizacion = accionesRealizacion({ toast, mutate, data });
   // Edición en la fila (U9): F2, doble clic o el lápiz; guarda con Deshacer.
   const [editandoFila, setEditandoFila] = useState(null);
+  // Fecha oficial cambiada en la fila: el motivo se pide aparte (U5).
+  const [motivoFila, setMotivoFila] = useState(null);
   const enfocarFila = (id) => requestAnimationFrame(() => document.querySelector(`[data-fila-id="${id}"]`)?.focus());
   const empezarEdicion = (kind, actividad) => { setInspeccion(null); setEditandoFila({ kind, id: actividad.id }); };
   const guardarEnFila = (kind, actividad, borrador) => {
@@ -1768,6 +1771,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       siCambioDespues: actualizar(actividad.id, inversoDeFila(actividad, patch)),
     });
     mutate(deshacible.aplicar);
+    // Una fecha oficial no cambia sin motivo: se pide ya, y cancelar deshace.
+    const mueveFechas = ['inicio', 'fin', 'fecha', 'dias'].some((campo) => Object.hasOwn(patch, campo));
+    if (mueveFechas && pideMotivoCambio(proyecto, actividad, kind)) {
+      setMotivoFila({ kind, id: actividad.id, nombre: patch.nombre ?? actividad.nombre, deshacer: deshacible.deshacer });
+      return;
+    }
     let cerrar = null;
     cerrar = toast({
       body: `Se guardó «${patch.nombre ?? actividad.nombre}»`,
@@ -2473,6 +2482,17 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         >
           Se creará una copia justo debajo de la original.
         </ConfirmActionDialog>
+      )}
+      {motivoFila && (
+        <MotivoCambioDialog
+          nombre={motivoFila.nombre}
+          onClose={() => { mutate(motivoFila.deshacer); setMotivoFila(null); enfocarFila(motivoFila.id); }}
+          onGuardar={(motivo) => {
+            mutate(mut.anotarMotivoUltimoCambio({ kind: motivoFila.kind, id: motivoFila.id, motivo }));
+            setMotivoFila(null);
+            enfocarFila(motivoFila.id);
+          }}
+        />
       )}
     </div>
   );
