@@ -68,14 +68,6 @@
   /* M5: la identidad del proyecto tiñe su cabecera, apenas, desde la izquierda. */
   background: linear-gradient(90deg, color-mix(in srgb, var(--p-color, var(--brand-primary)) 9%, var(--surface)), var(--surface) 42%);
 }
-/* Hairline del color característico del proyecto */
-.ficha-cabecera::before {
-  content: "";
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: var(--space-1);
-  background: var(--p-color, var(--brand-primary));
-}
 .ficha-cabecera-links .cat-paleta { align-self: center; max-width: calc(var(--column-context) + var(--space-2)); }
 .ficha-cabecera-titulo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .ficha-cabecera-quien { display: grid; gap: 1px; min-width: 0; }

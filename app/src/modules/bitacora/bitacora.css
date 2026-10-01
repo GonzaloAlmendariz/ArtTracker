@@ -207,10 +207,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  padding: var(--space-4) var(--space-5) var(--space-4) var(--space-6);
-}
-.bitacora-item .log-entry::before {
-  inset: var(--space-4) auto var(--space-4) var(--space-2);
+  padding: var(--space-4) var(--space-5);
 }
 .bitacora-item .log-entry-meta {
   min-height: var(--h-control-standard);
@@ -283,7 +280,6 @@
 }
 .bitacora-item:hover .bitacora-item-acciones,
 .bitacora-item:focus-within .bitacora-item-acciones { opacity: 1; }
-.log-entry[data-tipo="reunion"]::before { background: var(--module-accent); }
 .bitacora-abrir { cursor: pointer; }
 .bitacora-origen { color: var(--text-faint); cursor: help; }
 

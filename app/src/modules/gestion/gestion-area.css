@@ -448,17 +448,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   padding-left: var(--space-2);
   border-bottom: 1px solid var(--border);
 }
-.reunion-proyecto::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: var(--space-1);
-  background: var(--proyecto-color, var(--border-strong));
-  opacity: .3;
-  transition: opacity var(--dur-fast) var(--ease-std);
-}
 .reunion-proyecto:last-child { border-bottom: 0; }
-.reunion-proyecto.is-activo::before { opacity: 1; }
 .reunion-proyecto.is-activo {
   background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 6%, var(--surface));
 }

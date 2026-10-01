@@ -100,7 +100,6 @@
   box-shadow: var(--shadow-low);
   transition: box-shadow var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
-.resumen-proyecto::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--space-1); background: var(--p-color, var(--primary)); }
 .resumen-proyecto:hover { border-color: var(--border-strong); }
 .resumen-proyecto[data-abierto] { box-shadow: var(--contenedor-sombra); border-color: var(--border-strong); }
 .resumen-proyecto[draggable="true"] { cursor: grab; }
