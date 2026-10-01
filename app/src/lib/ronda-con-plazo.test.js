@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from './ronda-con-plazo.js';
+import { empezarRevision, marcarListoParaRevision, reenviarCorregido } from './mutators.js';
+
+const base = () => ({
+  responsables: [{ id: 'r-kam', nombre: 'Kamila', estado: 'activo' }],
+  proyectos: [{
+    id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [], insumos: [],
+    entregables: [
+      { id: 'e-macro', nombre: 'Estructura del informe', fecha: '2026-10-05', estado: 'en_curso', macroId: 'm1' },
+      { id: 'e-micro', nombre: 'Avance de la base', fecha: '2026-10-02', estado: 'en_curso', microId: 'mi1' },
+      { id: 'e-cliente', nombre: 'Informe final', fecha: '2026-10-09', estado: 'en_curso', macroId: 'm3', clase: 'cliente' },
+    ],
+  }],
+  macros: [
+    { id: 'm1', proyectoId: 'p1', nombre: 'Estructura del informe', inicio: '2026-10-01', fin: '2026-10-05', estado: 'en_curso' },
+    { id: 'm2', proyectoId: 'p1', nombre: 'Procesamiento', inicio: '2026-09-28', fin: '2026-10-06', estado: 'en_curso' },
+    { id: 'm3', proyectoId: 'p1', nombre: 'Informe final', inicio: '2026-10-06', fin: '2026-10-09', estado: 'pendiente' },
+  ],
+  micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'm2', nombre: 'Avance de la base', fecha: '2026-10-02', dias: 1, estado: 'en_curso' }],
+  feriados: [],
+});
+const ronda = (d, entregableId, n) => {
+  const ids = { proyectoId: 'p1', entregableId };
+  const enviar = n === 1 ? marcarListoParaRevision : reenviarCorregido;
+  return empezarRevision({ ...ids, fecha: `2026-10-0${n}T15:00:00.000Z` })(enviar({ ...ids, enviadoPor: 'r-kam', fecha: `2026-10-0${n}T10:00:00.000Z` })(d));
+};
+const macro = (d, id) => d.macros.find((m) => m.id === id);
+
+test('cada ronda devuelta con nueva fecha alarga la macro, paso a paso, y nunca la acorta', () => {
+  let d = base();
+  const plazos = ['2026-10-07', '2026-10-09', '2026-10-08', '2026-10-13'];
+  const fines = ['2026-10-07', '2026-10-09', '2026-10-09', '2026-10-13'];
+  plazos.forEach((plazo, i) => {
+    d = ronda(d, 'e-macro', i + 1);
+    d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-macro', comentarios: `Ajustes ${i + 1}`, plazo, fecha: `2026-10-0${i + 1}T18:00:00.000Z` })(d);
+    assert.equal(macro(d, 'm1').fin, fines[i], `ronda ${i + 1}`);
+  });
+  // El entregable sigue a su macro y el historial dice por qué se movió.
+  assert.equal(d.proyectos[0].entregables.find((e) => e.id === 'e-macro').fecha, '2026-10-13');
+  assert.match(macro(d, 'm1').historial.at(-1).motivo, /Corrección de la ronda 4: nueva entrega el 13 oct/);
+});
+
+test('en una micro, la micro pasa a la nueva fecha y su macro se alarga para contenerla', () => {
+  let d = ronda(base(), 'e-micro', 1);
+  assert.equal(textoDeAlargue(alargaConLaRonda(d, 'p1', 'e-micro', '2026-10-08')),
+    'La micro «Avance de la base» pasa a terminar el 8 oct y su macro «Procesamiento» se alarga hasta esa fecha.');
+  d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Faltan dos variables', plazo: '2026-10-08' })(d);
+  assert.equal(d.micros[0].fecha, '2026-10-08');
+  assert.equal(macro(d, 'm2').fin, '2026-10-08');
+  assert.equal(d.proyectos[0].entregables.find((e) => e.id === 'e-micro').fecha, '2026-10-08');
+});
+
+test('una entrega al cliente no mueve su actividad: su fecha es oficial', () => {
+  let d = ronda(base(), 'e-cliente', 1);
+  assert.equal(alargaConLaRonda(d, 'p1', 'e-cliente', '2026-10-15'), null);
+  d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-cliente', comentarios: 'Revisar tablas', plazo: '2026-10-15' })(d);
+  assert.equal(macro(d, 'm3').fin, '2026-10-09');
+  assert.equal(d.proyectos[0].entregables.find((e) => e.id === 'e-cliente').rondas.at(-1).plazoCorreccion, '2026-10-15');
+});
+
+test('una micro de dos días se corre para terminar el día pedido, sin caer en fin de semana', () => {
+  let d = base();
+  d.micros[0] = { ...d.micros[0], fecha: '2026-10-01', dias: 2 };
+  d = ronda(d, 'e-micro', 1);
+  // Termina el lunes 12: empieza el viernes 9 (el fin de semana no cuenta).
+  d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Revisar etiquetas', plazo: '2026-10-12' })(d);
+  assert.equal(d.micros[0].fecha, '2026-10-09');
+  assert.equal(macro(d, 'm2').fin, '2026-10-12');
+});

@@ -16,14 +16,17 @@ import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, ind
 import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import * as mut from '../../lib/mutators.js';
+import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
 import './revision-productos.css';
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 
-function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
+function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
   const [comentarios, setComentarios] = useState('');
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
   const listo = comentarios.trim() && plazo;
+  // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
+  const alarga = plazo ? textoDeAlargue(alargueDe(plazo)) : null;
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title="Devolver con comentarios" onClose={onClose} />
@@ -46,11 +49,12 @@ function DevolverDialog({ item, hoy, feriados, onDevolver, onClose }) {
           />
         </label>
         <AppDateField
-          label="Plazo de corrección"
+          label="Nueva fecha de entrega"
           value={plazo}
           onChange={(fecha) => setPlazo(fecha ?? '')}
           ayuda="Por defecto, un día hábil"
         />
+        {alarga && <p className="revision-devolver-alarga">{alarga}</p>}
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
           <Button label="Cancelar" variant="ghost" onClick={onClose} />
@@ -162,7 +166,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
   const devolver = (item, { comentarios, plazo }) => {
     setDevolviendo(null);
     aplicarConDeshacer({
-      toast, mutate, cambio: mut.devolverConComentarios({ ...ids(item), comentarios, plazo }), colecciones: ['proyectos'],
+      toast, mutate, cambio: devolverYAlargar({ ...ids(item), comentarios, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
       mensaje: `«${item.entregable.nombre}» vuelve al equipo con tus comentarios`, uniqueID: 'revision-devolver',
     });
   };
@@ -234,6 +238,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
           item={devolviendo}
           hoy={hoy}
           feriados={feriados}
+          alargueDe={(plazo) => alargaConLaRonda(data, devolviendo.proyecto.id, devolviendo.entregable.id, plazo)}
           onDevolver={(datos) => devolver(devolviendo, datos)}
           onClose={() => setDevolviendo(null)}
         />
