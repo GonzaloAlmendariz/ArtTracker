@@ -8,7 +8,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { opcionActividad, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { macrosDe, microsDe, OPCIONES_DIAS_MICRO } from '../../lib/domain.js';
-import CampoMotivo, { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
+import CampoMotivo, { motivoValido, pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import * as mut from '../../lib/mutators.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
@@ -50,13 +50,15 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   const proyecto = data.proyectos.find((p) => p.id === form.proyectoId) ?? null;
   const subtitulo = proyecto ? `${proyecto.nombre} (${proyecto.codigo})` : undefined;
   const set = (campos) => onChange({ ...form, ...campos });
-  const pideMotivo = pideMotivoCambio(proyecto);
+  // Cambiar la fecha de algo oficial pide el motivo (U5, dueño 1 oct).
+  const pideMotivo = (actual, kind) => pideMotivoCambio(proyecto, actual, kind);
   const nota = form.motivo?.trim() ? { motivo: form.motivo } : {};
 
   if (form.kind === 'macro') {
     const invalida = !form.inicio || !form.fin || form.inicio > form.fin;
     const actual = data.macros.find((item) => item.id === form.id);
     const movida = actual && (actual.inicio !== form.inicio || actual.fin !== form.fin);
+    const faltaMotivo = movida && pideMotivo(actual, 'macro') && !motivoValido(form.motivo);
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
         <AppDialogHeader title={`Editar fechas de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
@@ -65,7 +67,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
             <AppDateField label="Inicio" value={form.inicio} onChange={(v) => set({ inicio: v ?? '' })} />
             <AppDateField label="Fin" value={form.fin} onChange={(v) => set({ fin: v ?? '' })} />
           </div>
-          {pideMotivo && movida && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
+          {movida && pideMotivo(actual, 'macro') && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
           <div className="form-dependency">
             <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('macro', form.id))}
@@ -76,7 +78,8 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
           <div className="dialog-actions">
             <span style={{ flex: 1 }} />
             <Button label="Cancelar" variant="ghost" onClick={onClose} />
-            <Button label="Guardar cambios" variant="primary" isDisabled={invalida}
+            <Button label="Guardar cambios" variant="primary" isDisabled={invalida || faltaMotivo}
+              tooltip={faltaMotivo ? 'Elige el motivo del cambio' : undefined}
               onClick={() => {
                 mutate(mut.updMacro(form.id, {
                   inicio: form.inicio, fin: form.fin, predecesoraClave: form.predecesoraClave ?? null,
@@ -92,6 +95,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
   if (form.kind === 'micro') {
     const actual = data.micros.find((item) => item.id === form.id);
     const movida = actual && (actual.fecha !== form.fecha || (actual.dias ?? 1) !== (form.dias ?? 1));
+    const faltaMotivo = movida && pideMotivo(actual, 'micro') && !motivoValido(form.motivo);
     return (
       <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
         <AppDialogHeader title={`Editar programación de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
@@ -103,7 +107,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
               value={String(form.dias ?? 1)}
               onChange={(v) => set({ dias: Number(v) })} />
           </div>
-          {pideMotivo && movida && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
+          {movida && pideMotivo(actual, 'micro') && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
           <div className="form-dependency">
             <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
               options={opcionesPredecesoras(data, form.proyectoId, claveActividadCronograma('micro', form.id))}
@@ -114,7 +118,8 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
           <div className="dialog-actions">
             <span style={{ flex: 1 }} />
             <Button label="Cancelar" variant="ghost" onClick={onClose} />
-            <Button label="Guardar cambios" variant="primary" isDisabled={!form.fecha}
+            <Button label="Guardar cambios" variant="primary" isDisabled={!form.fecha || faltaMotivo}
+              tooltip={faltaMotivo ? 'Elige el motivo del cambio' : undefined}
               onClick={() => {
                 mutate(mut.updMicro(form.id, {
                   fecha: form.fecha, dias: form.dias ?? 1, predecesoraClave: form.predecesoraClave ?? null,

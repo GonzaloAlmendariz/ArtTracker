@@ -59,7 +59,8 @@ import SelectorIconoColor from '../../components/SelectorIconoColor.jsx';
 import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import CampoMotivoCambio, { pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
+import CampoMotivoCambio, { motivoValido, pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
+import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import AppDateField from '../../components/AppDateField.jsx';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -393,14 +394,26 @@ export default function Proyectos({
   };
   // Cronograma estricto con plan aprobado: al mover una fecha se pide el motivo.
   const macroOriginal = formMacro?.id ? data.macros.find((m) => m.id === formMacro.id) : null;
-  const pideMotivoMacro = Boolean(macroOriginal) && pideMotivoCambio(proyectoFormMacro)
+  // Cambiar la fecha de algo oficial pide el motivo (U5, dueño 1 oct); si en
+  // el mismo diálogo se marca como interno, ya no.
+  const conOficialDelForm = (original, form) => (original && typeof form?.oficial === 'boolean' ? { ...original, oficial: form.oficial } : original);
+  const pideMotivoMacro = Boolean(macroOriginal) && pideMotivoCambio(proyectoFormMacro, conOficialDelForm(macroOriginal, formMacro), 'macro')
     && (macroOriginal.inicio !== formMacro.inicio || macroOriginal.fin !== formMacro.fin);
   const microOriginal = formMicro?.id ? data.micros.find((mi) => mi.id === formMicro.id) : null;
-  const pideMotivoMicro = Boolean(microOriginal) && pideMotivoCambio(proyectoFormMicro)
+  const pideMotivoMicro = Boolean(microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro')
     && (microOriginal.fecha !== formMicro.fecha || (microOriginal.dias ?? 1) !== (formMicro.dias ?? 1));
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
   const faltantesMacro = formMacro ? [!formMacro.nombre && 'nombre', !formMacro.inicio && 'inicio', !formMacro.fin && 'fin'] : [];
   const faltantesMicro = formMicro ? [!formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha', repetirSerie && formMicro.fecha && fechasSerieForm.length === 0 && 'la última entrega'] : [];
+  // Sin motivo no se guarda el cambio de una fecha oficial.
+  if (pideMotivoMacro && !motivoValido(formMacro.motivo)) faltantesMacro.push('el motivo del cambio');
+  if (pideMotivoMicro && !motivoValido(formMicro.motivo)) faltantesMicro.push('el motivo del cambio');
+  // Marcar a mano si es parte del cronograma oficial (solo al editar, y solo
+  // en un proyecto que tiene uno).
+  const oficialMacroForm = macroOriginal && tieneCronogramaOficial(data, macroOriginal.proyectoId)
+    ? (formMacro.oficial ?? esOficial(macroOriginal, { proyecto: proyectoFormMacro, kind: 'macro' })) : null;
+  const oficialMicroForm = microOriginal && tieneCronogramaOficial(data, microOriginal.proyectoId)
+    ? (formMicro.oficial ?? esOficial(microOriginal, { proyecto: proyectoFormMicro, kind: 'micro' })) : null;
   const faltantesFase = formEtapaCronograma ? [
     !formEtapaCronograma.nombre.trim() && 'nombre', !formEtapaCronograma.inicio && 'inicio', !formEtapaCronograma.fin && 'fin',
     formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
@@ -625,6 +638,10 @@ export default function Proyectos({
                 description="Una responsabilidad de un solo día que habilita lo siguiente, como una capacitación. El equipo lo informa como realizado o reprogramado."
                 value={Boolean(formMacro.evento)} onChange={(evento) => setFormMacro({ ...formMacro, evento })} />
             )}
+            {oficialMacroForm !== null && (
+              <Switch label="Parte del cronograma oficial" value={oficialMacroForm}
+                onChange={(valor) => setFormMacro({ ...formMacro, oficial: valor })} />
+            )}
             {pideMotivoMacro && <CampoMotivoCambio valor={formMacro.motivo} onCambio={(motivo) => setFormMacro({ ...formMacro, motivo })} />}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
@@ -771,6 +788,10 @@ export default function Proyectos({
                   </div>
                 )}
               </>
+            )}
+            {oficialMicroForm !== null && (
+              <Switch label="Parte del cronograma oficial" value={oficialMicroForm}
+                onChange={(valor) => setFormMicro({ ...formMicro, oficial: valor })} />
             )}
             {pideMotivoMicro && <CampoMotivoCambio valor={formMicro.motivo} onCambio={(motivo) => setFormMicro({ ...formMicro, motivo })} />}
             {ventanaMacroDeMicro && microFueraDeMacro && rangoMicroForm && (
