@@ -4,11 +4,11 @@
 // macro o una micro dentro de una macro»).
 import { useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
-import { addDays, fmtCorto } from '../lib/domain.js';
-import { acotar, acotarRango } from '../lib/selector-fecha.js';
-import { fechaParaNuevaMicro } from '../lib/sugerencias-plan.js';
+import { fmtCorto } from '../lib/domain.js';
 import { IconDesplegar } from '../lib/icons.js';
 import './destino-del-plan.css';
+
+export { ajusteDeDestino } from '../lib/destino-del-plan.js';
 
 export function MenuDestino({ data, propuesta, onCambiar }) {
   const [abierto, setAbierto] = useState(false);
@@ -68,21 +68,4 @@ export function MenuDestino({ data, propuesta, onCambiar }) {
       )}
     </Popover>
   );
-}
-
-export function ajusteDeDestino(data, propuesta, valor, hoy) {
-  const [clase, id] = valor.split(':');
-  if (clase === 'macro') {
-    const destino = (data.macros ?? []).find((item) => item.id === id);
-    const limite = destino?.inicio ? { inicio: destino.inicio, fin: destino.fin } : null;
-    const dia = propuesta.sinFecha
-      ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id), hoy) ?? acotar(propuesta.fin, limite)
-      : acotar(propuesta.fin, limite);
-    return { tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia };
-  }
-  const etapa = ((data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.etapas ?? []).find((item) => item.id === id);
-  // Una micro que pasa a macro arranca con una semana de trabajo.
-  const [a, b] = propuesta.inicio === propuesta.fin ? [propuesta.inicio, addDays(propuesta.inicio, 4)] : [propuesta.inicio, propuesta.fin];
-  const [inicio, fin] = etapa?.inicio ? acotarRango(a, b, etapa) : [a, b];
-  return { tipo: 'macro', macroId: null, etapaId: id || null, dias: null, inicio, fin };
 }
