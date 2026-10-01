@@ -906,13 +906,17 @@ export default function Gantt({
   };
 
   const realizacion = accionesRealizacion({ toast, mutate, data });
-  // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17).
-  const conDeshacer = (fila, cambio, inverso, mensaje) => aplicarConDeshacer({
-    toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre',
-    acciones: pideMotivoCambio(data.proyectos.find((p) => p.id === fila.proyectoId))
-      ? [{ label: 'Agregar motivo', onClick: () => setMotivoPendiente({ kind: fila.kind, id: fila.id, nombre: fila.nombre }) }]
-      : [],
-  });
+  // Arrastrar fechas deja el mismo aviso con Deshacer que el Plan (U17). Si
+  // lo arrastrado es oficial (pactado con el cliente), el cambio pide su
+  // motivo en ese momento; cancelar lo deshace (U5, dueño 1 oct).
+  const conDeshacer = (fila, cambio, inverso, mensaje) => {
+    if (pideMotivoCambio(data.proyectos.find((p) => p.id === fila.proyectoId), fila, fila.kind)) {
+      mutate(cambio);
+      setMotivoPendiente({ kind: fila.kind, id: fila.id, nombre: fila.nombre, inverso });
+      return;
+    }
+    aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre' });
+  };
   const confirmarDrag = (fila, modo, delta) => {
     if (fila.kind === 'macro') {
       let inicio = fila.inicio;
@@ -1925,7 +1929,11 @@ export default function Gantt({
       {!readOnly && motivoPendiente && (
         <MotivoCambioDialog
           nombre={motivoPendiente.nombre}
-          onClose={() => setMotivoPendiente(null)}
+          onClose={() => {
+            // Sin motivo, el cambio de una fecha oficial no queda.
+            if (motivoPendiente.inverso) mutate(motivoPendiente.inverso);
+            setMotivoPendiente(null);
+          }}
           onGuardar={(motivo) => {
             mutate(mut.anotarMotivoUltimoCambio({ ...motivoPendiente, motivo }));
             setMotivoPendiente(null);
