@@ -5,7 +5,7 @@ export default function useEditorEntregableVisible({ entregableId, listaRef, med
     const lista = listaRef.current;
     if (!lista || !entregableId) return undefined;
 
-    const fila = [...lista.children]
+    const fila = [...lista.querySelectorAll('[data-entregable-id]')]
       .find((elemento) => elemento.dataset.entregableId === String(entregableId));
     if (!fila) return undefined;
 

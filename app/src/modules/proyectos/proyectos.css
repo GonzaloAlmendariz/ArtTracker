@@ -1057,7 +1057,6 @@
   padding-inline-start: var(--space-4);
   border-inline-start: var(--border-width) solid var(--border);
 }
-.insumos-next[data-vencido] { border-inline-start-color: var(--danger); }
 .insumos-next-title {
   min-width: 0;
   display: flex;
@@ -1077,11 +1076,11 @@
 .insumos-next-action span { overflow: visible; text-overflow: clip; white-space: normal; }
 .insumos-next-title strong,
 .insumos-next > strong {
-  overflow: hidden;
   color: var(--text);
   font-size: var(--text-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  /* Entero también mientras se edita: envuelve en vez de «…». */
+  overflow-wrap: anywhere;
 }
 .insumos-next p {
   color: var(--text-soft);
@@ -1208,7 +1207,7 @@
   min-height: calc(var(--row-comfortable) + var(--space-5));
 }
 .lista-edicion-entregable {
-  grid-column: 2 / 4;
+  grid-column: 1 / 4;
   grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .9fr) minmax(var(--column-label), .62fr);
   align-items: end;
   padding-block: var(--space-1);
@@ -1255,8 +1254,64 @@
 }
 .insumos-rows > li { grid-template-columns: auto minmax(0, 1fr) auto; }
 .entregables-rows > li {
-  grid-template-columns: auto minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto;
+  /* Nombre, fecha, editar (lápiz) y eliminar. */
+  grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto auto;
 }
+/* La lista agrupada por fase y actividad es la que se desplaza; cada grupo
+   de filas crece con lo suyo. */
+.entregables-plan {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: max-content;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.entregables-plan .entregables-rows { overflow: visible; scrollbar-gutter: auto; }
+.entregables-fase { min-width: 0; display: grid; }
+.entregables-fase-cabeza {
+  position: sticky; top: 0; z-index: 2;
+  min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--border-width) solid var(--border);
+  background: var(--surface-subtle);
+}
+.entregables-fase-copia { min-width: 0; flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.entregables-fase-copia strong { color: var(--text); font-size: var(--text-note); font-weight: 720; overflow-wrap: anywhere; }
+.entregables-fase-cabeza > small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+.entregables-fase-cantidad { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+.entregables-actividad { min-width: 0; display: grid; }
+.entregables-actividad-cabeza {
+  min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2);
+  margin: 0; padding: var(--space-2) var(--space-3) var(--space-1);
+  font-size: var(--text-caption); line-height: 1.3;
+}
+.entregables-actividad-cabeza strong { color: var(--text); font-weight: 680; overflow-wrap: anywhere; }
+.entregables-actividad-cabeza small { color: var(--text-faint); font-size: var(--text-micro); overflow-wrap: anywhere; }
+.entregables-actividad-tipo {
+  align-self: center; padding: 0 var(--space-1); border-radius: var(--radius-small);
+  background: var(--surface-2); color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 700;
+}
+.entregables-actividad-tipo[data-tipo="macro"] { background: var(--primary-soft); color: var(--primary); }
+/* Editar es una acción explícita y visible: el lápiz de la esquina. Cada
+   pieza en su columna (el lápiz llega en el DOM antes que la fecha). */
+.entregables-rows > li .lista-nombre-editable { grid-column: 1; grid-row: 1; }
+.entregables-rows > li .entregable-deadline { grid-column: 2; grid-row: 1; }
+.entregables-rows > li .lista-editar { grid-column: 3; grid-row: 1; align-self: start; color: var(--text-soft); }
+.entregables-rows > li .lista-eliminar { grid-column: 4; grid-row: 1; align-self: start; }
+/* Detalle de lectura del entregable: sus datos en pares. */
+.entregable-detalle-datos {
+  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4);
+  margin: 0; font-size: var(--text-caption); line-height: 1.4;
+}
+.entregable-detalle-datos > div { display: contents; }
+.entregable-detalle-datos dt { color: var(--text-faint); font-weight: 650; }
+.entregable-detalle-datos dd { min-width: 0; margin: 0; color: var(--text); font-weight: 620; overflow-wrap: anywhere; }
+.entregable-detalle-datos dd > span { display: block; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
+.entregable-historial > .entregable-bloqueo { margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 650; }
 /* El chip de estado es el control para marcar la recepción: con su círculo
    (vacío o marcado) se lee como algo que se toca. */
 .insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
@@ -1462,7 +1517,7 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.entregable-historial-toggle[aria-expanded="true"] { color: var(--primary); }
+.lista-nombre-editable[aria-expanded="true"] { color: var(--primary); }
 /* Historial de transiciones: despliegue interior de la fila, sin tarjeta
    anidada — fondo sutil y raíl como el resto de estados de la lista. */
 .entregable-historial {
@@ -1775,10 +1830,12 @@
 @container proyecto (max-width: 720px) {
   .ficha-ciclo-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ficha-ciclo-head { flex-direction: column; align-items: stretch; }
-  .entregables-rows > li { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .lista-edicion-entregable { grid-column: 2; }
+  .entregables-rows > li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .lista-edicion-entregable { grid-column: 1 / 3; }
   .entregables-rows > li:has(.lista-edicion-entregable) .lista-eliminar { grid-column: 3; }
-  .entregable-deadline { grid-column: 2; }
+  .entregables-rows > li .lista-editar { grid-column: 2; }
+  .entregables-rows > li .lista-eliminar { grid-column: 3; }
+  .entregables-rows > li .entregable-deadline { grid-column: 1 / -1; grid-row: 2; }
   .insumos-create-form:not(.entregable-create-form) { grid-template-columns: minmax(0, 1fr); }
   .entregable-create-form { grid-template-columns: minmax(0, 1fr) minmax(var(--column-label), .7fr); }
   .insumos-create-copy { grid-column: 1; }
@@ -1822,7 +1879,6 @@
     border-block-start: var(--border-width) solid var(--border);
     border-inline-start: 0;
   }
-  .insumos-next[data-vencido] { border-block-start-color: var(--danger); }
   .entregable-ciclo { flex-direction: column; align-items: stretch; gap: var(--space-1); }
   .entregable-rondas { text-align: end; }
   .entregable-paso { padding: 0 var(--space-1); }

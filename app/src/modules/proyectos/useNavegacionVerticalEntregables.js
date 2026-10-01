@@ -9,6 +9,10 @@ const ESTADO_SCROLL_INICIAL = {
   total: 0,
 };
 
+// Las filas son los entregables, aunque la lista los agrupe por fase y
+// actividad: se cuentan y recorren por su marca, no por los hijos directos.
+const filasDe = (lista) => [...lista.querySelectorAll('[data-entregable-id]')];
+
 export default function useNavegacionVerticalEntregables(claveMedida) {
   const listaRef = useRef(null);
   const [estado, setEstado] = useState(ESTADO_SCROLL_INICIAL);
@@ -20,13 +24,13 @@ export default function useNavegacionVerticalEntregables(claveMedida) {
       return;
     }
 
-    const alturasFilas = [...lista.children]
+    const alturasFilas = filasDe(lista)
       .map((fila) => fila.getBoundingClientRect().height);
     const alturaFilaMinima = alturasFilas.length ? Math.min(...alturasFilas) : 0;
     const tolerancia = Math.max(1, alturaFilaMinima / 8);
     const maximo = Math.max(0, lista.scrollHeight - lista.clientHeight);
     const listaRect = lista.getBoundingClientRect();
-    const visibles = [...lista.children]
+    const visibles = filasDe(lista)
       .map((fila, indice) => ({ indice, rect: fila.getBoundingClientRect() }))
       .filter(({ rect }) => rect.bottom > listaRect.top + tolerancia
         && rect.top < listaRect.bottom - tolerancia);
@@ -36,7 +40,7 @@ export default function useNavegacionVerticalEntregables(claveMedida) {
       puedeBajar: lista.scrollTop < maximo - tolerancia,
       inicioVisible: visibles.length ? visibles[0].indice + 1 : 0,
       finVisible: visibles.length ? visibles.at(-1).indice + 1 : 0,
-      total: lista.children.length,
+      total: filasDe(lista).length,
     };
     setEstado((actual) => actual.hayDesborde === siguiente.hayDesborde
       && actual.puedeSubir === siguiente.puedeSubir
@@ -63,7 +67,7 @@ export default function useNavegacionVerticalEntregables(claveMedida) {
     if (!lista) return;
 
     const limiteSuperior = lista.getBoundingClientRect().top + 1;
-    const primeraFilaVisible = [...lista.children]
+    const primeraFilaVisible = filasDe(lista)
       .find((fila) => fila.getBoundingClientRect().bottom > limiteSuperior);
     const avance = primeraFilaVisible?.getBoundingClientRect().height ?? lista.clientHeight;
     const maximo = Math.max(0, lista.scrollHeight - lista.clientHeight);

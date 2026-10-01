@@ -48,6 +48,7 @@ import GanttDeliverableRow from './GanttDeliverableRow.jsx';
 import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
+import GanttEntregableInspector from './GanttEntregableInspector.jsx';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { responsablesActivos } from '../../lib/team-management.js';
@@ -1491,7 +1492,8 @@ export default function Gantt({
                   vinculada={Boolean(vinculo?.claves.includes(claveEntregable(f)))}
                   onResaltar={() => resaltarEntregables(f.fecha, [f])}
                   onLiberar={liberarVinculo}
-                  onAbrir={() => onAbrirEntregables?.(f.proyectoId, f.id)} />;
+                  seleccionada={seleccion?.kind === 'entregable' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId}
+                  onSeleccionar={(trigger) => seleccionarFila(f, trigger)} />;
               }
               if (f.kind === 'proyecto') {
                 const cat = estadoCatalogo(data, f.p.estado);
@@ -1838,7 +1840,20 @@ export default function Gantt({
           )}
         </div>
         </div>
-        <GanttInspector
+        {detalleSeleccionado?.kind === 'entregable' ? (
+          <GanttEntregableInspector
+            entregable={proyectoSeleccionado?.entregables?.find((item) => item.id === detalleSeleccionado.id) ?? null}
+            proyecto={proyectoSeleccionado}
+            macros={data.macros.filter((item) => item.proyectoId === detalleSeleccionado.proyectoId)}
+            micros={data.micros.filter((item) => item.proyectoId === detalleSeleccionado.proyectoId)}
+            responsables={data.responsables}
+            hoy={hoy}
+            readOnly={readOnly}
+            onCerrar={cerrarInspector}
+            onVerEnLista={() => onAbrirEntregables?.(detalleSeleccionado.proyectoId, detalleSeleccionado.id)}
+            onEditar={() => onAbrirEntregables?.(detalleSeleccionado.proyectoId, detalleSeleccionado.id, { editar: true })}
+          />
+        ) : <GanttInspector
           readOnly={readOnly}
           bitacora={data.bitacora}
           feriados={feriadosSet(data)}
@@ -1881,7 +1896,7 @@ export default function Gantt({
             else onSeleccionarProyecto?.(proyectoSeleccionado.id);
           }}
           onAbrirEntregable={(entregableId) => proyectoSeleccionado && onAbrirEntregables?.(proyectoSeleccionado.id, entregableId)}
-        />
+        />}
       </div>
       {!readOnly && importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
         onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}

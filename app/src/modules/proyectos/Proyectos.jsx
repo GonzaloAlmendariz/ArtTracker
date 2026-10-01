@@ -214,7 +214,7 @@ const ALIASES_SECCION = {
 const normalizarSeccion = (valor) => ALIASES_SECCION[valor] ?? valor;
 
 export default function Proyectos({
-  proyectoId, setProyectoId, abrirBitacora, entregableId = null, seccion = 'ficha', navegar,
+  proyectoId, setProyectoId, abrirBitacora, entregableId = null, editarEntregable = false, seccion = 'ficha', navegar,
   nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
   const { data, mutate, setError } = useStore();
@@ -497,7 +497,7 @@ export default function Proyectos({
                     inicio: etapa.inicio, fin: etapa.fin, editor: 'cronograma',
                   })}
                   onIrAFicha={(actividad, pid) => (pid ?? proyecto?.id) && irA(`/proyectos/${encodeURIComponent(pid ?? proyecto.id)}/plan-trabajo${actividad ? `?actividad=${encodeURIComponent(actividad)}` : ''}`)}
-                  onAbrirEntregables={(pid, id) => irA(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}` : ''}`)}
+                  onAbrirEntregables={(pid, id, { editar = false } = {}) => irA(`/proyectos/${pid}/insumos-entregables${id ? `?entregable=${encodeURIComponent(id)}${editar ? '&editar=1' : ''}` : ''}`)}
                   onSeleccionarProyecto={setProyectoId}
                   actividadSolicitada={actividadSolicitada} onActividadAtendida={onActividadAtendida}
                 />
@@ -518,6 +518,7 @@ export default function Proyectos({
                   proyecto={proyecto}
                   mutate={mutate}
                   entregableId={entregableId}
+                  editarAlLlegar={editarEntregable}
                 />
               )}
               {seccionVisible === 'presupuesto' && (

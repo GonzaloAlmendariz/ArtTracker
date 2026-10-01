@@ -62,7 +62,7 @@ function lecturaTemporal(entregable, hoy = hoyISO()) {
       ? 'Cerrado'
       : dias === 0
         ? 'Vence hoy'
-        : `Faltan ${dias} ${dias === 1 ? 'día' : 'días'}`;
+        : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`;
   return { dias, vencido, texto };
 }
 
@@ -97,7 +97,7 @@ function razonEdicionNoGuardable(kind, item, borrador) {
   return borradorTieneCambios(kind, item, borrador) ? undefined : 'No hay cambios por guardar.';
 }
 
-export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null }) {
+export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null, editarAlLlegar = false }) {
   const toast = useToast();
   const [nuevoInsumo, setNuevoInsumo] = useState('');
   const [nuevoEntregable, setNuevoEntregable] = useState({ nombre: '', fecha: '', macroId: null, microId: null });
@@ -141,6 +141,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       senalar(fila, { nombre: proyecto.entregables.find((item) => item.id === entregableId)?.nombre });
       objetivo.focus({ preventScroll: true });
       setAnuncio(`Entregable enfocado: ${proyecto.entregables.find((item) => item.id === entregableId)?.nombre}.`);
+      // Desde «Editar entregable» del cronograma llega con su editor abierto.
+      if (editarAlLlegar) abrirEdicionEntregable(proyecto.entregables.find((item) => item.id === entregableId));
     });
     return () => cancelAnimationFrame(frame);
   }, [entregableId, proyecto.id, setAnuncio]);

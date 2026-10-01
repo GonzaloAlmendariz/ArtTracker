@@ -246,6 +246,7 @@ function ProyectosRoute() {
     <Proyectos
       proyectoId={proyectoId ?? null}
       entregableId={sp.get('entregable')}
+      editarEntregable={sp.get('editar') === '1'}
       seccion={sec}
       setProyectoId={(id) => A.navigate(`/proyectos/${encodeURIComponent(id)}/${sec}`)}
       navegar={A.navigate}

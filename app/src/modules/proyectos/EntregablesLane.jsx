@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -26,9 +26,10 @@ import {
   IconDesplegar,
   IconEliminar,
   IconEntregable,
-  IconHistorial,
   IconInsumos,
 } from '../../lib/icons.js';
+import { entregablesPorPlan } from '../../lib/entregables-plan.js';
+import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
 import {
   ANTICIPACION_POR_CLASE, CLASE_ENTREGABLE_LABEL, CLASES_ENTREGABLE, anticipacionDe, cicloDe, claseDe, fechaRevision,
@@ -122,6 +123,11 @@ export default function EntregablesLane({
     setHistorialAbiertoId((actual) => (actual === id ? null : id));
     requestAnimationFrame(medirScrollEntregables);
   };
+  // Al llegar con un entregable señalado (desde el cronograma o una alerta),
+  // su detalle queda abierto: se lee antes de decidir si se edita.
+  useEffect(() => {
+    if (entregableId) setHistorialAbiertoId(entregableId);
+  }, [entregableId]);
   const formularioCreacionRef = useFormularioVisible(creandoEntregable);
   useEditorEntregableVisible({
     entregableId: idEdicionActiva,
@@ -165,9 +171,12 @@ export default function EntregablesLane({
     const macro = macrosPorId.get(id);
     return macro ? { macroId: id, microId: null, fecha: macro.fin } : { macroId: null, microId: null };
   };
-  const nombrePadre = (item) => (item?.microId
-    ? microsPorId.get(item.microId)?.nombre
-    : item?.macroId ? macrosPorId.get(item.macroId)?.nombre : null);
+  // Orden profesional (dueño, 1 oct): por fase y, dentro, por la macro o micro
+  // de la que sale cada entregable; lo que no cuelga de nada, al final.
+  const secciones = entregablesPorPlan({
+    etapas: proyecto.etapas, macros, micros: listaMicros, entregables: entregablesOrdenados,
+  });
+  const personaDe = (id) => responsables.find((persona) => persona.id === id) ?? null;
 
   return (
     <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
@@ -254,272 +263,317 @@ export default function EntregablesLane({
       </header>
 
       {entregablesOrdenados.length > 0 ? (
-        <ol
+        <div
           id="lista-entregables"
           ref={entregablesListaRef}
-          className="entregables-rows"
-          aria-label="Entregables ordenados por fecha"
+          className="entregables-plan"
+          role="region"
+          aria-label="Entregables por fase y actividad"
           onScroll={medirScrollEntregables}
         >
-          {entregablesOrdenados.map((entregable) => {
-            const temporal = lecturaTemporal(entregable, fechaReferencia);
-            const estado = ESTADO_ENTREGABLE[entregable.estado] ?? ESTADO_ENTREGABLE.pendiente;
-            const esSiguiente = entregable.id === siguienteEntregable?.id;
-            // «Próximo» solo si todavía no venció: con atraso, el atraso lo dice.
-            const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);
-            const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
-            const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
-            const rondas = Array.isArray(entregable.rondas) ? entregable.rondas : [];
-            const rondasRevision = rondas.length || transiciones.filter((paso) => paso.a === 'en_revision').length;
-            const ciclo = cicloDe(entregable);
-            const cicloTexto = textoCiclo(ciclo);
-            const revisionDesde = !entregableCerrado(entregable) && entregable.estado !== 'aprobado' ? fechaRevision(entregable) : null;
-            const historialVisible = historialAbiertoId === entregable.id;
+          {secciones.map((seccion) => {
+            const cantidad = seccion.grupos.reduce((total, grupo) => total + grupo.entregables.length, 0);
+            const tituloSeccion = seccion.sinActividad ? 'Sin actividad vinculada' : seccion.etapa?.nombre ?? 'Sin fase';
             return (
-              <li
-                key={entregable.id}
-                data-entregable-id={entregable.id}
-                data-estado={entregable.estado}
-                data-vencido={temporal.vencido || undefined}
-                data-prioritario={esSiguiente || undefined}
-                data-destacable={`entregable:${entregable.id}`}
-              >
-                <IconButton
-                  className="entregable-historial-toggle"
-                  label={`Historial de estados de ${entregable.nombre}`}
-                  tooltip={historialVisible ? 'Ocultar historial y menciones' : 'Ver historial de estados y menciones en la bitácora'}
-                  Icon={IconHistorial}
-                  aria-expanded={historialVisible}
-                  aria-controls={historialVisible ? `entregable-historial-${entregable.id}` : undefined}
-                  onClick={() => alternarHistorial(entregable.id)}
-                />
-
-                {edicionEntregable?.id === entregable.id ? (
-                  <form
-                    className="lista-edicion-inline lista-edicion-entregable"
-                    aria-label={`Editar entregable ${entregable.nombre}`}
-                    onSubmit={(event) => guardarEdicionEntregable(event, entregable.id)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Escape') return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      cerrarEdicionEntregable(entregable.id);
-                    }}
-                  >
-                    <TextInput
-                      label={`Nombre del entregable ${entregable.nombre}`}
-                      isLabelHidden
-                      hasAutoFocus
-                      size="sm"
-                      value={edicionEntregable.nombre}
-                      onChange={(nombre) => actualizarEdicionActiva({ nombre })}
-                    />
-                    <Selector
-                      label="Actividad vinculada"
-                      placeholder="Sin actividad"
-                      hasClear
-                      options={opcionesPadre}
-                      value={valorPadre(edicionEntregable)}
-                      onChange={(valor) => actualizarEdicionActiva(patchPadre(valor))}
-                    />
-                    <AppDateField
-                      className="lista-edicion-fecha"
-                      label={edicionEntregable.microId ? 'Fecha (fin de la micro)' : edicionEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
-                      value={edicionEntregable.fecha}
-                      onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
-                      // Vinculado: se puede cambiar y al guardar mueve el fin de
-                      // su actividad (el entregable sigue a su macro o micro).
-                      ayuda={edicionEntregable.microId || edicionEntregable.macroId ? 'Al guardar, mueve también el fin de la actividad vinculada' : undefined}
-                    />
-                    <Selector
-                      label="Para quién"
-                      options={CLASES_ENTREGABLE.map((clase) => ({ value: clase, label: clase === 'interno' ? 'Interno, para tu revisión' : 'Al cliente' }))}
-                      value={edicionEntregable.clase ?? 'interno'}
-                      onChange={(clase) => clase && actualizarEdicionActiva({ clase, anticipacionDias: ANTICIPACION_POR_CLASE[clase] })}
-                    />
-                    <Selector
-                      label="Revisión"
-                      options={[...new Set([...OPCIONES_ANTICIPACION, edicionEntregable.anticipacionDias ?? 1])].sort((a, b) => a - b)
-                        .map((n) => ({ value: String(n), label: textoAnticipacion(n) }))}
-                      value={String(edicionEntregable.anticipacionDias ?? anticipacionDe(edicionEntregable))}
-                      onChange={(valor) => valor != null && actualizarEdicionActiva({ anticipacionDias: Number(valor) })}
-                    />
-                    <Selector
-                      label="Encargado de la entrega"
-                      placeholder="Sin encargado"
-                      hasClear
-                      options={responsables.filter((persona) => persona.estado !== 'retirado').map((persona) => ({ value: persona.id, label: persona.nombre }))}
-                      value={edicionEntregable.encargadoEntregaId ?? null}
-                      onChange={(valor) => actualizarEdicionActiva({ encargadoEntregaId: valor ?? null })}
-                    />
-                    <span className="lista-edicion-actions">
-                      <Button
-                        label={`Cancelar edición de entregable ${entregable.nombre}`}
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => cerrarEdicionEntregable(entregable.id)}
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        label="Guardar cambios"
-                        type="submit"
-                        size="sm"
-                        variant="secondary"
-                        isDisabled={Boolean(razonEdicionNoGuardable('entregable', entregable, edicionEntregable))}
-                        tooltip={razonEdicionNoGuardable('entregable', entregable, edicionEntregable)}
-                      />
-                    </span>
-                  </form>
-                ) : (
-                  <NombreListaEditable
-                    nombre={entregable.nombre}
-                    tipo="entregable"
-                    Icon={IconEntregable}
-                    tieneBorrador={borradorTieneCambios('entregable', entregable, borradoresEdicion[`entregable:${entregable.id}`])}
-                    buttonRef={(node) => {
-                      if (node) nombresEntregableRef.current.set(entregable.id, node);
-                      else nombresEntregableRef.current.delete(entregable.id);
-                    }}
-                    onEdit={() => abrirEdicionEntregable(entregable)}
-                  />
-                )}
-
-                {edicionEntregable?.id !== entregable.id && (
-                  <span className="entregable-deadline">
-                    <StatusDot
-                      variant={temporal.vencido ? 'error' : estado.variant}
-                      label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto}`}
-                    />
-                    <span>
-                      <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
-                      <small className="entregable-meta">{[
-                        entregable.microId || entregable.macroId
-                          ? `Vinculado a ${nombrePadre(entregable) ?? (entregable.microId ? 'micro' : 'macro')}`
-                          : 'Sin actividad vinculada',
-                        ...piezasTemporales,
-                      ].map((pieza, indice) => (
-                        <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
-                      ))}</small>
-                      {(claseDe(entregable) === 'cliente' || revisionDesde) && (
-                        <small className="entregable-revision">
-                          {claseDe(entregable) === 'cliente' && <span className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
-                          {revisionDesde && <span>Revisión desde el {fmtLargo(revisionDesde)}</span>}
-                        </small>
-                      )}
-                      {cicloTexto && <small className="entregable-ciclo-texto" data-fase={ciclo.fase}>{cicloTexto}</small>}
-                      {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
-                        <small className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</small>
-                      )}
-                    </span>
-                    {/* Quién lo entrega, junto a su fecha (U19). */}
-                    <PeopleGroup
-                      people={responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean)}
-                      limit={2}
-                      className="entregable-responsables"
-                      empty={<span className="entregable-sin-responsable">Sin responsable</span>}
-                    />
+              <section key={seccion.clave} className="entregables-fase" aria-label={`${seccion.etapa ? 'Fase ' : ''}${tituloSeccion}`}>
+                <header className="entregables-fase-cabeza">
+                  <span className="entregables-fase-copia">
+                    <span className="micro-label">{seccion.etapa ? 'Fase' : seccion.sinActividad ? 'Aparte' : 'Fuera de las fases'}</span>
+                    <strong>{tituloSeccion}</strong>
                   </span>
-                )}
-                <IconButton
-                  danger
-                  className="lista-eliminar"
-                  label={`Eliminar entregable ${entregable.nombre}`}
-                  tooltip="Eliminar entregable"
-                  tooltipPlacement="start"
-                  Icon={IconEliminar}
-                  onClick={() => onSolicitarEliminacion({ kind: 'entregable', item: entregable })}
-                />
-
-                <div
-                  className="entregable-ciclo"
-                  role="group"
-                  aria-label={`Estados del entregable ${entregable.nombre}; estado actual ${estado.label}`}
-                >
-                  <ol className="entregable-stepper">
-                    {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
-                      const esActual = paso === entregable.estado;
-                      return (
-                        <li key={paso}>
-                          <button
-                            type="button"
-                            className="entregable-paso"
-                            data-tono={paso}
-                            data-actual={esActual || undefined}
-                            data-recorrido={indice < indiceActual || undefined}
-                            aria-current={esActual ? 'step' : undefined}
-                            aria-disabled={esActual || undefined}
-                            aria-label={esActual
-                              ? `${ESTADO_ENTREGABLE[paso].label}: estado actual de ${entregable.nombre}`
-                              : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}; requiere confirmación`}
-                            onClick={() => onSolicitarCambioEstado(entregable, paso)}
-                          >
-                            {ESTADO_ENTREGABLE[paso].label}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                  {rondasRevision > 0 && (
-                    <span className="entregable-rondas">
-                      <span className="tnum">{rondasRevision}</span> {rondasRevision === 1 ? 'ronda de revisión' : 'rondas de revisión'}
-                    </span>
+                  {seccion.etapa?.inicio && seccion.etapa?.fin && (
+                    <small className="tnum">{rangoLegible(seccion.etapa.inicio, seccion.etapa.fin, fechaReferencia)}</small>
                   )}
-                </div>
+                  <span className="entregables-fase-cantidad tnum">{cantidad === 1 ? '1 entregable' : `${cantidad} entregables`}</span>
+                </header>
+                {seccion.grupos.map((grupo) => (
+                  <div key={grupo.clave} className="entregables-actividad">
+                    {grupo.tipo !== 'sin' && (
+                      <p className="entregables-actividad-cabeza">
+                        <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{{ macro: 'Macro', micro: 'Micro', serie: 'Serie' }[grupo.tipo]}</span>
+                        <strong>{grupo.actividad.nombre}</strong>
+                        {grupo.tipo !== 'macro' && grupo.macro && <small>de la macro «{grupo.macro.nombre}»</small>}
+                      </p>
+                    )}
+                    <ol
+                      className="entregables-rows"
+                      aria-label={grupo.tipo === 'sin' ? 'Entregables sin actividad vinculada' : `Entregables de ${grupo.actividad.nombre}, ordenados por fecha`}
+                    >
+                      {grupo.entregables.map((entregable) => {
+                        const temporal = lecturaTemporal(entregable, fechaReferencia);
+                        const estado = ESTADO_ENTREGABLE[entregable.estado] ?? ESTADO_ENTREGABLE.pendiente;
+                        const esSiguiente = entregable.id === siguienteEntregable?.id;
+                        // «Próximo» solo si todavía no venció: con atraso, el atraso lo dice.
+                        const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);
+                        const indiceActual = ESTADO_ENTREGABLE_ORDEN.indexOf(entregable.estado);
+                        const transiciones = Array.isArray(entregable.transiciones) ? entregable.transiciones : [];
+                        const rondas = Array.isArray(entregable.rondas) ? entregable.rondas : [];
+                        const rondasRevision = rondas.length || transiciones.filter((paso) => paso.a === 'en_revision').length;
+                        const ciclo = cicloDe(entregable);
+                        const cicloTexto = textoCiclo(ciclo);
+                        const revisionDesde = !entregableCerrado(entregable) && entregable.estado !== 'aprobado' ? fechaRevision(entregable) : null;
+                        // Mientras se edita, el detalle de lectura de ese entregable se oculta.
+                        const historialVisible = historialAbiertoId === entregable.id && edicionEntregable?.id !== entregable.id;
+                        return (
+                          <li
+                            key={entregable.id}
+                            data-entregable-id={entregable.id}
+                            data-estado={entregable.estado}
+                            data-vencido={temporal.vencido || undefined}
+                            data-prioritario={esSiguiente || undefined}
+                            data-destacable={`entregable:${entregable.id}`}
+                          >
+                            {edicionEntregable?.id === entregable.id ? (
+                              <form
+                                className="lista-edicion-inline lista-edicion-entregable"
+                                aria-label={`Editar entregable ${entregable.nombre}`}
+                                onSubmit={(event) => guardarEdicionEntregable(event, entregable.id)}
+                                onKeyDown={(event) => {
+                                  if (event.key !== 'Escape') return;
+                                  event.preventDefault();
+                                  event.stopPropagation();
+                                  cerrarEdicionEntregable(entregable.id);
+                                }}
+                              >
+                                <TextInput
+                                  label={`Nombre del entregable ${entregable.nombre}`}
+                                  isLabelHidden
+                                  hasAutoFocus
+                                  size="sm"
+                                  value={edicionEntregable.nombre}
+                                  onChange={(nombre) => actualizarEdicionActiva({ nombre })}
+                                />
+                                <Selector
+                                  label="Actividad vinculada"
+                                  placeholder="Sin actividad"
+                                  hasClear
+                                  options={opcionesPadre}
+                                  value={valorPadre(edicionEntregable)}
+                                  onChange={(valor) => actualizarEdicionActiva(patchPadre(valor))}
+                                />
+                                <AppDateField
+                                  className="lista-edicion-fecha"
+                                  label={edicionEntregable.microId ? 'Fecha (fin de la micro)' : edicionEntregable.macroId ? 'Fecha (fin de la macro)' : 'Fecha de entrega'}
+                                  value={edicionEntregable.fecha}
+                                  onChange={(fecha) => actualizarEdicionActiva({ fecha: fecha ?? '' })}
+                                  // Vinculado: se puede cambiar y al guardar mueve el fin de
+                                  // su actividad (el entregable sigue a su macro o micro).
+                                  ayuda={edicionEntregable.microId || edicionEntregable.macroId ? 'Al guardar, mueve también el fin de la actividad vinculada' : undefined}
+                                />
+                                <Selector
+                                  label="Para quién"
+                                  options={CLASES_ENTREGABLE.map((clase) => ({ value: clase, label: clase === 'interno' ? 'Interno, para tu revisión' : 'Al cliente' }))}
+                                  value={edicionEntregable.clase ?? 'interno'}
+                                  onChange={(clase) => clase && actualizarEdicionActiva({ clase, anticipacionDias: ANTICIPACION_POR_CLASE[clase] })}
+                                />
+                                <Selector
+                                  label="Revisión"
+                                  options={[...new Set([...OPCIONES_ANTICIPACION, edicionEntregable.anticipacionDias ?? 1])].sort((a, b) => a - b)
+                                    .map((n) => ({ value: String(n), label: textoAnticipacion(n) }))}
+                                  value={String(edicionEntregable.anticipacionDias ?? anticipacionDe(edicionEntregable))}
+                                  onChange={(valor) => valor != null && actualizarEdicionActiva({ anticipacionDias: Number(valor) })}
+                                />
+                                <Selector
+                                  label="Encargado de la entrega"
+                                  placeholder="Sin encargado"
+                                  hasClear
+                                  options={responsables.filter((persona) => persona.estado !== 'retirado').map((persona) => ({ value: persona.id, label: persona.nombre }))}
+                                  value={edicionEntregable.encargadoEntregaId ?? null}
+                                  onChange={(valor) => actualizarEdicionActiva({ encargadoEntregaId: valor ?? null })}
+                                />
+                                <span className="lista-edicion-actions">
+                                  <Button
+                                    label={`Cancelar edición de entregable ${entregable.nombre}`}
+                                    type="button"
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => cerrarEdicionEntregable(entregable.id)}
+                                  >
+                                    Cancelar
+                                  </Button>
+                                  <Button
+                                    label="Guardar cambios"
+                                    type="submit"
+                                    size="sm"
+                                    variant="secondary"
+                                    isDisabled={Boolean(razonEdicionNoGuardable('entregable', entregable, edicionEntregable))}
+                                    tooltip={razonEdicionNoGuardable('entregable', entregable, edicionEntregable)}
+                                  />
+                                </span>
+                              </form>
+                            ) : (
+                              <NombreListaEditable
+                                nombre={entregable.nombre}
+                                tipo="entregable"
+                                Icon={IconEntregable}
+                                tieneBorrador={borradorTieneCambios('entregable', entregable, borradoresEdicion[`entregable:${entregable.id}`])}
+                                buttonRef={(node) => {
+                                  if (node) nombresEntregableRef.current.set(entregable.id, node);
+                                  else nombresEntregableRef.current.delete(entregable.id);
+                                }}
+                                onEdit={() => abrirEdicionEntregable(entregable)}
+                                onAbrir={() => alternarHistorial(entregable.id)}
+                                abierto={historialVisible}
+                                detalleId={`entregable-historial-${entregable.id}`}
+                              />
+                            )}
 
-                {historialVisible && (
-                  <div
-                    className="entregable-historial"
-                    id={`entregable-historial-${entregable.id}`}
-                    role="region"
-                    aria-label={`Historial de estados de ${entregable.nombre}`}
-                  >
-                    {rondas.length > 0 && (
-                      <>
-                        <span className="micro-label">Rondas de revisión</span>
-                        <ol className="entregable-rondas-lista">
-                          {rondas.map((ronda) => (
-                            <li key={ronda.n}>
-                              <strong>Ronda {ronda.n}</strong>
-                              {/* Sin punto tras la hora: «p. m.» ya termina en punto. */}
-                              <span>
-                                Enviado el {fmtTransicion(ronda.enviadoEn)}
-                                {ronda.enviadoPor ? ` por ${responsables.find((persona) => persona.id === ronda.enviadoPor)?.nombre ?? 'el equipo'}` : ''}
-                                {ronda.revisionDesde ? `; revisión desde el ${fmtTransicion(ronda.revisionDesde)}` : ''}
+                            {edicionEntregable?.id !== entregable.id && (
+                              <span className="entregable-deadline">
+                                <StatusDot
+                                  variant={temporal.vencido ? 'error' : estado.variant}
+                                  label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto}`}
+                                />
+                                <span>
+                                  <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
+                                  {/* De qué macro o micro sale ya lo dice el grupo. */}
+                                  <small className="entregable-meta">{piezasTemporales.map((pieza, indice) => (
+                                    <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
+                                  ))}</small>
+                                  {(claseDe(entregable) === 'cliente' || revisionDesde) && (
+                                    <small className="entregable-revision">
+                                      {claseDe(entregable) === 'cliente' && <span className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
+                                      {revisionDesde && <span>Revisión desde el {fmtLargo(revisionDesde)}</span>}
+                                    </small>
+                                  )}
+                                  {cicloTexto && <small className="entregable-ciclo-texto" data-fase={ciclo.fase}>{cicloTexto}</small>}
+                                </span>
+                                {/* Quién lo entrega, junto a su fecha (U19). */}
+                                <PeopleGroup
+                                  people={responsablesDeEntregable(entregable).map((id) => responsables.find((persona) => persona.id === id)).filter(Boolean)}
+                                  limit={2}
+                                  className="entregable-responsables"
+                                  empty={<span className="entregable-sin-responsable">Sin responsable</span>}
+                                />
                               </span>
-                              {ronda.resultado === 'visto_bueno' && <span className="entregable-ronda-resultado" data-resultado="visto_bueno">Visto bueno</span>}
-                              {ronda.resultado === 'comentarios' && (
-                                <span className="entregable-ronda-resultado" data-resultado="comentarios">
-                                  Comentarios{ronda.plazoCorreccion ? `, corrección para el ${fmtLargo(ronda.plazoCorreccion)}` : ''}: {ronda.comentarios}
+                            )}
+                            <IconButton
+                              danger
+                              className="lista-eliminar"
+                              label={`Eliminar entregable ${entregable.nombre}`}
+                              tooltip="Eliminar entregable"
+                              tooltipPlacement="start"
+                              Icon={IconEliminar}
+                              onClick={() => onSolicitarEliminacion({ kind: 'entregable', item: entregable })}
+                            />
+
+                            <div
+                              className="entregable-ciclo"
+                              role="group"
+                              aria-label={`Estados del entregable ${entregable.nombre}; estado actual ${estado.label}`}
+                            >
+                              <ol className="entregable-stepper">
+                                {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
+                                  const esActual = paso === entregable.estado;
+                                  return (
+                                    <li key={paso}>
+                                      <button
+                                        type="button"
+                                        className="entregable-paso"
+                                        data-tono={paso}
+                                        data-actual={esActual || undefined}
+                                        data-recorrido={indice < indiceActual || undefined}
+                                        aria-current={esActual ? 'step' : undefined}
+                                        aria-disabled={esActual || undefined}
+                                        aria-label={esActual
+                                          ? `${ESTADO_ENTREGABLE[paso].label}: estado actual de ${entregable.nombre}`
+                                          : `Cambiar ${entregable.nombre} a ${ESTADO_ENTREGABLE[paso].label.toLowerCase()}; requiere confirmación`}
+                                        onClick={() => onSolicitarCambioEstado(entregable, paso)}
+                                      >
+                                        {ESTADO_ENTREGABLE[paso].label}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ol>
+                              {rondasRevision > 0 && (
+                                <span className="entregable-rondas">
+                                  <span className="tnum">{rondasRevision}</span> {rondasRevision === 1 ? 'ronda de revisión' : 'rondas de revisión'}
                                 </span>
                               )}
-                              {!ronda.resultado && <span className="entregable-ronda-resultado">{ronda.revisionDesde ? 'En tu revisión' : 'Esperando tu revisión'}</span>}
-                            </li>
-                          ))}
-                        </ol>
-                      </>
-                    )}
-                    <span className="micro-label">Historial de estados</span>
-                    {transiciones.length > 0 ? (
-                      <ol className="entregable-historial-lista">
-                        {transiciones.map((paso, indice) => (
-                          <li key={`${paso.fecha}-${indice}`}>
-                            <span>De {(ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de).toLowerCase()} a {(ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a).toLowerCase()}</span>
-                            <time className="tnum" dateTime={paso.fecha}>{fmtTransicion(paso.fecha)}</time>
+                            </div>
+
+                            {historialVisible && (
+                              <div
+                                className="entregable-historial"
+                                id={`entregable-historial-${entregable.id}`}
+                                role="region"
+                                aria-label={`Detalle de ${entregable.nombre}`}
+                              >
+                                {/* Detalle de lectura: se lee aquí; editar es el lápiz. La
+                                    fecha y de dónde sale ya se ven arriba, no se repiten. */}
+                                <dl className="entregable-detalle-datos">
+                                  <div>
+                                    <dt>Para quién</dt>
+                                    <dd>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno, para tu revisión'}</dd>
+                                  </div>
+                                  <div>
+                                    <dt>A cargo</dt>
+                                    <dd>{responsablesDeEntregable(entregable).map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ') || 'Sin responsable'}
+                                      {entregable.encargadoEntregaId && <span>Lo entrega {personaDe(entregable.encargadoEntregaId)?.nombre ?? 'alguien que ya no está en el equipo'}</span>}
+                                    </dd>
+                                  </div>
+                                  {cicloTexto && (
+                                    <div>
+                                      <dt>Revisión</dt>
+                                      <dd>{cicloTexto}</dd>
+                                    </div>
+                                  )}
+                                </dl>
+                                {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
+                                  <p className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</p>
+                                )}
+                                {rondas.length > 0 && (
+                                  <>
+                                    <span className="micro-label">Rondas de revisión</span>
+                                    <ol className="entregable-rondas-lista">
+                                      {rondas.map((ronda) => (
+                                        <li key={ronda.n}>
+                                          <strong>Ronda {ronda.n}</strong>
+                                          {/* Sin punto tras la hora: «p. m.» ya termina en punto. */}
+                                          <span>
+                                            Enviado el {fmtTransicion(ronda.enviadoEn)}
+                                            {ronda.enviadoPor ? ` por ${responsables.find((persona) => persona.id === ronda.enviadoPor)?.nombre ?? 'el equipo'}` : ''}
+                                            {ronda.revisionDesde ? `; revisión desde el ${fmtTransicion(ronda.revisionDesde)}` : ''}
+                                          </span>
+                                          {ronda.resultado === 'visto_bueno' && <span className="entregable-ronda-resultado" data-resultado="visto_bueno">Visto bueno</span>}
+                                          {ronda.resultado === 'comentarios' && (
+                                            <span className="entregable-ronda-resultado" data-resultado="comentarios">
+                                              Comentarios{ronda.plazoCorreccion ? `, corrección para el ${fmtLargo(ronda.plazoCorreccion)}` : ''}: {ronda.comentarios}
+                                            </span>
+                                          )}
+                                          {!ronda.resultado && <span className="entregable-ronda-resultado">{ronda.revisionDesde ? 'En tu revisión' : 'Esperando tu revisión'}</span>}
+                                        </li>
+                                      ))}
+                                    </ol>
+                                  </>
+                                )}
+                                <span className="micro-label">Historial de estados</span>
+                                {transiciones.length > 0 ? (
+                                  <ol className="entregable-historial-lista">
+                                    {transiciones.map((paso, indice) => (
+                                      <li key={`${paso.fecha}-${indice}`}>
+                                        <span>De {(ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de).toLowerCase()} a {(ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a).toLowerCase()}</span>
+                                        <time className="tnum" dateTime={paso.fecha}>{fmtTransicion(paso.fecha)}</time>
+                                      </li>
+                                    ))}
+                                  </ol>
+                                ) : (
+                                  <p className="entregable-historial-vacio">El historial de revisiones se registra desde hoy.</p>
+                                )}
+                                <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
+                              </div>
+                            )}
                           </li>
-                        ))}
-                      </ol>
-                    ) : (
-                      <p className="entregable-historial-vacio">El historial de revisiones se registra desde hoy.</p>
-                    )}
-                    <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
+                        );
+                      })}
+                    </ol>
                   </div>
-                )}
-              </li>
+                ))}
+              </section>
             );
           })}
-        </ol>
+        </div>
       ) : !creandoEntregable ? (
         <EmptyState
           icon={<IconEntregable />}

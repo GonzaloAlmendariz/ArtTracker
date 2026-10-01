@@ -5,8 +5,10 @@
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
 import { IconEntregable } from '../../lib/icons.js';
 
+// Elegir el entregable (su nombre o su rombo) abre su detalle de lectura,
+// como una macro o una micro (dueño, 1 oct): editar se pide desde ahí.
 export default function GanttDeliverableRow({
-  fila, col, totalDias, hoy, vinculada = false, onAbrir, onResaltar, onLiberar,
+  fila, col, totalDias, hoy, vinculada = false, seleccionada = false, onSeleccionar, onResaltar, onLiberar,
 }) {
   const columna = col(fila.fecha);
   const vencido = fila.estado !== 'entregado' && Boolean(hoy) && fila.fecha < hoy;
@@ -18,7 +20,7 @@ export default function GanttDeliverableRow({
 
   return (
     <div
-      className={`gantt-row is-entregable ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''}`}
+      className={`gantt-row is-entregable ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
       style={{ '--p-color': fila.pColor }}
       onMouseEnter={onResaltar}
       onMouseLeave={onLiberar}
@@ -31,9 +33,10 @@ export default function GanttDeliverableRow({
         <button
           type="button"
           className="gantt-deliverable-action"
-          aria-label={`Abrir entregable ${fila.nombre}. ${estado}. Fecha ${fecha}${fila.esExterno ? '. Entregable sin macro vinculada' : ''}`}
-          title={`Abrir el entregable ${fila.nombre}, del ${fecha}`}
-          onClick={onAbrir}
+          data-gantt-inspector-trigger={`entregable:${fila.proyectoId}:${fila.id}:label`}
+          aria-label={`Ver detalle del entregable ${fila.nombre}. ${estado}. Fecha ${fecha}${fila.esExterno ? '. Entregable sin macro vinculada' : ''}`}
+          title={`Ver el detalle de ${fila.nombre}, del ${fecha}`}
+          onClick={(event) => onSeleccionar?.(event.currentTarget)}
         >
           <span className="gantt-deliverable-icon" aria-hidden="true"><IconEntregable /></span>
           <span className="gantt-deliverable-label">
@@ -46,16 +49,20 @@ export default function GanttDeliverableRow({
         <span
           className={`gantt-deliverable-event ${alFinal ? 'is-before' : ''}`}
           style={{ '--col': columna }}
-          aria-hidden="true"
         >
-          <span
+          <button
+            type="button"
             className={`gantt-rombo gantt-deliverable-node ${vencido ? 'is-vencido' : ''}`}
             data-estado={fila.estado}
+            data-gantt-inspector-trigger={`entregable:${fila.proyectoId}:${fila.id}:rombo`}
+            aria-label={`Ver detalle del entregable ${fila.nombre}, del ${fecha}`}
+            title={`${fila.nombre}, ${fecha}. ${estado}`}
+            onClick={(event) => onSeleccionar?.(event.currentTarget)}
           />
           {/* Junto al rombo, solo cuándo y en qué va: el nombre ya se lee entero
               en la columna de la izquierda de la misma fila (repetirlo aquí lo
               cortaba con «…» y lo metía bajo esa columna). */}
-          <span className="gantt-deliverable-event-copy">
+          <span className="gantt-deliverable-event-copy" aria-hidden="true">
             <strong className="tnum">{fecha}</strong>
             <small>{estado}</small>
           </span>

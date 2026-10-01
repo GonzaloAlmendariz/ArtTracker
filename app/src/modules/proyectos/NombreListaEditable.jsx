@@ -1,13 +1,21 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { IconButton } from '../../components/ui.jsx';
+import { IconEditar } from '../../lib/icons.js';
 
+// El nombre de una fila de la lista. Con `onAbrir` (entregables), el nombre
+// abre su detalle de lectura y editar es una acción aparte: el lápiz de la
+// esquina (dueño, 1 oct). Sin `onAbrir` (insumos), el nombre se edita directo.
 export default function NombreListaEditable({
   nombre,
   tipo,
   Icon,
   buttonRef,
   onEdit,
+  onAbrir = null,
+  abierto = false,
+  detalleId,
   tieneBorrador = false,
 }) {
   const anchorRef = useRef(null);
@@ -36,15 +44,29 @@ export default function NombreListaEditable({
         }}
         type="button"
         className={`${Icon ? 'entregable-name' : 'insumo-name'} lista-nombre-editable`}
-        aria-label={tieneBorrador
-          ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar`
-          : `Editar ${tipo} ${nombre}`}
-        onClick={onEdit}
+        aria-label={onAbrir
+          ? `${abierto ? 'Ocultar' : 'Ver'} el detalle de ${tipo} ${nombre}`
+          : tieneBorrador
+            ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar`
+            : `Editar ${tipo} ${nombre}`}
+        aria-expanded={onAbrir ? abierto : undefined}
+        aria-controls={onAbrir && abierto ? detalleId : undefined}
+        onClick={onAbrir ?? onEdit}
       >
         {Icon && <Icon aria-hidden="true" />}
         <span ref={etiquetaRef} className="lista-nombre-texto">{nombre}</span>
         {tieneBorrador && <Badge variant="neutral" label="Borrador" />}
       </button>
+      {onAbrir && (
+        <IconButton
+          className="lista-editar"
+          label={tieneBorrador ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar` : `Editar ${tipo} ${nombre}`}
+          tooltip={tieneBorrador ? 'Continuar edición' : `Editar ${tipo}`}
+          tooltipAlignment="end"
+          Icon={IconEditar}
+          onClick={onEdit}
+        />
+      )}
       {truncado && (
         <Tooltip
           anchorRef={anchorRef}

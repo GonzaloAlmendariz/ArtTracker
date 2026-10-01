@@ -579,9 +579,28 @@
   left: 0;
   top: 50%;
   transform: translate(-50%, -50%) rotate(45deg);
-  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--surface) 82%, transparent), var(--shadow-low);
+  /* Solo el halo, sin sombra de elevación: es un botón dentro del panel. */
+  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--surface) 82%, transparent);
 }
 .gantt-row.is-external .gantt-deliverable-node { border-style: dashed; }
+/* El rombo es un botón: elegirlo abre el detalle del entregable. */
+.gantt-deliverable-event button.gantt-deliverable-node { padding: 0; pointer-events: auto; cursor: pointer; }
+.gantt-deliverable-event button.gantt-deliverable-node:hover { box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--p-color, var(--primary)) 30%, transparent); }
+.gantt-deliverable-event button.gantt-deliverable-node:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.gantt-row.is-entregable.is-selected .gantt-label,
+.gantt-row.is-entregable.is-selected .gantt-track { background-color: color-mix(in srgb, var(--primary-soft) 70%, var(--surface)); }
+/* Comentarios de la ronda en el detalle del entregable. */
+.gantt-inspector-comentarios {
+  display: grid; gap: 2px; margin: 0; padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface);
+}
+.gantt-inspector-comentarios figcaption { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
+.gantt-inspector-comentarios figcaption > svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
+.gantt-inspector-comentarios p { margin: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.45; overflow-wrap: anywhere; }
+.gantt-inspector-state.estado-entregable-en_curso i { background: var(--primary); }
+.gantt-inspector-state.estado-entregable-en_revision i { background: var(--warn); }
+.gantt-inspector-state.estado-entregable-aprobado i { background: var(--primary); }
+.gantt-inspector-state.estado-entregable-entregado i { background: var(--success); }
 .gantt-row.is-entregable.is-vencida .gantt-label { background: color-mix(in srgb, var(--danger-bg) 30%, var(--surface)); }
 .gantt-deliverable-event-copy {
   position: absolute;
@@ -1525,7 +1544,7 @@
 .gantt-row.is-entregable.is-linked .gantt-label,
 .gantt-row.is-entregable.is-linked .gantt-track { background-color: color-mix(in srgb, var(--primary-soft) 48%, var(--surface)); }
 .gantt-row.is-entregable.is-linked .gantt-deliverable-node {
-  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--primary) 26%, transparent), var(--shadow-low);
+  box-shadow: 0 0 0 var(--active-rail-w) color-mix(in srgb, var(--primary) 26%, transparent);
 }
 .gantt-row.is-macro.is-linked-producer > .gantt-label {
   background: color-mix(in srgb, var(--primary-soft) 45%, var(--surface));

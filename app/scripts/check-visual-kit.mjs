@@ -733,7 +733,9 @@ for (const editorContract of [
   "label={edicionEntregable.macroId ? 'Fecha · fin de la macro' : 'Fecha de compromiso'}",
   '<time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>',
   'const ultimoEntregable = entregablesOrdenados.at(-1) ?? null;',
-  'aria-label="Entregables ordenados por fecha"',
+  // Dueño, 1 oct: la lista se ordena por fase y por la macro o micro de la
+  // que sale cada entregable, no solo por fecha.
+  'aria-label="Entregables por fase y actividad"',
   'ultimoEntregable && !creandoEntregable && !edicionEntregable && insumosPendientes === 0',
   'className="entregables-horizon"',
   '<small>Última entrega</small>',
@@ -793,7 +795,9 @@ for (const deliverableCycleContract of [
   'El historial de revisiones se registra desde hoy.',
   "transiciones.filter((paso) => paso.a === 'en_revision').length",
   'className="entregable-rondas"',
-  'aria-expanded={historialVisible}',
+  // Dueño, 1 oct: el nombre abre el detalle de lectura (antes lo hacía un
+  // botón de historial aparte) y editar es el lápiz de la esquina.
+  'abierto={historialVisible}',
 ]) {
   if (!insumosEntregablesSource.includes(deliverableCycleContract)) {
     failures.push(`Insumos y entregables no conserva el ciclo gobernado del entregable ${deliverableCycleContract}`);
@@ -846,7 +850,8 @@ if (/<input\s+[^>]*type=["']date["']/s.test(insumosEntregablesSource)) {
 }
 for (const editorGeometryContract of [
   '.lista-edicion-entregable {',
-  'grid-column: 2 / 4;',
+  // Sin el botón de historial a la izquierda, el editor empieza en la 1.
+  'grid-column: 1 / 4;',
   'min-height: calc(var(--row-comfortable) + var(--space-7));',
   '.lista-edicion-entregable .lista-edicion-actions { grid-column: 1 / -1; }',
 ]) {
@@ -872,7 +877,8 @@ for (const priorityContract of [
   // Sin «·» desde F9 de docs/loop-flujos.md: piezas separadas, y «Próximo»
   // solo mientras no venció (con atraso, el atraso lo dice).
   "const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);",
-  "'Sin actividad vinculada',",
+  // Lo que no cuelga de ninguna actividad tiene su propio grupo (1 oct).
+  "seccion.sinActividad ? 'Sin actividad vinculada'",
 ]) {
   if (!insumosEntregablesSource.includes(priorityContract)) {
     failures.push(`Insumos y entregables no conserva la prioridad del siguiente compromiso ${priorityContract}`);
@@ -1005,7 +1011,8 @@ for (const verticalScrollContract of [
   'lista.scrollHeight - lista.clientHeight',
   'inicioVisible: visibles.length ? visibles[0].indice + 1 : 0,',
   'finVisible: visibles.length ? visibles.at(-1).indice + 1 : 0,',
-  'total: lista.children.length,',
+  // La lista agrupada cuenta entregables, no grupos (1 oct).
+  'total: filasDe(lista).length,',
   'hasTabularNumbers\n                  role="status"\n                  aria-live="polite"\n                  aria-atomic="true"',
   '{scrollEntregables.inicioVisible}–{scrollEntregables.finVisible} de {scrollEntregables.total}',
   "typeof ResizeObserver === 'undefined'",
