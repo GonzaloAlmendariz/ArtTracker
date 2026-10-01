@@ -18,14 +18,14 @@ import './centro-atencion.css';
 
 const META_TIPO = {
   proyecto: { label: 'Cronograma', Icon: IconDeadline },
-  entregable: { label: 'Entregables', Icon: IconEntregable },
+  entregable: { label: 'Entregables', etiqueta: 'Entregable', Icon: IconEntregable },
   actividad: { label: 'Plan de trabajo', Icon: IconDeadline },
   control: { label: 'Control', Icon: IconCompuerta },
-  riesgo: { label: 'Riesgos', Icon: IconRiesgo },
+  riesgo: { label: 'Riesgos', etiqueta: 'Riesgo', Icon: IconRiesgo },
   bitacora: { label: 'Bitácora', Icon: IconBitacora },
-  compromiso: { label: 'Compromisos', Icon: IconBitacora },
-  dependencia: { label: 'Dependencias', Icon: IconDeadline },
-  oportunidad: { label: 'Oportunidades', Icon: IconOportunidades },
+  compromiso: { label: 'Compromisos', etiqueta: 'Compromiso', Icon: IconBitacora },
+  dependencia: { label: 'Dependencias', etiqueta: 'Dependencia', Icon: IconDeadline },
+  oportunidad: { label: 'Oportunidades', etiqueta: 'Oportunidad', Icon: IconOportunidades },
   carga: { label: 'Capacidad', Icon: IconCarga },
   'capacidad-futura': { label: 'Capacidad futura', Icon: IconCarga },
   agenda: { label: 'Agenda', Icon: IconCalendario },
@@ -242,6 +242,53 @@ export default function CentroAtencion({
 
   if (vista === 'pendientes') {
     const metaSeleccion = seleccionada ? META_TIPO[seleccionada.tipo] : null;
+    const bloqueRevisar = <PorRevisar items={revisar} data={data} alcance={alcance} navegar={navegar} abrirProyecto={abrirProyecto} />;
+    const grupoDeAlertas = (grupo) => {
+              const delGrupo = filtrados.filter((i) => i.prioridad === grupo.id);
+              if (!delGrupo.length) return null;
+              return (
+                <section className="atencion-grupo" data-prioridad={grupo.id} key={grupo.id}>
+                  <header><span><span className="micro-label">{PRIORIDAD_ATENCION_LABEL[grupo.id]}</span><h4>{grupo.titulo}</h4><p>{grupo.bajada}</p></span><b className="tnum">{delGrupo.length}</b></header>
+                  <div className="atencion-lista">
+                    {delGrupo.map((item) => {
+                      const meta = META_TIPO[item.tipo];
+                      const responsablesItem = [...new Set(
+                        item.responsableIds?.length ? item.responsableIds : [item.responsableId]
+                      )].map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
+                      const responsable = responsablesItem.length === 1 ? responsablesItem[0] : null;
+                      const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
+                      const activa = item.id === seleccionId;
+                      return (
+                        <article className={`atencion-card ${activa ? 'is-selected' : ''}`} key={item.id}>
+                          <button
+                            ref={(elemento) => { if (elemento) filasRef.current.set(item.id, elemento); else filasRef.current.delete(item.id); }}
+                            type="button"
+                            className="atencion-card-hit"
+                            aria-pressed={activa}
+                            onClick={() => setSeleccionId(activa ? null : item.id)}
+                            aria-label={`Ver detalle de ${item.titulo}`}
+                          >
+                            <span className="atencion-card-icon"><meta.Icon aria-hidden="true" /></span>
+                            <span className="atencion-card-main">
+                              <span className="atencion-card-meta"><span className="atencion-origen">{meta.etiqueta ?? meta.label}</span>{proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="atencion-proyecto" />}<time dateTime={item.fecha ?? undefined}>{textoFecha(item)}</time></span>
+                              <strong>{item.titulo}</strong>
+                              <small>{item.detalle}</small>
+                            </span>
+                          </button>
+                          <aside>
+                            {responsablesItem.length > 1 ? <span className="atencion-responsable is-shared" title={responsablesItem.map((persona) => persona.nombre).join(', ')}>
+                              <span className="atencion-responsable-avatares" aria-hidden="true">{responsablesItem.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
+                              <small>{responsablesItem.length} responsables</small>
+                            </span> : responsable ? <span className="atencion-responsable" title={responsable.nombre}><Avatar resp={responsable} /><small>{responsable.nombre.split(' ')[0]}</small></span> : <span className="atencion-sin-dueno">Sin responsable</span>}
+                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda') && <IconButton label={`Abrir ${item.titulo}`} tooltip={textoAbrir(item)} Icon={IconAbrir} onClick={() => abrir(item)} />}
+                          </aside>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+    };
     const responsablesSeleccion = seleccionada
       ? [...new Set(seleccionada.responsableIds?.length ? seleccionada.responsableIds : [seleccionada.responsableId])]
         .map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean)
@@ -307,9 +354,9 @@ export default function CentroAtencion({
             bodyClassName="atencion-cola"
             label="Alertas por prioridad"
           >
-            {revisar.length > 0 && (
-              <PorRevisar items={revisar} data={data} alcance={alcance} navegar={navegar} abrirProyecto={abrirProyecto} />
-            )}
+            {/* Lo crítico manda (dueño, 1 oct): primero lo de hoy y lo de esta
+                semana; luego lo que espera revisión; al final, lo preventivo. */}
+            {filtrados.length === 0 && revisar.length > 0 && bloqueRevisar}
             {filtrados.length === 0 ? (
               <EmptyState
                 variant="compact"
@@ -320,52 +367,11 @@ export default function CentroAtencion({
                   : 'Las alertas se recalculan con cada cambio en cronograma, control, bitácora, oportunidades y carga.'}
                 actions={hayFiltros ? <button type="button" className="btn-ghost" onClick={quitarFiltros}>Quitar filtros</button> : null}
               />
-            ) : GRUPOS.map((grupo) => {
-              const delGrupo = filtrados.filter((i) => i.prioridad === grupo.id);
-              if (!delGrupo.length) return null;
-              return (
-                <section className="atencion-grupo" data-prioridad={grupo.id} key={grupo.id}>
-                  <header><span><span className="micro-label">{PRIORIDAD_ATENCION_LABEL[grupo.id]}</span><h4>{grupo.titulo}</h4><p>{grupo.bajada}</p></span><b className="tnum">{delGrupo.length}</b></header>
-                  <div className="atencion-lista">
-                    {delGrupo.map((item) => {
-                      const meta = META_TIPO[item.tipo];
-                      const responsablesItem = [...new Set(
-                        item.responsableIds?.length ? item.responsableIds : [item.responsableId]
-                      )].map((id) => data.responsables.find((r) => r.id === id)).filter(Boolean);
-                      const responsable = responsablesItem.length === 1 ? responsablesItem[0] : null;
-                      const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
-                      const activa = item.id === seleccionId;
-                      return (
-                        <article className={`atencion-card ${activa ? 'is-selected' : ''}`} key={item.id}>
-                          <button
-                            ref={(elemento) => { if (elemento) filasRef.current.set(item.id, elemento); else filasRef.current.delete(item.id); }}
-                            type="button"
-                            className="atencion-card-hit"
-                            aria-pressed={activa}
-                            onClick={() => setSeleccionId(activa ? null : item.id)}
-                            aria-label={`Ver detalle de ${item.titulo}`}
-                          >
-                            <span className="atencion-card-icon"><meta.Icon aria-hidden="true" /></span>
-                            <span className="atencion-card-main">
-                              <span className="atencion-card-meta"><span className="atencion-origen">{meta.label}</span>{proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="atencion-proyecto" />}<time dateTime={item.fecha ?? undefined}>{textoFecha(item)}</time></span>
-                              <strong>{item.titulo}</strong>
-                              <small>{item.detalle}</small>
-                            </span>
-                          </button>
-                          <aside>
-                            {responsablesItem.length > 1 ? <span className="atencion-responsable is-shared" title={responsablesItem.map((persona) => persona.nombre).join(', ')}>
-                              <span className="atencion-responsable-avatares" aria-hidden="true">{responsablesItem.slice(0, 3).map((persona) => <Avatar resp={persona} key={persona.id} />)}</span>
-                              <small>{responsablesItem.length} responsables</small>
-                            </span> : responsable ? <span className="atencion-responsable" title={responsable.nombre}><Avatar resp={responsable} /><small>{responsable.nombre.split(' ')[0]}</small></span> : <span className="atencion-sin-dueno">Sin responsable</span>}
-                            {(item.proyectoId || item.tipo === 'oportunidad' || item.tipo === 'agenda') && <IconButton label={`Abrir ${item.titulo}`} tooltip={textoAbrir(item)} Icon={IconAbrir} onClick={() => abrir(item)} />}
-                          </aside>
-                        </article>
-                      );
-                    })}
-                  </div>
-                </section>
-              );
-            })}
+            ) : <>
+              {GRUPOS.filter((grupo) => grupo.id !== 'media').map(grupoDeAlertas)}
+              {revisar.length > 0 && bloqueRevisar}
+              {GRUPOS.filter((grupo) => grupo.id === 'media').map(grupoDeAlertas)}
+            </>}
           </ViewRegion>
 
           {/* Seleccionar muestra el detalle en el inspector de lectura común
@@ -465,8 +471,8 @@ export default function CentroAtencion({
   );
 }
 
-// Bloque «Por revisar» (F5): arriba de la cola cuando el alcance es «Mi equipo»
-// o «Yo». Cada fila abre su sección; sin datos, el bloque no aparece.
+// Bloque «Por revisar» (F5): cuando el alcance es «Mi equipo» o «Yo», va
+// después de lo crítico y de lo de esta semana, antes de lo preventivo. Cada fila abre su sección; sin datos, el bloque no aparece.
 function PorRevisar({ items, data, alcance, navegar, abrirProyecto }) {
   const irA = useIrA();
   return (

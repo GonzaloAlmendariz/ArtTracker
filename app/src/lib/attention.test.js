@@ -250,3 +250,21 @@ test('calcularAtenciones: la alerta de agenda dice qué evento abrir (D20)', asy
   assert.equal(agenda.length, 1);
   assert.equal(agenda[0].eventoId, 'ev-1');
 });
+
+test('el atraso de un entregable se dice en singular cuando es un día', () => {
+  const data = {
+    ...base(),
+    responsables: [{ id: 'r-1', nombre: 'Kamila' }],
+    proyectos: [{
+      id: 'p-1', nombre: 'Uno', codigo: 'UNO', estado: 'ejecucion', etapas: [], insumos: [], controles: [],
+      entregables: [
+        { id: 'e-1', nombre: 'Script de limpieza', fecha: '2026-09-30', estado: 'en_curso', responsableId: 'r-1' },
+        { id: 'e-2', nombre: 'Informe', fecha: '2026-10-02', estado: 'pendiente', responsableId: 'r-1' },
+      ],
+    }],
+  };
+  const items = calcularAtenciones(data, '2026-10-01').filter((i) => i.tipo === 'entregable');
+  const detalle = (id) => items.find((i) => i.id === `entregable:p-1:${id}`)?.detalle;
+  assert.equal(detalle('e-1'), '1 día de atraso.');
+  assert.equal(detalle('e-2'), 'Falta 1 día.');
+});
