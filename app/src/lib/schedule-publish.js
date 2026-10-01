@@ -212,7 +212,7 @@ export function generarCronogramaPublicado(data, {
       .filter(entregableVisible);
     if (compromisos.length) {
       filas.push(`<div class="fila is-compromisos">
-        <span class="rotulo"><strong>Compromisos</strong><small>${piezas(contarTexto(compromisos.length, 'entregable', 'entregables'), 'rombo por estado')}</small></span>
+        <span class="rotulo"><strong>Entregas</strong><small>${piezas(contarTexto(compromisos.length, 'entregable', 'entregables'), 'rombo por estado')}</small></span>
         ${linea(compromisos.map((entregable) => rombo(
           entregable.fecha,
           entregable.estado,
@@ -350,7 +350,7 @@ export function generarCronogramaPublicado(data, {
   </header>
 
   <section>
-    <header><div><span class="section-kicker">01 Plan visible</span><h2>Cronograma en la ventana publicada</h2></div><p>Barra por trabajo, rombo por compromiso y línea roja para hoy</p></header>
+    <header><div><span class="section-kicker">01 Plan visible</span><h2>Cronograma en la ventana publicada</h2></div><p>Barra por trabajo, rombo por entrega y línea roja para hoy</p></header>
     ${porProyecto.length ? `${escala}${porProyecto.map(bloqueProyecto).join('')}` : '<div class="empty">No hay proyectos operativos en el alcance publicado.</div>'}
   </section>
 

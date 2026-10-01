@@ -1785,9 +1785,10 @@ export default function Gantt({
           </div>
           {(cintaCompromisos.length > 0 || ventanasRevision.length > 0) && (
             <div className="gantt-ribbon" role="group"
-              aria-label={`Cinta de compromisos: ${totalCompromisos} ${totalCompromisos === 1 ? 'entregable' : 'entregables'} en la ventana visible`}>
+              aria-label={`Entregas: ${totalCompromisos} ${totalCompromisos === 1 ? 'entregable' : 'entregables'} en la ventana visible`}>
               <div className="gantt-label gantt-ribbon-label">
-                <span className="micro-label">Compromisos</span>
+                {/* «Compromiso» queda para lo acordado en notas (1 oct). */}
+                <span className="micro-label">Entregas</span>
                 <span className="gantt-ribbon-count tnum" aria-hidden="true">{totalCompromisos}</span>
               </div>
               <div className="gantt-track gantt-ribbon-track">

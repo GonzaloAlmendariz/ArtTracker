@@ -336,7 +336,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
         responsableIds: evento.responsableIds ?? [],
         responsableId: (evento.responsableIds ?? []).length === 1 ? evento.responsableIds[0] : null,
         fecha, dias, prioridad: dias <= 1 ? 'alta' : 'media',
-        titulo: dias === 0 ? `Compromiso hoy: ${evento.titulo}` : `Próximo compromiso: ${evento.titulo}`,
+        // «Compromiso» es lo acordado en una nota; esto es un evento del calendario.
+        titulo: dias === 0 ? `Evento hoy: ${evento.titulo}` : `Próximo evento: ${evento.titulo}`,
         detalle: `${horario}${proyecto?.nombre ? `, ${proyecto.nombre}` : ''}.${evento.descripcion ? ` ${evento.descripcion}` : ''}`,
       });
     }
