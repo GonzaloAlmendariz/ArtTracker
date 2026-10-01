@@ -337,8 +337,9 @@ test('una reunión acordada en el acta se ofrece para agendar, una sola vez', ()
     }],
   };
   const [campo, capacitacion, criterios] = reunionesPorAgendar(data, 'p-1');
+  // El título va con mayúscula inicial: es el nombre del evento (1 oct).
   assert.deepEqual(campo, {
-    clave: 'b-1:0', entradaId: 'b-1', titulo: 'con el área de campo — conteo de aplicadores',
+    clave: 'b-1:0', entradaId: 'b-1', titulo: 'Con el área de campo — conteo de aplicadores',
     fecha: '2026-08-17', responsableIds: ['r-1'],
   });
   // «Esta semana» dicho el lunes 17 es hasta el viernes 21.
@@ -600,4 +601,49 @@ test('una reunión acordada con hora escrita se agenda a esa hora', async () => 
   assert.equal(siguiente.eventos.length, 1);
   assert.equal(siguiente.eventos[0].horaInicio, '15:00');
   assert.equal(siguiente.eventos[0].horaFin, '16:00');
+});
+
+test('nombre limpio: lo que se escribió para fijar fecha o persona no queda en el nombre (dueño, 1 oct)', async () => {
+  const { propuestasDeAcuerdos, nombreLimpio } = await import('./reuniones.js');
+  const texto = [
+    '- [ ] @[Gonzalo](persona:r-1) Enviar el correo a CCSS 30sept',
+    '- [ ] Para el 30 set a @[Kamila](persona:r-2) queda pendiente tener la codificación de la BBDD',
+    '- [ ] @[Ulises](persona:r-3) Finalizar bitácora de campo.',
+    '- [ ] Hay que revisar la base para el viernes',
+    'La reunión fue el 28 set con el cliente',
+  ].join('\n');
+  const [correo, codificacion, bitacora, base, ...resto] = propuestasDeAcuerdos(texto, {}, '2026-10-01', { fechaNota: '2026-09-29' });
+  assert.equal(correo.nombre, 'Enviar el correo a CCSS');
+  assert.equal(correo.fin, '2026-09-30');
+  assert.equal(codificacion.nombre, 'Tener la codificación de la BBDD');
+  assert.equal(codificacion.fin, '2026-09-30');
+  assert.equal(codificacion.responsableId, 'r-2');
+  assert.equal(bitacora.nombre, 'Finalizar bitácora de campo');
+  // Un pendiente con solo una fecha escrita también se propone, con esa fecha.
+  assert.equal(base.nombre, 'Revisar la base');
+  assert.equal(base.fin, '2026-10-02');
+  // Una línea que solo cuenta algo con fecha no es un pendiente.
+  assert.deepEqual(resto, []);
+  assert.equal(nombreLimpio('Mañana retroalimentación del piloto a las 3pm.', { fechaNota: '2026-09-29', quitarHora: true }), 'Retroalimentación del piloto');
+  assert.equal(nombreLimpio('Revisar el informe (si CCSS autoriza).'), 'Revisar el informe (si CCSS autoriza)');
+});
+
+test('una reunión acordada con la fecha y la hora escritas a mano se agenda con un título limpio', () => {
+  const data = {
+    ...base(),
+    bitacora: [{
+      id: 'b-1', proyectoId: 'p-1', tipo: 'reunion', fecha: '2026-09-29',
+      texto: [
+        '**Reunión acordada:** Mañana @[30 set](fecha:2026-09-30) retroalimentación del piloto a las 3pm.',
+        '**Reunión acordada:** revisión de tablas con el cliente el 2 oct a las 10 am',
+      ].join('\n'),
+    }],
+  };
+  const [piloto, tablas] = reunionesPorAgendar(data, 'p-1');
+  assert.equal(piloto.titulo, 'Retroalimentación del piloto');
+  assert.equal(piloto.fecha, '2026-09-30');
+  assert.equal(piloto.hora, '15:00');
+  assert.equal(tablas.titulo, 'Revisión de tablas con el cliente');
+  assert.equal(tablas.fecha, '2026-10-02');
+  assert.equal(tablas.hora, '10:00');
 });

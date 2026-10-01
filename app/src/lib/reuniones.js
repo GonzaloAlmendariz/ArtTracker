@@ -10,6 +10,7 @@ import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js'
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
+import { fechasDeTexto } from './transcripcion.js';
 
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
 // una desde la bitácora no tienen `reunionId` y quedan fuera a propósito: no
@@ -273,18 +274,19 @@ export function reunionesPorAgendar(data, proyectoId) {
       const piezas = fragmentosInline(resto);
       const de = (clase) => piezas.filter((f) => f.tipo === 'referencia' && f.clase === clase).map((f) => f.valor);
       const plazo = de('plazo')[0];
-      const titulo = piezas
+      // El título sin la fecha ni la hora dichas, que van en su campo.
+      const titulo = nombreLimpio(piezas
         .filter((f) => f.tipo !== 'referencia')
         .map((f) => f.texto)
-        .join('')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/[\s—–,;:-]+$/, '');
+        .join(''), { fechaNota: nota.fecha, quitarHora: true });
+      const escrita = de('fecha')[0] || plazo ? null : fechaEscrita(piezas, nota.fecha);
       salida.push({
         clave,
         entradaId: nota.id,
         titulo: titulo || 'Reunión acordada',
-        fecha: de('fecha')[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(nota.fecha) : null),
+        fecha: de('fecha')[0]
+          ?? ((plazo ?? escrita?.valor) === 'esta-semana' ? viernesDeLaSemana(nota.fecha) : null)
+          ?? (escrita?.clase === 'fecha' ? escrita.valor : null),
         // La hora dicha en la línea («a las 3pm»), si la hay: el evento se
         // agenda a esa hora (plan de notas, U4).
         ...(() => { const hora = horaDeTexto(textoPlano(resto, { unaLinea: true })); return hora ? { hora } : {}; })(),
@@ -496,6 +498,44 @@ function nombreDeAcuerdo(fragmentos) {
   return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : '';
 }
 
+// El nombre que propone la app para lo que nace de una nota (dueño, 1 oct: «que
+// termine en 30sept es algo que yo escribí, pero ¿necesita estar allí?»). La
+// fecha, la persona y la hora ya van en sus campos; el nombre queda con la
+// acción: sin fechas escritas a mano («30sept», «para el 30 set», «mañana»),
+// sin la hora si se pide, sin relleno al inicio («Queda pendiente», «Hay que»)
+// y sin punto final. El dueño lo puede ajustar antes de crear.
+const RELLENO_INICIAL = /^(?:(?:queda(?:n)?|qued[oó])\s+pendiente(?:s)?(?:\s+(?:que|de))?|pendiente(?:s)?\s*:|falta(?:n)?(?:\s+que)?|hay\s+que|(?:tenemos|tiene|tienen|tengo)\s+que|se\s+debe(?:n)?|debe(?:mos|n)?)\s+/i;
+const DIA_SUELTO_INICIAL = /^(?:hoy|pasado\s+mañana|pasado\s+manana|mañana|manana)\b[\s,]*/i;
+const HORA_DICHA = /\s*(?:\ba\s+las\s+)?\b\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?|hrs?\b|h\b)|\s*\ba\s+las\s+\d{1,2}(?:[:.]\d{2})?\b/gi;
+export function nombreLimpio(texto = '', { fechaNota = null, quitarHora = false } = {}) {
+  let actual = String(texto).replace(/\s+/g, ' ').trim();
+  if (quitarHora) actual = actual.replace(HORA_DICHA, ' ');
+  // Las fechas escritas, de la última a la primera, con la palabra que las unía.
+  if (fechaNota) {
+    for (const hallada of fechasDeTexto(actual, fechaNota).reverse()) {
+      const antes = sinConectorAlFinal(actual.slice(0, hallada.inicio).replace(DIA_DICHO, ' '));
+      actual = `${antes} ${actual.slice(hallada.fin)}`;
+    }
+  }
+  let limpio = sinConectorAlFinal(actual.replace(/\s+/g, ' ').replace(/\s+([,;.])/g, '$1').trim())
+    .replace(/^[\s,;:—–-]+/, '');
+  for (let vuelta = 0; vuelta < 3; vuelta += 1) {
+    const siguiente = limpio.replace(DIA_SUELTO_INICIAL, '').replace(RELLENO_INICIAL, '');
+    if (siguiente === limpio) break;
+    limpio = siguiente;
+  }
+  limpio = limpio.replace(/[\s.…]+$/, '').replace(/[\s,;:—–-]+$/, '').trim();
+  return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : '';
+}
+
+// La primera fecha escrita a mano en una línea (sin contar las piezas): sirve
+// cuando no se eligió con «$».
+function fechaEscrita(fragmentos, fechaNota) {
+  if (!fechaNota) return null;
+  const texto = fragmentos.map((f) => (f.tipo === 'referencia' ? ' ' : f.texto)).join('');
+  return fechasDeTexto(texto, fechaNota).find((f) => f.clase === 'fecha' || f.valor === 'esta-semana') ?? null;
+}
+
 // Compara nombres sin tildes, mayúsculas ni espacios de más: «Revisar  la
 // base» y «revisar la Base» son la misma actividad.
 export const nombreComparable = (nombre) => sinTildes(nombre).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -576,8 +616,11 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
     if (mover) return [mover];
     if (etiqueta && LINEAS_QUE_INFORMAN.has(etiqueta)) return [];
     if (etiqueta && !accion) return [];
-    if (!accion && !persona && !fecha && !plazo && !colectivo) return [];
-    const nombre = nombreDeAcuerdo(fragmentos);
+    // En un pendiente abierto, una fecha escrita a mano también lo compromete.
+    const escrita = fecha || plazo ? null : fechaEscrita(fragmentos, fechaNota);
+    const pendienteAbierto = /^\s*[-*]\s+\[ \]/.test(linea);
+    if (!accion && !persona && !fecha && !plazo && !colectivo && !(pendienteAbierto && escrita)) return [];
+    const nombre = nombreLimpio(nombreDeAcuerdo(fragmentos), { fechaNota });
     if (!nombre) return [];
     const micro = primera('micro');
     const macroNombrada = primera('macro');
@@ -585,7 +628,9 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
       || (macroNombrada && macros.has(macroNombrada.valor) ? macroNombrada.valor : null);
     const tipo = macroId ? 'micro' : 'macro';
     // Sin día, «esta semana» es su viernes; los demás plazos no inventan fecha.
-    const fin = fecha?.valor ?? (plazo?.valor === 'esta-semana' ? viernesDeLaSemana(fechaNota) : null);
+    const fin = fecha?.valor
+      ?? ((plazo?.valor ?? escrita?.valor) === 'esta-semana' ? viernesDeLaSemana(fechaNota) : null)
+      ?? (escrita?.clase === 'fecha' ? escrita.valor : null);
     const responsableColectivo = persona ? null : colectivo?.valor ?? null;
     const propuesta = {
       id: `linea-${indice}`,

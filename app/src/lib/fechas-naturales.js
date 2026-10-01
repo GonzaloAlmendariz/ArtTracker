@@ -9,6 +9,16 @@ import { addDays, fmtCorto, fmtLargo, hoyISO } from './domain.js';
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
+// Los meses como se escriben, enteros o abreviados («set», «sept», «oct»). Es
+// la misma tabla para el menú «$» y para leer transcripciones.
+export const MESES = [
+  ['enero', 'ene'], ['febrero', 'feb'], ['marzo', 'mar'], ['abril', 'abr'], ['mayo', 'may'], ['junio', 'jun'],
+  ['julio', 'jul'], ['agosto', 'ago'], ['septiembre', 'setiembre', 'sept', 'set', 'sep'], ['octubre', 'oct'],
+  ['noviembre', 'nov'], ['diciembre', 'dic'],
+];
+export const MES_DE = new Map(MESES.flatMap((nombres, indice) => nombres.map((nombre) => [nombre, indice + 1])));
+export const MES_PATRON = [...MES_DE.keys()].sort((a, b) => b.length - a.length).join('|');
+
 // Sin tildes ni mayúsculas: se escribe «miercoles» tan seguido como «miércoles»
 // y el menú no puede castigar eso.
 const normalizar = (texto) => String(texto).toLowerCase().normalize('NFD')
@@ -74,6 +84,30 @@ function fechaEnCifras(consulta, hoy) {
   return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
 }
 
+// Un día con mes dicho por su nombre: «30 set», «30sept», «30 de setiembre»,
+// «2 oct 2026». Sin año es el que corre; si así quedaría más de medio año
+// atrás, se habla del siguiente («10 ene», escrito en noviembre).
+const DIA_CON_MES = new RegExp(`^(\\d{1,2})\\s*(?:de\\s+)?(${MES_PATRON})\\.?(?:\\s*(?:de(?:l)?\\s+)?(\\d{4}))?$`);
+function conAnioCercano(hoy, mes, dia, anioDicho) {
+  let anio = anioDicho ? Number(anioDicho) : Number(hoy.slice(0, 4));
+  const valida = (a) => new Date(a, mes - 1, dia).getDate() === dia && dia >= 1;
+  if (!valida(anio)) return null;
+  const iso = (a) => `${a}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+  if (!anioDicho && iso(anio) < addDays(hoy, -183) && valida(anio + 1)) anio += 1;
+  return iso(anio);
+}
+function fechaConMes(consulta, hoy) {
+  const m = consulta.match(DIA_CON_MES);
+  return m ? conAnioCercano(hoy, MES_DE.get(m[2]), Number(m[1]), m[3]) : null;
+}
+// Mientras se escribe el mes («30 s», «2 oc»): los meses que empiezan así.
+function fechasConMesEmpezado(consulta, hoy) {
+  const m = consulta.match(/^(\d{1,2})\s*(?:de\s+)?([a-z]+)$/);
+  if (!m) return [];
+  const meses = [...new Set([...MES_DE.entries()].filter(([nombre]) => nombre.startsWith(m[2])).map(([, mes]) => mes))];
+  return meses.map((mes) => conAnioCercano(hoy, mes, Number(m[1]))).filter(Boolean);
+}
+
 // Atajos con nombre. El orden importa: es el que verá el menú.
 const atajosDe = (hoy) => [
   { claves: ['hoy'], iso: hoy },
@@ -92,11 +126,13 @@ const PALABRAS_COMPLETAS = [
 // en una reunión: «$viernes» y un espacio dejan la fecha puesta sin detenerse a
 // elegir. Solo cuando no hay nada más largo que se esté empezando a escribir:
 // «pasado» espera, porque puede venir «pasado mañana»; «30» espera, porque
-// puede venir «30 set». Devuelve la primera fecha que ofrecería el menú.
+// puede venir «30 set»; «30 set» ya es una fecha entera. Devuelve la primera
+// fecha que ofrecería el menú.
 export function fechaCompleta(consulta = '', hoy = hoyISO()) {
   const texto = normalizar(consulta).replace(/\s+/g, ' ');
   if (!texto) return null;
   const entera = /^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$/.test(texto)
+    || DIA_CON_MES.test(texto)
     || /^en \d{1,3} ?(d|dia|dias|semana|semanas)$/.test(texto)
     || (PALABRAS_COMPLETAS.includes(texto) && !PALABRAS_COMPLETAS.some((palabra) => palabra.startsWith(`${texto} `)));
   if (!entera) return null;
@@ -110,11 +146,13 @@ export function sugerenciasDeFecha(consulta = '', hoy = hoyISO()) {
     if (iso && !encontradas.includes(iso)) encontradas.push(iso);
   };
 
-  const cifras = fechaEnCifras(texto, hoy);
+  const cifras = fechaEnCifras(texto, hoy) ?? fechaConMes(texto, hoy);
   if (cifras) {
     sumar(cifras);
     return encontradas.map((iso) => candidato(hoy, iso));
   }
+  for (const iso of fechasConMesEmpezado(texto, hoy)) sumar(iso);
+  if (encontradas.length) return encontradas.map((iso) => candidato(hoy, iso));
 
   const enDias = texto.match(/^en\s+(\d{1,3})\s*(d|dia|dias|s|semana|semanas)?$/);
   if (enDias) {

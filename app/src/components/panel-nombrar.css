@@ -1,0 +1,9 @@
+/* Nombrar antes de crear: el nombre propuesto, editable, y qué se va a crear. */
+.panel-nombrar {
+  min-width: 0; display: grid; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control);
+  background: var(--primary-soft);
+}
+.panel-nombrar p { margin: 0; color: var(--text); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }
+.panel-nombrar-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }

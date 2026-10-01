@@ -234,7 +234,10 @@
   background: var(--success-bg);
 }
 .ficha-conversado-envios span { display: grid; min-width: 0; }
-.ficha-conversado-envios strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--success-fg); font-size: var(--text-caption); }
+.ficha-conversado-envios strong { color: var(--success-fg); font-size: var(--text-caption); overflow-wrap: anywhere; }
+/* Agendar abre el título editable debajo, a todo el ancho de la fila. */
+.ficha-conversado-envios li { flex-wrap: wrap; }
+.ficha-conversado-envios li > .panel-nombrar { flex: 1 1 100%; }
 .ficha-conversado-envios small { color: var(--success-fg); font-size: var(--text-micro); }
 /* Reunión acordada por agendar: familia de agenda (info); sin cuándo, ámbar. */
 .ficha-conversado-agenda li { background: var(--info-bg, var(--surface-subtle)); }

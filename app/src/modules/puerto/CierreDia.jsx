@@ -20,11 +20,11 @@ import { productosDeTarea, proximasEntregas } from '../../lib/revision.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Switch } from '@astryxdesign/core/Switch';
-import { Button } from '@astryxdesign/core/Button';
 import * as mut from '../../lib/mutators.js';
 import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import PanelNombrar from '../../components/PanelNombrar.jsx';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
@@ -58,7 +58,8 @@ function NotaMotivo({ inicial, enfocar = false, onGuardar }) {
 }
 
 // Un acuerdo que aún no pasó al plan: la propuesta de «Revisar lo acordado»
-// se muestra antes de crearla; crearla deja Deshacer.
+// se muestra antes de crearla, con su nombre limpio y editable; crearla deja
+// Deshacer.
 function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
   const [abierto, setAbierto] = useState(false);
   if (!abierto) {
@@ -69,13 +70,15 @@ function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
     );
   }
   return (
-    <div className="cierre-pasar-plan-panel" role="group" aria-label={`Pasar al plan: ${propuesta.nombre}`}>
-      <p>{textoDestino}</p>
-      <span>
-        <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setAbierto(false)} />
-        <Button label="Crear en el plan" variant="primary" size="sm" onClick={onPasar} />
-      </span>
-    </div>
+    <PanelNombrar
+      etiqueta="Nombre en el plan"
+      nombreInicial={propuesta.nombre}
+      detalle={textoDestino}
+      textoConfirmar="Crear en el plan"
+      ariaLabel={`Pasar al plan: ${propuesta.nombre}`}
+      onConfirmar={onPasar}
+      onCancelar={() => setAbierto(false)}
+    />
   );
 }
 
@@ -286,14 +289,15 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
     const etapa = propuesta.etapaId ? proyectoDe(propuesta.proyectoId)?.etapas?.find((e) => e.id === propuesta.etapaId) : null;
     const quien = personaDe(propuesta.responsableId)?.nombre;
     const textoDestino = propuesta.tipo === 'micro'
-      ? `Se crea como micro «${propuesta.nombre}» en «${macro?.nombre ?? 'la macro en curso'}», para el ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`
-      : `Se crea como macro «${propuesta.nombre}»${etapa ? ` en la fase «${etapa.nombre}»` : ''}, del ${fmtCorto(propuesta.inicio)} al ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`;
+      ? `Se crea como micro en «${macro?.nombre ?? 'la macro en curso'}», para el ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`
+      : `Se crea como macro${etapa ? ` en la fase «${etapa.nombre}»` : ''}, del ${fmtCorto(propuesta.inicio)} al ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`;
     return {
       propuesta,
       textoDestino,
-      onPasar: () => aplicarConDeshacer({
-        toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, propuesta), colecciones: ['macros', 'micros'],
-        mensaje: `«${propuesta.nombre}» pasó al plan como ${propuesta.tipo}`, uniqueID: 'acuerdo-al-plan',
+      // Con el nombre que dejó el dueño en el panel.
+      onPasar: (nombre) => aplicarConDeshacer({
+        toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, { ...propuesta, nombre }), colecciones: ['macros', 'micros'],
+        mensaje: `«${nombre}» pasó al plan como ${propuesta.tipo}`, uniqueID: 'acuerdo-al-plan',
       }),
     };
   };

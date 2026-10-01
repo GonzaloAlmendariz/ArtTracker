@@ -41,6 +41,7 @@ import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
+import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { detectarProyecto, esEvento, feriadosSet } from '../../lib/domain.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
@@ -966,7 +967,12 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   // Lo acordado y con quién de fuera se coordina, tal como lo dijo el acta.
   const acuerdos = useMemo(() => lineasDelActa(data, proyecto.id, 'acuerdo'), [data, proyecto.id]);
   const coordinaciones = useMemo(() => lineasDelActa(data, proyecto.id, 'coordinacion'), [data, proyecto.id]);
-  const agendar = (reunion) => mutate(mut.agendarReunionAcordada({ proyectoId: proyecto.id, ...reunion }));
+  // Agendar pide el título del evento, ya limpio y editable (dueño, 1 oct).
+  const [agendando, setAgendando] = useState(null);
+  const agendar = (reunion, titulo) => {
+    mutate(mut.agendarReunionAcordada({ proyectoId: proyecto.id, ...reunion, titulo }));
+    setAgendando(null);
+  };
   const confirmarEnvio = (envio) => mutate(mut.marcarEntregadoSegunNota({
     proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
   }));
@@ -1167,8 +1173,19 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   {porAgendar.map((reunion) => (
                     <li key={reunion.clave} className={reunion.fecha ? '' : 'is-sin-fecha'}>
                       <span><strong>Reunión: {reunion.titulo}</strong><small>{reunion.fecha ? `Acordada para el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}` : 'Acordada sin fecha'}</small></span>
-                      {!esLectura && reunion.fecha && (
-                        <button type="button" className="btn-quiet" onClick={() => agendar(reunion)}>Agendar</button>
+                      {!esLectura && reunion.fecha && agendando !== reunion.clave && (
+                        <button type="button" className="btn-quiet" onClick={() => setAgendando(reunion.clave)}>Agendar</button>
+                      )}
+                      {agendando === reunion.clave && (
+                        <PanelNombrar
+                          etiqueta="Título del evento"
+                          nombreInicial={reunion.titulo}
+                          detalle={`Se agenda en el calendario el ${fmtCorto(reunion.fecha)}${reunion.hora ? ` a las ${reunion.hora}` : ''}.`}
+                          textoConfirmar="Agendar"
+                          ariaLabel={`Agendar la reunión: ${reunion.titulo}`}
+                          onConfirmar={(titulo) => agendar(reunion, titulo)}
+                          onCancelar={() => setAgendando(null)}
+                        />
                       )}
                     </li>
                   ))}

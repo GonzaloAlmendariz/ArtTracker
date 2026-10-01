@@ -14,7 +14,7 @@
 // reunión entra como argumento para resolver «el lunes» o «fin de mes».
 import { ACCIONES_EN_LINEA, referenciaComoTexto, TIPOS_DE_LINEA } from './bitacora-format.js';
 import { addDays, fmtLargo } from './domain.js';
-import { sugerenciasDeFecha } from './fechas-naturales.js';
+import { MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -62,13 +62,7 @@ const PALABRAS_MINIMAS = 4;
 // Fechas dichas en una reunión.
 // ---------------------------------------------------------------------------
 
-const MESES = [
-  ['enero', 'ene'], ['febrero', 'feb'], ['marzo', 'mar'], ['abril', 'abr'], ['mayo', 'may'], ['junio', 'jun'],
-  ['julio', 'jul'], ['agosto', 'ago'], ['septiembre', 'setiembre', 'sept', 'set', 'sep'], ['octubre', 'oct'],
-  ['noviembre', 'nov'], ['diciembre', 'dic'],
-];
-const MES_DE = new Map(MESES.flatMap((nombres, indice) => nombres.map((nombre) => [nombre, indice + 1])));
-const MES_PATRON = [...MES_DE.keys()].sort((a, b) => b.length - a.length).join('|');
+// Los meses (enteros y abreviados) vienen de la misma tabla que el menú «$».
 const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
 const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15 };
 
@@ -120,7 +114,8 @@ const PATRONES_FECHA = [
     modo: 'reemplazar',
   },
   {
-    patron: new RegExp(String.raw`\b(\d{1,2})\s+(${MES_PATRON})\.?(?:\s+(\d{4}))?\b`, 'g'),
+    // Con o sin espacio: «30 set», «30sept».
+    patron: new RegExp(String.raw`\b(\d{1,2})\s*(${MES_PATRON})\.?(?:\s+(\d{4}))?\b`, 'g'),
     resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
     modo: 'reemplazar',
   },
