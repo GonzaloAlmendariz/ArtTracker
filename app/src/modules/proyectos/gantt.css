@@ -587,8 +587,7 @@
   position: absolute;
   left: calc(var(--indicator-node) / 2 + var(--space-2));
   top: 50%;
-  width: min(var(--column-inspector), calc(var(--day-w) * 12));
-  min-width: calc(var(--day-w) * 6);
+  width: max-content;
   display: grid;
   gap: 1px;
   transform: translateY(-50%);
@@ -599,7 +598,7 @@
   text-align: right;
 }
 .gantt-deliverable-event-copy strong,
-.gantt-deliverable-event-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 0 var(--active-rail-w) var(--surface), 0 0 var(--active-rail-w) var(--surface); }
+.gantt-deliverable-event-copy small { white-space: nowrap; text-shadow: 0 0 var(--active-rail-w) var(--surface), 0 0 var(--active-rail-w) var(--surface); }
 .gantt-deliverable-event-copy strong { color: var(--text); font-size: var(--text-caption); font-weight: 720; }
 .gantt-deliverable-event-copy small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
 .gantt-row.is-entregado .gantt-deliverable-event-copy strong { color: var(--success-fg); }

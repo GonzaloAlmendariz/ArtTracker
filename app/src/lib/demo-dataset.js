@@ -343,6 +343,9 @@ function guionDemo() {
   d = addMacro({ proyectoId: pid['SAT-2026'], etapaId: etapaCampo, nombre: 'Redacción del informe de campo', inicio: '2026-08-17', fin: '2026-08-18', responsableId: renzo })(d);
   d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', macroId: macroDe('SAT-2026', 'Redacción del informe de campo'), responsableIds: [renzo] })(d);
   d = addEntregable(pid['SOC-2026'], { nombre: 'Base de datos final', macroId: macroDe('SOC-2026', 'Procesamiento de datos'), responsableIds: [kamila] })(d);
+  // Un nombre largo colgado de una micro, como los del dueño: el cronograma
+  // debe leerlo entero en su columna, sin cortarlo junto al rombo.
+  d = addEntregable(pid['SAT-2026'], { nombre: 'Reporte de control de calidad: rechazos por encuestador, causas y plan de supervisión', microId: microDe('SAT-2026', 'Control de calidad de la primera semana'), responsableIds: [kamila] })(d);
 
   // --- Por revisar (F5): un entregable y un control Pulso en revisión ---
   const informeCampo = d.proyectos.find((p) => p.id === pid['SAT-2026']).entregables.at(-1).id;

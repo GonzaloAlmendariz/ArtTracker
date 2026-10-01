@@ -282,12 +282,8 @@
   color: var(--warn-fg);
 }
 .ficha-resumen-card .ficha-resumen-hito { min-width: 0; align-self: stretch; display: grid; gap: 1px; color: var(--text); }
-/* Anti-truncamiento: el nombre del hito respira a dos líneas antes de cortar. */
+/* El nombre del hito se lee entero: envuelve las líneas que necesite. */
 .ficha-resumen-hito strong {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
   font-size: var(--text-note); font-weight: 650; line-height: 1.35;
 }
@@ -339,9 +335,8 @@
 .ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-icono { background: var(--danger-bg); color: var(--danger-fg); }
 .ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-icono { background: var(--success-bg); color: var(--success-fg); }
 .ficha-fechas-detalle { min-width: 0; display: grid; gap: 1px; }
-/* El título respira a dos líneas antes de cortar (columna angosta). */
+/* El título se lee entero aunque la columna sea angosta: envuelve. */
 .ficha-fechas-detalle strong {
-  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
   overflow-wrap: anywhere; color: var(--text);
   font-size: var(--text-note); font-weight: 650; line-height: 1.35;
 }
@@ -1175,12 +1170,12 @@
 .lista-nombre-editable > .lista-nombre-texto {
   min-width: 0;
   flex: 1 1 auto;
-  overflow: hidden;
   display: block;
   font-size: var(--text-note);
   font-weight: 620;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  /* El nombre se lee entero: los entregables largos pasan a otra línea. */
+  overflow-wrap: anywhere;
 }
 .lista-nombre-editable > .astryx-badge { flex: 0 0 auto; }
 .insumo-name {

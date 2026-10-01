@@ -52,9 +52,12 @@ export default function GanttDeliverableRow({
             className={`gantt-rombo gantt-deliverable-node ${vencido ? 'is-vencido' : ''}`}
             data-estado={fila.estado}
           />
+          {/* Junto al rombo, solo cuándo y en qué va: el nombre ya se lee entero
+              en la columna de la izquierda de la misma fila (repetirlo aquí lo
+              cortaba con «…» y lo metía bajo esa columna). */}
           <span className="gantt-deliverable-event-copy">
-            <strong>{fila.nombre}</strong>
-            <small><span className="gantt-dato">{fecha}</span>{' '}<span className="gantt-dato">{estado}</span></small>
+            <strong className="tnum">{fecha}</strong>
+            <small>{estado}</small>
           </span>
         </span>
       </span>
