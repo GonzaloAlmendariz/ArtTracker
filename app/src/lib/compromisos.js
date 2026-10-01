@@ -8,6 +8,7 @@
 // Lectura pura: no muta datos y no conoce el calendario ni la carga.
 import { bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
+import { fechasDeTexto } from './transcripcion.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -56,6 +57,19 @@ export function viernesDeLaSemana(iso) {
   return dia.toISOString().slice(0, 10);
 }
 
+// La primera fecha escrita a mano en un texto («30 set», «30sept», «el
+// viernes», «fin de mes», «esta semana»), leída desde el día de la nota. Vale
+// cuando no se eligió con «$»: quien escribe rápido en una reunión no siempre
+// la convierte en ficha, y el compromiso igual tiene su día.
+export function fechaEscritaEnTexto(texto, fechaNota) {
+  if (!fechaNota || !texto) return null;
+  return fechasDeTexto(String(texto), fechaNota).find((f) => f.clase === 'fecha' || f.valor === 'esta-semana') ?? null;
+}
+// Lo mismo sobre las piezas de una línea: las fichas no cuentan.
+export const fechaEscrita = (fragmentos, fechaNota) => fechaEscritaEnTexto(
+  lista(fragmentos).map((f) => (f.tipo === 'referencia' ? ' ' : f.texto)).join(''), fechaNota,
+);
+
 // Los compromisos se numeran a lo largo de toda la entrada, en el mismo orden
 // que usa `alternarCompromiso`: así el índice sirve para marcarlos como
 // cumplidos desde cualquier vista.
@@ -72,10 +86,13 @@ export function compromisosDeEntrada(entrada) {
     if (bloque.tipo !== 'tareas') continue;
     for (const item of bloque.items) {
       indice += 1;
-      const referencias = fragmentosInline(item.texto).filter((f) => f.tipo === 'referencia');
+      const piezas = fragmentosInline(item.texto);
+      const referencias = piezas.filter((f) => f.tipo === 'referencia');
       const de = (clase) => referencias.filter((f) => f.clase === clase).map((f) => f.valor);
       const fechas = de('fecha');
       const plazo = de('plazo')[0] ?? null;
+      // Sin ficha de fecha ni de plazo, la fecha escrita a mano también cuenta.
+      const escrita = fechas.length || plazo ? null : fechaEscrita(piezas, entrada.fecha);
       const cierre = leerCierre(de('estado')[0]);
       salida.push({
         id: `compromiso:${entrada.id}:${indice}`,
@@ -99,7 +116,11 @@ export function compromisosDeEntrada(entrada) {
         // Si alguien escribió dos fechas en la misma línea, la primera manda:
         // es la que se leyó al redactarla. Sin día, «esta semana» se ancla al
         // viernes; los demás plazos sin día no se inventan una fecha.
-        fecha: fechas[0] ?? (plazo === 'esta-semana' ? viernesDeLaSemana(entrada.fecha) : null),
+        fecha: fechas[0]
+          ?? ((plazo ?? escrita?.valor) === 'esta-semana' ? viernesDeLaSemana(entrada.fecha) : null)
+          ?? (escrita?.clase === 'fecha' ? escrita.valor : null),
+        // Lo que se escribió, si la fecha salió del texto y no de una ficha.
+        ...(escrita ? { fechaEscrita: escrita.dicho } : {}),
         plazo,
         // Una persona nombrada dos veces en la misma línea es un solo
         // responsable: si no, el compromiso le contaba doble.

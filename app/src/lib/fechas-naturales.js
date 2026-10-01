@@ -117,10 +117,13 @@ const atajosDe = (hoy) => [
   { claves: ['fin de mes', 'fin del mes'], iso: finDeMes(hoy) },
   { claves: ['ayer'], iso: addDays(hoy, -1) },
 ];
-const PALABRAS_COMPLETAS = [
+// Se arma la primera vez que se usa, no al cargar: domain.js llega aquí por
+// compromisos.js (fechas escritas a mano) y aún no terminó de cargar.
+let palabrasCompletas = null;
+const palabrasCompletasDe = () => (palabrasCompletas ??= [
   ...atajosDe('2000-01-01').flatMap((atajo) => atajo.claves),
   ...DIAS.map(normalizar),
-];
+]);
 
 // ¿Lo escrito tras «$» ya es una fecha entera? Sirve para escribir de corrido
 // en una reunión: «$viernes» y un espacio dejan la fecha puesta sin detenerse a
@@ -134,7 +137,7 @@ export function fechaCompleta(consulta = '', hoy = hoyISO()) {
   const entera = /^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$/.test(texto)
     || DIA_CON_MES.test(texto)
     || /^en \d{1,3} ?(d|dia|dias|semana|semanas)$/.test(texto)
-    || (PALABRAS_COMPLETAS.includes(texto) && !PALABRAS_COMPLETAS.some((palabra) => palabra.startsWith(`${texto} `)));
+    || (palabrasCompletasDe().includes(texto) && !palabrasCompletasDe().some((palabra) => palabra.startsWith(`${texto} `)));
   if (!entera) return null;
   return sugerenciasDeFecha(texto, hoy)[0] ?? null;
 }

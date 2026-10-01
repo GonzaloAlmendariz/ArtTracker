@@ -7,6 +7,8 @@ import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import Suggestion from '@tiptap/suggestion';
 import { leerCierre, PLACEHOLDER_COMPROMISO } from '../lib/bitacora-format.js';
+import { fechaEscritaEnTexto } from '../lib/compromisos.js';
+import { hoyISO } from '../lib/domain.js';
 
 // El texto de la casilla de ejemplo de la plantilla («Próximo paso, …»).
 const TEXTO_DE_EJEMPLO = PLACEHOLDER_COMPROMISO.replace(/^- \[ \] /, '');
@@ -141,7 +143,9 @@ function huecosDelDocumento(doc) {
     let conDueno = false;
     let conCuando = false;
     let cumplido = false;
+    let escrito = '';
     nodo.descendants((hijo) => {
+      if (hijo.isText) escrito += hijo.text;
       if (hijo.type.name !== 'referencia') return true;
       const { clase, valor } = hijo.attrs;
       if (clase === 'persona' || clase === 'responsable') conDueno = true;
@@ -149,6 +153,9 @@ function huecosDelDocumento(doc) {
       if (clase === 'estado' && leerCierre(valor)?.cierra) cumplido = true;
       return false;
     });
+    // Una fecha escrita a mano («30 set», «el viernes») también dice cuándo:
+    // la app la lee como la fecha del compromiso.
+    if (!conCuando && fechaEscritaEnTexto(escrito, hoyISO())) conCuando = true;
     if (cumplido || (conDueno && conCuando)) return false;
     // Final del contenido del primer párrafo de la casilla.
     const parrafo = nodo.firstChild;

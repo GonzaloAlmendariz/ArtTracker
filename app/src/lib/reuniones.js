@@ -8,7 +8,7 @@
 import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
 import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
-import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, viernesDeLaSemana } from './compromisos.js';
+import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto } from './transcripcion.js';
 
@@ -526,14 +526,6 @@ export function nombreLimpio(texto = '', { fechaNota = null, quitarHora = false 
   }
   limpio = limpio.replace(/[\s.…]+$/, '').replace(/[\s,;:—–-]+$/, '').trim();
   return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : '';
-}
-
-// La primera fecha escrita a mano en una línea (sin contar las piezas): sirve
-// cuando no se eligió con «$».
-function fechaEscrita(fragmentos, fechaNota) {
-  if (!fechaNota) return null;
-  const texto = fragmentos.map((f) => (f.tipo === 'referencia' ? ' ' : f.texto)).join('');
-  return fechasDeTexto(texto, fechaNota).find((f) => f.clase === 'fecha' || f.valor === 'esta-semana') ?? null;
 }
 
 // Compara nombres sin tildes, mayúsculas ni espacios de más: «Revisar  la

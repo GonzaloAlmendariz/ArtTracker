@@ -107,7 +107,11 @@ function proximoDiaDeSemana(fechaReunion, indice, { semanaSiguiente = false } = 
 // - 'anotar': se dijo de forma relativa («el viernes», «en 3 días») y se deja
 //   escrita tal cual, con la pieza al lado, para que el dueño vea qué se
 //   entendió y pueda corregirlo.
-const PATRONES_FECHA = [
+// Se arman la primera vez que se leen, no al cargar: compromisos.js usa esta
+// lectura (fechas escritas a mano) y llega aquí desde domain.js y
+// fechas-naturales.js cuando estos aún no terminaron de cargar.
+let patronesFecha = null;
+const patronesFechaDe = () => (patronesFecha ??= [
   {
     patron: new RegExp(String.raw`\b(\d{1,2})\s+de\s+(${MES_PATRON})\.?(?:\s+(?:de|del)\s+(\d{4}))?\b`, 'g'),
     resolver: (m, fecha) => conAnio(fecha, MES_DE.get(m[2]), Number(m[1]), m[3]),
@@ -183,7 +187,7 @@ const PATRONES_FECHA = [
     resolver: (_m, fecha) => sugerenciasDeFecha('proxima semana', fecha)[0]?.valor ?? null,
     modo: 'anotar',
   },
-];
+]);
 
 // Las fechas de una oración, en orden y sin solaparse. «Esta semana» no es un
 // día: se anota como el plazo que ya entiende la nota.
@@ -191,7 +195,7 @@ export function fechasDeTexto(texto, fechaReunion) {
   const n = normalizar(texto);
   const halladas = [];
   const libre = (inicio, fin) => halladas.every((h) => fin <= h.inicio || inicio >= h.fin);
-  for (const { patron, resolver, modo, dia = false } of PATRONES_FECHA) {
+  for (const { patron, resolver, modo, dia = false } of patronesFechaDe()) {
     for (const m of n.matchAll(patron)) {
       const inicio = m.index;
       const fin = m.index + m[0].length;

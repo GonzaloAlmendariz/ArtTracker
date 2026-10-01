@@ -265,3 +265,22 @@ test('un acuerdo que pasó al plan como micro deja de estar abierto', () => {
   assert.deepEqual(compromisosDeCartera(data, { soloAbiertos: true }).map((c) => c.linea), [2]);
   assert.equal(compromisosPorResponsable(data).get('r-uli').length, 1);
 });
+
+test('una fecha escrita a mano da su día al compromiso: calendario, vencidos y ya no falta el plazo', () => {
+  const texto = [
+    '- [ ] @[Gonzalo](persona:r-1) Enviar el correo a CCSS 30sept',
+    '- [ ] Revisar la base con @[Kamila](persona:r-2) el viernes',
+    '- [ ] Llamar a Sabina @[2 oct](fecha:2026-10-02), no el 30 set',
+    '- [ ] Ordenar la carpeta del proyecto',
+  ].join('\n');
+  const entrada = { id: 'b1', proyectoId: 'p1', fecha: '2026-09-29', texto };
+  const [correo, base, llamada, carpeta] = compromisosDeEntrada(entrada);
+  assert.deepEqual([correo.fecha, correo.fechaEscrita], ['2026-09-30', '30sept']);
+  assert.equal(base.fecha, '2026-10-02', 'el viernes de la semana de la nota');
+  assert.deepEqual([llamada.fecha, llamada.fechaEscrita], ['2026-10-02', undefined], 'la ficha manda');
+  assert.equal(carpeta.fecha, null);
+  assert.deepEqual(faltasDeCompromiso(correo), []);
+  const data = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }], bitacora: [entrada], macros: [], micros: [], responsables: [], eventos: [] };
+  assert.deepEqual(compromisosVencidos(data, '2026-10-01').map((c) => c.fechaEscrita), ['30sept']);
+  assert.ok(derivarEventosCalendario(data).some((e) => e.sourceKind === 'compromiso' && e.fechaInicio === '2026-09-30'));
+});
