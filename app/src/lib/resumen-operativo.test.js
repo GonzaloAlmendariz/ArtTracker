@@ -275,6 +275,16 @@ test('con la sobrecarga como factor principal, el siguiente paso dice a quién y
   assert.equal(siguientePaso({}, { accionSiguiente: 'Consejo general.', principal: null }), 'Consejo general.');
 });
 
+test('«Qué pasó» dice el motivo de una fecha pactada tal cual y ve la entrega suelta que se movió (U5)', () => {
+  const data = moverFin(base());
+  data.macros[0].historial = data.macros[0].historial.map((h) => ({ ...h, motivo: 'Acuerdo con el cliente: amplió el campo' }));
+  data.proyectos[0].entregables[0].cambiosFecha = [{ de: '2026-10-05', a: '2026-10-12', fecha: '2026-09-26T15:00:00.000Z', motivo: 'Actualización de fechas pactadas' }];
+  const encuesta = resumenOperativo(data, { hoy: '2026-09-28' }).proyectos.find((p) => p.proyectoId === 'p-1');
+  const fechas = encuesta.paso.items.filter((h) => h.tipo === 'fecha');
+  assert.deepEqual(fechas.map((h) => h.detalle).sort(), ['Actualización de fechas pactadas', 'Acuerdo con el cliente: amplió el campo']);
+  assert.ok(fechas.some((h) => h.texto === 'Se movió la entrega de «Informe»: del 5 oct al 12 oct'));
+});
+
 test('«Qué pasó» dice cada estado del entregable con su frase, y el retroceso como vuelta', () => {
   const q = '«Informe»';
   const casos = [

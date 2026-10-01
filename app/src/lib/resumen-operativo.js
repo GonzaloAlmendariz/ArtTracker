@@ -10,6 +10,7 @@ import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
 import { calcularAtenciones, destacarDeAtencion } from './attention.js';
 import { decisionRequerida } from './committee-planning.js';
 import { lineasDeHistorial } from './historial-actividad.js';
+import { leerMotivo } from './motivo-cambio.js';
 import { proyectoEnPausa, proyectosOperativos } from './project-lifecycle.js';
 import { lecturaDeProyecto, sesionesDeEstatus } from './reuniones.js';
 
@@ -96,6 +97,9 @@ function actividadesDe(data, proyectoId) {
   }
   return indice.get(proyectoId) ?? { macros: [], micros: [] };
 }
+// El motivo de una fecha pactada ya dice qué fue («Acuerdo con el cliente: …»);
+// cualquier otro se presenta como motivo.
+const textoDelMotivo = (motivo) => (leerMotivo(motivo).tipo ? motivo : `Motivo: ${motivo}`);
 const recortar = (lista) => ({ items: lista.slice(0, TOPE_POR_BLOQUE), mas: Math.max(0, lista.length - TOPE_POR_BLOQUE) });
 
 function textoCierre(deadline, hoy) {
@@ -178,11 +182,22 @@ function queHaPasado(data, proyecto, desde, hoy) {
         fecha: dia,
         tipo: 'fecha',
         texto: `Se movió ${nombre(actividad.nombre)}: ${cambio}`,
-        detalle: linea.motivo ? `Motivo: ${linea.motivo}` : linea.entradaId ? 'Acordado en reunión' : null,
+        detalle: linea.motivo ? textoDelMotivo(linea.motivo) : linea.entradaId ? 'Acordado en reunión' : null,
       });
     }
   }
   for (const entregable of lista(proyecto.entregables)) {
+    // Una entrega sin actividad guarda sus cambios de fecha (U5).
+    for (const cambio of lista(entregable.cambiosFecha)) {
+      const dia = String(cambio?.fecha ?? '').slice(0, 10);
+      if (!dentro(dia, desde, hoy) || !cambio.de || !cambio.a) continue;
+      hechos.push({
+        fecha: dia,
+        tipo: 'fecha',
+        texto: `Se movió la entrega de ${nombre(entregable.nombre)}: del ${fmtCorto(cambio.de)} al ${fmtCorto(cambio.a)}`,
+        detalle: cambio.motivo ? textoDelMotivo(cambio.motivo) : null,
+      });
+    }
     const transiciones = lista(entregable.transiciones);
     const ultima = [...transiciones].reverse().find((t) => dentro(String(t.fecha ?? '').slice(0, 10), desde, hoy));
     if (!ultima) continue;
