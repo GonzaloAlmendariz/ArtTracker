@@ -271,9 +271,9 @@
 .cal-month-segment .cal-event { pointer-events: auto; }
 .cal-month-segment[data-continues-before] { padding-left: 0; }
 .cal-month-segment[data-continues-after] { padding-right: 0; }
-.cal-range-segment[data-continues-before] .cal-event { border-radius: 1px var(--radius-compact) var(--radius-compact) 1px; }
-.cal-range-segment[data-continues-after] .cal-event { border-radius: var(--radius-compact) 1px 1px var(--radius-compact); }
-.cal-range-segment[data-continues-before][data-continues-after] .cal-event { border-radius: 1px; }
+.cal-range-segment[data-continues-before] .cal-event { border-radius: 0 var(--radius-compact) var(--radius-compact) 0; }
+.cal-range-segment[data-continues-after] .cal-event { border-radius: var(--radius-compact) 0 0 var(--radius-compact); }
+.cal-range-segment[data-continues-before][data-continues-after] .cal-event { border-radius: 0; }
 .cal-range-segment[data-continues-before] .cal-event::before,
 .cal-range-segment[data-continues-after] .cal-event::after {
   flex: none; color: currentColor; font-size: var(--text-micro); font-weight: 900; line-height: 1; opacity: .72;
