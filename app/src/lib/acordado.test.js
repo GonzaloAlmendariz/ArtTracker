@@ -129,3 +129,27 @@ test('un acuerdo abierto se pasa al plan y deja de contarse como abierto', async
   assert.equal(compromisosDeCartera(despues, { soloAbiertos: true }).some((c) => c.id === abierto.id), false);
   assert.equal(propuestaParaCompromiso(despues, compromisosDeCartera(despues).find((c) => c.id === abierto.id), hoy), null, 'ya en el plan no se propone de nuevo');
 });
+
+test('lo acordado nace con su entregable interno, colgado de la macro nueva o de la micro (dueño, 1 oct)', () => {
+  const data = base();
+  const entradas = new Map([['p-1', { id: 'b-1', proyectoId: 'p-1', reunionId: null }]]);
+  const macro = { proyectoId: 'p-1', linea: 0, tipo: 'macro', nombre: 'Estructura del informe', etapaId: 'et-1', inicio: '2026-09-28', fin: '2026-09-30', responsableId: 'r-1' };
+  const micro = { proyectoId: 'p-1', linea: 1, tipo: 'micro', nombre: 'Avance de la base', macroId: 'ma-1', fin: '2026-10-05', responsableId: 'r-1' };
+  const conTodo = crearLoAcordado([macro, micro], entradas).reduce((acc, crear) => crear(acc), data);
+  const nuevaMacro = conTodo.macros.find((m) => m.nombre === 'Estructura del informe');
+  const nuevaMicro = conTodo.micros.find((m) => m.nombre === 'Avance de la base');
+  const entregables = conTodo.proyectos[0].entregables ?? [];
+  const deMacro = entregables.find((e) => e.macroId === nuevaMacro.id);
+  const deMicro = entregables.find((e) => e.microId === nuevaMicro.id);
+  assert.equal(deMacro.nombre, 'Estructura del informe');
+  assert.equal(deMacro.fecha, '2026-09-30');
+  assert.deepEqual(deMacro.responsableIds, ['r-1']);
+  assert.equal(deMicro.nombre, 'Avance de la base');
+  assert.equal(deMicro.fecha, '2026-10-05');
+  // Ambas actividades guardan de qué línea salieron.
+  assert.deepEqual([nuevaMacro.origen.linea, nuevaMicro.origen.linea], [0, 1]);
+  // Con el interruptor apagado, solo la actividad.
+  const sinEntregable = crearLoAcordado([{ ...macro, conEntregable: false }], entradas)[0](data);
+  assert.equal(sinEntregable.macros.length, data.macros.length + 1);
+  assert.equal((sinEntregable.proyectos[0].entregables ?? []).length, 0);
+});

@@ -5,87 +5,26 @@
 //
 // La fecha se elige en su contexto: una franja del cronograma muestra la fase
 // y la macro donde cae, y ni el calendario ni el arrastre dejan salir de ahí.
-import { useMemo, useState } from 'react';
-import { Popover } from '@astryxdesign/core/Popover';
+import { useMemo } from 'react';
 import { Selector } from '@astryxdesign/core/Selector';
+import { Switch } from '@astryxdesign/core/Switch';
 import { addDays, ESFUERZO_NORMAL, fmtCorto, hoyISO } from '../../lib/domain.js';
 import { diasEntre } from '../../lib/schedule-baseline.js';
 import { contextoDePropuesta } from '../../lib/acordado.js';
 import { DESTINOS_DE_LINEA } from '../../lib/marcas-de-nota.js';
-import { acotar, acotarRango, diasHabiles, relativo } from '../../lib/selector-fecha.js';
-import { fechaParaNuevaMicro } from '../../lib/sugerencias-plan.js';
+import { diasHabiles, relativo } from '../../lib/selector-fecha.js';
 import { ContenidoInline } from '../../components/BitacoraFormattedContent.jsx';
 import { opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import SelectorEsfuerzo from '../../components/SelectorEsfuerzo.jsx';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import FranjaFecha, { fueraDelContexto } from '../../components/FranjaFecha.jsx';
 import { Cifras } from '../../components/ui.jsx';
-import { IconDesplegar } from '../../lib/icons.js';
+import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
 
 const SIN_RESPONSABLE = 'sin-responsable';
 
 // La línea de la nota sin su viñeta ni su casilla.
 const sinViñeta = (linea = '') => String(linea).replace(/^\s*[-*]\s+(?:\[[ xX]\]\s+)?/, '');
-
-function MenuDestino({ data, propuesta, onCambiar }) {
-  const [abierto, setAbierto] = useState(false);
-  const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
-  const macros = (data.macros ?? []).filter((item) => item.proyectoId === propuesta.proyectoId);
-  const etapas = proyecto?.etapas ?? [];
-  const esMicro = propuesta.tipo === 'micro';
-  const macro = macros.find((item) => item.id === propuesta.macroId);
-  const etapa = etapas.find((item) => item.id === propuesta.etapaId);
-  const titulo = esMicro ? `Micro en ${macro?.nombre ?? 'una macro'}` : `Macro nueva en ${etapa?.nombre ?? 'una fase'}`;
-  const elegir = (valor) => { onCambiar(valor); setAbierto(false); };
-  return (
-    <Popover
-      isOpen={abierto}
-      onOpenChange={setAbierto}
-      placement="below"
-      alignment="start"
-      label={`Dónde va ${propuesta.nombre}`}
-      closeButtonLabel="Cerrar"
-      className="acordado-destino-popover"
-      content={abierto ? (
-        <div className="acordado-destino-menu">
-          <p className="acordado-destino-cab">¿Dónde va «{propuesta.nombre}»?</p>
-          {macros.length > 0 && (
-            <>
-              <p className="acordado-destino-grupo">Selecciona la macro donde irá la micro</p>
-              {macros.map((item) => (
-                <button key={item.id} type="button" className="acordado-opcion" aria-pressed={esMicro && item.id === propuesta.macroId} onClick={() => elegir(`macro:${item.id}`)}>
-                  <i className="acordado-marca" data-tipo="macro" aria-hidden="true" />
-                  <b>{item.nombre}</b>
-                  {item.inicio && <span className="tnum">{fmtCorto(item.inicio)} al {fmtCorto(item.fin)}</span>}
-                </button>
-              ))}
-            </>
-          )}
-          {etapas.length > 0 && (
-            <>
-              <p className="acordado-destino-grupo">{macros.length > 0 ? 'O selecciona la fase donde irá como macro' : 'Selecciona la fase donde irá como macro'}</p>
-              {etapas.map((item) => (
-                <button key={item.id} type="button" className="acordado-opcion" aria-pressed={!esMicro && item.id === propuesta.etapaId} onClick={() => elegir(`fase:${item.id}`)}>
-                  <i className="acordado-marca" data-tipo="fase" aria-hidden="true" />
-                  <b>{item.nombre}</b>
-                  {item.inicio && <span className="tnum">{fmtCorto(item.inicio)} al {fmtCorto(item.fin)}</span>}
-                </button>
-              ))}
-            </>
-          )}
-        </div>
-      ) : <span />}
-    >
-      {(trigger) => (
-        <button {...trigger} type="button" className="acordado-disparador" aria-label={`Dónde va: ${titulo}`}>
-          <i className="acordado-marca" data-tipo={esMicro ? 'micro' : 'nueva'} aria-hidden="true" />
-          <span className="acordado-disparador-texto"><b>{titulo}</b><span>{esMicro ? 'Un día' : 'Con su propio rango'}</span></span>
-          <IconDesplegar className="acordado-chev" aria-hidden="true" />
-        </button>
-      )}
-    </Popover>
-  );
-}
 
 // Nueva fecha para una macro o micro que ya está en el plan: antes y ahora,
 // y la fecha se puede corregir. En una macro se mueve su fin; si queda antes
@@ -159,22 +98,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
   const fuera = fueraDelContexto(contexto, propuesta.inicio, propuesta.fin);
 
   // Cambiar el destino re-ancla la fecha dentro de la macro o la fase nueva.
-  const cambiarDestino = (valor) => {
-    const [clase, id] = valor.split(':');
-    if (clase === 'macro') {
-      const destino = (data.macros ?? []).find((item) => item.id === id);
-      const limite = destino?.inicio ? { inicio: destino.inicio, fin: destino.fin } : null;
-      const dia = propuesta.sinFecha
-        ? fechaParaNuevaMicro(destino, (data.micros ?? []).filter((item) => item.macroId === id), hoy) ?? acotar(propuesta.fin, limite)
-        : acotar(propuesta.fin, limite);
-      return onAjustar(propuesta.id, { tipo: 'micro', macroId: id, etapaId: destino?.etapaId ?? null, dias: 1, inicio: dia, fin: dia });
-    }
-    const etapa = ((data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.etapas ?? []).find((item) => item.id === id);
-    // Una micro que pasa a macro arranca con una semana de trabajo.
-    const [a, b] = propuesta.inicio === propuesta.fin ? [propuesta.inicio, addDays(propuesta.inicio, 4)] : [propuesta.inicio, propuesta.fin];
-    const [inicio, fin] = etapa?.inicio ? acotarRango(a, b, etapa) : [a, b];
-    return onAjustar(propuesta.id, { tipo: 'macro', macroId: null, etapaId: id || null, dias: null, inicio, fin });
-  };
+  const cambiarDestino = (valor) => onAjustar(propuesta.id, ajusteDeDestino(data, propuesta, valor, hoy));
   const cambiarFecha = (valor) => {
     if (!valor) return;
     if (Array.isArray(valor)) onAjustar(propuesta.id, { inicio: valor[0], fin: valor[1], sinFecha: false });
@@ -239,6 +163,14 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               valor={propuesta.esfuerzo ?? ESFUERZO_NORMAL}
               onCambio={(valor) => onAjustar(propuesta.id, { esfuerzo: valor })}
             />
+            {/* Casi siempre sale un producto para revisar (dueño, 1 oct). */}
+            <span className="acordado-entregable">
+              <Switch
+                label="Con entregable para tu revisión"
+                value={propuesta.conEntregable !== false}
+                onChange={(valor) => onAjustar(propuesta.id, { conEntregable: valor })}
+              />
+            </span>
           </div>
           <div className="acordado-fecha" data-aviso={fuera || propuesta.sinFecha || undefined}>
             <SelectorFecha

@@ -25,6 +25,7 @@ import { Avatar, EmptyState, IconButton, ViewGrid, ViewRegion } from '../../comp
 import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta, IconBitacora, IconCalendario, IconEnlace, IconHecha, IconRecordatorio } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
+import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
@@ -58,10 +59,14 @@ function NotaMotivo({ inicial, enfocar = false, onGuardar }) {
 }
 
 // Un acuerdo que aún no pasó al plan: la propuesta de «Revisar lo acordado»
-// se muestra antes de crearla, con su nombre limpio y editable; crearla deja
-// Deshacer.
-function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
+// se muestra antes de crearla, con su nombre limpio y editable, dónde va (una
+// macro nueva o una micro dentro de una macro) y si nace con su entregable;
+// crearla deja Deshacer.
+function PasarAlPlan({ data, hoy, propuesta: inicial, describir, onPasar }) {
   const [abierto, setAbierto] = useState(false);
+  const [ajustes, setAjustes] = useState({});
+  const propuesta = { ...inicial, ...ajustes };
+  const conEntregable = propuesta.conEntregable !== false;
   if (!abierto) {
     return (
       <button type="button" className="cierre-pasar-plan" onClick={() => setAbierto(true)}>
@@ -72,13 +77,26 @@ function PasarAlPlan({ propuesta, textoDestino, onPasar }) {
   return (
     <PanelNombrar
       etiqueta="Nombre en el plan"
-      nombreInicial={propuesta.nombre}
-      detalle={textoDestino}
+      nombreInicial={inicial.nombre}
+      detalle={describir(propuesta)}
       textoConfirmar="Crear en el plan"
-      ariaLabel={`Pasar al plan: ${propuesta.nombre}`}
-      onConfirmar={onPasar}
-      onCancelar={() => setAbierto(false)}
-    />
+      ariaLabel={`Pasar al plan: ${inicial.nombre}`}
+      onConfirmar={(nombre) => onPasar({ ...propuesta, nombre })}
+      onCancelar={() => { setAbierto(false); setAjustes({}); }}
+    >
+      <span className="cierre-pasar-plan-opciones">
+        <MenuDestino
+          data={data}
+          propuesta={propuesta}
+          onCambiar={(valor) => setAjustes((previos) => ({ ...previos, ...ajusteDeDestino(data, propuesta, valor, hoy) }))}
+        />
+        <Switch
+          label="Con entregable para tu revisión"
+          value={conEntregable}
+          onChange={(valor) => setAjustes((previos) => ({ ...previos, conEntregable: valor }))}
+        />
+      </span>
+    </PanelNombrar>
   );
 }
 
@@ -285,19 +303,24 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
     const compromiso = { entradaId: tarea.entradaId, linea: tarea.linea };
     const propuesta = propuestaParaCompromiso(data, compromiso, hoy);
     if (!propuesta) return null;
-    const macro = propuesta.macroId ? data.macros.find((m) => m.id === propuesta.macroId) : null;
-    const etapa = propuesta.etapaId ? proyectoDe(propuesta.proyectoId)?.etapas?.find((e) => e.id === propuesta.etapaId) : null;
-    const quien = personaDe(propuesta.responsableId)?.nombre;
-    const textoDestino = propuesta.tipo === 'micro'
-      ? `Se crea como micro en «${macro?.nombre ?? 'la macro en curso'}», para el ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`
-      : `Se crea como macro${etapa ? ` en la fase «${etapa.nombre}»` : ''}, del ${fmtCorto(propuesta.inicio)} al ${fmtCorto(propuesta.fin)}${quien ? `, a cargo de ${quien}` : ''}.`;
+    // Dónde va ya lo dice el selector; aquí, cuándo y quién.
+    const describir = (actual) => {
+      const quien = personaDe(actual.responsableId)?.nombre;
+      const cuando = actual.tipo === 'micro'
+        ? `Para el ${fmtCorto(actual.fin)}`
+        : `Del ${fmtCorto(actual.inicio)} al ${fmtCorto(actual.fin)}`;
+      return `${cuando}${quien ? `, a cargo de ${quien}` : ''}.`;
+    };
     return {
+      data,
+      hoy,
       propuesta,
-      textoDestino,
-      // Con el nombre que dejó el dueño en el panel.
-      onPasar: (nombre) => aplicarConDeshacer({
-        toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, { ...propuesta, nombre }), colecciones: ['macros', 'micros'],
-        mensaje: `«${nombre}» pasó al plan como ${propuesta.tipo}`, uniqueID: 'acuerdo-al-plan',
+      describir,
+      // Con el nombre, el destino y el entregable que dejó el dueño en el panel.
+      onPasar: (final) => aplicarConDeshacer({
+        toast, mutate, cambio: pasarCompromisoAlPlan(data, compromiso, final), colecciones: ['macros', 'micros', 'proyectos'],
+        mensaje: `«${final.nombre}» pasó al plan como ${final.tipo}${final.conEntregable !== false ? ', con su entregable' : ''}`,
+        uniqueID: 'acuerdo-al-plan',
       }),
     };
   };

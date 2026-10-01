@@ -131,7 +131,7 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
         ? mut.updMicro(propuesta.actividadId, { fecha: propuesta.inicio }, origen)
         : mut.updMacro(propuesta.actividadId, { inicio: propuesta.inicio, fin: propuesta.fin }, origen);
     }
-    return propuesta.tipo === 'micro'
+    const crear = propuesta.tipo === 'micro'
       ? mut.addMicro({
         proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
         fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen,
@@ -140,7 +140,28 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
         proyectoId: propuesta.proyectoId, etapaId: propuesta.etapaId, nombre: propuesta.nombre,
         inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen,
       });
+    // Lo acordado casi siempre deja un producto para revisar (dueño, 1 oct):
+    // salvo que se apague, la macro o micro nace con su entregable interno.
+    return propuesta.conEntregable === false ? crear : conSuEntregable(crear, propuesta);
   });
+}
+
+// Crea la actividad y, colgado de ella, un entregable interno con el mismo
+// nombre y los mismos responsables (su fecha es el fin de la actividad).
+function conSuEntregable(crear, propuesta) {
+  return (d) => {
+    const siguiente = crear(d);
+    if (siguiente === d) return d;
+    const coleccion = propuesta.tipo === 'micro' ? 'micros' : 'macros';
+    const previas = new Set((d[coleccion] ?? []).map((item) => item.id));
+    const nueva = (siguiente[coleccion] ?? []).find((item) => !previas.has(item.id));
+    if (!nueva) return siguiente;
+    return mut.addEntregable(propuesta.proyectoId, {
+      nombre: propuesta.nombre,
+      ...(propuesta.tipo === 'micro' ? { microId: nueva.id } : { macroId: nueva.id }),
+      responsableIds: propuesta.responsableId ? [propuesta.responsableId] : [],
+    })(siguiente);
+  };
 }
 
 // Registrar la reunión y crear lo acordado en una sola transición: las notas
@@ -196,8 +217,9 @@ export function propuestaParaCompromiso(data, compromiso, hoy) {
     .find((propuesta) => propuesta.linea === compromiso.linea && propuesta.tipo !== 'mover') ?? null;
 }
 
-// Pasa el acuerdo al plan: crea la macro o micro con su origen (la nota y la
-// línea), así el acuerdo deja de contarse como abierto.
+// Pasa el acuerdo al plan: crea la macro o micro (y su entregable, salvo que se
+// apague) con su origen (la nota y la línea), así el acuerdo deja de contarse
+// como abierto.
 export function pasarCompromisoAlPlan(data, compromiso, propuesta) {
   const nota = (data.bitacora ?? []).find((entrada) => entrada.id === compromiso?.entradaId);
   if (!nota || !propuesta) return (d) => d;

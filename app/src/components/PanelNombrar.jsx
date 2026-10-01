@@ -8,7 +8,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import './panel-nombrar.css';
 
 export default function PanelNombrar({
-  etiqueta, nombreInicial = '', detalle = null, textoConfirmar, ariaLabel, onConfirmar, onCancelar,
+  etiqueta, nombreInicial = '', detalle = null, textoConfirmar, ariaLabel, onConfirmar, onCancelar, children = null,
 }) {
   const [nombre, setNombre] = useState(nombreInicial);
   const limpio = nombre.trim();
@@ -28,6 +28,8 @@ export default function PanelNombrar({
       }}
     >
       <TextInput label={etiqueta} value={nombre} onChange={setNombre} size="sm" hasAutoFocus />
+      {/* Lo que se decide además del nombre (dónde va, con qué nace). */}
+      {children}
       {detalle && <p>{detalle}</p>}
       <span className="panel-nombrar-acciones">
         <Button label="Cancelar" type="button" variant="ghost" size="sm" onClick={onCancelar} />

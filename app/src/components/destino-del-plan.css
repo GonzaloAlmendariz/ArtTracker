@@ -1,0 +1,45 @@
+/* Selector «Dónde va»: micro en una macro o macro nueva en una fase. */
+.acordado-disparador {
+  max-width: 100%; min-height: var(--h-cta); display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control); background: var(--surface);
+  color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.acordado-disparador:hover { border-color: var(--primary-border); }
+.acordado-disparador[aria-expanded="true"] { border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.acordado-disparador-texto { display: grid; min-width: 0; line-height: 1.2; }
+.acordado-disparador-texto b { font-size: var(--text-note); font-weight: 650; white-space: normal; overflow-wrap: anywhere; }
+.acordado-disparador-texto span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.acordado-chev { width: var(--space-3); height: var(--space-3); flex: none; color: var(--text-faint); }
+/* Marcas: barra = macro, punto = micro, barra punteada = macro nueva,
+   píldora = fase. Las mismas del cronograma. */
+.acordado-marca {
+  --marca-color: var(--p-color, var(--primary));
+  width: var(--space-6); height: var(--space-6); flex: none; position: relative;
+  border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface);
+}
+.acordado-marca::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: var(--space-4); height: var(--radius-compact); border-radius: 2px; background: var(--marca-color);
+}
+.acordado-marca[data-tipo="micro"]::after { width: var(--space-2); height: var(--space-2); border-radius: 50%; }
+.acordado-marca[data-tipo="nueva"]::after { background: transparent; border: 1.5px dashed var(--marca-color); height: var(--space-2); }
+.acordado-marca[data-tipo="fase"]::after {
+  height: calc(var(--space-2) - 1px); border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--marca-color) 38%, var(--surface)); border: 1px solid color-mix(in srgb, var(--marca-color) 42%, var(--border));
+}
+.acordado-destino-menu { width: calc(var(--space-9) * 9); max-width: calc(100vw - var(--space-7)); display: grid; gap: 2px; padding: var(--space-1); }
+.acordado-destino-cab {
+  margin: 0 0 var(--space-1); padding: var(--radius-compact) var(--space-2) var(--space-2);
+  border-bottom: 1px solid var(--border); font-size: var(--text-note); font-weight: 700; overflow-wrap: anywhere;
+}
+.acordado-destino-grupo { margin: 0; padding: var(--space-2) var(--space-2) var(--space-1); color: var(--text-soft); font-size: var(--text-caption); font-weight: 650; }
+.acordado-opcion {
+  display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2);
+  padding: var(--radius-compact) var(--space-2); border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.acordado-opcion:hover { background: var(--surface-mist); }
+.acordado-opcion[aria-pressed="true"] { background: var(--primary-soft); }
+.acordado-opcion b { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
+.acordado-opcion span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
