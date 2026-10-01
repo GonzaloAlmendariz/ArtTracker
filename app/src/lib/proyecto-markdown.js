@@ -3,6 +3,7 @@
 // lectura: ficha, plan de trabajo por fase con macros y micros como casillas,
 // entregables y la bitácora reciente. Nada sale de la app por sí solo: el
 // archivo lo guarda el dueño.
+import { esOficial, tieneCronogramaOficial } from './cronograma-oficial.js';
 import {
   ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, ETAPA_ESTUDIO_LABEL, TIPO_LABEL, fmtLargo, progresoProyecto, rangoMicro,
 } from './domain.js';
@@ -36,14 +37,18 @@ export function proyectoComoMarkdown(datos, proyectoId, hoy) {
 
   const macros = (data.macros ?? []).filter((m) => m.proyectoId === proyecto.id);
   const micros = (data.micros ?? []).filter((m) => m.proyectoId === proyecto.id);
+  // Lo interno va marcado si hay un cronograma oficial (dueño, 1 oct: «todo,
+  // con lo interno marcado»).
+  const marcar = tieneCronogramaOficial(data, proyecto.id);
+  const interna = (item, kind) => (marcar && !esOficial(item, { proyecto, kind }) ? ' _(interna)_' : '');
   const fases = [...(proyecto.etapas ?? [])].sort((a, b) => String(a.inicio ?? '').localeCompare(String(b.inicio ?? '')));
   const porInicio = (a, b) => String(a.inicio ?? a.fecha ?? '').localeCompare(String(b.inicio ?? b.fecha ?? ''));
   const lineasDeMacro = (macro) => {
     const quien = nombres(data, macro.responsableIds ?? (macro.responsableId ? [macro.responsableId] : []));
-    const salida = [`${casilla(macro.estado === 'hecha')} **${macro.nombre}**: ${rango(macro.inicio, macro.fin)}${quien.length ? ` (${quien.join(', ')})` : ''}`];
+    const salida = [`${casilla(macro.estado === 'hecha')} **${macro.nombre}**${interna(macro, 'macro')}: ${rango(macro.inicio, macro.fin)}${quien.length ? ` (${quien.join(', ')})` : ''}`];
     micros.filter((mi) => mi.macroId === macro.id).sort(porInicio).forEach((micro) => {
       const { inicio, fin } = rangoMicro(micro);
-      salida.push(`  ${casilla(micro.estado === 'hecha')} ${micro.nombre}: ${rango(inicio, fin)}`);
+      salida.push(`  ${casilla(micro.estado === 'hecha')} ${micro.nombre}${interna(micro, 'micro')}: ${rango(inicio, fin)}`);
     });
     return salida;
   };
@@ -79,7 +84,7 @@ export function proyectoComoMarkdown(datos, proyectoId, hoy) {
     lineas.push('## Entregables', '');
     entregables.forEach((e) => {
       const estado = ESTADO_ENTREGABLE_LABEL[e.estado] ?? ESTADO_LABEL[e.estado] ?? '';
-      lineas.push(`${casilla(e.estado === 'entregado' || e.estado === 'aprobado')} **${e.nombre}**: ${fecha(e.fecha)}${estado ? ` (${estado.toLocaleLowerCase('es')})` : ''}`);
+      lineas.push(`${casilla(e.estado === 'entregado' || e.estado === 'aprobado')} **${e.nombre}**${interna(e, 'entregable').replace('interna', 'interno')}: ${fecha(e.fecha)}${estado ? ` (${estado.toLocaleLowerCase('es')})` : ''}`);
     });
     lineas.push('');
   }

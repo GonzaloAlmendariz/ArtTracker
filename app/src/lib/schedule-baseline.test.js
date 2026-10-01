@@ -46,13 +46,20 @@ test('mide atrasos, adelantos, altas y bajas contra la línea base', () => {
 
   const analysis = analizarLineaBaseCronograma(data, 'p-1');
   assert.equal(analysis.existe, true);
-  assert.equal(analysis.desviadas, 4);
+  // La micro agregada después es interna (manejo del equipo, dueño 1 oct):
+  // no es un desvío del plan pactado.
+  assert.equal(analysis.desviadas, 3);
   assert.equal(analysis.atrasadas, 1);
   assert.equal(analysis.adelantadas, 1);
   assert.equal(analysis.eliminadas, 1);
-  assert.equal(analysis.nuevas, 1);
+  assert.equal(analysis.nuevas, 0);
   assert.equal(analysis.maxAtraso, 3);
   assert.equal(diasEntre('2026-07-10', '2026-07-08'), -2);
+  // Marcada como parte del cronograma oficial, sí cuenta como alta.
+  data.micros[0].oficial = true;
+  const conOficial = analizarLineaBaseCronograma(data, 'p-1');
+  assert.equal(conOficial.desviadas, 4);
+  assert.equal(conOficial.nuevas, 1);
 });
 
 test('aceptar las fechas actuales como nueva referencia elimina los avisos de variación', () => {

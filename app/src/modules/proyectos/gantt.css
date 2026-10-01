@@ -693,6 +693,18 @@
   box-shadow: none;
 }
 .gantt-barra.is-macro.estado-hecha { opacity: .5; }
+/* Lo interno (lo que el equipo agrega sobre el cronograma oficial): relleno
+   rayado y borde continuo, para distinguirlo de lo pactado sin confundirlo
+   con el contorno punteado de la línea base (dueño, 1 oct). */
+.gantt-body .gantt-row .gantt-barra.es-interna {
+  background: repeating-linear-gradient(135deg,
+    color-mix(in srgb, var(--p-color) 24%, var(--surface)) 0 var(--space-1),
+    color-mix(in srgb, var(--p-color) 8%, var(--surface)) var(--space-1) var(--space-2));
+  border: 1.5px solid color-mix(in srgb, var(--p-color) 56%, var(--border));
+  box-shadow: none;
+  color: var(--text);
+}
+.gantt-body .gantt-row .gantt-barra.es-interna .gantt-barra-texto { color: color-mix(in srgb, var(--p-color) 58%, var(--text)); text-shadow: none; }
 .gantt-barra.is-atrasada { border-color: color-mix(in srgb, var(--danger) 52%, var(--p-color)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 13%, transparent); }
 .gantt-barra.is-micro {
   height: var(--gantt-bar-micro);

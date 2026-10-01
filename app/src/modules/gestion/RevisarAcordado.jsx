@@ -21,6 +21,7 @@ import FranjaFecha, { fueraDelContexto } from '../../components/FranjaFecha.jsx'
 import { Cifras } from '../../components/ui.jsx';
 import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
+import { tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 
 const SIN_RESPONSABLE = 'sin-responsable';
 
@@ -107,8 +108,11 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
   };
   // Una micro después del fin de su macro la alarga al registrarse: se dice así.
   const alarga = esMicro && fuera && contexto && propuesta.fin > contexto.fin;
+  // Una macro nueva que nace de una nota es interna: en un proyecto con
+  // cronograma oficial puede adelantarse o salirse de su fase sin aviso.
+  const fueraQueAvisa = fuera && (esMicro || !tieneCronogramaOficial(data, propuesta.proyectoId));
   const aviso = alarga ? `Alarga la macro, que terminaba el ${fmtCorto(contexto.fin)}`
-    : fuera ? (esMicro ? 'Fuera de la macro' : 'Sale de la fase')
+    : fueraQueAvisa ? 'Fuera de la macro'
     : propuesta.sinFecha ? 'Sugerida, no se dijo' : null;
   const detalle = esMicro ? relativo(propuesta.fin, hoy) : `${diasHabiles(propuesta.inicio, propuesta.fin, feriados)} días hábiles`;
   const color = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)?.color;
@@ -180,7 +184,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               />
             )}
           </div>
-          <div className="acordado-fecha" data-aviso={fuera || propuesta.sinFecha || undefined}>
+          <div className="acordado-fecha" data-aviso={fueraQueAvisa || propuesta.sinFecha || undefined}>
             <SelectorFecha
               variante="doble"
               etiqueta={esMicro ? `Día de ${propuesta.nombre}` : `Rango de ${propuesta.nombre}`}

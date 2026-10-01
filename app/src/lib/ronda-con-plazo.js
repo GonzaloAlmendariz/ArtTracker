@@ -6,10 +6,10 @@
 // sola. Nunca acorta.
 import { addDays, esFinDeSemana, fmtCorto, rangoMicro } from './domain.js';
 import * as mut from './mutators.js';
-import { claseDe } from './revision.js';
+import { esOficial } from './cronograma-oficial.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const esInterno = (entregable) => claseDe(entregable) !== 'cliente' && !entregable?.importSource?.importId;
+const esInterno = (entregable) => Boolean(entregable) && !esOficial(entregable);
 
 // El día en que debe empezar una micro de `dias` hábiles para terminar en `fin`.
 function inicioParaTerminar(fin, dias = 1) {

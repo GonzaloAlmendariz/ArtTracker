@@ -18,6 +18,7 @@ import {
   rangoMicro,
 } from './domain.js';
 import { REPORT_VISUAL_TOKENS } from './report-visual-kit.js';
+import { esOficial, tieneCronogramaOficial } from './cronograma-oficial.js';
 
 // Datos cortos lado a lado, sin «·» entre ellos: cada pieza en su span y un
 // espacio amplio las separa (estilo .pz).
@@ -163,6 +164,9 @@ export function generarCronogramaPublicado(data, {
 
   const bloqueProyecto = ({ proyecto, macros, micros, avance }) => {
     const filas = [];
+    // Lo interno va marcado si hay un cronograma oficial (dueño, 1 oct).
+    const marcar = tieneCronogramaOficial(data, proyecto.id);
+    const tipo = (item, kind, nombre) => (marcar && !esOficial(item, { proyecto, kind }) ? `${nombre} interna` : nombre);
     const rangoTotal = rangoDe([
       ...macros.flatMap((item) => [item.inicioReal, item.finReal]),
       ...micros.flatMap((item) => [item.inicioReal, item.finReal]),
@@ -189,12 +193,12 @@ export function generarCronogramaPublicado(data, {
         if (nivelNormalizado === 'detalle') {
           for (const macro of macrosFase.filter(visible)) {
             filas.push(`<div class="fila is-actividad">
-              <span class="rotulo"><strong>${texto(macro.nombre, 'Macro sin nombre')}</strong><small>${piezas('Macro', texto(ESTADO_LABEL[macro.estado], 'Estado por definir'), `${texto(fechaLegible(macro.inicioReal))} al ${texto(fechaLegible(macro.finReal))}`)}</small></span>
+              <span class="rotulo"><strong>${texto(macro.nombre, 'Macro sin nombre')}</strong><small>${piezas(tipo(macro, 'macro', 'Macro'), texto(ESTADO_LABEL[macro.estado], 'Estado por definir'), `${texto(fechaLegible(macro.inicioReal))} al ${texto(fechaLegible(macro.finReal))}`)}</small></span>
               ${linea(barra(macro.inicioReal, macro.finReal, `is-macro estado-${escapar(macro.estado ?? 'pendiente')}`))}
             </div>`);
             for (const micro of microsFase.filter((item) => item.macroId === macro.id).filter(visible)) {
               filas.push(`<div class="fila is-actividad is-micro">
-                <span class="rotulo"><strong>${texto(micro.nombre, 'Micro sin nombre')}</strong><small>${piezas('Micro', texto(ESTADO_LABEL[micro.estado], 'Estado por definir'), `${texto(fechaLegible(micro.inicioReal))} al ${texto(fechaLegible(micro.finReal))}`)}</small></span>
+                <span class="rotulo"><strong>${texto(micro.nombre, 'Micro sin nombre')}</strong><small>${piezas(tipo(micro, 'micro', 'Micro'), texto(ESTADO_LABEL[micro.estado], 'Estado por definir'), `${texto(fechaLegible(micro.inicioReal))} al ${texto(fechaLegible(micro.finReal))}`)}</small></span>
                 ${linea(barra(micro.inicioReal, micro.finReal, `is-micro estado-${escapar(micro.estado ?? 'pendiente')}`))}
               </div>`);
             }

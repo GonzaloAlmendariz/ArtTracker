@@ -8,8 +8,9 @@ import {
 } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances, textoDeProducto } from '../../lib/revision.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
+import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
-  IconBandera, IconCita, IconEditar, IconEntregable, IconHora, IconJerarquia, IconParticipantes,
+  IconBandera, IconCita, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
 function plazoDicho(entregable, hoy) {
@@ -21,7 +22,7 @@ function plazoDicho(entregable, hoy) {
 }
 
 export default function GanttEntregableInspector({
-  entregable, proyecto, macros = [], micros = [], responsables = [], hoy, readOnly = false,
+  entregable, proyecto, macros = [], micros = [], responsables = [], bitacora = [], hoy, readOnly = false, conOrigen = false,
   onCerrar, onVerEnLista, onEditar,
 }) {
   if (!entregable || !proyecto) return null;
@@ -91,6 +92,10 @@ export default function GanttEntregableInspector({
             {!entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}{ciclo.ronda > 0 ? `, ronda ${ciclo.ronda}` : ''}</span>}
           </dd>
         </div>
+        {conOrigen && (() => {
+          const origen = origenDe({ bitacora }, entregable, { proyecto, kind: 'entregable' });
+          return <div><dt><IconHistorial aria-hidden="true" />Origen</dt><dd><strong>{origen.titulo}</strong><span>{origen.detalle}</span></dd></div>;
+        })()}
         {/* Un avance dice qué adelanta; el formal, cuántos avances tuvo. */}
         {entregable.avanceDe && (proyecto.entregables ?? []).some((item) => item.id === entregable.avanceDe) && (
           <div>

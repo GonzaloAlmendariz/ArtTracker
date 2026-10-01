@@ -49,3 +49,19 @@ test('nombreArchivoMarkdown: sin tildes ni espacios', () => {
   assert.equal(nombreArchivoMarkdown({ codigo: 'CLI-2026' }), 'cli-2026.md');
   assert.equal(nombreArchivoMarkdown({ nombre: 'Diagnóstico de clima' }), 'diagnostico-de-clima.md');
 });
+
+test('proyectoComoMarkdown: con cronograma oficial, lo interno sale marcado (dueño, 1 oct)', () => {
+  const datos = {
+    proyectos: [{ id: 'p1', nombre: 'Uno', etapas: [], entregables: [{ id: 'e1', nombre: 'Avance interno', fecha: '2026-10-05', estado: 'pendiente', macroId: 'm2' }, { id: 'e2', nombre: 'Informe final', fecha: '2026-10-20', estado: 'pendiente', clase: 'cliente' }] }],
+    macros: [
+      { id: 'm1', proyectoId: 'p1', nombre: 'Trabajo de campo', inicio: '2026-10-01', fin: '2026-10-10', estado: 'pendiente', importSource: { importId: 'i1' } },
+      { id: 'm2', proyectoId: 'p1', nombre: 'Primer avance', inicio: '2026-10-01', fin: '2026-10-05', estado: 'pendiente' },
+    ],
+    micros: [], bitacora: [], responsables: [],
+  };
+  const md = proyectoComoMarkdown(datos, 'p1', '2026-10-01');
+  assert.match(md, /\*\*Primer avance\*\* _\(interna\)_/);
+  assert.doesNotMatch(md, /\*\*Trabajo de campo\*\* _\(interna\)_/);
+  assert.match(md, /\*\*Avance interno\*\* _\(interno\)_/);
+  assert.doesNotMatch(md, /\*\*Informe final\*\* _\(interno\)_/);
+});

@@ -15,6 +15,7 @@ import {
   proyectoFinalizado, responsablesDeActividad, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
+import { esOficial } from './cronograma-oficial.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -292,7 +293,7 @@ export function proximasEntregas(data, responsableId, hoy, { dias = 7, excluir =
 
 // Un entregable del cronograma formal: va al cliente o vino del cronograma
 // importado. Es al que un entregable interno puede adelantar como avance.
-export const esEntregableFormal = (entregable) => claseDe(entregable) === 'cliente' || Boolean(entregable?.importSource?.importId);
+export const esEntregableFormal = (entregable) => esOficial(entregable);
 
 // Los avances de un entregable formal, en orden de fecha (dueño, 1 oct:
 // «versiones anticipadas de un entregable en cronograma formal»).

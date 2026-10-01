@@ -1,4 +1,5 @@
 import { cronogramaFlexible, rangoMicro, rangoProyecto } from './domain.js';
+import { esOficial } from './cronograma-oficial.js';
 
 const dayNumber = (iso) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? '');
@@ -22,12 +23,12 @@ function currentScheduleItems(data, projectId) {
     .map((item) => ({ kind: 'etapa', id: item.id, nombre: item.nombre, inicio: item.inicio, fin: item.fin }));
   const macros = data.macros
     .filter((item) => item.proyectoId === projectId && item.inicio && item.fin)
-    .map((item) => ({ kind: 'macro', id: item.id, nombre: item.nombre, inicio: item.inicio, fin: item.fin }));
+    .map((item) => ({ kind: 'macro', id: item.id, nombre: item.nombre, inicio: item.inicio, fin: item.fin, oficial: esOficial(item, { proyecto: project, kind: 'macro' }) }));
   const micros = data.micros
     .filter((item) => item.proyectoId === projectId && item.fecha)
     .map((item) => {
       const range = rangoMicro(item);
-      return { kind: 'micro', id: item.id, nombre: item.nombre, inicio: range.inicio, fin: range.fin };
+      return { kind: 'micro', id: item.id, nombre: item.nombre, inicio: range.inicio, fin: range.fin, oficial: esOficial(item, { proyecto: project, kind: 'micro' }) };
     });
   return [...stages, ...macros, ...micros];
 }
@@ -87,10 +88,13 @@ export function analizarLineaBaseCronograma(data, projectId) {
       finActual: now.fin,
       variacionInicio: startDelta,
       variacionFin: endDelta,
-      desviada: startDelta !== 0 || endDelta !== 0,
+      // Lo interno se mueve sin que sea un desvío del plan pactado (1 oct).
+      desviada: now.oficial !== false && (startDelta !== 0 || endDelta !== 0),
     };
   });
-  const newItems = current.filter((item) => !baselineKeys.has(`${item.kind}:${item.id}`));
+  // Solo lo oficial agregado después cuenta como nuevo frente al plan; lo
+  // interno (macros que nacen de acuerdos, avances) es manejo del equipo.
+  const newItems = current.filter((item) => !baselineKeys.has(`${item.kind}:${item.id}`) && item.oficial !== false);
   const existingChanged = details.filter((item) => item.existeAhora && item.desviada);
   const endDeltas = existingChanged.map((item) => item.variacionFin);
   const desviadas = details.filter((item) => item.desviada).length + newItems.length;

@@ -36,6 +36,7 @@ import {
 } from '../../lib/revision.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
+import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
 
@@ -178,6 +179,8 @@ export default function EntregablesLane({
     etapas: proyecto.etapas, macros, micros: listaMicros, entregables: entregablesOrdenados,
   });
   const personaDe = (id) => responsables.find((persona) => persona.id === id) ?? null;
+  // Con un cronograma oficial en el proyecto, lo interno se marca (1 oct).
+  const marcarInternos = tieneCronogramaOficial({ proyectos: [proyecto], macros, micros: listaMicros }, proyecto.id);
 
   return (
     <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
@@ -437,9 +440,11 @@ export default function EntregablesLane({
                                   <small className="entregable-meta">{piezasTemporales.map((pieza, indice) => (
                                     <Fragment key={indice}>{indice > 0 && ' '}<span>{pieza}</span></Fragment>
                                   ))}</small>
-                                  {(claseDe(entregable) === 'cliente' || revisionDesde) && (
+                                  {(claseDe(entregable) === 'cliente' || revisionDesde || marcarInternos) && (
                                     <small className="entregable-revision">
                                       {claseDe(entregable) === 'cliente' && <span className="entregable-clase">{CLASE_ENTREGABLE_LABEL.cliente}</span>}
+                                      {/* Con cronograma oficial, lo interno se dice. */}
+                                      {marcarInternos && !esOficial(entregable) && <span className="entregable-clase" data-clase="interna">Interno</span>}
                                       {revisionDesde && <span>Revisión desde el {fmtLargo(revisionDesde)}</span>}
                                     </small>
                                   )}

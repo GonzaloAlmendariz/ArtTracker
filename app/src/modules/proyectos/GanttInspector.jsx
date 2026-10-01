@@ -10,12 +10,13 @@ import {
 } from '../../lib/icons.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
+import { origenDe } from '../../lib/cronograma-oficial.js';
 
 export default function GanttInspector({
   detalle, proyecto, responsable, criticidad, lineaBase, predecesora,
   importacion, responsables, bitacora = [], actividadOriginal = null, feriados = null, onCerrar, onEditar, onAbrirProyecto,
   onConfirmarRealizada, onReabrirRealizada, onCambiarEstado, entregables = [], onAbrirEntregable,
-  readOnly = false, opcionesResponsables = [], onAsignarResponsable = null,
+  readOnly = false, opcionesResponsables = [], onAsignarResponsable = null, conOrigen = false,
 }) {
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
@@ -92,6 +93,12 @@ export default function GanttInspector({
       <dl className="gantt-inspector-details">
         {/* Un solo día se dice como día; la duración, en días hábiles. */}
         <div><dt><IconHora aria-hidden="true" />Fechas</dt><dd><strong className="tnum">{rangoLegible(detalle.inicio, detalle.fin, hoyISO())}</strong>{duracion != null && <span>{duracion === 1 ? '1 día hábil' : `${duracion} días hábiles`}</span>}</dd></div>
+        {/* Oficial o interna, y de dónde viene (solo si el proyecto tiene un
+            cronograma oficial con el cual compararse). */}
+        {conOrigen && !esEtapa && (() => {
+          const origen = origenDe({ bitacora }, detalle, { proyecto, kind: detalle.kind });
+          return <div><dt><IconHistorial aria-hidden="true" />Origen</dt><dd><strong>{origen.titulo}</strong><span>{origen.detalle}</span></dd></div>;
+        })()}
         {/* El proyecto ya va bajo el título: aquí solo lo que no se ve arriba. */}
         {proyecto.deadline && <div><dt><IconProyecto aria-hidden="true" />Cierre del proyecto</dt><dd><strong className="tnum">{rangoLegible(proyecto.deadline, proyecto.deadline, hoyISO())}</strong></dd></div>}
         {!esEtapa && <div className={`gantt-inspector-assignment${responsable ? '' : ' is-unassigned'}`}>

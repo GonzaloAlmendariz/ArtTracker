@@ -1975,6 +1975,7 @@
   color: var(--primary);
   font-weight: 700;
 }
+.entregable-clase[data-clase="interna"] { background: var(--surface-2); color: var(--text-soft); }
 .entregable-deadline small.entregable-ciclo-texto { color: var(--primary); font-weight: 650; }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="comentarios"] { color: var(--warn-fg); }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="visto_bueno"],

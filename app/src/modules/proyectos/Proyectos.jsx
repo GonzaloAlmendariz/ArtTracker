@@ -42,6 +42,7 @@ import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
+import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet } from '../../lib/domain.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
@@ -1905,7 +1906,9 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const avisoFueraDeMacro = inspeccion?.kind === 'micro' && fuera(macroInspeccion)
     ? `Sus días quedan fuera de la macro, que va del ${fmtCorto(macroInspeccion.inicio)} al ${fmtCorto(macroInspeccion.fin)}`
     : null;
+  // Lo interno puede adelantarse o salirse de su fase sin aviso (dueño, 1 oct).
   const avisoFueraDeFase = inspeccion?.kind === 'macro' && fuera(faseInspeccion)
+    && !esInternaEn(data, proyecto, itemInspeccion, 'macro')
     ? `Sus fechas quedan fuera de la fase, que va del ${fmtCorto(faseInspeccion.inicio)} al ${fmtCorto(faseInspeccion.fin)}`
     : null;
   const responsablesInspeccion = inspeccion && inspeccion.kind !== 'etapa' && itemInspeccion
@@ -2081,7 +2084,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   <span className="acts-fila-copy"><small>{esEvento(m) ? 'Evento de un día' : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
                   <MarcaVencida estado={m.estado} fin={m.fin} />
-                  <MarcaFueraDeFase macro={m} fase={e} />
+                  {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
                 {esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
@@ -2533,7 +2536,9 @@ function MarcaFueraDeMacro({ micro, macro }) {
   );
 }
 
-// Lo mismo un nivel arriba: una macro vive dentro de las fechas de su fase.
+// Lo mismo un nivel arriba: una macro oficial vive dentro de las fechas de su
+// fase. Lo interno puede adelantarse a su fase («a la interna siempre se
+// pueden ir avanzando cosas para ganar tiempo»), así que no se marca.
 function MarcaFueraDeFase({ macro, fase }) {
   if (!fase?.inicio || !fase?.fin || !macro?.inicio || !macro?.fin) return null;
   if (macro.inicio >= fase.inicio && macro.fin <= fase.fin) return null;

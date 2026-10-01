@@ -49,6 +49,7 @@ import GanttSerieRow from './GanttSerieRow.jsx';
 import { estadoDeSerie, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import GanttInspector from './GanttInspector.jsx';
 import GanttEntregableInspector from './GanttEntregableInspector.jsx';
+import { esOficial, origenDe, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import useGanttLabelLayouts from './useGanttLabelLayouts.js';
 import { revertirImportacionCronograma } from '../../lib/schedule-import-apply.js';
 import { responsablesActivos } from '../../lib/team-management.js';
@@ -585,6 +586,10 @@ export default function Gantt({
     }
     return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
   }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente]);
+
+  // Proyectos con un cronograma oficial: en ellos se marca lo interno.
+  const conCronogramaOficial = useMemo(() => new Set((data.proyectos ?? [])
+    .filter((p) => tieneCronogramaOficial(data, p.id)).map((p) => p.id)), [data]);
 
   const layoutsEtiqueta = useGanttLabelLayouts({
     bodyRef: ganttBodyRef,
@@ -1664,6 +1669,10 @@ export default function Gantt({
               const fechas = pos
                 ? `${fmtCorto(dias[Math.max(0, Math.min(pos.ini, dias.length - 1))])} a ${fmtCorto(dias[Math.max(0, Math.min(pos.fin, dias.length - 1))])}`
                 : '';
+              // Lo interno (lo que agrega el equipo sobre el cronograma oficial)
+              // se distingue por su borde punteado, solo si hay uno oficial.
+              const interna = conCronogramaOficial.has(f.proyectoId)
+                && !esOficial(f, { proyecto: data.proyectos.find((p) => p.id === f.proyectoId), kind: f.kind });
 
               return (
                 <div key={`${f.kind}-${f.id}`}
@@ -1703,12 +1712,12 @@ export default function Gantt({
                         }}
                       >
                         <div
-                          className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
+                          className={`gantt-barra is-${f.kind} ${evento ? 'es-evento' : ''} ${interna ? 'es-interna' : ''} estado-${f.estado ?? 'na'} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''}`}
                           role="button"
                           tabIndex={0}
                           data-destacable={`${f.kind}:${f.id}`}
                           data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
+                          aria-label={`${f.nombre}.${evento ? ' Evento de un día.' : ''}${interna ? ' Interna.' : ''} ${ESTADO_LABEL[f.estado] ?? f.estado}. ${fechas}${r ? `. ${r.nombre}` : ''}${fueraDeFecha ? '. fuera de fecha' : ''}${textoVariacion ? `. ${textoVariacion}` : ''}${mostrarRutaCritica && criticidad ? `. ${detalleHolgura}` : ''}. Enter para abrir el detalle; Alt más flechas para mover`}
                           title={`${f.nombre}. ${fechas}${fueraDeFecha ? '. fuera de fecha' : ''}. clic para ver detalle`}
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
@@ -1847,6 +1856,8 @@ export default function Gantt({
             macros={data.macros.filter((item) => item.proyectoId === detalleSeleccionado.proyectoId)}
             micros={data.micros.filter((item) => item.proyectoId === detalleSeleccionado.proyectoId)}
             responsables={data.responsables}
+            bitacora={data.bitacora ?? []}
+            conOrigen={conCronogramaOficial.has(detalleSeleccionado.proyectoId)}
             hoy={hoy}
             readOnly={readOnly}
             onCerrar={cerrarInspector}
@@ -1855,6 +1866,7 @@ export default function Gantt({
           />
         ) : <GanttInspector
           readOnly={readOnly}
+          conOrigen={Boolean(detalleSeleccionado && conCronogramaOficial.has(detalleSeleccionado.proyectoId))}
           bitacora={data.bitacora}
           feriados={feriadosSet(data)}
           detalle={detalleSeleccionado}
