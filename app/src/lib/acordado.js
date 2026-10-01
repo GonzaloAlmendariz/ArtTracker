@@ -160,6 +160,8 @@ function conSuEntregable(crear, propuesta) {
       nombre: propuesta.nombre,
       ...(propuesta.tipo === 'micro' ? { microId: nueva.id } : { macroId: nueva.id }),
       responsableIds: propuesta.responsableId ? [propuesta.responsableId] : [],
+      // Opcional: el entregable formal que este adelanta.
+      ...(propuesta.avanceDe ? { avanceDe: propuesta.avanceDe } : {}),
     })(siguiente);
   };
 }

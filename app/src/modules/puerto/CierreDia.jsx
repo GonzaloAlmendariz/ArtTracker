@@ -26,6 +26,7 @@ import { IconActualizar, IconAgregar, IconCronograma, IconEntregable, IconAlerta
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
+import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
@@ -95,6 +96,13 @@ function PasarAlPlan({ data, hoy, propuesta: inicial, describir, onPasar }) {
           value={conEntregable}
           onChange={(valor) => setAjustes((previos) => ({ ...previos, conEntregable: valor }))}
         />
+        {conEntregable && (
+          <SelectorAvanceDe
+            proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
+            valor={propuesta.avanceDe}
+            onCambio={(avanceDe) => setAjustes((previos) => ({ ...previos, avanceDe }))}
+          />
+        )}
       </span>
     </PanelNombrar>
   );

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
-  diaEnFrase, productosDeTarea, proximasEntregas,
+  diaEnFrase, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances,
 } from './revision.js';
 import {
-  darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
+  addEntregable, darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
 } from './mutators.js';
 
 const base = () => ({
@@ -207,4 +207,29 @@ test('el cierre del día muestra el producto de cada tarea y lo que se entrega e
   assert.deepEqual(proximasEntregas(d, 'r-kam', hoy, { excluir: new Set(['macro:m2']) }), []);
   assert.deepEqual(proximasEntregas(d, 'r-uli', hoy), []);
   assert.deepEqual(['2026-10-01', '2026-10-02', '2026-10-07', '2026-09-28'].map((f) => diaEnFrase(f, hoy)), ['mañana', 'el viernes 2 oct', 'el 7 oct', 'el 28 set']);
+});
+
+test('un entregable interno puede ser avance de uno formal, y el formal resume sus avances (dueño, 1 oct)', () => {
+  let d = base();
+  d.proyectos[0].entregables.push(
+    { id: 'e-final', nombre: 'Informe final', fecha: '2026-10-20', estado: 'pendiente', clase: 'cliente' },
+    { id: 'e-otro', nombre: 'Otro', fecha: '2026-10-21', estado: 'pendiente' },
+  );
+  d.macros.push({ id: 'm9', proyectoId: 'p1', nombre: 'Primer avance', inicio: '2026-10-01', fin: '2026-10-05', estado: 'en_curso' });
+  // Al crear y al editar; un id que no existe o el propio no se guardan.
+  d = addEntregable('p1', { nombre: 'Primer avance del informe', macroId: 'm9', avanceDe: 'e-final' })(d);
+  const avance = d.proyectos[0].entregables.at(-1);
+  assert.equal(avance.avanceDe, 'e-final');
+  assert.equal(updSub('p1', 'entregables', avance.id, { avanceDe: 'no-existe' })(d).proyectos[0].entregables.at(-1).avanceDe, null);
+  assert.equal(updSub('p1', 'entregables', avance.id, { avanceDe: avance.id })(d).proyectos[0].entregables.at(-1).avanceDe, null);
+  // Solo los formales se ofrecen para adelantar.
+  assert.deepEqual(d.proyectos[0].entregables.filter(esEntregableFormal).map((e) => e.id), ['e-final']);
+  // El formal cuenta sus avances y dice en qué va el último.
+  const proyecto = d.proyectos[0];
+  assert.deepEqual(avancesDe(proyecto, 'e-final').map((e) => e.id), [avance.id]);
+  assert.equal(resumenDeAvances(avancesDe(proyecto, 'e-final'), '2026-10-01'), '1 avance; el último: entrega el lunes 5 oct');
+  let conVisto = marcarListoParaRevision({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-02T10:00:00.000Z' })(d);
+  conVisto = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-03T12:00:00.000Z' })(conVisto);
+  assert.equal(resumenDeAvances(avancesDe(conVisto.proyectos[0], 'e-final'), '2026-10-05'), '1 avance, el último con visto bueno el 3 oct');
+  assert.equal(resumenDeAvances([], '2026-10-01'), null);
 });

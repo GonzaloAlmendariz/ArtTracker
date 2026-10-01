@@ -32,9 +32,10 @@ import { entregablesPorPlan } from '../../lib/entregables-plan.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  ANTICIPACION_POR_CLASE, CLASE_ENTREGABLE_LABEL, CLASES_ENTREGABLE, anticipacionDe, cicloDe, claseDe, fechaRevision,
+  ANTICIPACION_POR_CLASE, CLASE_ENTREGABLE_LABEL, CLASES_ENTREGABLE, anticipacionDe, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances,
 } from '../../lib/revision.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
+import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
 
@@ -381,6 +382,12 @@ export default function EntregablesLane({
                                   value={edicionEntregable.encargadoEntregaId ?? null}
                                   onChange={(valor) => actualizarEdicionActiva({ encargadoEntregaId: valor ?? null })}
                                 />
+                                <SelectorAvanceDe
+                                  proyecto={proyecto}
+                                  propioId={entregable.id}
+                                  valor={edicionEntregable.avanceDe ?? null}
+                                  onCambio={(avanceDe) => actualizarEdicionActiva({ avanceDe })}
+                                />
                                 <span className="lista-edicion-actions">
                                   <Button
                                     label={`Cancelar edición de entregable ${entregable.nombre}`}
@@ -517,6 +524,20 @@ export default function EntregablesLane({
                                     <div>
                                       <dt>Revisión</dt>
                                       <dd>{cicloTexto}</dd>
+                                    </div>
+                                  )}
+                                  {entregable.avanceDe && proyecto.entregables.some((item) => item.id === entregable.avanceDe) && (
+                                    <div>
+                                      <dt>Avance de</dt>
+                                      <dd>{proyecto.entregables.find((item) => item.id === entregable.avanceDe).nombre}</dd>
+                                    </div>
+                                  )}
+                                  {avancesDe(proyecto, entregable.id).length > 0 && (
+                                    <div>
+                                      <dt>Avances</dt>
+                                      <dd>{resumenDeAvances(avancesDe(proyecto, entregable.id), fechaReferencia)}
+                                        <span>{avancesDe(proyecto, entregable.id).map((item) => item.nombre).join(', ')}</span>
+                                      </dd>
                                     </div>
                                   )}
                                 </dl>

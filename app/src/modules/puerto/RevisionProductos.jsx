@@ -86,6 +86,9 @@ function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, on
     datos.push(['Corrección para', fechaDato(ciclo.plazo, hoy), grupo === 'vencidas' ? 'danger' : 'warn']);
   }
   if (grupo !== 'esperando' && grupo !== 'revisando' && equipo) datos.push(['A cargo de', equipo]);
+  // Un avance de un entregable formal lo dice (dueño, 1 oct).
+  const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((item) => item.id === entregable.avanceDe) : null;
+  if (formal) datos.push(['Avance de', formal.nombre]);
   return (
     <li className="revision-fila" data-grupo={grupo}>
       <div className="revision-fila-cabeza">

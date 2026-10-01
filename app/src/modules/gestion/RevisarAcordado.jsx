@@ -20,6 +20,7 @@ import SelectorFecha from '../../components/SelectorFecha.jsx';
 import FranjaFecha, { fueraDelContexto } from '../../components/FranjaFecha.jsx';
 import { Cifras } from '../../components/ui.jsx';
 import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
+import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 
 const SIN_RESPONSABLE = 'sin-responsable';
 
@@ -171,6 +172,13 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
                 onChange={(valor) => onAjustar(propuesta.id, { conEntregable: valor })}
               />
             </span>
+            {propuesta.conEntregable !== false && (
+              <SelectorAvanceDe
+                proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
+                valor={propuesta.avanceDe}
+                onCambio={(avanceDe) => onAjustar(propuesta.id, { avanceDe })}
+              />
+            )}
           </div>
           <div className="acordado-fecha" data-aviso={fuera || propuesta.sinFecha || undefined}>
             <SelectorFecha

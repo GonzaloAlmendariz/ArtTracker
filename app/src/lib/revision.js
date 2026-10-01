@@ -289,3 +289,27 @@ export function proximasEntregas(data, responsableId, hoy, { dias = 7, excluir =
   }
   return salida.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
+
+// Un entregable del cronograma formal: va al cliente o vino del cronograma
+// importado. Es al que un entregable interno puede adelantar como avance.
+export const esEntregableFormal = (entregable) => claseDe(entregable) === 'cliente' || Boolean(entregable?.importSource?.importId);
+
+// Los avances de un entregable formal, en orden de fecha (dueño, 1 oct:
+// «versiones anticipadas de un entregable en cronograma formal»).
+export function avancesDe(proyecto, entregableId) {
+  return lista(proyecto?.entregables)
+    .filter((item) => item.avanceDe === entregableId)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}
+
+// «2 avances, el último con visto bueno el 3 oct», dicho para el formal.
+export function resumenDeAvances(avances, hoy) {
+  if (!avances.length) return null;
+  const ultimo = avances.at(-1);
+  const ciclo = cicloDe(ultimo);
+  const cerrada = lista(ultimo.rondas).filter((ronda) => ronda.cerradaEn).at(-1);
+  const cuantos = avances.length === 1 ? '1 avance' : `${avances.length} avances`;
+  if (entregableCerrado(ultimo)) return `${cuantos}, el último ya entregado`;
+  if (ciclo.fase === 'visto_bueno' && cerrada?.cerradaEn) return `${cuantos}, el último con visto bueno ${diaEnFrase(cerrada.cerradaEn.slice(0, 10), hoy)}`;
+  return `${cuantos}; el último: ${textoDeProducto(ultimo, hoy).toLocaleLowerCase('es')}`;
+}

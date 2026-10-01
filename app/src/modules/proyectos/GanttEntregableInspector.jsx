@@ -6,7 +6,7 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import {
   ESTADO_ENTREGABLE_LABEL, diffDays, entregableCerrado, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, cicloDe, claseDe, fechaRevision, textoDeProducto } from '../../lib/revision.js';
+import { CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances, textoDeProducto } from '../../lib/revision.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconCita, IconEditar, IconEntregable, IconHora, IconJerarquia, IconParticipantes,
@@ -91,6 +91,22 @@ export default function GanttEntregableInspector({
             {!entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}{ciclo.ronda > 0 ? `, ronda ${ciclo.ronda}` : ''}</span>}
           </dd>
         </div>
+        {/* Un avance dice qué adelanta; el formal, cuántos avances tuvo. */}
+        {entregable.avanceDe && (proyecto.entregables ?? []).some((item) => item.id === entregable.avanceDe) && (
+          <div>
+            <dt><IconEntregable aria-hidden="true" />Avance de</dt>
+            <dd><strong>{proyecto.entregables.find((item) => item.id === entregable.avanceDe).nombre}</strong></dd>
+          </div>
+        )}
+        {avancesDe(proyecto, entregable.id).length > 0 && (
+          <div>
+            <dt><IconEntregable aria-hidden="true" />Avances</dt>
+            <dd>
+              <strong>{resumenDeAvances(avancesDe(proyecto, entregable.id), hoy)}</strong>
+              <span>{avancesDe(proyecto, entregable.id).map((item) => item.nombre).join(', ')}</span>
+            </dd>
+          </div>
+        )}
       </dl>
 
       {ciclo.fase === 'comentarios' && ciclo.comentarios && (

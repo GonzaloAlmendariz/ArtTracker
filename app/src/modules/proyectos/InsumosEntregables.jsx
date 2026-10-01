@@ -85,7 +85,8 @@ function borradorTieneCambios(kind, item, borrador) {
     || (borrador.microId ?? null) !== (item.microId ?? null)
     || (borrador.clase ?? 'interno') !== claseDe(item)
     || (borrador.anticipacionDias ?? anticipacionDe(item)) !== anticipacionDe(item)
-    || (borrador.encargadoEntregaId ?? null) !== (item.encargadoEntregaId ?? null);
+    || (borrador.encargadoEntregaId ?? null) !== (item.encargadoEntregaId ?? null)
+    || (borrador.avanceDe ?? null) !== (item.avanceDe ?? null);
 }
 
 function razonEdicionNoGuardable(kind, item, borrador) {
@@ -257,6 +258,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       clase: claseDe(entregable),
       anticipacionDias: anticipacionDe(entregable),
       encargadoEntregaId: entregable.encargadoEntregaId ?? null,
+      avanceDe: entregable.avanceDe ?? null,
     });
   };
 
@@ -355,6 +357,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       clase: edicionEntregable.clase ?? 'interno',
       anticipacionDias: edicionEntregable.anticipacionDias ?? anticipacionDe(entregable),
       encargadoEntregaId: edicionEntregable.encargadoEntregaId ?? null,
+      avanceDe: edicionEntregable.avanceDe ?? null,
     };
     mutate((d) => mut.updSub(proyecto.id, 'entregables', id, { nombre, fecha, macroId, microId, ...revision })(moverPadre ? moverPadre(d) : d));
     setAnuncio(`Entregable actualizado: ${nombre}.${moverPadre ? ` También se movió «${vinculada.nombre}».` : ''}`);

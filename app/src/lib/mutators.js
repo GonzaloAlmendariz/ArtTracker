@@ -883,8 +883,14 @@ const normalizarSub = (key, item) => {
     ...(clase ? { clase } : {}),
     ...(anticipacionDias != null ? { anticipacionDias } : {}),
     ...(rondas.length ? { rondas } : {}),
+    // Avance de un entregable formal (dueño, 1 oct): el id del entregable que
+    // adelanta. Opcional; el llamador valida que exista en el proyecto.
+    ...(typeof item.avanceDe === 'string' && item.avanceDe && item.avanceDe !== item.id ? { avanceDe: item.avanceDe } : {}),
   };
 };
+// ¿Es un entregable de este proyecto, distinto del propio? (para `avanceDe`)
+const avanceValido = (proyecto, id, propio = null) => (typeof id === 'string' && id && id !== propio
+  && (proyecto?.entregables ?? []).some((item) => item.id === id) ? id : null);
 const agregarSub = (pid, key, item) => (d) => {
   if (!proyectoOperativo(d, pid)) return d;
   const limpio = normalizarSub(key, item);
@@ -899,7 +905,7 @@ export const addEtapa = (pid, { nombre, inicio, fin }) =>
   agregarSub(pid, 'etapas', { id: uid('e'), nombre, inicio, fin });
 export const addInsumo = (pid, nombre) =>
   agregarSub(pid, 'insumos', { id: uid('i'), nombre, estado: 'pendiente' });
-export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null }) => (d) => {
+export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
   // del padre (fin de la macro o último día laborable de la micro).
@@ -918,6 +924,7 @@ export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = nu
     ...(micro ? { microId: micro.id } : macro ? { macroId: macro.id } : {}),
     ...(equipo.length ? { responsableIds: equipo } : {}),
     ...(encargado ? { encargadoEntregaId: encargado } : {}),
+    ...(avanceValido(proyecto, avanceDe) ? { avanceDe } : {}),
   });
   if (!limpio) return d;
   return {
@@ -990,6 +997,9 @@ export const updSub = (pid, key, id, patch) => (d) => {
           ? patch.encargadoEntregaId : null,
       };
     }
+    if (Object.hasOwn(patch, 'avanceDe')) {
+      vinculoEntregable = { ...vinculoEntregable, avanceDe: avanceValido(proyecto, patch.avanceDe, id) };
+    }
   }
   const cambiaEstadoEntregable = key === 'entregables' && candidata
     && typeof patch?.estado === 'string' && patch.estado !== actual?.estado;
@@ -1009,7 +1019,11 @@ export const updSub = (pid, key, id, patch) => (d) => {
   // (o al soltarlo) hay que sobreescribir el padre anterior con null, porque
   // patchList fusiona y normalizarSub omite el campo ausente.
   const limpioFinal = key === 'entregables'
-    ? { ...limpio, macroId: limpio.macroId ?? null, microId: limpio.microId ?? null }
+    ? {
+      ...limpio, macroId: limpio.macroId ?? null, microId: limpio.microId ?? null,
+      // Quitar el vínculo de avance también tiene que sobreescribir el anterior.
+      ...(Object.hasOwn(patch, 'avanceDe') ? { avanceDe: limpio.avanceDe ?? null } : {}),
+    }
     : limpio;
   return {
     ...d,
