@@ -19,7 +19,7 @@
 // por proyecto. Se abre en el campo para pegar; «Leer el reporte» elige solos
 // los proyectos que el texto nombra, suma todas las líneas a la nota de cada
 // uno y deja lo demás igual: corregir, quitar, revisar lo acordado, registrar.
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -133,7 +133,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const [buscadoCon, setBuscadoCon] = useState(null);
   const [editando, setEditando] = useState(null);
 
-  const nombreProyecto = (id) => proyectos.find((proyecto) => proyecto.id === id);
+  const nombreProyecto = useCallback((id) => proyectos.find((proyecto) => proyecto.id === id), [proyectos]);
   const alternarProyecto = (id) => setProyectoIds((actual) => (
     actual.includes(id) ? actual.filter((item) => item !== id) : [...actual, id]
   ));
@@ -150,25 +150,31 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     setEditando(null);
   };
 
-  const cambiar = (id, patch) => setCandidatas((actual) => actual.map((item) => (item.id === id ? { ...item, ...patch } : item)));
-  const escribir = (proyectoId, valor) => setTextos((previos) => ({ ...previos, [proyectoId]: valor }));
+  // Funciones estables (U13 del loop de ingreso): escribir el título o una
+  // nota no vuelve a dibujar la lista de líneas ni las otras notas.
+  const cambiar = useCallback((id, patch) => setCandidatas((actual) => actual.map((item) => (item.id === id ? { ...item, ...patch } : item))), []);
+  const escribir = useCallback((proyectoId, valor) => setTextos((previos) => ({ ...previos, [proyectoId]: valor })), []);
   // Añadir una línea de la transcripción la escribe en la nota de su proyecto;
   // quitarla la saca de ahí.
-  const anadir = (item) => {
+  const anadir = useCallback((item) => {
     cambiar(item.id, { estado: 'aceptada' });
     setTextos((previos) => ({ ...previos, [item.proyectoId]: sumarLinea(previos[item.proyectoId], item.linea) }));
-  };
-  const quitar = (item) => {
+  }, [cambiar]);
+  const quitar = useCallback((item) => {
     cambiar(item.id, { estado: 'propuesta' });
     setTextos((previos) => ({ ...previos, [item.proyectoId]: quitarLinea(previos[item.proyectoId], item.linea) }));
-  };
+  }, [cambiar]);
   // Corregida a mano, la línea ya no es una propuesta de ArtTracker: los motivos
   // (lo que faltaba, lo que se interpretó) dejan de valer.
-  const cambiarLinea = (id, linea) => cambiar(id, { linea, tipo: tipoDeLinea(linea) ?? 'otra', motivos: [], editada: true });
+  const cambiarLinea = useCallback((id, linea) => cambiar(id, { linea, tipo: tipoDeLinea(linea) ?? 'otra', motivos: [], editada: true }), [cambiar]);
 
-  const altas = (candidatas ?? []).filter((item) => item.estado === 'propuesta' && item.confianza === 'alta'
-    && proyectoIds.includes(item.proyectoId) && item.linea.trim());
-  const aceptarAltas = () => altas.forEach(anadir);
+  const altas = useMemo(() => (candidatas ?? []).filter((item) => item.estado === 'propuesta' && item.confianza === 'alta'
+    && proyectoIds.includes(item.proyectoId) && item.linea.trim()), [candidatas, proyectoIds]);
+  const aceptarAltas = useCallback(() => altas.forEach(anadir), [altas, anadir]);
+  // Lo que cada nota necesita y no cambia al escribir: su «onChange» y las
+  // actividades que ofrece «#».
+  const escritores = useMemo(() => Object.fromEntries(proyectoIds.map((id) => [id, (valor) => escribir(id, valor)])), [proyectoIds, escribir]);
+  const actividadesPorProyecto = useMemo(() => Object.fromEntries(proyectoIds.map((id) => [id, actividadesDeProyecto(data, id)])), [proyectoIds, data]);
 
   // Reporte del día: se lee contra todos los proyectos en curso, quedan
   // marcados los que el texto nombra y todas las líneas pasan a sus notas (lo
@@ -206,7 +212,10 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // Paso final, como en la reunión de estatus: lo acordado como propuestas
   // para el plan, nada marcado, y el registro se puede deshacer.
   const hoy = useMemo(() => hoyISO(), []);
-  const acordado = useRevisarAcordado(data, notas, hoy, fecha);
+  // Lo acordado se recalcula con prioridad baja: escribir no espera a que se
+  // relean las notas (U13 del loop de ingreso).
+  const notasDiferidas = useDeferredValue(notas);
+  const acordado = useRevisarAcordado(data, notasDiferidas, hoy, fecha);
   const { propuestas, aCrear, enRevision } = acordado;
 
   const registrar = () => {
@@ -418,15 +427,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                       }}
                     />
                   ) : (
-                  <EditorRico
+                  <EditorDeNota
                     value={textos[id] ?? ''}
-                    onChange={(valor) => escribir(id, valor)}
+                    onChange={escritores[id]}
                     limite={LIMITE_NOTA}
                     compacto
                     captura
                     personas={autores}
-                    entregables={proyecto?.entregables ?? []}
-                    actividades={actividadesDeProyecto(data, id)}
+                    entregables={proyecto?.entregables ?? SIN_ENTREGABLES}
+                    actividades={actividadesPorProyecto[id]}
                     etiqueta={`Nota de la reunión para ${proyecto?.nombre ?? 'el proyecto'}`}
                     placeholder="Escribe libre; / abre una sección, @ persona, $ fecha, # plan"
                   />
@@ -472,143 +481,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         </div>
 
         {candidatas !== null && (
-          <section className="particular-resultados" aria-label="Datos clave encontrados">
-            <header className="particular-resultados-head">
-              <div>
-                <span className="micro-label">Datos clave</span>
-                <p>
-                  {candidatas.length === 0
-                    ? 'No se encontraron decisiones, compromisos ni fechas en el texto.'
-                    : `${candidatas.length} ${candidatas.length === 1 ? 'línea propuesta' : 'líneas propuestas'}`}
-                  {aceptadas.length > 0 && (
-                    <>{' '}<span className="chip">{aceptadas.length} {aceptadas.length === 1 ? 'añadida' : 'añadidas'}</span></>
-                  )}
-                </p>
-              </div>
-              {altas.length > 0 && (
-                <button type="button" className="btn-ghost" onClick={aceptarAltas}>
-                  <IconHecha aria-hidden="true" />
-                  Añadir {altas.length === 1 ? 'la 1 de confianza alta' : `las ${altas.length} de confianza alta`}
-                </button>
-              )}
-            </header>
-            {candidatas.length > 0 && (
-              <ul className="particular-lista">
-                {candidatas.map((item) => {
-                  const enEdicion = editando === item.id;
-                  const destino = nombreProyecto(item.proyectoId);
-                  const destinoValido = proyectoIds.includes(item.proyectoId);
-                  return (
-                    <li key={item.id} className="particular-linea" data-estado={item.estado}>
-                      <div className="particular-linea-meta">
-                        <span className="chip particular-tipo" data-tipo={item.tipo}>
-                          {ETIQUETA_TIPO[item.tipo] ?? 'Sin tipo'}
-                        </span>
-                        {item.editada ? (
-                          <span className="particular-corregida">Corregida</span>
-                        ) : item.confianza === 'media' && (
-                          <span className="particular-confianza" title="ArtTracker no está seguro de algo en esta línea; revisa los detalles">
-                            Revisar
-                          </span>
-                        )}
-                        <select
-                          className="select particular-destino"
-                          value={destinoValido ? item.proyectoId : ''}
-                          aria-label="Proyecto destino"
-                          aria-invalid={!destinoValido}
-                          data-revisar={item.revisarProyecto && item.estado === 'propuesta' ? '' : undefined}
-                          onChange={(evento) => cambiar(item.id, { proyectoId: evento.target.value, revisarProyecto: false })}
-                        >
-                          {!destinoValido && <option value="">Elige un proyecto</option>}
-                          {proyectoIds.map((id) => (
-                            <option key={id} value={id}>{nombreProyecto(id)?.codigo ?? id}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="particular-linea-texto">
-                        {enEdicion ? (
-                          <EditorRico
-                            value={item.linea}
-                            onChange={(linea) => cambiarLinea(item.id, linea)}
-                            compacto
-                            limite={600}
-                            etiqueta="Corregir la línea propuesta"
-                            personas={autores}
-                            entregables={destino?.entregables ?? []}
-                            actividades={actividadesDeProyecto(data, item.proyectoId)}
-                          />
-                        ) : (
-                          <BitacoraFormattedContent texto={item.linea} className="particular-linea-render" />
-                        )}
-                        {item.motivos.length > 0 && item.estado !== 'descartada' && (
-                          <small className="particular-motivos">
-                            {item.motivos.map((motivo, indice) => (
-                              <Fragment key={motivo}>{indice > 0 && ' '}<span>{motivo}</span></Fragment>
-                            ))}
-                          </small>
-                        )}
-                        {item.estado !== 'descartada' && (
-                          <details className="particular-original">
-                            <summary>Lo que se dijo</summary>
-                            <q>{item.original}</q>
-                          </details>
-                        )}
-                      </div>
-                      <div className="particular-linea-acciones">
-                        {/* Una vez en la nota, la línea se corrige ahí mismo. */}
-                        {item.estado === 'propuesta' && (
-                          <button
-                            type="button"
-                            className="particular-btn"
-                            aria-pressed={enEdicion}
-                            onClick={() => setEditando(enEdicion ? null : item.id)}
-                          >
-                            <IconEditar aria-hidden="true" />
-                            {enEdicion ? 'Listo' : 'Corregir'}
-                          </button>
-                        )}
-                        {item.estado === 'propuesta' && (
-                          <>
-                            <button
-                              type="button"
-                              className="particular-btn is-principal"
-                              disabled={!item.linea.trim() || !destinoValido}
-                              onClick={() => { anadir(item); if (enEdicion) setEditando(null); }}
-                            >
-                              Añadir
-                            </button>
-                            <button
-                              type="button"
-                              className="particular-btn"
-                              onClick={() => { cambiar(item.id, { estado: 'descartada' }); if (enEdicion) setEditando(null); }}
-                            >
-                              Descartar
-                            </button>
-                          </>
-                        )}
-                        {item.estado === 'aceptada' && (
-                          <>
-                            <span className="particular-estado"><IconHecha aria-hidden="true" /> Añadida</span>
-                            <button type="button" className="particular-btn" onClick={() => quitar(item)}>
-                              Quitar
-                            </button>
-                          </>
-                        )}
-                        {item.estado === 'descartada' && (
-                          <>
-                            <span className="particular-estado">Descartada</span>
-                            <button type="button" className="particular-btn" onClick={() => cambiar(item.id, { estado: 'propuesta' })}>
-                              Recuperar
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+          <ListaCandidatas
+            candidatas={candidatas} proyectoIds={proyectoIds} editando={editando} altas={altas} aceptadas={aceptadas.length}
+            data={data} autores={autores} nombreProyecto={nombreProyecto}
+            onAceptarAltas={aceptarAltas} onCambiar={cambiar} onCambiarLinea={cambiarLinea}
+            onAnadir={anadir} onQuitar={quitar} onEditando={setEditando}
+          />
         )}
 
         </details>
@@ -701,3 +579,154 @@ function PuntosDeAgenda({ agenda, porPunto, otros, onPunto, onOtros, editorProps
     </div>
   );
 }
+
+// El editor de cada nota solo se vuelve a dibujar si cambia lo suyo.
+const EditorDeNota = memo(EditorRico);
+const SIN_ENTREGABLES = [];
+
+// Las líneas leídas del texto pegado, con sus acciones. Memorizada: escribir el
+// título o una nota no la vuelve a dibujar (U13 del loop de ingreso).
+const ListaCandidatas = memo(function ListaCandidatas({
+  candidatas, proyectoIds, editando, altas, aceptadas, data, autores, nombreProyecto,
+  onAceptarAltas, onCambiar, onCambiarLinea, onAnadir, onQuitar, onEditando,
+}) {
+  return (
+  <section className="particular-resultados" aria-label="Datos clave encontrados">
+              <header className="particular-resultados-head">
+                <div>
+                  <span className="micro-label">Datos clave</span>
+                  <p>
+                    {candidatas.length === 0
+                      ? 'No se encontraron decisiones, compromisos ni fechas en el texto.'
+                      : `${candidatas.length} ${candidatas.length === 1 ? 'línea propuesta' : 'líneas propuestas'}`}
+                    {aceptadas > 0 && (
+                      <>{' '}<span className="chip">{aceptadas} {aceptadas === 1 ? 'añadida' : 'añadidas'}</span></>
+                    )}
+                  </p>
+                </div>
+                {altas.length > 0 && (
+                  <button type="button" className="btn-ghost" onClick={onAceptarAltas}>
+                    <IconHecha aria-hidden="true" />
+                    Añadir {altas.length === 1 ? 'la 1 de confianza alta' : `las ${altas.length} de confianza alta`}
+                  </button>
+                )}
+              </header>
+              {candidatas.length > 0 && (
+                <ul className="particular-lista">
+                  {candidatas.map((item) => {
+                    const enEdicion = editando === item.id;
+                    const destino = nombreProyecto(item.proyectoId);
+                    const destinoValido = proyectoIds.includes(item.proyectoId);
+                    return (
+                      <li key={item.id} className="particular-linea" data-estado={item.estado}>
+                        <div className="particular-linea-meta">
+                          <span className="chip particular-tipo" data-tipo={item.tipo}>
+                            {ETIQUETA_TIPO[item.tipo] ?? 'Sin tipo'}
+                          </span>
+                          {item.editada ? (
+                            <span className="particular-corregida">Corregida</span>
+                          ) : item.confianza === 'media' && (
+                            <span className="particular-confianza" title="ArtTracker no está seguro de algo en esta línea; revisa los detalles">
+                              Revisar
+                            </span>
+                          )}
+                          <select
+                            className="select particular-destino"
+                            value={destinoValido ? item.proyectoId : ''}
+                            aria-label="Proyecto destino"
+                            aria-invalid={!destinoValido}
+                            data-revisar={item.revisarProyecto && item.estado === 'propuesta' ? '' : undefined}
+                            onChange={(evento) => onCambiar(item.id, { proyectoId: evento.target.value, revisarProyecto: false })}
+                          >
+                            {!destinoValido && <option value="">Elige un proyecto</option>}
+                            {proyectoIds.map((id) => (
+                              <option key={id} value={id}>{nombreProyecto(id)?.codigo ?? id}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="particular-linea-texto">
+                          {enEdicion ? (
+                            <EditorRico
+                              value={item.linea}
+                              onChange={(linea) => onCambiarLinea(item.id, linea)}
+                              compacto
+                              limite={600}
+                              etiqueta="Corregir la línea propuesta"
+                              personas={autores}
+                              entregables={destino?.entregables ?? []}
+                              actividades={actividadesDeProyecto(data, item.proyectoId)}
+                            />
+                          ) : (
+                            <BitacoraFormattedContent texto={item.linea} className="particular-linea-render" />
+                          )}
+                          {item.motivos.length > 0 && item.estado !== 'descartada' && (
+                            <small className="particular-motivos">
+                              {item.motivos.map((motivo, indice) => (
+                                <Fragment key={motivo}>{indice > 0 && ' '}<span>{motivo}</span></Fragment>
+                              ))}
+                            </small>
+                          )}
+                          {item.estado !== 'descartada' && (
+                            <details className="particular-original">
+                              <summary>Lo que se dijo</summary>
+                              <q>{item.original}</q>
+                            </details>
+                          )}
+                        </div>
+                        <div className="particular-linea-acciones">
+                          {/* Una vez en la nota, la línea se corrige ahí mismo. */}
+                          {item.estado === 'propuesta' && (
+                            <button
+                              type="button"
+                              className="particular-btn"
+                              aria-pressed={enEdicion}
+                              onClick={() => onEditando(enEdicion ? null : item.id)}
+                            >
+                              <IconEditar aria-hidden="true" />
+                              {enEdicion ? 'Listo' : 'Corregir'}
+                            </button>
+                          )}
+                          {item.estado === 'propuesta' && (
+                            <>
+                              <button
+                                type="button"
+                                className="particular-btn is-principal"
+                                disabled={!item.linea.trim() || !destinoValido}
+                                onClick={() => { onAnadir(item); if (enEdicion) onEditando(null); }}
+                              >
+                                Añadir
+                              </button>
+                              <button
+                                type="button"
+                                className="particular-btn"
+                                onClick={() => { onCambiar(item.id, { estado: 'descartada' }); if (enEdicion) onEditando(null); }}
+                              >
+                                Descartar
+                              </button>
+                            </>
+                          )}
+                          {item.estado === 'aceptada' && (
+                            <>
+                              <span className="particular-estado"><IconHecha aria-hidden="true" /> Añadida</span>
+                              <button type="button" className="particular-btn" onClick={() => onQuitar(item)}>
+                                Quitar
+                              </button>
+                            </>
+                          )}
+                          {item.estado === 'descartada' && (
+                            <>
+                              <span className="particular-estado">Descartada</span>
+                              <button type="button" className="particular-btn" onClick={() => onCambiar(item.id, { estado: 'propuesta' })}>
+                                Recuperar
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+  );
+});
