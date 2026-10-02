@@ -23,7 +23,7 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { AnilloDistribucion, LeyendaDistribucion } from '../../components/graficos.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconNuevoEvento, IconParticipantes, IconVideollamada, IconSecResumenOperativo } from '../../lib/icons.js';
+import { IconAgregar, IconCalendario, IconEditar, IconDesplegar, IconExportar, IconNuevoEvento, IconParticipantes, IconVideollamada, IconSecResumenOperativo, IconPegarReporte } from '../../lib/icons.js';
 import { etiquetaProgramacion, eventoEstatusSemanal, proyectosDelRecorrido } from '../../lib/reunion-estatus.js';
 import ReunionSemanal from './ReunionSemanal.jsx';
 import ProgramarEstatusSemanal from './ProgramarEstatusSemanal.jsx';
@@ -68,6 +68,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   // Reunión particular (F4c): un tema concreto, desde una transcripción.
   const [particular, setParticular] = useState(false);
   const particularRef = useRef(null);
+  // Reporte del día (loop de ingreso, U5): pegar y repartir por proyecto.
+  const [reporte, setReporte] = useState(false);
+  const reporteRef = useRef(null);
   // Reuniones agendadas: `true` agenda una nueva; un evento la edita.
   const [agendando, setAgendando] = useState(null);
   const [enCurso, setEnCurso] = useState(null);
@@ -146,6 +149,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             </button>
             <button ref={particularRef} type="button" className="btn-ghost" onClick={() => setParticular(true)}>
               <IconVideollamada aria-hidden="true" /> Registrar reunión particular
+            </button>
+            <button ref={reporteRef} type="button" className="btn-ghost" onClick={() => setReporte(true)}>
+              <IconPegarReporte aria-hidden="true" /> Ingresar reporte del día
             </button>
             {/* Antes de registrarla: qué decir de cada proyecto. */}
             <button type="button" className="btn-ghost" onClick={() => irA('/panorama/resumen-operativo')}
@@ -540,6 +546,15 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           mutate={mutate}
           restoreFocusRef={particularRef}
           onCerrar={() => setParticular(false)}
+        />
+      )}
+      {reporte && (
+        <ReunionParticular
+          data={data}
+          mutate={mutate}
+          reporte
+          restoreFocusRef={reporteRef}
+          onCerrar={() => setReporte(false)}
         />
       )}
       {(registrando || completando) && (

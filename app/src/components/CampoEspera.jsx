@@ -19,7 +19,7 @@ export default function CampoEspera({ espera, onCambio, sugerencias = [] }) {
       <Switch label="Espera a alguien de fuera"
         description={llego
           ? `La respuesta${llego.de ? ` de ${llego.de}` : ''} llegó el ${fmtCorto(llego.llegoEn)}.`
-          : 'Mientras espera, no cuenta como atraso; avisa si la respuesta no llega a tiempo.'}
+          : 'Mientras espera, no cuenta como atraso.'}
         value={activa}
         onChange={(valor) => onCambio(valor ? { de: '', que: '', desde: hoyISO() } : (llego ?? null))} />
       {activa && (

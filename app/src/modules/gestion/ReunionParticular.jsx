@@ -14,13 +14,18 @@
 // uno por estudio— y otro para lo que salga fuera de la agenda. Al registrar se
 // arma una sola nota con un apartado por punto comentado; el evento queda
 // realizado y apunta a la reunión registrada.
+//
+// Con `reporte` (loop de ingreso, U5): el reporte del día que el dueño escribe
+// por proyecto. Se abre en el campo para pegar; «Leer el reporte» elige solos
+// los proyectos que el texto nombra, suma todas las líneas a la nota de cada
+// uno y deja lo demás igual: corregir, quitar, revisar lo acordado, registrar.
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
 import { marcaElegida, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
-import { hoyISO, ROL_LABEL } from '../../lib/domain.js';
+import { fmtCorto, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -34,7 +39,7 @@ import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/r
 import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
 } from '../../lib/transcripcion.js';
-import { IconBuscar, IconEditar, IconHecha, IconParticipantes } from '../../lib/icons.js';
+import { IconBuscar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
@@ -65,14 +70,14 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrado
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto'];
 
-export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, restoreFocusRef = null }) {
+export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, reporte = false, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
   // Borrador (29 sep): lo escrito se guarda mientras se redacta y vuelve al
   // reabrir el diálogo; se borra al registrar o al descartarlo.
   // Cada reunión agendada guarda su propio borrador.
-  const claveBorrador = agendada ? `${CLAVE_BORRADOR}:${agendada.id}` : CLAVE_BORRADOR;
+  const claveBorrador = agendada ? `${CLAVE_BORRADOR}:${agendada.id}` : reporte ? `${CLAVE_BORRADOR}:reporte` : CLAVE_BORRADOR;
   const agenda = agendada?.reunionParticular?.agenda ?? [];
   const [recuperado, setRecuperado] = useState(() => {
     const borrador = leerBorrador(claveBorrador, { campos: CAMPOS_BORRADOR });
@@ -85,8 +90,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       textos: Object.fromEntries(Object.entries(borrador.textos ?? {}).filter(([id]) => vigentes.has(id))),
     };
   });
-  const [titulo, setTitulo] = useState(recuperado?.titulo ?? agendada?.titulo ?? '');
   const [fecha, setFecha] = useState(() => recuperado?.fecha ?? agendada?.fecha ?? hoyISO());
+  const [titulo, setTitulo] = useState(recuperado?.titulo ?? agendada?.titulo ?? (reporte ? `Reporte del ${fmtCorto(fecha)}` : ''));
   const autorFijo = autorDeRegistro(data);
   const [autorId, setAutorId] = useState(
     () => autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
@@ -164,6 +169,26 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     && proyectoIds.includes(item.proyectoId) && item.linea.trim());
   const aceptarAltas = () => altas.forEach(anadir);
 
+  // Reporte del día: se lee contra todos los proyectos en curso, quedan
+  // marcados los que el texto nombra y todas las líneas pasan a sus notas (lo
+  // escribió el dueño: cada línea cuenta); lo que sobre se quita.
+  const leerReporte = () => {
+    if (!texto.trim()) return;
+    const todos = proyectos.map((proyecto) => proyecto.id);
+    const halladas = lineasCandidatas(texto, data, { proyectoIds: todos, fechaReunion: fecha })
+      .filter((candidata) => candidata.linea.trim());
+    const nombrados = todos.filter((id) => halladas.some((candidata) => candidata.proyectoId === id));
+    const notasNuevas = {};
+    for (const candidata of halladas) notasNuevas[candidata.proyectoId] = sumarLinea(notasNuevas[candidata.proyectoId], candidata.linea);
+    setProyectoIds(nombrados);
+    setTextos(notasNuevas);
+    setCandidatas(halladas.map((candidata) => ({ ...candidata, estado: 'aceptada' })));
+    setBuscadoCon(claveDeBusqueda(texto, fecha, nombrados));
+    setEditando(null);
+  };
+  const reporteSinLeer = reporte && candidatas === null;
+
+
   const aceptadas = (candidatas ?? []).filter((item) => item.estado === 'aceptada');
   // Una nota por proyecto marcado que tenga algo escrito. Desmarcar un
   // proyecto no borra lo escrito: vuelve al marcarlo de nuevo.
@@ -200,7 +225,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     borrarBorrador(claveBorrador);
     let cerrarAviso = null;
     cerrarAviso = toast({
-      body: `Reunión particular registrada: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
+      body: `${reporte ? 'Reporte registrado' : 'Reunión particular registrada'}: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
       uniqueID: 'reunion-particular',
       autoHideDuration: DURACION_AVISO,
       endContent: (
@@ -214,7 +239,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     onCerrar();
   };
 
-  const faltaParaRegistrar = !tituloValido
+  const faltaParaRegistrar = reporteSinLeer
+    ? (texto.trim() ? 'Reporte listo para leer' : 'Pega el reporte para empezar')
+    : !tituloValido
     ? 'Escribe el título de la reunión'
     : proyectoIds.length === 0
       ? 'Marca el proyecto del que se habla'
@@ -223,8 +250,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         : excedidas.length
           ? 'Una nota supera el largo permitido; acórtala'
           : notas.length === 1
-            ? 'Se creará 1 nota tipo reunión'
-            : `Se crearán ${notas.length} notas tipo reunión, una por proyecto`;
+            ? (reporte ? 'Se creará 1 nota' : 'Se creará 1 nota tipo reunión')
+            : `Se crearán ${notas.length} ${reporte ? 'notas' : 'notas tipo reunión'}, una por proyecto`;
 
   const aprobados = proyectos.filter((proyecto) => proyecto.aprobado);
   const sinAprobar = proyectos.filter((proyecto) => !proyecto.aprobado);
@@ -253,10 +280,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       maxHeight="calc(100vh - var(--space-8))"
     >
       <AppDialogHeader
-        title={agendada ? agendada.titulo : 'Registrar reunión particular'}
+        title={agendada ? agendada.titulo : reporte ? 'Ingresar reporte del día' : 'Registrar reunión particular'}
         subtitle={agendada
           ? 'Anota bajo cada punto de agenda lo que se diga; al final revisas lo acordado'
-          : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
+          : reporte
+            ? 'Pega el reporte con el nombre de cada proyecto como título'
+            : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
       />
@@ -273,6 +302,40 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             onDestino={acordado.cambiarDestino}
             onEfecto={acordado.alternarEfecto}
           />
+        ) : reporteSinLeer ? (
+          <div className="particular-reporte">
+            <div className="particular-meta">
+              <AppDateField label="Fecha del reporte" value={fecha} onChange={(valor) => {
+                const nueva = valor || hoyISO();
+                if (titulo === `Reporte del ${fmtCorto(fecha)}`) setTitulo(`Reporte del ${fmtCorto(nueva)}`);
+                setFecha(nueva);
+              }} />
+              {!autorFijo && <div className="particular-autor">
+                <Selector
+                  label="Quién registra"
+                  description={AVISO_QUIEN_REGISTRA}
+                  options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
+                  renderOption={renderOpcionTarjeta}
+                  startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
+                  value={autorId}
+                  onChange={setAutorId}
+                />
+              </div>}
+            </div>
+            <div className="field particular-fuente">
+              <label htmlFor="particular-reporte-texto">Reporte</label>
+              <textarea
+                id="particular-reporte-texto"
+                data-autofocus
+                className="textarea"
+                rows={14}
+                value={texto}
+                maxLength={LIMITE_FUENTE}
+                placeholder={'Nombre del proyecto\n* Kamila tiene hasta hoy al mediodía para enviar la base.\n* Esperar la respuesta del cliente sobre la muestra.'}
+                onChange={(evento) => setTexto(evento.target.value)}
+              />
+            </div>
+          </div>
         ) : (<>
         <div className="particular-meta">
           <div className="field">
@@ -552,7 +615,10 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
             : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
-          {acordado.porRevisar > 0 && !enRevision ? (
+          {reporteSinLeer ? (
+            <Button label="Leer el reporte" variant="primary" icon={<IconPegarReporte aria-hidden="true" />}
+              isDisabled={!texto.trim()} onClick={leerReporte} />
+          ) : acordado.porRevisar > 0 && !enRevision ? (
             <Button
               label={`Revisar lo acordado (${acordado.porRevisar})`}
               variant="primary"
@@ -562,7 +628,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             />
           ) : (
             <Button
-              label={aCrear.length > 0 ? `Registrar y agregar ${aCrear.length} al plan` : 'Registrar reunión particular'}
+              label={aCrear.length > 0 ? `Registrar y agregar ${aCrear.length} al plan` : reporte ? 'Registrar reporte' : 'Registrar reunión particular'}
               variant="primary"
               isDisabled={!valido}
               {...(!valido ? { 'aria-describedby': 'particular-resumen', title: String(faltaParaRegistrar ?? '') } : {})}

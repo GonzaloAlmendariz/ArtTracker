@@ -161,9 +161,11 @@ const patronesFechaDe = () => (patronesFecha ??= [
   },
   {
     // «Hoy»: el día de la reunión o del reporte («hasta hoy al mediodía»).
+    // Se reemplaza por la fecha: la nota se relee otros días y «hoy» ya no
+    // diría cuál era.
     patron: /\bhoy\b/g,
     resolver: (_m, fecha) => fecha,
-    modo: 'anotar',
+    modo: 'reemplazar',
   },
   {
     // «Mañana», pero no «en la mañana» ni «por la mañana», que son una hora.

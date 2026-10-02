@@ -102,6 +102,7 @@ export {
   Network as IconSecCoordinacion,
   ClipboardCheck as IconSecCierreDia,
   FileSearch as IconSecRevisiones,
+  ClipboardPaste as IconPegarReporte,
   Hourglass as IconSecEsperas,
   BellRing as IconSecAlertas,
   TrendingUp as IconSecIndicadores,
