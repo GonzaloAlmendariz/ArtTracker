@@ -159,6 +159,11 @@ const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area'
     aliases: ['Diario', 'Pendientes', 'Registro', 'Seguimiento', 'Historial', 'Lecciones aprendidas'],
     legacyPaths: ['/bitacora', '/bitacora/registro', '/bitacora/seguimiento'],
   }),
+  // Reporte del día (loop de ingreso, U19): la organización propia del dueño,
+  // no una reunión; pegar el reporte y repartirlo por proyecto.
+  section('reporte', 'Reporte del día', '/gestion-area/reporte', {
+    aliases: ['Ingresar reporte', 'Pegar reporte', 'Reporte diario', 'Mi día', 'Organizar el día'],
+  }),
   section('reuniones', 'Reuniones', '/gestion-area/reuniones', {
     aliases: ['Reunión semanal', 'Reunión de estatus', 'Reunión particular', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
   }),

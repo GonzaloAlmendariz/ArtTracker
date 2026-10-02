@@ -122,7 +122,9 @@ export {
   ChartLine as IconSecProyeccion,
   CalendarDays as IconSecCalendario,
   CalendarX2 as IconSecCruces,
-  NotebookPen as IconSecBitacora,
+  // La Bitácora ya no repite el ícono de su módulo (Gestión del área).
+  BookOpenText as IconSecBitacora,
+  ClipboardPen as IconSecReporte,
   MessagesSquare as IconSecReuniones,
   Gavel as IconSecDecisiones,
   Archive as IconSecActas,

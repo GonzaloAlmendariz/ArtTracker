@@ -16,7 +16,7 @@ const EXPECTED_SECTION_IDS = {
   proyectos: ['ficha', 'fase-estudio', 'roles', 'plan-trabajo', 'cronograma', 'insumos-entregables', 'presupuesto', 'control-riesgos', 'cierre'],
   equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'proyeccion-carga'],
   calendario: ['calendario', 'cruces-agenda'],
-  'gestion-area': ['bitacora', 'reuniones', 'decisiones', 'cierres-anio', 'cobertura-datos'],
+  'gestion-area': ['bitacora', 'reporte', 'reuniones', 'decisiones', 'cierres-anio', 'cobertura-datos'],
 };
 
 test('el manifiesto congela los módulos y todos los IDs públicos acordados', () => {
@@ -98,8 +98,8 @@ test('las secciones inválidas vuelven al destino seguro de su módulo', () => {
   assert.equal(canonicalizeNavigationLocation('/proyectos/p-1/no-existe#panel'), '/proyectos/p-1/ficha#panel');
 });
 
-test('la arquitectura definitiva tiene exactamente cinco tabs y treinta destinos', () => {
+test('la arquitectura definitiva tiene exactamente cinco tabs y treinta y un destinos', () => {
   assert.equal(NAVIGATION_MODULES.length, 5);
-  assert.equal(NAVIGATION_SECTIONS.length, 30);
+  assert.equal(NAVIGATION_SECTIONS.length, 31);
   assert.equal(NAVIGATION_SECTIONS.filter((entry) => entry.requiresProjectId).length, 9);
 });

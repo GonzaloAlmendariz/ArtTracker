@@ -81,7 +81,7 @@ export default function Bitacora({
   }), [delProyecto, data, enfoque.alcance]);
 
   const conteos = useMemo(() => {
-    const c = { todos: delProyecto.length, avance: 0, dificultad: 0, observacion: 0, decision: 0, reunion: 0 };
+    const c = { todos: delProyecto.length, avance: 0, dificultad: 0, observacion: 0, decision: 0, reunion: 0, reporte: 0 };
     for (const e of delProyecto) c[e.tipo] = (c[e.tipo] ?? 0) + 1;
     return c;
   }, [delProyecto]);
@@ -123,7 +123,7 @@ export default function Bitacora({
   // Pulso de los últimos 14 días (apilado por tipo, colores semánticos)
   const COLOR_TIPO = {
     avance: 'var(--success)', dificultad: 'var(--warn)',
-    observacion: 'var(--primary)', decision: 'var(--tipo-decision, var(--signal))', reunion: 'var(--data-neutral)',
+    observacion: 'var(--primary)', decision: 'var(--tipo-decision, var(--signal))', reunion: 'var(--data-neutral)', reporte: 'var(--info-fg)',
   };
   const pulso = useMemo(() => {
     const hoy = hoyISO();
@@ -182,7 +182,7 @@ export default function Bitacora({
         filters={seccion === 'registro' ? (
           <>
             <span className="filter-chips" role="group" aria-label="Filtrar por tipo">
-              {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion'].map((t) => (
+              {['todos', 'avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'].map((t) => (
                 <button
                   type="button"
                   key={t}

@@ -31,7 +31,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
-import { estiloAsignable, Progress } from '../../components/ui.jsx';
+import { estiloAsignable, Progress, ViewRegion } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -71,7 +71,7 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrado
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto'];
 
-export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, reporte = false, restoreFocusRef = null }) {
+export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, reporte = false, enPagina = false, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
@@ -222,9 +222,13 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     if (!valido) return;
     const reunionId = agendada ? `reu-${agendada.id}` : null;
     // Las líneas «Lección:» e «Insumo:» crean su lección y su insumo (U8).
-    const conNotas = mut.addEntradasReunion({
-      fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
-    });
+    // El reporte del día no es una reunión (dueño, 2 oct): cada proyecto recibe
+    // una nota tipo «Reporte del día», sin sesión de reunión.
+    const conNotas = reporte
+      ? (d) => acordado.marcar(notas).reduce((acc, nota) => mut.addEntrada({ proyectoId: nota.proyectoId, tipo: 'reporte', texto: nota.texto, autorId, fecha })(acc), d)
+      : mut.addEntradasReunion({
+        fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
+      });
     const entradas = (d) => registrarExtras(notas, { fecha, autorId })(conNotas(d));
     const extras = extrasDeNotas(notas);
     const extrasTexto = [
@@ -288,25 +292,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     );
   };
 
-  return (
-    <Dialog
-      isOpen
-      onOpenChange={(open) => !open && onCerrar()}
-      purpose="form"
-      width="var(--dialog-width-import)"
-      maxHeight="calc(100vh - var(--space-8))"
-    >
-      <AppDialogHeader
-        title={agendada ? agendada.titulo : reporte ? 'Ingresar reporte del día' : 'Registrar reunión particular'}
-        subtitle={agendada
-          ? 'Anota bajo cada punto de agenda lo que se diga; al final revisas lo acordado'
-          : reporte
-            ? 'Pega el reporte con el nombre de cada proyecto como título'
-            : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
-        onClose={onCerrar}
-        restoreFocusRef={restoreFocusRef}
-      />
-      <div className="astryx-dialog-cuerpo particular-form">
+  const cuerpo = (
+      <div className={enPagina ? 'particular-form reporte-pagina-cuerpo' : 'astryx-dialog-cuerpo particular-form'}>
         {!enRevision && <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />}
         {enRevision ? (
           <RevisarAcordado
@@ -346,6 +333,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
               <textarea
                 id="particular-reporte-texto"
                 data-autofocus
+                autoFocus={enPagina}
                 className="textarea"
                 rows={14}
                 value={texto}
@@ -502,7 +490,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           </span>
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
-            : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
+            : <Button label={enPagina ? 'Descartar' : 'Cancelar'} variant="ghost" onClick={onCerrar} />}
           {reporteSinLeer ? (
             <Button label="Leer el reporte" variant="primary" icon={<IconPegarReporte aria-hidden="true" />}
               isDisabled={!texto.trim()} onClick={leerReporte} />
@@ -525,6 +513,34 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           )}
         </div>
       </div>
+  );
+  // En su subpestaña (Gestión del área › Reporte del día), sin diálogo.
+  if (enPagina) {
+    return (
+      <ViewRegion description="Pega el reporte con el nombre de cada proyecto como título" label="Reporte del día" bodyClassName="reporte-pagina">
+        {cuerpo}
+      </ViewRegion>
+    );
+  }
+  return (
+    <Dialog
+      isOpen
+      onOpenChange={(open) => !open && onCerrar()}
+      purpose="form"
+      width="var(--dialog-width-import)"
+      maxHeight="calc(100vh - var(--space-8))"
+    >
+      <AppDialogHeader
+        title={agendada ? agendada.titulo : reporte ? 'Ingresar reporte del día' : 'Registrar reunión particular'}
+        subtitle={agendada
+          ? 'Anota bajo cada punto de agenda lo que se diga; al final revisas lo acordado'
+          : reporte
+            ? 'Pega el reporte con el nombre de cada proyecto como título'
+            : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
+        onClose={onCerrar}
+        restoreFocusRef={restoreFocusRef}
+      />
+      {cuerpo}
     </Dialog>
   );
 }

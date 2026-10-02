@@ -17,7 +17,7 @@ import {
   IconSecVistaGeneral, IconSecLineaTiempo, IconSecResumenOperativo, IconSecCoordinacion, IconSecCierreDia, IconSecRevisiones, IconSecEsperas, IconSecAlertas, IconSecIndicadores,
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
-  IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora,
+  IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos,
 } from '../lib/icons.js';
 import {
@@ -90,6 +90,7 @@ const ICONO_SECCION = {
   'calendario:calendario': IconSecCalendario,
   'calendario:cruces-agenda': IconSecCruces,
   'gestion-area:bitacora': IconSecBitacora,
+  'gestion-area:reporte': IconSecReporte,
   'gestion-area:reuniones': IconSecReuniones,
   'gestion-area:decisiones': IconSecDecisiones,
   'gestion-area:cierres-anio': IconSecActas,

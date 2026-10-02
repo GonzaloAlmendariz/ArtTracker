@@ -6,11 +6,13 @@
 import { normalizarAccionesNota } from './bitacora-format.js';
 import { compromisosDeCartera } from './compromisos.js';
 
-export const TIPOS_ENTRADA = ['avance', 'dificultad', 'observacion', 'decision', 'reunion'];
+export const TIPOS_ENTRADA = ['avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'];
 export const TIPO_LABEL = {
   avance: 'Avance',
   dificultad: 'Dificultad',
   observacion: 'Observación',
+  // El reporte del día del dueño: su propia organización, no una reunión.
+  reporte: 'Reporte del día',
   decision: 'Decisión',
   reunion: 'Reunión',
 };

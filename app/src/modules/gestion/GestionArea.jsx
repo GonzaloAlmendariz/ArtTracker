@@ -1,7 +1,7 @@
 // Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
 // subtabs (Registro de decisiones, Cierres del año, Cobertura de datos). Banda
 // de resumen en fila auto y región principal con scroll interno.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { calcularIndicadores } from '../../lib/indicators.js';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
@@ -23,6 +23,7 @@ import { IconAbrir, IconHistorial } from '../../lib/icons.js';
 import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
+import ReunionParticular from './ReunionParticular.jsx';
 import RegistroDecisiones from './RegistroDecisiones.jsx';
 import './gestion-area.css';
 
@@ -277,6 +278,19 @@ function CoberturaDatos({ data }) {
   );
 }
 
+// Reporte del día (loop de ingreso, U19): la organización propia del dueño,
+// en su subpestaña. Al registrar o descartar, queda listo para otro.
+function ReporteDelDia() {
+  const { data, mutate } = useStore();
+  const [vuelta, setVuelta] = useState(0);
+  return (
+    <div className="page-frame gestion-frame">
+      <PageHeader eyebrow="Gestión del área" title="Reporte del día" />
+      <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />
+    </div>
+  );
+}
+
 export default function GestionArea({
   seccion = 'bitacora', modo, proyectoId, entradaId, eventoId = null, registrarSolicitado = null,
   abrirProyecto, navegar, cambiarParametro,
@@ -297,10 +311,12 @@ export default function GestionArea({
     );
   }
 
+  if (seccion === 'reporte') return <ReporteDelDia />;
+
   if (seccion === 'reuniones') {
     return (
       <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
-        registrarSolicitado={['estatus', 'reporte'].includes(registrarSolicitado) ? registrarSolicitado : null}
+        registrarSolicitado={registrarSolicitado === 'estatus'}
         onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
     );
   }

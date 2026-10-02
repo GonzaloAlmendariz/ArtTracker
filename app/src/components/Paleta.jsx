@@ -144,7 +144,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?registrar=estatus');
-    else if (valor === 'reporte') acciones.navegar('/gestion-area/reuniones?registrar=reporte');
+    else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');
     else if (valor === 'registrar') acciones.abrirBitacora(null);
