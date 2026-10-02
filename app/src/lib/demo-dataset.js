@@ -108,8 +108,12 @@ function conCompromisoAbierto(datos, hoy) {
   // Seguimiento solo junta los compromisos de las entradas que sigue.
   const entrada = datos.bitacora.find((e) => e.seguimientoEstado === 'en_seguimiento');
   if (!kamila || !entrada) return datos;
-  const plazo = addDays(hoy, 2);
-  const linea = `- [ ] Enviar la base corregida — @[${kamila.nombre}](persona:${kamila.id}) — @[${fmtLargo(plazo)}](fecha:${plazo})`;
+  // Escrito como lo escribe el dueño, sin rayas entre las piezas, y con el
+  // plazo en un día hábil (U25c del loop de ingreso).
+  const enDos = addDays(hoy, 2);
+  const dia = new Date(`${enDos}T12:00:00`).getDay();
+  const plazo = dia === 6 ? addDays(enDos, 2) : dia === 0 ? addDays(enDos, 1) : enDos;
+  const linea = `- [ ] @[${kamila.nombre}](persona:${kamila.id}) envía la base corregida el @[${fmtLargo(plazo)}](fecha:${plazo})`;
   return {
     ...datos,
     bitacora: datos.bitacora.map((e) => (e.id === entrada.id ? { ...e, texto: `${e.texto}\n\n${linea}` } : e)),

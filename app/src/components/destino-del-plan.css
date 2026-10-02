@@ -43,3 +43,24 @@
 .acordado-opcion[aria-pressed="true"] { background: var(--primary-soft); }
 .acordado-opcion b { font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
 .acordado-opcion span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
+
+/* Fila de controles de una sola altura (U25 del loop de ingreso; el dueño:
+   «se ve desordenado y no simétrico con alturas diferentes»). Cada control es
+   una caja del alto del selector de destino, con su contenido centrado; un
+   interruptor lleva caja y un selector va sin etiqueta encima. La usan Revisar
+   lo acordado y Pasar al plan. */
+.fila-controles { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); }
+.fila-controles > * { min-width: 0; }
+.fila-controles .acordado-disparador,
+.fila-controles .se-chip { min-height: var(--h-cta); }
+.fila-control-selector { display: flex; min-width: calc(var(--space-9) * 4); }
+.fila-control-selector:empty { display: none; }
+.fila-control-selector .astryx-field { flex: 1; min-width: 0; }
+.fila-control-selector .astryx-selector { flex: 1; min-height: var(--h-cta); }
+.fila-control-interruptor {
+  display: flex; align-items: center;
+  min-height: var(--h-cta); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.fila-control-interruptor .astryx-field-label { color: var(--text); font-size: var(--text-note); font-weight: 600; letter-spacing: 0; text-transform: none; }

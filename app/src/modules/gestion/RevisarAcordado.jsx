@@ -188,9 +188,9 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
             aria-label="Nombre en el plan"
             maxLength={120}
           />
-          <div className="acordado-controles">
+          <div className="acordado-controles fila-controles">
             <MenuDestino data={data} propuesta={propuesta} onCambiar={cambiarDestino} />
-            <div className="acordado-persona">
+            <div className="acordado-persona fila-control-selector">
               <Selector
                 label={`Responsable de ${propuesta.nombre}`}
                 isLabelHidden
@@ -206,7 +206,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               onCambio={(valor) => onAjustar(propuesta.id, { esfuerzo: valor })}
             />
             {/* Casi siempre sale un producto para revisar (dueño, 1 oct). */}
-            <span className="acordado-entregable">
+            <span className="acordado-entregable fila-control-interruptor">
               <Switch
                 label="Con entregable para tu revisión"
                 value={propuesta.conEntregable !== false}
@@ -214,7 +214,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               />
             </span>
             {propuesta.conEntregable !== false && (
-              <div className="acordado-avance">
+              <div className="acordado-avance fila-control-selector">
                 <SelectorAvanceDe
                   enFila
                   proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}

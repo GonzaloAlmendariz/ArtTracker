@@ -60,23 +60,28 @@ export default function PasarAlPlan({ data, mutate, compromiso }) {
       }}
       onCancelar={() => { setAbierto(false); setAjustes({}); }}
     >
-      <span className="pasar-al-plan-opciones">
+      <span className="pasar-al-plan-opciones fila-controles">
         <MenuDestino
           data={data}
           propuesta={propuesta}
           onCambiar={(valor) => setAjustes((previos) => ({ ...previos, ...ajusteDeDestino(data, propuesta, valor, hoy) }))}
         />
-        <Switch
-          label="Con entregable para tu revisión"
-          value={conEntregable}
-          onChange={(valor) => setAjustes((previos) => ({ ...previos, conEntregable: valor }))}
-        />
-        {conEntregable && (
-          <SelectorAvanceDe
-            proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
-            valor={propuesta.avanceDe}
-            onCambio={(avanceDe) => setAjustes((previos) => ({ ...previos, avanceDe }))}
+        <span className="fila-control-interruptor">
+          <Switch
+            label="Con entregable para tu revisión"
+            value={conEntregable}
+            onChange={(valor) => setAjustes((previos) => ({ ...previos, conEntregable: valor }))}
           />
+        </span>
+        {conEntregable && (
+          <span className="fila-control-selector">
+            <SelectorAvanceDe
+              enFila
+              proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
+              valor={propuesta.avanceDe}
+              onCambio={(avanceDe) => setAjustes((previos) => ({ ...previos, avanceDe }))}
+            />
+          </span>
         )}
       </span>
     </PanelNombrar>
