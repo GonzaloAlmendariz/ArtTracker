@@ -613,6 +613,14 @@ function oraciones(texto, indicePersona) {
     }
     linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
     for (const texto of partir(linea)) {
+      // «Cuando aprueben el instrumento, preparar el material»: primero lo que
+      // se espera y después lo que eso destraba, que depende de ello (U18).
+      const condicion = texto.match(CONDICION_AL_INICIO);
+      if (condicion) {
+        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false });
+        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true });
+        continue;
+      }
       salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)) });
     }
   }
@@ -631,6 +639,8 @@ const CONSECUENCIA = /\s+(?=(?:de tal (?:forma|manera) que|para luego|y luego)\s
 // Dos cosas distintas unidas por «y»: «se decidió retirar los críticos y queda
 // pendiente dimensionar…», «…sujetos a evaluación y hoy se envían los casos».
 const OTRA_IDEA = /\s+(?=y\s+(?:queda(?:n)?\s+pendiente|queda(?:n)?\s+por|hay\s+que|se\s+debe(?:n)?)\b)|(?<!\bentre\s+\S+)\s+y\s+(?=(?:hoy|mañana|el\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes))\b)/iu;
+// La condición al inicio: «Cuando aprueben X, Y», «Una vez que Lucía confirme, Y».
+const CONDICION_AL_INICIO = /^(cuando|una vez que|apenas|en cuanto|ni bien)\s+([^,]{3,120}),\s+(.{3,})$/iu;
 // Una oración que empieza así sigue a la anterior: «Con ello hoy se envía…».
 export const SIGUE_A_LA_ANTERIOR = /^(?:de tal (?:forma|manera) que|para luego|y luego|con ello|una vez (?:que|hecho|hecha)|luego de eso|despues de eso)\b/;
 function partir(linea) {

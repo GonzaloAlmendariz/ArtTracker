@@ -161,6 +161,16 @@ test('lo escrito a la carrera: erratas, viñetas dobles y un día que no calza c
   assert.ok(!bien.motivos.some((m) => m.includes('revisa la fecha')));
 });
 
+test('«Cuando X, Y»: primero la espera y después lo que destraba, que depende de ella', () => {
+  const [espera, tarea] = lineasCandidatas('Una vez que Lucía confirme, enviar el correo a los estudiantes.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA });
+  assert.equal(espera.linea.startsWith('- [ ] Esperar que Lucía confirme'), true);
+  assert.deepEqual(espera.espera, { de: 'Lucía' });
+  assert.equal(tarea.tipo, 'pendiente');
+  assert.equal(tarea.dependeDe, espera.id);
+  // Una coma que no es condición no se parte.
+  assert.equal(lineasCandidatas('Kamila enviará la base, la tabla y el informe el lunes.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).length, 1);
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------
