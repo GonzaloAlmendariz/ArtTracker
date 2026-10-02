@@ -83,6 +83,13 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const [recuperado, setRecuperado] = useState(() => {
     const borrador = leerBorrador(claveBorrador, { campos: CAMPOS_BORRADOR });
     if (!borrador) return null;
+    // Solo el título que la app pone sola («Reporte del 2 oct») no es algo
+    // escrito: sin eso, el aviso «Se recuperó…» salía con la página vacía (U25g).
+    const escrito = (valor) => String(valor ?? '').trim().length > 0;
+    const tituloPropio = escrito(borrador.titulo) && !(reporte && /^Reporte del \d/.test(borrador.titulo)) && borrador.titulo !== agendada?.titulo;
+    const hayAlgo = escrito(borrador.texto) || tituloPropio || (borrador.proyectoIds ?? []).length > 0
+      || Object.values(borrador.textos ?? {}).some(escrito) || Object.values(borrador.porPunto ?? {}).some(escrito);
+    if (!hayAlgo) return null;
     // Sin los proyectos que ya no se pueden elegir.
     const vigentes = new Set(proyectosParaReunionParticular(data).map((proyecto) => proyecto.id));
     return {

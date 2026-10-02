@@ -268,7 +268,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
     <section className="acordado-seguir" aria-label="Para seguir">
       <header>
         <strong>Para seguir</strong>
-        <small>Elige qué es cada línea. Los compromisos y lo que esperas de otros van a Seguimiento, al calendario y a la próxima reunión.</small>
+        <small>Elige qué es cada línea</small>
       </header>
       {proyectos.map((proyectoId) => (
         <div key={proyectoId} className="acordado-seguir-proyecto">

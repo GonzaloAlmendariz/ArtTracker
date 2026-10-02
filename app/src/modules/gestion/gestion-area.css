@@ -961,6 +961,10 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-3);
 }
 .particular-meta .input { width: 100%; min-width: 0; }
+/* Reporte del día antes de leer: la fecha con su ancho propio, no estirada a
+   la columna del título que aún no existe (antes medía 538 px; U25g). */
+.particular-reporte .particular-meta { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.particular-reporte .particular-autor { flex: 0 1 var(--field-min-wide); }
 .particular-autor { min-width: 0; }
 .particular-proyectos > div { grid-template-columns: repeat(auto-fill, minmax(var(--column-context-wide), 1fr)); }
 .particular-codigo { flex: none; font-size: var(--text-micro); }
