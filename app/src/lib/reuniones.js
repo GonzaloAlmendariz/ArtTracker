@@ -455,6 +455,7 @@ export function actividadesDeProyecto(data, proyectoId) {
 // cumplido o pasado a otra reunión tampoco. Solo propone: nada se crea hasta
 // que el dueño la marque y confirme.
 const PIEZAS_QUE_NO_VAN_AL_NOMBRE = new Set(['persona', 'responsable', 'fecha', 'plazo', 'estado', 'macro', 'micro', 'entregable']);
+const CONTINUA_LA_FRASE = /^\s*(?:de|del|para|con|sobre|en)\s+\p{L}/iu;
 
 // Etiqueta del tipo de línea, sin tildes ni mayúsculas: «**Reunión acordada:**».
 const ETIQUETA_DE_LINEA = /^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?)?\*\*([^*\n]+?):\*\*/;
@@ -483,6 +484,15 @@ function nombreDeAcuerdo(fragmentos) {
   fragmentos.forEach((fragmento, indice) => {
     // La etiqueta del tipo de línea («Acuerdo:») no es parte de lo acordado.
     if (indice === 0 && fragmento.tipo === 'negrita' && /:\s*$/.test(fragmento.texto)) return;
+    // Una actividad o entregable que la frase completa («#Terminar la
+    // codificación de la base») es parte del nombre, no solo su lugar (U15 del
+    // loop de ingreso).
+    const siguiente = fragmentos[indice + 1];
+    if (fragmento.tipo === 'referencia' && ['macro', 'micro', 'entregable'].includes(fragmento.clase)
+      && siguiente?.tipo === 'texto' && CONTINUA_LA_FRASE.test(siguiente.texto)) {
+      texto += fragmento.texto;
+      return;
+    }
     if (fragmento.tipo === 'referencia' && PIEZAS_QUE_NO_VAN_AL_NOMBRE.has(fragmento.clase)) {
       texto = `${sinConectorAlFinal(texto)} `;
       return;

@@ -211,3 +211,13 @@ test('lo que la nota da por terminado se marca hecho; lo que se posterga se muev
   assert.equal(hecha.macros[0].estado, 'hecha');
   assert.deepEqual(hecha.macros[0].realizacion.responsableIds, ['r-1']);
 });
+
+// Loop de ingreso, U15: una actividad citada que la frase completa es parte
+// del nombre; citada como lugar, no.
+test('el nombre conserva la actividad citada cuando la frase la completa', async () => {
+  const { propuestasDeAcuerdos } = await import('./reuniones.js');
+  const data = { ...base(), macros: [...base().macros, { id: 'ma-2', proyectoId: 'p-1', etapaId: 'et-2', nombre: 'Terminar la codificación', inicio: '2026-10-01', fin: '2026-10-09', estado: 'en_curso' }] };
+  const nombre = (linea) => propuestasDeAcuerdos(linea, data, '2026-10-02')[0]?.nombre;
+  assert.equal(nombre('- [ ] @[Terminar la codificación](macro:ma-2) de la base, @[Ana](persona:r-1) @[2 oct 2026](fecha:2026-10-02)'), 'Terminar la codificación de la base');
+  assert.equal(nombre('- [ ] Revisar el avance de @[Encuestas](macro:ma-1) @[Ana](persona:r-1) @[6 oct 2026](fecha:2026-10-06)'), 'Revisar el avance');
+});
