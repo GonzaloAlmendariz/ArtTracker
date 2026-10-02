@@ -510,7 +510,8 @@ function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, 
   if (REUNION.test(n) && (fechaFutura || !tieneFecha)) return { tipo: 'reunion', fuerte: tieneFecha };
   if (ENVIADO.test(n) && !pendiente && !tareaEscrita) return { tipo: 'enviado', fuerte: true };
   if (pendiente) return { tipo: 'pendiente', fuerte: true };
-  if (tareaEscrita) return { tipo: 'pendiente', fuerte: false };
+  // Con quién y cuándo, la tarea escrita está completa: no hay que revisarla.
+  if (tareaEscrita) return { tipo: 'pendiente', fuerte: tienePersona && tieneFecha };
   if (tieneFecha && HITO.test(n)) return { tipo: 'hito', fuerte: true };
   if (ESTADO.test(n)) return { tipo: 'estado', fuerte: false };
   if (tieneFecha) return { tipo: 'hito', fuerte: false };
@@ -689,7 +690,7 @@ function oraciones(texto, indicePersona, proyectos = []) {
   let hablante = null;
   let proyectoDeEncabezado = null;
   const lineas = String(texto ?? '').normalize('NFC').replace(/\r\n?/g, '\n').split('\n');
-  for (const cruda of lineas) {
+  for (const [fila, cruda] of lineas.entries()) {
     let linea = cruda.replace(MARCA_DE_TIEMPO, ' ').replace(/\s+/g, ' ').trim();
     if (!linea) continue;
     // Encabezado de sección: «## Acuerdos», «**Próximos pasos:**», «Pendientes:».
@@ -752,11 +753,11 @@ function oraciones(texto, indicePersona, proyectos = []) {
       // se espera y después lo que eso destraba, que depende de ello (U18).
       const condicion = texto.match(CONDICION_AL_INICIO);
       if (condicion) {
-        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema });
-        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true, tema });
+        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema, fila });
+        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true, tema, fila });
         continue;
       }
-      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema });
+      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema, fila });
     }
   }
   return salida;
@@ -856,6 +857,14 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
   const salida = [];
   const vistas = new Set();
   let proyectoEnContexto = null;
+  // Si el proyecto en contexto se dijo como título («Juventud Hoy» solo en su
+  // línea), lo que sigue es suyo sin dudas; si se dijo como tema dentro de un
+  // dictado («… en Ayuda Monetaria, …»), lo es el resto de esa misma línea.
+  // Ahí no se avisa «Sigue el tema anterior» (U29 del loop de ingreso). En
+  // una conversación de varias líneas el aviso se mantiene: el tema cambia
+  // sin decirlo.
+  let contextoDicho = false;
+  let filaDelTema = null;
 
   // La línea que dejó la oración anterior: «Con ello…» o «…de tal forma
   // que…» la siguen (dependen de ella).
@@ -878,11 +887,17 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     const nombrados = delTema.length ? delTema : proyectosNombrados(original, proyectos);
     // Una oración de trámite («Bueno, empecemos con clima laboral») no es
     // línea de nota, pero sí dice de qué proyecto se habla desde ahí.
-    if (nombrados.length === 1) proyectoEnContexto = nombrados[0].id;
+    const esTitulo = !oracion.tema && palabras.length <= 5 && !/[.;:!?]\s*$/.test(String(oracion.texto).trim());
+    if (nombrados.length === 1) {
+      if (esTitulo) { contextoDicho = true; filaDelTema = null; }
+      else if (oracion.tema) { contextoDicho = true; filaDelTema = oracion.fila; }
+      else if (proyectoEnContexto !== nombrados[0].id) contextoDicho = false;
+      proyectoEnContexto = nombrados[0].id;
+    }
     // Una línea suelta y corta que se parece a un proyecto es su título.
     if (!nombrados.length && palabras.length <= 5 && !/[.;:!?]$/.test(original)) {
       const parecido = proyectoParecido(original, proyectos);
-      if (parecido) { proyectoEnContexto = parecido.id; continue; }
+      if (parecido) { proyectoEnContexto = parecido.id; contextoDicho = true; filaDelTema = null; continue; }
     }
     const delEncabezado = oracion.proyectoDeEncabezado
       ? (() => {
@@ -909,7 +924,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     // oración va al último proyecto nombrado, y el motivo lo dice.
     else if (proyectoEnContexto) proyectoId = proyectoEnContexto;
     else if (idsValidos.length) { proyectoId = idsValidos[0]; revisarProyecto = idsValidos.length > 1; }
-    if (!revisarProyecto && proyectoId) proyectoEnContexto = proyectoId;
+    if (!revisarProyecto && proyectoId) {
+      if (proyectoId !== proyectoEnContexto) contextoDicho = false;
+      proyectoEnContexto = proyectoId;
+    }
 
     const fechas = fechasDeTexto(original, fechaReunion);
     const { halladas: gente, ambiguas } = personasDeTexto(original, personas);
@@ -1030,7 +1048,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       motivos.push(`«${ambigua.dicho}» puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
     }
     if (revisarProyecto) motivos.push(nombrados.length > 1 ? 'Nombra más de un proyecto: revisa el destino' : 'No nombra el proyecto: revisa el destino');
-    else if (idsValidos.length > 1 && !nombrados.length && !porEntregable.length && !porActividad.length && !delEncabezado.length) {
+    else if (idsValidos.length > 1 && !(contextoDicho && (filaDelTema === null || filaDelTema === oracion.fila)) && !nombrados.length && !porEntregable.length && !porActividad.length && !delEncabezado.length) {
       const codigo = proyectos.find((p) => p.id === proyectoId)?.codigo;
       motivos.push(`Sigue el tema anterior${codigo ? ` (${codigo})` : ''}`);
     }

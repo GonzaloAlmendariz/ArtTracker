@@ -164,6 +164,23 @@ test('un dictado sin puntos se corta antes de lo que abre otra idea, no en medio
   assert.equal(leer('Revisamos los resultados en Juventud Hoy, que salieron bien y Kamila prepara el resumen para el lunes con las tablas.').length, 1);
 });
 
+test('bajo un título o un tema dicho, las líneas no avisan «Sigue el tema anterior» y una tarea completa no pide revisión', () => {
+  // U29 del loop de ingreso: el aviso y «Revisar» eran ruido en 8 y 6 de 8 líneas.
+  const opciones = { proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO };
+  const pegado = 'Perfil de Egresados\n* Kamila envía la base corregida hoy al mediodía.\n* Responder el correo del cliente.\nJuventud Hoy\n* Preparar el material de campo para el lunes.';
+  const dictado = 'en perfil de egresados Kamila envía la base corregida hoy al mediodía responder el correo del cliente en juventud hoy preparar el material de campo para el lunes';
+  for (const texto of [pegado, dictado]) {
+    const lineas = lineasCandidatas(texto, DATOS_BANCO, opciones);
+    assert.equal(lineas.at(-1).proyectoId, 'p-juv');
+    assert.ok(lineas.every((l) => !l.motivos.some((m) => m.startsWith('Sigue el tema anterior'))), lineas.map((l) => l.motivos.join(' / ')).join(' | '));
+  }
+  const pegadas = lineasCandidatas(pegado, DATOS_BANCO, opciones);
+  assert.deepEqual(pegadas.map((l) => l.proyectoId), ['p-egre', 'p-egre', 'p-juv']);
+  assert.equal(pegadas[0].confianza, 'alta');
+  // Sin quién ni cuándo, sí se revisa.
+  assert.equal(pegadas[1].confianza, 'media');
+});
+
 test('un reporte del día escribe tareas en infinitivo, en presente con su día o con «tiene hasta»', () => {
   const tipos = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.tipo);
   assert.deepEqual(tipos('Terminar la codificación de la base.'), ['pendiente']);
