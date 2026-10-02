@@ -48,10 +48,13 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const { data, mutate } = useStore();
   const toast = useToast();
   const [registrando, setRegistrando] = useState(false);
-  // ?registrar=estatus (paleta ⌘K, U1) abre el registro de la reunión de estatus.
+  // ?registrar=estatus (paleta ⌘K, U1) abre el registro de la reunión de
+  // estatus; ?registrar=reporte, «Ingresar reporte del día» (U17 del loop de
+  // ingreso).
   useEffect(() => {
     if (!registrarSolicitado) return;
-    setRegistrando(true);
+    if (registrarSolicitado === 'reporte') setReporte(true);
+    else setRegistrando(true);
     onRegistrarAtendido?.();
   }, [registrarSolicitado, onRegistrarAtendido]);
   // Guarda la sesión que se está completando; null significa sesión nueva.

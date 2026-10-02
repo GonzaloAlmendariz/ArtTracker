@@ -300,7 +300,7 @@ export default function GestionArea({
   if (seccion === 'reuniones') {
     return (
       <Reuniones abrirProyecto={abrirProyecto} navegar={navegar}
-        registrarSolicitado={registrarSolicitado === 'estatus'}
+        registrarSolicitado={['estatus', 'reporte'].includes(registrarSolicitado) ? registrarSolicitado : null}
         onRegistrarAtendido={() => cambiarParametro?.('registrar', null)} />
     );
   }
