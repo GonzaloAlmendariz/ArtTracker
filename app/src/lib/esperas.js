@@ -119,7 +119,7 @@ export function loQueEsperoDeOtros(data, hoy) {
     const desde = compromiso.cierre?.fecha ?? compromiso.fechaEntrada ?? null;
     items.push({
       id: compromiso.id, kind: 'compromiso', compromisoId: compromiso.id,
-      entradaId: compromiso.entradaId, proyectoId: compromiso.proyectoId,
+      entradaId: compromiso.entradaId, linea: compromiso.linea, proyectoId: compromiso.proyectoId,
       // De quién, leído de la misma línea («Esperar la respuesta de Lucía»).
       de: esperaEnTexto(compromiso.etiquetaSinEstado || compromiso.etiqueta, { equipo })?.de ?? null,
       que: compromiso.etiquetaSinEstado || compromiso.etiqueta,

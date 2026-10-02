@@ -8,6 +8,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import PasarAlPlan from '../../components/PasarAlPlan.jsx';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { esperasPorPersona, loQueEsperoDeOtros, respuestasRecientes } from '../../lib/esperas.js';
 import { diaEnFrase } from '../../lib/revision.js';
@@ -20,7 +21,7 @@ const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-P
 const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 const diasTexto = (n) => (n === 0 ? 'Desde hoy' : `${n} ${n === 1 ? 'día' : 'días'}`);
 
-function FilaEspera({ item, grupo, hoy, data, onLlego, onAbrir }) {
+function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
   const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
   const equipo = item.responsableIds.map((id) => data.responsables.find((r) => r.id === id)?.nombre).filter(Boolean).join(', ');
   const datos = [];
@@ -52,6 +53,7 @@ function FilaEspera({ item, grupo, hoy, data, onLlego, onAbrir }) {
           </div>
         ))}
       </dl>
+      {item.kind === 'compromiso' && grupo !== 'llego' && <PasarAlPlan data={data} mutate={mutate} compromiso={item} />}
       {grupo !== 'llego' && (
         <div className="revision-acciones">
           {item.kind === 'insumo'
@@ -116,7 +118,7 @@ export default function EsperasDeOtros({ data, mutate, hoy, navegar }) {
     }
     navegar?.(`/proyectos/${encodeURIComponent(item.proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${item.kind}:${item.actividadId}`)}`);
   };
-  const acciones = { hoy, data, onLlego: llego, onAbrir: abrir };
+  const acciones = { hoy, data, mutate, onLlego: llego, onAbrir: abrir };
   const vacio = !esperas.length && !llegaron.length;
 
   return (

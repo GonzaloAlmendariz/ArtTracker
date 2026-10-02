@@ -14,6 +14,7 @@ import { ChipTipo } from './ui.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './seguimiento-bitacora.css';
 import SelectorFecha from './SelectorFecha.jsx';
+import PasarAlPlan from './PasarAlPlan.jsx';
 
 const ESTADOS = {
   requiere_accion: 'Requiere acción',
@@ -135,6 +136,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
                   {!compromiso.fecha && <time>Sin fecha</time>}
                 </header>
                 <BitacoraFormattedContent texto={compromiso.texto} className="seguimiento-compromiso-texto" />
+                {!cumplido && <PasarAlPlan data={data} mutate={mutate} compromiso={compromiso} />}
               </div>
               <span className="seguimiento-fila-accion">
                 {proyecto && <button className="seguimiento-abrir" onClick={() => abrirProyecto(proyecto.id)}>
