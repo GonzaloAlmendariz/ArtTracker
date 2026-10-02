@@ -91,14 +91,16 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
     (d) => efectosElegidos.reduce((acc, efecto) => efecto.aplicar(acc), registrarConLoAcordado(registro, aCrear)(d)),
     { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos', 'lecciones'] },
   );
-  const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover').length;
-  const movidas = aCrear.length - nuevas;
+  const hechas = aCrear.filter((propuesta) => propuesta.tipo === 'hecha').length;
+  const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover' && propuesta.tipo !== 'hecha').length;
+  const movidas = aCrear.length - nuevas - hechas;
   const cuenta = (destino) => [...elegidos.values()].filter((valor) => valor === destino).length;
   const seguimiento = cuenta('compromiso') + cuenta('esperando');
   const alPlan = [
     seguimiento === 1 ? '1 compromiso para seguir' : seguimiento > 1 ? `${seguimiento} compromisos para seguir` : '',
     nuevas === 1 ? '1 actividad nueva en el plan' : nuevas > 1 ? `${nuevas} actividades nuevas en el plan` : '',
     movidas === 1 ? '1 fecha movida' : movidas > 1 ? `${movidas} fechas movidas` : '',
+    hechas === 1 ? '1 actividad hecha' : hechas > 1 ? `${hechas} actividades hechas` : '',
     efectosElegidos.length === 1 ? '1 cambio en el plan' : efectosElegidos.length > 1 ? `${efectosElegidos.length} cambios en el plan` : '',
   ].filter(Boolean).map((parte) => `; ${parte}`).join('');
   const porRevisar = propuestas.length + lineas.length;

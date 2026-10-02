@@ -64,7 +64,8 @@ const tipoDeSeccion = (texto) => {
 };
 
 // Lo que no dice nada que valga una línea de nota.
-const RUIDO = /^(?:ok(?:ay)?|ya|si|no|claro|listo|perfecto|genial|gracias|muchas gracias|bueno|buenas?|buenos dias|buenas tardes|buenas noches|hola|a ver|ajá|aja|mmm+|eh+|este|entonces|exacto|correcto|de acuerdo|me escuchan|se escucha|se me congelo|un momento|chau|hasta luego|nos vemos)\b/;
+// «Ya se terminó X» no es una muletilla: «ya» solo es ruido si va suelto.
+const RUIDO = /^(?:ok(?:ay)?|ya(?!\s+(?:se|esta|estan|quedo|quedaron|tenemos|terminamos|enviamos|completamos))|si|no|claro|listo|perfecto|genial|gracias|muchas gracias|bueno|buenas?|buenos dias|buenas tardes|buenas noches|hola|a ver|ajá|aja|mmm+|eh+|este|entonces|exacto|correcto|de acuerdo|me escuchan|se escucha|se me congelo|un momento|chau|hasta luego|nos vemos)\b/;
 const PALABRAS_MINIMAS = 4;
 
 // ---------------------------------------------------------------------------
@@ -453,7 +454,7 @@ const esTareaEscrita = (n, fechaFutura) => {
 export const FUTURO = /(?<![\p{L}])\p{L}{2,}(?:ará|erá|irá|arán|erán|irán)(?![\p{L}])/u;
 
 const HITO = /\b(?:entrega|cierre|cierra|inicio|inicia|arranca|arranque|empieza|comienza|lanzamiento|fecha limite|plazo|vence|vencimiento|hito|presentacion|termina|culmina|sale a campo|campo)\b/;
-const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|al dia|en)|estamos|esta (?:listo|lista|atrasad|al dia|en|bien|casi)|en curso|terminamos|termino|terminado|completamos|completado|culminamos|llevamos|retraso|atraso|atrasad|demora|demorad|ya tenemos|ya esta|\d+\s*%|por ciento|sin novedad|problema|dificultad|riesgo|bloquead|se complico|se logro|logramos|seguimos|continua)\b/;
+const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|al dia|en)|estamos|esta (?:listo|lista|atrasad|al dia|en|bien|casi)|en curso|terminamos|termino|terminado|completamos|completado|culminamos|llevamos|retraso|atraso|atrasad|demora|demorad|ya tenemos|ya esta|quedo list[oa]|quedaron list[oa]s|se complet(?:o|aron)|se cerr(?:o|aron)|ya se hizo|se culmin(?:o|aron)|\d+\s*%|por ciento|sin novedad|problema|dificultad|riesgo|bloquead|se complico|se logro|logramos|seguimos|continua)\b/;
 const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/;
 const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
 // Lo que se aprendió para la próxima, y la data que tiene que llegar.

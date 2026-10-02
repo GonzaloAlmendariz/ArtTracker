@@ -553,7 +553,42 @@ export const nombreComparable = (nombre) => sinTildes(nombre).replace(/[^a-z0-9�
 // $3 nov»), no es trabajo nuevo: es su nueva fecha. En una macro, la fecha
 // dicha es su nuevo fin; si queda antes del inicio, la macro entera se corre
 // con la misma duración. En una micro, es su nuevo día.
-const VERBOS_DE_CAMBIO = /^(?:(?:se\s+)?(?:mover|mueve|movemos|pasar|pasa|pasamos|reprogramar|reprograma|reprogramamos|postergar|posterga|postergamos|adelantar|adelanta|adelantamos|correr|corre|corremos|cambiar|cambia|confirmar|confirma|confirmamos|queda|quedo|termina|terminar|cierra|cerrar|va|nueva|entrega|entregar))?(?:\s+(?:la|el))?(?:\s+(?:fecha|fin|entrega|cierre))?(?:\s+(?:de|para))?$/;
+const VERBOS_DE_CAMBIO = /^(?:(?:se\s+)?(?:mover|mueve|mueven|movemos|pasar|pasa|pasan|pasamos|reprogramar|reprograma|reprograman|reprogramamos|postergar|posterga|postergan|postergamos|adelantar|adelanta|adelantan|adelantamos|correr|corre|corren|corremos|cambiar|cambia|confirmar|confirma|confirmamos|queda|quedo|termina|terminar|cierra|cerrar|va|nueva|entrega|entregar))?(?:\s+(?:la|el))?(?:\s+(?:fecha|fin|entrega|cierre))?(?:\s+(?:de|para))?$/;
+
+// Lo que queda alrededor del verbo al leer «pasa al lunes», «se posterga al
+// viernes 23»: artículos, días y números no cambian lo que se dice.
+const sinRelleno = (texto) => texto
+  .replace(/\b(?:el|la|los|las|al|a|para|hasta|ya)\b/g, ' ')
+  .replace(/\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|manana)\b|\d+/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+
+// Una actividad del plan que la nota da por terminada («Ya se terminó la
+// #limpieza», «La #codificación quedó lista»): se propone marcarla hecha
+// (U9b del loop de ingreso).
+const VERBOS_DE_HECHO = /^(?:(?:ya\s+)?(?:se\s+)?(?:termino|terminaron|completo|completaron|cerro|cerraron|culmino|culminaron|hizo)|(?:quedo|quedaron|esta|estan|ya\s+esta)\s+list[oa]s?|terminamos|completamos|culminamos)(?:\s|$)/;
+function propuestaDeHecha(fragmentos, primera, macros, micros, indice) {
+  const refMicro = primera('micro');
+  const refMacro = primera('macro');
+  const micro = refMicro && micros.get(refMicro.valor);
+  const macro = !micro && refMacro && macros.get(refMacro.valor);
+  const actividad = micro || macro;
+  if (!actividad || actividad.estado === 'hecha') return null;
+  const sinEtiqueta = fragmentos.filter((f) => !(f.tipo === 'negrita' && /:\s*$/.test(f.texto)));
+  // El verbo al inicio y, a lo más, unas palabras que acompañan al nombre
+  // («la etapa de #Encuestas»).
+  const dicho = sinRelleno(sinTildes(nombreDeAcuerdo(sinEtiqueta)));
+  const verbo = dicho.match(VERBOS_DE_HECHO)?.[0] ?? null;
+  if (!verbo || dicho.slice(verbo.length).trim().split(/\s+/).filter(Boolean).length > 3) return null;
+  return {
+    id: `linea-${indice}`, linea: indice, tipo: 'hecha',
+    kind: micro ? 'micro' : 'macro', actividadId: actividad.id, nombre: actividad.nombre,
+    macroId: micro ? actividad.macroId : actividad.id, etapaId: actividad.etapaId ?? null,
+    responsableId: null,
+    responsableIds: Array.isArray(actividad.responsableIds) && actividad.responsableIds.length
+      ? actividad.responsableIds : [actividad.responsableId].filter(Boolean),
+    faltan: [],
+  };
+}
 
 function propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice) {
   const fecha = primera('fecha');
@@ -567,7 +602,7 @@ function propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice) {
   // Sin la etiqueta del tipo de línea («Acuerdo:»), vaya donde vaya.
   const sinEtiqueta = fragmentos.filter((f) => !(f.tipo === 'negrita' && /:\s*$/.test(f.texto)));
   const resto = sinTildes(nombreDeAcuerdo(sinEtiqueta));
-  if (!VERBOS_DE_CAMBIO.test(resto)) return null;
+  if (!VERBOS_DE_CAMBIO.test(resto) && !VERBOS_DE_CAMBIO.test(sinRelleno(resto))) return null;
   const base = {
     id: `linea-${indice}`,
     linea: indice,
@@ -625,6 +660,8 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
     if (cierre?.cierra || cierre?.valor === 'arrastrado') return [];
     const mover = propuestaDeMoverFecha(fragmentos, primera, macros, micros, indice);
     if (mover) return [mover];
+    const hecha = propuestaDeHecha(fragmentos, primera, macros, micros, indice);
+    if (hecha) return [hecha];
     if (etiqueta && LINEAS_QUE_INFORMAN.has(etiqueta)) return [];
     if (etiqueta && !accion) return [];
     // En un pendiente abierto, una fecha escrita a mano también lo compromete.

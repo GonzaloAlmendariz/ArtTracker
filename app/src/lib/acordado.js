@@ -49,6 +49,17 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
       .filter((item) => item.proyectoId === nota.proyectoId)
       .map((item) => nombreComparable(item.nombre)));
     return propuestasDeAcuerdos(nota.texto, data, hoy, { fechaNota: nota.fecha ?? fecha ?? hoy }).flatMap((propuesta) => {
+      // Lo que la nota da por terminado: se propone marcarlo hecho.
+      if (propuesta.tipo === 'hecha') {
+        return [{
+          ...propuesta,
+          id: `${nota.proyectoId}:${propuesta.linea}`,
+          textoLinea: String(nota.texto).replace(/\r\n?/g, '\n').split('\n')[propuesta.linea] ?? '',
+          proyectoId: nota.proyectoId,
+          proyectoNombre: proyecto?.nombre ?? '',
+          sinFecha: false,
+        }];
+      }
       // Nueva fecha para algo que ya está en el plan: se propone moverla.
       if (propuesta.tipo === 'mover') {
         const igual = propuesta.antes?.inicio === propuesta.inicio && propuesta.antes?.fin === propuesta.fin;
@@ -150,6 +161,18 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
     const origen = entrada
       ? { origen: { reunionId: entrada.reunionId ?? null, entradaId: entrada.id, linea: propuesta.linea } }
       : {};
+    // Marcar hecho lo que la nota da por terminado, por el equipo (Pulso);
+    // sin responsables en la actividad, a nombre de quien registra.
+    if (propuesta.tipo === 'hecha') {
+      return (d) => {
+        const quien = propuesta.responsableIds?.length ? propuesta.responsableIds
+          : [d.ajustes?.miResponsableId].filter(Boolean);
+        return mut.confirmarActividadRealizada({
+          kind: propuesta.kind, id: propuesta.actividadId, ejecutor: 'pulso', responsableIds: quien,
+          confirmadoEn: new Date().toISOString(),
+        })(d);
+      };
+    }
     // Mover la fecha de lo que ya existe: el historial guarda en qué reunión
     // se acordó.
     if (propuesta.tipo === 'mover') {

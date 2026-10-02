@@ -197,3 +197,17 @@ test('lo que sigue a otra línea se crea con esa como predecesora', async () => 
   const sola = crearLoAcordado([propuestas[1]]).reduce((acc, crear) => crear(acc), data);
   assert.ok([...sola.macros, ...sola.micros].every((a) => !a.predecesoraClave));
 });
+
+// Loop de ingreso, U9b: «ya se terminó X» propone marcar X hecha; «X se
+// posterga al viernes 23» propone moverla.
+test('lo que la nota da por terminado se marca hecho; lo que se posterga se mueve', async () => {
+  const { lineasCandidatas } = await import('./transcripcion.js');
+  const data = { ...base(), ajustes: { miResponsableId: 'r-1' } };
+  const lineas = lineasCandidatas('Ya se terminó la etapa de encuestas. Las encuestas se postergan al viernes 23 de octubre.', data, { proyectoIds: ['p-1'], fechaReunion: '2026-10-02' });
+  const texto = lineas.map((l) => l.linea).join('\n');
+  const propuestas = propuestasDeLaReunion(data, [{ proyectoId: 'p-1', texto }], '2026-10-02');
+  assert.deepEqual(propuestas.map((p) => [p.tipo, p.actividadId]), [['hecha', 'ma-1'], ['mover', 'ma-1']]);
+  const hecha = crearLoAcordado([propuestas[0]]).reduce((acc, crear) => crear(acc), data);
+  assert.equal(hecha.macros[0].estado, 'hecha');
+  assert.deepEqual(hecha.macros[0].realizacion.responsableIds, ['r-1']);
+});

@@ -86,7 +86,44 @@ function TarjetaMover({ data, propuesta, marcada, hoy, onAlternar, onAjustar }) 
   );
 }
 
+// Lo que la nota da por terminado (U9b del loop de ingreso): marcarlo hecho.
+function TarjetaHecha({ data, propuesta, marcada, onAlternar }) {
+  const proyecto = (data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId);
+  return (
+    <li
+      className="acordado-tarjeta"
+      data-marcada={marcada || undefined}
+      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      onClick={(event) => { if (!event.target.closest('button')) onAlternar(propuesta.id); }}
+    >
+      <button
+        type="button"
+        className="acordado-check"
+        aria-pressed={marcada}
+        onClick={() => onAlternar(propuesta.id)}
+        aria-label={`Marcar como hecha ${propuesta.nombre}`}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+      </button>
+      <div className="acordado-cuerpo">
+        <p className="acordado-frase">
+          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
+        </p>
+        <div className="acordado-crea acordado-mover">
+          <p className="acordado-mover-titulo">
+            <b>Marcar como hecha {propuesta.kind === 'micro' ? 'la micro' : 'la macro'} «{propuesta.nombre}»</b>
+          </p>
+        </div>
+      </div>
+    </li>
+  );
+}
+
 function Tarjeta({ data, propuesta, propuestas, marcada, hoy, feriados, personas, onAlternar, onAjustar }) {
+  if (propuesta.tipo === 'hecha') {
+    return <TarjetaHecha data={data} propuesta={propuesta} marcada={marcada} onAlternar={onAlternar} />;
+  }
   if (propuesta.tipo === 'mover') {
     return <TarjetaMover data={data} propuesta={propuesta} marcada={marcada} hoy={hoy} onAlternar={onAlternar} onAjustar={onAjustar} />;
   }
@@ -265,7 +302,8 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
   const aPlan = propuestas.filter((p) => marcadas.has(p.id) && p.nombre.trim());
   const micros = aPlan.filter((p) => p.tipo === 'micro').length;
   const movidas = aPlan.filter((p) => p.tipo === 'mover').length;
-  const macrosNuevas = aPlan.length - micros - movidas;
+  const hechas = aPlan.filter((p) => p.tipo === 'hecha').length;
+  const macrosNuevas = aPlan.length - micros - movidas - hechas;
   return (
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
@@ -278,6 +316,7 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
           micros > 0 && { valor: micros, etiqueta: micros === 1 ? 'micro' : 'micros' },
           macrosNuevas > 0 && { valor: macrosNuevas, etiqueta: macrosNuevas === 1 ? 'macro nueva' : 'macros nuevas' },
           movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },
+          hechas > 0 && { valor: hechas, etiqueta: hechas === 1 ? 'hecha' : 'hechas' },
         ]} />
       </header>
       {lineas.length > 0 && <ParaSeguir data={data} lineas={lineas} onDestino={onDestino} onEfecto={onEfecto} />}
