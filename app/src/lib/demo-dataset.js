@@ -65,6 +65,19 @@ function fijarReloj(valor, fecha) {
 }
 const enFecha = (fecha, paso) => (d) => fijarReloj(paso(d), fecha);
 
+// Un evento de hoy con un nombre largo, como los que deja un reporte del día:
+// el Calendario debe mostrarlo sin pisar al siguiente ni partir una línea en
+// el panel del día, Semana, Día y Agenda (U22 del loop de ingreso; lo miden
+// qa:bordes y qa:truncados).
+function conEventoDeNombreLargo(datos, hoy) {
+  const proyecto = datos.proyectos.find((p) => p.codigo === 'CLI-2026');
+  if (!proyecto) return datos;
+  return addEvento({
+    titulo: 'Entregar los documentos con el cuerpo de los correos para los distintos perfiles de egresados, docentes y empleadores',
+    tipo: 'bloque_trabajo', fecha: hoy, horaInicio: '09:00', horaFin: '09:30', proyectoId: proyecto.id, responsableIds: [],
+  })(datos);
+}
+
 // D9: un compromiso abierto con persona y plazo en la entrada que ya está en
 // seguimiento, para que Seguimiento › Compromisos tenga qué mostrar y cumplir. Se agrega
 // después de correr las fechas: la fecha va dentro del texto de la nota y el
@@ -178,7 +191,7 @@ function conReporteDelEquipo(datos, hoy) {
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const conCompromiso = conCompromisoAbierto(corridos, hoy);
+  const conCompromiso = conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy);
   const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);

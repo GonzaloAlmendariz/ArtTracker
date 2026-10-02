@@ -26,13 +26,16 @@ const VISTAS = [
 ];
 
 // Dentro de la página: cajas cuyo texto invade el relleno inferior.
+// También los paneles de detalle acoplados (el día elegido del Calendario):
+// ahí un evento de nombre largo se derramaba sobre el siguiente y el gate no lo
+// veía, porque solo medía el cuerpo de la página (U22 del loop de ingreso).
 function medir() {
-  const cuerpo = document.querySelector('.page-frame-body');
-  if (!cuerpo) return { medidas: 0, pegados: [] };
+  const cuerpos = [...document.querySelectorAll('.page-frame-body, .detail-panel')];
+  if (!cuerpos.length) return { medidas: 0, pegados: [] };
   const desplazable = (n) => /(auto|scroll)/.test(getComputedStyle(n).overflowY);
   const pegados = [];
   let medidas = 0;
-  for (const caja of cuerpo.querySelectorAll('*')) {
+  for (const caja of cuerpos.flatMap((cuerpo) => [...cuerpo.querySelectorAll('*')])) {
     const cs = getComputedStyle(caja);
     if (cs.display === 'contents' || cs.display.startsWith('inline') || cs.visibility === 'hidden') continue;
     const relleno = parseFloat(cs.paddingBottom);
@@ -45,6 +48,8 @@ function medir() {
     const limite = r.bottom - borde - relleno;
     let peor = 0;
     let texto = '';
+    let partida = 0;
+    let textoPartido = '';
     const paseo = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT);
     for (let nodo = paseo.nextNode(); nodo; nodo = paseo.nextNode()) {
       if (!nodo.textContent.trim()) continue;
@@ -61,18 +66,29 @@ function medir() {
         if (propia || desplazable(a) || /absolute|fixed/.test(ca.position)) { interior = true; break; }
       }
       if (interior) continue;
+      // Una línea que un recorte (overflow oculto, de la caja o de dentro)
+      // deja entera fuera de vista no se ve: no toca nada. Una que el recorte
+      // parte por la mitad sí cuenta: hasta donde se ve contra el relleno, y
+      // como línea partida si se ve más de 1 px y quedan más de 2 px ocultos.
+      let corte = Infinity;
+      for (let a = padre; a; a = a === caja ? null : a.parentElement) {
+        if (/hidden|clip/.test(getComputedStyle(a).overflowY)) corte = Math.min(corte, a.getBoundingClientRect().bottom);
+      }
       const rango = document.createRange();
       rango.selectNodeContents(nodo);
       for (const linea of rango.getClientRects()) {
-        if (!linea.height) continue;
-        const exceso = linea.bottom - limite;
+        if (!linea.height || linea.top >= corte - 0.5) continue;
+        const exceso = Math.min(linea.bottom, corte) - limite;
         if (exceso > peor) { peor = exceso; texto = nodo.textContent.trim().replace(/\s+/g, ' ').slice(0, 40); }
+        if (linea.top < corte - 1 && linea.bottom > corte + 2) {
+          partida = Math.max(partida, corte - linea.top);
+          textoPartido = nodo.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+        }
       }
     }
-    if (peor > 2) {
-      const nombre = `${caja.tagName.toLowerCase()}${caja.className ? `.${String(caja.className).split(' ')[0]}` : ''}`;
-      pegados.push(`${nombre} «${texto}» · ${Math.round(peor)} px`);
-    }
+    const nombre = `${caja.tagName.toLowerCase()}${caja.className ? `.${String(caja.className).split(' ')[0]}` : ''}`;
+    if (peor > 2) pegados.push(`${nombre} «${texto}» · ${Math.round(peor)} px`);
+    if (partida) pegados.push(`${nombre} «${textoPartido}» · línea partida, se ven ${Math.round(partida)} px`);
   }
   return { medidas, pegados: [...new Set(pegados)] };
 }
