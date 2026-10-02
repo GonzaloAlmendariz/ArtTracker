@@ -591,7 +591,9 @@ const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.
 // «hoy» seguido de quién («… hoy Renzo envía…»), una tarea en infinitivo
 // («… terminar la codificación…») o «se» con una decisión o un envío. Nada
 // se corta tras «de», «para», «que», «y» ni un verbo que pida el infinitivo.
-const TEMA_A_MEDIA_LINEA = /\s(?:en|para|sobre|pasando a|respecto a|con respecto a)\s+([^,:;.]{3,60}?)\s*,\s/giu;
+// Mira adelante sin consumir: «… para el lunes 5 de octubre En Ayuda
+// Monetaria, …» no se traga el tema que viene después.
+const TEMA_A_MEDIA_LINEA = /\s(?=(?:en|para|sobre|pasando a|respecto a|con respecto a)\s+([^,:;.]{3,60}?)\s*,\s)/giu;
 const NO_CORTA_TRAS = new Set(['de', 'del', 'a', 'al', 'con', 'para', 'por', 'que', 'y', 'e', 'o', 'u', 'ni', 'sin', 'sobre', 'en', 'entre',
   'hasta', 'desde', 'segun', 'como', 'le', 'les', 'lo', 'la', 'las', 'los', 'el', 'su', 'sus', 'mi', 'tu', 'un', 'una', 'ya', 'no', 'se', 'me',
   'va', 'van', 'vamos', 'voy', 'debo', 'debe', 'deben', 'hay', 'puede', 'pueden', 'necesito', 'necesita', 'tengo', 'tiene', 'tienen', 'quiero',
@@ -625,8 +627,11 @@ function cortarDictado(original, proyectos, indicePersona) {
   }
   for (const fin of [...sinComa].reverse()) linea = `${linea.slice(0, fin)},${linea.slice(fin)}`;
   const cortes = [0];
+  // Lo dicho entre el «en» y la coma tiene que ser el proyecto, no contenerlo.
+  const esElProyecto = (dicho) => Boolean(proyectoParecido(dicho, proyectos))
+    || proyectos.some((p) => normalizar(p.nombre) === normalizar(dicho.trim()));
   for (const m of linea.matchAll(TEMA_A_MEDIA_LINEA)) {
-    if (esProyecto(m[1], proyectos)) cortes.push(m.index + 1);
+    if (esElProyecto(m[1]) && !cortes.includes(m.index + 1)) cortes.push(m.index + 1);
   }
   const tramos = cortes.map((inicio, i) => linea.slice(inicio, cortes[i + 1] ?? linea.length).trim()).filter(Boolean);
   const equipo = new Set(indicePersona.map(([clave]) => clave).filter((clave) => !clave.includes(' ')));
@@ -641,13 +646,18 @@ function cortarDictado(original, proyectos, indicePersona) {
       const despues = palabras[i + 1] ?? '';
       const resto = normalizar(palabras.slice(i, i + 6).join(' '));
       const fechaAntes = /^\d/.test(antes) || MESES_SUELTOS.has(antes) || antes === 'hoy' || antes === 'manana';
-      const abre = actual.length >= 4 && !NO_CORTA_TRAS.has(antes) && !fechaAntes && !/[,:(]$/.test(palabras[i - 1] ?? '') && (
-        (equipo.has(n) && /^\p{Ll}/u.test(despues))
+      // Tras una fecha no se corta antes de «se» ni de «hoy» («hoy 2 de octubre
+      // se envían…»), pero sí antes de alguien que hace algo o de una tarea
+      // («… el miércoles 7 Kamila va a realizar…»), salvo justo tras «hoy»
+      // («hoy Renzo envía…» va junto).
+      const trasHoy = antes === 'hoy' || antes === 'manana';
+      const abre = actual.length >= 4 && !NO_CORTA_TRAS.has(antes) && !/[,:(]$/.test(palabras[i - 1] ?? '') && (
+        (!trasHoy && equipo.has(n) && /^\p{Ll}/u.test(despues))
         // Alguien de fuera con su institución: «Marta (Oficina) compartirá…».
         || (/^\p{Lu}\p{Ll}+$/u.test(palabra) && /^\(/.test(despues))
-        || (n === 'hoy' && (equipo.has(normalizar(despues).replace(/[^\p{L}]/gu, '')) || /^(?:se|me|le)$/i.test(despues)))
-        || TAREA_EN_INFINITIVO.has(n)
-        || SE_QUE_ABRE.test(resto));
+        || (!fechaAntes && n === 'hoy' && (equipo.has(normalizar(despues).replace(/[^\p{L}]/gu, '')) || /^(?:se|me|le)$/i.test(despues)))
+        || (!trasHoy && TAREA_EN_INFINITIVO.has(n))
+        || (!fechaAntes && SE_QUE_ABRE.test(resto)));
       if (abre) {
         let lleva = 0;
         for (let k = Math.min(3, actual.length - 1); k > 0; k -= 1) {
@@ -659,7 +669,15 @@ function cortarDictado(original, proyectos, indicePersona) {
       actual.push(palabra);
     });
     if (actual.length) piezas.push(actual.join(' '));
-    return piezas.map((pieza, i) => (i ? conMayuscula(pieza) : pieza));
+    // Una cola corta con solo quién y cuándo («… de Tomás Renzo hoy») completa
+    // la anterior, como con puntos.
+    return piezas
+      .reduce((juntas, pieza) => {
+        if (juntas.length && COLA_QUIEN_CUANDO.test(pieza)) juntas[juntas.length - 1] = `${juntas[juntas.length - 1]}, ${pieza}`;
+        else juntas.push(pieza);
+        return juntas;
+      }, [])
+      .map((pieza, i) => (i ? conMayuscula(pieza) : pieza));
   });
 }
 

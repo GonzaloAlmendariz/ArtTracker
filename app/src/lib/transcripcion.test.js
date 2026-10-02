@@ -150,6 +150,15 @@ test('un dictado sin puntos se corta antes de lo que abre otra idea, no en medio
     ['p-egre', 'Esperar la respuesta de Lucía sobre el envío de correos'],
     ['p-egre', 'Pero en paralelo redactar el correo a los estudiantes'],
   ]);
+  // U27: tras una fecha sí se corta antes de alguien que hace algo; «hoy Renzo»
+  // va junto; «Renzo hoy» al final queda en su línea; y un «para el lunes»
+  // antes del tema no se traga al proyecto que viene.
+  assert.deepEqual(leer('en juventud hoy la capacitación es el miércoles 7 de octubre Kamila va a realizar el PPT de capacitación para el lunes 5 de octubre en ayuda monetaria responder el correo de Tomás Renzo hoy en acreditación institucional hoy Renzo envía su informe sobre los costos'), [
+    ['p-juv', 'La capacitación es el miércoles 7 de octubre'],
+    ['p-juv', 'Kamila va a realizar el PPT de capacitación para el lunes 5 de octubre'],
+    ['p-ayuda', 'Responder el correo de Tomás Renzo hoy'],
+    ['p-acred', 'Hoy Renzo envía su informe sobre los costos'],
+  ]);
   // Una línea corta o con puntos no se toca.
   assert.equal(leer('Kamila revisa la base y Renzo envía el informe hoy.').length, 1);
   assert.equal(leer('Revisamos los resultados en Juventud Hoy, que salieron bien y Kamila prepara el resumen para el lunes con las tablas.').length, 1);

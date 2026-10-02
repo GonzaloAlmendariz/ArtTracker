@@ -27,8 +27,8 @@ test('el reporte dictado, sin títulos ni viñetas, se lee tan bien como el pega
 });
 
 // Dictado sin ningún punto (U26): antes quedaba una línea por proyecto, 65 de
-// 109 con 4 líneas; ahora se corta antes de lo que abre otra idea.
-const PISO_SIN_PUNTOS = 102;
+// 109 con 4 líneas; ahora se corta antes de lo que abre otra idea. U27: 104.
+const PISO_SIN_PUNTOS = 104;
 test('el reporte dictado sin ningún punto se parte en sus ideas', () => {
   const texto = sinPuntos(reporteDictado());
   assert.ok(!/[.;]/.test(texto));
