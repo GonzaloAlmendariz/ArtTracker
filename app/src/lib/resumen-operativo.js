@@ -247,6 +247,8 @@ function queViene(data, proyecto, hoy) {
 // Dónde se resuelve cada alerta: la sección que la persona abre para actuar.
 const DESTINO_ALERTA = {
   actividad: { seccion: 'plan-trabajo', etiqueta: 'Ir al plan de trabajo' },
+  espera: { seccion: 'plan-trabajo', etiqueta: 'Ir al plan de trabajo' },
+  cascada: { seccion: 'plan-trabajo', etiqueta: 'Ir al plan de trabajo' },
   'linea-base': { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
   proyecto: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },
   dependencia: { seccion: 'cronograma', etiqueta: 'Ir al cronograma' },

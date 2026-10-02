@@ -109,7 +109,7 @@ function PasarAlPlan({ data, hoy, propuesta: inicial, describir, onPasar }) {
   );
 }
 
-function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, productos = [], entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir }) {
+function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, anterior, contado, productos = [], entregablesInformados = [], alPlan = null, hoy, onRegistrar, onAbrir, onLlego }) {
   const estado = registro?.estado ?? null;
   const [recienMarcada, setRecienMarcada] = useState(false);
   const elegir = (valor) => {
@@ -132,6 +132,11 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
           <span className="cierre-tipo" data-tipo={tarea.tipo}>{tipoDe(tarea)}</span>
           {/* Un compromiso en curso o en espera lo dice como una micro. */}
           {tarea.tipo === 'compromiso' && ['en_curso', 'en_espera'].includes(tarea.estado) && <span>{ESTADO_COMPROMISO_LABEL[tarea.estado]}</span>}
+          {tarea.espera && (
+            <span className={tarea.espera.tarde ? 'is-vencida' : undefined} title={tarea.espera.que ?? undefined}>
+              {tarea.espera.tarde ? 'Sin respuesta' : 'En espera'}{tarea.espera.de ? ` de ${tarea.espera.de}` : ''}
+            </span>
+          )}
           {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>
@@ -168,8 +173,14 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         </ul>
       )}
       <div className="cierre-tarea-control" role="group" aria-label={`Cómo va ${tarea.titulo} de ${persona.nombre}`}>
+        {/* En espera de alguien de fuera: se pregunta si llegó la respuesta. */}
+        {tarea.espera && (
+          <button type="button" className="cierre-opcion" data-valor="bien" onClick={() => { onLlego?.(); elegir('bien'); }}>
+            <IconHecha aria-hidden="true" /> Llegó la respuesta
+          </button>
+        )}
         <button type="button" className="cierre-opcion" data-valor="bien" aria-pressed={estado === 'bien'} onClick={() => elegir('bien')}>
-          <IconHecha aria-hidden="true" /> {ESTADO_CIERRE_LABEL.bien}
+          <IconHecha aria-hidden="true" /> {tarea.espera ? 'Sigue en espera' : ESTADO_CIERRE_LABEL.bien}
         </button>
         <button type="button" className="cierre-opcion" data-valor="no" aria-pressed={estado === 'no'} onClick={() => elegir('no')}>
           <IconAlerta aria-hidden="true" /> {ESTADO_CIERRE_LABEL.no}
@@ -472,6 +483,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                       fase={faseDe(tarea)}
                       hoy={hoy}
                       onRegistrar={registrar(responsableId, tarea)}
+                      onLlego={tarea.espera ? () => mutate(mut.llegoLaRespuesta({ kind: tarea.tipo, id: tarea.clave.split(':')[1], fecha: hoy })) : undefined}
                       alPlan={alPlanDe(tarea)}
                       onAbrir={() => abrir(tarea)}
                     />

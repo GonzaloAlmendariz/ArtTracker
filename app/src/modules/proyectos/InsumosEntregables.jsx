@@ -461,6 +461,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             razonNoGuardable: razonEdicionNoGuardable,
             tieneCambios: borradorTieneCambios,
           }}
+          data={data}
           mutate={mutate}
           onSolicitarEliminacion={abrirEliminacion}
           proyecto={proyecto}

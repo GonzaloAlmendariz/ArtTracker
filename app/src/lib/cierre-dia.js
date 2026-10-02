@@ -11,6 +11,8 @@ import {
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
 import { compromisosPorResponsable } from './compromisos.js';
+import { esperaActiva, esperaVencida } from './esperas.js';
+import { momentoValido, vencioAhora } from './momento-dia.js';
 import { miPerfil } from './enfoque.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -131,6 +133,8 @@ export function personasDelCierre(data, fecha = null) {
 
 // Una macro con micros se pregunta por sus micros; sin micros, por sí misma.
 export function tareasDelCierre(data, hoy = hoyISO()) {
+  // Un plazo «hasta el mediodía» vence a esa hora si el cierre es de hoy.
+  const ahora = hoy === hoyISO() ? new Date() : null;
   const activos = proyectosEnMarcha(data);
   const personas = personasDelCierre(data, hoy);
   const porPersona = new Map(personas.map((persona) => [persona.id, []]));
@@ -141,7 +145,9 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
   const actividad = (item, kind, rango) => {
     if (item.estado === 'hecha' || !activos.has(item.proyectoId) || !rango.inicio || !rango.fin) return;
     if (rango.inicio > hoy) return;
-    const vencida = rango.fin < hoy;
+    // En espera de alguien de fuera no es atraso: se pregunta si llegó.
+    const enEspera = esperaActiva(item);
+    const vencida = !enEspera && vencioAhora({ fecha: rango.fin, momento: item.momento, hoy, ahora, data });
     if (vencida && item.estado !== 'en_curso' && diasLaborables(rango.fin, hoy).length > VENCIDAS_HASTA_DIAS) return;
     agregar(responsablesDeActividad(item), {
       clave: `${kind}:${item.id}`,
@@ -151,6 +157,8 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
       inicio: rango.inicio,
       fin: rango.fin,
       vencida,
+      ...(momentoValido(item.momento) ? { momento: item.momento } : {}),
+      ...(enEspera ? { espera: { de: item.espera.de || null, que: item.espera.que || null, hasta: item.espera.hasta ?? null, tarde: esperaVencida(item.espera, hoy) } } : {}),
       ...(kind === 'macro' && esEvento(item) ? { evento: true } : {}),
       ...avanceDePlan(data, rango.inicio, rango.fin, hoy),
     });
@@ -203,7 +211,8 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
         // En el idioma de las micros: pendiente, en curso o en espera.
         estado: compromiso.estado,
         fin: compromiso.fecha,
-        vencida: Boolean(compromiso.fecha && compromiso.fecha < hoy),
+        ...(compromiso.momento ? { momento: compromiso.momento } : {}),
+        vencida: vencioAhora({ fecha: compromiso.fecha, momento: compromiso.momento, hoy, ahora, data }),
       });
     }
   }

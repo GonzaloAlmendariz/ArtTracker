@@ -25,6 +25,8 @@ const META_TIPO = {
   bitacora: { label: 'Bitácora', Icon: IconBitacora },
   compromiso: { label: 'Compromisos', etiqueta: 'Compromiso', Icon: IconBitacora },
   dependencia: { label: 'Dependencias', etiqueta: 'Dependencia', Icon: IconDeadline },
+  espera: { label: 'Esperas', etiqueta: 'Espera', Icon: IconDeadline },
+  cascada: { label: 'Cadenas', etiqueta: 'Cadena', Icon: IconDeadline },
   oportunidad: { label: 'Oportunidades', etiqueta: 'Oportunidad', Icon: IconOportunidades },
   carga: { label: 'Capacidad', Icon: IconCarga },
   'capacidad-futura': { label: 'Capacidad futura', Icon: IconCarga },

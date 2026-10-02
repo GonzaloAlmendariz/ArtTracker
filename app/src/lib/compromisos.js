@@ -9,6 +9,7 @@
 import { bloquesBitacora, fragmentosInline, grupoDeAccion, leerCierre, textoPlano } from './bitacora-format.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { fechasDeTexto } from './transcripcion.js';
+import { momentoDeTexto } from './momento-dia.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -106,6 +107,7 @@ export function compromisosDeEntrada(entrada) {
       // Sin ficha de fecha ni de plazo, la fecha escrita a mano también cuenta.
       const escrita = fechas.length || plazo ? null : fechaEscrita(piezas, entrada.fecha);
       const cierre = leerCierre(de('estado')[0]);
+      const momento = momentoDeTexto(textoPlano(item.texto, { unaLinea: true }));
       salida.push({
         id: `compromiso:${entrada.id}:${indice}`,
         entradaId: entrada.id,
@@ -138,6 +140,8 @@ export function compromisosDeEntrada(entrada) {
           ?? (escrita?.clase === 'fecha' ? escrita.valor : null),
         // Lo que se escribió, si la fecha salió del texto y no de una ficha.
         ...(escrita ? { fechaEscrita: escrita.dicho } : {}),
+        // «hasta el mediodía», «a primera hora»: a qué hora de ese día vence.
+        ...(momento ? { momento } : {}),
         plazo,
         // Una persona nombrada dos veces en la misma línea es un solo
         // responsable: si no, el compromiso le contaba doble.

@@ -60,6 +60,13 @@ import AsignacionesProyecto from '../../components/AsignacionesProyecto.jsx';
 import ControlProyecto from '../../components/ControlProyecto.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import CampoMotivoCambio, { motivoValido, pideMotivoCambio } from '../../components/CampoMotivoCambio.jsx';
+import CampoEspera from '../../components/CampoEspera.jsx';
+import { esperaActiva, esperaVencida, sugerenciasDeQuien, textoEspera } from '../../lib/esperas.js';
+import { MOMENTOS, cuandoMomento, textoMomento, vencioAhora } from '../../lib/momento-dia.js';
+import { riesgosDeCascada } from '../../lib/cascada.js';
+
+// «Hora límite» del último día (C3): todo el día o una de tres marcas.
+const OPCIONES_MOMENTO = [{ value: 'todo', label: 'Todo el día' }, ...MOMENTOS.map((m) => ({ value: m.id, label: m.etiqueta }))];
 import MotivoCambioDialog from './MotivoCambioDialog.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -409,6 +416,10 @@ export default function Proyectos({
   // Sin motivo no se guarda el cambio de una fecha oficial.
   if (pideMotivoMacro && !motivoValido(formMacro.motivo)) faltantesMacro.push('el motivo del cambio');
   if (pideMotivoMicro && !motivoValido(formMicro.motivo)) faltantesMicro.push('el motivo del cambio');
+  // Una espera encendida dice al menos de quién o qué se espera.
+  const esperaIncompleta = (espera) => Boolean(espera && !espera.llegoEn && !String(espera.de ?? '').trim() && !String(espera.que ?? '').trim());
+  if (esperaIncompleta(formMacro?.espera)) faltantesMacro.push('de quién o qué se espera');
+  if (esperaIncompleta(formMicro?.espera)) faltantesMicro.push('de quién o qué se espera');
   // Marcar a mano si es parte del cronograma oficial (solo al editar, y solo
   // en un proyecto que tiene uno).
   const oficialMacroForm = macroOriginal && tieneCronogramaOficial(data, macroOriginal.proyectoId)
@@ -624,6 +635,10 @@ export default function Proyectos({
                 fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda="No antes del inicio; sus entregables toman esta fecha"
                 onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
+              {formMacro.editor !== 'cronograma' && <Selector label="Hora límite"
+                options={OPCIONES_MOMENTO}
+                value={formMacro.momento ?? 'todo'}
+                onChange={(v) => setFormMacro({ ...formMacro, momento: v === 'todo' ? null : v })} />}
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
                   triggerDisplay="badges"
@@ -644,6 +659,10 @@ export default function Proyectos({
                 onChange={(valor) => setFormMacro({ ...formMacro, oficial: valor })} />
             )}
             {pideMotivoMacro && <CampoMotivoCambio valor={formMacro.motivo} onCambio={(motivo) => setFormMacro({ ...formMacro, motivo })} />}
+            {formMacro.editor !== 'cronograma' && !macroFormConMicros && (
+              <CampoEspera espera={formMacro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMacro?.id)}
+                onCambio={(espera) => setFormMacro({ ...formMacro, espera })} />
+            )}
             {(macroFueraDeFase || microsDeMacroFormLista.length > 0) && (
               <div className="form-contexto" data-warn={macroFueraDeFase || undefined}>
                 {macroFueraDeFase && (
@@ -695,7 +714,7 @@ export default function Proyectos({
               <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : 'crear la macro'} faltantes={faltantesMacro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
               <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
-                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin}
+                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || esperaIncompleta(formMacro.espera)}
                 onClick={guardarMacro} />
             </div>
           </div>
@@ -737,6 +756,10 @@ export default function Proyectos({
                 options={OPCIONES_DIAS_MICRO}
                 value={String(formMicro.dias)}
                 onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />}
+              {!repetirSerie && formMicro.editor !== 'cronograma' && <Selector label="Hora límite"
+                options={OPCIONES_MOMENTO}
+                value={formMicro.momento ?? 'todo'}
+                onChange={(v) => setFormMicro({ ...formMicro, momento: v === 'todo' ? null : v })} />}
               {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
                   triggerDisplay="badges"
@@ -795,6 +818,10 @@ export default function Proyectos({
                 onChange={(valor) => setFormMicro({ ...formMicro, oficial: valor })} />
             )}
             {pideMotivoMicro && <CampoMotivoCambio valor={formMicro.motivo} onCambio={(motivo) => setFormMicro({ ...formMicro, motivo })} />}
+            {formMicro.editor !== 'cronograma' && !repetirSerie && (
+              <CampoEspera espera={formMicro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMicro?.id)}
+                onCambio={(espera) => setFormMicro({ ...formMicro, espera })} />
+            )}
             {ventanaMacroDeMicro && microFueraDeMacro && rangoMicroForm && (
               <div className="form-contexto" data-warn>
                 <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` al ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>
@@ -826,7 +853,7 @@ export default function Proyectos({
               <AvisoFaltante id="faltante-micro" accion={formMicro.id ? 'guardar' : repetirSerie ? 'crear las entregas' : 'crear la micro'} faltantes={faltantesMicro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMicro(null)} />
               <Button label={formMicro.id ? 'Guardar cambios' : repetirSerie ? `Crear ${fechasSerieForm.length === 1 ? '1 entrega' : `${fechasSerieForm.length} entregas`}` : 'Crear micro'} variant="primary" {...motivoFaltante('faltante-micro', faltantesMicro)}
-                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0)}
+                isDisabled={!formMicro.nombre || !formMicro.fecha || (repetirSerie && fechasSerieForm.length === 0) || esperaIncompleta(formMicro.espera)}
                 onClick={guardarMicro} />
             </div>
           </div>
@@ -1738,12 +1765,16 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     responsableIds: responsablesDeActividad(m),
     esfuerzoPorResponsable: esfuerzoPersonaInicial(m, responsablesDeActividad(m)),
     predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'plan',
+    ...(m.espera ? { espera: m.espera } : {}),
+    ...(m.momento ? { momento: m.momento } : {}),
   });
   const editarMicro = (mi) => setFormMicro({
     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre, fecha: mi.fecha,
     dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
     esfuerzoPorResponsable: esfuerzoPersonaInicial(mi, responsablesDeActividad(mi)),
     predecesoraClave: mi.predecesoraClave ?? null, editor: 'plan',
+    ...(mi.espera ? { espera: mi.espera } : {}),
+    ...(mi.momento ? { momento: mi.momento } : {}),
   });
   const editarEtapa = (etapa) => setFormEtapa({
     id: etapa.id, proyectoId: proyecto.id, nombre: etapa.nombre, inicio: etapa.inicio, fin: etapa.fin, editor: 'plan',
@@ -1928,7 +1959,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
   const diasVencida = inspeccion?.kind !== 'etapa' && itemInspeccion?.estado !== 'hecha'
     && rangoInspeccion?.fin && rangoInspeccion.fin < hoyInspeccion
     ? diffDays(rangoInspeccion.fin, hoyInspeccion) : 0;
-  const avisoVencida = diasVencida
+  const avisoVencida = diasVencida && !esperaActiva(itemInspeccion)
     ? `Vencida hace ${diasVencida} ${diasVencida === 1 ? 'día' : 'días'} y sigue abierta`
     : null;
   const fuera = (dentroDe) => Boolean(rangoInspeccion?.inicio && dentroDe?.inicio && dentroDe?.fin
@@ -2112,8 +2143,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>{esEvento(m) ? 'Evento de un día' : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
-                  <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
-                  <MarcaVencida estado={m.estado} fin={m.fin} />
+                  <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}{m.momento ? `, ${textoMomento(m.momento)}` : ''}</span>
+                  <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
@@ -2186,8 +2217,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
 <button className="acts-fila-info es-clic" {...propsEdicion('micro', mi)} onClick={(ev) => clicFila(ev, 'micro', mi)}
                       title="Ver detalle de la micro; F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
-                      <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
-                      <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                      <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}{mi.momento ? `, ${textoMomento(mi.momento)}` : ''}</span>
+                      <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                       <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
 ))}
@@ -2277,7 +2308,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><small>Macro sin fase</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}</span>
-                  <MarcaVencida estado={m.estado} fin={m.fin} />
+                  <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                 </button>
 ))}
                 {asignadosDe(m).length > 0 && <PeopleGroup people={asignadosDe(m)} limit={3} className="acts-personas" />}
@@ -2291,7 +2322,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                       title="Ver detalle de la micro; F2 o doble clic para editarla aquí">
                       <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
                       <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
-                      <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                      <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                     </button>
 ))}
                   </div>
@@ -2334,7 +2365,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   title="Ver detalle de la micro; F2 o doble clic para editarla aquí">
                   <span className="acts-fila-copy"><span>{mi.nombre}</span></span>
                   <span className="tnum">{fmtCorto(mi.fecha)}, {mi.dias} {mi.dias === 1 ? 'día' : 'días'}</span>
-                  <MarcaVencida estado={mi.estado} fin={rangoMicro(mi).fin} />
+                  <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>
 ))}
                 <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
@@ -2396,8 +2427,54 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 <dd className="tnum">{inspeccion.kind === 'micro'
                   ? `${fmtLargo(itemInspeccion.fecha)}, ${itemInspeccion.dias} ${itemInspeccion.dias === 1 ? 'día' : 'días'}`
                   : `Del ${fmtLargo(itemInspeccion.inicio)} al ${fmtLargo(itemInspeccion.fin)}`}
+                  {itemInspeccion.momento ? `, ${textoMomento(itemInspeccion.momento)}` : ''}
                   {avisoVencida && <small className="acts-inspector-aviso">{avisoVencida}</small>}</dd>
               </div>
+              {inspeccion.kind !== 'etapa' && (() => {
+                // Cadena atrasada que alcanza una fecha fija (C2): qué se pasa,
+                // por qué y qué se puede mover a continuación.
+                const clave = claveActividadCronograma(inspeccion.kind, itemInspeccion.id);
+                const riesgo = riesgosDeCascada(data, proyecto.id).find((r) => r.clave === clave || r.porMover.some((p) => p.clave === clave));
+                if (!riesgo) return null;
+                const movibles = riesgo.porMover.filter((p) => !p.oficial);
+                return (
+                  <div><dt>Cadena</dt><dd>
+                    {riesgo.causa.motivo === 'espera' ? `«${riesgo.causa.nombre}» espera una respuesta` : `«${riesgo.causa.nombre}» está atrasada`};
+                    {' '}«{riesgo.nombre}» del {fmtCorto(riesgo.inicio)} {riesgo.margen < 0 ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}` : 'queda sin margen'}.
+                    {movibles.map((p) => (
+                      <small key={p.clave} className="acts-inspector-nota tnum">{p.nombre}: pasaría al {fmtCorto(p.inicio)}{p.fin !== p.inicio ? ` al ${fmtCorto(p.fin)}` : ''}</small>
+                    ))}
+                    {riesgo.porMover.some((p) => p.oficial) && <small className="acts-inspector-aviso">Lo oficial se mueve aparte, con su motivo</small>}
+                    {movibles.length > 0 && (
+                      <button type="button" className="btn-ghost acts-inspector-accion"
+                        onClick={() => mutate(mut.moverCadenaAContinuacion({ proyectoId: proyecto.id, clave: riesgo.clave }))}>
+                        Mover a continuación
+                      </button>
+                    )}
+                  </dd></div>
+                );
+              })()}
+              {inspeccion.kind !== 'etapa' && itemInspeccion.espera && (
+                <div><dt>Espera</dt><dd>
+                  {itemInspeccion.espera.de ? `De ${itemInspeccion.espera.de}` : 'De alguien de fuera'}
+                  {itemInspeccion.espera.que ? `: ${itemInspeccion.espera.que}` : ''}
+                  <small className="acts-inspector-nota tnum">
+                    {itemInspeccion.espera.llegoEn
+                      ? `Llegó el ${fmtLargo(itemInspeccion.espera.llegoEn)}`
+                      : [
+                        itemInspeccion.espera.desde ? `Desde el ${fmtLargo(itemInspeccion.espera.desde)}` : null,
+                        itemInspeccion.espera.hasta ? `respuesta esperada hasta el ${fmtLargo(itemInspeccion.espera.hasta)}` : null,
+                      ].filter(Boolean).join(', ')}
+                  </small>
+                  {esperaVencida(itemInspeccion.espera, hoyISO()) && <small className="acts-inspector-aviso">La respuesta no llegó a tiempo: insiste o mueve la fecha</small>}
+                  {esperaActiva(itemInspeccion) && (
+                    <button type="button" className="btn-ghost acts-inspector-accion"
+                      onClick={() => mutate(mut.llegoLaRespuesta({ kind: inspeccion.kind, id: itemInspeccion.id }))}>
+                      Llegó la respuesta
+                    </button>
+                  )}
+                </dd></div>
+              )}
               {faseInspeccion && inspeccion.kind !== 'etapa' && <div><dt>Fase</dt><dd>{faseInspeccion.nombre}
                 {avisoFueraDeFase && <small className="acts-inspector-aviso">{avisoFueraDeFase}</small>}</dd></div>}
               {inspeccion.kind === 'micro' && !macroInspeccion && <div><dt>Macro asociada</dt><dd>Sin macro
@@ -2553,8 +2630,23 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
 
 // Una macro o micro abierta cuyo último día ya pasó se ve igual que una al
 // día si nada lo dice; la marca lo dice en la fila, sin abrir el detalle.
-function MarcaVencida({ estado, fin }) {
+function MarcaVencida({ estado, fin, espera = null, momento = null }) {
   const hoy = hoyISO();
+  // Lo que espera a alguien de fuera no está vencido: dice a quién espera y,
+  // si la respuesta no llegó a tiempo, lo marca.
+  if (esperaActiva({ estado, espera })) {
+    const tarde = esperaVencida(espera, hoy);
+    return (
+      <span className="acts-vencida tnum" data-espera={tarde ? 'tarde' : 'activa'}
+        title={[espera.que, espera.hasta ? `Respuesta esperada hasta el ${fmtLargo(espera.hasta)}` : null].filter(Boolean).join('. ')}>
+        {tarde ? `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}` : textoEspera(espera)}
+      </span>
+    );
+  }
+  // Con hora límite, vence ese mismo día a esa hora («Venció hoy al mediodía»).
+  if (estado !== 'hecha' && fin === hoy && momento && vencioAhora({ fecha: fin, momento, hoy, ahora: new Date() })) {
+    return <span className="acts-vencida tnum" title={`Vencía hoy ${cuandoMomento(momento)}`}>Venció hoy {cuandoMomento(momento)}</span>;
+  }
   if (estado === 'hecha' || !fin || fin >= hoy) return null;
   const dias = diffDays(fin, hoy);
   return (
@@ -2596,7 +2688,7 @@ function vencidasOcultas(actividades) {
   const hoy = hoyISO();
   return actividades.filter((a) => {
     const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
-    return a.estado !== 'hecha' && fin && fin < hoy;
+    return a.estado !== 'hecha' && !esperaActiva(a) && fin && fin < hoy;
   }).length;
 }
 function VencidasOcultas({ cantidad }) {

@@ -1,9 +1,12 @@
-import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe } from './domain.js';
+import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { construirMatrizResponsabilidades, evaluarGobernanzaCartera } from './responsibility-governance.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 import { compromisosVencidos } from './compromisos.js';
+import { esperaActiva, esperaVencida, loQueEsperoDeOtros } from './esperas.js';
+import { vencioAhora } from './momento-dia.js';
+import { riesgosDeCascadaCartera } from './cascada.js';
 import { cronogramaDicho } from './reuniones.js';
 
 // Primera letra en mayúscula: los detalles son frases.
@@ -70,7 +73,7 @@ function referenciaYDestinoAtencion(item) {
     return { sourceRef: { kind: 'entregable', id: entregableId }, target: seccionProyecto('insumos-entregables', `?entregable=${encodeURIComponent(entregableId)}`) };
   }
   if (item.tipo === 'dependencia') return { sourceRef: { kind: 'dependencia', id: item.id }, target: seccionProyecto('cronograma') };
-  if (item.tipo === 'actividad') {
+  if (['actividad', 'espera', 'cascada'].includes(item.tipo)) {
     const a = item.actividadMasAtrasada;
     return a
       ? { sourceRef: { kind: a.kind, id: a.id }, target: seccionProyecto('plan-trabajo', `?actividad=${encodeURIComponent(`${a.kind}:${a.id}`)}`) }
@@ -107,8 +110,12 @@ export function destacarDeAtencion(item) {
 
 // `planCapacidad` (opcional): el plan ya calculado para las 4 semanas desde el
 // lunes de `hoy`, para no rearmarlo cuando el llamador también lo necesita.
-export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDado = null } = {}) {
+// `ahora` (opcional): el instante para los plazos con momento del día («hasta
+// el mediodía»); por defecto, el reloj si `hoy` es hoy.
+export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDado = null, ahora: ahoraDado } = {}) {
   const items = [];
+  const ahora = ahoraDado !== undefined ? ahoraDado : (hoy === hoyISO() ? new Date() : null);
+  const vencida = (fin, momento) => vencioAhora({ fecha: fin, momento, hoy, ahora, data });
   const proyectos = Array.isArray(data.proyectos) ? data.proyectos : [];
   const responsables = Array.isArray(data.responsables) ? data.responsables : [];
   const proyectoPorId = new Map(proyectos.map((p) => [p.id, p]));
@@ -220,9 +227,15 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       });
     }
 
+    // Lo que espera a alguien de fuera no es atraso propio: avisa aparte,
+    // cuando pasa el día en que debía llegar la respuesta. Una micro vence
+    // al terminar su último día, no al empezar; con momento del día, a esa
+    // hora («hasta el mediodía»).
     const actividadesVencidas = [
-      ...(data.macros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && a.fin && a.fin < hoy).map((a) => ({ ...a, kind: 'macro' })),
-      ...(data.micros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && (a.fin ?? a.fecha) && (a.fin ?? a.fecha) < hoy).map((a) => ({ ...a, kind: 'micro' })),
+      ...(data.macros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && !esperaActiva(a) && a.fin && vencida(a.fin, a.momento)).map((a) => ({ ...a, kind: 'macro' })),
+      ...(data.micros ?? []).filter((a) => a.proyectoId === proyecto.id && a.estado !== 'hecha' && !esperaActiva(a) && a.fecha)
+        .map((a) => ({ ...a, fin: a.fin ?? rangoMicro(a).fin, kind: 'micro' }))
+        .filter((a) => vencida(a.fin, a.momento)),
     ];
     if (actividadesVencidas.length) {
       const fechaMasAntigua = actividadesVencidas.reduce((min, a) => {
@@ -289,6 +302,43 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     }
   }
 
+  // Una cadena atrasada que alcanza una fecha fija (C2): lo que se pasa o se
+  // queda sin margen, y por qué.
+  for (const riesgo of riesgosDeCascadaCartera(data, hoy)) {
+    const { causa } = riesgo;
+    const porQue = causa.motivo === 'espera'
+      ? `«${causa.nombre}» espera${causa.espera?.de ? ` a ${causa.espera.de}` : ' una respuesta'}${causa.espera?.hasta ? ` hasta el ${fmtCorto(causa.espera.hasta)}` : ''}`
+      : `«${causa.nombre}» está atrasada`;
+    const efecto = riesgo.margen < 0
+      ? `se pasa ${-riesgo.margen} ${riesgo.margen === -1 ? 'día hábil' : 'días hábiles'}`
+      : 'queda sin margen';
+    const primero = riesgo.porMover[0] ?? riesgo;
+    agregar({
+      id: `cascada:${riesgo.proyectoId}:${riesgo.clave}`, tipo: 'cascada', origen: 'Cronograma',
+      proyectoId: riesgo.proyectoId,
+      fecha: riesgo.inicio, dias: diffDays(hoy, riesgo.inicio), prioridad: riesgo.margen < 0 ? 'critica' : 'alta',
+      titulo: `${riesgo.margen < 0 ? 'Se pasa' : 'Sin margen'}: ${riesgo.nombre}`,
+      detalle: `${porQue}; con eso, «${riesgo.nombre}» del ${fmtCorto(riesgo.inicio)} ${efecto}.`,
+      actividadMasAtrasada: { kind: primero.kind, id: primero.id, nombre: primero.nombre },
+    });
+  }
+
+  // Una respuesta que no llegó a tiempo: insistir o mover la fecha.
+  for (const espera of loQueEsperoDeOtros(data, hoy)) {
+    if (espera.kind === 'compromiso' || !espera.vencida) continue;
+    const actividad = (espera.kind === 'macro' ? data.macros : data.micros)?.find((item) => item.id === espera.actividadId);
+    if (!actividad || !esperaVencida(actividad.espera, hoy)) continue;
+    const ventana = prioridadFecha(espera.hasta, hoy);
+    agregar({
+      id: `espera:${espera.kind}:${espera.actividadId}`, tipo: 'espera', origen: 'Plan de trabajo',
+      proyectoId: espera.proyectoId, responsableIds: espera.responsableIds,
+      fecha: espera.hasta, ...ventana,
+      titulo: `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}: ${actividad.nombre}`,
+      detalle: `${espera.que ? `${espera.que}. ` : ''}Debía llegar el ${fmtCorto(espera.hasta)}; insiste o mueve la fecha.`,
+      actividadMasAtrasada: { kind: espera.kind, id: actividad.id, nombre: actividad.nombre },
+    });
+  }
+
   // Lo que se comprometió en una nota o reunión y ya pasó su día. Va uno por
   // uno: cada compromiso tiene su dueño y su propia conversación pendiente.
   for (const compromiso of compromisosVencidos(data, hoy)) {
@@ -300,7 +350,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       id: `compromiso:${compromiso.id}`, tipo: 'compromiso', origen: compromiso.reunionId ? 'Reunión' : 'Bitácora',
       compromisoId: compromiso.id, proyectoId: compromiso.proyectoId,
       responsableIds: compromiso.responsableIds, fecha: compromiso.fecha, ...ventana,
-      titulo: `Compromiso vencido: ${compromiso.titulo ?? compromiso.etiqueta}`,
+      titulo: `${compromiso.estado === 'en_espera' ? 'Sin respuesta' : 'Compromiso vencido'}: ${compromiso.titulo ?? compromiso.etiqueta}`,
       detalle: `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} fuera de plazo${compromiso.responsableColectivo === 'equipo' ? '; lo asumió el equipo' : ''}.`,
     });
   }

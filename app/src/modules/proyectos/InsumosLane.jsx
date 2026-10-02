@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -17,6 +18,8 @@ import {
 import * as mut from '../../lib/mutators.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import useFormularioVisible from './useFormularioVisible.js';
+import { AbrirRondaDialog, DetallesInsumoDialog, textoDelInsumo } from './RondaInsumo.jsx';
+import { rondaBase } from '../../lib/rondas.js';
 
 export default function InsumosLane({
   creacion: {
@@ -40,12 +43,17 @@ export default function InsumosLane({
     razonNoGuardable: razonEdicionNoGuardable,
     tieneCambios: borradorTieneCambios,
   },
+  data,
   mutate,
   onSolicitarEliminacion,
   proyecto,
   setAnuncio,
 }) {
   const toast = useToast();
+  const [detalles, setDetalles] = useState(null);
+  const [abriendo, setAbriendo] = useState(null);
+  // Hay ronda que copiar si el proyecto ya tiene una macro con micros (C4).
+  const hayRonda = Boolean(data && rondaBase(data, proyecto.id));
   const formularioCreacionRef = useFormularioVisible(creandoInsumo);
   const formularioEdicionRef = useFormularioVisible(Boolean(edicionInsumo));
 
@@ -153,16 +161,30 @@ export default function InsumosLane({
                   </span>
                 </form>
               ) : (
-                <NombreListaEditable
-                  nombre={insumo.nombre}
-                  tipo="insumo"
-                  tieneBorrador={borradorTieneCambios('insumo', insumo, borradoresEdicion[`insumo:${insumo.id}`])}
-                  buttonRef={(node) => {
-                    if (node) nombresInsumoRef.current.set(insumo.id, node);
-                    else nombresInsumoRef.current.delete(insumo.id);
-                  }}
-                  onEdit={() => abrirEdicionInsumo(insumo)}
-                />
+                <span className="insumo-cuerpo">
+                  <NombreListaEditable
+                    nombre={insumo.nombre}
+                    tipo="insumo"
+                    tieneBorrador={borradorTieneCambios('insumo', insumo, borradoresEdicion[`insumo:${insumo.id}`])}
+                    buttonRef={(node) => {
+                      if (node) nombresInsumoRef.current.set(insumo.id, node);
+                      else nombresInsumoRef.current.delete(insumo.id);
+                    }}
+                    onEdit={() => abrirEdicionInsumo(insumo)}
+                  />
+                  <span className="insumo-meta">
+                    {insumo.estado === 'pendiente' ? (
+                      <button type="button" className="insumo-meta-dato" onClick={() => setDetalles(insumo)}
+                        title="Cambiar de quién llega y para cuándo se espera">
+                        {textoDelInsumo(insumo, data)}
+                      </button>
+                    ) : <span className="insumo-meta-dato">{textoDelInsumo(insumo, data)}</span>}
+                    {hayRonda && !insumo.rondaMacroId && (
+                      <Button label={insumo.estado === 'pendiente' ? 'Llegó: abrir la ronda' : 'Abrir la ronda'} size="sm" variant="ghost"
+                        onClick={() => setAbriendo(insumo)} />
+                    )}
+                  </span>
+                </span>
               )}
               <IconButton
                 danger
@@ -199,6 +221,26 @@ export default function InsumosLane({
           isCompact
         />
       ) : null}
+
+      {detalles && (
+        <DetallesInsumoDialog insumo={detalles} onCerrar={() => setDetalles(null)}
+          onGuardar={(campos) => {
+            mutate(mut.updSub(proyecto.id, 'insumos', detalles.id, campos));
+            setAnuncio(`${detalles.nombre}: datos guardados.`);
+            setDetalles(null);
+          }} />
+      )}
+      {abriendo && (
+        <AbrirRondaDialog data={data} proyecto={proyecto} insumo={abriendo} onCerrar={() => setAbriendo(null)}
+          onAbrir={({ macroBaseId, nombre, llegada }) => {
+            aplicarConDeshacer({
+              toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'abrir-ronda',
+              cambio: mut.abrirRonda({ proyectoId: proyecto.id, macroBaseId, nombre, llegada, insumoId: abriendo.id }),
+              mensaje: `«${nombre}» abierta con los pasos de la ronda anterior`,
+            });
+            setAbriendo(null);
+          }} />
+      )}
 
       {creandoInsumo && (
         <form

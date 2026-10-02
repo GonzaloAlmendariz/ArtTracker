@@ -68,6 +68,9 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'vista-general', [
   section('revisiones', 'Revisión de productos', '/panorama/revisiones', {
     aliases: ['Por revisar', 'Revisiones', 'Productos por revisar', 'Bandeja de revisión', 'Entregables en revisión'],
   }),
+  section('esperas', 'Esperas', '/panorama/esperas', {
+    aliases: ['Lo que espero de otros', 'Esperando respuesta', 'Respuestas pendientes', 'Pendientes del cliente'],
+  }),
   section('estado-alertas', 'Estado y alertas', '/panorama/estado-alertas', {
     aliases: ['Alertas', 'Atención', 'Centro de atención', 'Salud de cartera', 'Vencimientos', 'Bloqueos'],
     legacyPaths: ['/puerto/atencion', '/cartera/atencion', '/cartera/alertas', '/cartera/salud'],

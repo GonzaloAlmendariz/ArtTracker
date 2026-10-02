@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { horaDeMomento, momentoDeTexto, textoMomento, vencioAhora } from './momento-dia.js';
+import { addMicro, updMicro } from './mutators.js';
+import { calcularAtenciones } from './attention.js';
+import { textoPlazoTarea, textoPlazoEquipo } from './reporte-equipo.js';
+import { compromisosDeEntrada } from './compromisos.js';
+import { lineasDeHistorial } from './historial-actividad.js';
+
+// Lima es UTC-5: las 12:30 de Lima son las 17:30 UTC.
+const enLima = (fecha, hora) => new Date(`${fecha}T${hora}:00-05:00`);
+
+test('las tres marcas tienen su hora; el fin del día es la hora del Cierre del día', () => {
+  assert.equal(horaDeMomento('primera_hora'), '09:30');
+  assert.equal(horaDeMomento('mediodia'), '12:00');
+  assert.equal(horaDeMomento('fin_dia'), '17:30');
+  assert.equal(horaDeMomento('fin_dia', { ajustes: { cierreDia: { hora: '18:00' } } }), '18:00');
+  assert.equal(horaDeMomento('a las 3'), null);
+  assert.equal(textoMomento('mediodia'), 'hasta el mediodía');
+});
+
+test('un plazo «hasta el mediodía» vence a esa hora de Lima, no al día siguiente', () => {
+  const plazo = { fecha: '2026-10-02', momento: 'mediodia', hoy: '2026-10-02' };
+  assert.equal(vencioAhora({ ...plazo, ahora: enLima('2026-10-02', '11:59') }), false);
+  assert.equal(vencioAhora({ ...plazo, ahora: enLima('2026-10-02', '12:00') }), true);
+  // Sin reloj se juzga por día, como siempre.
+  assert.equal(vencioAhora({ ...plazo, ahora: null }), false);
+  assert.equal(vencioAhora({ ...plazo, momento: null, ahora: enLima('2026-10-02', '20:00') }), false);
+  assert.equal(vencioAhora({ fecha: '2026-10-01', hoy: '2026-10-02' }), true);
+});
+
+test('entiende el momento escrito a mano sin confundir «mañana» con el día siguiente', () => {
+  assert.equal(momentoDeTexto('Kamila revisa el script hasta hoy al mediodía'), 'mediodia');
+  assert.equal(momentoDeTexto('responden por la mañana'), 'mediodia');
+  assert.equal(momentoDeTexto('el lunes al final del día'), 'fin_dia');
+  assert.equal(momentoDeTexto('a primera hora del martes'), 'primera_hora');
+  assert.equal(momentoDeTexto('lo envío mañana'), null);
+});
+
+const base = () => ({
+  proyectos: [{ id: 'p-acnur', nombre: 'ACNUR PDM CBI', estado: 'ejecucion', entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
+  responsables: [{ id: 'r-k', nombre: 'Kamila' }],
+  macros: [{ id: 'm-1', proyectoId: 'p-acnur', nombre: 'Limpieza de datos', inicio: '2026-09-28', fin: '2026-10-02', estado: 'en_curso', responsableIds: ['r-k'] }],
+  micros: [], bitacora: [], eventos: [], oportunidades: [],
+});
+
+test('una micro de hoy hasta el mediodía sale vencida en la tarde y lo guarda en su historial', () => {
+  let data = addMicro({ proyectoId: 'p-acnur', macroId: 'm-1', nombre: 'Revisar el script de limpieza', fecha: '2026-10-02', dias: 1, responsableIds: ['r-k'], momento: 'mediodia' })(base());
+  const micro = data.micros[0];
+  assert.equal(micro.momento, 'mediodia');
+  const manana = calcularAtenciones(data, '2026-10-02', { ahora: enLima('2026-10-02', '10:00') });
+  assert.ok(!manana.some((i) => i.tipo === 'actividad'));
+  const tarde = calcularAtenciones(data, '2026-10-02', { ahora: enLima('2026-10-02', '15:00') });
+  assert.ok(tarde.some((i) => i.tipo === 'actividad'));
+
+  data = updMicro(micro.id, { momento: 'fin_dia' })(data);
+  assert.equal(lineasDeHistorial(data.micros[0])[0].texto, 'Hora límite: antes Al mediodía, ahora Al final del día');
+  assert.equal(updMicro(micro.id, { momento: 'a las 3' })(data).micros[0].momento, null);
+});
+
+test('el plazo de una tarea lo dice con su momento', () => {
+  const hoy = '2026-10-02';
+  assert.equal(textoPlazoTarea({ tipo: 'micro', fin: hoy, diasTotales: 1, momento: 'mediodia' }, hoy), 'Solo hoy, hasta el mediodía');
+  assert.equal(textoPlazoTarea({ tipo: 'micro', fin: hoy, vencida: true, momento: 'mediodia' }, hoy), 'Venció hoy al mediodía');
+  assert.equal(textoPlazoTarea({ tipo: 'micro', fin: '2026-10-05', diasTotales: 4, diaActual: 1, momento: 'fin_dia' }, hoy), 'Día 1 de 4');
+  assert.equal(textoPlazoEquipo({ tipo: 'compromiso', fin: hoy, momento: 'primera_hora' }, hoy), 'Para hoy, a primera hora');
+});
+
+test('un compromiso de una nota toma su momento de lo escrito', () => {
+  const [compromiso] = compromisosDeEntrada({
+    id: 'b-1', proyectoId: 'p-acnur', fecha: '2026-10-02',
+    texto: '- [ ] Kamila envía el script revisado hoy hasta el mediodía',
+  });
+  assert.equal(compromiso.momento, 'mediodia');
+});

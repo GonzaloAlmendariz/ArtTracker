@@ -782,6 +782,7 @@
   font-size: var(--text-micro);
   font-weight: 700;
 }
+.acts-fila-info .acts-vencida[data-espera="activa"] { background: var(--surface-subtle); color: var(--text-soft); }
 .acts-fila-info .acts-fuera-macro {
   flex: none;
   padding: 0 var(--space-1);
@@ -953,6 +954,8 @@
 .acts-inspector dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
 .acts-inspector dd { color: var(--text); font-size: var(--text-note); line-height: 1.4; }
 .acts-inspector-aviso { display: block; margin-top: 2px; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; }
+.acts-inspector-nota { display: block; margin-top: 2px; color: var(--text-soft); font-size: var(--text-caption); }
+.acts-inspector-accion { margin-top: var(--space-1); }
 .acts-inspector-hint { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 .acts-inspector-results { display: grid; gap: var(--space-1); }
 .acts-inspector-results button { width: 100%; }
@@ -1249,6 +1252,15 @@
   border-block-end: var(--border-width) solid var(--border);
 }
 .insumos-rows > li { grid-template-columns: auto minmax(0, 1fr) auto; }
+.insumo-cuerpo { min-width: 0; display: grid; gap: 2px; }
+.insumo-meta { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+.insumo-meta-dato {
+  padding: 0; border: 0; background: none; color: var(--text-faint); font: inherit;
+  font-size: var(--text-micro); text-align: left; overflow-wrap: anywhere;
+}
+button.insumo-meta-dato { cursor: pointer; }
+button.insumo-meta-dato:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-small); }
 .entregables-rows > li {
   /* Nombre, fecha, editar (lápiz) y eliminar. */
   grid-template-columns: minmax(0, 1fr) minmax(var(--column-inspector), 42%) auto auto;

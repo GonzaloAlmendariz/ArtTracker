@@ -168,3 +168,13 @@ test('una actividad recurrente colgada de una macro solo se pide en sus fechas',
   assert.equal(fijaVigente(fija, '2026-09-29', d), false, 'macro hecha');
   assert.equal(fijaVigente({ ...fija, macroId: 'no-existe' }, '2026-09-29', d), true, 'si la macro ya no existe, rige como antes');
 });
+
+test('una tarea en espera de alguien de fuera no sale vencida y dice a quién espera', () => {
+  const d = baseData();
+  d.macros = d.macros.map((m) => (m.id === 'm2'
+    ? { ...m, fin: '2026-09-28', inicio: '2026-09-25', espera: { de: 'Fanny (CCSS)', que: 'Autorización', desde: '2026-09-25', hasta: '2026-09-28' } }
+    : m));
+  const tarea = tareasDelCierre(d, HOY).find((p) => p.responsableId === 'r-kam').tareas.find((t) => t.clave === 'macro:m2');
+  assert.equal(tarea.vencida, false);
+  assert.deepEqual(tarea.espera, { de: 'Fanny (CCSS)', que: 'Autorización', hasta: '2026-09-28', tarde: true });
+});

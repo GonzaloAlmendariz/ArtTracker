@@ -3,7 +3,10 @@
 // una macro o micro queda en su propio `historial`: qué cambió, de qué a qué,
 // cuándo y quién (Mi perfil). Se anota dentro del mutador para que Deshacer lo
 // retire junto con el cambio.
-const CAMPOS = ['nombre', 'inicio', 'fin', 'fecha', 'dias', 'responsableIds', 'esfuerzo', 'estado'];
+import { resumenEspera } from './esperas.js';
+import { MOMENTOS } from './momento-dia.js';
+
+const CAMPOS = ['nombre', 'inicio', 'fin', 'fecha', 'dias', 'responsableIds', 'esfuerzo', 'estado', 'espera', 'momento'];
 export const TOPE_HISTORIAL = 40;
 
 const valorDe = (actividad, campo) => {
@@ -13,13 +16,16 @@ const valorDe = (actividad, campo) => {
       : (actividad?.responsableId ? [actividad.responsableId] : []);
     return [...ids];
   }
+  // La espera se compara por lo que dice (de quién, qué y si llegó), no por
+  // el objeto: así cambiar solo el plazo de respuesta no llena el historial.
+  if (campo === 'espera') return resumenEspera(actividad?.espera);
   return actividad?.[campo] ?? null;
 };
 const igual = (a, b) => (Array.isArray(a) || Array.isArray(b)
   ? JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
   : a === b);
 
-const CAMPOS_FECHA = new Set(['inicio', 'fin', 'fecha', 'dias']);
+const CAMPOS_FECHA = new Set(['inicio', 'fin', 'fecha', 'dias', 'momento']);
 const soloFechas = (entrada) => entrada.cambios.every((c) => CAMPOS_FECHA.has(c.campo));
 const sinNota = (entrada) => !entrada.motivo && !entrada.origen;
 
@@ -139,6 +145,11 @@ export function lineasDeHistorial(actividad, { nombrePersona = (id) => id, fmtFe
     }
     if (porCampo.has('esfuerzo')) partes.push({ etiqueta: 'Esfuerzo', antes: `${de('esfuerzo') ?? 'sin dato'}`, ahora: `${a('esfuerzo') ?? 'sin dato'}` });
     if (porCampo.has('estado')) partes.push({ etiqueta: 'Estado', antes: estadoLabel(de('estado')), ahora: estadoLabel(a('estado')) });
+    if (porCampo.has('momento')) {
+      const momento = (id) => MOMENTOS.find((m) => m.id === id)?.etiqueta ?? 'Todo el día';
+      partes.push({ etiqueta: 'Hora límite', antes: momento(de('momento')), ahora: momento(a('momento')) });
+    }
+    if (porCampo.has('espera')) partes.push({ etiqueta: 'Espera', antes: de('espera') ?? 'sin espera', ahora: a('espera') ?? 'sin espera' });
     if (porCampo.has('nombre')) partes.push({ etiqueta: 'Nombre', antes: `«${de('nombre')}»`, ahora: `«${a('nombre')}»` });
     return {
       cuando: entrada.cuando,

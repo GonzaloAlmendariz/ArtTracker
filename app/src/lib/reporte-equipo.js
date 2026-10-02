@@ -13,6 +13,7 @@ import {
 import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import { cicloDe, fechaRevision } from './revision.js';
+import { cuandoMomento, textoMomento } from './momento-dia.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -68,16 +69,20 @@ export const enlaceDePersona = (base, token) => `${String(base ?? '').replace(/\
 export const enlaceDelEquipo = (base, token) => `${String(base ?? '').replace(/\/+$/, '')}/equipo/${token}`;
 
 // El plazo, dicho igual en ArtTracker y en el formulario del equipo.
+// Con momento del día, el último día lo dice: «Solo hoy, hasta el mediodía»,
+// «Venció hoy al mediodía».
 export function textoPlazoTarea(tarea, hoy) {
   if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
+  const conMomento = (texto) => (tarea.momento && tarea.fin === hoy ? `${texto}, ${textoMomento(tarea.momento)}` : texto);
+  const vencio = () => (tarea.fin === hoy && tarea.momento ? `Venció hoy ${cuandoMomento(tarea.momento)}` : `Venció el ${fmtCorto(tarea.fin)}`);
   if (tarea.tipo === 'compromiso') {
     if (!tarea.fin) return 'Sin fecha';
-    if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
-    return tarea.fin === hoy ? 'Vence hoy' : `Vence el ${fmtCorto(tarea.fin)}`;
+    if (tarea.vencida) return vencio();
+    return tarea.fin === hoy ? conMomento('Vence hoy') : `Vence el ${fmtCorto(tarea.fin)}`;
   }
-  if (tarea.vencida) return `Venció el ${fmtCorto(tarea.fin)}`;
-  if (tarea.diasTotales === 1) return 'Solo hoy';
-  return `Día ${tarea.diaActual} de ${tarea.diasTotales}`;
+  if (tarea.vencida) return vencio();
+  if (tarea.diasTotales === 1) return conMomento('Solo hoy');
+  return conMomento(`Día ${tarea.diaActual} de ${tarea.diasTotales}`);
 }
 
 // Un acuerdo de reunión que repite una tarea del cronograma («Ulises
@@ -101,13 +106,14 @@ export function unirRepetidas(tareas) {
 // El plazo como lo ve el equipo: sin «Venció» ni juicio, solo la fecha.
 export function textoPlazoEquipo(tarea, hoy) {
   if (tarea.tipo === 'fija') return textoDiasFija(tarea.dias);
+  const conMomento = (texto) => (tarea.momento && tarea.fin === hoy ? `${texto}, ${textoMomento(tarea.momento)}` : texto);
   if (tarea.tipo === 'compromiso') {
     if (!tarea.fin) return 'Sin fecha';
-    return tarea.fin === hoy ? 'Para hoy' : `Fecha prevista: ${fmtCorto(tarea.fin)}`;
+    return tarea.fin === hoy ? conMomento('Para hoy') : `Fecha prevista: ${fmtCorto(tarea.fin)}`;
   }
   if (tarea.vencida) return `Fecha prevista: ${fmtCorto(tarea.fin)}`;
-  if (tarea.diasTotales === 1) return 'Para hoy';
-  return `Día ${tarea.diaActual} de ${tarea.diasTotales}`;
+  if (tarea.diasTotales === 1) return conMomento('Para hoy');
+  return conMomento(`Día ${tarea.diaActual} de ${tarea.diasTotales}`);
 }
 
 // Las hojas de hoy y de los próximos días, listas para publicar. Una fecha sin

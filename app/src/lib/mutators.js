@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, hoyISO, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -17,6 +17,10 @@ import { validarOportunidad } from './opportunity-validation.js';
 import { MAX_ENTREGAS_SERIE, nombreDeEntrega } from './serie-entregas.js';
 import { hayCiclo } from './jerarquia.js';
 import { registrarEnColeccion } from './historial-actividad.js';
+import { normalizarEspera } from './esperas.js';
+import { momentoValido } from './momento-dia.js';
+import { planDeRonda, siguienteNumero } from './rondas.js';
+import { riesgosDeCascada } from './cascada.js';
 import { normalizarRealizacion } from './activity-completion.js';
 import {
   ESTADOS_PROYECTO,
@@ -57,6 +61,20 @@ const horarioEventoValido = ({ horaInicio = '', horaFin = '' }) => {
 };
 const macroValida = ({ inicio, fin }) => fechaIsoValida(inicio) && fechaIsoValida(fin) && inicio <= fin;
 const microValida = ({ fecha, dias }) => fechaIsoValida(fecha) && DIAS_MICRO.includes(Number(dias));
+// Espera a alguien de fuera (C1): se guarda limpia o no se guarda; `null`
+// la quita.
+const esperaSegura = (espera) => {
+  const limpia = normalizarEspera(espera, hoyISO());
+  return limpia ? { espera: limpia } : {};
+};
+const conEsperaYMomento = (patch) => {
+  const conEspera = Object.hasOwn(patch, 'espera')
+    ? { ...patch, espera: normalizarEspera(patch.espera, hoyISO()) }
+    : patch;
+  // Momento del día del plazo (C3): una de tres marcas o ninguna.
+  return Object.hasOwn(conEspera, 'momento') ? { ...conEspera, momento: momentoValido(conEspera.momento) } : conEspera;
+};
+const momentoSeguro = (momento) => (momentoValido(momento) ? { momento } : {});
 const coleccionActividad = (kind) => kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
 const limpiarRealizacionSiSeReabre = (patch) => (
   Object.hasOwn(patch, 'estado') && patch.estado !== 'hecha'
@@ -846,7 +864,17 @@ const normalizarSub = (key, item) => {
   }
   if (key === 'insumos') {
     if (!ESTADOS_INSUMO.has(item.estado)) return null;
-    return { id: item.id, nombre, estado: item.estado };
+    // De quién llega, para cuándo se espera (puede no tener fecha), cuándo
+    // llegó y la ronda que abrió (C4).
+    const de = typeof item.de === 'string' ? item.de.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+    const recibido = item.estado === 'recibido';
+    return {
+      id: item.id, nombre, estado: item.estado,
+      ...(de ? { de } : {}),
+      ...(fechaIsoValida(item.esperadoPara) ? { esperadoPara: item.esperadoPara } : {}),
+      ...(recibido && fechaIsoValida(item.llegoEn) ? { llegoEn: item.llegoEn } : {}),
+      ...(recibido && typeof item.rondaMacroId === 'string' && item.rondaMacroId ? { rondaMacroId: item.rondaMacroId } : {}),
+    };
   }
   if (!fechaIsoValida(item.fecha) || !ESTADOS_ENTREGABLE.has(item.estado)) return null;
   // El historial de transiciones de estado hace medible el ciclo de revisión
@@ -913,8 +941,40 @@ const agregarSub = (pid, key, item) => (d) => {
 };
 export const addEtapa = (pid, { nombre, inicio, fin }) =>
   agregarSub(pid, 'etapas', { id: uid('e'), nombre, inicio, fin });
-export const addInsumo = (pid, nombre) =>
-  agregarSub(pid, 'insumos', { id: uid('i'), nombre, estado: 'pendiente' });
+export const addInsumo = (pid, nombre, { de = '', esperadoPara = null } = {}) =>
+  agregarSub(pid, 'insumos', { id: uid('i'), nombre, estado: 'pendiente', de, esperadoPara });
+
+// Abrir la ronda (C4): llegó el insumo y se copia la ronda anterior con
+// fechas desde el día de llegada. Una macro nueva con sus micros, la marca de
+// ronda y el insumo recibido, en un solo cambio que se puede deshacer.
+export const abrirRonda = ({ proyectoId, macroBaseId, nombre, llegada, insumoId = null }) => (d) => {
+  if (!proyectoOperativo(d, proyectoId) || !fechaIsoValida(llegada)) return d;
+  const plan = planDeRonda(d, macroBaseId, llegada);
+  const nombreLimpio = String(nombre ?? '').trim();
+  if (!plan || plan.base.proyectoId !== proyectoId || !nombreLimpio) return d;
+  const numero = siguienteNumero(d, proyectoId);
+  let siguiente = addMacro({
+    proyectoId, etapaId: plan.etapaId, nombre: nombreLimpio, inicio: plan.inicio, fin: plan.fin,
+    responsableIds: plan.responsableIds,
+    ...(plan.micros.length ? {} : { esfuerzoPorResponsable: plan.base.esfuerzoPorResponsable }),
+  })(d);
+  if (siguiente === d) return d;
+  const macro = siguiente.macros[siguiente.macros.length - 1];
+  siguiente = {
+    ...siguiente,
+    macros: patchList(siguiente.macros, macro.id, { ronda: { numero, desdeId: plan.base.id, ...(insumoId ? { insumoId } : {}) } }),
+  };
+  for (const micro of plan.micros) {
+    siguiente = addMicro({
+      proyectoId, macroId: macro.id, nombre: micro.nombre, fecha: micro.fecha, dias: micro.dias,
+      responsableIds: micro.responsableIds, esfuerzoPorResponsable: micro.esfuerzoPorResponsable, momento: micro.momento,
+    })(siguiente);
+  }
+  if (insumoId) {
+    siguiente = updSub(proyectoId, 'insumos', insumoId, { estado: 'recibido', llegoEn: llegada, rondaMacroId: macro.id })(siguiente);
+  }
+  return siguiente;
+};
 export const addEntregable = (pid, { nombre, fecha, macroId = null, microId = null, responsableIds, responsableId, encargadoEntregaId = null, avanceDe = null }) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   // Excluyente: si viene micro, manda micro; si no, macro. La fecha sigue el fin
@@ -976,7 +1036,9 @@ export const moverFinDeActividadDeEntregable = (proyectoId, entregableId, fecha,
 export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
   const proyecto = proyectoOperativo(d, pid);
   const actual = SUBLISTAS_PROYECTO.has(key) ? proyecto?.[key]?.find((item) => item.id === id) : null;
-  const candidata = actual ? { ...actual, ...patch, id } : null;
+  let candidata = actual ? { ...actual, ...patch, id } : null;
+  // Un insumo que llega guarda el día; si vuelve a pendiente, lo olvida.
+  if (key === 'insumos' && candidata?.estado === 'recibido' && !candidata.llegoEn) candidata = { ...candidata, llegoEn: hoyISO() };
   // Padre del entregable (macro o micro, excluyente). Un patch que fija uno
   // limpia el otro; la fecha sigue el fin del padre vigente.
   let vinculoEntregable = {};
@@ -1047,8 +1109,10 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
     : limpio;
   return {
     ...d,
+    // Un insumo se reemplaza entero: normalizarSub ya conserva lo que vale, y
+    // un campo que se va (la llegada, al volver a pendiente) se va de verdad.
     proyectos: d.proyectos.map((item) => item.id === pid
-      ? { ...item, [key]: patchList(item[key], id, limpioFinal) } : item),
+      ? { ...item, [key]: key === 'insumos' ? item[key].map((x) => (x.id === id ? limpioFinal : x)) : patchList(item[key], id, limpioFinal) } : item),
   };
 };
 
@@ -1226,7 +1290,7 @@ const origenSeguro = (origen) => (origen && typeof origen.entradaId === 'string'
   }
   : {});
 
-export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, evento }) => (d) => {
+export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, evento, espera, momento }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !macroValida({ inicio, fin })) return d;
   const id = uid('m');
   const propiaClave = claveActividadCronograma('macro', id);
@@ -1246,6 +1310,8 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
       ...origenSeguro(origen),
       // Evento: solo una macro de un día puede serlo.
       ...(evento === true && inicio === fin ? { evento: true } : {}),
+      ...esperaSegura(espera),
+      ...momentoSeguro(momento),
     }],
   };
 };
@@ -1269,7 +1335,7 @@ export const updMacro = (id, patch, nota = {}) => (d) => {
   if (patch.estado === 'hecha' && bloqueoFinalizacionMacro(d, id).bloqueada) return d;
   // Regla estructural del esfuerzo: la macro con micros no lo declara — el
   // esfuerzo vive en cada micro. Sólo la macro-hoja acepta el campo.
-  let patchConReglas = patchResponsablesActividad(d, patch);
+  let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
   if (Object.hasOwn(patchConReglas, 'esfuerzo')) {
     patchConReglas = macroTieneMicros(d, id)
       ? (({ esfuerzo: _ignorado, ...resto }) => resto)(patchConReglas)
@@ -1414,7 +1480,7 @@ export const moverMicroAMacro = (pid, microId, macroDestinoId, antesDeId = null)
   return { ...d, macros, micros: [...resto.slice(0, indice), movida, ...resto.slice(indice)] };
 };
 
-export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen }) => (d) => {
+export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, espera, momento }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !microValida({ fecha, dias })) return d;
   const id = uid('mi');
   const propiaClave = claveActividadCronograma('micro', id);
@@ -1439,6 +1505,8 @@ export const addMicro = ({ proyectoId, macroId, nombre, fecha, dias, responsable
       ...(epr ? { esfuerzoPorResponsable: epr } : {}),
       predecesoraClave: predecesoraSegura(d, proyectoId, propiaClave, predecesoraClave),
       ...origenSeguro(origen),
+      ...esperaSegura(espera),
+      ...momentoSeguro(momento),
     }],
   };
 };
@@ -1490,7 +1558,7 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
-  let patchConReglas = patchResponsablesActividad(d, patch);
+  let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
   if (Object.hasOwn(patchConReglas, 'esfuerzo')) {
     patchConReglas = { ...patchConReglas, esfuerzo: esfuerzoSeguro(patchConReglas.esfuerzo) };
   }
@@ -1530,6 +1598,31 @@ export const updMicro = (id, patch, nota = {}) => (d) => {
       : proyecto
   ));
   return conHistorial(d, { ...d, macros, micros, proyectos }, 'micros', id, nota);
+};
+
+// «Mover a continuación» (C2): lo interno de una cadena atrasada pasa a sus
+// fechas probables, con la misma duración. Lo oficial no se mueve aquí (pide
+// motivo) ni una macro con micros (se mueve en el cronograma).
+export const moverCadenaAContinuacion = ({ proyectoId, clave, hoy = hoyISO() }) => (d) => {
+  const riesgo = riesgosDeCascada(d, proyectoId, hoy).find((item) => item.clave === clave);
+  if (!riesgo) return d;
+  let siguiente = d;
+  for (const paso of riesgo.porMover) {
+    if (paso.oficial) continue;
+    if (paso.kind === 'micro') siguiente = updMicro(paso.id, { fecha: paso.inicio })(siguiente);
+    else if (!macroTieneMicros(siguiente, paso.id)) siguiente = updMacro(paso.id, { inicio: paso.inicio, fin: paso.fin })(siguiente);
+  }
+  return siguiente;
+};
+
+// «Llegó la respuesta»: la espera queda cerrada con su día de llegada (se
+// conserva para saber cuánto tardó) y la actividad sigue como estaba.
+export const llegoLaRespuesta = ({ kind, id, fecha = hoyISO() }) => (d) => {
+  const coleccion = coleccionActividad(kind);
+  const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
+  if (!actual?.espera || actual.espera.llegoEn || !fechaIsoValida(fecha)) return d;
+  const espera = { ...actual.espera, llegoEn: fecha };
+  return kind === 'macro' ? updMacro(id, { espera })(d) : updMicro(id, { espera })(d);
 };
 
 export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d) => {
