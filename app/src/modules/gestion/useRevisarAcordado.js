@@ -9,7 +9,8 @@
 // · «Al plan»: las propuestas de actividad de siempre, solo para las líneas
 //   que citan el plan (#) o que el dueño manda al plan, y las fechas movidas.
 import { useMemo, useState } from 'react';
-import { propuestasDeLaReunion, registrarConLoAcordado } from '../../lib/acordado.js';
+import { crearLoAcordado, propuestasDeLaReunion, registrarConLoAcordado } from '../../lib/acordado.js';
+import * as mut from '../../lib/mutators.js';
 import { accionesDeNota } from '../../lib/bitacora-format.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { lineasParaSeguir, notasConMarcas } from '../../lib/marcas-de-nota.js';
@@ -98,6 +99,16 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
     (d) => efectosElegidos.reduce((acc, efecto) => efecto.aplicar(acc), registrarConLoAcordado(registro, aCrear)(d)),
     { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos', 'lecciones'] },
   );
+  // Revisar una entrada ya guardada (U11b del loop de ingreso): sus marcas se
+  // escriben en ella y lo acordado nace con esa entrada como origen.
+  const cambioSobreEntrada = (entrada, texto) => cambioDeshacible(
+    (d) => {
+      const conMarcas = mut.updEntrada(entrada.id, { texto })(d);
+      const conPlan = crearLoAcordado(aCrear, new Map([[entrada.proyectoId, entrada]])).reduce((acc, crear) => crear(acc), conMarcas);
+      return efectosElegidos.reduce((acc, efecto) => efecto.aplicar(acc), conPlan);
+    },
+    { colecciones: ['bitacora', 'macros', 'micros', 'proyectos', 'eventos', 'lecciones'] },
+  );
   const hechas = aCrear.filter((propuesta) => propuesta.tipo === 'hecha').length;
   const nuevas = aCrear.filter((propuesta) => propuesta.tipo !== 'mover' && propuesta.tipo !== 'hecha').length;
   const movidas = aCrear.length - nuevas - hechas;
@@ -112,7 +123,7 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   ].filter(Boolean).map((parte) => `; ${parte}`).join('');
   const porRevisar = propuestas.length + lineas.length;
   return {
-    propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan, todasMarcadas, alternarTodas,
+    propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, cambioSobreEntrada, alPlan, todasMarcadas, alternarTodas,
     lineas, cambiarDestino, marcar, porRevisar, alternarEfecto,
     enRevision: paso === 'revisar' && porRevisar > 0,
     irARevisar: () => setPaso('revisar'),

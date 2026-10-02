@@ -12,13 +12,14 @@ import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
 import { filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
-import { IconBitacora, IconAgregar, IconEditar, IconEliminar } from '../../lib/icons.js';
+import { IconBitacora, IconAgregar, IconCronograma, IconEditar, IconEliminar } from '../../lib/icons.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
+import RevisarEntrada from './RevisarEntrada.jsx';
 import './bitacora.css';
 
 export { FormularioEntrada } from './FormularioEntrada.jsx';
@@ -52,6 +53,8 @@ export default function Bitacora({
   const [filtroTipo, setFiltroTipo] = useState('todos');
   const [registrando, setRegistrando] = useState(false);
   const [editando, setEditando] = useState(null);
+  // Revisar lo acordado de una entrada ya guardada (U11b del loop de ingreso).
+  const [revisando, setRevisando] = useState(null);
   const [eliminando, setEliminando] = useState(null);
   const registrarRef = useRef(null);
   const accionesRef = useRef(new Map());
@@ -279,6 +282,7 @@ export default function Bitacora({
                                 Icon={IconEditar}
                                 onClick={() => setEditando(e)}
                               />
+                              <IconButton label={`Revisar lo acordado: ${e.texto}`} tooltip="Revisar lo acordado" Icon={IconCronograma} onClick={() => setRevisando(e)} />
                               <IconButton danger label={`Eliminar entrada: ${e.texto}`} tooltip="Eliminar entrada" Icon={IconEliminar} onClick={() => setEliminando(e)} />
                             </>}
                             {p && (
@@ -347,6 +351,9 @@ export default function Bitacora({
           restoreFocusRef={{ current: accionesRef.current.get(editando.id) ?? registrarRef.current }}
           onCerrar={() => setEditando(null)}
         />
+      )}
+      {seccion === 'registro' && revisando && entradaEditable(revisando) && (
+        <RevisarEntrada data={data} mutate={mutate} entrada={revisando} onCerrar={() => setRevisando(null)} />
       )}
       {seccion === 'registro' && eliminando && entradaEditable(eliminando) && (
         <ConfirmActionDialog
