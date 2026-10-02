@@ -120,7 +120,8 @@ export {
   Grid3x3 as IconSecCobertura,
   CalendarCheck as IconSecDisponibilidad,
   ChartLine as IconSecProyeccion,
-  CalendarDays as IconSecCalendario,
+  // Distinto del ícono del módulo Calendario (CalendarDays).
+  CalendarClock as IconSecCalendario,
   CalendarX2 as IconSecCruces,
   // La Bitácora ya no repite el ícono de su módulo (Gestión del área).
   BookOpenText as IconSecBitacora,
