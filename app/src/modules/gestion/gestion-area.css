@@ -924,6 +924,25 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .acordado-controles { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--space-2); }
 .acordado-controles > * { min-width: 0; }
 .acordado-persona { min-width: calc(var(--space-9) * 4); }
+/* Una sola altura para toda la fila (U25 del loop de ingreso; el dueño: «se
+   ve desordenado y no simétrico con alturas diferentes»). Cada control es una
+   caja del alto del selector de destino, con su contenido centrado; el
+   interruptor también lleva caja y «Es avance de» va dentro de la suya. */
+.acordado-controles .acordado-disparador,
+.acordado-controles .se-chip { min-height: var(--h-cta); }
+.acordado-persona, .acordado-avance { display: flex; }
+.acordado-persona .astryx-field,
+.acordado-avance .astryx-field { flex: 1; min-width: 0; }
+.acordado-persona .astryx-selector,
+.acordado-avance .astryx-selector { flex: 1; min-height: var(--h-cta); }
+.acordado-avance { min-width: calc(var(--space-9) * 4); }
+.acordado-entregable {
+  display: flex; align-items: center;
+  min-height: var(--h-cta); padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface);
+}
+.acordado-entregable .astryx-field-label { color: var(--text); font-size: var(--text-note); font-weight: 600; letter-spacing: 0; text-transform: none; }
 /* Fecha a todo el ancho: el selector, la franja del cronograma y su leyenda. */
 .acordado-fecha {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch;
@@ -970,7 +989,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-fuente .textarea { width: 100%; font-size: var(--text-caption); line-height: 1.5; }
 .particular-fuente-pie { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .particular-fuente-pie small { color: var(--text-soft); font-size: var(--text-micro); }
-.particular-fuente-pie .btn-ghost { flex: none; }
+.particular-fuente-pie .btn-ghost { flex: none; margin-left: auto; }
 .particular-aviso { color: var(--warn-fg); font-size: var(--text-micro); }
 
 /* La transcripción es la vía secundaria: plegada bajo las notas en vivo. */
@@ -1039,7 +1058,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-linea-render { font-size: var(--text-note); overflow-wrap: anywhere; }
 .particular-linea-render > :first-child { margin-top: 0; }
 .particular-linea-render > :last-child { margin-bottom: 0; }
-.particular-motivos { display: flex; flex-wrap: wrap; column-gap: var(--space-2); color: var(--text-soft); font-size: var(--text-micro); }
+/* Cada motivo en su etiqueta: se recorren de un vistazo (U25 del loop de ingreso). */
+.particular-motivos { display: flex; flex-wrap: wrap; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); }
+.particular-motivos span { padding: 1px var(--space-2); border-radius: var(--radius-small); background: var(--surface-subtle); line-height: 1.4; }
 .particular-original { color: var(--text-faint); font-size: var(--text-micro); }
 .particular-original summary { cursor: pointer; }
 .particular-original q { display: block; margin-top: var(--space-1); color: var(--text-soft); font-style: italic; }

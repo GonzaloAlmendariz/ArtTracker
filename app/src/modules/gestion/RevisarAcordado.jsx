@@ -62,7 +62,7 @@ function TarjetaMover({ data, propuesta, marcada, hoy, onAlternar, onAjustar }) 
       </button>
       <div className="acordado-cuerpo">
         <p className="acordado-frase">
-          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <span className="acordado-origen">En la nota de {propuesta.proyectoNombre}</span>
           <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
         </p>
         <div className="acordado-crea acordado-mover">
@@ -107,7 +107,7 @@ function TarjetaHecha({ data, propuesta, marcada, onAlternar }) {
       </button>
       <div className="acordado-cuerpo">
         <p className="acordado-frase">
-          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <span className="acordado-origen">En la nota de {propuesta.proyectoNombre}</span>
           <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
         </p>
         <div className="acordado-crea acordado-mover">
@@ -177,7 +177,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
       </button>
       <div className="acordado-cuerpo">
         <p className="acordado-frase">
-          <span className="acordado-origen">Dicho en la nota de {propuesta.proyectoNombre}</span>
+          <span className="acordado-origen">En la nota de {propuesta.proyectoNombre}</span>
           <ContenidoInline texto={sinViñeta(propuesta.textoLinea)} />
         </p>
         <div className="acordado-crea">
@@ -214,11 +214,14 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
               />
             </span>
             {propuesta.conEntregable !== false && (
-              <SelectorAvanceDe
-                proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
-                valor={propuesta.avanceDe}
-                onCambio={(avanceDe) => onAjustar(propuesta.id, { avanceDe })}
-              />
+              <div className="acordado-avance">
+                <SelectorAvanceDe
+                  enFila
+                  proyecto={(data.proyectos ?? []).find((item) => item.id === propuesta.proyectoId)}
+                  valor={propuesta.avanceDe}
+                  onCambio={(avanceDe) => onAjustar(propuesta.id, { avanceDe })}
+                />
+              </div>
             )}
           </div>
           <div className="acordado-fecha" data-aviso={fueraQueAvisa || propuesta.sinFecha || undefined}>
@@ -308,11 +311,10 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
         <span className="micro-label">Revisar lo acordado</span>
-        <p>Confirma qué es cada línea y, si algo va al plan, márcalo y ajústalo; lo demás queda solo en la nota.</p>
+        <p>Marca lo que va al plan y ajústalo</p>
         <Cifras items={[
           lineas.length > 0 && { valor: lineas.filter((l) => ['compromiso', 'esperando'].includes(l.destino)).length, etiqueta: 'para seguir' },
-          { valor: propuestas.length, etiqueta: propuestas.length === 1 ? 'propuesta al plan' : 'propuestas al plan' },
-          { valor: aPlan.length, etiqueta: aPlan.length === 1 ? 'irá al plan' : 'irán al plan' },
+          { valor: `${aPlan.length} de ${propuestas.length}`, etiqueta: 'al plan' },
           micros > 0 && { valor: micros, etiqueta: micros === 1 ? 'micro' : 'micros' },
           macrosNuevas > 0 && { valor: macrosNuevas, etiqueta: macrosNuevas === 1 ? 'macro nueva' : 'macros nuevas' },
           movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },

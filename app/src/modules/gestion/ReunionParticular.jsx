@@ -399,9 +399,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     {proyecto?.codigo && (
                       <span className="chip" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
                     )}
-                    <small className="tnum" data-excede={largo > LIMITE_NOTA ? '' : undefined}>
-                      {largo} / {LIMITE_NOTA}
-                    </small>
+                    {/* El contador solo aparece cerca del límite. */}
+                    {largo >= LIMITE_NOTA * 0.9 && (
+                      <small className="tnum" data-excede={largo > LIMITE_NOTA ? '' : undefined}>
+                        {largo} / {LIMITE_NOTA}
+                      </small>
+                    )}
                   </header>
                   {id === proyectoAgenda ? (
                     <PuntosDeAgenda
@@ -437,9 +440,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         )}
 
         <details className="particular-transcripcion" open={texto ? true : undefined}>
-          <summary>¿Tienes una transcripción? Pégala y elige qué sumar a la nota</summary>
+          <summary>{reporte ? 'Reporte pegado' : '¿Tienes una transcripción? Pégala y elige qué sumar a la nota'}</summary>
         <div className="field particular-fuente">
-          <label htmlFor="particular-texto">Transcripción</label>
+          <label htmlFor="particular-texto">{reporte ? 'Reporte' : 'Transcripción'}</label>
           <textarea
             id="particular-texto"
             className="textarea"
@@ -450,13 +453,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             onChange={(evento) => setTexto(evento.target.value)}
           />
           <div className="particular-fuente-pie">
-            <small>
-              Se lee aquí mismo, sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
-            </small>
+            {!reporte && (
+              <small>
+                Se lee aquí mismo, sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
+              </small>
+            )}
             <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
               title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>
               <IconBuscar aria-hidden="true" />
-              {candidatas === null ? 'Buscar datos clave' : 'Volver a buscar'}
+              {candidatas === null ? 'Buscar datos clave' : reporte ? 'Volver a leer' : 'Volver a buscar'}
             </button>
           </div>
           {!proyectoIds.length && texto.trim() && (
@@ -473,7 +478,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         {candidatas !== null && (
           <ListaCandidatas
             candidatas={candidatas} proyectoIds={proyectoIds} editando={editando} altas={altas} aceptadas={aceptadas.length}
-            data={data} autores={autores} nombreProyecto={nombreProyecto}
+            data={data} autores={autores} nombreProyecto={nombreProyecto} reporte={reporte}
             onAceptarAltas={aceptarAltas} onCambiar={cambiar} onCambiarLinea={cambiarLinea}
             onAnadir={anadir} onQuitar={quitar} onEditando={setEditando}
           />
@@ -517,7 +522,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // En su subpestaña (Gestión del área › Reporte del día), sin diálogo.
   if (enPagina) {
     return (
-      <ViewRegion description="Pega el reporte con el nombre de cada proyecto como título" label="Reporte del día" bodyClassName="reporte-pagina">
+      <ViewRegion description="Pega o dicta el reporte y nombra cada proyecto" label="Reporte del día" bodyClassName="reporte-pagina">
         {cuerpo}
       </ViewRegion>
     );
@@ -535,7 +540,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         subtitle={agendada
           ? 'Anota bajo cada punto de agenda lo que se diga; al final revisas lo acordado'
           : reporte
-            ? 'Pega el reporte con el nombre de cada proyecto como título'
+            ? 'Pega o dicta el reporte y nombra cada proyecto'
             : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
@@ -605,7 +610,7 @@ const SIN_ENTREGABLES = [];
 // Las líneas leídas del texto pegado, con sus acciones. Memorizada: escribir el
 // título o una nota no la vuelve a dibujar (U13 del loop de ingreso).
 const ListaCandidatas = memo(function ListaCandidatas({
-  candidatas, proyectoIds, editando, altas, aceptadas, data, autores, nombreProyecto,
+  candidatas, proyectoIds, editando, altas, aceptadas, data, autores, nombreProyecto, reporte = false,
   onAceptarAltas, onCambiar, onCambiarLinea, onAnadir, onQuitar, onEditando,
 }) {
   return (
@@ -686,7 +691,7 @@ const ListaCandidatas = memo(function ListaCandidatas({
                           )}
                           {item.estado !== 'descartada' && (
                             <details className="particular-original">
-                              <summary>Lo que se dijo</summary>
+                              <summary>{reporte ? 'Lo que escribiste' : 'Lo que se dijo'}</summary>
                               <q>{item.original}</q>
                             </details>
                           )}

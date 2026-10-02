@@ -12,15 +12,18 @@ export function opcionesAvanceDe(proyecto, propioId = null) {
     .map((item) => ({ value: item.id, label: `${item.nombre}, ${fmtCorto(item.fecha)}` }));
 }
 
-export default function SelectorAvanceDe({ proyecto, propioId = null, valor = null, onCambio }) {
+// `enFila`: dentro de una fila de controles de una sola altura (Revisar lo
+// acordado), sin etiqueta encima; la opción elegida dice «Avance de …».
+export default function SelectorAvanceDe({ proyecto, propioId = null, valor = null, onCambio, enFila = false }) {
   const opciones = opcionesAvanceDe(proyecto, propioId);
   if (!opciones.length) return null;
   return (
     <Selector
       label="Es avance de"
+      isLabelHidden={enFila}
       placeholder="No es avance de otro"
       hasClear
-      options={opciones}
+      options={enFila ? opciones.map((opcion) => ({ ...opcion, label: `Avance de ${opcion.label}` })) : opciones}
       value={valor ?? null}
       onChange={(valor) => onCambio(valor ?? null)}
     />
