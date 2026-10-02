@@ -421,10 +421,54 @@ export function bloquesBitacora(texto = '') {
 
 // Proyección legible del formato, para los sitios que no pueden pintar bloques:
 // una tarjeta compacta, una etiqueta de accesibilidad, un acta que se pega en un
-// correo. Nadie debería leer nunca `**` ni `- [ ]` en pantalla.
-const sinMarcas = (texto) => fragmentosInline(texto).map((fragmento) => fragmento.texto).join('');
+// correo. Nadie debería leer nunca `**` ni `- [ ]` en pantalla. El cierre que
+// pone la reunión al arrastrar un pendiente se guardó como «Arrastrado · 24 ago»;
+// en texto se lee como los que se escriben a mano, «Listo 25 ago», sin punto medio.
+const sinMarcas = (texto) => fragmentosInline(texto)
+  .map((fragmento) => (fragmento.clase === 'estado' ? fragmento.texto.replace(/\s*·\s*/g, ' ') : fragmento.texto))
+  .join('');
+
+// Una frase ya cerrada: punto, pregunta, exclamación, puntos suspensivos, dos
+// puntos o punto y coma, aunque detrás venga una comilla o un paréntesis.
+const CIERRA_FRASE = /[.!?…:;][»"'”’)\]]*$/u;
+const EMPIEZA_FRASE = /^[¿¡«"“(]*\p{Lu}/u;
+
+// Dentro de un párrafo, un renglón nuevo que empieza con mayúscula es otra
+// frase; si empieza en minúscula, es la misma frase partida en dos renglones.
+const renglonesEnUnaLinea = (texto) => texto.split('\n')
+  .map((renglon) => renglon.trim())
+  .filter(Boolean)
+  .reduce((frase, renglon) => {
+    if (!frase) return renglon;
+    const otraFrase = !CIERRA_FRASE.test(frase) && EMPIEZA_FRASE.test(renglon);
+    return `${frase}${otraFrase ? '.' : ''} ${renglon}`;
+  }, '');
+
+// En una línea (una tarjeta compacta, una fila, una etiqueta) no hay saltos que
+// separen los bloques: cada uno cierra con punto y el siguiente sigue tras un
+// espacio, como un párrafo corrido. Un título presenta lo suyo con dos puntos.
+// Las viñetas y las casillas no se dibujan: en un resumen no se pueden marcar
+// y el compromiso ya tiene su propia fila con su interruptor.
+function enUnaLinea(texto) {
+  const piezas = [];
+  for (const bloque of bloquesBitacora(texto)) {
+    if (bloque.tipo === 'separador') continue;
+    if (bloque.tipo === 'lista' || bloque.tipo === 'lista-ordenada') bloque.items.forEach((item) => piezas.push({ texto: item }));
+    else if (bloque.tipo === 'tareas') bloque.items.forEach((item) => piezas.push({ texto: item.texto }));
+    else piezas.push({ texto: bloque.texto, titulo: bloque.tipo === 'titulo' });
+  }
+  const utiles = piezas
+    .map((pieza) => ({ ...pieza, texto: renglonesEnUnaLinea(sinMarcas(pieza.texto)) }))
+    .filter((pieza) => pieza.texto);
+  return utiles.map((pieza, indice) => {
+    const siguiente = utiles[indice + 1];
+    if (!siguiente || CIERRA_FRASE.test(pieza.texto)) return pieza.texto;
+    return `${pieza.texto}${pieza.titulo && !siguiente.titulo ? ':' : '.'}`;
+  }).join(' ');
+}
 
 export function textoPlano(texto = '', { unaLinea = false } = {}) {
+  if (unaLinea) return enUnaLinea(texto);
   const lineas = [];
   for (const bloque of bloquesBitacora(texto)) {
     if (bloque.tipo === 'separador') continue;
@@ -433,8 +477,5 @@ export function textoPlano(texto = '', { unaLinea = false } = {}) {
     else if (bloque.tipo === 'tareas') bloque.items.forEach((item) => lineas.push(`${item.completada ? '☑' : '☐'} ${sinMarcas(item.texto)}`));
     else lineas.push(sinMarcas(bloque.texto));
   }
-  const utiles = lineas.map((linea) => linea.trim()).filter(Boolean);
-  // En una línea los bloques se separan con punto medio: en una tarjeta compacta
-  // un salto de línea se perdería y las frases quedarían pegadas.
-  return unaLinea ? utiles.join(' · ').replace(/\s*\n\s*/g, ' ') : utiles.join('\n');
+  return lineas.map((linea) => linea.trim()).filter(Boolean).join('\n');
 }

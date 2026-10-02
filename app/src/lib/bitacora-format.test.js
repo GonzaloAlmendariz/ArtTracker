@@ -57,6 +57,45 @@ test('las referencias se leen como fragmento propio y se proyectan legibles', ()
   assert.equal(textoPlano(nota), 'Coordinar con Kamila Ruiz para el 20 ago 2026.');
 });
 
+test('en una línea la nota se lee como un párrafo corrido, sin punto medio ni casillas', () => {
+  // Lo que mostraba «Asuntos de la bitácora»: «… precisión. · ☐ Enviar …».
+  const asunto = [
+    'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.',
+    '',
+    '- [ ] Enviar la base corregida — @[Kamila](persona:r-2) — @[3 oct 2026](fecha:2026-10-03)',
+  ].join('\n');
+  assert.equal(
+    textoPlano(asunto, { unaLinea: true }),
+    'Se aprueba ampliar la muestra a 1200 casos para mayor precisión. Enviar la base corregida — Kamila — 3 oct 2026',
+  );
+
+  // Cada bloque cierra con punto salvo que ya cierre con su propia puntuación;
+  // la última frase queda como se escribió.
+  const acuerdos = '**Acuerdos:**\n- revisar la base\n- ¿Se amplía la muestra?\n- [x] Enviar el informe';
+  assert.equal(textoPlano(acuerdos, { unaLinea: true }), 'Acuerdos: revisar la base. ¿Se amplía la muestra? Enviar el informe');
+
+  // Un título presenta lo suyo con dos puntos; uno sin contenido se cierra con punto.
+  const secciones = '## Estado\n\nCampo al 80 %\n\n## Riesgos\n\n## Próximos pasos\n\n1. Enviar informe';
+  assert.equal(textoPlano(secciones, { unaLinea: true }), 'Estado: Campo al 80 %. Riesgos. Próximos pasos: Enviar informe');
+
+  // Un renglón en minúscula sigue la frase anterior; uno en mayúscula es otra.
+  const renglones = 'Se revisó la base\ncon el cliente\nQueda enviar el informe';
+  assert.equal(textoPlano(renglones, { unaLinea: true }), 'Se revisó la base con el cliente. Queda enviar el informe');
+
+  // Una sola línea sale igual que antes: sin punto agregado al final.
+  assert.equal(
+    textoPlano('ampliar la muestra, la lleva @[Kamila Ruiz](persona:r-3)', { unaLinea: true }),
+    'ampliar la muestra, la lleva Kamila Ruiz',
+  );
+  assert.equal(textoPlano('', { unaLinea: true }), '');
+});
+
+test('el cierre de un pendiente arrastrado se lee sin punto medio', () => {
+  const linea = '- [ ] Mapeo del comparativo @[Arrastrado · 24 ago](estado:arrastrado@2026-08-24)';
+  assert.equal(textoPlano(linea, { unaLinea: true }), 'Mapeo del comparativo Arrastrado 24 ago');
+  assert.equal(textoPlano(linea), '☐ Mapeo del comparativo Arrastrado 24 ago');
+});
+
 test('la línea de ejemplo de la plantilla no se guarda como compromiso', () => {
   assert.equal(sinCompromisoDeRelleno(PLANTILLA_REUNION_PROYECTO), '**Estado:**\n\n**Acuerdos:**');
   const escrito = `${PLANTILLA_REUNION_PROYECTO}\n- [ ] Enviar la base @[Kamila](persona:r-2)`;

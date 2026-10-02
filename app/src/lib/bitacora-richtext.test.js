@@ -202,7 +202,7 @@ test('la proyección legible no deja ni una marca de sintaxis a la vista', () =>
   assert.equal(plano, 'Estado\nCobertura al 90 %.\n• Piloto cerrado\n☐ Enviar informe\n☑ Confirmar');
   assert.equal(
     textoPlano(nota, { unaLinea: true }),
-    'Estado · Cobertura al 90 %. · • Piloto cerrado · ☐ Enviar informe · ☑ Confirmar',
+    'Estado: Cobertura al 90 %. Piloto cerrado. Enviar informe. Confirmar',
   );
   assert.equal(textoPlano(''), '');
 });
