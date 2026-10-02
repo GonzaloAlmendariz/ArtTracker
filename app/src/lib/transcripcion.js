@@ -74,6 +74,10 @@ const PALABRAS_MINIMAS = 4;
 
 // Los meses (enteros y abreviados) vienen de la misma tabla que el menú «$».
 const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+// Un día de la semana seguido de una fecha completa («lunes 6 de octubre»).
+// Se arma al primer uso, como los patrones de fecha (importación circular).
+let diaConFecha = null;
+const diaConFechaDe = () => (diaConFecha ??= new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})\s+(\d{1,2})\s+de\s+(${MES_PATRON})\b`));
 const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, quince: 15 };
 
 const iso = (anio, mes, dia) => `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
@@ -426,7 +430,7 @@ function frasesPropias(nombre) {
 // Tipo de la línea.
 // ---------------------------------------------------------------------------
 
-const DECISION_FUERTE = /\b(?:se decid(?:e|io|ieron)|decidimos|decidieron|se aprueb(?:a|an)|se aprob(?:o|aron)|aprobamos|aprobaron|queda(?:n|ron)? (?:definid|decidid|aprobad|establecid)[oa]s?|quedo (?:definid|decidid|aprobad|establecid)[oa]s?|se defin(?:e|io) que|definimos que|optamos por|se opto por|nos quedamos con|la decision (?:es|fue)|se tomo la decision|tomamos la decision|se descart(?:a|o)|descartamos)\b/;
+const DECISION_FUERTE = /\b(?:se decid(?:e|io|ieron)|decidimos|decidieron|se aprueb(?:a|an)|se aprob(?:o|aron)|aprobamos|aprobaron|queda(?:n|ron)? (?:definid|decidid|aprobad|establecid)[oa]s?|quedo (?:definid|decidid|aprobad|establecid)[oa]s?|se defin(?:e|io) que|definimos que|optamos por|se opto por|nos quedamos con|la decision (?:es|fue)|tomo la decision|tomamos la decision|se descart(?:a|o)|descartamos)\b/;
 const DECISION_SUAVE = /\b(?:acordamos|se acord(?:o|aron)|acordaron|quedamos en que|se acuerda)\b/;
 // Lo que convierte una decisión de trámite en otra cosa: se quita el disparador
 // del inicio para que la línea diga lo decidido.
@@ -440,7 +444,7 @@ export const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos en
 // Un reporte del día escribe las tareas en infinitivo, al inicio de la viñeta
 // o tras un conector («Terminar la codificación», «En paralelo redactar el
 // correo»), o en presente con su día («Hoy Renzo envía su informe»).
-const INFINITIVO_AL_INICIO = /^(?:(?:pero|y|ademas|adicionalmente|tambien|luego|despues|en paralelo|pero en paralelo),?\s+)*(?!ayer\b)\p{L}{3,}(?:ar|er|ir)\b/u;
+const INFINITIVO_AL_INICIO = /^(?:(?:pero|y|ademas|adicionalmente|tambien|luego|despues|en paralelo|pero en paralelo),?\s+)*(?:para\s+)?(?!ayer\b)\p{L}{3,}(?:ar|er|ir)\b/u;
 const NO_SON_VERBO = new Set(['lugar', 'hogar', 'mujer', 'alquiler', 'familiar', 'similar', 'particular', 'militar', 'regular', 'popular', 'titular', 'auxiliar', 'escolar', 'celular']);
 const PRESENTE_DE_TAREA = /\b(?:se )?(?:envia|envian|entrega|entregan|manda|mandan|comparte|comparten|presenta|presentan|prepara|preparan|revisa|revisan|responde|responden|sube|suben|remite|remiten)\b/;
 const esTareaEscrita = (n, fechaFutura) => {
@@ -607,7 +611,7 @@ function oraciones(texto, indicePersona) {
       }
       if (!linea) continue;
     }
-    linea = linea.replace(/^(?:[-*•+]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s+/, '');
+    linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
     for (const texto of partir(linea)) {
       salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)) });
     }
@@ -881,7 +885,14 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       motivos.push(`Sigue el tema anterior${codigo ? ` (${codigo})` : ''}`);
     }
 
-    let confianza = fuerte ? 'alta' : 'media';
+    // «el lunes 6 de octubre» cuando el 6 es martes: se avisa y se revisa.
+    const diaQueNoCalza = diaConFechaDe().exec(normalizar(original));
+    if (diaQueNoCalza) {
+      const [dicha] = fechasDeTexto(`${diaQueNoCalza[2]} de ${diaQueNoCalza[3]}`, fechaReunion);
+      const dia = dicha && DIAS_SEMANA[diaDeSemana(dicha.valor)];
+      if (dia && dia !== diaQueNoCalza[1]) motivos.push(`El ${diaQueNoCalza[2]} de ${diaQueNoCalza[3]} es ${dia === 'miercoles' ? 'miércoles' : dia === 'sabado' ? 'sábado' : dia}, no ${diaQueNoCalza[1] === 'miercoles' ? 'miércoles' : diaQueNoCalza[1] === 'sabado' ? 'sábado' : diaQueNoCalza[1]}: revisa la fecha`);
+    }
+    let confianza = fuerte && !diaQueNoCalza ? 'alta' : 'media';
     if (tipo === 'pendiente' && (!(personaIds.length || /responsable:equipo/.test(cuerpo)) || !(fechasIso.length || fechas.some((f) => f.clase === 'plazo')))) {
       confianza = 'media';
       if (!personaIds.length && !/responsable:equipo/.test(cuerpo)) motivos.push('Falta quién');

@@ -147,6 +147,20 @@ test('recomendaciones, lo que se mantiene y dos ideas en una oración', () => {
   assert.equal(lineasCandidatas('Preparar el material de campo entre hoy y el lunes.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).length, 1);
 });
 
+test('lo escrito a la carrera: erratas, viñetas dobles y un día que no calza con la fecha', () => {
+  const leer = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA });
+  // FECHA es viernes 25 de setiembre: el lunes es 28; el 29 es martes.
+  assert.deepEqual(leer('Con respecto a los casos de burla de tomo la decisión de retirar los casos críticos.').map((l) => l.tipo), ['decision']);
+  assert.deepEqual(leer('Pero en paralelo para redactar y diseñar el correo a los estudiantes.').map((l) => l.tipo), ['pendiente']);
+  const [vineta] = leer('• ⁃ Hoy Renzo entrega los documentos con el cuerpo de los correos.');
+  assert.match(vineta.original, /^Hoy Renzo entrega/);
+  const [dia] = leer('Kamila va a realizar el PPT de capacitación para el lunes 29 de setiembre.');
+  assert.ok(dia.motivos.includes('El 29 de setiembre es martes, no lunes: revisa la fecha'));
+  assert.equal(dia.confianza, 'media');
+  const [bien] = leer('Kamila va a realizar el PPT de capacitación para el lunes 28 de setiembre.');
+  assert.ok(!bien.motivos.some((m) => m.includes('revisa la fecha')));
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------
