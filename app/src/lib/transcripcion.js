@@ -425,7 +425,7 @@ function frasesPropias(nombre) {
 // Tipo de la línea.
 // ---------------------------------------------------------------------------
 
-const DECISION_FUERTE = /\b(?:se decid(?:e|io|ieron)|decidimos|decidieron|se aprueb(?:a|an)|se aprob(?:o|aron)|aprobamos|aprobaron|queda(?:n|ron)? (?:definid|decidid|aprobad|establecid)[oa]s?|quedo (?:definid|decidid|aprobad|establecid)[oa]s?|se defin(?:e|io) que|definimos que|optamos por|se opto por|nos quedamos con|la decision (?:es|fue)|se descart(?:a|o)|descartamos)\b/;
+const DECISION_FUERTE = /\b(?:se decid(?:e|io|ieron)|decidimos|decidieron|se aprueb(?:a|an)|se aprob(?:o|aron)|aprobamos|aprobaron|queda(?:n|ron)? (?:definid|decidid|aprobad|establecid)[oa]s?|quedo (?:definid|decidid|aprobad|establecid)[oa]s?|se defin(?:e|io) que|definimos que|optamos por|se opto por|nos quedamos con|la decision (?:es|fue)|se tomo la decision|tomamos la decision|se descart(?:a|o)|descartamos)\b/;
 const DECISION_SUAVE = /\b(?:acordamos|se acord(?:o|aron)|acordaron|quedamos en que|se acuerda)\b/;
 // Lo que convierte una decisión de trámite en otra cosa: se quita el disparador
 // del inicio para que la línea diga lo decidido.
@@ -457,6 +457,12 @@ const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|
 const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/;
 const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
 // Lo que se aprendió para la próxima, y la data que tiene que llegar.
+// Lo que se recomienda o sugiere a alguien es un acuerdo de trabajo, no una
+// tarea; «mantener» o «se mantiene» dice qué sigue igual: las fechas (estado)
+// o lo demás (decisión).
+const RECOMENDACION = /\b(?:se (?:le |les )?(?:va a recomendar|van a recomendar|recomendara|recomendaran|recomienda|recomiendan|sugiere|sugerira)|recomendamos|sugerimos|le recomendaremos)\b/;
+const MANTENER = /\b(?:mantener|se mantiene(?:n)?|se conserva(?:n)?)\b/;
+const SOBRE_FECHAS = /\b(?:fechas?|cronograma|plazos?)\b/;
 const LECCION = /\b(?:recomendaciones o medidas|medidas que se plantearon|para la proxima vez|la proxima vez|hay que evitar|aprendimos que|leccion aprendida|lo que aprendimos)\b/;
 const INSUMO = /\b(?:llega(?:ra|n|ran)?|recibiremos|recibimos|nos (?:envian|enviaran|mandan|mandaran|pasan|pasaran|comparten|compartiran))\b.{0,40}\b(?:la |el |los |las )?(?:base|bases|data|datos|padron|listado|insumo|archivo|bbdd|muestra)\b/;
 
@@ -475,6 +481,10 @@ function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, 
     return { tipo: 'decision', fuerte: true };
   }
   if (LECCION.test(n)) return { tipo: 'leccion', fuerte: true };
+  if (RECOMENDACION.test(n)) return { tipo: 'acuerdo', fuerte: true };
+  if (MANTENER.test(n) && !tienePersona && !primeraPersona) {
+    return SOBRE_FECHAS.test(n) ? { tipo: 'estado', fuerte: true } : { tipo: 'decision', fuerte: true };
+  }
   if (INSUMO.test(n) && !pendiente) return { tipo: 'insumo', fuerte: true };
   if (REUNION.test(n) && (fechaFutura || !tieneFecha)) return { tipo: 'reunion', fuerte: tieneFecha };
   if (ENVIADO.test(n) && !pendiente && !tareaEscrita) return { tipo: 'enviado', fuerte: true };
@@ -539,6 +549,7 @@ const PREFIJO_TIPO = {
   reunion: '**Reunión acordada:** ',
   hito: '**Hito:** ',
   estado: '**Estado:** ',
+  acuerdo: '**Acuerdo:** ',
   leccion: '**Lección:** ',
   insumo: '**Insumo:** ',
 };
@@ -612,12 +623,16 @@ const COLA_QUIEN_CUANDO = /^\p{Lu}\p{L}+(?:\s+(?:hoy|mañana|para hoy|el \p{L}+)
 // son dos cosas, y la segunda sigue a la primera. La oración se parte ahí y
 // la segunda conserva el conector, que es lo que dice que depende.
 const CONSECUENCIA = /\s+(?=(?:de tal (?:forma|manera) que|para luego|y luego)\s)/iu;
+// Dos cosas distintas unidas por «y»: «se decidió retirar los críticos y queda
+// pendiente dimensionar…», «…sujetos a evaluación y hoy se envían los casos».
+const OTRA_IDEA = /\s+(?=y\s+(?:queda(?:n)?\s+pendiente|queda(?:n)?\s+por|hay\s+que|se\s+debe(?:n)?)\b)|(?<!\bentre\s+\S+)\s+y\s+(?=(?:hoy|mañana|el\s+(?:lunes|martes|miércoles|miercoles|jueves|viernes))\b)/iu;
 // Una oración que empieza así sigue a la anterior: «Con ello hoy se envía…».
 export const SIGUE_A_LA_ANTERIOR = /^(?:de tal (?:forma|manera) que|para luego|y luego|con ello|una vez (?:que|hecho|hecha)|luego de eso|despues de eso)\b/;
 function partir(linea) {
   return linea
     .split(/(?<=[.!?…])\s+(?=[¿¡"«(]?[A-ZÁÉÍÓÚÑ0-9])/u)
     .flatMap((oracion) => oracion.split(CONSECUENCIA))
+    .flatMap((oracion) => oracion.split(OTRA_IDEA))
     .map((parte) => parte.trim())
     .filter(Boolean)
     .reduce((partes, parte) => {

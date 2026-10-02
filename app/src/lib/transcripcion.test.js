@@ -136,6 +136,17 @@ test('un reporte de varios proyectos se reparte por títulos aproximados, aunque
   assert.equal(ambigua.revisarProyecto, true);
 });
 
+test('recomendaciones, lo que se mantiene y dos ideas en una oración', () => {
+  const leer = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.tipo);
+  assert.deepEqual(leer('Se le va a recomendar al cliente mantener esos casos para no perder margen.'), ['acuerdo']);
+  assert.deepEqual(leer('Las fechas definidas por el cronograma se mantienen al no haber retrasos.'), ['estado']);
+  assert.deepEqual(leer('Dentro de los entregables mantener la entrega de la base completa de casos.'), ['decision']);
+  assert.deepEqual(leer('Se tomó la decisión de retirar los casos críticos y queda pendiente dimensionar los casos que se pierden.'), ['decision', 'pendiente']);
+  assert.deepEqual(leer('Los casos leves están sujetos a evaluación y hoy se envían los casos con su contexto.'), ['pendiente']);
+  // «entre hoy y el lunes» es un rango, no dos ideas.
+  assert.equal(lineasCandidatas('Preparar el material de campo entre hoy y el lunes.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).length, 1);
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------
