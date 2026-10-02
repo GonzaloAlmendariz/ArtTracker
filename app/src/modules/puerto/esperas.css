@@ -1,5 +1,4 @@
 /* Esperas — Panorama. Comparte el arquetipo de Revisión de productos
    (revision-productos.css); aquí solo lo propio. */
-.esperas-que { margin: 0; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }
 .revision-grupo[data-grupo="tarde"] > h3 > span[data-hay] { background: var(--danger-bg); color: var(--danger-fg); }
 .revision-grupo[data-grupo="esperando"] > h3 > span[data-hay] { background: var(--surface-2); color: var(--text-soft); }

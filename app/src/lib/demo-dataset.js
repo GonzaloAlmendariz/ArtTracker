@@ -78,6 +78,27 @@ function conEventoDeNombreLargo(datos, hoy) {
   })(datos);
 }
 
+// Esperas de otros (U25b del loop de ingreso): sin ellas, Panorama › Esperas
+// quedaba vacía en la demo y ningún gate la veía. Una vencida, una en plazo y
+// una que ya llegó, en micros pendientes de proyectos distintos.
+function conEsperas(datos, hoy) {
+  const enCurso = new Set(datos.proyectos.filter((p) => !['finalizado', 'cancelado'].includes(p.estado)).map((p) => p.id));
+  const elegidas = [];
+  for (const micro of datos.micros) {
+    if (micro.estado === 'hecha' || !enCurso.has(micro.proyectoId) || micro.espera) continue;
+    if (elegidas.some((m) => m.proyectoId === micro.proyectoId)) continue;
+    elegidas.push(micro);
+    if (elegidas.length === 3) break;
+  }
+  const esperas = [
+    { de: 'Lucía (Oficina de egresados)', que: 'Autorización para escribir a los estudiantes de noveno', desde: addDays(hoy, -6), hasta: addDays(hoy, -1) },
+    { de: 'Equipo investigador del cliente', que: 'Aprobación del instrumento en su versión final', desde: addDays(hoy, -2), hasta: addDays(hoy, 3) },
+    { de: 'Marta (Oficina)', que: 'Tabla comparativa de los instrumentos por año', desde: addDays(hoy, -5), hasta: addDays(hoy, -3), llegoEn: addDays(hoy, -2) },
+  ];
+  const porId = new Map(elegidas.map((micro, i) => [micro.id, esperas[i]]));
+  return { ...datos, micros: datos.micros.map((micro) => (porId.has(micro.id) ? { ...micro, espera: porId.get(micro.id) } : micro)) };
+}
+
 // D9: un compromiso abierto con persona y plazo en la entrada que ya está en
 // seguimiento, para que Seguimiento › Compromisos tenga qué mostrar y cumplir. Se agrega
 // después de correr las fechas: la fecha va dentro del texto de la nota y el
@@ -191,7 +212,7 @@ function conReporteDelEquipo(datos, hoy) {
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const conCompromiso = conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy);
+  const conCompromiso = conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy);
   const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);

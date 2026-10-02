@@ -25,6 +25,9 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
   const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
   const equipo = item.responsableIds.map((id) => data.responsables.find((r) => r.id === id)?.nombre).filter(Boolean).join(', ');
   const datos = [];
+  // En una macro o micro, el título es lo que se destraba: lo que se espera va
+  // como el primer dato, con su etiqueta (U25b del loop de ingreso).
+  if (!['compromiso', 'insumo'].includes(item.kind) && item.que) datos.push(['Qué se espera', item.que]);
   if (grupo === 'llego') {
     datos.push(['Llegó', fechaDato(item.llegoEn, hoy)]);
     if (item.tardo != null) datos.push(['Tardó', item.tardo === 0 ? 'El mismo día' : `${item.tardo} ${item.tardo === 1 ? 'día' : 'días'}`, item.aTiempo ? undefined : 'warn']);
@@ -44,7 +47,6 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
         title={{ compromiso: 'Abrir en la bitácora', insumo: 'Abrir en Insumos y entregables' }[item.kind] ?? 'Abrir en el plan de trabajo'}>
         {titulo}
       </button>
-      {!['compromiso', 'insumo'].includes(item.kind) && item.que && <p className="esperas-que">{item.que}</p>}
       <dl className="revision-datos">
         {datos.map(([etiqueta, valor, tono]) => (
           <div key={etiqueta} data-tono={tono}>
