@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lineasCandidatas } from './transcripcion.js';
-import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso } from './ingreso-banco.js';
+import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso, reporteDictado } from './ingreso-banco.js';
 
 // Piso del loop de ingreso: cada unidad lo sube, ninguna lo baja.
 // Historia: U0 (2 oct) 39 de 109; U1 63; U2 88; U3 95; U7 97; U8 100; U9 108.
@@ -9,13 +9,21 @@ import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso }
 // sale como decisión por la regla vigente de «acordamos que»: queda así.
 const PISO = 108;
 
-const leer = () => lineasCandidatas(REPORTE_BANCO, DATOS_BANCO, {
+const leer = (texto = REPORTE_BANCO) => lineasCandidatas(texto, DATOS_BANCO, {
   proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO,
 });
 
 test('el reporte del banco se lee al menos tan bien como en la última unidad', () => {
   const { bien, total } = medirIngreso(leer());
   assert.ok(bien >= PISO, `bajó a ${bien} de ${total} (piso ${PISO})`);
+});
+
+// Dictado en un solo párrafo se lee igual que pegado (U24: antes 104 de 109).
+test('el reporte dictado, sin títulos ni viñetas, se lee tan bien como el pegado', () => {
+  const dictado = reporteDictado();
+  assert.ok(!dictado.includes('\n') && !dictado.includes('*'));
+  const { bien, total } = medirIngreso(leer(dictado));
+  assert.ok(bien >= PISO, `dictado: ${bien} de ${total} (piso ${PISO})`);
 });
 
 test('cada parte esperada del banco existe en el reporte', () => {

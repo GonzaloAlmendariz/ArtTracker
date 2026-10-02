@@ -59,6 +59,22 @@ Acreditación institucional
 * Hoy Renzo envía su informe sobre SurveyMonkey y Mailchimp, sus limitaciones y costos. Ademas del calculo de envíos de correo por perfil.
 * Hoy Renzo entrega los documentos con el cuerpo de los correos para los distintos perfiles`;
 
+// El mismo reporte dictado (U24 del loop de ingreso): la dictación entrega un
+// solo párrafo, sin títulos ni viñetas, y el proyecto se nombra al inicio de
+// la oración («En Juventud Hoy, hoy se envía…»). Cada parte cierra con punto.
+export function reporteDictado(reporte = REPORTE_BANCO, proyectos = DATOS_BANCO.proyectos) {
+  const nombres = new Set(proyectos.map((p) => p.nombre));
+  const secciones = [];
+  for (const linea of reporte.split('\n')) {
+    const texto = linea.trim();
+    if (!texto) continue;
+    if (nombres.has(texto)) secciones.push({ nombre: texto, partes: [] });
+    else secciones.at(-1)?.partes.push(texto.replace(/^\*\s*/, '').replace(/([^.!?])$/, '$1.'));
+  }
+  const bajar = (texto) => texto.charAt(0).toLocaleLowerCase('es') + texto.slice(1);
+  return secciones.map((s) => `En ${s.nombre}, ${bajar(s.partes.join(' '))}`).join(' ');
+}
+
 // Lo que se espera leer. `clave` es un trozo del texto que identifica la
 // parte; el resto son los campos que debería traer. Tipos: compromiso,
 // espera, decision, acuerdo, leccion, estado, hito. `momento`: primera_hora,

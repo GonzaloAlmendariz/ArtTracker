@@ -575,9 +575,18 @@ const PREFIJO_TIPO = {
   insumo: '**Insumo:** ',
 };
 
+// El proyecto dicho al inicio de una oración: «En Ayuda Monetaria, terminar…»,
+// «Para perfil de egresados, …», «Sobre juventud hoy, …». Así nombra el tema
+// un reporte dictado, que llega en un solo párrafo sin títulos (U24 del loop
+// de ingreso). Solo cuenta si lo nombrado es un proyecto: «En la reunión, …»
+// se lee como siempre.
+const TEMA_AL_INICIO = /^(?:en|para|sobre|de|respecto (?:a|de)|con respecto (?:a|de)|en cuanto a|pasando a|por el lado de)\s+(?:(?:el|la) (?:proyecto|estudio)\s+|lo de\s+)?([^,:;.]{3,60}?)\s*[,:]\s+(\S.*)$/iu;
+const esProyecto = (texto, proyectos) => proyectosNombrados(texto, proyectos).length === 1 || Boolean(proyectoParecido(texto, proyectos));
+const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
+
 // Parte el texto pegado en oraciones, recordando el hablante y la sección en
 // que aparece cada una.
-function oraciones(texto, indicePersona) {
+function oraciones(texto, indicePersona, proyectos = []) {
   const salida = [];
   let seccion = null;
   let hablante = null;
@@ -620,6 +629,10 @@ function oraciones(texto, indicePersona) {
         // «Decisión: …» o «Pendiente: …» en la misma línea.
         salida.push(...partir(resto).map((o) => ({ texto: o, seccion: seccionEnLinea, hablante: null, explicito: true, proyectoDeEncabezado })));
         continue;
+      } else if (resto && esProyecto(conHablante[1], proyectos)) {
+        // «Ayuda Monetaria: terminar…»: el proyecto, no alguien que habla.
+        hablante = null;
+        linea = `En ${conHablante[1].trim()}, ${resto}`;
       } else if (resto && /^\p{Lu}/u.test(conHablante[1].trim()) && quien.split(/\s+/).length <= 3) {
         // Alguien de fuera del equipo («Cliente:», «Juan (MINSA):»).
         hablante = null;
@@ -628,16 +641,25 @@ function oraciones(texto, indicePersona) {
       if (!linea) continue;
     }
     linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
-    for (const texto of partir(linea)) {
+    for (const partida of partir(linea)) {
+      // El tema dicho vale como proyecto nombrado en esta oración; las
+      // siguientes lo siguen por contexto, como en una conversación.
+      let texto = partida;
+      let tema = null;
+      const alInicio = texto.match(TEMA_AL_INICIO);
+      if (alInicio && esProyecto(alInicio[1], proyectos)) {
+        tema = alInicio[1].trim();
+        texto = conMayuscula(alInicio[2]);
+      }
       // «Cuando aprueben el instrumento, preparar el material»: primero lo que
       // se espera y después lo que eso destraba, que depende de ello (U18).
       const condicion = texto.match(CONDICION_AL_INICIO);
       if (condicion) {
-        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false });
-        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true });
+        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema });
+        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true, tema });
         continue;
       }
-      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)) });
+      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema });
     }
   }
   return salida;
@@ -741,7 +763,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
   // La línea que dejó la oración anterior: «Con ello…» o «…de tal forma
   // que…» la siguen (dependen de ella).
   let candidataAnterior = null;
-  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas)) {
+  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas, proyectos)) {
     const anterior = candidataAnterior;
     candidataAnterior = null;
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
@@ -753,7 +775,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
 
     // Proyecto: el que la oración nombra; si no, el del encabezado o el de la
     // oración anterior; si no, el primero (y se pide revisarlo).
-    const nombrados = proyectosNombrados(original, proyectos);
+    const delTema = oracion.tema
+      ? (proyectosNombrados(oracion.tema, proyectos).length === 1 ? proyectosNombrados(oracion.tema, proyectos) : [proyectoParecido(oracion.tema, proyectos)])
+      : [];
+    const nombrados = delTema.length ? delTema : proyectosNombrados(original, proyectos);
     // Una oración de trámite («Bueno, empecemos con clima laboral») no es
     // línea de nota, pero sí dice de qué proyecto se habla desde ahí.
     if (nombrados.length === 1) proyectoEnContexto = nombrados[0].id;

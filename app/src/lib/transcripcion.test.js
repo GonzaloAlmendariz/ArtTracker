@@ -11,6 +11,7 @@ import {
   resumenReuniones, sesionesDeReunion,
 } from './reuniones.js';
 import { addEntradasReunion, updEntrada } from './mutators.js';
+import { DATOS_BANCO, FECHA_BANCO } from './ingreso-banco.js';
 import { bloquesBitacora, referenciasDeTexto } from './bitacora-format.js';
 
 // Viernes 25 de setiembre de 2026.
@@ -116,6 +117,26 @@ test('«hoy» es el día del reporte y la hora límite viaja con la línea', () 
   const [linea] = lineasCandidatas('Kamila enviará la base corregida hoy al mediodía.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA });
   assert.deepEqual(linea.fechas, [FECHA]);
   assert.equal(linea.momento, 'mediodia');
+});
+
+test('un reporte dictado nombra el proyecto al inicio de la oración: «En X, …», «Para X, …», «X: …»', () => {
+  // La dictación entrega un solo párrafo, sin títulos ni viñetas (U24 del loop de ingreso).
+  const opciones = { proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO };
+  const leer = (texto) => lineasCandidatas(texto, DATOS_BANCO, opciones).map((l) => [l.proyectoId, l.tipo, l.original]);
+  assert.deepEqual(leer('En Ayuda Monetaria, terminar la codificación de Kamila. Kamila tiene hasta hoy al medio día para revisar el script.'), [
+    ['p-ayuda', 'pendiente', 'Terminar la codificación de Kamila'],
+    ['p-ayuda', 'pendiente', 'Kamila tiene hasta hoy al medio día para revisar el script'],
+  ]);
+  // El nombre puede venir aproximado, en minúsculas o tras «para» o «sobre».
+  assert.equal(leer('Para perfil de egresados, redactar el correo a los estudiantes.')[0]?.[0], 'p-egre');
+  assert.equal(leer('Sobre juventud hoy, preparar el material de campo para el lunes.')[0]?.[0], 'p-juv');
+  // «Proyecto: …» en la misma línea es el proyecto, no alguien que habla.
+  assert.deepEqual(leer('Ayuda Monetaria: terminar la codificación de Kamila.'), [['p-ayuda', 'pendiente', 'Terminar la codificación de Kamila']]);
+  // Lo que no es un proyecto se lee como siempre.
+  assert.equal(leer('En la reunión, Kamila envía la base el lunes.')[0]?.[2], 'En la reunión, Kamila envía la base el lunes');
+  // El tema sigue hasta que se nombra otro.
+  const dictado = leer('En Ayuda Monetaria, terminar la codificación de Kamila. Responder el correo de Tomás hoy. En Perfil de Egresados, preparar el html del correo para hoy.');
+  assert.deepEqual(dictado.map(([proyecto]) => proyecto), ['p-ayuda', 'p-ayuda', 'p-egre']);
 });
 
 test('un reporte del día escribe tareas en infinitivo, en presente con su día o con «tiene hasta»', () => {
