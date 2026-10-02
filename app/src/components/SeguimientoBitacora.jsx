@@ -81,7 +81,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
     }), espera);
     mutate(mut.updEntrada(entrada.id, { texto: alternarCompromiso(entrada.texto, compromiso.indice) }));
     // Si el verbo propone un paso siguiente, el aviso lo ofrece; si no, el de siempre.
-    if (!efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
+    if (!efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
   };
 
   useEffect(() => {
@@ -105,10 +105,13 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
     return () => cancelAnimationFrame(frame);
   }, [asuntos, entradaSeleccionadaId]);
 
-  const esEspera = (compromiso) => compromiso.cierre?.valor === 'esperando';
+  // En espera, como una micro: espera una respuesta o algo lo bloquea.
+  const esEspera = (compromiso) => compromiso.estado === 'en_espera';
   const propios = visibles.filter((compromiso) => !esEspera(compromiso));
   const esperando = visibles.filter(esEspera);
   const filaCompromiso = (compromiso, espera = false) => {
+          // Lo que se espera de otros se cierra cuando llega su respuesta.
+          const accion = espera && compromiso.cierre?.valor === 'esperando' ? 'Llegó la respuesta' : 'Marcar como hecho';
           const cumplido = saliendo.has(compromiso.id);
           const proyecto = data.proyectos.find((p) => p.id === compromiso.proyectoId);
           const vencido = Boolean(compromiso.fecha && compromiso.fecha < hoy);
@@ -117,8 +120,8 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
               <button
                 type="button"
                 className="seguimiento-cumplir"
-                aria-label={`${espera ? 'Llegó la respuesta' : 'Marcar como cumplido'}: ${compromiso.titulo || compromiso.etiqueta || 'compromiso sin texto'}`}
-                title={espera ? 'Llegó la respuesta' : 'Marcar como cumplido'}
+                aria-label={`${accion}: ${compromiso.titulo || compromiso.etiqueta || 'compromiso sin texto'}`}
+                title={accion}
                 onClick={() => cumplir(compromiso)}
                 disabled={cumplido}
               >
@@ -152,7 +155,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
       </header>
       <div className="seguimiento-metricas">
         {!verResueltos && <span><strong className="tnum">{compromisos.length - compromisos.filter(esEspera).length}</strong> {compromisos.length - compromisos.filter(esEspera).length === 1 ? 'compromiso' : 'compromisos'}</span>}
-        {!verResueltos && compromisos.some(esEspera) && <span><strong className="tnum">{compromisos.filter(esEspera).length}</strong> esperando</span>}
+        {!verResueltos && compromisos.some(esEspera) && <span><strong className="tnum">{compromisos.filter(esEspera).length}</strong> en espera</span>}
         <span><strong className="tnum">{resumen.abiertas}</strong> abiertos</span>
         <span className={resumen.vencidas ? 'is-alerta' : ''}><strong className="tnum">{resumen.vencidas}</strong> vencidos</span>
         <button onClick={() => setVerResueltos((v) => !v)} aria-pressed={verResueltos}>
@@ -165,7 +168,7 @@ export default function SeguimientoBitacora({ data, entradas, mutate, abrirProye
             de otros (plan de notas, 29 sep): una respuesta, una confirmación. */}
         {propios.length > 0 && <h3 className="seguimiento-grupo">Compromisos</h3>}
         {propios.map((compromiso) => filaCompromiso(compromiso))}
-        {esperando.length > 0 && <h3 className="seguimiento-grupo">Esperando respuesta</h3>}
+        {esperando.length > 0 && <h3 className="seguimiento-grupo">En espera</h3>}
         {esperando.map((compromiso) => filaCompromiso(compromiso, true))}
         {compromisos.length > 0 && asuntos.length > 0 && <h3 className="seguimiento-grupo">Asuntos de la bitácora</h3>}
         {asuntos.map((entrada) => {

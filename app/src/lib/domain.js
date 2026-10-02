@@ -1023,8 +1023,9 @@ export function derivarEventosCalendario(data) {
       responsableIds: compromiso.responsableIds,
       descripcion: '',
       color: colorProyecto(compromiso.proyectoId),
-      estado: 'pendiente',
-      // Índice dentro de su entrada: es lo que permite marcarlo como cumplido
+      // Su estado, en el idioma de las micros: pendiente, en curso o en espera.
+      estado: compromiso.estado,
+      // Índice dentro de su entrada: es lo que permite marcarlo como hecho
       // desde el calendario sin volver a buscar la línea en el texto.
       compromisoIndice: compromiso.indice,
     });

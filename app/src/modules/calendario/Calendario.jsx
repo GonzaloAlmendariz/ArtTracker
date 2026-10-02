@@ -239,7 +239,7 @@ const ejeHorario = (bloquesPorDia) => {
 };
 const ESTADO_EVENTO_LABEL = {
   pendiente: 'Pendiente', programado: 'Programado', vigente: 'Vigente',
-  'en-curso': 'En curso', en_curso: 'En curso', pausado: 'Pausado',
+  'en-curso': 'En curso', en_curso: 'En curso', en_espera: 'En espera', pausado: 'Pausado',
   hecha: 'Completada', completada: 'Completada', completado: 'Completado',
   entregado: 'Entregado', aprobado: 'Aprobado', cerrado: 'Cerrado',
   cancelado: 'Cancelado', atrasado: 'Fuera de fecha', retrasado: 'Fuera de fecha',
@@ -887,7 +887,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           {/* Cerrarlo desde el día en que aparece es el cierre natural: se marca
               la misma casilla de la nota, no una copia. */}
           <button className="btn-cta" onClick={() => onMarcarCompromiso(evento)}>
-            <IconHecha aria-hidden="true" />Marcar como cumplido
+            <IconHecha aria-hidden="true" />Marcar como hecho
           </button>
           <p><IconRecordatorio aria-hidden="true" />Se tacha en la nota donde se escribió.</p>
         </> : comite ? <>
@@ -1918,7 +1918,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                         texto: alternarCompromiso(entrada.texto, item.compromisoIndice),
                       }));
                       const compromiso = compromisosDeEntrada(entrada).find((c) => c.indice === item.compromisoIndice);
-                      if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como cumplido', uniqueID: 'compromiso-cumplido' });
+                      if (!compromiso || !efectoAlCumplir.ofrecer(compromiso)) toast({ body: 'Compromiso marcado como hecho', uniqueID: 'compromiso-cumplido' });
                     }} onMarcarFeriado={(fecha, nombre) => mutate(mut.marcarFeriado({ fecha, nombre }))} onQuitarFeriado={quitarFeriado} abrirProyecto={abrirProyecto} abrirCronograma={abrirCronograma} abrirBitacora={abrirBitacora} abrirDecisiones={abrirDecisiones} accionesComite={{
                       reprogramar: abrirReprogramacion, logistica: abrirLogistica, cancelar: abrirCancelacion,
                       verVinculado: abrirComiteVinculado,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   compromisosDeCartera, compromisosDeEntrada, compromisosPorResponsable, compromisosSueltos,
-  compromisosVencidos, faltasDeCompromiso, tituloDeCompromiso,
+  compromisosVencidos, ESTADO_COMPROMISO_LABEL, faltasDeCompromiso, tituloDeCompromiso,
 } from './compromisos.js';
 import { derivarEventosCalendario } from './domain.js';
 
@@ -283,4 +283,21 @@ test('una fecha escrita a mano da su día al compromiso: calendario, vencidos y 
   const data = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }], bitacora: [entrada], macros: [], micros: [], responsables: [], eventos: [] };
   assert.deepEqual(compromisosVencidos(data, '2026-10-01').map((c) => c.fechaEscrita), ['30sept']);
   assert.ok(derivarEventosCalendario(data).some((e) => e.sourceKind === 'compromiso' && e.fechaInicio === '2026-09-30'));
+});
+
+test('un compromiso dice su estado como una micro: pendiente, en curso, en espera o hecho', () => {
+  const texto = [
+    '- [ ] Llamar a Sabina',
+    '- [ ] Codificar la base @[En curso 1 oct](estado:en-curso@2026-10-01)',
+    '- [ ] Respuesta de la municipalidad @[Esperando 1 oct](estado:esperando@2026-10-01)',
+    '- [ ] Subir el informe @[Bloqueado 1 oct](estado:bloqueado@2026-10-01)',
+    '- [ ] Revisar tablas @[Listo 1 oct](estado:listo@2026-10-01)',
+    '- [x] Enviar el acta',
+  ].join('\n');
+  const estados = compromisosDeEntrada({ id: 'b1', fecha: '2026-10-01', texto }).map((c) => c.estado);
+  assert.deepEqual(estados, ['pendiente', 'en_curso', 'en_espera', 'en_espera', 'hecha', 'hecha']);
+  assert.deepEqual(estados.map((e) => ESTADO_COMPROMISO_LABEL[e]), ['Pendiente', 'En curso', 'En espera', 'En espera', 'Hecho', 'Hecho']);
+  assert.equal(compromisosDeEntrada({ id: 'b1', fecha: '2026-10-01', texto })[2].etiquetaSinEstado, 'Respuesta de la municipalidad', 'sin repetir el estado');
+  const data = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }], bitacora: [{ id: 'b2', proyectoId: 'p1', fecha: '2026-10-01', texto: '- [ ] Subir el informe @[2 oct](fecha:2026-10-02) @[Esperando 1 oct](estado:esperando@2026-10-01)' }], macros: [], micros: [], responsables: [], eventos: [] };
+  assert.equal(derivarEventosCalendario(data).find((e) => e.sourceKind === 'compromiso').estado, 'en_espera', 'el calendario dice lo mismo');
 });

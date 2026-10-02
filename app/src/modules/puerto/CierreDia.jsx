@@ -16,6 +16,7 @@ import {
 } from '../../lib/reporte-equipo.js';
 import { traerReportesAhora, useEstadoReporte } from '../../lib/reporte-equipo-sync.js';
 import { pasarCompromisoAlPlan, propuestaParaCompromiso } from '../../lib/acordado.js';
+import { ESTADO_COMPROMISO_LABEL } from '../../lib/compromisos.js';
 import { productosDeTarea, proximasEntregas } from '../../lib/revision.js';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -129,6 +130,8 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         </button>
         <span className="cierre-tarea-meta">
           <span className="cierre-tipo" data-tipo={tarea.tipo}>{tipoDe(tarea)}</span>
+          {/* Un compromiso en curso o en espera lo dice como una micro. */}
+          {tarea.tipo === 'compromiso' && ['en_curso', 'en_espera'].includes(tarea.estado) && <span>{ESTADO_COMPROMISO_LABEL[tarea.estado]}</span>}
           {fase && <span>{tarea.tipo === 'fija' ? `Mientras dure «${fase}»` : `Macro: ${fase}`}</span>}
           <span className={`tnum ${tarea.vencida ? 'is-vencida' : ''}`}>{textoPlazoTarea(tarea, hoy)}</span>
         </span>

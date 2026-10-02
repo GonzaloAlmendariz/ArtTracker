@@ -57,6 +57,18 @@ export function viernesDeLaSemana(iso) {
   return dia.toISOString().slice(0, 10);
 }
 
+// Estados en el mismo idioma que las micros (dueño, 1 oct): Pendiente, En
+// curso, Hecho y, si espera a alguien o algo lo bloquea, En espera. La nota
+// conserva lo que se escribió («Listo», «Verificado», «Esperando»,
+// «Bloqueado»); fuera de ella se dice así.
+export const ESTADO_COMPROMISO_LABEL = { pendiente: 'Pendiente', en_curso: 'En curso', en_espera: 'En espera', hecha: 'Hecho' };
+export function estadoDeCompromiso({ completada = false, cierre = null } = {}) {
+  if (completada || cierre?.cierra) return 'hecha';
+  if (cierre?.valor === 'en-curso') return 'en_curso';
+  if (cierre?.valor === 'esperando' || cierre?.valor === 'bloqueado') return 'en_espera';
+  return 'pendiente';
+}
+
 // La primera fecha escrita a mano en un texto («30 set», «30sept», «el
 // viernes», «fin de mes», «esta semana»), leída desde el día de la nota. Vale
 // cuando no se eligió con «$»: quien escribe rápido en una reunión no siempre
@@ -105,11 +117,16 @@ export function compromisosDeEntrada(entrada) {
         texto: item.texto,
         // Legible: sin tokens ni marcas, que es lo que se muestra fuera de la nota.
         etiqueta: textoPlano(item.texto, { unaLinea: true }),
+        // La misma línea sin la marca de estado («Esperando 1 oct»), para las
+        // vistas que ya dicen el estado aparte y no lo repiten.
+        etiquetaSinEstado: textoPlano(String(item.texto).replace(/@\[[^\]\n]*\]\(estado:[^)\n]*\)/g, ''), { unaLinea: true })
+          .replace(/\s{2,}/g, ' ').trim(),
         titulo: tituloDeCompromiso(item.texto),
         // Un cierre anotado en la línea («Listo») cumple el compromiso igual
         // que la casilla marcada; «Esperando» o «Bloqueado» solo lo matizan.
         completada: item.completada || Boolean(cierre?.cierra),
         cierre: cierre ? { valor: cierre.valor, fecha: cierre.fecha } : null,
+        estado: estadoDeCompromiso({ completada: item.completada, cierre }),
         // Se pasó a una reunión posterior: ya no está abierto aquí, pero
         // tampoco se cumplió. La copia nueva es la que cuenta.
         arrastrado: cierre?.valor === 'arrastrado',
