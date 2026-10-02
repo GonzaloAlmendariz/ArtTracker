@@ -181,6 +181,25 @@ test('bajo un título o un tema dicho, las líneas no avisan «Sigue el tema ant
   assert.equal(pegadas[1].confianza, 'media');
 });
 
+test('alguien del equipo que termina, cierra o inicia algo en un día tiene una tarea; sin nadie, es un hito', () => {
+  // U30 del loop de ingreso: «Ulises termina la codificación el martes» salía como hito.
+  const opciones = { proyectoIds: ['p-juv'], fechaReunion: FECHA_BANCO };
+  const leer = (texto) => lineasCandidatas(texto, DATOS_BANCO, opciones)[0];
+  for (const [texto, persona, fecha] of [
+    ['Ulises termina la codificación el martes.', 'r-u', '2026-10-06'],
+    ['Kamila cierra la base el viernes.', 'r-k', '2026-10-09'],
+    ['Renzo inicia el piloto el lunes.', 'r-r', '2026-10-05'],
+  ]) {
+    const linea = leer(texto);
+    assert.equal(linea.tipo, 'pendiente', texto);
+    assert.deepEqual(linea.personas, [persona], texto);
+    assert.deepEqual(linea.fechas, [fecha], texto);
+    assert.equal(linea.confianza, 'alta', texto);
+  }
+  assert.equal(leer('El campo termina el martes.').tipo, 'hito');
+  assert.equal(leer('La capacitación inicia el miércoles 7.').tipo, 'hito');
+});
+
 test('un reporte del día escribe tareas en infinitivo, en presente con su día o con «tiene hasta»', () => {
   const tipos = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.tipo);
   assert.deepEqual(tipos('Terminar la codificación de la base.'), ['pendiente']);

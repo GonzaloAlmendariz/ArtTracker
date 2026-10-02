@@ -78,9 +78,7 @@ sección por sección.
 
 Lo que queda abierto, para retomar:
 
-- U30: «Ulises termina la codificación el martes» se lee como hito. Regla
-  candidata: persona del equipo como sujeto + presente + día = tarea, aunque
-  el verbo esté en la lista de hitos; sin persona, sigue siendo hito.
+- U30: hecha después del cierre, a pedido del dueño («Termina esos dos»).
 - U10: corregir campos en la fila del plan. Está bloqueada mientras
   `EdicionEnFila.jsx` tenga trabajo ajeno sin commit.
 - Las 5 fallas que quedan del dictado sin puntos son ideas pegadas sin
@@ -124,7 +122,7 @@ Lo que queda abierto, para retomar:
 | U27 | Fallas restantes del dictado sin puntos | Media | 102 de 109 | Hecha: 104; las 5 que quedan son ideas pegadas sin señal |
 | U28 | Medir de punta a punta el dictado sin puntos en la UI | Media | por medir | Hecha: igual que pegado |
 | U29 | Ruido en las líneas leídas: «Sigue el tema anterior» bajo un proyecto ya dicho y «Revisar» en líneas completas | Alta | 8 de 8 con «Sigue el tema anterior», 6 de 8 con «Revisar» | Hecha: 0 y 4 (las 4 sin quién o cuándo) |
-| U30 | «Ulises termina la codificación el martes» se lee como hito, no como tarea | Media | 1 de 1 | Abierta al cierre |
+| U30 | «Ulises termina la codificación el martes» se lee como hito, no como tarea | Media | 1 de 1 | Hecha: tarea de Ulises para el martes |
 
 ## Decisiones abiertas
 
@@ -175,3 +173,4 @@ Lo que queda abierto, para retomar:
 | 2026-10-02 | U27 fallas del dictado sin puntos | 6351f9d | tres causas con señal clara: (1) el corte por tema consumía el texto y tomaba «para el lunes 5 de octubre En Ayuda Monetaria,» como un tema (contenía el proyecto): ahora mira adelante sin consumir y exige que lo dicho SEA el proyecto; (2) la protección de fechas bloqueaba «… el miércoles 7 Kamila va a…»: ahora solo frena «se …» y «hoy …» tras una fecha, y la persona o la tarea solo se frenan justo tras «hoy» («hoy Renzo envía» va junto); (3) una cola «Renzo hoy» se pega a la anterior como con puntos. Sin puntos: 102 → 104 de 109 en las dos variantes (con y sin coma tras el proyecto), 23 líneas, proyecto 27 de 27; pegado y con puntos siguen en 108. Las 5 que quedan son ideas pegadas sin ninguna señal (una es la 109 de siempre): no se fuerzan. Piso sin puntos 104; lib+app 817; mutante del tema estricto: 2 en rojo |
 | 2026-10-02 | U28 dictado de punta a punta | (sin código) | en Reporte del día de ?demo, el mismo reporte de 8 ideas sobre 3 proyectos, pegado con títulos y dictado sin puntos: los dos dan 8 de 8 líneas en su proyecto, 3 notas y 4 propuestas al plan, así que las acciones hasta registrar son las mismas (U12: 5 + 1 por propuesta). Dictar no cuesta más. Hallazgos comunes a las dos formas: «Sigue el tema anterior» en 7 de 8 líneas aunque el proyecto ya esté dicho (U29); «Revisar» en 6 de 8, incluso en «@Kamila envía la base 2 oct al mediodía», que tiene quién y cuándo (U29); «Ulises termina la codificación el martes» leída como hito (U30) |
 | 2026-10-02 | U29 ruido en las líneas leídas | 49295cd | con 8 ideas en 3 proyectos (pegado con títulos y dictado sin puntos): «Sigue el tema anterior» 8 → 0 y «Revisar» 6 → 4. (1) El aviso ya no sale bajo un título de proyecto (vale para lo que sigue) ni tras un tema dicho dentro de un dictado (vale para el resto de esa línea); en una conversación de varias líneas se mantiene, porque el tema cambia sin decirlo (la prueba de siempre sigue en verde). (2) Una tarea escrita en infinitivo o en presente con quién y cuándo tiene confianza alta: «Kamila envía la base corregida hoy al mediodía» ya no pide revisión; las 4 que quedan sí les falta quién o cuándo. Banco 108/108/104; lib+app 818; dos mutantes en rojo (1 y 1) |
+| 2026-10-02 | U30 tarea leída como hito | (este commit) | «Ulises termina la codificación el martes» salía como hito porque «termina» está en la lista de hitos y no era tarea en presente. Ahora termina, cierra, inicia, codifica, limpia, redacta y similares en presente, con alguien del equipo y un día por delante, son su tarea con confianza alta; sin nadie («el campo termina el martes», «la capacitación inicia el miércoles 7») siguen siendo hito. 3 de 3 frases con persona pasan a tarea; banco 108/108/104; lib+app 819; mutante: 1 en rojo |

@@ -463,10 +463,14 @@ export const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos en
 const INFINITIVO_AL_INICIO = /^(?:(?:pero|y|ademas|adicionalmente|tambien|luego|despues|en paralelo|pero en paralelo),?\s+)*(?:para\s+)?(?!ayer\b)\p{L}{3,}(?:ar|er|ir)\b/u;
 const NO_SON_VERBO = new Set(['lugar', 'hogar', 'mujer', 'alquiler', 'familiar', 'similar', 'particular', 'militar', 'regular', 'popular', 'titular', 'auxiliar', 'escolar', 'celular']);
 const PRESENTE_DE_TAREA = /\b(?:se )?(?:envia|envian|entrega|entregan|manda|mandan|comparte|comparten|presenta|presentan|prepara|preparan|revisa|revisan|responde|responden|sube|suben|remite|remiten)\b/;
-const esTareaEscrita = (n, fechaFutura) => {
+// Lo que termina, cierra o inicia alguien del equipo en un día es su tarea
+// («Ulises termina la codificación el martes»); sin nadie, es un hito («el
+// campo termina el martes»). U30 del loop de ingreso.
+const PRESENTE_CON_RESPONSABLE = /\b(?:termina|terminan|cierra|cierran|inicia|inician|arranca|arrancan|empieza|empiezan|comienza|comienzan|culmina|culminan|codifica|codifican|limpia|limpian|redacta|redactan|disena|disenan|arma|arman|corrige|corrigen|ajusta|ajustan|valida|validan|procesa|procesan|consolida|consolidan)\b/;
+const esTareaEscrita = (n, fechaFutura, tienePersona = false) => {
   const inicio = n.match(INFINITIVO_AL_INICIO)?.[0]?.split(/[\s,]+/).pop();
   if (inicio && !NO_SON_VERBO.has(inicio)) return true;
-  return fechaFutura && PRESENTE_DE_TAREA.test(n);
+  return fechaFutura && (PRESENTE_DE_TAREA.test(n) || (tienePersona && PRESENTE_CON_RESPONSABLE.test(n)));
 };
 // El futuro simple es la forma más común de comprometerse en voz alta
 // («Kamila enviará…»). Se lee sobre el texto con tildes: sin ellas
@@ -492,7 +496,7 @@ function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, 
   // sección («Acuerdos: ampliar la muestra») manda la sección. Lo que sigue a
   // otra cosa con un día por delante («de tal forma que el martes se envíe»)
   // también es una tarea.
-  const tareaEscrita = esTareaEscrita(n, fechaFutura) || (sigue && fechaFutura);
+  const tareaEscrita = esTareaEscrita(n, fechaFutura, tienePersona) || (sigue && fechaFutura);
   const pendiente = PENDIENTE.test(n) || FUTURO.test(original) || primeraPersona;
   if (DECISION_FUERTE.test(n)) return { tipo: 'decision', fuerte: true };
   if (DECISION_SUAVE.test(n)) {
