@@ -75,6 +75,16 @@ export function reporteDictado(reporte = REPORTE_BANCO, proyectos = DATOS_BANCO.
   return secciones.map((s) => `En ${s.nombre}, ${bajar(s.partes.join(' '))}`).join(' ');
 }
 
+// Y dictado sin ningún punto (U26): la dictación sin puntuación automática
+// solo pone mayúscula a los nombres propios.
+const PROPIOS_DEL_BANCO = /^(?:Kamila|Renzo|Ulises|Gonzalo|Lucía|Marta|Tomás|Oficina|Cusco|San|SurveyMonkey|Mailchimp|PPT|En)$/u;
+export function sinPuntos(texto) {
+  return String(texto)
+    .replace(/[.;]\s+(\p{Lu}\p{L}*)/gu, (_m, palabra) => ` ${PROPIOS_DEL_BANCO.test(palabra) ? palabra : palabra.toLocaleLowerCase('es')}`)
+    .replace(/[.;]/g, '')
+    .replace(/\s+/g, ' ');
+}
+
 // Lo que se espera leer. `clave` es un trozo del texto que identifica la
 // parte; el resto son los campos que debería traer. Tipos: compromiso,
 // espera, decision, acuerdo, leccion, estado, hito. `momento`: primera_hora,

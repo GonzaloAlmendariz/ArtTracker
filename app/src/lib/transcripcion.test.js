@@ -139,6 +139,22 @@ test('un reporte dictado nombra el proyecto al inicio de la oración: «En X, �
   assert.deepEqual(dictado.map(([proyecto]) => proyecto), ['p-ayuda', 'p-ayuda', 'p-egre']);
 });
 
+test('un dictado sin puntos se corta antes de lo que abre otra idea, no en medio de una', () => {
+  const opciones = { proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO };
+  const leer = (texto) => lineasCandidatas(texto, DATOS_BANCO, opciones).map((l) => [l.proyectoId, l.original]);
+  const dictado = 'en ayuda monetaria terminar la codificación de Kamila Kamila tiene hasta hoy al medio día para revisar el script de limpieza con los ajustes solicitados responder el correo de Tomás en perfil de egresados esperar la respuesta de Lucía sobre el envío de correos pero en paralelo redactar el correo a los estudiantes';
+  assert.deepEqual(leer(dictado), [
+    ['p-ayuda', 'Terminar la codificación de Kamila'],
+    ['p-ayuda', 'Kamila tiene hasta hoy al medio día para revisar el script de limpieza con los ajustes solicitados'],
+    ['p-ayuda', 'Responder el correo de Tomás'],
+    ['p-egre', 'Esperar la respuesta de Lucía sobre el envío de correos'],
+    ['p-egre', 'Pero en paralelo redactar el correo a los estudiantes'],
+  ]);
+  // Una línea corta o con puntos no se toca.
+  assert.equal(leer('Kamila revisa la base y Renzo envía el informe hoy.').length, 1);
+  assert.equal(leer('Revisamos los resultados en Juventud Hoy, que salieron bien y Kamila prepara el resumen para el lunes con las tablas.').length, 1);
+});
+
 test('un reporte del día escribe tareas en infinitivo, en presente con su día o con «tiene hasta»', () => {
   const tipos = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.tipo);
   assert.deepEqual(tipos('Terminar la codificación de la base.'), ['pendiente']);
@@ -281,7 +297,7 @@ test('«yo me encargo» se asigna a quien habla, en tercera persona, y la fecha 
   assert.ok(c.motivos.some((m) => /«viernes» se leyó como 2 oct 2026/.test(m)));
   // Otra forma en primera persona: la pieza va al final.
   const [otra] = candidatas('Renzo: Yo lo mando el lunes sin falta.');
-  assert.equal(otra.linea, '- [ ] Yo lo mando el lunes @[28 set 2026](fecha:2026-09-28) sin falta — @[Renzo](persona:r-ren)');
+  assert.equal(otra.linea, '- [ ] Yo lo mando el lunes @[28 set 2026](fecha:2026-09-28) sin falta @[Renzo](persona:r-ren)');
 });
 
 test('dos personas con el mismo nombre no se asignan y la línea queda en media', () => {
@@ -365,7 +381,7 @@ test('un resumen con secciones usa la sección como tipo', () => {
   const lista = candidatas(resumen);
   assert.deepEqual(lista.map((c) => c.tipo), ['decision', 'decision', 'pendiente', 'pendiente', 'reunion']);
   assert.equal(lista[1].linea, '**Decisión:** ampliar la muestra a 1200 casos');
-  assert.equal(lista[2].linea, '- [ ] Enviar la base limpia (@[30 set 2026](fecha:2026-09-30)) — @[Kamila Ruiz](persona:r-kam)');
+  assert.equal(lista[2].linea, '- [ ] Enviar la base limpia (@[30 set 2026](fecha:2026-09-30)) @[Kamila Ruiz](persona:r-kam)');
   // Lo relativo que no es un día se aclara con «al».
   const [relativa] = candidatas('Ana Soto debe revisar las tablas en 3 días.');
   assert.equal(relativa.linea, '- [ ] @[Ana Soto](persona:r-ana2) debe revisar las tablas en 3 días, al @[28 set 2026](fecha:2026-09-28)');

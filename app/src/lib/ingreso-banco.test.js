@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lineasCandidatas } from './transcripcion.js';
-import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso, reporteDictado } from './ingreso-banco.js';
+import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso, reporteDictado, sinPuntos } from './ingreso-banco.js';
 
 // Piso del loop de ingreso: cada unidad lo sube, ninguna lo baja.
 // Historia: U0 (2 oct) 39 de 109; U1 63; U2 88; U3 95; U7 97; U8 100; U9 108.
@@ -24,6 +24,18 @@ test('el reporte dictado, sin títulos ni viñetas, se lee tan bien como el pega
   assert.ok(!dictado.includes('\n') && !dictado.includes('*'));
   const { bien, total } = medirIngreso(leer(dictado));
   assert.ok(bien >= PISO, `dictado: ${bien} de ${total} (piso ${PISO})`);
+});
+
+// Dictado sin ningún punto (U26): antes quedaba una línea por proyecto, 65 de
+// 109 con 4 líneas; ahora se corta antes de lo que abre otra idea.
+const PISO_SIN_PUNTOS = 102;
+test('el reporte dictado sin ningún punto se parte en sus ideas', () => {
+  const texto = sinPuntos(reporteDictado());
+  assert.ok(!/[.;]/.test(texto));
+  const lineas = leer(texto);
+  const { bien, total } = medirIngreso(lineas);
+  assert.ok(bien >= PISO_SIN_PUNTOS, `sin puntos: ${bien} de ${total} (piso ${PISO_SIN_PUNTOS})`);
+  assert.ok(lineas.length >= 20, `solo ${lineas.length} líneas`);
 });
 
 test('cada parte esperada del banco existe en el reporte', () => {

@@ -584,6 +584,85 @@ const TEMA_AL_INICIO = /^(?:en|para|sobre|de|respecto (?:a|de)|con respecto (?:a
 const esProyecto = (texto, proyectos) => proyectosNombrados(texto, proyectos).length === 1 || Boolean(proyectoParecido(texto, proyectos));
 const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
 
+// Un reporte dictado sin ningún punto llega como un párrafo por proyecto (U26
+// del loop de ingreso). Se corta antes de lo que claramente abre otra idea:
+// otro proyecto dicho como tema («… en Juventud Hoy, …»); y, en un tramo
+// largo sin puntos, alguien del equipo que hace algo («… Kamila envía…»),
+// «hoy» seguido de quién («… hoy Renzo envía…»), una tarea en infinitivo
+// («… terminar la codificación…») o «se» con una decisión o un envío. Nada
+// se corta tras «de», «para», «que», «y» ni un verbo que pida el infinitivo.
+const TEMA_A_MEDIA_LINEA = /\s(?:en|para|sobre|pasando a|respecto a|con respecto a)\s+([^,:;.]{3,60}?)\s*,\s/giu;
+const NO_CORTA_TRAS = new Set(['de', 'del', 'a', 'al', 'con', 'para', 'por', 'que', 'y', 'e', 'o', 'u', 'ni', 'sin', 'sobre', 'en', 'entre',
+  'hasta', 'desde', 'segun', 'como', 'le', 'les', 'lo', 'la', 'las', 'los', 'el', 'su', 'sus', 'mi', 'tu', 'un', 'una', 'ya', 'no', 'se', 'me',
+  'va', 'van', 'vamos', 'voy', 'debo', 'debe', 'deben', 'hay', 'puede', 'pueden', 'necesito', 'necesita', 'tengo', 'tiene', 'tienen', 'quiero',
+  'ir', 'ver', 'volver', 'acabar', 'dejar', 'empezar', 'comenzar', 'pasar', 'suele']);
+const TAREA_EN_INFINITIVO = new Set(['terminar', 'responder', 'esperar', 'preparar', 'evaluar', 'revisar', 'enviar', 'redactar', 'disenar',
+  'coordinar', 'elaborar', 'realizar', 'armar', 'validar', 'programar', 'definir', 'actualizar', 'compartir', 'entregar', 'llamar', 'escribir',
+  'cerrar', 'limpiar', 'avisar', 'confirmar', 'agendar', 'mandar', 'subir', 'corregir', 'ajustar', 'consolidar', 'codificar']);
+const SE_QUE_ABRE = /^se\s+(?:tomo|acordo|decidio|decide|le va|les va|compartira|enviara|envia|envian|esta a la espera|espera (?:su|la|el))\b/;
+const PALABRAS_SIN_PUNTOS = 18;
+// Lo que cierra un tramo no se separa de su acción: «hoy 2 de octubre se
+// envían…» sigue junto. Y el conector que abre la idea siguiente («pero en
+// paralelo», «adicionalmente») pasa con ella.
+const MESES_SUELTOS = new Set(['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'septiembre', 'octubre', 'noviembre', 'diciembre']);
+const CONECTOR_QUE_ABRE = /^(?:pero en paralelo|en paralelo|adicionalmente|ademas|tambien|luego|despues|pero|aparte)$/;
+function cortarDictado(original, proyectos, indicePersona) {
+  // Con puntos, ya se parte por oración: «… en Juventud Hoy, que salió bien.»
+  // no es un cambio de tema.
+  if (/[.!?…]/.test(original)) return [original];
+  let linea = original;
+  // Un proyecto dicho sin coma («… en clima laboral kamila envía…») recibe la
+  // coma que no se dictó, solo si lo que sigue es su nombre exacto.
+  const sinComa = [];
+  for (const m of ` ${linea}`.matchAll(/\s(?:en|para|sobre|pasando a)\s+/giu)) {
+    const desde = m.index + m[0].length - 1;
+    const siguen = linea.slice(desde).split(/\s+/);
+    const largo = [4, 3, 2].find((n) => {
+      const tramo = siguen.slice(0, n).join(' ');
+      return siguen.length > n && !/[,:;.]/.test(tramo) && proyectos.some((p) => normalizar(p.nombre) === normalizar(tramo));
+    });
+    if (largo) sinComa.push(desde + siguen.slice(0, largo).join(' ').length);
+  }
+  for (const fin of [...sinComa].reverse()) linea = `${linea.slice(0, fin)},${linea.slice(fin)}`;
+  const cortes = [0];
+  for (const m of linea.matchAll(TEMA_A_MEDIA_LINEA)) {
+    if (esProyecto(m[1], proyectos)) cortes.push(m.index + 1);
+  }
+  const tramos = cortes.map((inicio, i) => linea.slice(inicio, cortes[i + 1] ?? linea.length).trim()).filter(Boolean);
+  const equipo = new Set(indicePersona.map(([clave]) => clave).filter((clave) => !clave.includes(' ')));
+  return tramos.flatMap((tramo) => {
+    const palabras = tramo.split(/\s+/);
+    if (palabras.length <= PALABRAS_SIN_PUNTOS || /[.!?…]\s/.test(tramo)) return [tramo];
+    const piezas = [];
+    let actual = [];
+    palabras.forEach((palabra, i) => {
+      const n = normalizar(palabra).replace(/[^\p{L}\d]/gu, '');
+      const antes = normalizar(palabras[i - 1] ?? '').replace(/[^\p{L}\d]/gu, '');
+      const despues = palabras[i + 1] ?? '';
+      const resto = normalizar(palabras.slice(i, i + 6).join(' '));
+      const fechaAntes = /^\d/.test(antes) || MESES_SUELTOS.has(antes) || antes === 'hoy' || antes === 'manana';
+      const abre = actual.length >= 4 && !NO_CORTA_TRAS.has(antes) && !fechaAntes && !/[,:(]$/.test(palabras[i - 1] ?? '') && (
+        (equipo.has(n) && /^\p{Ll}/u.test(despues))
+        // Alguien de fuera con su institución: «Marta (Oficina) compartirá…».
+        || (/^\p{Lu}\p{Ll}+$/u.test(palabra) && /^\(/.test(despues))
+        || (n === 'hoy' && (equipo.has(normalizar(despues).replace(/[^\p{L}]/gu, '')) || /^(?:se|me|le)$/i.test(despues)))
+        || TAREA_EN_INFINITIVO.has(n)
+        || SE_QUE_ABRE.test(resto));
+      if (abre) {
+        let lleva = 0;
+        for (let k = Math.min(3, actual.length - 1); k > 0; k -= 1) {
+          if (CONECTOR_QUE_ABRE.test(normalizar(actual.slice(-k).join(' ')))) { lleva = k; break; }
+        }
+        piezas.push(actual.slice(0, actual.length - lleva).join(' '));
+        actual = actual.slice(actual.length - lleva);
+      }
+      actual.push(palabra);
+    });
+    if (actual.length) piezas.push(actual.join(' '));
+    return piezas.map((pieza, i) => (i ? conMayuscula(pieza) : pieza));
+  });
+}
+
 // Parte el texto pegado en oraciones, recordando el hablante y la sección en
 // que aparece cada una.
 function oraciones(texto, indicePersona, proyectos = []) {
@@ -641,7 +720,7 @@ function oraciones(texto, indicePersona, proyectos = []) {
       if (!linea) continue;
     }
     linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
-    for (const partida of partir(linea)) {
+    for (const partida of cortarDictado(linea, proyectos, indicePersona).flatMap(partir)) {
       // El tema dicho vale como proyecto nombrado en esta oración; las
       // siguientes lo siguen por contexto, como en una conversación.
       let texto = partida;
@@ -899,7 +978,8 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       alFinal.push(referenciaComoTexto('estado', `esperando@${fechaReunion}`, 'esperando'));
       motivos.push(espera.de ? `Se espera a ${espera.de}` : 'Se espera una respuesta');
     }
-    if (alFinal.length) cuerpo = `${cuerpo} — ${alFinal.join(' ')}`;
+    // Las piezas van a continuación, sin raya: «… sobre la muestra esperando».
+    if (alFinal.length) cuerpo = `${cuerpo} ${alFinal.join(' ')}`;
 
     if (tipo === 'decision') {
       // Se busca en el texto normalizado y se corta el original por el mismo
