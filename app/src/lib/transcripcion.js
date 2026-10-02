@@ -358,6 +358,41 @@ function proyectosNombrados(texto, proyectos) {
   });
 }
 
+// Un título escrito a mano que se parece al nombre de un proyecto (U4 del loop
+// de ingreso): palabras en otro orden («Clima UNIVA» por «UNIVA CLIMA»), una
+// errata («Adolecente»), una sigla incompleta o con una letra cambiada («CSS»
+// por «CCSS») o una palabra recortada («Acredita» por «Acreditación»). Solo
+// cuenta si todas las palabras del título calzan con el mismo proyecto y
+// ningún otro calza igual.
+const unaLetraDeDiferencia = (a, b) => {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let diferencias = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i += 1; j += 1; continue; }
+    diferencias += 1;
+    if (diferencias > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else { i += 1; j += 1; }
+  }
+  return diferencias + (a.length - i) + (b.length - j) <= 1;
+};
+const palabraCalza = (dicha, propia) => dicha === propia
+  || (dicha.length >= 3 && propia.length >= 3 && unaLetraDeDiferencia(dicha, propia))
+  || (dicha.length >= 5 && propia.startsWith(dicha))
+  || (propia.length >= 5 && dicha.startsWith(propia));
+export function proyectoParecido(titulo, proyectos) {
+  const dichas = normalizar(titulo).split(/[^\p{L}\d]+/u).filter((p) => p && !CONECTORES.has(p));
+  if (!dichas.length || dichas.length > 5) return null;
+  const calzan = proyectos.filter((proyecto) => {
+    const propias = normalizar(`${proyecto.nombre} ${proyecto.codigo ?? ''}`).split(/[^\p{L}\d]+/u).filter((p) => p && !CONECTORES.has(p));
+    return dichas.every((dicha) => propias.some((propia) => palabraCalza(dicha, propia)));
+  });
+  return calzan.length === 1 ? calzan[0] : null;
+}
+
 // Tramos del nombre que bastan para reconocerlo: dos palabras seguidas con
 // contenido y al menos una propia («clima laboral», «encuesta de
 // satisfacción»), nunca una sola palabra suelta ni solo palabras genéricas.
@@ -505,7 +540,8 @@ function oraciones(texto, indicePersona) {
       const tipo = tipoDeSeccion(encabezado[1]);
       if (tipo || /^#/.test(linea)) {
         seccion = tipo;
-        proyectoDeEncabezado = { texto: encabezado[1] };
+        // «Próximos pasos:» bajo «## Proyecto» sigue siendo de ese proyecto.
+        if (!tipo) proyectoDeEncabezado = { texto: encabezado[1] };
         hablante = null;
         continue;
       }
@@ -640,8 +676,18 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     // Una oración de trámite («Bueno, empecemos con clima laboral») no es
     // línea de nota, pero sí dice de qué proyecto se habla desde ahí.
     if (nombrados.length === 1) proyectoEnContexto = nombrados[0].id;
+    // Una línea suelta y corta que se parece a un proyecto es su título.
+    if (!nombrados.length && palabras.length <= 5 && !/[.;:!?]$/.test(original)) {
+      const parecido = proyectoParecido(original, proyectos);
+      if (parecido) { proyectoEnContexto = parecido.id; continue; }
+    }
     const delEncabezado = oracion.proyectoDeEncabezado
-      ? proyectosNombrados(oracion.proyectoDeEncabezado.texto, proyectos)
+      ? (() => {
+        const exactos = proyectosNombrados(oracion.proyectoDeEncabezado.texto, proyectos);
+        if (exactos.length) return exactos;
+        const parecido = proyectoParecido(oracion.proyectoDeEncabezado.texto, proyectos);
+        return parecido ? [parecido] : [];
+      })()
       : [];
     if (esRuido) continue;
     const entregables = entregablesDeTexto(original, nombrados.length ? nombrados : proyectos);

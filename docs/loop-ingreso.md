@@ -68,7 +68,7 @@ encuentra nada pendiente.
 | U1 | «hoy» como fecha y la hora límite leída al pegar (`fechasDeTexto`, `lineasCandidatas`) | Alta | «hoy» no se lee | Hecha: 39 → 63 de 109 |
 | U2 | Formas de compromiso: «tiene hasta», «queda pendiente», «debe», «envía hoy», infinitivos en lista | Alta | se descartan | Hecha: 63 → 88 de 109 |
 | U3 | Esperas en el texto: «esperar la respuesta de X», «a la espera de», «queda esperar» → espera con de quién (persona de fuera) | Alta | 0 reconocidas | Hecha: 88 → 95 de 109 |
-| U4 | Proyecto por encabezado y por nombre aproximado («Perfil CSS», «Hostigamiento PUCP»): un reporte de varios proyectos se reparte solo | Alta | se pierde tras un subtítulo | Pendiente |
+| U4 | Proyecto por encabezado y por nombre aproximado («Perfil CSS», «Hostigamiento PUCP»): un reporte de varios proyectos se reparte solo | Alta | se pierde tras un subtítulo | Hecha: 0 → 5 de 5 títulos aproximados |
 | U5 | «Ingresar reporte»: un solo lugar para pegar, que reparta por proyecto y deje revisar y registrar todo de una vez, sin título ni bloque escondido | Alta | ~7 pasos + 1 por línea | Pendiente |
 | U6 | Al plan sin pérdidas: hora límite, espera y fecha de hoy viajan a la macro o micro creada (`acordado.js`); nombres limpios («se compromete a», «tiene hasta hoy al mediodía para») en `nombreLimpio` | Alta | se pierden | Pendiente |
 | U7 | Cadenas desde el texto: «cuando aprueben X, Y para el martes» → Y depende de X | Media | queda como hito sin efecto | Pendiente |
@@ -92,4 +92,5 @@ encuentra nada pendiente.
 | 2026-10-02 | U0 banco y medidor | 0ca61ec | `npm run medir:ingreso`: 39 de 109; 14 de 27 partes no aparecen |
 | 2026-10-02 | U1 «hoy» y hora límite al pegar | baecc26 | banco 39 → 63 de 109 (fecha 6 → 13 de 14, hora límite 0 → 2 de 2, aparecen 13 → 19 de 27); mutante sin «hoy»: 2 pruebas en rojo |
 | 2026-10-02 | U2 formas de compromiso | 0c33bbc | banco 63 → 88 de 109 (tipo 5 → 17 de 27, aparecen 19 → 24, persona 7 de 7, fecha 14 de 14); la tarea escrita es señal débil (manda la sección); mutante: 2 en rojo |
-| 2026-10-02 | U3 esperas en el texto | (este commit) | banco 88 → 95 de 109 (de quién 0 → 4 de 4, tipo 17 → 19); la línea pegada sale «- [ ] … @[esperando]» y Esperas lee de quién del texto (`lib/espera-en-texto.js`); mutante: 2 en rojo. Queda: «enviado a Cusco» comparte oración con la espera (se separa en U7) |
+| 2026-10-02 | U3 esperas en el texto | 95407b7 | banco 88 → 95 de 109 (de quién 0 → 4 de 4, tipo 17 → 19); la línea pegada sale «- [ ] … @[esperando]» y Esperas lee de quién del texto (`lib/espera-en-texto.js`); mutante: 2 en rojo. Queda: «enviado a Cusco» comparte oración con la espera (se separa en U7) |
+| 2026-10-02 | U4 proyecto por título aproximado | (este commit) | títulos aproximados (orden, errata, sigla incompleta o con una letra, palabra recortada) 0 → 5 de 5; «Próximos pasos:» ya no borra el proyecto del título; banco sigue en 95; mutante: 1 en rojo |

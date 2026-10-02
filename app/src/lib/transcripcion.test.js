@@ -110,6 +110,32 @@ test('un reporte del día escribe tareas en infinitivo, en presente con su día 
   assert.deepEqual(correo.fechas, [FECHA]);
 });
 
+test('un reporte de varios proyectos se reparte por títulos aproximados, aunque haya subtítulos', () => {
+  const proyectos = [
+    { id: 'p-a', codigo: '', nombre: 'UNIVA CLIMA', estado: 'ejecucion', entregables: [] },
+    { id: 'p-b', codigo: '', nombre: 'Vida Adolescente', estado: 'ejecucion', entregables: [] },
+    { id: 'p-c', codigo: '', nombre: 'AYUDA PDM CBX', estado: 'ejecucion', entregables: [] },
+    { id: 'p-d', codigo: '', nombre: 'Perfil de EEGG', estado: 'ejecucion', entregables: [] },
+    { id: 'p-e', codigo: '', nombre: 'Acreditación institucional', estado: 'ejecucion', entregables: [] },
+  ];
+  const data = { ...base(), proyectos };
+  // Otro orden, errata, sigla incompleta, sigla con una letra cambiada y
+  // palabra recortada; con «Próximos pasos:» debajo del título.
+  const texto = [
+    'Clima UNIVA', '* Kamila enviará la base corregida el lunes.', '',
+    'Vida Adolecente', 'Próximos pasos:', '* Kamila enviará el PPT de capacitación el lunes.', '',
+    'AYUDA CBX', '* Kamila enviará el script revisado el lunes.', '',
+    'Perfil EGG', '* Kamila enviará el avance del informe el lunes.', '',
+    '## Acredita Institucional', '**Próximos pasos:**', '* Kamila enviará los correos por perfil el lunes.',
+  ].join('\n');
+  const lineas = lineasCandidatas(texto, data, { proyectoIds: proyectos.map((p) => p.id), fechaReunion: FECHA });
+  assert.deepEqual(lineas.map((l) => [l.proyectoId, l.revisarProyecto]), proyectos.map((p) => [p.id, false]));
+  // Un título que calza con dos proyectos no elige ninguno.
+  const dos = [...proyectos, { id: 'p-f', codigo: '', nombre: 'UNIVA CLIMAS', estado: 'ejecucion', entregables: [] }];
+  const [ambigua] = lineasCandidatas('Clima UNIVA\n* Kamila enviará la base corregida el lunes.', { ...base(), proyectos: dos }, { proyectoIds: dos.map((p) => p.id), fechaReunion: FECHA });
+  assert.equal(ambigua.revisarProyecto, true);
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------
