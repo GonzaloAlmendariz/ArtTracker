@@ -36,7 +36,7 @@ export default function CampoEspera({ espera, onCambio, sugerencias = [] }) {
                 </span>
               )}
             </div>
-            <AppDateField label="Respuesta esperada hasta" value={espera.hasta ?? ''}
+            <AppDateField label="Respuesta hasta" value={espera.hasta ?? ''}
               min={espera.desde || undefined}
               ayuda="Si no llega, avisa al día siguiente"
               onChange={(hasta) => cambiar({ hasta: hasta ?? undefined })} />
