@@ -172,3 +172,28 @@ test('crearLoAcordado: la hora límite y la espera de la línea llegan a la micr
   assert.equal(microScript.momento, 'mediodia');
   assert.equal(microAprobacion.espera.de, 'Equipo investigador');
 });
+
+// Loop de ingreso, U7: «…para su aprobación hasta el lunes de tal forma que el
+// martes se envíe el material» deja dos actividades, la segunda tras la primera.
+test('lo que sigue a otra línea se crea con esa como predecesora', async () => {
+  const { lineasCandidatas } = await import('./transcripcion.js');
+  const data = base();
+  const [primera, segunda] = lineasCandidatas(
+    'Hoy se envía el instrumento a Ana para su aprobación hasta el lunes de tal forma que el martes 6 de octubre se envíe el material a campo.',
+    data, { proyectoIds: ['p-1'], fechaReunion: '2026-10-02' },
+  );
+  assert.equal(segunda.dependeDe, primera.id);
+  const notas = [{ proyectoId: 'p-1', texto: `${primera.linea}\n${segunda.linea}` }];
+  const propuestas = propuestasDeLaReunion(data, notas, '2026-10-02');
+  assert.equal(propuestas.length, 2);
+  assert.equal(propuestas[1].despuesDeLinea, propuestas[0].linea);
+  const final = crearLoAcordado(propuestas).reduce((acc, crear) => crear(acc), data);
+  const creadas = [...final.macros, ...final.micros].filter((a) => a.id !== 'ma-1');
+  const despues = creadas.find((a) => a.predecesoraClave);
+  const antes = creadas.find((a) => !a.predecesoraClave);
+  assert.ok(despues && antes);
+  assert.equal(despues.predecesoraClave.split(':')[1], antes.id);
+  // Si la primera no va al plan, la segunda se crea sin cadena.
+  const sola = crearLoAcordado([propuestas[1]]).reduce((acc, crear) => crear(acc), data);
+  assert.ok([...sola.macros, ...sola.micros].every((a) => !a.predecesoraClave));
+});

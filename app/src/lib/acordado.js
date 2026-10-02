@@ -111,8 +111,29 @@ export function propuestasDeLaReunion(data, notas, hoy, fecha = hoy) {
 // Lo que se crea en el plan, en el mismo cambio que registra la reunión.
 // `entradas`: la nota recién registrada de cada proyecto (proyectoId → entrada);
 // con ella, cada actividad guarda de qué reunión y de qué línea salió.
+// La actividad creada para una propuesta: la última con ese nombre en su
+// proyecto (se acaba de crear).
+const creadaPara = (d, propuesta) => {
+  const coleccion = propuesta.tipo === 'micro' ? d.micros : d.macros;
+  const hallada = [...(coleccion ?? [])].reverse()
+    .find((item) => item.proyectoId === propuesta.proyectoId && item.nombre === propuesta.nombre);
+  return hallada ? `${propuesta.tipo === 'micro' ? 'micro' : 'macro'}:${hallada.id}` : null;
+};
+
 export function crearLoAcordado(propuestas, entradas = new Map()) {
   return propuestas.map((propuesta) => {
+    // Lo que sigue a otra línea («De tal forma que el martes se envíe…»)
+    // depende de lo que se creó para ella, si también va al plan (U7).
+    const anterior = propuesta.despuesDeLinea == null ? null
+      : propuestas.find((otra) => otra !== propuesta && otra.proyectoId === propuesta.proyectoId
+        && otra.linea === propuesta.despuesDeLinea && otra.tipo !== 'mover');
+    if (anterior) {
+      const { despuesDeLinea: _ya, ...sinCadena } = propuesta;
+      return (d) => {
+        const predecesoraClave = creadaPara(d, anterior);
+        return crearLoAcordado([{ ...sinCadena, ...(predecesoraClave ? { predecesoraClave } : {}) }], entradas)[0](d);
+      };
+    }
     // El esfuerzo elegido (1 a 10) va a quien la hará; sin responsable, a la
     // actividad. Sin elegir, la actividad pesa 5 como siempre.
     const esfuerzo = propuesta.esfuerzo ?? null;
@@ -140,10 +161,12 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
       ? mut.addMicro({
         proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
         fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen, ...conPlazoYEspera,
+        ...(propuesta.predecesoraClave ? { predecesoraClave: propuesta.predecesoraClave } : {}),
       })
       : mut.addMacro({
         proyectoId: propuesta.proyectoId, etapaId: propuesta.etapaId, nombre: propuesta.nombre,
         inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen, ...conPlazoYEspera,
+        ...(propuesta.predecesoraClave ? { predecesoraClave: propuesta.predecesoraClave } : {}),
       });
     // Lo acordado casi siempre deja un producto para revisar (dueño, 1 oct):
     // salvo que se apague, la macro o micro nace con su entregable interno.

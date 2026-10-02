@@ -10,7 +10,7 @@ import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js'
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
-import { fechasDeTexto } from './transcripcion.js';
+import { fechasDeTexto, SIGUE_A_LA_ANTERIOR } from './transcripcion.js';
 import { momentoDeTexto } from './momento-dia.js';
 import { esperaEnTexto } from './espera-en-texto.js';
 
@@ -506,7 +506,7 @@ function nombreDeAcuerdo(fragmentos) {
 // acción: sin fechas escritas a mano («30sept», «para el 30 set», «mañana»),
 // sin la hora si se pide, sin relleno al inicio («Queda pendiente», «Hay que»)
 // y sin punto final. El dueño lo puede ajustar antes de crear.
-const RELLENO_INICIAL = /^(?:(?:queda(?:n)?|qued[oó])\s+pendiente(?:s)?(?:\s+(?:que|de))?|pendiente(?:s)?\s*:|falta(?:n)?(?:\s+que)?|hay\s+que|(?:tenemos|tiene|tienen|tengo)\s+que|se\s+debe(?:n)?|debe(?:mos|n)?|tiene(?:n)?(?:\s+hasta)?\s+para|va(?:n)?\s+a|se\s+compromete(?:n)?\s+a|queda(?:n)?\s+en|(?:adicionalmente|además|ademas|pero|en\s+paralelo|con\s+ello|luego|después|despues|y),?)\s+/i;
+const RELLENO_INICIAL = /^(?:(?:queda(?:n)?|qued[oó])\s+pendiente(?:s)?(?:\s+(?:que|de))?|pendiente(?:s)?\s*:|falta(?:n)?(?:\s+que)?|hay\s+que|(?:tenemos|tiene|tienen|tengo)\s+que|se\s+debe(?:n)?|debe(?:mos|n)?|tiene(?:n)?(?:\s+hasta)?\s+para|va(?:n)?\s+a|se\s+compromete(?:n)?\s+a|queda(?:n)?\s+en|(?:adicionalmente|además|ademas|pero|en\s+paralelo|con\s+ello|luego|después|despues|y|de\s+tal\s+(?:forma|manera)\s+que|para\s+luego|una\s+vez\s+que),?)\s+/i;
 // Lo que sobra en un nombre del plan (loop de ingreso, U6): la hora límite
 // dicha (va en su campo), paréntesis vacíos tras quitar una fecha, «entre y»
 // cuando se quitaron las dos fechas y «el día» suelto al final.
@@ -604,6 +604,9 @@ const sumarDiasIso = (iso, dias) => new Date(diaUtc(iso) + dias * 86400000).toIS
 export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = hoy } = {}) {
   const macros = new Map((data.macros ?? []).map((macro) => [macro.id, macro]));
   const micros = new Map((data.micros ?? []).map((micro) => [micro.id, micro]));
+  // La última línea que propuso algo: «Con ello…» o «De tal forma que…» la
+  // siguen (U7 del loop de ingreso).
+  let lineaAnterior = null;
   // Un ítem bajo «### Decisiones» se lee como su línea «Decisión:».
   return expandirSecciones(texto).split('\n').flatMap((linea, indice) => {
     const fragmentos = fragmentosInline(linea);
@@ -661,7 +664,9 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
       dias: tipo === 'micro' ? 1 : null,
       ...(momento ? { momento } : {}),
       ...(espera ? { espera: { de: espera.de ?? '', que: nombre } } : {}),
+      ...(lineaAnterior !== null && SIGUE_A_LA_ANTERIOR.test(sinTildes(plano)) ? { despuesDeLinea: lineaAnterior } : {}),
     };
+    lineaAnterior = indice;
     const faltan = [
       !propuesta.fin && 'fecha',
       !propuesta.responsableId && responsableColectivo !== 'equipo' && 'responsable',

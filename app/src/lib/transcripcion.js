@@ -450,10 +450,12 @@ const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|
 const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/;
 const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
 
-function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, primeraPersona = false }) {
+function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, primeraPersona = false, sigue = false }) {
   // La tarea escrita en infinitivo o en presente es señal débil: bajo una
-  // sección («Acuerdos: ampliar la muestra») manda la sección.
-  const tareaEscrita = esTareaEscrita(n, fechaFutura);
+  // sección («Acuerdos: ampliar la muestra») manda la sección. Lo que sigue a
+  // otra cosa con un día por delante («de tal forma que el martes se envíe»)
+  // también es una tarea.
+  const tareaEscrita = esTareaEscrita(n, fechaFutura) || (sigue && fechaFutura);
   const pendiente = PENDIENTE.test(n) || FUTURO.test(original) || primeraPersona;
   if (DECISION_FUERTE.test(n)) return { tipo: 'decision', fuerte: true };
   if (DECISION_SUAVE.test(n)) {
@@ -578,7 +580,9 @@ function oraciones(texto, indicePersona) {
       if (!linea) continue;
     }
     linea = linea.replace(/^(?:[-*•+]|\d+[.)])\s+/, '').replace(/^\[[ xX]\]\s+/, '');
-    for (const texto of partir(linea)) salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado });
+    for (const texto of partir(linea)) {
+      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)) });
+    }
   }
   return salida;
 }
@@ -587,9 +591,17 @@ function oraciones(texto, indicePersona) {
 // Una cola corta con solo quién y cuándo («Responder el correo de Tomás.
 // Renzo hoy») completa la oración anterior: no es una oración aparte.
 const COLA_QUIEN_CUANDO = /^\p{Lu}\p{L}+(?:\s+(?:hoy|mañana|para hoy|el \p{L}+))?[.!]?$/u;
+// Una cadena dicha en una oración (U7 del loop de ingreso): «…para su
+// aprobación hasta el lunes de tal forma que el martes se envíe el material»
+// son dos cosas, y la segunda sigue a la primera. La oración se parte ahí y
+// la segunda conserva el conector, que es lo que dice que depende.
+const CONSECUENCIA = /\s+(?=(?:de tal (?:forma|manera) que|para luego|y luego)\s)/iu;
+// Una oración que empieza así sigue a la anterior: «Con ello hoy se envía…».
+export const SIGUE_A_LA_ANTERIOR = /^(?:de tal (?:forma|manera) que|para luego|y luego|con ello|una vez (?:que|hecho|hecha)|luego de eso|despues de eso)\b/;
 function partir(linea) {
   return linea
     .split(/(?<=[.!?…])\s+(?=[¿¡"«(]?[A-ZÁÉÍÓÚÑ0-9])/u)
+    .flatMap((oracion) => oracion.split(CONSECUENCIA))
     .map((parte) => parte.trim())
     .filter(Boolean)
     .reduce((partes, parte) => {
@@ -664,7 +676,12 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
   const vistas = new Set();
   let proyectoEnContexto = null;
 
+  // La línea que dejó la oración anterior: «Con ello…» o «…de tal forma
+  // que…» la siguen (dependen de ella).
+  let candidataAnterior = null;
   for (const oracion of oraciones(leerMarcasDeResumen(texto), personas)) {
+    const anterior = candidataAnterior;
+    candidataAnterior = null;
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
     const n = normalizar(original);
     const palabras = n.split(/\s+/).filter(Boolean);
@@ -720,6 +737,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       fechaFutura: Boolean(fechaPrincipal && fechaPrincipal >= fechaReunion) || fechas.some((f) => f.clase === 'plazo'),
       tienePersona: gente.length > 0 || Boolean(oracion.hablante && PRIMERA_PERSONA.test(n)),
       primeraPersona: Boolean(oracion.hablante) && PRIMERA_PERSONA.test(n) && /\b(?:yo|me encargo|me comprometo|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/.test(n),
+      sigue: Boolean(oracion.sigue && anterior),
     });
     // La sección manda cuando la oración no dice otra cosa con fuerza: bajo
     // «Próximos pasos», «Revisar la base con Kamila» es un pendiente aunque no
@@ -841,7 +859,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     if (tipo === 'estado') confianza = 'media';
     if (ambiguas.length || revisarProyecto || parciales.length || duenoPorHablante) confianza = 'media';
 
-    salida.push({
+    const candidata = {
       id: `cand-${salida.length + 1}`,
       tipo,
       etiquetaTipo: ETIQUETA_TIPO[tipo] ?? tipo,
@@ -857,7 +875,11 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       ...(momentoDeTexto(original) ? { momento: momentoDeTexto(original) } : {}),
       entregables: [...new Set([...entregables.filter((e) => e.exacto && (!proyectoId || e.proyectoId === proyectoId)), ...parciales].map((e) => e.valor))],
       motivos,
-    });
+      ...(oracion.sigue && anterior && anterior.proyectoId === proyectoId ? { dependeDe: anterior.id } : {}),
+    };
+    if (candidata.dependeDe) motivos.push('Sigue a la línea anterior');
+    salida.push(candidata);
+    candidataAnterior = candidata;
   }
   return salida;
 }
