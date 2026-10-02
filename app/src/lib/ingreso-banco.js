@@ -96,8 +96,8 @@ export const ESPERADO_BANCO = [
 
 // Cómo se llama hoy cada tipo de línea candidata en el lenguaje del banco.
 const TIPO_DEL_BANCO = { pendiente: 'compromiso', decision: 'decision', estado: 'estado', hito: 'hito', enviado: 'hecho', reunion: 'reunion' };
-const tipoDe = (linea) => linea.tipoBanco ?? TIPO_DEL_BANCO[linea.tipo] ?? linea.tipo;
-const sinTildes = (texto) => String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const tipoDe = (linea) => (linea.espera ? 'espera' : TIPO_DEL_BANCO[linea.tipo] ?? linea.tipo);
+const sinTildes = (texto) => String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const contiene = (linea, clave) => sinTildes(linea.original).includes(sinTildes(clave));
 
 // Cada parte esperada suma un punto por campo que se lee bien: encontrarla,

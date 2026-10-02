@@ -17,6 +17,7 @@ import { addDays, fmtLargo } from './domain.js';
 import { MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { momentoDeTexto } from './momento-dia.js';
+import { esperaEnTexto } from './espera-en-texto.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -620,6 +621,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     .filter(Boolean);
   const idsValidos = proyectos.map((proyecto) => proyecto.id);
   const personas = indicePersonas(data);
+  const nombresEquipo = lista(data?.responsables).map((persona) => persona?.nombre).filter(Boolean);
   const salida = [];
   const vistas = new Set();
   let proyectoEnContexto = null;
@@ -680,6 +682,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       tipo = oracion.seccion;
       fuerte = true;
     }
+    // Lo que se espera de alguien de fuera («Esperar la respuesta de Lucía»)
+    // es un compromiso en espera: va a la lista de Esperas con de quién.
+    const espera = oracion.explicito ? null : esperaEnTexto(original, { equipo: nombresEquipo });
+    if (espera) { tipo = 'pendiente'; fuerte = true; }
     if (!tipo || !PREFIJO_TIPO[tipo]) continue;
 
     const motivos = [];
@@ -725,7 +731,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       duenoPorHablante = !oracion.seccion;
       motivos.push(`${oracion.hablante.nombre} figura al inicio de la línea`);
     }
-    if (!personaIds.length && tipo === 'pendiente' && COLECTIVO.test(n)) {
+    if (!personaIds.length && tipo === 'pendiente' && !espera && COLECTIVO.test(n)) {
       alFinal.push(referenciaComoTexto('responsable', 'equipo', 'Equipo'));
       motivos.push('Lo asume el equipo');
     }
@@ -735,6 +741,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       usadas.add(`entregable:${parcial.valor}`);
       alFinal.push(referenciaComoTexto('entregable', parcial.valor, parcial.etiqueta));
       motivos.push(`«${parcial.etiqueta}» se reconoció por algunas palabras`);
+    }
+    if (espera) {
+      alFinal.push(referenciaComoTexto('estado', `esperando@${fechaReunion}`, 'esperando'));
+      motivos.push(espera.de ? `Se espera a ${espera.de}` : 'Se espera una respuesta');
     }
     if (alFinal.length) cuerpo = `${cuerpo} — ${alFinal.join(' ')}`;
 
@@ -794,6 +804,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       confianza,
       personas: personaIds,
       fechas: fechasIso,
+      ...(espera ? { espera: { de: espera.de } } : {}),
       // A qué hora de ese día vence: «hasta el mediodía», «al final del día».
       ...(momentoDeTexto(original) ? { momento: momentoDeTexto(original) } : {}),
       entregables: [...new Set([...entregables.filter((e) => e.exacto && (!proyectoId || e.proyectoId === proyectoId)), ...parciales].map((e) => e.valor))],

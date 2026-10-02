@@ -12,6 +12,7 @@
 import { diffDays } from './domain.js';
 import { compromisosDeCartera } from './compromisos.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
+import { esperaEnTexto } from './espera-en-texto.js';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -112,13 +113,16 @@ export function loQueEsperoDeOtros(data, hoy) {
       });
     }
   }
+  const equipo = lista(data?.responsables).map((persona) => persona?.nombre).filter(Boolean);
   for (const compromiso of compromisosDeCartera(data, { soloAbiertos: true })) {
     if (compromiso.estado !== 'en_espera' || !proyectos.has(compromiso.proyectoId)) continue;
     const desde = compromiso.cierre?.fecha ?? compromiso.fechaEntrada ?? null;
     items.push({
       id: compromiso.id, kind: 'compromiso', compromisoId: compromiso.id,
       entradaId: compromiso.entradaId, proyectoId: compromiso.proyectoId,
-      de: null, que: compromiso.etiquetaSinEstado || compromiso.etiqueta,
+      // De quién, leído de la misma línea («Esperar la respuesta de Lucía»).
+      de: esperaEnTexto(compromiso.etiquetaSinEstado || compromiso.etiqueta, { equipo })?.de ?? null,
+      que: compromiso.etiquetaSinEstado || compromiso.etiqueta,
       desde, hasta: compromiso.fecha ?? null,
       dias: desde ? Math.max(0, diffDays(desde, hoy)) : null,
       vencida: Boolean(compromiso.fecha && compromiso.fecha < hoy),
