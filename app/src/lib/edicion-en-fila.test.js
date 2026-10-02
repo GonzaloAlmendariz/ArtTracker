@@ -6,8 +6,9 @@ const macro = { id: 'm1', nombre: 'Trabajo de campo', inicio: '2026-07-20', fin:
 const micro = { id: 'mi1', nombre: 'Piloto', fecha: '2026-07-21', dias: 2, responsableIds: ['r1', 'r2'], responsableId: 'r1' };
 
 test('borradorDeFila toma nombre, fechas y el responsable; marca si hay varios', () => {
-  assert.deepEqual(borradorDeFila('macro', macro), { nombre: 'Trabajo de campo', inicio: '2026-07-20', fin: '2026-08-14', responsableId: 'r1', varios: false });
-  assert.deepEqual(borradorDeFila('micro', micro), { nombre: 'Piloto', fecha: '2026-07-21', dias: 2, responsableId: 'r1', varios: true });
+  const extras = { momento: '', predecesoraClave: '', esperaDe: '' };
+  assert.deepEqual(borradorDeFila('macro', macro), { nombre: 'Trabajo de campo', inicio: '2026-07-20', fin: '2026-08-14', responsableId: 'r1', varios: false, ...extras });
+  assert.deepEqual(borradorDeFila('micro', micro), { nombre: 'Piloto', fecha: '2026-07-21', dias: 2, responsableId: 'r1', varios: true, ...extras });
 });
 
 test('faltantesDeFila dice qué falta, incluido un fin anterior al inicio', () => {
@@ -26,4 +27,34 @@ test('cambiosDeFila devuelve solo lo que cambió y no toca responsables múltipl
 
 test('inversoDeFila devuelve la actividad a como estaba', () => {
   assert.deepEqual(inversoDeFila(macro, { nombre: 'X', fin: '2026-09-01', responsableIds: ['r2'] }), { nombre: 'Trabajo de campo', fin: '2026-08-14', responsableIds: ['r1'] });
+});
+
+// U10 del loop de ingreso: hora límite, «depende de» y espera también en la fila.
+test('la fila edita la hora límite, de qué depende y a quién se espera', () => {
+  const conTodo = { ...micro, momento: 'mediodia', predecesoraClave: 'macro:m1', espera: { de: 'Lucía', que: 'La autorización', desde: '2026-07-15', hasta: '2026-07-20' } };
+  assert.deepEqual(
+    (({ momento, predecesoraClave, esperaDe }) => ({ momento, predecesoraClave, esperaDe }))(borradorDeFila('micro', conTodo)),
+    { momento: 'mediodia', predecesoraClave: 'macro:m1', esperaDe: 'Lucía' },
+  );
+  const hoy = '2026-07-18';
+  // Nuevos: hora, dependencia y una espera que empieza hoy.
+  assert.deepEqual(
+    cambiosDeFila('micro', micro, { ...borradorDeFila('micro', micro), momento: 'fin_dia', predecesoraClave: 'micro:mi0', esperaDe: ' Marta (Oficina) ' }, { hoy }),
+    { momento: 'fin_dia', predecesoraClave: 'micro:mi0', espera: { de: 'Marta (Oficina)', que: '', desde: hoy } },
+  );
+  // Cambiar de quién conserva qué y hasta cuándo; vaciar quita la hora, la dependencia y la espera.
+  assert.deepEqual(
+    cambiosDeFila('micro', conTodo, { ...borradorDeFila('micro', conTodo), esperaDe: 'Lucía (Egresados)' }, { hoy }),
+    { espera: { ...conTodo.espera, de: 'Lucía (Egresados)' } },
+  );
+  assert.deepEqual(
+    cambiosDeFila('micro', conTodo, { ...borradorDeFila('micro', conTodo), momento: '', predecesoraClave: '', esperaDe: '' }, { hoy }),
+    { momento: null, predecesoraClave: null, espera: null },
+  );
+  // Una espera que ya llegó no se muestra para editar y no se pierde al guardar.
+  const llego = { ...micro, espera: { de: 'Lucía', que: '', desde: '2026-07-10', llegoEn: '2026-07-12' } };
+  assert.equal(borradorDeFila('micro', llego).esperaDe, '');
+  assert.deepEqual(cambiosDeFila('micro', llego, borradorDeFila('micro', llego), { hoy }), {});
+  // Y Deshacer la devuelve como estaba.
+  assert.deepEqual(inversoDeFila(conTodo, { momento: null, espera: null }), { momento: 'mediodia', espera: conTodo.espera });
 });

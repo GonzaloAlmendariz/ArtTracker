@@ -1847,6 +1847,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       contexto={contextoDeFila(kind, actividad)}
       fechaFinal={proyecto.deadline ?? null}
       responsables={responsablesActivos(data)}
+      predecesoras={opcionesPredecesoras(data, proyecto.id, claveActividadCronograma(kind, actividad.id))}
+      sugerenciasEspera={sugerenciasDeQuien(data, proyecto.id)}
       onGuardar={(borrador) => guardarEnFila(kind, actividad, borrador)}
       onCancelar={() => { setEditandoFila(null); enfocarFila(actividad.id); }}
       onMasOpciones={() => { setEditandoFila(null); (kind === 'macro' ? editarMacro : editarMicro)(actividad); }}

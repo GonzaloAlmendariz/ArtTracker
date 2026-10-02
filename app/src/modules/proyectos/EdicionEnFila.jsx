@@ -1,15 +1,18 @@
 // Edición en el lugar de una macro o micro (U9, decisión del dueño): se abre
 // con F2, doble clic o el lápiz de la fila; Enter guarda y Escape cancela. Un
-// clic sigue mostrando el detalle. Lo que no cabe aquí (esfuerzo, varias
-// personas, predecesora) va en «Más opciones», el formulario completo.
-import { useEffect, useRef, useState } from 'react';
+// clic sigue mostrando el detalle. También la hora límite, de qué depende y a
+// quién se espera (U10 del loop de ingreso). Lo que no cabe aquí (esfuerzo,
+// varias personas, qué se espera y hasta cuándo) va en «Más opciones».
+import { useEffect, useId, useRef, useState } from 'react';
+import { MOMENTOS } from '../../lib/momento-dia.js';
 import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { OPCIONES_DIAS_MICRO } from '../../lib/domain.js';
 
 // `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
 // calendario la muestra y no deja salir de ella, como en el formulario.
-export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones, contexto = null, fechaFinal = null }) {
+export default function EdicionEnFila({ kind, actividad, responsables, onGuardar, onCancelar, onMasOpciones, contexto = null, fechaFinal = null, predecesoras = [], sugerenciasEspera = [] }) {
+  const listaEspera = useId();
   const [borrador, setBorrador] = useState(() => borradorDeFila(kind, actividad));
   const nombreRef = useRef(null);
   useEffect(() => { nombreRef.current?.focus(); nombreRef.current?.select(); }, []);
@@ -61,11 +64,33 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
           </select>
         </label>
       )}
+      <label>
+        <span className="sr-only">Hora límite</span>
+        <select className="input" value={borrador.momento} onChange={cambiar('momento')}>
+          <option value="">Sin hora límite</option>
+          {MOMENTOS.map((momento) => <option key={momento.id} value={momento.id}>{momento.etiqueta}</option>)}
+        </select>
+      </label>
+      {(predecesoras.length > 0 || borrador.predecesoraClave) && (
+        <label>
+          <span className="sr-only">Depende de</span>
+          <select className="input" value={borrador.predecesoraClave} onChange={cambiar('predecesoraClave')}>
+            <option value="">Sin dependencia</option>
+            {predecesoras.map((opcion) => <option key={opcion.value} value={opcion.value}>{opcion.detalle}: {opcion.label}</option>)}
+          </select>
+        </label>
+      )}
+      {/* De quién se espera; qué y hasta cuándo, en Más opciones. */}
+      <label className="input acts-edicion-espera">
+        <span aria-hidden="true">Espera a</span>
+        <input aria-label="En espera de" value={borrador.esperaDe} placeholder="nadie" list={listaEspera} onChange={cambiar('esperaDe')} />
+        <datalist id={listaEspera}>{sugerenciasEspera.map((de) => <option key={de} value={de} />)}</datalist>
+      </label>
       <span className="acts-edicion-acciones">
         {faltan.length > 0 && <small className="acts-edicion-falta" role="status">Falta: {faltan.join(', ')}.</small>}
         <button type="button" className="btn-cta acts-mini" onClick={guardar} disabled={faltan.length > 0}>Guardar</button>
         <button type="button" className="btn-ghost acts-mini" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="btn-ghost acts-mini" onClick={onMasOpciones} title="Abrir el formulario completo: esfuerzo, varias personas y predecesora">Más opciones</button>
+        <button type="button" className="btn-ghost acts-mini" onClick={onMasOpciones} title="Abrir el formulario completo: esfuerzo, varias personas y lo que se espera">Más opciones</button>
       </span>
     </div>
   );
