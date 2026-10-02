@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lineasCandidatas } from './transcripcion.js';
+import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso } from './ingreso-banco.js';
+
+// Piso del loop de ingreso: cada unidad lo sube, ninguna lo baja.
+// Historia: U0 (2 oct) 39 de 109.
+const PISO = 39;
+
+const leer = () => lineasCandidatas(REPORTE_BANCO, DATOS_BANCO, {
+  proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO,
+});
+
+test('el reporte del banco se lee al menos tan bien como en la última unidad', () => {
+  const { bien, total } = medirIngreso(leer());
+  assert.ok(bien >= PISO, `bajó a ${bien} de ${total} (piso ${PISO})`);
+});
+
+test('cada parte esperada del banco existe en el reporte', () => {
+  const plano = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  for (const parte of ESPERADO_BANCO) assert.ok(plano(REPORTE_BANCO).includes(plano(parte.clave)), parte.clave);
+});

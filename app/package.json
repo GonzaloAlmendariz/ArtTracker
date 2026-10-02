@@ -12,6 +12,7 @@
     "theme:build": "astryx theme build ./src/app/astryx-theme.js --out ./src/app/arttracker.css",
     "check:visual-kit": "node scripts/check-visual-kit.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
+    "medir:ingreso": "node scripts/medir-ingreso.mjs",
     "qa:choques": "node scripts/qa-choques.mjs",
     "qa:dialogos": "node scripts/qa-dialogos.mjs",
     "qa:jerga": "node scripts/qa-jerga.mjs",

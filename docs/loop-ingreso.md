@@ -1,0 +1,92 @@
+# Loop de ingreso
+
+Estado vivo del loop indefinido declarado el 2026-10-02 a pedido del dueño:
+«todo lo que te he dado para que registre hoy y en otras ocasiones sea más
+intuitivo y dinámico para ingresar; creo que ese es el otro principal cuello de
+botella».
+
+**Vara (aceptada por el dueño):** pegar o dictar un reporte como el del 2 oct y
+dejarlo registrado en la app en pocos minutos, sin scripts ni ir sección por
+sección.
+
+Caso de prueba fijo: el reporte del 2 oct (cinco proyectos: acuerdos de
+reunión, tareas con dueño y hora límite, esperas de terceros, una cadena con
+fecha fija, una ronda que depende de la llegada de la data y compromisos
+sueltos). Lo que Claude cargó con un script ese día (30 cambios, ver
+`docs/plan-esperas-plazos-y-rondas.md`) es la respuesta esperada.
+
+## Reglas de cada vuelta
+
+Una vuelta = una unidad del tablero:
+
+1. Leer el encargo y `git status --short`; tomar la primera unidad pendiente.
+2. `scope-lock` breve.
+3. **Medir antes con un número**: el banco de U0 (`npm run medir:ingreso`)
+   o, si la unidad es de interfaz, pasos y clics en `?demo`.
+4. Corregir lo mínimo con tokens y componentes existentes.
+5. Mutante: si el arreglo trae regla de prueba, revertirlo y ver la prueba en
+   rojo.
+6. Gates, QA visual en `?demo` (tema claro, 1440×900 y 1180×720), commit
+   atómico en español sin push y línea en «Registro».
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un diagnóstico completo no
+encuentra nada pendiente.
+
+## Límites que vienen del producto
+
+- Macros y micros son el vocabulario del cronograma; lo que se interpreta del
+  texto se propone, el dueño confirma (leer ≠ editar).
+- No crear una segunda navegación: el ingreso vive en lugares existentes
+  (Reuniones, Bitácora, ⌘K, Panorama).
+- Datos Pulso, trazabilidad, responsables históricos y bitácora intactos: la
+  nota guarda lo escrito tal cual (memoria «Nombres desde notas»).
+- Lenguaje llano, sin «·» como separador, sin «…» ni franjas de color.
+- Nunca datos reales: todo en `http://localhost:5199/?demo`.
+
+## Línea de base (2026-10-02)
+
+- Dominio: `node --test app/src/lib/*.test.js` → 787 pasan, 0 fallan (árbol
+  con trabajo ajeno sin commit; HEAD solo, 763).
+- Electron: 28 pasan. Navegación: 8 pasan.
+- `npm run build` → PASS (92 assets). `check:tokens` → 432 usados, todos
+  definidos. `check:visual-kit` → **38 fallas preexistentes**; ninguna unidad
+  puede sumar.
+- **Banco del reporte (U0, `npm run medir:ingreso`): 39 de 109 campos bien leídos (36 %)**: encontrada 13/27, proyecto 13/27, tipo 5/27, fecha 6/14, persona 2/7, de quién 0/4, hora límite 0/2, depende de 0/1. El piso vive en `app/src/lib/ingreso-banco.test.js`.
+- Caso de prueba con lo que hay hoy (medición del 2 oct, antes del banco): en
+  Reunión particular, de las líneas del reporte se descartan en silencio las
+  que dicen «hoy», «tiene hasta», «esperar la respuesta de»; un reporte con
+  «## Proyecto» seguido de «Próximos pasos:» pierde el proyecto; pegar en
+  Bitácora o en Reunión de estatus no interpreta nada (0 de 9 en «Para
+  seguir»). Ingreso por Reunión particular: unos 7 pasos más uno por línea.
+
+## Tablero
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U0 | Banco del reporte del 2 oct: fixture con el texto y lo esperado por línea (proyecto, tipo, persona, fecha, hora límite, espera con de quién, dependencia) y `npm run medir:ingreso` que dice «X de N» | Alta | no existe | Hecha: 39 de 109 |
+| U1 | «hoy» como fecha y la hora límite leída al pegar (`fechasDeTexto`, `lineasCandidatas`) | Alta | «hoy» no se lee | Pendiente |
+| U2 | Formas de compromiso: «tiene hasta», «queda pendiente», «debe», «envía hoy», infinitivos en lista; nombres limpios al pasar al plan | Alta | se descartan | Pendiente |
+| U3 | Esperas en el texto: «esperar la respuesta de X», «a la espera de», «queda esperar» → espera con de quién (persona de fuera) | Alta | 0 reconocidas | Pendiente |
+| U4 | Proyecto por encabezado y por nombre aproximado («Perfil CSS», «Hostigamiento PUCP»): un reporte de varios proyectos se reparte solo | Alta | se pierde tras un subtítulo | Pendiente |
+| U5 | «Ingresar reporte»: un solo lugar para pegar, que reparta por proyecto y deje revisar y registrar todo de una vez, sin título ni bloque escondido | Alta | ~7 pasos + 1 por línea | Pendiente |
+| U6 | Al plan sin pérdidas: hora límite, espera y fecha de hoy viajan a la macro o micro creada (`acordado.js`) | Alta | se pierden | Pendiente |
+| U7 | Cadenas desde el texto: «cuando aprueben X, Y para el martes» → Y depende de X | Media | queda como hito sin efecto | Pendiente |
+| U8 | Insumos y lecciones desde el texto: «llega la base», «Lección:» | Media | «Lección:» se lee como hablante | Pendiente |
+| U9 | Hechos y cambios desde el texto: «ya se terminó X», «se mantiene la fecha», «X pasa al lunes» | Media | parcial (solo «se mueve al») | Pendiente |
+| U10 | Campos en un solo lugar: espera, hora límite y «depende de» editables en la fila y en el formulario desde cualquier vista | Media | repartidos | Pendiente |
+| U11 | «Pasar al plan» desde cualquier compromiso (sin @persona y fuera del Cierre del día); una entrada de Bitácora se puede revisar después | Media | solo Cierre del día | Pendiente |
+| U12 | Recorrido completo: registrar el reporte del 2 oct en `?demo` y medir pasos y tiempo contra U0 | Alta | — | Pendiente |
+
+## Decisiones abiertas
+
+- El banco usa nombres ficticios para clientes, proyectos y contrapartes
+  (el repositorio se publica en GitHub); el equipo y la forma del reporte son
+  los reales. Si el dueño prefiere el texto real, se cambia en
+  `app/src/lib/ingreso-banco.js`.
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
+| 2026-10-02 | U0 banco y medidor | (este commit) | `npm run medir:ingreso`: 39 de 109; 14 de 27 partes no aparecen |
