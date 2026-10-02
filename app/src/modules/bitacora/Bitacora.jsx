@@ -43,7 +43,7 @@ export default function Bitacora({
     if (texto === entrada.texto) return;
     mutate(mut.updEntrada(entrada.id, { texto }));
     const cumplido = compromisosDeEntrada({ ...entrada, texto }).find((item) => item.indice === indice)?.completada;
-    toastBitacora({ body: cumplido ? 'Compromiso marcado como cumplido' : 'Compromiso abierto de nuevo', uniqueID: 'compromiso-cumplido' });
+    toastBitacora({ body: cumplido ? 'Compromiso marcado como hecho' : 'Compromiso abierto de nuevo', uniqueID: 'compromiso-cumplido' });
   };
   const seccion = ['seguimiento', 'lecciones'].includes(bitacoraSeccion) ? bitacoraSeccion : 'registro';
   const [registrandoLeccion, setRegistrandoLeccion] = useState(false);

@@ -188,7 +188,8 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
       if (compromiso.fecha && compromiso.fecha > limite) continue;
       // Se lee la línea entera, con sus fechas y nombres: el título corto
       // deja huecos donde iban las referencias («para el — .»).
-      const texto = compromiso.etiqueta || compromiso.titulo;
+      // Sin la marca de estado: la fila lo dice aparte, en el idioma de las micros.
+      const texto = compromiso.etiquetaSinEstado || compromiso.etiqueta || compromiso.titulo;
       const llave = texto.toLocaleLowerCase('es').replace(/\s+/g, ' ').trim();
       if (vistos.has(llave)) continue;
       vistos.add(llave);
@@ -199,6 +200,8 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
         proyectoId: compromiso.proyectoId,
         entradaId: compromiso.entradaId,
         linea: compromiso.linea,
+        // En el idioma de las micros: pendiente, en curso o en espera.
+        estado: compromiso.estado,
         fin: compromiso.fecha,
         vencida: Boolean(compromiso.fecha && compromiso.fecha < hoy),
       });

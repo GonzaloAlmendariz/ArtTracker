@@ -20,6 +20,7 @@ import { documentoATexto, textoADocumento } from '../lib/bitacora-richtext.js';
 import { sugerenciasDeFecha } from '../lib/fechas-naturales.js';
 import { normalizar as normalizarPieza, piezaDeFecha, piezaPorNombre, restoDeEtiqueta } from '../lib/piezas-de-corrido.js';
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto, hoyISO, ROL_LABEL } from '../lib/domain.js';
+import { ESTADO_COMPROMISO_LABEL, estadoDeCompromiso } from '../lib/compromisos.js';
 import { CasillaDeEjemplo, HuecosDePendiente, Referencia, TeclaDeMenu } from './editor-referencias.js';
 import MenuReferencias from './MenuReferencias.jsx';
 import VerbosDeAccion from './VerbosDeAccion.jsx';
@@ -444,7 +445,8 @@ function buscarCierres(consulta) {
       clase: 'estado',
       valor: `${cierre.valor}@${hoy}`,
       etiqueta: `${cierre.etiqueta} ${fmtCorto(hoy)}`,
-      detalle: cierre.cierra ? 'Da el compromiso por cumplido' : 'Lo matiza; sigue abierto',
+      // En qué estado queda, en el idioma de las micros.
+      detalle: `Queda ${ESTADO_COMPROMISO_LABEL[estadoDeCompromiso({ cierre })].toLocaleLowerCase('es')}`,
       grupo: 'Cierre',
     }));
 }
@@ -619,7 +621,7 @@ export default function EditorRico({
         nested: false,
         // El nombre accesible de la casilla, en el idioma de la app.
         a11y: {
-          checkboxLabel: (nodo, marcado) => `${marcado ? 'Cumplido' : 'Marcar como cumplido'}: ${nodo.textContent.trim() || 'compromiso sin texto'}`,
+          checkboxLabel: (nodo, marcado) => `${marcado ? 'Hecho' : 'Marcar como hecho'}: ${nodo.textContent.trim() || 'compromiso sin texto'}`,
         },
       }),
       Placeholder.configure({ placeholder }),

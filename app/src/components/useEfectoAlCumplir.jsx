@@ -23,7 +23,7 @@ export function useEfectoAlCumplir() {
     if (!efecto) return false;
     let cerrar = null;
     cerrar = toast({
-      body: `Compromiso cumplido. Siguiente paso: ${efecto.etiqueta.charAt(0).toLocaleLowerCase('es')}${efecto.etiqueta.slice(1)}.`,
+      body: `Compromiso hecho. Siguiente paso: ${efecto.etiqueta.charAt(0).toLocaleLowerCase('es')}${efecto.etiqueta.slice(1)}.`,
       uniqueID: 'efecto-al-cumplir',
       autoHideDuration: DURACION_AVISO,
       endContent: (
