@@ -65,12 +65,36 @@ test('lee fechas dichas en español contra el día de la reunión', () => {
   assert.deepEqual(valores('a fines de octubre'), ['2026-10-31']);
   assert.deepEqual(valores('en 3 días'), ['2026-09-28']);
   assert.deepEqual(valores('en dos semanas'), ['2026-10-09']);
-  assert.deepEqual(valores('pasado mañana'), ['2026-09-27']);
-  assert.deepEqual(valores('mañana temprano'), ['2026-09-26']);
+  // Dichas un viernes, «pasado mañana» y «mañana» caen en fin de semana:
+  // pasan al lunes (U23 del loop de ingreso).
+  assert.deepEqual(valores('pasado mañana'), ['2026-09-28']);
+  assert.deepEqual(valores('mañana temprano'), ['2026-09-28']);
+  assert.deepEqual(fechasDeTexto('mañana', '2026-09-24').map((f) => f.valor), ['2026-09-25']);
   assert.deepEqual(valores('el martes de la próxima semana'), ['2026-09-29']);
   assert.deepEqual(valores('la próxima semana'), ['2026-09-28']);
   // Un día de enero dicho en setiembre es del año siguiente.
   assert.deepEqual(valores('el 10 de enero'), ['2027-01-10']);
+});
+
+test('una fecha relativa que cae sábado o domingo pasa al lunes y lo avisa', () => {
+  // Viernes 2 oct 2026: «en dos días» es domingo 4.
+  const [enDos] = fechasDeTexto('Envío el informe en dos días', '2026-10-02');
+  assert.equal(enDos.valor, '2026-10-05');
+  assert.equal(enDos.cae, 'domingo');
+  assert.deepEqual(fechasDeTexto('Entrego en 8 días', '2026-10-02').map((f) => f.valor), ['2026-10-12']);
+  assert.deepEqual(fechasDeTexto('Cierro en 3 días', '2026-10-01').map((f) => f.valor), ['2026-10-05']);
+  // Un día de la semana dicho por su nombre no se mueve: se pidió ese día.
+  assert.deepEqual(fechasDeTexto('lo vemos el sábado', '2026-10-01').map((f) => f.valor), ['2026-10-03']);
+  // Una fecha escrita tampoco.
+  assert.deepEqual(fechasDeTexto('el 4 de octubre', '2026-10-01').map((f) => f.valor), ['2026-10-04']);
+  // En un día hábil no cambia nada.
+  const [habil] = fechasDeTexto('en dos días', '2026-09-28');
+  assert.equal(habil.valor, '2026-09-30');
+  assert.equal(habil.cae, undefined);
+  // La línea lo avisa.
+  const [linea] = lineasCandidatas('Kamila envía el informe en dos días.', base(), { proyectoIds: ['p-sat'], fechaReunion: '2026-10-02' });
+  assert.deepEqual(linea.fechas, ['2026-10-05']);
+  assert.ok(linea.motivos.includes('«en dos días» cae domingo: pasa al lunes 5 oct 2026'), linea.motivos.join(' | '));
 });
 
 test('no confunde horas, costumbres ni mañanas con fechas', () => {

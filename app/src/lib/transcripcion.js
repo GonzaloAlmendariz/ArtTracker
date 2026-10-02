@@ -165,11 +165,13 @@ const patronesFechaDe = () => (patronesFecha ??= [
       return sugerenciasDeFecha(`en ${cantidad} ${m[2]}`, fecha)[0]?.valor ?? null;
     },
     modo: 'anotar',
+    contada: true,
   },
   {
     patron: /\bpasado\s+manana\b/g,
     resolver: (_m, fecha) => addDays(fecha, 2),
     modo: 'anotar',
+    contada: true,
   },
   {
     // «Hoy»: el día de la reunión o del reporte («hasta hoy al mediodía»).
@@ -184,6 +186,7 @@ const patronesFechaDe = () => (patronesFecha ??= [
     patron: /(?<!\bla\s)\bmanana\b/g,
     resolver: (_m, fecha) => addDays(fecha, 1),
     modo: 'anotar',
+    contada: true,
   },
   {
     patron: new RegExp(String.raw`\b(${DIAS_SEMANA.join('|')})(?:\s+(\d{1,2}))?(\s+de\s+la\s+(?:proxima|siguiente)\s+semana|\s+(?:proximo|que\s+viene))?\b`, 'g'),
@@ -211,24 +214,37 @@ const patronesFechaDe = () => (patronesFecha ??= [
   },
 ]);
 
+// Una fecha contada desde el día («mañana», «en dos días») que cae sábado o
+// domingo pasa al lunes; la pieza guarda en `cae` qué día era para avisarlo.
+// Un día dicho por su nombre o una fecha escrita no se mueven (U23 del loop de
+// ingreso). Los feriados no mueven fechas: solo marcan el día.
+function alDiaHabil(valor) {
+  const dia = diaDeSemana(valor);
+  if (dia === 6) return { valor: addDays(valor, 2), cae: 'sábado' };
+  if (dia === 0) return { valor: addDays(valor, 1), cae: 'domingo' };
+  return { valor };
+}
+
 // Las fechas de una oración, en orden y sin solaparse. «Esta semana» no es un
 // día: se anota como el plazo que ya entiende la nota.
 export function fechasDeTexto(texto, fechaReunion) {
   const n = normalizar(texto);
   const halladas = [];
   const libre = (inicio, fin) => halladas.every((h) => fin <= h.inicio || inicio >= h.fin);
-  for (const { patron, resolver, modo, dia = false } of patronesFechaDe()) {
+  for (const { patron, resolver, modo, dia = false, contada = false } of patronesFechaDe()) {
     for (const m of n.matchAll(patron)) {
       const inicio = m.index;
       const fin = m.index + m[0].length;
       if (!libre(inicio, fin)) continue;
-      const valor = resolver(m, fechaReunion, n);
-      if (!valor) continue;
+      const leido = resolver(m, fechaReunion, n);
+      if (!leido) continue;
+      const { valor, cae } = contada ? alDiaHabil(leido) : { valor: leido };
       // «el martes de la próxima semana» sin número: la pieza va al final
       // del tramo y se lee como una aclaración.
       halladas.push({
         inicio, fin, clase: 'fecha', valor, etiqueta: fmtLargo(valor), dicho: texto.slice(inicio, fin), modo,
         dia: dia && !/semana|proximo|que viene/.test(m[0]),
+        ...(cae ? { cae } : {}),
       });
     }
   }
@@ -884,6 +900,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     const fechasIso = fechas.filter((f) => f.clase === 'fecha').map((f) => f.valor);
     for (const f of fechas) {
       if (f.clase === 'plazo') motivos.push('Plazo: esta semana');
+      else if (f.cae) motivos.push(`«${f.dicho.trim()}» cae ${f.cae}: pasa al lunes ${fmtLargo(f.valor)}`);
       else if (f.modo === 'anotar') motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}`);
     }
     for (const ambigua of ambiguas) {
