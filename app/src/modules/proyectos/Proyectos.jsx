@@ -512,12 +512,14 @@ export default function Proyectos({
                     inicio: m.inicio, fin: m.fin, responsableIds: responsablesDeActividad(m),
                     esfuerzo: esfuerzoDeActividad(m),
                     predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'cronograma',
+                    ...(m.espera ? { espera: m.espera } : {}), ...(m.momento ? { momento: m.momento } : {}),
                   })}
                   onEditarMicro={(mi) => setFormMicro({
                     id: mi.id, proyectoId: mi.proyectoId, macroId: mi.macroId, nombre: mi.nombre,
                     fecha: mi.fecha, dias: mi.dias ?? 1, responsableIds: responsablesDeActividad(mi),
                     esfuerzo: esfuerzoDeActividad(mi),
                     predecesoraClave: mi.predecesoraClave ?? null, editor: 'cronograma',
+                    ...(mi.espera ? { espera: mi.espera } : {}), ...(mi.momento ? { momento: mi.momento } : {}),
                   })}
                   onEditarEtapa={(etapa) => setFormEtapaCronograma({
                     id: etapa.id, proyectoId: etapa.proyectoId, nombre: etapa.nombre,
@@ -613,7 +615,7 @@ export default function Proyectos({
           <AppDialogHeader
             title={formMacro.id ? 'Editar macro' : 'Nueva macro'}
             subtitle={formMacro.editor === 'plan'
-              ? 'Actividad con inicio y fin dentro de una fase; las dependencias se definen en Cronograma'
+              ? 'Actividad con inicio y fin dentro de una fase'
               : proyectoFormMacro ? `${proyectoFormMacro.nombre} (${proyectoFormMacro.codigo})` : undefined}
             onClose={() => setFormMacro(null)}
           />
@@ -635,7 +637,7 @@ export default function Proyectos({
                 fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
                 ayuda="No antes del inicio; sus entregables toman esta fecha"
                 onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
-              {formMacro.editor !== 'cronograma' && <Selector label="Hora límite"
+              {<Selector label="Hora límite"
                 options={OPCIONES_MOMENTO}
                 value={formMacro.momento ?? 'todo'}
                 onChange={(v) => setFormMacro({ ...formMacro, momento: v === 'todo' ? null : v })} />}
@@ -659,7 +661,7 @@ export default function Proyectos({
                 onChange={(valor) => setFormMacro({ ...formMacro, oficial: valor })} />
             )}
             {pideMotivoMacro && <CampoMotivoCambio valor={formMacro.motivo} onCambio={(motivo) => setFormMacro({ ...formMacro, motivo })} />}
-            {formMacro.editor !== 'cronograma' && !macroFormConMicros && (
+            {!macroFormConMicros && (
               <CampoEspera espera={formMacro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMacro?.id)}
                 onCambio={(espera) => setFormMacro({ ...formMacro, espera })} />
             )}
@@ -699,7 +701,7 @@ export default function Proyectos({
                 value={formMacro.etapaId ?? undefined}
                 onChange={(v) => setFormMacro({ ...formMacro, etapaId: v })} />
             )}
-            {formMacro.editor !== 'plan' && <div className="form-dependency">
+            {<div className="form-dependency">
               <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
                 options={opcionesPredecesoras(data, proyectoFormMacro?.id ?? '', formMacro.id ? claveActividadCronograma('macro', formMacro.id) : null)}
                 value={formMacro.predecesoraClave ?? undefined}
@@ -730,7 +732,7 @@ export default function Proyectos({
                 // Dice qué es una micro y, sobre todo, de qué macro forma parte.
                 const macroPadre = data.macros.find((m) => m.id === formMicro.macroId);
                 return macroPadre
-                  ? `Actividad de 1 a 4 días dentro de «${macroPadre.nombre}»; las dependencias se definen en Cronograma`
+                  ? `Actividad de 1 a 4 días dentro de «${macroPadre.nombre}»`
                   : 'Actividad de 1 a 4 días; elige su macro abajo';
               })()
               : proyectoFormMicro ? `${proyectoFormMicro.nombre} (${proyectoFormMicro.codigo})` : undefined}
@@ -756,7 +758,7 @@ export default function Proyectos({
                 options={OPCIONES_DIAS_MICRO}
                 value={String(formMicro.dias)}
                 onChange={(v) => setFormMicro({ ...formMicro, dias: Number(v) })} />}
-              {!repetirSerie && formMicro.editor !== 'cronograma' && <Selector label="Hora límite"
+              {!repetirSerie && <Selector label="Hora límite"
                 options={OPCIONES_MOMENTO}
                 value={formMicro.momento ?? 'todo'}
                 onChange={(v) => setFormMicro({ ...formMicro, momento: v === 'todo' ? null : v })} />}
@@ -818,7 +820,7 @@ export default function Proyectos({
                 onChange={(valor) => setFormMicro({ ...formMicro, oficial: valor })} />
             )}
             {pideMotivoMicro && <CampoMotivoCambio valor={formMicro.motivo} onCambio={(motivo) => setFormMicro({ ...formMicro, motivo })} />}
-            {formMicro.editor !== 'cronograma' && !repetirSerie && (
+            {!repetirSerie && (
               <CampoEspera espera={formMicro.espera ?? null} sugerencias={sugerenciasDeQuien(data, proyectoFormMicro?.id)}
                 onCambio={(espera) => setFormMicro({ ...formMicro, espera })} />
             )}
@@ -838,7 +840,7 @@ export default function Proyectos({
               options={macrosDe(data, proyectoFormMicro?.id ?? '').map((m) => ({ value: m.id, label: m.nombre }))}
               value={formMicro.macroId ?? undefined}
               onChange={(v) => setFormMicro({ ...formMicro, macroId: v })} />}
-            {formMicro.editor !== 'plan' && <div className="form-dependency">
+            {<div className="form-dependency">
               <Selector label="Depende de" placeholder="Sin dependencia" hasClear renderOption={renderOpcionTarjeta}
                 options={opcionesPredecesoras(data, proyectoFormMicro?.id ?? '', formMicro.id ? claveActividadCronograma('micro', formMicro.id) : null)}
                 value={formMicro.predecesoraClave ?? undefined}
