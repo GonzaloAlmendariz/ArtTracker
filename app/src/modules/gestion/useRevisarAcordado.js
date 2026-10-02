@@ -78,6 +78,13 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
     else siguiente.add(id);
     return siguiente;
   });
+  // Marcar o quitar todas las propuestas de una vez (U14 del loop de ingreso).
+  const conNombre = propuestas.filter((propuesta) => propuesta.nombre.trim()).map((propuesta) => propuesta.id);
+  const todasMarcadas = conNombre.length > 0 && conNombre.every((id) => marcadas.has(id));
+  const alternarTodas = () => setMarcadas((actual) => {
+    if (todasMarcadas) return new Set([...actual].filter((id) => !conNombre.includes(id)));
+    return new Set([...actual, ...conNombre]);
+  });
   const ajustar = (id, cambio) => setAjustes((actual) => ({ ...actual, [id]: { ...actual[id], ...cambio } }));
   const cambiarDestino = (id, destino) => setDestinos((actual) => ({ ...actual, [id]: destino }));
 
@@ -105,7 +112,7 @@ export function useRevisarAcordado(data, notas, hoy, fecha = hoy) {
   ].filter(Boolean).map((parte) => `; ${parte}`).join('');
   const porRevisar = propuestas.length + lineas.length;
   return {
-    propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan,
+    propuestas, marcadas, aCrear, alternar, ajustar, cambioConPlan, alPlan, todasMarcadas, alternarTodas,
     lineas, cambiarDestino, marcar, porRevisar, alternarEfecto,
     enRevision: paso === 'revisar' && porRevisar > 0,
     irARevisar: () => setPaso('revisar'),

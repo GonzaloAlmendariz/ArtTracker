@@ -295,7 +295,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
   );
 }
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null }) {
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
@@ -318,6 +318,11 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
           movidas > 0 && { valor: movidas, etiqueta: movidas === 1 ? 'fecha movida' : 'fechas movidas' },
           hechas > 0 && { valor: hechas, etiqueta: hechas === 1 ? 'hecha' : 'hechas' },
         ]} />
+        {onAlternarTodas && propuestas.length > 1 && (
+          <button type="button" className="btn-ghost acordado-todas" aria-pressed={todasMarcadas} onClick={onAlternarTodas}>
+            {todasMarcadas ? 'Quitar todas' : 'Marcar todas'}
+          </button>
+        )}
       </header>
       {lineas.length > 0 && <ParaSeguir data={data} lineas={lineas} onDestino={onDestino} onEfecto={onEfecto} />}
       {propuestas.length > 0 && lineas.length > 0 && <p className="acordado-seguir-plan micro-label">Al plan</p>}

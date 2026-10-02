@@ -318,6 +318,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             lineas={acordado.lineas}
             onDestino={acordado.cambiarDestino}
             onEfecto={acordado.alternarEfecto}
+            todasMarcadas={acordado.todasMarcadas}
+            onAlternarTodas={acordado.alternarTodas}
           />
         ) : reporteSinLeer ? (
           <div className="particular-reporte">
@@ -356,7 +358,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         ) : (<>
         <div className="particular-meta">
           <div className="field">
-            <label htmlFor="particular-titulo">Título de la reunión</label>
+            <label htmlFor="particular-titulo">{reporte ? 'Título del reporte' : 'Título de la reunión'}</label>
             <input
               id="particular-titulo"
               className="input"
