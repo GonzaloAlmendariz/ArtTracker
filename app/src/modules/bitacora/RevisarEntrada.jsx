@@ -33,7 +33,7 @@ export default function RevisarEntrada({ data, mutate, entrada, onCerrar }) {
   };
   return (
     <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-import)" maxHeight="calc(100vh - var(--space-8))">
-      <AppDialogHeader title="Revisar lo acordado" subtitle="Elige qué de esta nota se sigue y qué va al plan" onClose={onCerrar} />
+      <AppDialogHeader title="Revisar lo acordado" subtitle="Marca lo que va al plan y ajústalo" onClose={onCerrar} />
       <div className="astryx-dialog-cuerpo">
         {hayAlgo ? (
           <RevisarAcordado
@@ -47,6 +47,7 @@ export default function RevisarEntrada({ data, mutate, entrada, onCerrar }) {
             onEfecto={acordado.alternarEfecto}
             todasMarcadas={acordado.todasMarcadas}
             onAlternarTodas={acordado.alternarTodas}
+            sinTitulo
           />
         ) : (
           <p className="panel-hint">Esta nota no tiene compromisos ni cambios para el plan.</p>

@@ -298,7 +298,7 @@ export function ParaSeguir({ data, lineas, onDestino, sinPlan = false, onEfecto 
   );
 }
 
-export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null }) {
+export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar, onAjustar, lineas = [], onDestino = () => {}, onEfecto = null, todasMarcadas = false, onAlternarTodas = null, sinTitulo = false }) {
   const hoy = hoyISO();
   const personas = (data.responsables ?? []).filter((persona) => persona.estado !== 'inactivo' && persona.estado !== 'retirado');
   const feriados = useMemo(() => new Set((data.feriados ?? []).map((f) => f.fecha)), [data.feriados]);
@@ -310,8 +310,9 @@ export default function RevisarAcordado({ data, propuestas, marcadas, onAlternar
   return (
     <section className="acordado" aria-label="Revisar lo acordado">
       <header className="acordado-head">
-        <span className="micro-label">Revisar lo acordado</span>
-        <p>Marca lo que va al plan y ajústalo</p>
+        {/* En un diálogo con ese mismo título, no se repite (U25e). */}
+        {!sinTitulo && <span className="micro-label">Revisar lo acordado</span>}
+        {!sinTitulo && <p>Marca lo que va al plan y ajústalo</p>}
         <Cifras items={[
           lineas.length > 0 && { valor: lineas.filter((l) => ['compromiso', 'esperando'].includes(l.destino)).length, etiqueta: 'para seguir' },
           { valor: `${aPlan.length} de ${propuestas.length}`, etiqueta: 'al plan' },
