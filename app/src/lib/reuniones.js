@@ -11,6 +11,8 @@ import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
 import { fechasDeTexto } from './transcripcion.js';
+import { momentoDeTexto } from './momento-dia.js';
+import { esperaEnTexto } from './espera-en-texto.js';
 
 // Agrupa las notas por sesión. Las entradas de tipo `reunion` registradas una a
 // una desde la bitácora no tienen `reunionId` y quedan fuera a propósito: no
@@ -504,7 +506,15 @@ function nombreDeAcuerdo(fragmentos) {
 // acción: sin fechas escritas a mano («30sept», «para el 30 set», «mañana»),
 // sin la hora si se pide, sin relleno al inicio («Queda pendiente», «Hay que»)
 // y sin punto final. El dueño lo puede ajustar antes de crear.
-const RELLENO_INICIAL = /^(?:(?:queda(?:n)?|qued[oó])\s+pendiente(?:s)?(?:\s+(?:que|de))?|pendiente(?:s)?\s*:|falta(?:n)?(?:\s+que)?|hay\s+que|(?:tenemos|tiene|tienen|tengo)\s+que|se\s+debe(?:n)?|debe(?:mos|n)?)\s+/i;
+const RELLENO_INICIAL = /^(?:(?:queda(?:n)?|qued[oó])\s+pendiente(?:s)?(?:\s+(?:que|de))?|pendiente(?:s)?\s*:|falta(?:n)?(?:\s+que)?|hay\s+que|(?:tenemos|tiene|tienen|tengo)\s+que|se\s+debe(?:n)?|debe(?:mos|n)?|tiene(?:n)?(?:\s+hasta)?\s+para|va(?:n)?\s+a|se\s+compromete(?:n)?\s+a|queda(?:n)?\s+en|(?:adicionalmente|además|ademas|pero|en\s+paralelo|con\s+ello|luego|después|despues|y),?)\s+/i;
+// Lo que sobra en un nombre del plan (loop de ingreso, U6): la hora límite
+// dicha (va en su campo), paréntesis vacíos tras quitar una fecha, «entre y»
+// cuando se quitaron las dos fechas y «el día» suelto al final.
+const MOMENTO_DICHO = /\s*(?:\bhasta\s+)?\b(?:a\s+primera\s+hora|al\s+medio\s?d[ií]a|al\s+mediod[ií]a|por\s+la\s+mañana|en\s+la\s+mañana|al\s+final\s+del\s+d[ií]a|al\s+inicio)\b/gi;
+// Un nombre largo se corta en la primera cláusula que sigue: «Preparar el
+// material de campo y tenerlo finalizado para que…» es «Preparar el material
+// de campo».
+const CORTE_DE_CLAUSULA = /,\s|\s+y\s+(?=\p{L}+(?:ar|er|ir)(?:lo|la|los|las)?\b)|\s+y\s+ver\s|\s+para\s+que\s|\s+para\s+su\s|\s+que\s|\s+de\s+tal\s+forma\s/u;
 const DIA_SUELTO_INICIAL = /^(?:hoy|pasado\s+mañana|pasado\s+manana|mañana|manana)\b[\s,]*/i;
 const HORA_DICHA = /\s*(?:\ba\s+las\s+)?\b\d{1,2}(?:[:.]\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?|hrs?\b|h\b)|\s*\ba\s+las\s+\d{1,2}(?:[:.]\d{2})?\b/gi;
 export function nombreLimpio(texto = '', { fechaNota = null, quitarHora = false } = {}) {
@@ -517,12 +527,18 @@ export function nombreLimpio(texto = '', { fechaNota = null, quitarHora = false 
       actual = `${antes} ${actual.slice(hallada.fin)}`;
     }
   }
+  actual = actual.replace(MOMENTO_DICHO, ' ').replace(/\s*\(\s*(?:para|de|el|la|del)?\s*\)/gi, ' ')
+    .replace(/\s+entre\s+y\s+/gi, ' y ').replace(/\s+el\s+d[ií]a\s*$/i, '');
   let limpio = sinConectorAlFinal(actual.replace(/\s+/g, ' ').replace(/\s+([,;.])/g, '$1').trim())
     .replace(/^[\s,;:—–-]+/, '');
   for (let vuelta = 0; vuelta < 3; vuelta += 1) {
     const siguiente = limpio.replace(DIA_SUELTO_INICIAL, '').replace(RELLENO_INICIAL, '');
     if (siguiente === limpio) break;
     limpio = siguiente;
+  }
+  if (limpio.length > 70) {
+    const corte = limpio.slice(20).search(CORTE_DE_CLAUSULA);
+    if (corte >= 0) limpio = limpio.slice(0, corte + 20);
   }
   limpio = limpio.replace(/[\s.…]+$/, '').replace(/[\s,;:—–-]+$/, '').trim();
   return limpio ? limpio[0].toUpperCase() + limpio.slice(1) : '';
@@ -624,6 +640,12 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
       ?? ((plazo?.valor ?? escrita?.valor) === 'esta-semana' ? viernesDeLaSemana(fechaNota) : null)
       ?? (escrita?.clase === 'fecha' ? escrita.valor : null);
     const responsableColectivo = persona ? null : colectivo?.valor ?? null;
+    // La hora límite y la espera dichas en la línea viajan al plan (U6).
+    const plano = textoPlano(linea.replace(/@\[[^\]\n]*\]\(estado:[^)\n]*\)/g, ''), { unaLinea: true });
+    const momento = momentoDeTexto(plano);
+    const espera = cierre?.valor === 'esperando'
+      ? esperaEnTexto(plano, { equipo: (data.responsables ?? []).map((item) => item?.nombre).filter(Boolean) })
+      : null;
     const propuesta = {
       id: `linea-${indice}`,
       linea: indice,
@@ -637,6 +659,8 @@ export function propuestasDeAcuerdos(texto = '', data = {}, hoy, { fechaNota = h
       inicio: tipo === 'micro' ? fin : (fin && hoy && fin < hoy ? fin : hoy ?? null),
       fin,
       dias: tipo === 'micro' ? 1 : null,
+      ...(momento ? { momento } : {}),
+      ...(espera ? { espera: { de: espera.de ?? '', que: nombre } } : {}),
     };
     const faltan = [
       !propuesta.fin && 'fecha',

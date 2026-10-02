@@ -120,6 +120,11 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
       : propuesta.responsableId
         ? { esfuerzoPorResponsable: { [propuesta.responsableId]: esfuerzo } }
         : { esfuerzo };
+    // La hora límite y la espera de la línea (U6 del loop de ingreso).
+    const conPlazoYEspera = {
+      ...(propuesta.momento ? { momento: propuesta.momento } : {}),
+      ...(propuesta.espera ? { espera: propuesta.espera } : {}),
+    };
     const entrada = entradas.get(propuesta.proyectoId);
     const origen = entrada
       ? { origen: { reunionId: entrada.reunionId ?? null, entradaId: entrada.id, linea: propuesta.linea } }
@@ -134,11 +139,11 @@ export function crearLoAcordado(propuestas, entradas = new Map()) {
     const crear = propuesta.tipo === 'micro'
       ? mut.addMicro({
         proyectoId: propuesta.proyectoId, macroId: propuesta.macroId, nombre: propuesta.nombre,
-        fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen,
+        fecha: propuesta.fin, dias: 1, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen, ...conPlazoYEspera,
       })
       : mut.addMacro({
         proyectoId: propuesta.proyectoId, etapaId: propuesta.etapaId, nombre: propuesta.nombre,
-        inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen,
+        inicio: propuesta.inicio, fin: propuesta.fin, responsableId: propuesta.responsableId, ...conEsfuerzo, ...origen, ...conPlazoYEspera,
       });
     // Lo acordado casi siempre deja un producto para revisar (dueño, 1 oct):
     // salvo que se apague, la macro o micro nace con su entregable interno.

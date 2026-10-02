@@ -153,3 +153,22 @@ test('lo acordado nace con su entregable interno, colgado de la macro nueva o de
   assert.equal(sinEntregable.macros.length, data.macros.length + 1);
   assert.equal((sinEntregable.proyectos[0].entregables ?? []).length, 0);
 });
+
+// Loop de ingreso, U6: lo pegado de un reporte llega al plan sin perder la
+// hora límite ni la espera, y con un nombre sin relleno.
+test('crearLoAcordado: la hora límite y la espera de la línea llegan a la micro, con nombre limpio', () => {
+  const data = base();
+  const notas = [{ proyectoId: 'p-1', texto: [
+    '- [ ] @[Ana](persona:r-1) tiene hasta @[6 oct](fecha:2026-10-06) al mediodía para volver a revisar el script de limpieza que realizó con los ajustes solicitados y la segunda pasada',
+    '- [ ] Se envía el instrumento en su versión final para su aprobación por parte del equipo investigador hasta el @[6 oct](fecha:2026-10-06) @[Ana](persona:r-1) @[esperando](estado:esperando@2026-10-02)',
+  ].join('\n') }];
+  const [script, aprobacion] = propuestasDeLaReunion(data, notas, '2026-10-02');
+  assert.equal(script.nombre, 'Volver a revisar el script de limpieza');
+  assert.equal(script.momento, 'mediodia');
+  assert.equal(aprobacion.nombre, 'Se envía el instrumento en su versión final');
+  assert.deepEqual(aprobacion.espera, { de: 'Equipo investigador', que: 'Se envía el instrumento en su versión final' });
+  const final = crearLoAcordado([script, aprobacion]).reduce((acc, crear) => crear(acc), data);
+  const [microScript, microAprobacion] = final.micros;
+  assert.equal(microScript.momento, 'mediodia');
+  assert.equal(microAprobacion.espera.de, 'Equipo investigador');
+});
