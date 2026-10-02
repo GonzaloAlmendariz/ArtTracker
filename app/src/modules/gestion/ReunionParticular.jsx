@@ -42,6 +42,7 @@ import {
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
+import { extrasDeNotas, registrarExtras } from '../../lib/registro-reporte.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 
 const LIMITE_NOTA = 3000;
@@ -211,9 +212,16 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const registrar = () => {
     if (!valido) return;
     const reunionId = agendada ? `reu-${agendada.id}` : null;
-    const entradas = mut.addEntradasReunion({
+    // Las líneas «Lección:» e «Insumo:» crean su lección y su insumo (U8).
+    const conNotas = mut.addEntradasReunion({
       fecha, autorId, notas: acordado.marcar(notas), titulo: titulo.trim(), fuente: texto.trim().slice(0, LIMITE_FUENTE), reunionId,
     });
+    const entradas = (d) => registrarExtras(notas, { fecha, autorId })(conNotas(d));
+    const extras = extrasDeNotas(notas);
+    const extrasTexto = [
+      extras.lecciones.length === 1 ? '1 lección' : extras.lecciones.length > 1 ? `${extras.lecciones.length} lecciones` : '',
+      extras.insumos.length === 1 ? '1 insumo por recibir' : extras.insumos.length > 1 ? `${extras.insumos.length} insumos por recibir` : '',
+    ].filter(Boolean).map((parte) => `; ${parte}`).join('');
     // La reunión agendada queda realizada y sabe qué sesión la registró.
     const cambio = acordado.cambioConPlan(agendada
       ? (d) => mut.updEvento(agendada.id, {
@@ -225,7 +233,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     borrarBorrador(claveBorrador);
     let cerrarAviso = null;
     cerrarAviso = toast({
-      body: `${reporte ? 'Reporte registrado' : 'Reunión particular registrada'}: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}`,
+      body: `${reporte ? 'Reporte registrado' : 'Reunión particular registrada'}: ${notas.length} ${notas.length === 1 ? 'nota' : 'notas'} en la bitácora${acordado.alPlan}${extrasTexto}`,
       uniqueID: 'reunion-particular',
       autoHideDuration: DURACION_AVISO,
       endContent: (

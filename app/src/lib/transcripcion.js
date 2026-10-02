@@ -29,7 +29,12 @@ export const normalizar = (texto) => String(texto ?? '').normalize('NFC').toLowe
 
 const escaparRegex = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-export const ETIQUETA_TIPO = Object.fromEntries(TIPOS_DE_LINEA.map((tipo) => [tipo.tipo, tipo.etiqueta]));
+// Lección e insumo (U8 del loop de ingreso) no son tipos del «/» del editor:
+// al registrar el reporte, la línea crea la lección o el insumo del proyecto.
+export const ETIQUETA_TIPO = Object.fromEntries([
+  ...TIPOS_DE_LINEA.map((tipo) => [tipo.tipo, tipo.etiqueta]),
+  ['leccion', 'Lección'], ['insumo', 'Insumo'],
+]);
 
 // ---------------------------------------------------------------------------
 // Limpieza: marcas de tiempo, hablantes y viñetas de la transcripción.
@@ -50,6 +55,8 @@ const SECCIONES = [
   { tipo: 'reunion', patron: /^(?:proximas? reunion(?:es)?|reunion(?:es)? acordadas?|siguiente reunion)$/ },
   { tipo: 'estado', patron: /^(?:estado|avances?|situacion|estado actual|puntos tratados|temas tratados|resumen|contexto)$/ },
   { tipo: 'hito', patron: /^(?:hitos?|fechas?(?: clave| importantes)?|cronograma|calendario)$/ },
+  { tipo: 'leccion', patron: /^(?:leccion(?:es)?(?: aprendidas?)?|aprendizajes?|para la proxima(?: vez)?)$/ },
+  { tipo: 'insumo', patron: /^(?:insumos?|por recibir|data por recibir)$/ },
 ];
 const tipoDeSeccion = (texto) => {
   const limpio = normalizar(texto).replace(/[#*_:>]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -449,6 +456,9 @@ const HITO = /\b(?:entrega|cierre|cierra|inicio|inicia|arranca|arranque|empieza|
 const ESTADO = /\b(?:avance|avanza|avanzado|avanzamos|vamos (?:bien|mal|atrasad|al dia|en)|estamos|esta (?:listo|lista|atrasad|al dia|en|bien|casi)|en curso|terminamos|termino|terminado|completamos|completado|culminamos|llevamos|retraso|atraso|atrasad|demora|demorad|ya tenemos|ya esta|\d+\s*%|por ciento|sin novedad|problema|dificultad|riesgo|bloquead|se complico|se logro|logramos|seguimos|continua)\b/;
 const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo mando|lo envio|lo preparo|lo reviso)\b/;
 const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
+// Lo que se aprendió para la próxima, y la data que tiene que llegar.
+const LECCION = /\b(?:recomendaciones o medidas|medidas que se plantearon|para la proxima vez|la proxima vez|hay que evitar|aprendimos que|leccion aprendida|lo que aprendimos)\b/;
+const INSUMO = /\b(?:llega(?:ra|n|ran)?|recibiremos|recibimos|nos (?:envian|enviaran|mandan|mandaran|pasan|pasaran|comparten|compartiran))\b.{0,40}\b(?:la |el |los |las )?(?:base|bases|data|datos|padron|listado|insumo|archivo|bbdd|muestra)\b/;
 
 function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, primeraPersona = false, sigue = false }) {
   // La tarea escrita en infinitivo o en presente es señal débil: bajo una
@@ -464,6 +474,8 @@ function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, 
     if ((pendiente || tareaEscrita) && tienePersona && tieneFecha) return { tipo: 'pendiente', fuerte: true };
     return { tipo: 'decision', fuerte: true };
   }
+  if (LECCION.test(n)) return { tipo: 'leccion', fuerte: true };
+  if (INSUMO.test(n) && !pendiente) return { tipo: 'insumo', fuerte: true };
   if (REUNION.test(n) && (fechaFutura || !tieneFecha)) return { tipo: 'reunion', fuerte: tieneFecha };
   if (ENVIADO.test(n) && !pendiente && !tareaEscrita) return { tipo: 'enviado', fuerte: true };
   if (pendiente) return { tipo: 'pendiente', fuerte: true };
@@ -486,6 +498,8 @@ export function tipoDeLinea(linea = '') {
   if (tipo) return tipo.tipo;
   if (n === 'reunion') return 'reunion';
   if (n === 'acuerdos') return 'acuerdo';
+  if (n === 'leccion') return 'leccion';
+  if (n === 'insumo') return 'insumo';
   return null;
 }
 
@@ -525,6 +539,8 @@ const PREFIJO_TIPO = {
   reunion: '**Reunión acordada:** ',
   hito: '**Hito:** ',
   estado: '**Estado:** ',
+  leccion: '**Lección:** ',
+  insumo: '**Insumo:** ',
 };
 
 // Parte el texto pegado en oraciones, recordando el hablante y la sección en
