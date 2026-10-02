@@ -390,7 +390,18 @@ export const ENVIADO = /\b(?:se envi(?:o|aron)|enviamos|envie|ya (?:se )?(?:envi
 
 const REUNION = /\b(?:nos (?:volvemos a )?reuni(?:mos|remos)|volver a reunirnos|reunirnos|nos vemos (?:el|la|en|de nuevo)|nos juntamos|proxima reunion|siguiente reunion|nueva reunion|otra reunion|agendar (?:una )?reunion|programar (?:una )?reunion|convocar (?:a )?(?:una )?reunion|reunion de seguimiento|(?:tendremos|haremos|hacemos|habra|queda) (?:una )?reunion|coordinamos una reunion)\b/;
 
-export const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos encargamos|va a|van a|voy a|vamos a|vas a|debe|deben|debemos|deberia|deberian|tiene que|tienen que|tengo que|tenemos que|hay que|queda(?:n)? pendiente|pendiente|se compromete|me comprometo|se comprometio|queda(?:n)? a cargo|a cargo de|quedo en|(?<!sin )falta(?:n)? (?:que|por|definir|enviar|revisar|cerrar|confirmar|el|la|los|las)|le toca|me toca|necesitamos que)\b/;
+export const PENDIENTE = /\b(?:se encarga(?:ra|n)?|me encargo|te encargas|nos encargamos|va a|van a|voy a|vamos a|vas a|debe|deben|debemos|deberia|deberian|tiene que|tienen que|tengo que|tenemos que|hay que|queda(?:n)? pendiente|pendiente|se compromete|me comprometo|se comprometio|queda(?:n)? a cargo|a cargo de|quedo en|(?<!sin )falta(?:n)? (?:que|por|definir|enviar|revisar|cerrar|confirmar|el|la|los|las)|le toca|me toca|necesitamos que|tiene(?:n)? hasta|debo|queda(?:n)? en)\b/;
+// Un reporte del día escribe las tareas en infinitivo, al inicio de la viñeta
+// o tras un conector («Terminar la codificación», «En paralelo redactar el
+// correo»), o en presente con su día («Hoy Renzo envía su informe»).
+const INFINITIVO_AL_INICIO = /^(?:(?:pero|y|ademas|adicionalmente|tambien|luego|despues|en paralelo|pero en paralelo),?\s+)*(?!ayer\b)\p{L}{3,}(?:ar|er|ir)\b/u;
+const NO_SON_VERBO = new Set(['lugar', 'hogar', 'mujer', 'alquiler', 'familiar', 'similar', 'particular', 'militar', 'regular', 'popular', 'titular', 'auxiliar', 'escolar', 'celular']);
+const PRESENTE_DE_TAREA = /\b(?:se )?(?:envia|envian|entrega|entregan|manda|mandan|comparte|comparten|presenta|presentan|prepara|preparan|revisa|revisan|responde|responden|sube|suben|remite|remiten)\b/;
+const esTareaEscrita = (n, fechaFutura) => {
+  const inicio = n.match(INFINITIVO_AL_INICIO)?.[0]?.split(/[\s,]+/).pop();
+  if (inicio && !NO_SON_VERBO.has(inicio)) return true;
+  return fechaFutura && PRESENTE_DE_TAREA.test(n);
+};
 // El futuro simple es la forma más común de comprometerse en voz alta
 // («Kamila enviará…»). Se lee sobre el texto con tildes: sin ellas
 // «enviara» también es un subjuntivo.
@@ -402,17 +413,21 @@ const PRIMERA_PERSONA = /\b(?:yo|me encargo|me comprometo|me toca|lo hago|lo man
 const COLECTIVO = /\b(?:el equipo|todo el equipo|entre todos|todos)\b/;
 
 function tipoPorContenido(n, original, { tieneFecha, fechaFutura, tienePersona, primeraPersona = false }) {
+  // La tarea escrita en infinitivo o en presente es señal débil: bajo una
+  // sección («Acuerdos: ampliar la muestra») manda la sección.
+  const tareaEscrita = esTareaEscrita(n, fechaFutura);
   const pendiente = PENDIENTE.test(n) || FUTURO.test(original) || primeraPersona;
   if (DECISION_FUERTE.test(n)) return { tipo: 'decision', fuerte: true };
   if (DECISION_SUAVE.test(n)) {
     // «Acordamos que Kamila envía el informe el viernes» es un compromiso: tiene
     // quién, qué y cuándo. Sin eso, lo acordado es una decisión.
-    if (pendiente && tienePersona && tieneFecha) return { tipo: 'pendiente', fuerte: true };
+    if ((pendiente || tareaEscrita) && tienePersona && tieneFecha) return { tipo: 'pendiente', fuerte: true };
     return { tipo: 'decision', fuerte: true };
   }
   if (REUNION.test(n) && (fechaFutura || !tieneFecha)) return { tipo: 'reunion', fuerte: tieneFecha };
-  if (ENVIADO.test(n) && !pendiente) return { tipo: 'enviado', fuerte: true };
+  if (ENVIADO.test(n) && !pendiente && !tareaEscrita) return { tipo: 'enviado', fuerte: true };
   if (pendiente) return { tipo: 'pendiente', fuerte: true };
+  if (tareaEscrita) return { tipo: 'pendiente', fuerte: false };
   if (tieneFecha && HITO.test(n)) return { tipo: 'hito', fuerte: true };
   if (ESTADO.test(n)) return { tipo: 'estado', fuerte: false };
   if (tieneFecha) return { tipo: 'hito', fuerte: false };
@@ -530,11 +545,20 @@ function oraciones(texto, indicePersona) {
 }
 
 // Por oración: punto, cierre de pregunta o exclamación seguidos de mayúscula.
+// Una cola corta con solo quién y cuándo («Responder el correo de Tomás.
+// Renzo hoy») completa la oración anterior: no es una oración aparte.
+const COLA_QUIEN_CUANDO = /^\p{Lu}\p{L}+(?:\s+(?:hoy|mañana|para hoy|el \p{L}+))?[.!]?$/u;
 function partir(linea) {
   return linea
     .split(/(?<=[.!?…])\s+(?=[¿¡"«(]?[A-ZÁÉÍÓÚÑ0-9])/u)
     .map((parte) => parte.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .reduce((partes, parte) => {
+      if (partes.length && COLA_QUIEN_CUANDO.test(parte)) {
+        partes[partes.length - 1] = `${partes[partes.length - 1].replace(/[.!]$/, '')}, ${parte}`;
+      } else partes.push(parte);
+      return partes;
+    }, []);
 }
 
 // Un resumen escrito a mano usa las mismas teclas que el editor: @persona,

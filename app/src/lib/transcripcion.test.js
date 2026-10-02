@@ -94,6 +94,22 @@ test('«hoy» es el día del reporte y la hora límite viaja con la línea', () 
   assert.equal(linea.momento, 'mediodia');
 });
 
+test('un reporte del día escribe tareas en infinitivo, en presente con su día o con «tiene hasta»', () => {
+  const tipos = (texto) => lineasCandidatas(texto, base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA }).map((c) => c.tipo);
+  assert.deepEqual(tipos('Terminar la codificación de la base.'), ['pendiente']);
+  assert.deepEqual(tipos('Pero en paralelo redactar y diseñar el correo a los estudiantes.'), ['pendiente']);
+  assert.deepEqual(tipos('Hoy Renzo envía su informe sobre los costos.'), ['pendiente']);
+  assert.deepEqual(tipos('Kamila tiene hasta el viernes para revisar el script.'), ['pendiente']);
+  // Un sustantivo en -ar no es una tarea, y lo que se envió ayer tampoco.
+  assert.deepEqual(tipos('Lugar de la capacitación sin confirmar todavía.'), []);
+  assert.ok(!tipos('Ayer Renzo envió su informe sobre los costos.').includes('pendiente'));
+  // Una cola con solo quién y cuándo completa la oración anterior.
+  const [correo] = lineasCandidatas('Responder el correo del cliente. Renzo hoy', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA });
+  assert.equal(correo.tipo, 'pendiente');
+  assert.deepEqual(correo.personas, ['r-ren']);
+  assert.deepEqual(correo.fechas, [FECHA]);
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------
