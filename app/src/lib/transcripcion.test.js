@@ -83,6 +83,17 @@ test('no confunde horas, costumbres ni mañanas con fechas', () => {
   assert.equal(plazo[0].valor, 'esta-semana');
 });
 
+test('«hoy» es el día del reporte y la hora límite viaja con la línea', () => {
+  const [hoy] = fechasDeTexto('Kamila tiene hasta hoy al medio día', FECHA);
+  assert.equal(hoy.valor, FECHA);
+  assert.equal(hoy.dicho, 'hoy');
+  // «hoy 25 de setiembre» no da dos fechas distintas.
+  assert.deepEqual([...new Set(fechasDeTexto('hoy 25 de setiembre se envía', FECHA).map((f) => f.valor))], [FECHA]);
+  const [linea] = lineasCandidatas('Kamila enviará la base corregida hoy al mediodía.', base(), { proyectoIds: ['p-sat'], fechaReunion: FECHA });
+  assert.deepEqual(linea.fechas, [FECHA]);
+  assert.equal(linea.momento, 'mediodia');
+});
+
 // ---------------------------------------------------------------------------
 // Transcripción realista
 // ---------------------------------------------------------------------------

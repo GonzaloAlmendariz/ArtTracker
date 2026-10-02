@@ -4,8 +4,8 @@ import { lineasCandidatas } from './transcripcion.js';
 import { DATOS_BANCO, ESPERADO_BANCO, FECHA_BANCO, REPORTE_BANCO, medirIngreso } from './ingreso-banco.js';
 
 // Piso del loop de ingreso: cada unidad lo sube, ninguna lo baja.
-// Historia: U0 (2 oct) 39 de 109.
-const PISO = 39;
+// Historia: U0 (2 oct) 39 de 109; U1 63.
+const PISO = 63;
 
 const leer = () => lineasCandidatas(REPORTE_BANCO, DATOS_BANCO, {
   proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO,

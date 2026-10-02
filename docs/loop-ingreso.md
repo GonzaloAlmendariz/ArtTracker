@@ -65,7 +65,7 @@ encuentra nada pendiente.
 | # | Unidad | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
 | U0 | Banco del reporte del 2 oct: fixture con el texto y lo esperado por línea (proyecto, tipo, persona, fecha, hora límite, espera con de quién, dependencia) y `npm run medir:ingreso` que dice «X de N» | Alta | no existe | Hecha: 39 de 109 |
-| U1 | «hoy» como fecha y la hora límite leída al pegar (`fechasDeTexto`, `lineasCandidatas`) | Alta | «hoy» no se lee | Pendiente |
+| U1 | «hoy» como fecha y la hora límite leída al pegar (`fechasDeTexto`, `lineasCandidatas`) | Alta | «hoy» no se lee | Hecha: 39 → 63 de 109 |
 | U2 | Formas de compromiso: «tiene hasta», «queda pendiente», «debe», «envía hoy», infinitivos en lista; nombres limpios al pasar al plan | Alta | se descartan | Pendiente |
 | U3 | Esperas en el texto: «esperar la respuesta de X», «a la espera de», «queda esperar» → espera con de quién (persona de fuera) | Alta | 0 reconocidas | Pendiente |
 | U4 | Proyecto por encabezado y por nombre aproximado («Perfil CSS», «Hostigamiento PUCP»): un reporte de varios proyectos se reparte solo | Alta | se pierde tras un subtítulo | Pendiente |
@@ -89,4 +89,5 @@ encuentra nada pendiente.
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
-| 2026-10-02 | U0 banco y medidor | (este commit) | `npm run medir:ingreso`: 39 de 109; 14 de 27 partes no aparecen |
+| 2026-10-02 | U0 banco y medidor | 0ca61ec | `npm run medir:ingreso`: 39 de 109; 14 de 27 partes no aparecen |
+| 2026-10-02 | U1 «hoy» y hora límite al pegar | (este commit) | banco 39 → 63 de 109 (fecha 6 → 13 de 14, hora límite 0 → 2 de 2, aparecen 13 → 19 de 27); mutante sin «hoy»: 2 pruebas en rojo |

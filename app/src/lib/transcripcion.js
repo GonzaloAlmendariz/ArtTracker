@@ -16,6 +16,7 @@ import { ACCIONES_EN_LINEA, referenciaComoTexto, TIPOS_DE_LINEA } from './bitaco
 import { addDays, fmtLargo } from './domain.js';
 import { MES_DE, MES_PATRON, sugerenciasDeFecha } from './fechas-naturales.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
+import { momentoDeTexto } from './momento-dia.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -155,6 +156,12 @@ const patronesFechaDe = () => (patronesFecha ??= [
   {
     patron: /\bpasado\s+manana\b/g,
     resolver: (_m, fecha) => addDays(fecha, 2),
+    modo: 'anotar',
+  },
+  {
+    // «Hoy»: el día de la reunión o del reporte («hasta hoy al mediodía»).
+    patron: /\bhoy\b/g,
+    resolver: (_m, fecha) => fecha,
     modo: 'anotar',
   },
   {
@@ -763,6 +770,8 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       confianza,
       personas: personaIds,
       fechas: fechasIso,
+      // A qué hora de ese día vence: «hasta el mediodía», «al final del día».
+      ...(momentoDeTexto(original) ? { momento: momentoDeTexto(original) } : {}),
       entregables: [...new Set([...entregables.filter((e) => e.exacto && (!proyectoId || e.proyectoId === proyectoId)), ...parciales].map((e) => e.valor))],
       motivos,
     });
