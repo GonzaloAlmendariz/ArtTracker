@@ -36,10 +36,10 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   cronograma oficial e interno (§9) y las series en una fila (§10). Loop
   cerrado el 2026-09-30: `docs/loop-trabajo-y-revision.md` guarda el
   registro y lo abierto en «Cierre del loop».
-- Loop de ingreso (abierto el 2026-10-02, indefinido): que registrar un reporte
-  diario como el del 2 oct sea intuitivo y rápido dentro de la app, sin
-  scripts; `docs/loop-ingreso.md` guarda la vara, el tablero U0 a U12 y el
-  registro.
+- Loop de ingreso (abierto y cerrado el 2026-10-02): que registrar un reporte
+  diario como el del 2 oct, pegado o dictado, sea intuitivo y rápido dentro de
+  la app, sin scripts; `docs/loop-ingreso.md` guarda la vara, el tablero U0 a
+  U30, el registro y lo abierto en «Cierre del loop».
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 
