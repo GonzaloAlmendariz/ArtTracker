@@ -64,7 +64,7 @@ export function AbrirRondaDialog({ data, proyecto, insumo = null, onAbrir, onCer
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="form" width="var(--dialog-width-form)">
       <AppDialogHeader title="Abrir la ronda"
-        subtitle={insumo ? `Llegó «${insumo.nombre}»: la ronda copia los pasos de la anterior desde ese día` : 'Copia los pasos de la ronda anterior desde el día de llegada'}
+        subtitle={insumo ? `Llegó «${insumo.nombre}»` : 'Elige la ronda que se copia'}
         onClose={onCerrar} />
       <form className="astryx-dialog-cuerpo form-stack"
         onSubmit={(event) => { event.preventDefault(); if (listo) onAbrir({ macroBaseId, nombre: nombre.trim(), llegada }); }}>

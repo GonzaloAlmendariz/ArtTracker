@@ -14,3 +14,7 @@
 .app-date-field .sf-disparador { width: 100%; }
 .app-date-field > :has(> .sf-disparador) { display: flex; }
 .app-date-field-ayuda { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.35; }
+/* En un formulario de diálogo, la fecha mide lo mismo que el campo de texto y
+   el selector que tiene al lado (32 px): con el alto compacto quedaba 4 px
+   más baja (U25d del loop de ingreso; filas simétricas). */
+.astryx-dialog-cuerpo .app-date-field .sf-disparador { min-height: var(--h-control-standard); }

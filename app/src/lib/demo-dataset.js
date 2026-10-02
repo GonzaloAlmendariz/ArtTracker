@@ -99,6 +99,20 @@ function conEsperas(datos, hoy) {
   return { ...datos, micros: datos.micros.map((micro) => (porId.has(micro.id) ? { ...micro, espera: porId.get(micro.id) } : micro)) };
 }
 
+// Insumos por recibir (U25d del loop de ingreso): sin ellos, Insumos y
+// entregables no mostraba ninguno y la ronda por llegada de datos no se veía.
+// Uno con de quién y fecha esperada, otro que llega cuando llega.
+function conInsumos(datos, hoy) {
+  const cliente = datos.proyectos.find((p) => p.codigo === 'CLI-2026');
+  const sat = datos.proyectos.find((p) => p.codigo === 'SAT-2026');
+  const insumo = (id, nombre, extra) => ({ id, nombre, estado: 'pendiente', de: '', esperadoPara: null, ...extra });
+  const con = {
+    ...(cliente ? { [cliente.id]: [insumo('i-demo-rrhh', 'Base de datos de la encuesta de clima', { de: 'Oficina de recursos humanos', esperadoPara: addDays(hoy, 3) })] } : {}),
+    ...(sat ? { [sat.id]: [insumo('i-demo-campo', 'Encuestas del segundo bloque de campo', { de: 'Equipo de campo de Cusco' })] } : {}),
+  };
+  return { ...datos, proyectos: datos.proyectos.map((p) => (con[p.id] ? { ...p, insumos: [...(p.insumos ?? []), ...con[p.id]] } : p)) };
+}
+
 // D9: un compromiso abierto con persona y plazo en la entrada que ya está en
 // seguimiento, para que Seguimiento › Compromisos tenga qué mostrar y cumplir. Se agrega
 // después de correr las fechas: la fecha va dentro del texto de la nota y el
@@ -216,7 +230,7 @@ function conReporteDelEquipo(datos, hoy) {
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const conCompromiso = conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy);
+  const conCompromiso = conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy);
   const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);

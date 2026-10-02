@@ -14,6 +14,7 @@ import {
   IconHecha,
   IconInsumos,
   IconPendiente,
+  IconRepetir,
 } from '../../lib/icons.js';
 import * as mut from '../../lib/mutators.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
@@ -180,8 +181,8 @@ export default function InsumosLane({
                       </button>
                     ) : <span className="insumo-meta-dato">{textoDelInsumo(insumo, data)}</span>}
                     {hayRonda && !insumo.rondaMacroId && (
-                      <Button label={insumo.estado === 'pendiente' ? 'Llegó: abrir la ronda' : 'Abrir la ronda'} size="sm" variant="ghost"
-                        onClick={() => setAbriendo(insumo)} />
+                      <Button label={insumo.estado === 'pendiente' ? 'Llegó: abrir la ronda' : 'Abrir la ronda'} size="sm" variant="secondary"
+                        icon={<IconRepetir aria-hidden="true" />} onClick={() => setAbriendo(insumo)} />
                     )}
                   </span>
                 </span>
