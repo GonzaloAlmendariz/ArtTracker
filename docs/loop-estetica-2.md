@@ -79,9 +79,13 @@ se ve) y **jerarquía** (¿lo principal es lo más visible?, sí/no).
 - `cd app && npm run check:tokens` → 436 usados, todos definidos (2 presiones con escala suelta).
 - `cd app && npm run check:visual-kit` → **46 fallas** (38 al 26 sep; 6 son de
   los estilos del 3 oct y las corrige U0).
-- `qa:jerga`, `qa:bordes`, `qa:suelto`, `qa:truncados` → **se caen** en el paso
-  de Cierre del día (`getByRole('button', { name: 'No va bien' })` no aparece);
-  los repara U1.
+- `qa:jerga`, `qa:bordes`, `qa:suelto`, `qa:truncados` se caían en el paso de
+  Cierre del día los fines de semana (sin tarjetas que marcar); desde U1 la
+  página de prueba vive en el viernes anterior. Cifras tras U1:
+  `qa:jerga` → 62 rutas, sin términos vetados (2 «lectura» en censo) ·
+  `qa:bordes` → 8402 cajas, ningún texto toca su borde ·
+  `qa:suelto -- --exigir` → 14550 textos, todos en una caja ·
+  `qa:truncados -- --exigir` → 16 en 2 rutas, 0 sin completo, 0 fuera de lo permitido.
 - Runner en `#/panorama/revisiones` a 1440: todo en 0 salvo
   `notasConPuntuacion` 3 (estados vacíos con punto final).
 
@@ -92,7 +96,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | # | Unidad | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
 | U0 | Deuda del gate que dejó el rediseño del 3 oct: `editor-observaciones.css:44` 3px, `recorrido-entregable.css:87` 3px y `:128` 2.4s, `gantt.css` #000 ×2 de la máscara y `font-size` calc del envío | alta | visual-kit 46 | hecho (46 → 40) |
-| U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | pendiente |
+| U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | hecho |
 | U2 | Insumos y entregables › panel de revisión (rondas, llegada, «Devolver con observaciones») | alta | — | pendiente |
 | U3 | Insumos y entregables › detalle: fichas y recorrido | alta | — | pendiente |
 | U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | — | pendiente |
@@ -119,4 +123,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
 | 2026-10-03 | Apertura | 9604ff9 | tablero y línea de base |
-| 2026-10-03 | U0 | (en el commit de U1) | visual-kit 46 → 40; envío a 11 px y máscara opaca medidos en el cronograma de ?demo; lib 820/820, build PASS |
+| 2026-10-03 | U0 | 11e22ed | visual-kit 46 → 40; envío a 11 px y máscara opaca medidos en el cronograma de ?demo; lib 820/820, build PASS |
+| 2026-10-03 | U1 | (en el commit de U2) | causa: hoy sábado, Cierre del día sin tarjetas; `diaHabilDePrueba` + `pagina.clock.install` en `prepararPagina`; los 4 scripts en verde (mutante: sin el reloj se caían igual que antes) |

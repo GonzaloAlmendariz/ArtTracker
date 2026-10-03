@@ -276,8 +276,23 @@ export async function abrirNavegador() {
     : { channel: 'chrome' });
 }
 
+// Un sábado o domingo, Cierre del día no tiene tarjetas (nadie trabaja en la
+// demo) y los escenarios que lo recorren no encuentran qué marcar. La página
+// de prueba vive entonces en el viernes anterior, a la misma hora: la demo se
+// arma alrededor de «hoy» y queda igual de rica.
+export function diaHabilDePrueba(ahora = new Date()) {
+  const dia = ahora.getDay();
+  if (dia !== 0 && dia !== 6) return null;
+  return new Date(ahora.getTime() - (dia === 6 ? 1 : 2) * 86400000);
+}
+
 // Deja la página en ?demo, tema claro, y devuelve el id del primer proyecto.
 export async function prepararPagina(pagina, base) {
+  const habil = diaHabilDePrueba();
+  if (habil) {
+    await pagina.clock.install({ time: habil });
+    console.log(`Fin de semana: la prueba corre como si fuera ${habil.toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'short' })}.`);
+  }
   await pagina.goto(`${base}/?demo`);
   await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
   await pagina.goto(`${base}/?demo#/proyectos`);
