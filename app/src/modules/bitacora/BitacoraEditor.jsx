@@ -13,7 +13,13 @@ export default function BitacoraEditor({ value, onChange, tipo, personas = [], e
       <header className="bitacora-editor-cabecera">
         <div>
           <span className="micro-label">Contenido</span>
-          <p>Usa la barra o las teclas: @ persona, $ fecha, # plan y / tipo de línea.</p>
+          {/* Las teclas, dibujadas, en vez de una oración que las enumere. */}
+          <p className="bitacora-editor-teclas" aria-label="Teclas del editor: @ persona, $ fecha, # plan, / tipo de línea">
+            <span><kbd>@</kbd> persona</span>
+            <span><kbd>$</kbd> fecha</span>
+            <span><kbd>#</kbd> plan</span>
+            <span><kbd>/</kbd> tipo de línea</span>
+          </p>
         </div>
         <span className="tnum bitacora-editor-limite">{value.length} / {LIMITE_TEXTO}</span>
       </header>

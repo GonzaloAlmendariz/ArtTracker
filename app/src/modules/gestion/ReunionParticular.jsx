@@ -437,7 +437,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     entregables={proyecto?.entregables ?? SIN_ENTREGABLES}
                     actividades={actividadesPorProyecto[id]}
                     etiqueta={`Nota de la reunión para ${proyecto?.nombre ?? 'el proyecto'}`}
-                    placeholder="Escribe libre; / abre una sección, @ persona, $ fecha, # plan"
+                    placeholder="Escribe libre o usa / sección, @ persona, $ fecha, # plan"
                   />
                   )}
                 </article>
