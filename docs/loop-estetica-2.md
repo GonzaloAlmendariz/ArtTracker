@@ -111,7 +111,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U11 | Cronograma › modo Construir | media | runner 0 (2 «diminutos» eran los números de ronda ocultos con tamaño 0: falso positivo corregido en el runner) · a ojo: anillo verde de 2 px en la fila creadora (su regla pedía solo borde y perdía contra el global) · visual-kit `gantt-construir.css:202` 3 px | hecho |
 | U12 | Plan de trabajo › fila con hora límite, «depende de» y espera | media | entregables con borde dentro de su macro (2) · edición en fila: recuadro verde de 2 px en el nombre y halo en «Espera a» · ayuda de piezas: un párrafo con «;» y siete puntos | hecho |
 | U13 | Bitácora › notas en vivo con `/ @ $ #` | media | ayuda del editor como oración con dos puntos y punto final · indicación de los editores de reunión con punto y coma · (selector de pestañas y editor sin contorno: avisos falsos de la medición, corregidos) | hecho |
-| U14 | Cronograma oficial e interno; series en una fila | media | — | pendiente |
+| U14 | Cronograma oficial e interno; series en una fila | media | fila de la serie en el cronograma: 0 · lista: 4 textos a 9,5 px junto a la fecha («Próximo», estado de la ronda, «Al cliente», «Revisión desde…») y «2 rondas de revisión» | hecho |
 | U15 | Panorama › Línea de tiempo con ventana de revisión | media | — | pendiente |
 | U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | — | pendiente |
 | U17+ | Los 26 destinos del loop anterior, uno por vuelta (Vista general → Datos de indicadores) | baja | — | pendiente |
@@ -142,4 +142,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U10 | 872ab27 | proyecto marcado solo con fondo (vale también para el registro de reunión de estatus, misma clase); nota por proyecto como hoja de fondo suave; «Datos clave» como filas bajo un filete; runner 0 a 1440 y 1180 |
 | 2026-10-03 | U11 | a1eb17b | `.gantt-creador-input:focus-visible` en la anulación de @layer arttracker (medido: outline none 0px, solo borde); 3 px → calc de token; visual-kit 40 → 39; runner 0 a 1440 y 1180 |
 | 2026-10-03 | U12 | a9babb6 | entregables del plan sin borde; foco solo con borde en la edición en fila (medido: contorno 0 px); ayuda como lista de nueve conceptos sin puntos; qa:jerga sin términos vetados; 0 a 1440 y 1180 |
-| 2026-10-03 | U13 | (en el commit de U14) | ayuda del editor como cuatro teclas dibujadas; indicación de reuniones sin punto y coma; menú de @ revisado; 0 a 1440 y 1180 |
+| 2026-10-03 | U13 | c7ab246 (corregido en bd863e0: las teclas salían como círculos; el dueño lo marcó) | ayuda del editor como cuatro teclas dibujadas; indicación de reuniones sin punto y coma; menú de @ revisado; 0 a 1440 y 1180 |
+| 2026-10-03 | U14 | (en el commit de U15) | textos junto a la fecha del entregable y «N rondas de revisión» a 11 px; truncados 0 fuera de lo permitido a 1440 y 1180; 0 en la lista, el panel y el detalle |

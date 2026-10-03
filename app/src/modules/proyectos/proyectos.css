@@ -1419,7 +1419,8 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-deadline small {
   overflow: hidden;
   color: var(--text-soft);
-  font-size: var(--text-kpi-label);
+  /* 11 px como el resto de datos secundarios: a 9,5 px no se leía. */
+  font-size: var(--text-micro);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1531,7 +1532,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-rondas {
   flex: 0 0 auto;
   color: var(--warn-fg);
-  font-size: var(--text-kpi-label);
+  font-size: var(--text-micro);
   font-weight: 650;
   white-space: nowrap;
 }
