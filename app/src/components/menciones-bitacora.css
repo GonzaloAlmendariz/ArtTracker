@@ -9,8 +9,11 @@
   margin: 0; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45;
 }
 .menciones-bitacora-vacio kbd {
-  display: inline-grid; place-items: center; min-width: var(--space-4); height: var(--space-4);
+  /* Misma tecla que la del buscador (.boton-buscar kbd): caja cuadrada,
+     radio chico y el símbolo centrado en una línea de su altura. */
+  display: inline-grid; place-items: center; min-width: var(--space-5); height: var(--space-5);
   margin-right: var(--space-1); padding: 0 var(--space-1);
-  border: 1px solid var(--border); border-radius: var(--radius-small);
-  background: var(--surface-paper); color: var(--text-soft); font: inherit; font-weight: 700;
+  border: 1px solid var(--border); border-radius: var(--radius-compact);
+  background: var(--surface-paper); color: var(--text-soft);
+  font-family: var(--font-ui); font-size: var(--text-micro); font-style: normal; font-weight: 600; line-height: 1;
 }
