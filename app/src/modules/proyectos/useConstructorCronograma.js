@@ -1,0 +1,314 @@
+// Modo «Construir» del cronograma: crear fases, macros y micros escribiendo o
+// dibujando sobre los días, y unirlas arrastrando de una barra a otra. Toda la
+// edición pasa por mutadores con aviso y Deshacer; fuera de este modo el
+// cronograma sigue siendo de lectura y arrastre de fechas.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { fmtCorto } from '../../lib/domain.js';
+import * as mut from '../../lib/mutators.js';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { responsablesActivos } from '../../lib/team-management.js';
+import {
+  crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro, interpretarEntrada,
+  motivoVinculoInvalido, moverAContinuacion, quitarVinculo, vincularEnCronograma, vinculoEnConflicto,
+} from '../../lib/constructor-cronograma.js';
+import { claveActividadCronograma } from '../../lib/schedule-critical.js';
+
+// Clave estable de cada fila creadora: también decide a cuál va el foco.
+export const claveDestino = (destino) => (destino.tipo === 'fase' ? 'fase'
+  : destino.tipo === 'macro' ? `macro:${destino.etapaId}` : `micro:${destino.etapaId}:${destino.macroId}`);
+
+const COLECCIONES = ['macros', 'micros', 'proyectos'];
+const VACIO = { destino: null, texto: '', dibujo: null };
+
+export default function useConstructorCronograma({ data, proyecto, mutate, toast, hoy, habilitado, diaW, getDias, bodyRef }) {
+  const [activo, setActivo] = useState(false);
+  const [borrador, setBorrador] = useState(VACIO);
+  const [foco, setFoco] = useState(null);
+  const [dibujando, setDibujando] = useState(false);
+  // Hay una fila «Nueva…» con el foco: la guía muestra las teclas.
+  const [escribiendo, setEscribiendo] = useState(false);
+  const [union, setUnion] = useState(null);
+  const [recientes, setRecientes] = useState(() => new Set());
+  const creadoRef = useRef(null);
+
+  useEffect(() => {
+    if (!habilitado && activo) setActivo(false);
+  }, [habilitado, activo]);
+  useEffect(() => {
+    setActivo(false);
+    setBorrador(VACIO);
+  }, [proyecto?.id]);
+
+  // Al entrar no se mueve el foco ni la vista: se empieza donde se haga clic.
+  const entrar = useCallback(() => {
+    setActivo(true);
+    setBorrador(VACIO);
+  }, []);
+  const salir = useCallback(() => {
+    setActivo(false);
+    setBorrador(VACIO);
+    setUnion(null);
+  }, []);
+
+  // ---------- contexto de cada destino ----------
+  const personas = responsablesActivos(data);
+  const macrosDeEtapa = (etapaId) => data.macros.filter((m) => m.proyectoId === proyecto?.id && m.etapaId === etapaId);
+
+  // Lo que se crearía con lo escrito y lo dibujado: nombre, responsable y fechas.
+  const vistaPrevia = (destino, texto, dibujo) => {
+    if (!destino || !proyecto) return null;
+    const entrada = interpretarEntrada(texto, personas);
+    let fechas = null;
+    let responsable = entrada.responsable;
+    let aviso = entrada.mencionSinPersona ? `No hay nadie del equipo llamado «${entrada.mencionSinPersona}»` : '';
+    if (destino.tipo === 'fase') {
+      fechas = fechasNuevaFase({ etapas: proyecto.etapas, duracion: entrada.duracion, dibujo, hoy, paralelaA: destino.paralelaA ?? null });
+      const companera = destino.paralelaA && !dibujo ? proyecto.etapas.find((etapa) => etapa.id === destino.paralelaA) : null;
+      if (companera) aviso = `En paralelo con «${companera.nombre}»`;
+    } else if (destino.tipo === 'macro') {
+      const etapa = proyecto.etapas.find((item) => item.id === destino.etapaId);
+      fechas = fechasNuevaMacro({ etapa, macrosEtapa: macrosDeEtapa(destino.etapaId), duracion: entrada.duracion, dibujo, hoy });
+    } else {
+      const macro = data.macros.find((item) => item.id === destino.macroId);
+      if (macro) {
+        fechas = fechasNuevaMicro({ macro, microsMacro: data.micros.filter((mi) => mi.macroId === macro.id), duracion: entrada.duracion, dibujo, hoy });
+        responsable ??= data.responsables.find((r) => r.id === (macro.responsableIds?.[0] ?? macro.responsableId)) ?? null;
+        if (fechas?.recortada) aviso = 'Una micro dura hasta 4 días hábiles';
+        else if (fechas && (fechas.inicio < macro.inicio || fechas.fin > macro.fin)) aviso = `La macro «${macro.nombre}» se alargará`;
+      }
+    }
+    if (!fechas) return null;
+    return { ...entrada, responsable, fechas, aviso, dibujado: Boolean(dibujo), habiles: diasHabiles(fechas.inicio, fechas.fin) };
+  };
+
+  // ---------- escribir ----------
+  const activar = (destino) => {
+    setBorrador((actual) => (actual.destino && claveDestino(actual.destino) === claveDestino(destino)
+      ? actual : { ...VACIO, destino }));
+  };
+  const escribir = (texto) => setBorrador((actual) => ({ ...actual, texto }));
+  const limpiar = () => setBorrador((actual) => ({ ...actual, texto: '', dibujo: null }));
+  const cambiarDestino = (destino) => {
+    setBorrador((actual) => ({ ...actual, destino }));
+    setFoco(claveDestino(destino));
+  };
+  const focoAtendido = () => setFoco(null);
+
+  const crear = () => {
+    const { destino, texto, dibujo } = borrador;
+    const previa = vistaPrevia(destino, texto, dibujo);
+    if (!previa?.nombre) return false;
+    const params = {
+      tipo: destino.tipo, proyectoId: proyecto.id, etapaId: destino.etapaId ?? null, macroId: destino.macroId ?? null,
+      nombre: previa.nombre, responsableIds: previa.responsable && destino.tipo !== 'fase' ? [previa.responsable.id] : [],
+      fechas: previa.fechas,
+    };
+    const crearYRecordar = (d) => {
+      const siguiente = crearEnCronograma(params)(d);
+      if (siguiente === d) return d;
+      if (destino.tipo === 'fase') {
+        creadoRef.current = { tipo: 'fase', id: siguiente.proyectos.find((p) => p.id === proyecto.id)?.etapas.at(-1)?.id };
+      } else {
+        const coleccion = destino.tipo === 'macro' ? 'macros' : 'micros';
+        creadoRef.current = { tipo: destino.tipo, id: siguiente[coleccion].at(-1)?.id };
+      }
+      return siguiente;
+    };
+    const tipoTexto = destino.tipo === 'fase' ? 'Fase' : destino.tipo === 'macro' ? 'Macro' : 'Micro';
+    aplicarConDeshacer({
+      toast, mutate, cambio: crearYRecordar, colecciones: COLECCIONES, uniqueID: 'gantt-construir',
+      mensaje: `${tipoTexto} «${previa.nombre}» creada del ${fmtCorto(previa.fechas.inicio)} al ${fmtCorto(previa.fechas.fin)}`,
+    });
+    setBorrador((actual) => ({ ...actual, texto: '', dibujo: null }));
+    return true;
+  };
+
+  // Lo recién creado aparece con un brote breve; una fase nueva recibe el foco
+  // para seguir escribiendo sus macros.
+  useEffect(() => {
+    const creado = creadoRef.current;
+    if (!creado?.id) return undefined;
+    creadoRef.current = null;
+    if (creado.tipo === 'fase') {
+      const destino = { tipo: 'macro', etapaId: creado.id };
+      setBorrador({ ...VACIO, destino });
+      setFoco(claveDestino(destino));
+      return undefined;
+    }
+    const clave = claveActividadCronograma(creado.tipo, creado.id);
+    setRecientes((actual) => new Set(actual).add(clave));
+    const temporizador = setTimeout(() => setRecientes((actual) => {
+      const siguiente = new Set(actual);
+      siguiente.delete(clave);
+      return siguiente;
+    }), 1400);
+    return () => clearTimeout(temporizador);
+  }, [data.macros, data.micros, data.proyectos]);
+
+  // ---------- dibujar sobre los días ----------
+  const iniciarDibujo = (ev, destino) => {
+    const dias = getDias();
+    if (ev.button !== 0 || !dias?.length) return;
+    if (ev.target.closest('.gantt-pieza, button, input, [role="button"]')) return;
+    ev.preventDefault();
+    const pista = ev.currentTarget;
+    const rect = pista.getBoundingClientRect();
+    const columna = (x) => Math.max(0, Math.min(dias.length - 1, Math.floor((x - rect.left) / diaW)));
+    const origen = columna(ev.clientX);
+    const inicioX = ev.clientX;
+    let movido = false;
+    const rango = (x) => {
+      const actual = columna(x);
+      return { inicio: dias[Math.min(origen, actual)], fin: dias[Math.max(origen, actual)] };
+    };
+    setBorrador((previo) => ({
+      destino,
+      texto: previo.destino && claveDestino(previo.destino) === claveDestino(destino) ? previo.texto : '',
+      dibujo: rango(ev.clientX),
+    }));
+    setDibujando(true);
+    const alMover = (e) => {
+      if (Math.abs(e.clientX - inicioX) > 4) movido = true;
+      setBorrador((previo) => ({ ...previo, dibujo: rango(e.clientX) }));
+    };
+    const terminar = (cancelar) => (e) => {
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('keydown', alEscape);
+      setDibujando(false);
+      if (cancelar) {
+        setBorrador((previo) => ({ ...previo, dibujo: null }));
+        return;
+      }
+      // Un clic sin arrastre fija solo el inicio; la duración sale de lo escrito.
+      setBorrador((previo) => ({ ...previo, dibujo: movido ? rango(e.clientX) : { inicio: dias[origen] } }));
+      setFoco(claveDestino(destino));
+    };
+    const alSoltar = terminar(false);
+    const alEscape = (e) => { if (e.key === 'Escape') terminar(true)(e); };
+    window.addEventListener('pointermove', alMover);
+    window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('keydown', alEscape);
+  };
+
+  // ---------- unir ----------
+  const aviso = (body) => toast({ body, uniqueID: 'gantt-construir' });
+  const unir = (origen, destino) => {
+    const motivo = motivoVinculoInvalido(data, origen, destino);
+    if (motivo) { aviso(motivo); return; }
+    const nombre = (ref) => (ref.kind === 'macro' ? data.macros : data.micros).find((item) => item.id === ref.id)?.nombre ?? '';
+    const vinculado = vincularEnCronograma({ origen, destino })(data);
+    const conflicto = vinculoEnConflicto(vinculado, origen, destino);
+    aplicarConDeshacer({
+      toast, mutate, cambio: vincularEnCronograma({ origen, destino }), uniqueID: 'gantt-construir',
+      mensaje: conflicto
+        ? `«${nombre(destino)}» va después de «${nombre(origen)}», pero hoy empieza antes de que termine`
+        : `«${nombre(destino)}» va después de «${nombre(origen)}»`,
+      acciones: conflicto ? [{
+        label: 'Mover a continuación',
+        onClick: () => aplicarConDeshacer({
+          toast, mutate, cambio: moverAContinuacion({ origen, destino }), colecciones: COLECCIONES, uniqueID: 'gantt-construir',
+          mensaje: `«${nombre(destino)}» ahora empieza al terminar «${nombre(origen)}»`,
+        }),
+      }] : [],
+    });
+  };
+  const quitar = (claveDestinoActividad) => {
+    const [kind, id] = claveDestinoActividad.split(':');
+    const nombre = (kind === 'macro' ? data.macros : data.micros).find((item) => item.id === id)?.nombre ?? '';
+    aplicarConDeshacer({
+      toast, mutate, cambio: quitarVinculo({ kind, id }), uniqueID: 'gantt-construir',
+      mensaje: `«${nombre}» ya no espera a otra actividad`,
+    });
+  };
+
+  const iniciarUnion = (ev, origen) => {
+    if (ev.button !== 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const cuerpo = bodyRef.current;
+    if (!cuerpo) return;
+    const base = cuerpo.getBoundingClientRect();
+    const punto = ev.currentTarget.getBoundingClientRect();
+    const x1 = punto.left + punto.width / 2 - base.left;
+    const y1 = punto.top + punto.height / 2 - base.top;
+    const claveOrigen = claveActividadCronograma(origen.kind, origen.id);
+    const destinoBajo = (e) => {
+      const pieza = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-gantt-actividad]');
+      const clave = pieza?.dataset.ganttActividad;
+      if (!clave || clave === claveOrigen) return null;
+      const [kind, id] = clave.split(':');
+      return { kind, id, clave };
+    };
+    const alMover = (e) => {
+      const ahora = cuerpo.getBoundingClientRect();
+      const destino = destinoBajo(e);
+      setUnion({
+        x1: x1 + (base.left - ahora.left), y1: y1 + (base.top - ahora.top),
+        x2: e.clientX - ahora.left, y2: e.clientY - ahora.top,
+        origen: claveOrigen,
+        destino: destino?.clave ?? null,
+        valido: destino ? !motivoVinculoInvalido(data, origen, destino) : false,
+      });
+    };
+    const alSoltar = (e) => {
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('keydown', alEscape);
+      setUnion(null);
+      const destino = destinoBajo(e);
+      if (destino) unir(origen, { kind: destino.kind, id: destino.id });
+    };
+    const alEscape = (e) => {
+      if (e.key !== 'Escape') return;
+      window.removeEventListener('pointermove', alMover);
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('keydown', alEscape);
+      setUnion(null);
+    };
+    alMover(ev);
+    window.addEventListener('pointermove', alMover);
+    window.addEventListener('pointerup', alSoltar);
+    window.addEventListener('keydown', alEscape);
+  };
+
+  // ---------- teclas sobre una barra ----------
+  // Supr quita una actividad sin micros ni entregables (con Deshacer); Cmd/Ctrl+D la duplica.
+  const teclaEnBarra = (e, fila) => {
+    if (!activo || !['macro', 'micro'].includes(fila.kind)) return false;
+    const proyectoFila = data.proyectos.find((p) => p.id === fila.proyectoId);
+    if ((e.key === 'Delete' || e.key === 'Backspace') && !e.altKey) {
+      e.preventDefault();
+      const conMicros = fila.kind === 'macro' && data.micros.some((mi) => mi.macroId === fila.id);
+      const conEntregables = (proyectoFila?.entregables ?? []).some((item) => item[fila.kind === 'macro' ? 'macroId' : 'microId'] === fila.id);
+      if (conMicros || conEntregables) {
+        aviso(`«${fila.nombre}» tiene ${conMicros ? 'micros' : 'entregables'}: quítala desde Editar en su detalle`);
+        return true;
+      }
+      aplicarConDeshacer({
+        toast, mutate, cambio: fila.kind === 'macro' ? mut.delMacro(fila.id) : mut.delMicro(fila.id),
+        colecciones: COLECCIONES, uniqueID: 'gantt-construir', mensaje: `«${fila.nombre}» se quitó del cronograma`,
+      });
+      return true;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      if (fila.kind === 'macro' && data.micros.some((mi) => mi.macroId === fila.id)) {
+        aviso('Una macro con micros no se duplica desde aquí');
+        return true;
+      }
+      aplicarConDeshacer({
+        toast, mutate, cambio: mut.duplicarActividad(fila.kind, fila.id), uniqueID: 'gantt-construir',
+        mensaje: `«${fila.nombre}» duplicada`,
+      });
+      return true;
+    }
+    return false;
+  };
+
+  return {
+    activo, entrar, salir, borrador, foco, focoAtendido, dibujando, union, recientes, escribiendo, setEscribiendo,
+    activar, escribir, limpiar, cambiarDestino, crear, vistaPrevia, macrosDeEtapa,
+    iniciarDibujo, iniciarUnion, quitar, teclaEnBarra,
+  };
+}

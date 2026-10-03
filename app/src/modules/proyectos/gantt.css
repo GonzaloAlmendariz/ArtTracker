@@ -1094,6 +1094,9 @@
   pointer-events: none;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--danger-bg) 24%, transparent));
 }
+/* Flechas de dependencia: trazo fino con esquinas redondeadas, por debajo
+   de las barras (las barras suben a z 3 cuando hay flechas) y por encima del
+   fondo de las pistas. La barra bajo el cursor resalta sus vínculos. */
 .gantt-dependencies {
   position: absolute;
   inset: 0;
@@ -1103,16 +1106,26 @@
   overflow: visible;
   pointer-events: none;
 }
+.gantt-body:has(> .gantt-dependencies) .gantt-pieza { z-index: 3; }
+.gantt-body:has(> .gantt-dependencies) .gantt-pieza.is-en-drag { z-index: 6; }
+/* El nombre que sale al costado de una barra queda legible si una flecha
+   pasa por debajo. */
+.gantt-body:has(> .gantt-dependencies) .gantt-barra-texto-fuera {
+  text-shadow: 0 0 2px var(--surface), 0 0 2px var(--surface), 0 0 3px var(--surface);
+}
 .gantt-dependencies > path {
   fill: none;
-  stroke: color-mix(in srgb, var(--primary) 52%, transparent);
-  stroke-width: 1.15;
+  stroke: color-mix(in srgb, var(--text-soft) 46%, transparent);
+  stroke-width: 1;
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+  transition: stroke var(--dur-fast) var(--ease-std), opacity var(--dur-fast) var(--ease-std);
 }
-.gantt-dependencies > path.is-critical { stroke: color-mix(in srgb, var(--danger) 78%, transparent); stroke-width: 1.55; }
-.gantt-dependencies > path.is-conflict { stroke: var(--danger); stroke-dasharray: 3 3; }
+.gantt-dependencies > path.is-critical { stroke: color-mix(in srgb, var(--danger) 72%, transparent); stroke-width: 1.25; }
+.gantt-dependencies > path.is-conflict { stroke: color-mix(in srgb, var(--danger) 78%, transparent); stroke-dasharray: 3 3; }
+.gantt-dependencies > path.is-resaltada { stroke: var(--primary); stroke-width: 1.5; }
+.gantt-dependencies.has-resaltada > path:not(.is-resaltada):not(.gantt-dependencia-toque) { opacity: .28; }
 /* M11: al activar la capa, cada dependencia se dibuja de origen a destino
    (pathLength=1) y su flecha llega al final; la de conflicto, punteada, solo
    aparece con un fundido. */
@@ -1123,8 +1136,14 @@
   animation: gantt-dependencia-traza var(--dur-slow) var(--ease-productive) backwards;
 }
 .gantt-dependencies > path.is-conflict { animation: gantt-dependencia-aparece var(--dur-slow) var(--ease-std) backwards; }
-#gantt-arrow path { fill: color-mix(in srgb, var(--primary) 72%, transparent); }
-#gantt-arrow-critical path { fill: var(--danger); }
+@media (prefers-reduced-motion: reduce) {
+  .gantt-dependencies > path { animation: none; transition: none; }
+}
+#gantt-arrow path, #gantt-origen circle { fill: color-mix(in srgb, var(--text-soft) 62%, transparent); }
+#gantt-arrow-critical path, #gantt-origen-critical circle { fill: color-mix(in srgb, var(--danger) 82%, transparent); }
+#gantt-arrow-resaltada path, #gantt-origen-resaltada circle { fill: var(--primary); }
+/* El punto de origen va hueco: se lee como un anclaje, no como otro hito. */
+.gantt-dependencies marker circle { stroke: var(--surface); stroke-width: 1; }
 
 .gantt-scroll {
   --label-w: var(--gantt-label-wide);

@@ -1,0 +1,167 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  aplicarPlantilla, crearEnCronograma, diasHabiles, fechasNuevaFase, fechasNuevaMacro, fechasNuevaMicro,
+  finHabil, interpretarEntrada, motivoVinculoInvalido, moverAContinuacion, moverFase, planDePlantilla, quitarVinculo,
+  siguienteHabil, vincularEnCronograma, vinculoEnConflicto,
+} from './constructor-cronograma.js';
+
+const responsables = [
+  { id: 'r1', nombre: 'Renzo Salas', iniciales: 'RS', estado: 'activo' },
+  { id: 'r2', nombre: 'Kamila Ríos', iniciales: 'KR', estado: 'activo' },
+];
+// 2026-10-05 es lunes.
+const base = () => ({
+  proyectos: [{
+    id: 'p1', nombre: 'Encuesta', codigo: 'SAT', estado: 'activo',
+    etapas: [{ id: 'e1', nombre: 'Campo', inicio: '2026-10-05', fin: '2026-10-16' }],
+    entregables: [], riesgos: [], controles: [], controlHistorial: [],
+  }],
+  macros: [{ id: 'm1', proyectoId: 'p1', etapaId: 'e1', nombre: 'Trabajo de campo', inicio: '2026-10-05', fin: '2026-10-09', estado: 'pendiente', responsableIds: ['r1'], responsableId: 'r1' }],
+  micros: [],
+  bitacora: [], eventos: [], responsables,
+});
+
+test('los días hábiles saltan el fin de semana', () => {
+  assert.equal(siguienteHabil('2026-10-10'), '2026-10-12');
+  assert.equal(finHabil('2026-10-08', 3), '2026-10-12');
+  assert.equal(diasHabiles('2026-10-05', '2026-10-16'), 10);
+});
+
+test('interpretarEntrada separa nombre, duración y responsable', () => {
+  assert.deepEqual(interpretarEntrada('Piloto en Lima Norte 3d @renzo', responsables), {
+    nombre: 'Piloto en Lima Norte', duracion: { dias: 3, texto: '3 días' }, responsable: responsables[0], mencionSinPersona: null,
+  });
+  const semanas = interpretarEntrada('@kami Redacción del informe 2 sem', responsables);
+  assert.equal(semanas.nombre, 'Redacción del informe');
+  assert.deepEqual(semanas.duracion, { dias: 10, texto: '2 semanas' });
+  assert.equal(semanas.responsable.id, 'r2');
+  // Un número solo no es duración, y una mención sin persona queda en el nombre.
+  assert.equal(interpretarEntrada('5', responsables).duracion, null);
+  const nadie = interpretarEntrada('Taller @pedro', responsables);
+  assert.equal(nadie.nombre, 'Taller @pedro');
+  assert.equal(nadie.mencionSinPersona, 'pedro');
+});
+
+test('una macro nueva sigue a la última de su fase; el dibujo manda', () => {
+  const d = base();
+  const etapa = d.proyectos[0].etapas[0];
+  assert.deepEqual(fechasNuevaMacro({ etapa, macrosEtapa: d.macros }), { inicio: '2026-10-12', fin: '2026-10-16' });
+  assert.deepEqual(fechasNuevaMacro({ etapa, macrosEtapa: d.macros, duracion: { dias: 2 } }), { inicio: '2026-10-12', fin: '2026-10-13' });
+  assert.deepEqual(fechasNuevaMacro({ etapa, macrosEtapa: d.macros, dibujo: { inicio: '2026-10-20', fin: '2026-10-28' } }), { inicio: '2026-10-20', fin: '2026-10-28' });
+  // Inicio fijado con un clic: la duración sale de lo escrito.
+  assert.deepEqual(fechasNuevaMacro({ etapa, dibujo: { inicio: '2026-10-20' }, duracion: { dias: 3 } }), { inicio: '2026-10-20', fin: '2026-10-22' });
+});
+
+test('una micro dura de 1 a 4 días y avisa si se recortó', () => {
+  const macro = base().macros[0];
+  assert.deepEqual(fechasNuevaMicro({ macro }), { fecha: '2026-10-05', dias: 1, inicio: '2026-10-05', fin: '2026-10-05', recortada: false });
+  const larga = fechasNuevaMicro({ macro, dibujo: { inicio: '2026-10-06', fin: '2026-10-14' } });
+  assert.equal(larga.dias, 4);
+  assert.equal(larga.recortada, true);
+  assert.equal(fechasNuevaMicro({ macro, dibujo: { inicio: '2026-10-10' } }).fecha, '2026-10-12');
+});
+
+test('una fase nueva empieza al terminar la última', () => {
+  const d = base();
+  assert.deepEqual(fechasNuevaFase({ etapas: d.proyectos[0].etapas, hoy: '2026-10-01' }), { inicio: '2026-10-19', fin: '2026-10-30' });
+  assert.deepEqual(fechasNuevaFase({ etapas: [], hoy: '2026-10-03' }), { inicio: '2026-10-05', fin: '2026-10-16' });
+});
+
+test('crear una macro fuera de su fase alarga la fase', () => {
+  const d = crearEnCronograma({ tipo: 'macro', proyectoId: 'p1', etapaId: 'e1', nombre: 'Supervisión', responsableIds: ['r2'], fechas: { inicio: '2026-10-12', fin: '2026-10-23' } })(base());
+  const macro = d.macros.at(-1);
+  assert.equal(macro.nombre, 'Supervisión');
+  assert.deepEqual(macro.responsableIds, ['r2']);
+  assert.equal(d.proyectos[0].etapas[0].fin, '2026-10-23');
+});
+
+test('crear una micro hereda el responsable de la macro y la alarga si hace falta', () => {
+  const d = crearEnCronograma({ tipo: 'micro', proyectoId: 'p1', macroId: 'm1', nombre: 'Cierre', fechas: { fecha: '2026-10-09', dias: 2, inicio: '2026-10-09', fin: '2026-10-12' } })(base());
+  const micro = d.micros.at(-1);
+  assert.equal(micro.macroId, 'm1');
+  assert.deepEqual(micro.responsableIds, ['r1']);
+  assert.equal(d.macros[0].fin, '2026-10-12');
+  // Sin nombre no se crea nada.
+  const igual = base();
+  assert.equal(crearEnCronograma({ tipo: 'macro', proyectoId: 'p1', etapaId: 'e1', nombre: '  ', fechas: { inicio: '2026-10-05', fin: '2026-10-05' } })(igual), igual);
+});
+
+test('crear una fase', () => {
+  const d = crearEnCronograma({ tipo: 'fase', proyectoId: 'p1', nombre: 'Informe', fechas: { inicio: '2026-10-19', fin: '2026-10-30' } })(base());
+  assert.equal(d.proyectos[0].etapas.at(-1).nombre, 'Informe');
+});
+
+test('unir dos actividades, detectar el conflicto y moverla a continuación', () => {
+  let d = crearEnCronograma({ tipo: 'macro', proyectoId: 'p1', etapaId: 'e1', nombre: 'Tablas', fechas: { inicio: '2026-10-08', fin: '2026-10-13' } })(base());
+  const tablas = { kind: 'macro', id: d.macros.at(-1).id };
+  const campo = { kind: 'macro', id: 'm1' };
+  d = vincularEnCronograma({ origen: campo, destino: tablas })(d);
+  assert.equal(d.macros.at(-1).predecesoraClave, 'macro:m1');
+  assert.equal(vinculoEnConflicto(d, campo, tablas), true);
+  d = moverAContinuacion({ origen: campo, destino: tablas })(d);
+  const movida = d.macros.at(-1);
+  assert.deepEqual([movida.inicio, movida.fin], ['2026-10-12', '2026-10-17']);
+  assert.equal(vinculoEnConflicto(d, campo, tablas), false);
+  // El círculo se rechaza con su motivo.
+  assert.match(motivoVinculoInvalido(d, tablas, campo), /ya va después/);
+  assert.equal(vincularEnCronograma({ origen: tablas, destino: campo })(d), d);
+  d = quitarVinculo(tablas)(d);
+  assert.equal(d.macros.at(-1).predecesoraClave, null);
+});
+
+test('la plantilla de encuesta encadena macros y pone en paralelo la supervisión', () => {
+  const plan = planDePlantilla('encuesta', '2026-10-03');
+  assert.equal(plan.inicio, '2026-10-05');
+  assert.equal(plan.fases.length, 4);
+  const campo = plan.fases[1].macros;
+  const trabajo = campo.find((m) => m.nombre === 'Trabajo de campo');
+  const supervision = campo.find((m) => m.nombre === 'Supervisión de campo');
+  assert.deepEqual([supervision.inicio, supervision.fin], [trabajo.inicio, trabajo.fin]);
+  assert.equal(supervision.despuesDe, trabajo.despuesDe);
+  // La primera macro de una fase va después de la última de la fase anterior.
+  assert.equal(plan.fases[1].macros[0].despuesDe, plan.fases[0].macros.at(-1).indice);
+  assert.equal(plan.entregables, 3);
+});
+
+test('aplicarPlantilla crea fases, macros con predecesora y entregables', () => {
+  const vacio = base();
+  vacio.proyectos[0].etapas = [];
+  vacio.macros = [];
+  const d = aplicarPlantilla({ plantillaId: 'encuesta', proyectoId: 'p1', inicio: '2026-10-05', responsableIds: ['r1'] })(vacio);
+  assert.equal(d.proyectos[0].etapas.length, 4);
+  assert.equal(d.macros.length, 14);
+  assert.equal(d.macros[0].evento, true);
+  assert.equal(d.macros[0].predecesoraClave, null);
+  assert.equal(d.macros[1].predecesoraClave, `macro:${d.macros[0].id}`);
+  assert.equal(d.proyectos[0].entregables.length, 3);
+  assert.ok(d.macros.every((m) => d.proyectos[0].etapas.some((e) => e.id === m.etapaId && m.inicio >= e.inicio && m.fin <= e.fin)));
+  const soloFases = aplicarPlantilla({ plantillaId: 'fases', proyectoId: 'p1', inicio: '2026-10-05' })(vacio);
+  assert.equal(soloFases.proyectos[0].etapas.length, 4);
+  assert.equal(soloFases.macros.length, 0);
+});
+
+test('la plantilla se encaja hasta la fecha final acortando en proporción', () => {
+  const completo = planDePlantilla('encuesta', '2026-10-05');
+  const encajado = planDePlantilla('encuesta', '2026-10-05', { hasta: '2026-11-27' });
+  assert.ok(completo.fin > '2026-11-27');
+  assert.equal(encajado.encajado, true);
+  assert.ok(encajado.fin <= '2026-11-27');
+  // Los eventos siguen siendo de un día.
+  const evento = encajado.fases[0].macros[0];
+  assert.equal(evento.inicio, evento.fin);
+  // Si cabe, no se toca.
+  assert.equal(planDePlantilla('encuesta', '2026-10-05', { hasta: '2027-06-30' }).fin, completo.fin);
+});
+
+test('las fases pueden ir en paralelo: nueva junto a otra o moviendo una entera', () => {
+  const d = base();
+  assert.deepEqual(fechasNuevaFase({ etapas: d.proyectos[0].etapas, hoy: '2026-10-01', paralelaA: 'e1' }), { inicio: '2026-10-05', fin: '2026-10-16' });
+  assert.deepEqual(fechasNuevaFase({ etapas: d.proyectos[0].etapas, hoy: '2026-10-01', paralelaA: 'e1', duracion: { dias: 3 } }), { inicio: '2026-10-05', fin: '2026-10-07' });
+  const conMicro = crearEnCronograma({ tipo: 'micro', proyectoId: 'p1', macroId: 'm1', nombre: 'Cierre', fechas: { fecha: '2026-10-09', dias: 1, inicio: '2026-10-09', fin: '2026-10-09' } })(d);
+  const movida = moverFase('p1', 'e1', 1)(conMicro);
+  assert.deepEqual([movida.proyectos[0].etapas[0].inicio, movida.proyectos[0].etapas[0].fin], ['2026-10-06', '2026-10-17']);
+  assert.deepEqual([movida.macros[0].inicio, movida.macros[0].fin], ['2026-10-06', '2026-10-10']);
+  // El viernes 9 + 1 cae sábado: la micro pasa al lunes.
+  assert.equal(movida.micros[0].fecha, '2026-10-12');
+});

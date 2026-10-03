@@ -37,7 +37,7 @@ import { analizarRutaCritica, claveActividadCronograma } from '../../lib/schedul
 import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
 import {
   IconBandera, IconCronograma, IconDesplegar, IconExportar, IconFiltros,
-  IconHistorial, IconHoy, IconImportar, IconInforme, IconMasAcciones,
+  IconEditar, IconHistorial, IconHoy, IconImportar, IconInforme, IconMasAcciones,
 } from '../../lib/icons.js';
 import ScheduleImportDialog from './ScheduleImportDialog.jsx';
 import GanttScheduleDialogs from './GanttScheduleDialogs.jsx';
@@ -56,7 +56,14 @@ import { responsablesActivos } from '../../lib/team-management.js';
 import { errorConPaso } from '../../lib/mensaje-error.js';
 import { opcionPersona } from '../../components/OpcionTarjeta.jsx';
 import './gantt.css';
+import './gantt-construir.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import useConstructorCronograma, { claveDestino } from './useConstructorCronograma.js';
+import GanttCreadorFila from './GanttCreadorFila.jsx';
+import GanttInicio from './GanttInicio.jsx';
+import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from '../../lib/constructor-cronograma.js';
+import { proyectoOperativo } from '../../lib/project-lifecycle.js';
+import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
@@ -157,6 +164,8 @@ export default function Gantt({
   // su rombo en el canvas, la macro productora y una guía vertical en la fecha.
   const [vinculo, setVinculo] = useState(null);
   const [conectores, setConectores] = useState([]);
+  // Barra bajo el cursor: sus vínculos se resaltan y el resto se atenúa.
+  const [barraEnFoco, setBarraEnFoco] = useState(null);
   const [ventanaManual, setVentanaManual] = useState(null);
   const [ventanaBorrador, setVentanaBorrador] = useState({ inicio: '', fin: '' });
   const [editandoVentana, setEditandoVentana] = useState(false);
@@ -164,6 +173,23 @@ export default function Gantt({
   // horizontal se reserva espacio para que la barra no la tape.
   const [reservarScrollbarH, setReservarScrollbarH] = useState(false);
   const diaW = ZOOM_DIA[zoom];
+  // Modo «Construir»: solo en el cronograma de un proyecto que se puede editar.
+  const modeloRef = useRef(null);
+  const puedeConstruir = !readOnly && alcance === 'proyecto' && Boolean(proyecto) && proyectoOperativo(proyecto);
+  const ctor = useConstructorCronograma({
+    data, proyecto, mutate, toast, hoy, habilitado: puedeConstruir, diaW,
+    getDias: () => modeloRef.current?.dias, bodyRef: ganttBodyRef,
+  });
+  const construyendo = ctor.activo;
+  const destinoCreador = ctor.borrador.destino;
+  // Dónde va la fila creadora de micros (si la hay): memorizado para que
+  // escribir no recalcule todo el cronograma.
+  const claveMicro = construyendo && destinoCreador?.tipo === 'micro' ? `${destinoCreador.etapaId}:${destinoCreador.macroId}` : '';
+  const creadorMicroDe = useMemo(() => {
+    if (!claveMicro) return null;
+    const [etapaId, macroId] = claveMicro.split(':');
+    return { etapaId, macroId };
+  }, [claveMicro]);
 
   const desplazarCronograma = (event) => {
     if (event.target !== event.currentTarget || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -257,6 +283,15 @@ export default function Gantt({
     if (filtraPorProyecto && enfoque.soloAprobados) enfoque.setSoloAprobados(false);
     setMostrarRutaCritica(false);
     setOcultarHechas(false);
+  };
+  // Al construir se ve todo: nivel de detalle, filas abiertas y sin filtros.
+  const alternarConstruir = () => {
+    if (construyendo) { ctor.salir(); return; }
+    setNivel('detalle');
+    setColapsadas(new Set());
+    limpiarFiltros();
+    setOcultarHechas(false);
+    ctor.entrar();
   };
   const alternarRutaCritica = () => {
     setMostrarRutaCritica((actual) => !actual);
@@ -519,6 +554,10 @@ export default function Gantt({
             entregables: entregablesDeMacro(p, m.id),
           });
           filasDeMicros(m, `${eIndex + 1}.${mIndex + 1}`);
+          // Construir: con Tab, la fila creadora baja a las micros de esta macro.
+          if (creadorMicroDe?.etapaId === e.id && creadorMicroDe.macroId === m.id) {
+            filas.push({ kind: 'creador', id: `creador:micro:${m.id}`, proyectoId: p.id, pColor: pc, destino: { tipo: 'micro', etapaId: e.id, macroId: m.id, contexto: m.nombre } });
+          }
           if (nivel === 'detalle') {
             for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
               if (ocultarHechas && entregable.estado === 'entregado') continue;
@@ -530,6 +569,12 @@ export default function Gantt({
             }
           }
         }
+        if (construyendo && creadorMicroDe?.etapaId !== e.id) {
+          filas.push({ kind: 'creador', id: `creador:macro:${e.id}`, proyectoId: p.id, pColor: pc, destino: { tipo: 'macro', etapaId: e.id, contexto: e.nombre } });
+        }
+      }
+      if (construyendo) {
+        filas.push({ kind: 'creador', id: 'creador:fase', proyectoId: p.id, pColor: pc, destino: { tipo: 'fase', contexto: p.codigo } });
       }
       const macrosSueltas = macros.filter((m) => !p.etapas.some((e) => e.id === m.etapaId));
       const microsSueltas = micros.filter((mi) => !macrosTodas.some((m) => m.id === mi.macroId));
@@ -585,7 +630,8 @@ export default function Gantt({
       }
     }
     return { dias, meses, semanas, filas, col, desdeReal: desde, hastaReal: hasta };
-  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente]);
+  }, [data, proyectosVisibles, alcance, nivel, ocultarHechas, colapsadas, mostrarLineaBase, filtrosActivos, responsableFiltro, soloFueraDeFecha, hoy, rutaCriticaPorProyecto, rangoNatural, ventanaVigente, construyendo, creadorMicroDe]);
+  modeloRef.current = modelo;
 
   // Proyectos con un cronograma oficial: en ellos se marca lo interno.
   const conCronogramaOficial = useMemo(() => new Set((data.proyectos ?? [])
@@ -640,7 +686,8 @@ export default function Gantt({
   }, [ocultarHechas, nivel, alcance, proyecto?.id, ventanaVigente, responsableFiltro, soloFueraDeFecha]);
 
   useLayoutEffect(() => {
-    if (!mostrarRutaCritica || !modelo || !ganttBodyRef.current) {
+    // Las dependencias se ven con «Resaltar fechas críticas» y siempre al construir.
+    if ((!mostrarRutaCritica && !construyendo) || !modelo || !ganttBodyRef.current) {
       setConectores([]);
       return undefined;
     }
@@ -658,19 +705,27 @@ export default function Gantt({
             const origen = barrasRef.current.get(item.predecesoraClave);
             const destino = barrasRef.current.get(item.key);
             if (!origen?.isConnected || !destino?.isConnected) continue;
-            const origenRect = origen.getBoundingClientRect();
-            const destinoRect = destino.getBoundingClientRect();
+            // Se mide la barra visible (en un hito, el rombo) y los bordes de su fila.
+            const extremo = (pieza) => {
+              const barra = (pieza.querySelector('.gantt-barra') ?? pieza).getBoundingClientRect();
+              const fila = pieza.getBoundingClientRect();
+              return {
+                izq: barra.left - bodyRect.left, der: barra.right - bodyRect.left,
+                y: barra.top + barra.height / 2 - bodyRect.top,
+                arriba: barra.top - bodyRect.top, abajo: barra.bottom - bodyRect.top,
+                alto: fila.top - bodyRect.top, bajo: fila.bottom - bodyRect.top,
+              };
+            };
+            const a = extremo(origen);
+            const b = extremo(destino);
             const predecesora = analisis.items.get(item.predecesoraClave);
-            const x1 = Math.round(origenRect.right - bodyRect.left);
-            const y1 = Math.round(origenRect.top + origenRect.height / 2 - bodyRect.top);
-            const x2 = Math.round(destinoRect.left - bodyRect.left);
-            const y2 = Math.round(destinoRect.top + destinoRect.height / 2 - bodyRect.top);
-            const giroX = Math.round(x2 >= x1 + 18 ? x1 + (x2 - x1) / 2 : Math.max(x1, x2) + 14);
             siguientes.push({
               id: `${proyectoId}:${item.predecesoraClave}>${item.key}`,
-              d: `M ${x1} ${y1} H ${giroX} V ${y2} H ${x2}`,
-              critica: !!item.critica || !!predecesora?.critica,
+              d: trazoRedondeado(puntosDependencia(a, b)),
+              origen: item.predecesoraClave,
+              critica: mostrarRutaCritica && (!!item.critica || !!predecesora?.critica),
               conflicto: !!item.conflicto,
+              destino: item.key,
             });
           }
         }
@@ -686,7 +741,7 @@ export default function Gantt({
       observer?.disconnect();
       window.removeEventListener('resize', medir);
     };
-  }, [modelo, mostrarRutaCritica, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
+  }, [modelo, mostrarRutaCritica, construyendo, rutaCriticaPorProyecto, nivel, colapsadas, zoom, drag]);
 
   // Detecta si el eje de días desborda el ancho visible: solo entonces aparece
   // la barra horizontal que taparía la cinta de compromisos.
@@ -918,6 +973,15 @@ export default function Gantt({
     aplicarConDeshacer({ toast, mutate, cambio, siCambioDespues: inverso, mensaje, uniqueID: 'gantt-arrastre' });
   };
   const confirmarDrag = (fila, modo, delta) => {
+    if (fila.kind === 'etapa') {
+      // Construir: la fase se mueve entera, con sus macros y micros.
+      aplicarConDeshacer({
+        toast, mutate, cambio: moverFase(fila.proyectoId, fila.id, delta), colecciones: ['macros', 'micros', 'proyectos'],
+        uniqueID: 'gantt-arrastre',
+        mensaje: `La fase «${fila.nombre}» se movió ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'día' : 'días'} ${delta > 0 ? 'después' : 'antes'}, con sus macros y micros`,
+      });
+      return;
+    }
     if (fila.kind === 'macro') {
       let inicio = fila.inicio;
       let fin = fila.fin;
@@ -952,6 +1016,11 @@ export default function Gantt({
   const posicion = (fila) => {
     const base = recortarAPeriodo(fila.inicio, fila.fin);
     if (!base) return null;
+    // Mientras se arrastra una fase, sus macros y micros la acompañan.
+    if (drag?.tipo === 'etapa') {
+      const etapaId = fila.kind === 'macro' ? fila.etapaId : data.macros.find((m) => m.id === fila.macroId)?.etapaId;
+      return etapaId === drag.id ? { ini: base.ini + drag.delta, fin: base.fin + drag.delta } : base;
+    }
     if (!drag || drag.id !== fila.id) return base;
     const { modo, delta } = drag;
     if (fila.kind === 'micro' && modo === 'der') {
@@ -1015,6 +1084,85 @@ export default function Gantt({
     devolverFocoAVentana();
   };
 
+  // ---------- construir ----------
+  const nombreEtapa = (etapaId) => proyecto?.etapas.find((etapa) => etapa.id === etapaId)?.nombre;
+  const destinoMicroDe = (macro) => (macro?.etapaId && nombreEtapa(macro.etapaId)
+    ? { tipo: 'micro', etapaId: macro.etapaId, macroId: macro.id, contexto: macro.nombre } : null);
+  // Tab baja a las micros de la última macro de la fase; Shift+Tab vuelve.
+  const tabEnCreador = (destino, atras) => {
+    if (destino.tipo === 'macro' && !atras) {
+      const ultima = ctor.macrosDeEtapa(destino.etapaId).at(-1);
+      if (!ultima) return false;
+      ctor.cambiarDestino(destinoMicroDe(ultima));
+      return true;
+    }
+    if (destino.tipo === 'micro' && atras) {
+      ctor.cambiarDestino({ tipo: 'macro', etapaId: destino.etapaId, contexto: nombreEtapa(destino.etapaId) });
+      return true;
+    }
+    return false;
+  };
+  // Flechas arriba y abajo: la micro irá a la macro anterior o siguiente de la fase.
+  const flechaEnCreador = (destino, direccion) => {
+    // En una fase nueva, ↑ ↓ eligen con qué fase va en paralelo (o ninguna:
+    // al terminar la última).
+    if (destino.tipo === 'fase') {
+      const opciones = [null, ...[...(proyecto?.etapas ?? [])].reverse().map((etapa) => etapa.id)];
+      const actual = opciones.indexOf(destino.paralelaA ?? null);
+      const siguiente = Math.max(0, Math.min(opciones.length - 1, actual - direccion));
+      ctor.cambiarDestino({ ...destino, paralelaA: opciones[siguiente] });
+      return true;
+    }
+    if (destino.tipo !== 'micro') return false;
+    const lista = ctor.macrosDeEtapa(destino.etapaId);
+    const siguiente = lista[lista.findIndex((m) => m.id === destino.macroId) + direccion];
+    if (siguiente) ctor.cambiarDestino(destinoMicroDe(siguiente));
+    return true;
+  };
+  // Dibujar sobre una fila existente: en la del proyecto nace una fase; en la
+  // de una fase, una macro; en la de una macro o sus micros, una micro.
+  const destinoDeFila = (fila) => {
+    if (fila.kind === 'proyecto') return { tipo: 'fase', contexto: fila.p.codigo };
+    if (fila.kind === 'etapa') return fila.agrupador ? null : { tipo: 'macro', etapaId: fila.id, contexto: fila.nombre };
+    if (fila.kind === 'macro') return destinoMicroDe(fila);
+    if (fila.kind === 'micro') return destinoMicroDe(data.macros.find((m) => m.id === fila.macroId));
+    return null;
+  };
+  const dibujoEnFila = (fila) => {
+    const destino = construyendo ? destinoDeFila(fila) : null;
+    return destino ? { className: 'es-dibujable', onPointerDown: (e) => ctor.iniciarDibujo(e, destino) } : {};
+  };
+  // Al crear desde el cronograma vacío se entra a construir cuando la
+  // estructura ya existe, y las fechas visibles alcanzan a todo el plan.
+  const [entrarTrasCrear, setEntrarTrasCrear] = useState(false);
+  useEffect(() => {
+    if (!entrarTrasCrear || !proyecto?.etapas.length) return;
+    setEntrarTrasCrear(false);
+    ctor.entrar();
+  }, [entrarTrasCrear, proyecto?.etapas.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const crearDesdeInicio = ({ plantillaId, inicio, hasta = null, nombreFase, fin }) => {
+    const plan = plantillaId ? planDePlantilla(plantillaId, inicio, { hasta }) : { inicio, fin };
+    if (!plan) return;
+    aplicarConDeshacer({
+      toast, mutate, colecciones: ['macros', 'micros', 'proyectos'], uniqueID: 'gantt-construir',
+      cambio: plantillaId
+        ? aplicarPlantilla({ plantillaId, proyectoId: proyecto.id, inicio, hasta })
+        : crearEnCronograma({ tipo: 'fase', proyectoId: proyecto.id, nombre: nombreFase, fechas: { inicio, fin } }),
+      mensaje: plantillaId ? 'Cronograma creado: ajusta nombres, fechas y responsables' : `Fase «${nombreFase}» creada`,
+    });
+    const semanaPasada = addDays(hoy, -7);
+    const finDeAno = `${hoy.slice(0, 4)}-12-31`;
+    const finPlan = addDays(plan.fin, 14);
+    setVentanaManual({
+      inicio: plan.inicio < semanaPasada ? lunesDe(plan.inicio) : semanaPasada,
+      fin: finPlan > finDeAno ? finPlan : finDeAno,
+    });
+    setNivel('detalle');
+    setColapsadas(new Set());
+    setZoom(2);
+    setEntrarTrasCrear(true);
+  };
+
   const sinEstructura = proyecto && proyecto.etapas.length === 0 &&
     macrosDe(data, proyecto.id).length === 0 && microsDe(data, proyecto.id).length === 0;
 
@@ -1047,6 +1195,13 @@ export default function Gantt({
     setTimeout(() => setMensajeLineaBase(''), 3200);
   };
 
+  if (sinEstructura && alcance === 'proyecto' && puedeConstruir) {
+    return (<>
+      <GanttInicio proyecto={proyecto} hoy={hoy} onCrear={crearDesdeInicio} onImportar={() => setImportarCronograma(true)} />
+      {importarCronograma && <ScheduleImportDialog data={data} defaultProjectId={proyecto?.id}
+        onClose={() => setImportarCronograma(false)} onApplied={aplicarCronogramaImportado} />}
+    </>);
+  }
   if (!modelo || (sinEstructura && alcance === 'proyecto')) {
     const sinCoincidencias = !modelo && filtrosActivos;
     return (<>
@@ -1342,6 +1497,14 @@ export default function Gantt({
           </button>
         )}
 
+        {puedeConstruir && (
+          <button type="button" className={`${construyendo ? 'btn-cta' : 'btn-ghost'} gantt-construir`} aria-pressed={construyendo}
+            onClick={alternarConstruir}
+            title={construyendo ? 'Terminar de construir: el cronograma vuelve a ser de lectura' : 'Crear fases, macros y micros escribiendo o dibujando sobre los días'}>
+            <IconEditar aria-hidden="true" /> {construyendo ? 'Listo' : 'Construir'}
+          </button>
+        )}
+
         <button type="button" className="btn-ghost gantt-hoy" onClick={irAHoy} aria-label="Ir a hoy"
           disabled={!modelo || idxHoy === null}
           title={!modelo || idxHoy === null ? 'Hoy queda fuera de las fechas visibles' : 'Llevar el cronograma a hoy'}>
@@ -1451,7 +1614,24 @@ export default function Gantt({
         <span className="sr-only" id="gantt-keyboard-help">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
       </section>
 
-      {!readOnly && (
+      {construyendo ? (
+        <section className="gantt-construir-guia" id="gantt-construir-ayuda" aria-label="Cómo construir el cronograma" aria-live="polite">
+          {/* Una sola línea según lo que se está haciendo: teclas al escribir, ratón si no. */}
+          {ctor.escribiendo ? (<>
+            <span><kbd>Enter</kbd> crea</span>
+            <span><kbd>Tab</kbd> la vuelve micro</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> eligen la macro o la fase en paralelo</span>
+            <span><kbd>3d</kbd><kbd>2 sem</kbd> duración</span>
+            <span><kbd>@nombre</kbd> responsable</span>
+            <span><kbd>Esc</kbd> borra</span>
+          </>) : (<>
+            <span>Escribe en una fila <b>Nueva</b></span>
+            <span>Arrastra sobre los días para dibujar</span>
+            <span>Arrastra el punto de una barra hasta otra para unirlas</span>
+            <span>Arrastra una fase para moverla entera</span>
+          </>)}
+        </section>
+      ) : !readOnly && (
         <PistaPrimerUso id="cronograma">
           Clic en una barra abre su detalle; arrastrarla (o Alt + flechas) mueve sus fechas, y cada cambio deja Deshacer.
         </PistaPrimerUso>
@@ -1474,21 +1654,53 @@ export default function Gantt({
           />
 
           <div ref={ganttBodyRef} className="gantt-body">
-            {mostrarRutaCritica && conectores.length > 0 && <svg className="gantt-dependencies" aria-hidden="true">
+            {(mostrarRutaCritica || construyendo) && conectores.length > 0 && <svg className={`gantt-dependencies ${construyendo ? 'es-editable' : ''} ${barraEnFoco && conectores.some((c) => c.origen === barraEnFoco || c.destino === barraEnFoco) ? 'has-resaltada' : ''}`.trim()} aria-hidden="true">
               <defs>
-                <marker id="gantt-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
-                  <path d="M 0 0 L 7 3.5 L 0 7 z" />
-                </marker>
-                <marker id="gantt-arrow-critical" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
-                  <path d="M 0 0 L 7 3.5 L 0 7 z" />
-                </marker>
+                {/* Punta estilizada y punto de origen, de tamaño fijo, en el color de cada tipo de vínculo. */}
+                {[['gantt-arrow', ''], ['gantt-arrow-critical', 'is-critical'], ['gantt-arrow-resaltada', 'is-resaltada']].map(([id, clase]) => (
+                  <marker key={id} id={id} className={clase} markerWidth="7" markerHeight="8" refX="6.5" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+                    <path d="M 0.5 0.75 L 6.5 4 L 0.5 7.25 L 1.9 4 Z" />
+                  </marker>
+                ))}
+                {[['gantt-origen', ''], ['gantt-origen-critical', 'is-critical'], ['gantt-origen-resaltada', 'is-resaltada']].map(([id, clase]) => (
+                  <marker key={id} id={id} className={clase} markerWidth="6" markerHeight="6" refX="3" refY="3" markerUnits="userSpaceOnUse">
+                    <circle cx="3" cy="3" r="2" />
+                  </marker>
+                ))}
               </defs>
-              {conectores.map((conector) => <path key={conector.id} d={conector.d}
-                pathLength={conector.conflicto ? undefined : 1}
-                className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''}`}
-                markerEnd={`url(#${conector.critica ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />)}
+              {conectores.map((conector) => {
+                const resaltada = Boolean(barraEnFoco) && (conector.origen === barraEnFoco || conector.destino === barraEnFoco);
+                return <path key={conector.id} d={conector.d}
+                  pathLength={conector.conflicto ? undefined : 1}
+                  className={`${conector.critica ? 'is-critical' : ''} ${conector.conflicto ? 'is-conflict' : ''} ${resaltada ? 'is-resaltada' : ''}`.trim()}
+                  markerStart={`url(#${resaltada ? 'gantt-origen-resaltada' : conector.critica || conector.conflicto ? 'gantt-origen-critical' : 'gantt-origen'})`}
+                  markerEnd={`url(#${resaltada ? 'gantt-arrow-resaltada' : conector.critica || conector.conflicto ? 'gantt-arrow-critical' : 'gantt-arrow'})`} />;
+              })}
+              {/* Construir: un clic sobre la flecha la quita (con Deshacer). */}
+              {construyendo && conectores.map((conector) => <path key={`toque-${conector.id}`} d={conector.d}
+                className="gantt-dependencia-toque" onClick={() => ctor.quitar(conector.destino)}>
+                <title>Quitar este vínculo</title>
+              </path>)}
+            </svg>}
+            {ctor.union && <svg className="gantt-union" aria-hidden="true">
+              <path d={`M ${ctor.union.x1} ${ctor.union.y1} C ${ctor.union.x1 + 40} ${ctor.union.y1}, ${ctor.union.x2 - 40} ${ctor.union.y2}, ${ctor.union.x2} ${ctor.union.y2}`}
+                className={ctor.union.destino ? (ctor.union.valido ? 'is-valido' : 'is-invalido') : ''} />
+              <circle cx={ctor.union.x2} cy={ctor.union.y2} r="4" />
             </svg>}
             {filas.map((f) => {
+              if (f.kind === 'creador') {
+                const activa = Boolean(destinoCreador) && claveDestino(destinoCreador) === claveDestino(f.destino);
+                return <GanttCreadorFila key={f.id} destino={f.destino} pColor={f.pColor} activo={activa}
+                  texto={activa ? ctor.borrador.texto : ''}
+                  previa={activa ? ctor.vistaPrevia(destinoCreador, ctor.borrador.texto, ctor.borrador.dibujo) : null}
+                  dibujando={ctor.dibujando}
+                  enfocar={ctor.foco === claveDestino(f.destino)} onFocoAtendido={ctor.focoAtendido}
+                  onActivar={() => ctor.activar(f.destino)} onEscribir={ctor.escribir}
+                  onCrear={ctor.crear} onLimpiar={ctor.limpiar}
+                  onTab={(atras) => tabEnCreador(f.destino, atras)}
+                  onFlecha={(direccion) => flechaEnCreador(f.destino, direccion)}
+                  onIniciarDibujo={ctor.iniciarDibujo} onEscribiendo={ctor.setEscribiendo} recortar={recortarAPeriodo} />;
+              }
               if (f.kind === 'serie') {
                 return <GanttSerieRow key={`serie-${f.proyectoId}-${f.id}`}
                   fila={f} col={col} hoy={hoy}
@@ -1535,7 +1747,7 @@ export default function Gantt({
                         ].filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>])}</small>
                       </button>
                     </div>
-                    <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''}`}>
+                    <div className={`gantt-track ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${dibujoEnFila(f).className ?? ''}`} onPointerDown={dibujoEnFila(f).onPointerDown}>
                       {mostrarLineaBase && baseProyectoPos && (
                         <div className="gantt-baseline is-project" style={{ '--col': baseProyectoPos.ini, '--span': baseProyectoSpan }}
                           title={`Línea base. ${fmtCorto(baseProyecto.inicio)} al ${fmtCorto(baseProyecto.fin)}`} />
@@ -1562,7 +1774,9 @@ export default function Gantt({
                 const rangoBanda = ejecutiva && f.rangoReal
                   ? f.rangoReal
                   : (f.inicio ? { inicio: f.inicio, fin: f.fin } : null);
-                const posEtapa = rangoBanda ? recortarAPeriodo(rangoBanda.inicio, rangoBanda.fin) : null;
+                const posEtapaBase = rangoBanda ? recortarAPeriodo(rangoBanda.inicio, rangoBanda.fin) : null;
+                const posEtapa = posEtapaBase && drag?.tipo === 'etapa' && drag.id === f.id
+                  ? { ini: posEtapaBase.ini + drag.delta, fin: posEtapaBase.fin + drag.delta } : posEtapaBase;
                 const spanEtapa = posEtapa ? posEtapa.fin - posEtapa.ini + 1 : 0;
                 const baseEtapa = lineaBasePorActividad.get(claveCronograma(f.proyectoId, 'etapa', f.id));
                 const baseEtapaPos = baseEtapa ? recortarAPeriodo(baseEtapa.inicio, baseEtapa.fin) : null;
@@ -1598,13 +1812,14 @@ export default function Gantt({
                         ? <span className="gantt-stage-meta tnum">{f.actividades} {f.actividades === 1 ? 'fila' : 'filas'}</span>
                         : <span className="gantt-stage-meta tnum" title={`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}. ${f.avance ?? 0}% completado`}>{f.avance ?? 0}%</span>}
                     </div>
-                    <div className="gantt-track">
+                    <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
                       {mostrarLineaBase && baseEtapaPos && <div className="gantt-baseline is-stage"
                         style={{ '--col': baseEtapaPos.ini, '--span': baseEtapaPos.fin - baseEtapaPos.ini + 1 }}
                         title={`Línea base. ${fmtCorto(baseEtapa.inicio)} al ${fmtCorto(baseEtapa.fin)}`} />}
-                      {posEtapa && <div className="gantt-pieza is-etapa" style={{ '--col': posEtapa.ini, '--span': spanEtapa }}>
-                        <div className={`gantt-barra is-etapa ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} role="button" tabIndex={0} data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
-                          onClick={(event) => seleccionarFila(f, event.currentTarget)} onKeyDown={(event) => {
+                      {posEtapa && <div className={`gantt-pieza is-etapa ${drag?.tipo === 'etapa' && drag.id === f.id ? 'is-en-drag' : ''}`.trim()} style={{ '--col': posEtapa.ini, '--span': spanEtapa }}>
+                        <div className={`gantt-barra is-etapa ${construyendo && !f.agrupador ? 'es-movible' : ''} ${mostrarRutaCritica && f.criticas ? 'is-critical' : ''}`} role="button" tabIndex={0} data-gantt-inspector-trigger={`${f.kind}:${f.proyectoId}:${f.id}:bar`}
+                          onPointerDown={construyendo && !f.agrupador && !ejecutiva ? (event) => iniciarDrag(event, f, 'mover') : undefined}
+                          onClick={construyendo ? undefined : (event) => seleccionarFila(f, event.currentTarget)} onKeyDown={(event) => {
                             if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); seleccionarFila(f, event.currentTarget); }
                           }} title={`${f.nombre}. ${fmtCorto(rangoBanda.inicio)} al ${fmtCorto(rangoBanda.fin)}${ejecutiva && f.rangoReal ? '. rango real de la fase' : ''}. ${f.avance ?? 0}%. clic para ver detalle`}>
                           <i style={{ '--avance': `${f.avance ?? 0}%` }} />
@@ -1699,7 +1914,7 @@ export default function Gantt({
                     {mostrarRutaCritica && criticidad && <span className={`gantt-slack ${criticidad.critica ? 'is-critical' : criticidad.ajustada ? 'is-tight' : ''} tnum`} title={detalleHolgura}>{holguraTexto}</span>}
                     {r && <span className="gantt-label-resp tnum" title={r.nombre}>{r.iniciales}</span>}
                   </div>
-                  <div className="gantt-track">
+                  <div className={`gantt-track ${dibujoEnFila(f).className ?? ''}`.trim()} onPointerDown={dibujoEnFila(f).onPointerDown}>
                     {mostrarLineaBase && basePos && (
                       <div className={`gantt-baseline is-${f.kind}`}
                         style={{ '--col': basePos.ini, '--span': basePos.fin - basePos.ini + 1 }}
@@ -1707,8 +1922,11 @@ export default function Gantt({
                     )}
                     {pos && (
                       <div
-                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${enDrag ? 'is-en-drag' : ''}`}
+                        className={`gantt-pieza is-${f.kind} ${evento ? 'es-evento' : ''} ${enDrag ? 'is-en-drag' : ''} ${ctor.recientes.has(claveActividadCronograma(f.kind, f.id)) ? 'is-reciente' : ''} ${ctor.union?.destino === claveActividadCronograma(f.kind, f.id) ? (ctor.union.valido ? 'is-destino-union' : 'is-destino-invalido') : ''}`}
                         style={{ '--col': pos.ini, '--span': span }}
+                        data-gantt-actividad={claveActividadCronograma(f.kind, f.id)}
+                        onPointerEnter={() => setBarraEnFoco(claveActividadCronograma(f.kind, f.id))}
+                        onPointerLeave={() => setBarraEnFoco(null)}
                         ref={(element) => {
                           const key = claveActividadCronograma(f.kind, f.id);
                           if (element) barrasRef.current.set(key, element);
@@ -1726,6 +1944,7 @@ export default function Gantt({
                           aria-keyshortcuts={readOnly ? 'Enter' : 'Enter Alt+ArrowLeft Alt+ArrowRight Alt+Shift+ArrowLeft Alt+Shift+ArrowRight'}
                           onPointerDown={(e) => iniciarDrag(e, f, 'mover')}
                           onKeyDown={(e) => {
+                            if (ctor.teclaEnBarra(e, f)) return;
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
                               seleccionarFila(f, e.currentTarget);
@@ -1767,6 +1986,10 @@ export default function Gantt({
                           <span className="gantt-barra-texto-fuera" aria-hidden="true">{f.nombre}</span>
                         )}
                         {enDrag && <span className="gantt-drag-hint tnum">{fechas}</span>}
+                        {/* Construir: el punto se arrastra hasta otra barra, que irá después de esta. */}
+                        {construyendo && <span className="gantt-unir" aria-hidden="true"
+                          title="Arrastra hasta otra barra: esa irá después de esta"
+                          onPointerDown={(e) => ctor.iniciarUnion(e, { kind: f.kind, id: f.id })} />}
                       </div>
                     )}
                   </div>

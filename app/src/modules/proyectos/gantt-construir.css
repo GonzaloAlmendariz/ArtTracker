@@ -1,0 +1,249 @@
+/* Modo «Construir» del cronograma: fila creadora con barra fantasma, dibujo
+   sobre los días, punto para unir barras y el inicio de un cronograma vacío. */
+
+/* Guía corta: ocupa el lugar de la pista de primer uso mientras se construye. */
+.gantt-marco:has(> .gantt-construir-guia) { grid-template-rows: auto auto minmax(0, 1fr); }
+.gantt-construir-guia {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface));
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+}
+.gantt-construir-guia span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.gantt-construir-guia b { color: var(--text); font-weight: 650; }
+.gantt-construir-guia kbd {
+  min-width: var(--space-5); padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--radius-compact);
+  background: var(--surface-paper); color: var(--text);
+  font-family: inherit; font-size: var(--text-micro); font-weight: 700; line-height: 1.5; text-align: center;
+}
+
+/* Fila creadora */
+.gantt-row.is-creador { height: var(--gantt-row-macro); }
+.gantt-row.is-creador.es-micro { height: var(--gantt-row-micro); }
+.gantt-row.is-creador.es-fase { height: var(--space-7); border-top: 1px dashed var(--border-strong); }
+.gantt-row.is-creador .gantt-label { gap: var(--space-1); }
+.gantt-row.is-creador.is-activo .gantt-label { background: color-mix(in srgb, var(--p-color) 6%, var(--surface)); }
+.gantt-creador-icono {
+  width: var(--icon-micro); height: var(--icon-micro); flex: none;
+  color: color-mix(in srgb, var(--p-color) 60%, var(--text-faint));
+}
+.gantt-creador-input {
+  flex: 1; min-width: 0; height: calc(100% - var(--space-2));
+  padding: 0 var(--space-1);
+  border: 1px solid transparent; border-radius: var(--radius-compact);
+  background: transparent; color: var(--text);
+  font: inherit; font-size: var(--text-note);
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+.gantt-row.is-creador.es-micro .gantt-creador-input { font-size: var(--text-caption); }
+.gantt-row.is-creador.es-fase .gantt-creador-input { font-weight: 700; font-size: var(--text-caption); }
+.gantt-creador-input::placeholder { color: var(--text-faint); }
+.gantt-creador-input:hover { background: color-mix(in srgb, var(--p-color) 5%, var(--surface)); }
+.gantt-creador-input:focus { outline: none; border-color: color-mix(in srgb, var(--p-color) 52%, var(--border)); background: var(--surface-paper); }
+
+/* Una fase se arrastra entera al construir (por ejemplo, para ir en paralelo). */
+.gantt-barra.is-etapa.es-movible { cursor: grab; }
+.gantt-pieza.is-etapa.is-en-drag .gantt-barra { box-shadow: var(--shadow-popover); cursor: grabbing; }
+
+/* Pistas donde se puede dibujar */
+.gantt-track.es-dibujable { cursor: crosshair; }
+.gantt-track.es-dibujable .gantt-barra { cursor: grab; }
+.gantt-row.is-creador .gantt-track.es-dibujable:hover {
+  background-color: color-mix(in srgb, var(--p-color) 3%, transparent);
+}
+
+/* Barra fantasma: dónde quedará lo que se está creando. */
+.gantt-pieza.is-fantasma { z-index: 3; pointer-events: none; }
+.gantt-barra.is-fantasma {
+  height: var(--space-6);
+  display: flex; align-items: center; padding: 0 var(--space-1);
+  border: 1.5px dashed color-mix(in srgb, var(--p-color) 70%, var(--border));
+  border-radius: var(--radius-compact);
+  background: color-mix(in srgb, var(--p-color) 9%, var(--surface));
+  cursor: crosshair;
+  transition: width var(--dur-fast) var(--ease-out);
+}
+.gantt-barra.is-fantasma.is-micro { height: var(--gantt-bar-micro); }
+.gantt-barra.is-fantasma.is-etapa { height: var(--space-4); border-radius: var(--radius-pill); }
+.gantt-barra.is-fantasma .gantt-avatar {
+  background: color-mix(in srgb, var(--p-color) 14%, var(--surface-paper));
+  color: color-mix(in srgb, var(--p-color) 80%, var(--text));
+}
+.gantt-fantasma-texto {
+  position: absolute; left: 100%;
+  margin-left: var(--space-2);
+  display: inline-flex; align-items: baseline; gap: var(--space-2);
+  white-space: nowrap;
+  font-size: var(--text-caption); color: var(--text-faint);
+}
+.gantt-fantasma-texto > * { flex: none; }
+.gantt-fantasma-fuera {
+  position: sticky; left: calc(var(--label-w) + var(--space-3));
+  display: inline-flex; align-items: center; height: 100%;
+  padding-left: var(--space-3);
+  color: var(--text-faint); font-size: var(--text-caption); font-style: italic;
+  white-space: nowrap; pointer-events: none;
+}
+.gantt-fantasma-texto strong { color: var(--text); font-weight: 650; }
+.gantt-fantasma-texto strong.is-vacio { color: var(--text-faint); font-weight: 500; font-style: italic; }
+.gantt-fantasma-texto em { font-style: normal; font-weight: 650; color: var(--warn-fg); }
+
+/* Punto para unir: aparece al pasar sobre la fila. */
+.gantt-unir {
+  position: absolute; right: calc(-1 * var(--space-2)); top: 50%;
+  width: var(--space-3); height: var(--space-3);
+  margin-top: calc(-0.5 * var(--space-3));
+  border: 2px solid color-mix(in srgb, var(--p-color) 78%, var(--text));
+  border-radius: 50%;
+  background: var(--surface-paper);
+  box-shadow: var(--shadow-low);
+  cursor: crosshair;
+  opacity: 0;
+  transform: scale(.7);
+  transition: opacity var(--dur-fast) var(--ease-std), transform var(--dur-fast) var(--ease-out);
+  z-index: 2;
+  touch-action: none;
+}
+.gantt-row:hover .gantt-unir,
+.gantt-pieza:focus-within .gantt-unir { opacity: 1; transform: scale(1); }
+.gantt-unir:hover { background: color-mix(in srgb, var(--p-color) 30%, var(--surface-paper)); transform: scale(1.15); }
+.gantt-pieza.es-evento .gantt-unir { right: calc(50% - var(--space-5)); }
+.gantt-pieza.is-destino-union .gantt-barra { outline: 2px solid var(--primary); outline-offset: 2px; }
+.gantt-pieza.is-destino-invalido .gantt-barra { outline: 2px solid var(--danger); outline-offset: 2px; }
+
+/* Vínculo en curso */
+.gantt-union {
+  position: absolute; inset: 0; z-index: 7;
+  width: 100%; height: 100%;
+  overflow: visible; pointer-events: none;
+}
+.gantt-union path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--primary) 70%, transparent);
+  stroke-width: 1.5; stroke-dasharray: 4 3;
+}
+.gantt-union path.is-valido { stroke: var(--primary); stroke-dasharray: none; }
+.gantt-union path.is-invalido { stroke: var(--danger); }
+.gantt-union circle { fill: var(--primary); }
+
+/* Flechas de dependencia que se pueden quitar con un clic. */
+.gantt-dependencies.es-editable > path.gantt-dependencia-toque {
+  stroke: transparent; stroke-width: 10;
+  stroke-dasharray: none; animation: none;
+  pointer-events: stroke; cursor: pointer;
+}
+.gantt-dependencies.es-editable > path.gantt-dependencia-toque:hover {
+  stroke: color-mix(in srgb, var(--danger) 26%, transparent);
+}
+
+/* Lo recién creado brota desde su inicio. */
+@keyframes gantt-brota {
+  from { opacity: 0; transform: scaleX(.82); box-shadow: 0 0 0 var(--space-1) var(--primary-soft); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+.gantt-pieza.is-reciente:not(.es-evento) .gantt-barra {
+  transform-origin: left center;
+  animation: gantt-brota var(--dur-base) var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gantt-pieza.is-reciente .gantt-barra,
+  .gantt-barra.is-fantasma,
+  .gantt-unir { animation: none; transition: none; }
+}
+
+/* ---------- Cronograma vacío: cómo empezar ---------- */
+.gantt-inicio {
+  width: min(100%, calc(var(--column-inspector-max) * 3));
+  margin: var(--space-4) auto;
+  align-self: start; align-content: start;
+  display: grid; gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--contenedor-borde);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--contenedor-sombra);
+}
+.gantt-inicio-cabecera { display: flex; gap: var(--space-3); align-items: flex-start; }
+.gantt-inicio-cabecera > svg { width: var(--space-6); height: var(--space-6); flex: none; color: var(--primary); }
+.gantt-inicio-cabecera h3 { margin: 0; font-size: var(--text-title); }
+.gantt-inicio-cabecera p { margin: var(--space-1) 0 0; color: var(--text-soft); font-size: var(--text-note); }
+.gantt-inicio-cuerpo {
+  display: grid; gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: start;
+}
+@media (max-width: 900px) { .gantt-inicio-cuerpo { grid-template-columns: minmax(0, 1fr); } }
+.gantt-inicio-opciones { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.gantt-inicio-opciones legend,
+.gantt-inicio-fecha > span,
+.gantt-inicio-campo > span {
+  margin-bottom: var(--space-1); padding: 0;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 800;
+  letter-spacing: .05em; text-transform: uppercase;
+}
+.gantt-inicio-opcion {
+  display: flex; gap: var(--space-2); align-items: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+.gantt-inicio-opcion:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); }
+.gantt-inicio-opcion.is-elegida {
+  border-color: color-mix(in srgb, var(--primary) 64%, var(--border));
+  background: color-mix(in srgb, var(--primary-soft) 60%, var(--surface-paper));
+}
+.gantt-inicio-opcion input { margin-top: 3px; accent-color: var(--primary); flex: none; }
+.gantt-inicio-opcion-texto { display: grid; gap: 2px; min-width: 0; }
+.gantt-inicio-opcion-texto strong { font-size: var(--text-note); }
+.gantt-inicio-opcion-texto small { color: var(--text-soft); font-size: var(--text-caption); }
+.gantt-inicio-campo { display: grid; gap: var(--space-1); }
+.gantt-inicio-campo input {
+  height: var(--h-control); padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-control);
+  background: var(--surface-paper); color: var(--text); font: inherit; font-size: var(--text-note);
+}
+.gantt-inicio-vista { display: grid; gap: var(--space-3); min-width: 0; }
+.gantt-inicio-fecha { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.gantt-inicio-fecha > span { margin: 0; }
+.gantt-inicio-fases { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.gantt-inicio-fases li {
+  display: grid; align-items: center; gap: var(--space-3);
+  grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.gantt-inicio-fases li:last-child { border-bottom: 0; }
+.gantt-inicio-fase-nombre { display: grid; gap: 2px; min-width: 0; }
+.gantt-inicio-fase-nombre strong { font-size: var(--text-note); }
+.gantt-inicio-fase-nombre small { color: var(--text-faint); font-size: var(--text-caption); }
+.gantt-inicio-fase-pista {
+  position: relative; height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-mist);
+}
+.gantt-inicio-fase-pista i {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(var(--desde) * 100%); width: max(var(--space-1), calc(var(--largo) * 100%));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--p-color) 72%, var(--surface));
+}
+.gantt-inicio-fase-pista b {
+  position: absolute; top: 50%;
+  left: calc(var(--desde) * 100%);
+  width: var(--space-2); height: var(--space-2);
+  margin: calc(-0.5 * var(--space-2)) 0 0 calc(-0.5 * var(--space-2));
+  border: 1.5px solid var(--text-soft); border-radius: 2px;
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+.gantt-inicio-resumen { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.gantt-inicio-resumen strong { color: var(--text); }
+.gantt-inicio-resumen.is-tarde { color: var(--warn-fg); }
+.gantt-inicio-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
