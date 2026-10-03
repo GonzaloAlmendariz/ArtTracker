@@ -54,7 +54,7 @@ encuentra nada pendiente.
 
 ## Medición
 
-Capturador sin depender del panel del navegador: `captura.mjs` y `medir.sh` en el scratchpad (Playwright con Chrome, `?demo`, tema claro; escenarios `panel`, `devolver`, `detalle`, `llegada`, `ciclo` con ESCALA, `leyenda`, `inspector` con BAJAR; `bash medir.sh <escenario>…` mide a 1440×900 y 1180×720 y guarda capturas). Escenarios hoy: `panel`, `devolver`, `detalle`.
+Capturador sin depender del panel del navegador: `app/scripts/estetica/captura.mjs`, `medir.sh` y `auditoria-estetica.js` (copiados al repo en el cierre) (Playwright con Chrome, `?demo`, tema claro; escenarios `panel`, `devolver`, `detalle`, `llegada`, `ciclo` con ESCALA, `leyenda`, `inspector` con BAJAR; `bash medir.sh <escenario>…` mide a 1440×900 y 1180×720 y guarda capturas). Escenarios hoy: `panel`, `devolver`, `detalle`.
 
 Runner: `auditoria-estetica.js` en el scratchpad de la sesión (el encargo trae
 la ruta; si la sesión cambió, se reescribe desde esta tabla). Se pega en
@@ -113,7 +113,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U13 | Bitácora › notas en vivo con `/ @ $ #` | media | ayuda del editor como oración con dos puntos y punto final · indicación de los editores de reunión con punto y coma · (selector de pestañas y editor sin contorno: avisos falsos de la medición, corregidos) | hecho |
 | U14 | Cronograma oficial e interno; series en una fila | media | fila de la serie en el cronograma: 0 · lista: 4 textos a 9,5 px junto a la fecha («Próximo», estado de la ronda, «Al cliente», «Revisión desde…») y «2 rondas de revisión» | hecho |
 | U15 | Panorama › Línea de tiempo con ventana de revisión (y `?demo=reporte`: bandeja con productos, Cierre del día con reportes) | media | ayuda del cronograma como oración con punto y coma · bandeja y cierre con reportes en 0 (lo que cuenta cada persona es contenido, no ayuda) | hecho |
-| U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | — | pendiente |
+| U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | 26 situaciones × 2 tamaños | hecho: todo en 0; piezas chicas revisadas ampliadas ×2 |
 | U17+ | Los 26 destinos del loop anterior, uno por vuelta (Vista general → Datos de indicadores) | baja | — | pendiente |
 
 ## Decisiones abiertas
@@ -144,4 +144,44 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U12 | a9babb6 | entregables del plan sin borde; foco solo con borde en la edición en fila (medido: contorno 0 px); ayuda como lista de nueve conceptos sin puntos; qa:jerga sin términos vetados; 0 a 1440 y 1180 |
 | 2026-10-03 | U13 | c7ab246 (corregido en bd863e0: las teclas salían como círculos; el dueño lo marcó) | ayuda del editor como cuatro teclas dibujadas; indicación de reuniones sin punto y coma; menú de @ revisado; 0 a 1440 y 1180 |
 | 2026-10-03 | U14 | fa6fc70 | textos junto a la fecha del entregable y «N rondas de revisión» a 11 px; truncados 0 fuera de lo permitido a 1440 y 1180; 0 en la lista, el panel y el detalle |
-| 2026-10-03 | U15 | (en el commit de U16) | ayuda del cronograma en cuatro piezas de una negrita cada una (revisada ampliada ×1,5); 0 en línea de tiempo, bandeja y cierre con reportes a 1440 y 1180 |
+| 2026-10-03 | U15 | 650842e | ayuda del cronograma en cuatro piezas de una negrita cada una (revisada ampliada ×1,5); 0 en línea de tiempo, bandeja y cierre con reportes a 1440 y 1180 |
+| 2026-10-03 | U16 | (este commit) | pasada completa en 0; gates finales abajo |
+
+## Cierre (2026-10-03)
+
+Cerrado a pedido del dueño («cerramos pendientes y veamos cuánto falta para
+ir cerrando»; aprobó el plan de pasada final y cierre). Se hizo la primera
+parte del tablero: todo lo nuevo de la semana del 28 sep al 3 oct (U0–U16),
+en 18 commits locales sin push, más una corrección que marcó el dueño (las
+teclas dibujadas salían como círculos, bd863e0).
+
+Cifras finales (2026-10-03, ~12:05):
+
+- `npm run build` → PASS · bundle productivo sin Kit visual.
+- `node --test app/src/lib/*.test.js` → 820 pasan, 0 fallan.
+- `node --test app/electron/*.test.cjs` → 28 pasan.
+- `npm run check:visual-kit` → 39 fallas (46 al abrir; las 39 son ajenas a este loop).
+- `npm run check:tokens` → 437 usados, todos definidos.
+- `qa:jerga` sin términos vetados · `qa:dialogos` correctos · `qa:bordes` 8400 cajas sin roce ·
+  `qa:suelto --exigir` 14620 textos en caja · `qa:truncados --exigir` 0 fuera de lo permitido a 1440 y 1180.
+- Medición propia: 26 situaciones × 2 tamaños en 0.
+
+Queda para otra sesión: **U17+**, los 26 destinos del loop anterior (Vista
+general, Línea de tiempo general, Coordinación, Estado y alertas,
+Indicadores, Ficha, Etapa, Funciones, Presupuesto, Controles, Cierre del
+proyecto, Equipo ×5, Calendario ×2, Reuniones, Registro de decisiones, Actas,
+Datos de indicadores). Para retomarlo: reabrir con `preparar-loop-indefinido`
+apuntando a este archivo; las herramientas están en `app/scripts/estetica/`
+(agregar un escenario por destino en `captura.mjs`).
+
+Lecciones que valen para el próximo:
+
+- Las piezas chicas (teclas, chips, puntos) se revisan con la captura
+  ampliada y midiendo su tamaño, no a simple vista.
+- Un campo de texto nuevo con foco va a la anulación de `@layer arttracker`
+  en `app/src/app/formularios.css`; el anillo global gana a cualquier regla
+  propia.
+- Lo que se dice en voz alta o va al informe en PDF conserva su puntuación;
+  en pantalla, piezas cortas sin punto final.
+- Los controles automáticos corren un fin de semana con el reloj de la
+  página en el viernes anterior (`diaHabilDePrueba` en `qa-rutas.mjs`).

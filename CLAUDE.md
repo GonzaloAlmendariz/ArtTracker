@@ -40,10 +40,11 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   diario como el del 2 oct, pegado o dictado, sea intuitivo y rápido dentro de
   la app, sin scripts; `docs/loop-ingreso.md` guarda la vara, el tablero U0 a
   U30, el registro y lo abierto en «Cierre del loop».
-- Loop de estética 2 (abierto el 2026-10-03, indefinido, tick de 5 min):
-  «calma y profesional con especial énfasis en los nuevos visuales de esta
-  semana»; `docs/loop-estetica-2.md` guarda las reglas, el runner, el tablero
-  y el registro.
+- Loop de estética 2 (abierto y cerrado el 2026-10-03): «calma y profesional
+  con especial énfasis en los nuevos visuales de esta semana»; hecho U0–U16
+  (lo nuevo de la semana); `docs/loop-estetica-2.md` guarda el registro y lo
+  pendiente (U17+, los 26 destinos de siempre) en «Cierre». Herramientas de
+  medición y capturas en `app/scripts/estetica/`.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 
