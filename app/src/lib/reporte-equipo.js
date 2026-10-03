@@ -112,7 +112,8 @@ export function textoPlazoEquipo(tarea, hoy) {
     return tarea.fin === hoy ? conMomento('Para hoy') : `Fecha prevista: ${fmtCorto(tarea.fin)}`;
   }
   if (tarea.vencida) return `Fecha prevista: ${fmtCorto(tarea.fin)}`;
-  if (tarea.diasTotales === 1) return conMomento('Para hoy');
+  // Un evento con hora dice a qué hora es: «Hoy a las 09:00».
+  if (tarea.diasTotales === 1) return tarea.horario ? `Hoy ${tarea.horario}` : conMomento('Para hoy');
   return conMomento(`Día ${tarea.diaActual} de ${tarea.diasTotales}`);
 }
 

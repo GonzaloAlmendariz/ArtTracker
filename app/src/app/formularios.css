@@ -24,6 +24,17 @@
   min-height: var(--size-element-md, var(--h-control));
 }
 .form-stack { display: grid; gap: var(--space-3); }
+/* Evento de un día: el día y sus horas en una sola fila, en lugar de Inicio y
+   Fin. Ocupa el ancho entero de `.form-inline`; los responsables van debajo. */
+.form-horario {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: minmax(var(--field-min-compact), 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2);
+}
+.form-horario .input { width: 100%; min-width: 0; }
+.form-horario-alerta { grid-column: 1 / -1; color: var(--danger-fg); font-size: var(--text-micro); }
 
 /* Acciones destructivas (U22): el rojo de «borrar» también aparece con el
    foco del teclado, no solo al pasar el mouse. */

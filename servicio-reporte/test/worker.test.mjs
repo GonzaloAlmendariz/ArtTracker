@@ -119,6 +119,20 @@ test('un evento se informa como realizado o reprogramado, con la nueva fecha', a
   assert.deepEqual(reporte.tareas.map((t) => [t.clave, t.avance]), [['macro:cap', 'reprogramada']], 'solo un evento se reprograma');
 });
 
+test('un evento también se informa como cualquier tarea', async () => {
+  const env = nuevoEnv();
+  const conEvento = hoja(FECHA, [{ token: TOKEN_K, responsableId: 'r-kamila', nombre: 'Kamila', tareas: [
+    { clave: 'macro:cap', tipo: 'macro', evento: true, titulo: 'Capacitación de encuestadores', proyectoId: 'p1', plazo: 'Hoy a las 09:00' },
+  ] }]);
+  await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [conEvento] }, { dueno: true });
+  const envio = await pedir(env, 'POST', `/api/r/${TOKEN_K}`, { fecha: FECHA, tareas: [
+    { clave: 'macro:cap', avance: 'avance', nota: 'Primer grupo capacitado' },
+  ] });
+  assert.equal(envio.status, 200);
+  const { reporte } = await envio.json();
+  assert.deepEqual(reporte.tareas.map((t) => [t.clave, t.avance]), [['macro:cap', 'avance']]);
+});
+
 test('la hoja dice si exige todas las tareas; por defecto no', async () => {
   const env = nuevoEnv();
   await pedir(env, 'PUT', '/api/dueno/hojas', { hojas: [hoja()] }, { dueno: true });

@@ -834,6 +834,20 @@ export const OPCIONES_DIAS_MICRO = Object.freeze(DIAS_MICRO.map((n) => ({ value:
 // capacitación de encuestadores: sin ella no se sale a campo). La bandera solo
 // vale mientras la macro dure un día.
 export const esEvento = (macro) => Boolean(macro?.evento) && Boolean(macro.inicio) && macro.inicio === macro.fin;
+// La hora de un evento es opcional: la de inicio y, si se dio, una de fin
+// posterior. Solo un evento la tiene; a una macro de varios días no se le
+// inventa.
+const HORA_RELOJ = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function horarioDeEvento(macro) {
+  if (!esEvento(macro) || !HORA_RELOJ.test(macro.horaInicio ?? '')) return null;
+  const conFin = HORA_RELOJ.test(macro.horaFin ?? '') && macro.horaFin > macro.horaInicio;
+  return { horaInicio: macro.horaInicio, horaFin: conFin ? macro.horaFin : null };
+}
+export function horarioEventoTexto(macro) {
+  const horario = horarioDeEvento(macro);
+  if (!horario) return '';
+  return horario.horaFin ? `de ${horario.horaInicio} a ${horario.horaFin}` : `a las ${horario.horaInicio}`;
+}
 export function rangoMicro(micro) {
   const dias = micro.dias ?? 1;
   let fin = micro.fecha;
@@ -1099,6 +1113,8 @@ export function derivarEventosCalendario(data) {
     // Una macro corta (hasta dos días) cuyos entregables ya tienen evento: la
     // cita es lo que se ve. Una macro larga sigue: es un rango de trabajo.
     if (todosAgendados(entregables) && macro.inicio && macro.fin && diffDays(macro.inicio, macro.fin) <= 1) continue;
+    // Un evento con hora ocupa su franja en Semana y Día, como una reunión.
+    const horario = horarioDeEvento(macro);
     salida.push({
       id: `macro:${macro.id}`,
       sourceId: macro.id,
@@ -1107,7 +1123,10 @@ export function derivarEventosCalendario(data) {
       tipo: 'actividad',
       fechaInicio: macro.inicio,
       fechaFin: macro.fin,
-      todoElDia: true,
+      ...(horario ? { horaInicio: horario.horaInicio, horaFin: horario.horaFin ?? '' } : {}),
+      todoElDia: !horario,
+      // Un evento de un día (una capacitación) es agenda, no solo plan.
+      ...(esEvento(macro) ? { eventoDelPlan: true } : {}),
       proyectoId: macro.proyectoId,
       responsableIds: responsablesDeActividad(macro),
       descripcion: entregables.length

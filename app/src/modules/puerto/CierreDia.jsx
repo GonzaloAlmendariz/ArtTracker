@@ -31,7 +31,7 @@ import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import './cierre-dia.css';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
-const tipoDe = (tarea) => (tarea.evento ? 'Evento' : TIPO_LABEL[tarea.tipo]);
+const tipoDe = (tarea) => (tarea.evento ? ['Evento', tarea.horario].filter(Boolean).join(' ') : TIPO_LABEL[tarea.tipo]);
 
 
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });

@@ -43,7 +43,7 @@ import { Switch } from '@astryxdesign/core/Switch';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
-import { detectarProyecto, esEvento, feriadosSet } from '../../lib/domain.js';
+import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
@@ -411,7 +411,16 @@ export default function Proyectos({
   const pideMotivoMicro = Boolean(microOriginal) && pideMotivoCambio(proyectoFormMicro, conOficialDelForm(microOriginal, formMicro), 'micro')
     && (microOriginal.fecha !== formMicro.fecha || (microOriginal.dias ?? 1) !== (formMicro.dias ?? 1));
   // Qué falta para guardar cada diálogo (U30): se dice junto al botón.
-  const faltantesMacro = formMacro ? [!formMacro.nombre && 'nombre', !formMacro.inicio && 'inicio', !formMacro.fin && 'fin'] : [];
+  // Evento de un día: un solo día y, si se quiere, la hora. La de fin es
+  // opcional, pero no sin la de inicio ni antes de ella.
+  const eventoForm = Boolean(formMacro?.evento) && !macroFormConMicros;
+  const horarioMacroValido = !eventoForm || !formMacro.horaFin
+    || Boolean(formMacro.horaInicio && formMacro.horaFin > formMacro.horaInicio);
+  const faltantesMacro = formMacro ? [
+    !formMacro.nombre && 'nombre',
+    !formMacro.inicio && (eventoForm ? 'día' : 'inicio'), !eventoForm && !formMacro.fin && 'fin',
+    !horarioMacroValido && (formMacro.horaInicio ? 'que la hora de fin sea posterior a la de inicio' : 'hora de inicio'),
+  ] : [];
   const faltantesMicro = formMicro ? [!formMicro.nombre && 'nombre', !formMicro.fecha && 'fecha', repetirSerie && formMicro.fecha && fechasSerieForm.length === 0 && 'la última entrega'] : [];
   // Sin motivo no se guarda el cambio de una fecha oficial.
   if (pideMotivoMacro && !motivoValido(formMacro.motivo)) faltantesMacro.push('el motivo del cambio');
@@ -511,7 +520,8 @@ export default function Proyectos({
                     id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre,
                     inicio: m.inicio, fin: m.fin, responsableIds: responsablesDeActividad(m),
                     esfuerzo: esfuerzoDeActividad(m),
-                    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'cronograma',
+                    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
+                    horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'cronograma',
                     ...(m.espera ? { espera: m.espera } : {}), ...(m.momento ? { momento: m.momento } : {}),
                   })}
                   onEditarMicro={(mi) => setFormMicro({
@@ -626,21 +636,58 @@ export default function Proyectos({
               placeholder="Despliegue de campo en la zona norte"
               onChange={(v) => setFormMacro({ ...formMacro, nombre: v })}
             />}
+            {!macroFormConMicros && (
+              <Switch label="Evento de un día"
+                description="Sucede en un solo día y, si quieres, a una hora; como una capacitación."
+                value={Boolean(formMacro.evento)}
+                onChange={(evento) => setFormMacro({
+                  ...formMacro, evento,
+                  // Un evento dura un día: el que ya tenía de inicio.
+                  ...(evento && formMacro.inicio ? { fin: formMacro.inicio } : {}),
+                })} />
+            )}
             <div className="form-inline is-arriba">
-              <AppDateField label="Inicio" value={formMacro.inicio}
-                contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
-                fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
-                ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
-                onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
-              <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
-                contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
-                fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
-                ayuda="No antes del inicio; sus entregables toman esta fecha"
-                onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
-              {<Selector label="Hora límite"
-                options={OPCIONES_MOMENTO}
-                value={formMacro.momento ?? 'todo'}
-                onChange={(v) => setFormMacro({ ...formMacro, momento: v === 'todo' ? null : v })} />}
+              {eventoForm ? (
+                <div className="form-horario">
+                  <AppDateField label="Día" value={formMacro.inicio}
+                    contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
+                    fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
+                    ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
+                    onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '', fin: v ?? '' })} />
+                  <div className="field">
+                    <label htmlFor="macro-hora-inicio">Hora de inicio</label>
+                    <input id="macro-hora-inicio" type="time" className="input tnum" value={formMacro.horaInicio ?? ''}
+                      aria-invalid={!horarioMacroValido} aria-describedby={!horarioMacroValido ? 'macro-error-horario' : undefined}
+                      onChange={(e) => setFormMacro({ ...formMacro, horaInicio: e.target.value })} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="macro-hora-fin">Hora de fin</label>
+                    <input id="macro-hora-fin" type="time" className="input tnum" value={formMacro.horaFin ?? ''}
+                      aria-invalid={!horarioMacroValido} aria-describedby={!horarioMacroValido ? 'macro-error-horario' : undefined}
+                      onChange={(e) => setFormMacro({ ...formMacro, horaFin: e.target.value })} />
+                  </div>
+                  {!horarioMacroValido && (
+                    <small id="macro-error-horario" className="form-horario-alerta" role="alert">
+                      {formMacro.horaInicio ? 'La hora de fin debe ser posterior a la de inicio.' : 'Indica también la hora de inicio.'}
+                    </small>
+                  )}
+                </div>
+              ) : (<>
+                <AppDateField label="Inicio" value={formMacro.inicio}
+                  contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
+                  fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
+                  ayuda={rangoTexto('Dentro de la fase', (data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.etapas ?? []).find((e) => e.id === formMacro.etapaId), 'Dentro de las fechas de su fase')}
+                  onChange={(v) => setFormMacro({ ...formMacro, inicio: v ?? '' })} />
+                <AppDateField label="Fin" value={formMacro.fin} min={formMacro.inicio || undefined}
+                  contexto={ventanaFaseDeMacro?.inicio ? { tipo: 'fase', nombre: ventanaFaseDeMacro.nombre, inicio: ventanaFaseDeMacro.inicio, fin: ventanaFaseDeMacro.fin } : null}
+                  fechaFinal={data.proyectos.find((p) => p.id === (formMacro.proyectoId ?? proyecto?.id))?.deadline ?? null}
+                  ayuda="No antes del inicio; sus entregables toman esta fecha"
+                  onChange={(v) => setFormMacro({ ...formMacro, fin: v ?? '' })} />
+                {<Selector label="Hora límite"
+                  options={OPCIONES_MOMENTO}
+                  value={formMacro.momento ?? 'todo'}
+                  onChange={(v) => setFormMacro({ ...formMacro, momento: v === 'todo' ? null : v })} />}
+              </>)}
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
                 <MultiSelector label="Responsables" placeholder="Sin responsables"
                   triggerDisplay="badges"
@@ -651,11 +698,6 @@ export default function Proyectos({
                   onChange={(ids) => setFormMacro({ ...formMacro, responsableIds: ids, esfuerzoPorResponsable: reconciliarEsfuerzoPersona(ids, formMacro.esfuerzoPorResponsable) })} />
               </div>}
             </div>
-            {formMacro.inicio && formMacro.inicio === formMacro.fin && !macroFormConMicros && (
-              <Switch label="Evento de un día"
-                description="Una responsabilidad de un solo día que habilita lo siguiente, como una capacitación. El equipo lo informa como realizado o reprogramado."
-                value={Boolean(formMacro.evento)} onChange={(evento) => setFormMacro({ ...formMacro, evento })} />
-            )}
             {oficialMacroForm !== null && (
               <Switch label="Parte del cronograma oficial" value={oficialMacroForm}
                 onChange={(valor) => setFormMacro({ ...formMacro, oficial: valor })} />
@@ -716,7 +758,7 @@ export default function Proyectos({
               <AvisoFaltante id="faltante-macro" accion={formMacro.id ? 'guardar' : 'crear la macro'} faltantes={faltantesMacro} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormMacro(null)} />
               <Button label={formMacro.id ? 'Guardar cambios' : 'Crear macro'} variant="primary" {...motivoFaltante('faltante-macro', faltantesMacro)}
-                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || esperaIncompleta(formMacro.espera)}
+                isDisabled={!formMacro.nombre || !formMacro.inicio || !formMacro.fin || !horarioMacroValido || esperaIncompleta(formMacro.espera)}
                 onClick={guardarMacro} />
             </div>
           </div>
@@ -1766,7 +1808,8 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     id: m.id, proyectoId: m.proyectoId, etapaId: m.etapaId, nombre: m.nombre, inicio: m.inicio, fin: m.fin,
     responsableIds: responsablesDeActividad(m),
     esfuerzoPorResponsable: esfuerzoPersonaInicial(m, responsablesDeActividad(m)),
-    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento), editor: 'plan',
+    predecesoraClave: m.predecesoraClave ?? null, evento: Boolean(m.evento),
+    horaInicio: m.horaInicio ?? '', horaFin: m.horaFin ?? '', editor: 'plan',
     ...(m.espera ? { espera: m.espera } : {}),
     ...(m.momento ? { momento: m.momento } : {}),
   });
@@ -2146,7 +2189,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 {infoOEdicion('macro', m, (
 <button className="acts-fila-info es-clic" {...propsEdicion('macro', m)} onClick={(ev) => clicFila(ev, 'macro', m)}
                   title="Ver detalle de la macro; F2 o doble clic para editarla aquí">
-                  <span className="acts-fila-copy"><small>{esEvento(m) ? 'Evento de un día' : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
+                  <span className="acts-fila-copy"><small>{esEvento(m) ? ['Evento de un día', horarioEventoTexto(m)].filter(Boolean).join(' ') : esHoja ? 'Macro sin micros' : `Macro con ${micros.filter((mi) => mi.macroId === m.id).length} ${micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}`}</small><strong>{m.nombre}</strong></span>
                   <span className="tnum">{fmtCorto(m.inicio)} a {fmtCorto(m.fin)}{m.momento ? `, ${textoMomento(m.momento)}` : ''}</span>
                   <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}

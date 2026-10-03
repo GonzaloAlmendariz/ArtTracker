@@ -113,7 +113,7 @@ function Piezas({ items }) {
 const tituloDeEvento = (evento, fuente, estado) => [evento.titulo, rangoTexto(evento), `${fuente}. ${estado}`].join('\n');
 const encajaTipo = (evento, filtro) => {
   if (filtro === 'todos') return true;
-  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable', 'revision'].includes(evento.sourceKind) || evento.esEntregable;
+  if (filtro === 'operativo') return ['evento', 'externo', 'micro', 'deadline', 'compromiso', 'entregable', 'revision'].includes(evento.sourceKind) || evento.esEntregable || evento.eventoDelPlan;
   if (filtro === 'reuniones') return ['evento', 'externo'].includes(evento.sourceKind);
   if (filtro === 'cronograma') return ['etapa', 'macro', 'micro'].includes(evento.sourceKind);
   return ['entregable', 'deadline', 'revision'].includes(evento.sourceKind) || evento.esEntregable;

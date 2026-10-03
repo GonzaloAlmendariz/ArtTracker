@@ -6,7 +6,7 @@
 //
 // Lectura y registro puros: no tocan el cronograma ni las notas.
 import {
-  addDays, diasLaborables, esEvento, esFinDeSemana, feriadosSet, hoyISO, macroTieneMicros,
+  addDays, diasLaborables, esEvento, esFinDeSemana, feriadosSet, horarioEventoTexto, hoyISO, macroTieneMicros,
   rangoMicro, responsablesDeActividad, responsablesMedibles,
 } from './domain.js';
 import { proyectosEnMarcha } from './coordination.js';
@@ -159,7 +159,7 @@ export function tareasDelCierre(data, hoy = hoyISO()) {
       vencida,
       ...(momentoValido(item.momento) ? { momento: item.momento } : {}),
       ...(enEspera ? { espera: { de: item.espera.de || null, que: item.espera.que || null, hasta: item.espera.hasta ?? null, tarde: esperaVencida(item.espera, hoy) } } : {}),
-      ...(kind === 'macro' && esEvento(item) ? { evento: true } : {}),
+      ...(kind === 'macro' && esEvento(item) ? { evento: true, ...(horarioEventoTexto(item) ? { horario: horarioEventoTexto(item) } : {}) } : {}),
       ...avanceDePlan(data, rango.inicio, rango.fin, hoy),
     });
   };

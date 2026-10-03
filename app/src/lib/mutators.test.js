@@ -1258,3 +1258,24 @@ test('un evento es una macro de un solo día y deja de serlo si se alarga', () =
   const larga = addMacro({ proyectoId: 'p1', etapaId: 'e1', nombre: 'Encuestas', inicio: '2026-10-05', fin: '2026-10-09' })(base);
   assert.equal(updMacro(larga.macros[0].id, { evento: true })(larga).macros[0].evento, false, 'no se marca evento en una macro de varios días');
 });
+
+test('un evento guarda su hora y la pierde si deja de ser evento', () => {
+  const base = { proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [{ id: 'e1', nombre: 'Campo', inicio: '2026-10-01', fin: '2026-10-30' }] }], macros: [], micros: [], responsables: [] };
+  const crear = (campos) => addMacro({ proyectoId: 'p1', etapaId: 'e1', nombre: 'Capacitación', inicio: '2026-10-20', fin: '2026-10-20', ...campos })(base);
+  const conHora = crear({ evento: true, horaInicio: '09:00', horaFin: '11:30' });
+  assert.deepEqual([conHora.macros[0].horaInicio, conHora.macros[0].horaFin], ['09:00', '11:30']);
+  const soloInicio = crear({ evento: true, horaInicio: '09:00', horaFin: '' }).macros[0];
+  assert.deepEqual([soloInicio.horaInicio, soloInicio.horaFin], ['09:00', null], 'la hora de fin es opcional');
+  assert.equal(crear({ horaInicio: '09:00' }).macros[0].horaInicio, undefined, 'sin evento no hay hora');
+  assert.equal(crear({ evento: true, horaInicio: '9am' }).macros[0].horaInicio, undefined, 'una hora mal escrita no se guarda');
+  assert.equal(crear({ evento: true, horaInicio: '11:00', horaFin: '10:00' }).macros[0].horaFin, null, 'el fin no va antes del inicio');
+  const id = conHora.macros[0].id;
+  const movida = updMacro(id, { inicio: '2026-10-21', fin: '2026-10-21' })(conHora).macros[0];
+  assert.deepEqual([movida.horaInicio, movida.horaFin], ['09:00', '11:30'], 'moverla de día conserva la hora');
+  const cambiada = updMacro(id, { horaInicio: '15:00', horaFin: '16:00' })(conHora).macros[0];
+  assert.deepEqual([cambiada.horaInicio, cambiada.horaFin], ['15:00', '16:00']);
+  const alargada = updMacro(id, { fin: '2026-10-22' })(conHora).macros[0];
+  assert.deepEqual([alargada.evento, alargada.horaInicio, alargada.horaFin], [false, null, null], 'alargarla le quita la hora');
+  const apagada = updMacro(id, { evento: false })(conHora).macros[0];
+  assert.deepEqual([apagada.horaInicio, apagada.horaFin], [null, null]);
+});

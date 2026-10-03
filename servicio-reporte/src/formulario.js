@@ -259,6 +259,7 @@ const ESTILOS = String.raw`
   /* Opciones: los botones de estado del Cierre del día */
   .opciones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
   .opciones[data-cortas] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .opciones[data-largas] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .opcion {
     min-height: 34px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-control);
@@ -357,7 +358,7 @@ const ESTILOS = String.raw`
     .pie .barra, .pie .atajo { display: none; }
     .boton { width: auto; }
     .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .opciones[data-cortas] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .opciones[data-cortas], .opciones[data-largas] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 `;
@@ -436,9 +437,13 @@ const SCRIPT = String.raw`
     { valor: 'terminada', texto: 'Realizada' },
     { valor: 'trabada', texto: 'En espera' }
   ];
-  // Un evento (una capacitación, por ejemplo) ocurre en su día o se mueve.
+  // Un evento (una capacitación, por ejemplo) se informa como cualquier tarea
+  // y, además, puede moverse a otro día.
   var OPCIONES_EVENTO = [
+    { valor: 'nada', texto: 'Sin avance' },
+    { valor: 'avance', texto: 'En avance' },
     { valor: 'terminada', texto: 'Realizado' },
+    { valor: 'trabada', texto: 'En espera' },
     { valor: 'reprogramada', texto: 'Reprogramado' }
   ];
   var NOTA = {
@@ -706,7 +711,7 @@ const SCRIPT = String.raw`
   function pintarTarea(tarea, enFase) {
     var r = estado.tareas[tarea.clave] || {};
     var opciones = opcionesDe(tarea);
-    var grupo = opciones ? el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length <= 3 }) : null;
+    var grupo = opciones ? el('div', { clase: 'opciones', role: 'group', 'aria-label': 'Estado de ' + tarea.titulo, 'data-cortas': opciones.length <= 3, 'data-largas': opciones.length >= 5 }) : null;
     (opciones || []).forEach(function (o) {
       grupo.appendChild(el('button', {
         type: 'button', clase: 'opcion', 'data-valor': o.valor, 'aria-pressed': String(r.avance === o.valor),

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  derivarEventosCalendario, detectarProyecto, esEvento, grupoMedidoId, responsablesMedibles, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
+  derivarEventosCalendario, detectarProyecto, esEvento, horarioEventoTexto, grupoMedidoId, responsablesMedibles, GRUPO_EQUIPO_CUANTITATIVO_ID, migrarDatos,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   ESFUERZO_FACTOR, matrizCarga, responsableMedible, responsablesDeActividad,
   macroAceptaEntregables, entregableRequiereReasignacion,
@@ -307,6 +307,27 @@ test('un evento es una macro marcada de un solo día', () => {
   assert.equal(esEvento({ evento: true, inicio: '2026-10-05', fin: '2026-10-06' }), false);
   assert.equal(esEvento({ inicio: '2026-10-05', fin: '2026-10-05' }), false);
   assert.equal(esEvento(null), false);
+});
+
+test('un evento con hora se lee con su hora y ocupa su franja en el calendario', () => {
+  const evento = { evento: true, inicio: '2026-10-20', fin: '2026-10-20', horaInicio: '09:00', horaFin: '11:00' };
+  assert.equal(horarioEventoTexto(evento), 'de 09:00 a 11:00');
+  assert.equal(horarioEventoTexto({ ...evento, horaFin: null }), 'a las 09:00');
+  assert.equal(horarioEventoTexto({ ...evento, fin: '2026-10-21' }), '', 'una macro de varios días no tiene hora');
+  assert.equal(horarioEventoTexto({ inicio: '2026-10-20', fin: '2026-10-20', horaInicio: '09:00' }), '', 'sin evento no hay hora');
+  const data = {
+    proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion', etapas: [], entregables: [] }],
+    macros: [
+      { id: 'm1', proyectoId: 'p1', nombre: 'Capacitación', ...evento },
+      { id: 'm2', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-10-21', fin: '2026-10-25' },
+    ],
+    micros: [], eventos: [],
+  };
+  const items = derivarEventosCalendario(data);
+  const cap = items.find((item) => item.id === 'macro:m1');
+  assert.deepEqual([cap.horaInicio, cap.horaFin, cap.todoElDia, cap.eventoDelPlan], ['09:00', '11:00', false, true]);
+  const campo = items.find((item) => item.id === 'macro:m2');
+  assert.deepEqual([campo.todoElDia, campo.eventoDelPlan], [true, undefined]);
 });
 
 test('el calendario operativo excluye finalizados y no atribuye hitos a todo el equipo', () => {

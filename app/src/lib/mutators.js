@@ -1,7 +1,7 @@
 // Producers inmutables para mutate(fn) del store.
 import {
   bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
-  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, hoyISO, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, uid,
+  addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
 import { calcularConflictosParaEvento } from './calendar-conflicts.js';
@@ -1290,7 +1290,7 @@ const origenSeguro = (origen) => (origen && typeof origen.entradaId === 'string'
   }
   : {});
 
-export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, evento, espera, momento }) => (d) => {
+export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsableId, responsableIds, esfuerzo, esfuerzoPorResponsable, predecesoraClave, origen, evento, horaInicio, horaFin, espera, momento }) => (d) => {
   if (!proyectoOperativo(d, proyectoId) || !macroValida({ inicio, fin })) return d;
   const id = uid('m');
   const propiaClave = claveActividadCronograma('macro', id);
@@ -1308,8 +1308,9 @@ export const addMacro = ({ proyectoId, etapaId, nombre, inicio, fin, responsable
       ...(epr ? { esfuerzoPorResponsable: epr } : {}),
       predecesoraClave: predecesoraSegura(d, proyectoId, propiaClave, predecesoraClave),
       ...origenSeguro(origen),
-      // Evento: solo una macro de un día puede serlo.
+      // Evento: solo una macro de un día puede serlo, y solo él lleva hora.
       ...(evento === true && inicio === fin ? { evento: true } : {}),
+      ...horarioDeEvento({ evento, inicio, fin, horaInicio, horaFin }),
       ...esperaSegura(espera),
       ...momentoSeguro(momento),
     }],
@@ -1352,6 +1353,11 @@ export const updMacro = (id, patch, nota = {}) => (d) => {
   const finNuevo = patchConReglas.fin ?? actual.fin;
   if (Object.hasOwn(patchConReglas, 'evento') || actual.evento) {
     patchConReglas = { ...patchConReglas, evento: (patchConReglas.evento ?? actual.evento) === true && inicioNuevo === finNuevo };
+  }
+  // La hora va con el evento: si deja de serlo, o la hora no es válida, se quita.
+  if (['evento', 'horaInicio', 'horaFin'].some((campo) => Object.hasOwn(patchConReglas, campo)) || actual.horaInicio) {
+    const horario = horarioDeEvento({ ...actual, ...patchConReglas, inicio: inicioNuevo, fin: finNuevo });
+    patchConReglas = { ...patchConReglas, horaInicio: horario?.horaInicio ?? null, horaFin: horario?.horaFin ?? null };
   }
   const patchEstadoSeguro = limpiarRealizacionSiSeReabre(patchConReglas);
   const limpio = Object.hasOwn(patchEstadoSeguro, 'predecesoraClave') ? {
@@ -1545,7 +1551,7 @@ export const duplicarActividad = (kind, id) => (d) => {
     predecesoraClave: null,
   };
   const siguiente = kind === 'macro'
-    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin, evento: original.evento })(d)
+    ? addMacro({ ...comun, etapaId: original.etapaId, inicio: original.inicio, fin: original.fin, evento: original.evento, horaInicio: original.horaInicio, horaFin: original.horaFin })(d)
     : addMicro({ ...comun, macroId: original.macroId, fecha: original.fecha, dias: original.dias ?? 1 })(d);
   if (siguiente === d) return d;
   const lista = siguiente[coleccion];

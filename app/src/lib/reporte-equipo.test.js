@@ -216,6 +216,13 @@ test('un evento llega a la hoja solo su día y se informa como realizado o repro
   assert.equal(etiquetaAvance({ tipo: 'micro' }, 'terminada'), 'Completada');
 });
 
+test('un evento con hora dice en la hoja a qué hora es', () => {
+  const d = conReporte();
+  d.macros.push({ id: 'm-cap', proyectoId: 'p1', nombre: 'Capacitación de encuestadores', inicio: HOY, fin: HOY, estado: 'pendiente', responsableIds: ['r-kam'], evento: true, horaInicio: '09:00', horaFin: '11:00' });
+  const tareas = hojasDelEquipo(d, HOY, 1).hojas[0].personas.find((p) => p.responsableId === 'r-kam').tareas;
+  assert.equal(tareas.find((t) => t.clave === 'macro:m-cap').plazo, 'Hoy de 09:00 a 11:00');
+});
+
 test('por ahora el reporte no exige todas las tareas; el dueño lo puede exigir y se conserva', () => {
   const d = conReporte();
   assert.equal(ajustesReporteEquipo(d).obligatorio, false);

@@ -7,7 +7,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { MOMENTOS } from '../../lib/momento-dia.js';
 import { borradorDeFila, faltantesDeFila } from '../../lib/edicion-en-fila.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
-import { OPCIONES_DIAS_MICRO } from '../../lib/domain.js';
+import { OPCIONES_DIAS_MICRO, esEvento } from '../../lib/domain.js';
 
 // `contexto`: la fase (macro) o la macro (micro) donde vive la actividad; su
 // calendario la muestra y no deja salir de ella, como en el formulario.
@@ -36,7 +36,10 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
         <span className="sr-only">Nombre</span>
         <input ref={nombreRef} className="input" value={borrador.nombre} onChange={cambiar('nombre')} />
       </label>
-      {kind === 'macro' ? (
+      {kind === 'macro' && esEvento(actividad) ? (
+        // Un evento dura un día: se mueve entero. Su hora va en Más opciones.
+        <SelectorFecha etiqueta="Día" valor={borrador.inicio || null} contexto={contexto} fechaFinal={fechaFinal} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, inicio: v, fin: v }))} />
+      ) : kind === 'macro' ? (
         <>
           <SelectorFecha etiqueta="Inicio" valor={borrador.inicio || null} contexto={contexto} fechaFinal={fechaFinal} onCambio={(v) => v && setBorrador((previo) => ({ ...previo, inicio: v }))} />
           <span className="acts-edicion-flecha" aria-hidden="true">→</span>
@@ -90,7 +93,7 @@ export default function EdicionEnFila({ kind, actividad, responsables, onGuardar
         {faltan.length > 0 && <small className="acts-edicion-falta" role="status">Falta: {faltan.join(', ')}.</small>}
         <button type="button" className="btn-cta acts-mini" onClick={guardar} disabled={faltan.length > 0}>Guardar</button>
         <button type="button" className="btn-ghost acts-mini" onClick={onCancelar}>Cancelar</button>
-        <button type="button" className="btn-ghost acts-mini" onClick={onMasOpciones} title="Abrir el formulario completo: esfuerzo, varias personas y lo que se espera">Más opciones</button>
+        <button type="button" className="btn-ghost acts-mini" onClick={onMasOpciones} title={kind === 'macro' && esEvento(actividad) ? 'Abrir el formulario completo: hora, esfuerzo, varias personas y lo que se espera' : 'Abrir el formulario completo: esfuerzo, varias personas y lo que se espera'}>Más opciones</button>
       </span>
     </div>
   );
