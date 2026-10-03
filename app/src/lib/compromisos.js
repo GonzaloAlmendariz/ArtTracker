@@ -16,10 +16,15 @@ const lista = (valor) => (Array.isArray(valor) ? valor : []);
 // Quién, cuándo y cómo va ya se muestran aparte (responsables, fecha, estado):
 // el título es solo la acción, sin esas referencias ni las rayas que las unían.
 // Pero si la referencia va dentro de la frase («Para el 30 set a Kamila queda
-// pendiente…»), quitarla la rompe: ahí se queda con su etiqueta visible.
+// pendiente…»), quitarla la rompe: ahí se queda con su etiqueta visible. Lo
+// mismo si abre una oración o un paréntesis a media línea («…proyecto. Ulises
+// va a…») o si cierra la frase pero la pide la palabra anterior («…, para el
+// 30 set.»): sin ella quedaba «para el — .».
 const CLASES_APARTE = new Set(['persona', 'fecha', 'plazo', 'responsable', 'estado']);
 const TERMINA_EN_PALABRA = /[\p{L}\p{N}]\s*$/u;
+const ABRE_FRASE = /(?:[\p{L}\p{N}]|[\p{L}\p{N}][.!?]|[(¿¡])\s*$/u;
 const EMPIEZA_EN_PALABRA = /^\s*[\p{L}\p{N}]/u;
+const PIDE_COMPLEMENTO = /(?:^|[^\p{L}])(?:a|al|ante|con|de|del|desde|e|el|en|entre|hacia|hasta|la|las|los|o|para|por|según|sin|sobre|tras|u|un|una|y)\s*$/iu;
 export function tituloDeCompromiso(texto = '') {
   const fragmentos = fragmentosInline(texto);
   const sinReferencias = fragmentos
@@ -27,13 +32,21 @@ export function tituloDeCompromiso(texto = '') {
       if (f.tipo !== 'referencia' || !CLASES_APARTE.has(f.clase)) return f.texto;
       const antes = fragmentos[i - 1];
       const despues = fragmentos[i + 1];
-      const dentroDeLaFrase = antes?.tipo !== 'referencia' && despues?.tipo !== 'referencia'
-        && TERMINA_EN_PALABRA.test(antes?.texto ?? '') && EMPIEZA_EN_PALABRA.test(despues?.texto ?? '');
+      const textoAntes = antes?.tipo === 'referencia' ? '' : antes?.texto ?? '';
+      const dentroDeLaFrase = (ABRE_FRASE.test(textoAntes)
+          && despues?.tipo !== 'referencia' && EMPIEZA_EN_PALABRA.test(despues?.texto ?? ''))
+        || PIDE_COMPLEMENTO.test(textoAntes);
       return dentroDeLaFrase ? f.texto : ' — ';
     })
     .join('');
   const limpio = textoPlano(sinReferencias, { unaLinea: true })
     .replace(/(\s[—–·|]\s*)+(?=\s[—–·|]\s)/g, '')
+    // La raya que ocupaba una referencia quitada no queda colgando antes del
+    // punto, y el espacio escrito antes de un signo o tras un paréntesis se va.
+    .replace(/\s+[—–]\s*(?=[.,;:!?)])/g, '')
+    .replace(/\s+(?=[.,;:!?)])/g, '')
+    .replace(/([(¿¡])\s+/g, '$1')
+    .replace(/\s*\(\)/g, '')
     .replace(/^[\s—–\-·,:;|]+|[\s—–\-·,:;|]+$/g, '')
     .replace(/\s{2,}/g, ' ');
   if (limpio) return limpio.charAt(0).toUpperCase() + limpio.slice(1);

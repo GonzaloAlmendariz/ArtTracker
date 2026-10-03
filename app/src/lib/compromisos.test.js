@@ -237,6 +237,36 @@ test('el título conserva las referencias que van dentro de la frase', () => {
   assert.equal(tituloDeCompromiso('Enviar el informe @[Kamila](persona:r-2) @[14 ago](fecha:2026-08-14)'), 'Enviar el informe');
 });
 
+test('una referencia que cierra la frase pero la pide la palabra anterior se queda', () => {
+  // El caso real: sin la fecha quedaba «…, para el — .».
+  assert.equal(
+    tituloDeCompromiso('@[Gonzalo](persona:r-1) Enviar a CCSS el correo con el cambio de metodología, para el @[30 set](fecha:2026-09-30).'),
+    'Enviar a CCSS el correo con el cambio de metodología, para el 30 set.',
+  );
+  assert.equal(tituloDeCompromiso('Mandar la base a @[Kamila](persona:r-2)'), 'Mandar la base a Kamila');
+  assert.equal(tituloDeCompromiso('Llamar a @[Renzo](persona:r-1) @[2 oct](fecha:2026-10-02)'), 'Llamar a Renzo');
+  // Si no la pide, se quita sin dejar la raya colgando antes del punto.
+  assert.equal(tituloDeCompromiso('Revisar el informe @[30 set](fecha:2026-09-30).'), 'Revisar el informe.');
+  assert.equal(tituloDeCompromiso('Revisar el informe @[30 set](fecha:2026-09-30), luego enviarlo'), 'Revisar el informe, luego enviarlo');
+  assert.equal(tituloDeCompromiso('Enviar el informe (@[Kamila](persona:r-2))'), 'Enviar el informe');
+});
+
+test('una persona que abre una oración o un paréntesis a media línea se queda', () => {
+  assert.equal(
+    tituloDeCompromiso('Stefano está en otro proyecto. @[Ulises](persona:r-3) va a encargarse de las aulas'),
+    'Stefano está en otro proyecto. Ulises va a encargarse de las aulas',
+  );
+  assert.equal(
+    tituloDeCompromiso('Reunirse con el ingeniero para que podamos ( @[Kamila](persona:r-2) y @[Gonzalo](persona:r-1) ) aclararle los puntos'),
+    'Reunirse con el ingeniero para que podamos (Kamila y Gonzalo) aclararle los puntos',
+  );
+  // El espacio escrito antes del punto no se arrastra al título.
+  assert.equal(
+    tituloDeCompromiso('Tener la versión final para el @[2 oct](fecha:2026-10-02) . Luego la aprobación'),
+    'Tener la versión final para el 2 oct. Luego la aprobación',
+  );
+});
+
 test('una persona nombrada dos veces en la misma línea cuenta una sola vez', () => {
   const data = {
     proyectos: [{ id: 'p1', nombre: 'Uno', estado: 'ejecucion' }],
