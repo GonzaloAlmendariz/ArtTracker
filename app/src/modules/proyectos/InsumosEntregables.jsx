@@ -4,11 +4,11 @@ import { senalar } from '../../app/llegada.js';
 import { VisuallyHidden } from '@astryxdesign/core/VisuallyHidden';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN, ESTADO_ENTREGABLE_LABEL,
-  diffDays, entregableCerrado, fmtLargo, hoyISO, macrosDe, microsDe, progresoProyecto,
+  entregableCerrado, fmtLargo, hoyISO, macrosDe, microsDe, progresoProyecto,
 } from '../../lib/domain.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
-import { anticipacionDe, claseDe } from '../../lib/revision.js';
+import { anticipacionDe, claseDe, lecturaPlazo, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
@@ -54,18 +54,9 @@ function notaCambioEstado(detalle) {
   return 'El cambio queda registrado en el historial del entregable.';
 }
 
-function lecturaTemporal(entregable, hoy = hoyISO()) {
-  const dias = diffDays(hoy, entregable.fecha);
-  const vencido = dias < 0 && !entregableCerrado(entregable);
-  const texto = vencido
-    ? `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día de atraso' : 'días de atraso'}`
-    : entregableCerrado(entregable)
-      ? 'Cerrado'
-      : dias === 0
-        ? 'Vence hoy'
-        : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`;
-  return { dias, vencido, texto };
-}
+// El atraso corre contra el plazo de quien tiene el producto: en tu revisión
+// no hay atraso del equipo (lib/revision.js, plazoVigente).
+const lecturaTemporal = (entregable, hoy = hoyISO()) => lecturaPlazo(entregable, hoy);
 
 function razonEntregableIncompleto(entregable) {
   const faltaNombre = !entregable.nombre.trim();
@@ -169,7 +160,10 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const siguienteEntregable = entregablesOrdenados.find((item) => !entregableCerrado(item)) ?? null;
   const fechaReferencia = hoyISO();
   const siguienteTemporal = siguienteEntregable
-    ? lecturaTemporal(siguienteEntregable, fechaReferencia)
+    ? (() => {
+      const lectura = lecturaTemporal(siguienteEntregable, fechaReferencia);
+      return { ...lectura, texto: lectura.texto ?? textoDeProducto(siguienteEntregable, fechaReferencia) };
+    })()
     : null;
   const avanceEjecucion = progresoProyecto(data, proyecto.id);
   const creandoInsumo = modoCreacion === 'insumo';

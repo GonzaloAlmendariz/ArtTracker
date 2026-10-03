@@ -4,22 +4,19 @@
 import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import {
-  ESTADO_ENTREGABLE_LABEL, diffDays, entregableCerrado, fmtLargo, responsablesDeEntregable,
+  ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances, textoDeProducto } from '../../lib/revision.js';
+import {
+  CLASE_ENTREGABLE_LABEL, avancesDe, cicloDe, claseDe, fechaRevision, lecturaPlazo, resumenDeAvances, textoDeProducto,
+} from '../../lib/revision.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
   IconBandera, IconCita, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
-function plazoDicho(entregable, hoy) {
-  if (entregableCerrado(entregable)) return 'Cerrado';
-  const dias = diffDays(hoy, entregable.fecha);
-  if (dias < 0) return `${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día de atraso' : 'días de atraso'}`;
-  if (dias === 0) return 'Vence hoy';
-  return dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`;
-}
+// En tu revisión no corre plazo del equipo: se dice en qué va.
+const plazoDicho = (entregable, hoy) => lecturaPlazo(entregable, hoy).texto ?? textoDeProducto(entregable, hoy);
 
 export default function GanttEntregableInspector({
   entregable, proyecto, macros = [], micros = [], responsables = [], bitacora = [], hoy, readOnly = false, conOrigen = false,
@@ -31,7 +28,7 @@ export default function GanttEntregableInspector({
     ? macros.find((item) => item.id === micro.macroId) ?? null
     : entregable.macroId ? macros.find((item) => item.id === entregable.macroId) ?? null : null;
   const etapa = macro?.etapaId ? (proyecto.etapas ?? []).find((item) => item.id === macro.etapaId) ?? null : null;
-  const vencido = !entregableCerrado(entregable) && entregable.fecha < hoy;
+  const vencido = lecturaPlazo(entregable, hoy).vencido;
   const ciclo = cicloDe(entregable);
   const revisionDesde = !entregableCerrado(entregable) && entregable.estado !== 'aprobado' ? fechaRevision(entregable) : null;
   const nombreDe = (id) => responsables.find((persona) => persona.id === id)?.nombre ?? null;

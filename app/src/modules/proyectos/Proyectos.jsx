@@ -44,6 +44,7 @@ import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../compo
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
+import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
@@ -1442,9 +1443,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   <p className="ficha-resumen-hito">
                     <span className="micro-label">Próximo entregable</span>
                     <strong>{siguienteEntregable.nombre}</strong>
-                    <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {diffDays(hoy, siguienteEntregable.fecha) < 0
-                      ? `${contar(Math.abs(diffDays(hoy, siguienteEntregable.fecha)), 'día', 'días')} de atraso`
-                      : `faltan ${contar(diffDays(hoy, siguienteEntregable.fecha), 'día', 'días')}`}</small>
+                    {/* En tu revisión no corre plazo del equipo: se dice en qué va. */}
+                    <small className="tnum">{fmtCorto(siguienteEntregable.fecha)}, {(lecturaPlazo(siguienteEntregable, hoy).texto
+                      ?? textoDeProducto(siguienteEntregable, hoy)).toLocaleLowerCase('es')}</small>
                   </p>
                 ) : (
                   <p>Todos los entregables se entregaron.</p>

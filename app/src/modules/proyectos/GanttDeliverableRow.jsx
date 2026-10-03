@@ -3,6 +3,7 @@
 // como tipo, pero la marca sobre el eje de días es siempre un rombo con tono
 // por estado (mismo glifo que la cinta de compromisos al pie).
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
+import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
 import { IconEntregable } from '../../lib/icons.js';
 
 // Elegir el entregable (su nombre o su rombo) abre su detalle de lectura,
@@ -11,7 +12,7 @@ export default function GanttDeliverableRow({
   fila, col, totalDias, hoy, vinculada = false, seleccionada = false, onSeleccionar, onResaltar, onLiberar,
 }) {
   const columna = col(fila.fecha);
-  const vencido = fila.estado !== 'entregado' && Boolean(hoy) && fila.fecha < hoy;
+  const vencido = Boolean(hoy) && entregableVencido(fila, hoy);
   const estado = vencido
     ? 'Fuera de fecha'
     : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';

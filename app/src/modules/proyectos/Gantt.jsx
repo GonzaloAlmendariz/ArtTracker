@@ -20,7 +20,7 @@ import {
 } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
-import { ventanasDeRevision } from '../../lib/revision.js';
+import { entregableVencido, ventanasDeRevision } from '../../lib/revision.js';
 import { EmptyState, FiltroProyecto, IconButton, ViewSwitch, useAccionEnCurso } from '../../components/ui.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
@@ -1828,7 +1828,7 @@ export default function Gantt({
                       </div>}
                       {ejecutiva && (f.entregablesFase ?? []).map((entregable) => {
                         if (!recortarAPeriodo(entregable.fecha)) return null;
-                        const vencidoFase = entregable.estado !== 'entregado' && entregable.fecha < hoy;
+                        const vencidoFase = entregableVencido(entregable, hoy);
                         const estadoFase = vencidoFase ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado;
                         const resaltarFase = () => resaltarEntregables(entregable.fecha, [{
                           ...entregable, proyectoId: f.proyectoId, proyectoCodigo: f.proyectoCodigo, pColor: f.pColor,
@@ -2026,7 +2026,7 @@ export default function Gantt({
                     aria-hidden="true" />
                 ))}
                 {cintaCompromisos.map(({ fecha, items }) => {
-                  const vencido = items.some((item) => item.estado !== 'entregado' && fecha < hoy);
+                  const vencido = items.some((item) => entregableVencido(item, hoy));
                   const estadoCinta = estadoGrupoCinta(items);
                   const principal = items.find((item) => item.estado !== 'entregado') ?? items[0];
                   const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente; revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');

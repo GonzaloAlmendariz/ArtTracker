@@ -5,6 +5,7 @@ import { analizarPlanCapacidad } from './capacity-planning.js';
 import { planRecuperacion } from './health-actions.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
 import { proyectosOperativos } from './project-lifecycle.js';
+import { entregableVencido } from './revision.js';
 
 const ESTADOS = [
   { min: 85, id: 'estable', label: 'Bien', descripcion: 'Plan bajo control' },
@@ -90,8 +91,8 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     const fin = item.fin ?? (item.fecha ? rangoMicro(item).fin : null);
     return item.estado !== 'hecha' && fin && fin < hoy;
   });
-  const entregablesVencidos = (proyecto.entregables ?? []).filter((item) =>
-    item.estado !== 'entregado' && item.fecha && item.fecha < hoy);
+  // En tu revisión no hay atraso del equipo (revision.js, plazoVigente).
+  const entregablesVencidos = (proyecto.entregables ?? []).filter((item) => entregableVencido(item, hoy));
   const bloqueos = (proyecto.controles ?? []).filter((item) => item.estado === 'bloqueado');
   const controlesFueraDeFecha = (proyecto.controles ?? []).filter((item) =>
     !CONTROL_TERMINAL.has(item.estado) && item.estado !== 'bloqueado' && item.fechaObjetivo && item.fechaObjetivo < hoy);

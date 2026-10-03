@@ -8,6 +8,7 @@ import { esperaActiva, esperaVencida, loQueEsperoDeOtros } from './esperas.js';
 import { vencioAhora } from './momento-dia.js';
 import { riesgosDeCascadaCartera } from './cascada.js';
 import { cronogramaDicho } from './reuniones.js';
+import { plazoVigente } from './revision.js';
 
 // Primera letra en mayúscula: los detalles son frases.
 const mayuscula = (texto) => (texto ? texto[0].toUpperCase() + texto.slice(1) : texto);
@@ -169,16 +170,19 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     }
 
     for (const entregable of proyecto.entregables ?? []) {
-      if (entregable.estado === 'entregado') continue;
-      const ventana = prioridadFecha(entregable.fecha, hoy);
+      // Corre el plazo de quien lo tiene: en tu revisión no hay atraso del
+      // equipo; al corregirlo, cuenta el plazo de la devolución.
+      const plazo = plazoVigente(entregable);
+      const ventana = plazo && prioridadFecha(plazo.fecha, hoy);
       if (!ventana) continue;
+      const que = plazo.tipo === 'correccion' ? 'Corrección' : 'Entregable';
       agregar({
         id: `entregable:${proyecto.id}:${entregable.id}`, tipo: 'entregable', origen: 'Entregables',
         proyectoId: proyecto.id,
         responsableId: entregable.responsableId ?? responsableId,
         responsableIds: entregable.responsableId ? [entregable.responsableId] : responsableIds,
-        fecha: entregable.fecha, ...ventana,
-        titulo: ventana.dias < 0 ? `Entregable vencido: ${entregable.nombre || 'sin nombre'}` : `Entregable próximo: ${entregable.nombre || 'sin nombre'}`,
+        fecha: plazo.fecha, ...ventana,
+        titulo: `${que} ${ventana.dias < 0 ? 'vencid' : 'próxim'}${que === 'Corrección' ? 'a' : 'o'}: ${entregable.nombre || 'sin nombre'}`,
         detalle: ventana.dias < 0
           ? `${Math.abs(ventana.dias)} ${Math.abs(ventana.dias) === 1 ? 'día' : 'días'} de atraso.`
           : ventana.dias === 1 ? 'Falta 1 día.' : `Faltan ${ventana.dias} días.`,

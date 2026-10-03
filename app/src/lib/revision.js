@@ -11,7 +11,7 @@
 // fecha). La revisión empieza antes de la fecha: `anticipacionDias` días
 // hábiles (interno 1, al cliente 5 si no se dice otra cosa).
 import {
-  addDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo,
+  addDays, diffDays, entregableCerrado, entregablesDeMacro, entregablesDeMicro, esFinDeSemana, feriadosSet, fmtCorto, fmtLargo,
   proyectoFinalizado, responsablesDeActividad, responsablesDeEntregable, toISO,
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
@@ -177,6 +177,44 @@ export function cicloDe(entregable) {
   }
   return { ...base, fase: 'elaboracion', turno: 'equipo' };
 }
+
+// Contra qué fecha corre el atraso de un entregable (dueño, 3 oct: «la
+// revisión no debería indicar retraso porque la persona cumplió con el plazo;
+// ahora está en mis manos revisarlo»). En lo interno la fecha es del equipo y
+// solo corre mientras el producto está en sus manos: al elaborarlo, la fecha
+// pactada; al corregirlo, el plazo que se le dio al devolverlo. En tu revisión
+// o con visto bueno no hay plazo del equipo que vencer. Lo oficial (al
+// cliente, del cronograma del cliente) se mide siempre contra su fecha hasta
+// entregarlo: ese compromiso no se mueve.
+export function plazoVigente(entregable) {
+  if (!entregable || entregableCerrado(entregable)) return null;
+  const pactada = ISO.test(entregable.fecha ?? '') ? { fecha: entregable.fecha, tipo: 'entrega' } : null;
+  if (esOficial(entregable)) return pactada;
+  if (entregable.estado === 'en_revision' || entregable.estado === 'aprobado') return null;
+  const ciclo = cicloDe(entregable);
+  if (ciclo.fase === 'comentarios') return ciclo.plazo ? { fecha: ciclo.plazo, tipo: 'correccion' } : null;
+  return pactada;
+}
+
+const contarDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+
+// El plazo vigente leído contra hoy. `texto` es null cuando no corre ninguno
+// (en tu revisión, con visto bueno): ahí lo dice el ciclo, no un plazo.
+export function lecturaPlazo(entregable, hoy) {
+  if (entregableCerrado(entregable)) return { dias: null, vencido: false, texto: 'Cerrado', plazo: null };
+  const plazo = plazoVigente(entregable);
+  if (!plazo || !ISO.test(hoy ?? '')) return { dias: null, vencido: false, texto: null, plazo };
+  const dias = diffDays(hoy, plazo.fecha);
+  const correccion = plazo.tipo === 'correccion';
+  const texto = dias < 0
+    ? `${contarDias(-dias)} de atraso${correccion ? ' en la corrección' : ''}`
+    : dias === 0
+      ? (correccion ? 'La corrección vence hoy' : 'Vence hoy')
+      : `${dias === 1 ? 'Falta' : 'Faltan'} ${contarDias(dias)}${correccion ? ' para la corrección' : ''}`;
+  return { dias, vencido: dias < 0, texto, plazo };
+}
+
+export const entregableVencido = (entregable, hoy) => lecturaPlazo(entregable, hoy).vencido;
 
 // ── Bandeja del dueño ───────────────────────────────────────────────────────
 // Los productos ordenados por turno: lo que espera su revisión, lo que tiene

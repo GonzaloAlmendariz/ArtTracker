@@ -437,7 +437,7 @@ export default function EntregablesLane({
                               <span className="entregable-deadline">
                                 <StatusDot
                                   variant={temporal.vencido ? 'error' : estado.variant}
-                                  label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto}`}
+                                  label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto ?? cicloTexto ?? ''}`}
                                 />
                                 <span>
                                   <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>

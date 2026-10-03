@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
-  diaEnFrase, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances, observacionesAVerificar,
+  diaEnFrase, entregableVencido, lecturaPlazo, plazoVigente, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances, observacionesAVerificar,
 } from './revision.js';
 import {
   addEntregable, darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, marcarObservacion, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
@@ -266,4 +266,39 @@ test('una ronda antigua con comentario en texto se lee como una observación por
   assert.equal(soloLectura, true);
   // Sin rondas devueltas, nada por verificar.
   assert.equal(observacionesAVerificar(entregable(base())), null);
+});
+
+test('el atraso corre solo mientras el equipo tiene el producto interno', () => {
+  // Pactado para el 30 sep; hoy es 2 oct.
+  let d = base();
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-02').texto, '2 días de atraso');
+  // Lo entregó: está en tu revisión y no hay atraso del equipo.
+  d = recibirParaRevision({ ...ids, fecha: '2026-09-30T17:00:00.000Z' })(d);
+  assert.equal(plazoVigente(entregable(d)), null);
+  assert.deepEqual(lecturaPlazo(entregable(d), '2026-10-02'), { dias: null, vencido: false, texto: null, plazo: null });
+  // Devuelto con observaciones y nueva fecha: corre la corrección.
+  d = devolverConComentarios({ ...ids, observaciones: ['Ajustar títulos'], plazo: '2026-10-02', fecha: '2026-10-01T09:00:00.000Z' })(d);
+  assert.deepEqual(plazoVigente(entregable(d)), { fecha: '2026-10-02', tipo: 'correccion' });
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-02').texto, 'La corrección vence hoy');
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-01').texto, 'Falta 1 día para la corrección');
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-05').texto, '3 días de atraso en la corrección');
+  assert.equal(entregableVencido(entregable(d), '2026-10-05'), true);
+  // Lo reenvía y le das el visto bueno: tampoco hay atraso.
+  d = recibirParaRevision({ ...ids, fecha: '2026-10-02T17:00:00.000Z' })(d);
+  assert.equal(entregableVencido(entregable(d), '2026-10-05'), false);
+  d = darVistoBueno({ ...ids, fecha: '2026-10-03T09:00:00.000Z' })(d);
+  assert.equal(entregableVencido(entregable(d), '2026-10-05'), false);
+  // Entregado: cerrado.
+  d = updSub('p1', 'entregables', 'e1', { estado: 'entregado' })(d);
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-05').texto, 'Cerrado');
+});
+
+test('lo que va al cliente se mide contra su fecha aunque esté en tu revisión', () => {
+  let d = updSub('p1', 'entregables', 'e1', { clase: 'cliente' })(base());
+  d = recibirParaRevision({ ...ids, fecha: '2026-09-29T15:00:00.000Z' })(d);
+  assert.equal(lecturaPlazo(entregable(d), '2026-10-01').texto, '1 día de atraso');
+  // Un estado puesto a mano sin rondas tampoco esconde el atraso de lo interno en elaboración.
+  const enCurso = { ...entregable(base()), estado: 'en_curso' };
+  assert.equal(entregableVencido(enCurso, '2026-10-01'), true);
+  assert.equal(entregableVencido({ ...enCurso, estado: 'en_revision' }, '2026-10-01'), false);
 });
