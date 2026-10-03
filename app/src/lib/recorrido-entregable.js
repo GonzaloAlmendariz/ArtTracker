@@ -40,6 +40,16 @@ export function puntualidadDeRonda(entregable, indice) {
   return { plazo, dias: Math.max(0, dias) };
 }
 
+// Si las rondas llegaron a tiempo, en pocas palabras (fichas del detalle).
+export function resumenPuntualidad(entregable) {
+  const rondas = normalizarRondas(entregable?.rondas);
+  const medidas = rondas.map((_, i) => puntualidadDeRonda(entregable, i)).filter((p) => p.dias != null);
+  if (!medidas.length) return 'Sin fecha con qué medirlas';
+  const tarde = medidas.filter((p) => p.dias > 0).length;
+  if (!tarde) return medidas.length === 1 ? 'Llegó a tiempo' : 'Todas llegaron a tiempo';
+  return tarde === 1 ? '1 llegó tarde' : `${tarde} llegaron tarde`;
+}
+
 export const textoPuntualidad = ({ dias }) => (dias == null ? null
   : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} después de lo pactado`);
 

@@ -54,7 +54,7 @@ encuentra nada pendiente.
 
 ## Medición
 
-Capturador sin depender del panel del navegador: `captura.mjs` y `medir.sh` en el scratchpad (Playwright con Chrome, `?demo`, tema claro; `bash medir.sh <escenario>…` mide a 1440×900 y 1180×720 y guarda capturas). Escenarios hoy: `panel`, `devolver`, `detalle`.
+Capturador sin depender del panel del navegador: `captura.mjs` y `medir.sh` en el scratchpad (Playwright con Chrome, `?demo`, tema claro; escenarios `panel`, `devolver`, `detalle`, `llegada`, `ciclo` con ESCALA, `leyenda`, `inspector` con BAJAR; `bash medir.sh <escenario>…` mide a 1440×900 y 1180×720 y guarda capturas). Escenarios hoy: `panel`, `devolver`, `detalle`.
 
 Runner: `auditoria-estetica.js` en el scratchpad de la sesión (el encargo trae
 la ruta; si la sesión cambió, se reescribe desde esta tabla). Se pega en
@@ -103,7 +103,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U3 | Insumos y entregables › detalle: fichas y recorrido | alta | cajas 4 (fichas con borde en el detalle con borde) · notas 2 (bloqueo y bitácora vacía con punto final) · ruido 2 (Revisión y Plazo repetían el panel y «Ahora») · un «·» en las menciones | hecho |
 | U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | fila 28/28/32/28 px · ruido 3 (nombre del entregable ×3, «Cambio» repetía la frase) · notas 2 («Nada se guarda hasta confirmar.» y la de historial de relleno) · fichas 3+1 | hecho |
 | U5 | Cronograma › carril del ciclo de revisión, rombo y leyenda (Semanas, Días, Meses) | alta | carril 0 a 1440 y 1180 en Semanas · en Meses (20 px por día) los círculos de 16 px tapaban los tramos · leyenda: textoDiminuto 6 (`em` a .92em), nota 1 (tres oraciones con punto), «Visto bueno» solo en un renglón | hecho |
-| U6 | Cronograma › detalle del entregable (recorrido compacto) | alta | — | pendiente |
+| U6 | Cronograma › detalle del entregable (recorrido compacto) | alta | cajas 2 (observaciones con caja dentro del panel) · ruido 3 («En tu revisión» ×4: chip, Entrega, Revisión, Ahora) · «X. Tu revisión desde…» unido con punto | hecho |
 | U7 | Panorama › Revisión de productos (bandeja y diálogo de devolver) | alta | notas 3 | pendiente |
 | U8 | Panorama › Cierre del día | media | — | pendiente |
 | U9 | Panorama › Resumen operativo (y `?demo=reunion`) | media | — | pendiente |
@@ -134,4 +134,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U2 | 80f84bb | rondas como línea de tiempo sin cajas (punto con el tono del resultado, «a tiempo» en el mismo renglón), columna de 240 px, devolución sin caja propia; runner en 0 en panel y devolución a 1440 y 1180; capturas antes/después en el scratchpad |
 | 2026-10-03 | U3 | 1ac2035 | fichas como banda sin cajas cerrada por un filete; «Bloquea el cierre de su micro»; bitácora vacía en dos piezas con «#» como tecla; Revisión dice si llegaron a tiempo; «Ahora» sin detalle cuando no corre plazo; «·» → coma en menciones; runner 0 a 1440 y 1180 |
 | 2026-10-03 | U4 | 24371fb | fila de llegada a una sola altura (32 en diálogos); detalles solo Fecha de entrega y la macro o micro si se llama distinto; notas cortas sin punto o ninguna; contrato del kit: «Nada se guarda hasta confirmar.» → el confirmLabel explícito (mutante: gate 41 sin el cambio de contrato); qa:dialogos también con reloj de viernes en fin de semana; runner 0 a 1440 y 1180 |
-| 2026-10-03 | U5 | (en el commit de U6) | `is-dias-angostos` (día < 28 px) deja el envío como punto; leyenda con `em` del mismo tamaño, pista en tres piezas sin punto, «Ronda entregada»; runner 0 en carril y leyenda a 1440 y 1180; captura en Meses revisada |
+| 2026-10-03 | U5 | d762a9b | `is-dias-angostos` (día < 28 px) deja el envío como punto; leyenda con `em` del mismo tamaño, pista en tres piezas sin punto, «Ronda entregada»; runner 0 en carril y leyenda a 1440 y 1180; captura en Meses revisada |
+| 2026-10-03 | U6 | (en el commit de U7) | Entrega calla si no corre plazo; Revisión dice «2 rondas, todas llegaron a tiempo» (`resumenPuntualidad` pasa a lib/recorrido-entregable.js); revisión prevista en su propio renglón; observaciones del recorrido compacto sin caja; runner 0 a 1440 y 1180 |

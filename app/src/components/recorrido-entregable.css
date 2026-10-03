@@ -147,3 +147,8 @@
 .recorrido.is-compacto .recorrido-paso { --nodo: var(--space-4); grid-template-columns: var(--nodo) minmax(0, 1fr); padding-bottom: var(--space-2); }
 .recorrido.is-compacto .recorrido-cuando { grid-column: 2; padding-top: 0; }
 .recorrido.is-compacto .recorrido-nodo svg { width: calc(var(--icon-micro) - 2px); height: calc(var(--icon-micro) - 2px); }
+
+/* Compacto: las observaciones como lista simple, sin caja por renglón (el
+   detalle del cronograma ya es un panel). */
+.recorrido.is-compacto .recorrido-observaciones { gap: var(--space-1); }
+.recorrido.is-compacto .recorrido-observaciones li { padding: 0; border: 0; background: none; }

@@ -11,7 +11,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
-import { puntualidadDeRonda } from '../../lib/recorrido-entregable.js';
+import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
@@ -43,16 +43,6 @@ import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.
 import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
-
-// Si las rondas llegaron a tiempo, en pocas palabras.
-function resumenPuntualidad(entregable) {
-  const rondas = Array.isArray(entregable.rondas) ? entregable.rondas : [];
-  const medidas = rondas.map((_, i) => puntualidadDeRonda(entregable, i)).filter((p) => p.dias != null);
-  if (!medidas.length) return 'Sin fecha con qué medirlas';
-  const tarde = medidas.filter((p) => p.dias > 0).length;
-  if (!tarde) return medidas.length === 1 ? 'Llegó a tiempo' : 'Todas llegaron a tiempo';
-  return tarde === 1 ? '1 llegó tarde' : `${tarde} llegaron tarde`;
-}
 
 // Revisión: días hábiles antes de la entrega en que el dueño espera tenerlo.
 const OPCIONES_ANTICIPACION = [0, 1, 2, 3, 5, 7, 10];

@@ -4,6 +4,7 @@
 import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
   ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
@@ -16,8 +17,8 @@ import {
   IconBandera, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
-// En tu revisión no corre plazo del equipo: se dice en qué va.
-const plazoDicho = (entregable, hoy) => lecturaPlazo(entregable, hoy).texto ?? textoDeProducto(entregable, hoy);
+// Sin plazo que corra (en tu revisión) no se dice nada: el estado ya está arriba.
+const plazoDicho = (entregable, hoy) => lecturaPlazo(entregable, hoy).texto;
 
 export default function GanttEntregableInspector({
   entregable, proyecto, macros = [], micros = [], responsables = [], bitacora = [], hoy, readOnly = false, conOrigen = false,
@@ -64,7 +65,8 @@ export default function GanttEntregableInspector({
           <dt><IconHora aria-hidden="true" />Entrega</dt>
           <dd>
             <strong className="tnum">{rangoLegible(entregable.fecha, entregable.fecha, hoy)}</strong>
-            <span>{plazoDicho(entregable, hoy)}{revisionDesde ? `. Tu revisión desde el ${fmtLargo(revisionDesde)}` : ''}</span>
+            {plazoDicho(entregable, hoy) && <span>{plazoDicho(entregable, hoy)}</span>}
+            {revisionDesde && <span>Tu revisión desde el {fmtLargo(revisionDesde)}</span>}
           </dd>
         </div>
         <div>
@@ -87,7 +89,10 @@ export default function GanttEntregableInspector({
           <dt><IconEntregable aria-hidden="true" />Revisión</dt>
           <dd>
             <strong>{claseDe(entregable) === 'cliente' ? 'Va al cliente' : 'Interno, para tu revisión'}</strong>
-            {!entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}{ciclo.ronda > 0 ? `, ronda ${ciclo.ronda}` : ''}</span>}
+            {/* El estado ya lo dicen el chip y el recorrido: aquí, si cumplieron. */}
+            {ciclo.ronda > 0
+              ? <span>{ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}, {resumenPuntualidad(entregable).toLocaleLowerCase('es')}</span>
+              : !entregableCerrado(entregable) && <span>{textoDeProducto(entregable, hoy)}</span>}
           </dd>
         </div>
         {conOrigen && (() => {
