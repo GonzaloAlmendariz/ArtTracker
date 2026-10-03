@@ -56,6 +56,7 @@
      un borde sereno; sin el rectángulo verde por dentro. */
   .observaciones-editor textarea:focus-visible,
   .cierre-motivo textarea:focus-visible,
+  .gantt-creador-input:focus-visible,
   .llegada-ronda-hora input:focus-visible { outline: 0 !important; }
   .astryx-textarea:has(textarea:focus-visible) {
     border-color: var(--brand-primary);

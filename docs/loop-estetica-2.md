@@ -79,7 +79,7 @@ se ve) y **jerarquía** (¿lo principal es lo más visible?, sí/no).
 - `node --test app/src/lib/*.test.js` → 820 pasan, 0 fallan.
 - `node --test app/electron/*.test.cjs` → 28 pasan.
 - `cd app && npm run check:tokens` → 436 usados, todos definidos (2 presiones con escala suelta).
-- `cd app && npm run check:visual-kit` → **46 fallas** (38 al 26 sep; 6 son de
+- `cd app && npm run check:visual-kit` → **46 fallas** (39 tras U11) (38 al 26 sep; 6 son de
   los estilos del 3 oct y las corrige U0).
 - `qa:jerga`, `qa:bordes`, `qa:suelto`, `qa:truncados` se caían en el paso de
   Cierre del día los fines de semana (sin tarjetas que marcar); desde U1 la
@@ -108,7 +108,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U8 | Panorama › Cierre del día | media | runner 0 · a ojo: anillo verde de 2 px en «¿Qué pasa?» · tarea en espera con botones 2+1 (a 1180 los tres en fila se partían a 44 px) · «. motivo» en el día anterior | hecho |
 | U9 | Panorama › Resumen operativo (y `?demo=reunion`) | media | focos 4 (cabecera del proyecto contra el borde de su tarjeta) · notas 4 sin reunión y 9 con reunión (titular, subtítulo de tres oraciones, recomendaciones, vacíos) · cajas 1 = selector de período (control, falso positivo: el runner ya exime grupos de control) | hecho |
 | U10 | Gestión del área › Reporte del día e ingreso de un reporte pegado | media | vacío 0 · pegado: cajas 3 (proyecto marcado con borde, nota por proyecto con borde, «Datos clave» con borde, todo dentro del panel) | hecho |
-| U11 | Cronograma › modo Construir | media | — | pendiente |
+| U11 | Cronograma › modo Construir | media | runner 0 (2 «diminutos» eran los números de ronda ocultos con tamaño 0: falso positivo corregido en el runner) · a ojo: anillo verde de 2 px en la fila creadora (su regla pedía solo borde y perdía contra el global) · visual-kit `gantt-construir.css:202` 3 px | hecho |
 | U12 | Plan de trabajo › fila con hora límite, «depende de» y espera | media | — | pendiente |
 | U13 | Bitácora › notas en vivo con `/ @ $ #` | media | — | pendiente |
 | U14 | Cronograma oficial e interno; series en una fila | media | — | pendiente |
@@ -139,4 +139,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U7 | 2fd7dcd | vacíos sin punto; «Observaciones» como micro-label; textoDeAlargue sin punto final (y su test); fuera las reglas muertas; el runner dejaba pasar «oct.» final: corregido y repasadas U2–U7 en 0 |
 | 2026-10-03 | U8 | ed3a388 | foco sereno en «¿Qué pasa?» (borde y capa arttracker); en espera «No va bien» a todo el ancho y tres en fila solo con tarjeta ≥ 460 px (container query); motivo del día anterior con coma; todas las opciones a 28 px en 1440 y 1180; runner 0 |
 | 2026-10-03 | U9 | 3c7172a | `piezasDeFrase` (pantalla en piezas; `detalleDeFrase` y `fraseDeProyecto` siguen como frase para voz y lector); apertura y «desde» sin punto; decisiones sin punto solo en pantalla (el informe en PDF las conserva); vacíos y cabecera sin punto; anillo por dentro en la cabecera (@layer arttracker); runner 0 a 1440 y 1180 en ambos escenarios |
-| 2026-10-03 | U10 | (en el commit de U11) | proyecto marcado solo con fondo (vale también para el registro de reunión de estatus, misma clase); nota por proyecto como hoja de fondo suave; «Datos clave» como filas bajo un filete; runner 0 a 1440 y 1180 |
+| 2026-10-03 | U10 | 872ab27 | proyecto marcado solo con fondo (vale también para el registro de reunión de estatus, misma clase); nota por proyecto como hoja de fondo suave; «Datos clave» como filas bajo un filete; runner 0 a 1440 y 1180 |
+| 2026-10-03 | U11 | (en el commit de U12) | `.gantt-creador-input:focus-visible` en la anulación de @layer arttracker (medido: outline none 0px, solo borde); 3 px → calc de token; visual-kit 40 → 39; runner 0 a 1440 y 1180 |
