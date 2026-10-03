@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconButton } from '../../components/ui.jsx';
-import { IconEditar } from '../../lib/icons.js';
+import { IconDesplegar, IconEditar } from '../../lib/icons.js';
 
 // El nombre de una fila de la lista. Con `onAbrir` (entregables), el nombre
 // abre su detalle de lectura y editar es una acción aparte: el lápiz de la
@@ -56,6 +56,8 @@ export default function NombreListaEditable({
         {Icon && <Icon aria-hidden="true" />}
         <span ref={etiquetaRef} className="lista-nombre-texto">{nombre}</span>
         {tieneBorrador && <Badge variant="neutral" label="Borrador" />}
+        {/* El detalle se abre de a uno: la flecha dice cuál está abierto. */}
+        {onAbrir && <IconDesplegar className="lista-nombre-flecha" data-abierto={abierto || undefined} aria-hidden="true" />}
       </button>
       {onAbrir && (
         <IconButton

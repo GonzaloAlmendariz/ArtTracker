@@ -1167,6 +1167,17 @@
   text-align: start;
   cursor: pointer;
 }
+.lista-nombre-flecha {
+  flex: none;
+  align-self: center;
+  width: var(--icon-micro);
+  height: var(--icon-micro);
+  color: var(--text-faint);
+  transition: transform var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-std);
+}
+.lista-nombre-editable:hover .lista-nombre-flecha { color: var(--primary); }
+.lista-nombre-flecha[data-abierto] { transform: rotate(180deg); color: var(--primary); }
+@media (prefers-reduced-motion: reduce) { .lista-nombre-flecha { transition: none; } }
 .lista-nombre-editable:focus-visible {
   color: var(--primary);
   text-decoration: underline;
