@@ -171,7 +171,7 @@ export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null }
   // Lo que va al cliente sigue corriendo contra su fecha aunque lo tengas tú.
   const enTusManos = plazo.plazo && plazo.texto
     ? (plazo.vencido ? plazo.texto : `Al cliente el ${fmtCorto(plazo.plazo.fecha)}`)
-    : 'Sin plazo del equipo';
+    : null;
   const ahora = {
     elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha pactada: ${fmtCorto(entregable.fecha)}` : null },
     listo: { titulo: 'Espera tu revisión', detalle: enTusManos },

@@ -1560,15 +1560,14 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 @container entregable-detalle (min-width: 640px) {
   .entregable-ficha { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Una banda, no cuatro cajas: los datos se separan por aire y un filete
+   cierra la banda antes del recorrido. */
+.entregable-ficha { padding-bottom: var(--space-3); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
 .entregable-ficha > div {
   min-width: 0;
   display: grid;
   align-content: start;
   gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-paper);
 }
 .entregable-ficha dt {
   color: var(--text-faint);
@@ -1580,7 +1579,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-ficha dd { min-width: 0; display: grid; gap: 2px; margin: 0; }
 .entregable-ficha dd strong { color: var(--text); font-size: var(--text-caption); font-weight: 680; line-height: 1.35; overflow-wrap: anywhere; }
 .entregable-ficha dd span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.entregable-ficha > div[data-vencido] { border-color: color-mix(in srgb, var(--danger) 34%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 40%, var(--surface-paper)); }
+.entregable-ficha > div[data-vencido] dd strong { color: var(--danger-fg); }
 .entregable-ficha > div[data-vencido] dd span { color: var(--danger-fg); }
 .entregable-ficha dd.entregable-ficha-personas { display: flex; align-items: center; gap: var(--space-2); }
 .entregable-ficha-personas .people-group:empty { display: none; }

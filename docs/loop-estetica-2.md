@@ -100,7 +100,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U0 | Deuda del gate que dejó el rediseño del 3 oct: `editor-observaciones.css:44` 3px, `recorrido-entregable.css:87` 3px y `:128` 2.4s, `gantt.css` #000 ×2 de la máscara y `font-size` calc del envío | alta | visual-kit 46 | hecho (46 → 40) |
 | U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | hecho |
 | U2 | Insumos y entregables › panel de revisión (rondas, llegada, «Devolver con observaciones») | alta | cajas 2 (tarjetas de ronda en el panel) a 1440 y 1180 · devolución: cajas 1 (tres niveles de borde) · hora partida «04:00 / p. m.» | hecho |
-| U3 | Insumos y entregables › detalle: fichas y recorrido | alta | — | pendiente |
+| U3 | Insumos y entregables › detalle: fichas y recorrido | alta | cajas 4 (fichas con borde en el detalle con borde) · notas 2 (bloqueo y bitácora vacía con punto final) · ruido 2 (Revisión y Plazo repetían el panel y «Ahora») · un «·» en las menciones | hecho |
 | U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | — | pendiente |
 | U5 | Cronograma › carril del ciclo de revisión, rombo y leyenda (Semanas, Días, Meses) | alta | — | pendiente |
 | U6 | Cronograma › detalle del entregable (recorrido compacto) | alta | — | pendiente |
@@ -127,4 +127,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | Apertura | 9604ff9 | tablero y línea de base |
 | 2026-10-03 | U0 | 11e22ed | visual-kit 46 → 40; envío a 11 px y máscara opaca medidos en el cronograma de ?demo; lib 820/820, build PASS |
 | 2026-10-03 | U1 | cbffe4f | causa: hoy sábado, Cierre del día sin tarjetas; `diaHabilDePrueba` + `pagina.clock.install` en `prepararPagina`; los 4 scripts en verde (mutante: sin el reloj se caían igual que antes) |
-| 2026-10-03 | U2 | (en el commit de U3) | rondas como línea de tiempo sin cajas (punto con el tono del resultado, «a tiempo» en el mismo renglón), columna de 240 px, devolución sin caja propia; runner en 0 en panel y devolución a 1440 y 1180; capturas antes/después en el scratchpad |
+| 2026-10-03 | U2 | 80f84bb | rondas como línea de tiempo sin cajas (punto con el tono del resultado, «a tiempo» en el mismo renglón), columna de 240 px, devolución sin caja propia; runner en 0 en panel y devolución a 1440 y 1180; capturas antes/después en el scratchpad |
+| 2026-10-03 | U3 | (en el commit de U4) | fichas como banda sin cajas cerrada por un filete; «Bloquea el cierre de su micro»; bitácora vacía en dos piezas con «#» como tecla; Revisión dice si llegaron a tiempo; «Ahora» sin detalle cuando no corre plazo; «·» → coma en menciones; runner 0 a 1440 y 1180 |
