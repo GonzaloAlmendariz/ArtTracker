@@ -1,0 +1,102 @@
+/* Lista de observaciones al devolver un producto (EditorObservaciones.jsx):
+   una hoja con una observación por renglón, numerada en su círculo y
+   separada por una línea fina; el pie agrega otra y recuerda los atajos. */
+.observaciones-editor {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-paper);
+  transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
+}
+.observaciones-editor:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
+/* El renglón donde escribes se distingue apenas, sin anillos. */
+.observaciones-editor li:focus-within { background: color-mix(in srgb, var(--primary-soft) 35%, transparent); }
+.observaciones-editor ol { display: grid; margin: 0; padding: 0; list-style: none; }
+.observaciones-editor li {
+  display: grid;
+  grid-template-columns: var(--space-5) minmax(0, 1fr) var(--h-control);
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.observaciones-n {
+  width: var(--space-5);
+  height: var(--space-5);
+  margin-top: calc((var(--h-control) - var(--space-5)) / 2);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: var(--text-micro);
+  font-weight: 750;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.observaciones-editor li[data-vacia] .observaciones-n { background: var(--surface-subtle); color: var(--text-faint); }
+/* Cada observación envuelve su texto: nunca se corta. */
+.observaciones-editor textarea {
+  field-sizing: content;
+  min-height: var(--h-control);
+  width: 100%;
+  resize: none;
+  padding: calc(var(--space-1) + 3px) 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-note);
+  line-height: 1.45;
+  outline: 0;
+}
+.observaciones-editor textarea::placeholder { color: var(--text-faint); }
+.observaciones-quitar {
+  width: var(--h-control);
+  height: var(--h-control);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+}
+/* Quitar aparece donde se trabaja: al pasar o al escribir en ese renglón. */
+.observaciones-editor li:hover .observaciones-quitar,
+.observaciones-editor li:focus-within .observaciones-quitar,
+.observaciones-quitar:focus-visible { opacity: 1; }
+.observaciones-quitar:hover { background: var(--surface-subtle); color: var(--text); }
+.observaciones-quitar:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover: none) { .observaciones-quitar { opacity: 1; } }
+.observaciones-quitar svg, .observaciones-agregar svg { width: var(--icon-micro); height: var(--icon-micro); }
+.observaciones-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2);
+  background: var(--surface-subtle);
+}
+.observaciones-pie small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; font-variant-numeric: tabular-nums; }
+.observaciones-agregar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--h-control);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: 650;
+  cursor: pointer;
+}
+.observaciones-agregar:hover { background: var(--primary-soft); }
+.observaciones-agregar:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

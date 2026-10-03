@@ -1,0 +1,60 @@
+// Lo que el dueño observa al devolver un producto, punto por punto (dueño,
+// 2 oct 2026: «lista de observaciones»). Cada observación es un campo; Enter
+// agrega la siguiente y una vacía no cuenta. La usan el panel de revisión del
+// entregable y Panorama › Revisión de productos.
+import { useEffect, useRef } from 'react';
+import { IconAgregar, IconCerrar } from '../lib/icons.js';
+import './editor-observaciones.css';
+
+export default function EditorObservaciones({ value, onChange, autoFocus = false }) {
+  const campos = useRef([]);
+  const enfocar = useRef(autoFocus ? 0 : null);
+  useEffect(() => {
+    if (enfocar.current == null) return;
+    campos.current[enfocar.current]?.focus();
+    enfocar.current = null;
+  });
+  const cambiar = (indice, texto) => onChange(value.map((item, i) => (i === indice ? texto : item)));
+  const agregar = (despues = value.length - 1) => {
+    enfocar.current = despues + 1;
+    onChange([...value.slice(0, despues + 1), '', ...value.slice(despues + 1)]);
+  };
+  const quitar = (indice) => {
+    enfocar.current = Math.max(0, indice - 1);
+    onChange(value.length > 1 ? value.filter((_, i) => i !== indice) : ['']);
+  };
+  const escritas = value.filter((texto) => texto.trim()).length;
+  return (
+    <div className="observaciones-editor">
+      <ol>
+        {value.map((texto, indice) => (
+          // eslint-disable-next-line react/no-array-index-key
+          <li key={indice} data-vacia={!texto.trim() || undefined}>
+            <span className="observaciones-n tnum" aria-hidden="true">{indice + 1}</span>
+            <textarea
+              ref={(nodo) => { campos.current[indice] = nodo; }}
+              rows={1}
+              value={texto}
+              aria-label={`Observación ${indice + 1}`}
+              placeholder={indice === 0 ? 'Qué debe ajustarse' : 'Otra observación'}
+              onChange={(evento) => cambiar(indice, evento.target.value)}
+              onKeyDown={(evento) => {
+                if (evento.key === 'Enter' && !evento.shiftKey) { evento.preventDefault(); agregar(indice); }
+                if (evento.key === 'Backspace' && !texto && value.length > 1) { evento.preventDefault(); quitar(indice); }
+              }}
+            />
+            <button type="button" className="observaciones-quitar" aria-label={`Quitar la observación ${indice + 1}`} onClick={() => quitar(indice)}>
+              <IconCerrar aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ol>
+      <div className="observaciones-pie">
+        <button type="button" className="observaciones-agregar" onClick={() => agregar()}>
+          <IconAgregar aria-hidden="true" /> Agregar observación
+        </button>
+        {escritas > 1 && <small>{escritas} observaciones</small>}
+      </div>
+    </div>
+  );
+}

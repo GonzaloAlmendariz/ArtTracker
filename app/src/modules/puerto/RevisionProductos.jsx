@@ -9,10 +9,11 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import EditorObservaciones from '../../components/EditorObservaciones.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
-import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, plazoCorreccionPorDefecto } from '../../lib/revision.js';
+import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import * as mut from '../../lib/mutators.js';
@@ -22,32 +23,29 @@ import './revision-productos.css';
 const fechaLarga = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
 
 function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose }) {
-  const [comentarios, setComentarios] = useState('');
+  // Una observación por punto (dueño, 2 oct 2026): en la ronda siguiente se
+  // verifican una a una en el panel de revisión del entregable.
+  const [observaciones, setObservaciones] = useState(['']);
   const [plazo, setPlazo] = useState(() => plazoCorreccionPorDefecto(hoy, feriados));
-  const listo = comentarios.trim() && plazo;
+  const escritas = observaciones.map((texto) => texto.trim()).filter(Boolean);
+  const listo = escritas.length > 0 && plazo;
   // Lo interno se alarga hasta la nueva fecha: se dice antes de devolver.
   const alarga = plazo ? textoDeAlargue(alargueDe(plazo)) : null;
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onClose()} purpose="form" width="var(--dialog-width-form)">
-      <AppDialogHeader title="Devolver con comentarios" onClose={onClose} />
+      <AppDialogHeader title="Devolver con observaciones" onClose={onClose} />
       <form
         className="astryx-dialog-cuerpo form-stack revision-devolver"
-        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ comentarios: comentarios.trim(), plazo }); }}
+        onSubmit={(event) => { event.preventDefault(); if (listo) onDevolver({ observaciones: escritas, plazo }); }}
       >
         <p className="revision-devolver-producto">
           <strong>{item.entregable.nombre}</strong>
           <span>{item.proyecto.nombre}, ronda {item.ciclo.ronda}</span>
         </p>
-        <label className="revision-devolver-comentarios">
-          <span>Comentarios</span>
-          <textarea
-            rows={5}
-            autoFocus
-            value={comentarios}
-            placeholder="Qué debe ajustarse antes de volver a enviarlo"
-            onChange={(event) => setComentarios(event.target.value)}
-          />
-        </label>
+        <div className="revision-devolver-comentarios">
+          <span>Observaciones</span>
+          <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
+        </div>
         <AppDateField
           label="Nueva fecha de entrega"
           value={plazo}
@@ -58,7 +56,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
           <Button label="Cancelar" variant="ghost" onClick={onClose} />
-          <Button label="Devolver al equipo" variant="primary" type="submit" isDisabled={!listo} />
+          <Button label={escritas.length > 1 ? `Devolver con ${escritas.length} observaciones` : 'Devolver al equipo'} variant="primary" type="submit" isDisabled={!listo} />
         </div>
       </form>
     </Dialog>
@@ -114,14 +112,15 @@ function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, on
       </dl>
       {(grupo === 'corrigiendo' || grupo === 'vencidas') && ciclo.comentarios && (
         <figure className="revision-comentarios">
-          <figcaption><IconCita aria-hidden="true" /> Tus comentarios{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
-          <p>{ciclo.comentarios}</p>
+          <figcaption><IconCita aria-hidden="true" /> Tus observaciones{ciclo.ronda > 0 ? ` de la ronda ${ciclo.ronda}` : ''}</figcaption>
+          {/* Una por punto, como se escribieron (2 oct 2026). */}
+          <ol>{(observacionesAVerificar(entregable)?.observaciones ?? []).map((o) => <li key={o.id}>{o.texto}</li>)}</ol>
         </figure>
       )}
       {(grupo === 'esperando' || grupo === 'revisando') && (
         <div className="revision-acciones" role="group" aria-label={`Revisión de ${entregable.nombre}`}>
           {grupo === 'esperando' && <Button label="Empezar revisión" variant="secondary" size="sm" onClick={onEmpezar} />}
-          <Button label="Devolver con comentarios" variant="secondary" size="sm" onClick={onDevolver} />
+          <Button label="Devolver con observaciones" variant="secondary" size="sm" onClick={onDevolver} />
           <Button label="Dar visto bueno" variant="primary" size="sm" icon={<IconHecha aria-hidden="true" />} onClick={onVistoBueno} />
         </div>
       )}
@@ -166,11 +165,11 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     toast, mutate, cambio: mut.recibirParaRevision(ids(item)), colecciones: ['proyectos'],
     mensaje: `«${item.entregable.nombre}» pasa a tu revisión`, uniqueID: 'revision-recibir',
   });
-  const devolver = (item, { comentarios, plazo }) => {
+  const devolver = (item, { observaciones, plazo }) => {
     setDevolviendo(null);
     aplicarConDeshacer({
-      toast, mutate, cambio: devolverYAlargar({ ...ids(item), comentarios, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
-      mensaje: `«${item.entregable.nombre}» vuelve al equipo con tus comentarios`, uniqueID: 'revision-devolver',
+      toast, mutate, cambio: devolverYAlargar({ ...ids(item), observaciones, plazo }), colecciones: ['proyectos', 'macros', 'micros'],
+      mensaje: `«${item.entregable.nombre}» vuelve al equipo con ${observaciones.length === 1 ? '1 observación' : `${observaciones.length} observaciones`}`, uniqueID: 'revision-devolver',
     });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);

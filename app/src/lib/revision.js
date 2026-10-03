@@ -21,6 +21,10 @@ export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
 export const ANTICIPACION_POR_CLASE = Object.freeze({ interno: 1, cliente: 5 });
 export const RESULTADOS_RONDA = Object.freeze(['visto_bueno', 'comentarios']);
+// Lo que el dueño observa al devolver, punto por punto (dueño, 2 oct 2026:
+// «lista de observaciones»): en la ronda siguiente marca cada una resuelta o
+// la deja pendiente.
+export const ESTADOS_OBSERVACION = Object.freeze(['pendiente', 'resuelta']);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -111,7 +115,46 @@ export function normalizarRondas(valor) {
       comentarios: texto(r.comentarios, 4000),
       plazoCorreccion: ISO.test(r.plazoCorreccion ?? '') ? r.plazoCorreccion : null,
       cerradaEn: instante(r.cerradaEn),
+      ...(Array.isArray(r.observaciones) && r.observaciones.length ? { observaciones: normalizarObservaciones(r.observaciones) } : {}),
     }));
+}
+
+export function normalizarObservaciones(valor) {
+  return lista(valor)
+    .map((o, i) => ({
+      id: typeof o?.id === 'string' && o.id ? o.id : `o${i + 1}`,
+      texto: texto(o?.texto, 600),
+      estado: ESTADOS_OBSERVACION.includes(o?.estado) ? o.estado : 'pendiente',
+    }))
+    .filter((o) => o.texto)
+    .slice(0, 50);
+}
+
+// Un comentario escrito de corrido, como una observación por línea (rondas
+// anteriores a la lista): se muestra, pero no se marca.
+const observacionesDeTexto = (comentarios) => String(comentarios ?? '')
+  .split('\n')
+  .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+  .filter(Boolean)
+  .map((textoLinea, i) => ({ id: `t${i + 1}`, texto: textoLinea, estado: 'pendiente' }));
+
+// Lo observado en la última devolución: lo que el equipo corrige mientras
+// tiene el producto, y lo que el dueño verifica cuando vuelve. `null` si
+// nunca se devolvió.
+export function observacionesAVerificar(entregable) {
+  const rondas = normalizarRondas(entregable?.rondas);
+  const devuelta = [...rondas].reverse().find((r) => r.resultado === 'comentarios');
+  if (!devuelta) return null;
+  // Si después de esa devolución hubo un visto bueno, ya no hay qué verificar.
+  if (rondas.slice(devuelta.n).some((r) => r.resultado === 'visto_bueno')) return null;
+  const marcables = Boolean(devuelta.observaciones?.length);
+  return {
+    ronda: devuelta.n,
+    plazo: devuelta.plazoCorreccion,
+    devueltaEn: devuelta.cerradaEn,
+    observaciones: marcables ? devuelta.observaciones : observacionesDeTexto(devuelta.comentarios),
+    soloLectura: !marcables,
+  };
 }
 
 export const rondaAbierta = (entregable) => {

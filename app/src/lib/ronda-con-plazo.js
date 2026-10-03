@@ -50,8 +50,8 @@ export function textoDeAlargue(alargue) {
   return `La micro «${alargue.nombre}» pasa a terminar el ${fmtCorto(alargue.fin)}${alargue.macro ? ` y su macro «${alargue.macro.nombre}» se alarga hasta esa fecha` : ''}.`;
 }
 
-export const devolverYAlargar = ({ proyectoId, entregableId, comentarios, plazo = null, fecha }) => (d) => {
-  const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, plazo, ...(fecha ? { fecha } : {}) })(d);
+export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
+  const devuelto = mut.devolverConComentarios({ proyectoId, entregableId, comentarios, observaciones, plazo, ...(fecha ? { fecha } : {}) })(d);
   if (devuelto === d) return d;
   const entregable = devuelto.proyectos.find((item) => item.id === proyectoId)?.entregables?.find((item) => item.id === entregableId);
   const rondas = entregable?.rondas ?? [];

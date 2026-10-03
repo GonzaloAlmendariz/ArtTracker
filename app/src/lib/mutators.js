@@ -35,7 +35,7 @@ import {
 import { normalizarPresupuestoProyecto } from './project-budget.js';
 import { AJUSTES_CIERRE_DEFAULT, ESTADOS_CIERRE, ajustesCierreDia, normalizarCierresDia, normalizarDiasFija, personasDelCierre } from './cierre-dia.js';
 import { HORA_LIMITE_INICIAL, ajustesReporteEquipo, fusionarReportes, nuevoToken } from './reporte-equipo.js';
-import { CLASES_ENTREGABLE, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
+import { CLASES_ENTREGABLE, ESTADOS_OBSERVACION, normalizarRondas, plazoCorreccionPorDefecto, rondaAbierta } from './revision.js';
 import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propuesta-economica.js';
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 
@@ -1194,16 +1194,39 @@ export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toI
 };
 
 // Vuelve a manos del equipo con comentarios y un plazo (1 día hábil si no
-// se indica otro).
-export const devolverConComentarios = ({ proyectoId, entregableId, comentarios, plazo = null, fecha = new Date().toISOString() }) => (d) => {
+// se indica otro). Con `observaciones` (una por punto) cada una queda
+// pendiente, para verificarla en la ronda siguiente; el comentario de siempre
+// se arma con ellas, una por línea.
+export const devolverConComentarios = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha = new Date().toISOString() }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   const abierta = e && rondaAbierta(e);
-  if (!abierta || !String(comentarios ?? '').trim()) return d;
+  const lista = (Array.isArray(observaciones) ? observaciones : [])
+    .map((texto) => String(texto ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map((texto, i) => ({ id: `o${i + 1}`, texto, estado: 'pendiente' }));
+  const texto = String(comentarios ?? '').trim() || lista.map((o) => o.texto).join('\n');
+  if (!abierta || !texto) return d;
   const plazoCorreccion = plazo || plazoCorreccionPorDefecto(fecha.slice(0, 10), feriadosSet(d));
   const rondas = conRondas(e.rondas, {
-    revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: String(comentarios).trim(), plazoCorreccion, cerradaEn: fecha,
+    revisionDesde: abierta.revisionDesde ?? fecha, resultado: 'comentarios', comentarios: texto, plazoCorreccion, cerradaEn: fecha,
+    ...(lista.length ? { observaciones: lista } : {}),
   });
   return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_curso' })(d);
+};
+
+// El dueño verifica una observación de una ronda devuelta: resuelta o
+// pendiente todavía.
+export const marcarObservacion = ({ proyectoId, entregableId, ronda, observacionId, estado }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  if (!e || !ESTADOS_OBSERVACION.includes(estado)) return d;
+  const rondas = e.rondas ?? [];
+  const indice = Number(ronda) - 1;
+  const objetivo = rondas[indice];
+  if (!objetivo?.observaciones?.some((o) => o.id === observacionId && o.estado !== estado)) return d;
+  const observaciones = objetivo.observaciones.map((o) => (o.id === observacionId ? { ...o, estado } : o));
+  return updSub(proyectoId, 'entregables', entregableId, {
+    rondas: rondas.map((r, i) => (i === indice ? { ...r, observaciones } : r)),
+  })(d);
 };
 
 export const delSub = (pid, key, id) => (d) => {

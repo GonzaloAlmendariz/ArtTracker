@@ -113,6 +113,35 @@ function conInsumos(datos, hoy) {
   return { ...datos, proyectos: datos.proyectos.map((p) => (con[p.id] ? { ...p, insumos: [...(p.insumos ?? []), ...con[p.id]] } : p)) };
 }
 
+// Un producto en revisión con su ciclo completo (dueño, 2 oct 2026: «si voy a
+// revisión se abre algo profesional abajo»): Kamila lo envió, volvió con tres
+// observaciones y lo reenvió; ahora está en tu revisión, ronda 2. Antes el
+// estado decía «En revisión» sin ninguna ronda detrás.
+function conRevisionEnCurso(datos, hoy) {
+  const sat = datos.proyectos.find((p) => p.codigo === 'SAT-2026');
+  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Kamila'));
+  if (!sat || !kamila) return datos;
+  const a = (dias, hora) => new Date(`${addDays(hoy, dias)}T${hora}:00-05:00`).toISOString();
+  const rondas = [
+    { n: 1, enviadoEn: a(-3, '16:00'), enviadoPor: kamila.id, revisionDesde: a(-2, '09:00'), resultado: 'comentarios',
+      comentarios: 'Separar los rechazos por motivo\nAgregar el plan de supervisión de la segunda semana\nRevisar el n de Lima Sur, no cuadra con la base',
+      observaciones: [
+        { id: 'o1', texto: 'Separar los rechazos por motivo', estado: 'pendiente' },
+        { id: 'o2', texto: 'Agregar el plan de supervisión de la segunda semana', estado: 'pendiente' },
+        { id: 'o3', texto: 'Revisar el n de Lima Sur, no cuadra con la base', estado: 'pendiente' },
+      ],
+      plazoCorreccion: addDays(hoy, -1), cerradaEn: a(-2, '11:30') },
+    { n: 2, enviadoEn: a(-1, '17:10'), enviadoPor: kamila.id, revisionDesde: a(0, '09:00'), resultado: null, comentarios: '', plazoCorreccion: null, cerradaEn: null },
+  ];
+  return {
+    ...datos,
+    proyectos: datos.proyectos.map((p) => (p.id !== sat.id ? p : {
+      ...p,
+      entregables: (p.entregables ?? []).map((e) => (/^Reporte de control de calidad/.test(e.nombre) ? { ...e, estado: 'en_revision', rondas } : e)),
+    })),
+  };
+}
+
 // D9: un compromiso abierto con persona y plazo en la entrada que ya está en
 // seguimiento, para que Seguimiento › Compromisos tenga qué mostrar y cumplir. Se agrega
 // después de correr las fechas: la fecha va dentro del texto de la nota y el
@@ -230,7 +259,7 @@ function conReporteDelEquipo(datos, hoy) {
 export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = false } = {}) {
   const semanas = Math.round(diffDays(HOY_DEL_GUION, hoy) / 7);
   const corridos = semanas ? correrFechas(guionDemo(), semanas * 7) : guionDemo();
-  const conCompromiso = conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy);
+  const conCompromiso = conRevisionEnCurso(conInsumos(conEsperas(conEventoDeNombreLargo(conCompromisoAbierto(corridos, hoy), hoy), hoy), hoy), hoy);
   const datos = conReporte ? conReporteDelEquipo(conCompromiso, hoy) : conCompromiso;
   if (!conReunion) return datos;
   const fecha = addDays(hoy, -5);

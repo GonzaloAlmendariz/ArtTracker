@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   bandejaRevision, anticipacionDe, cicloDe, claseDe, fechaRevision, moverDiasHabiles, plazoCorreccionPorDefecto, ventanasDeRevision, eventosDeRevision, indicadoresRevision, cuandoEnFrase, cuandoConHora,
-  diaEnFrase, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances,
+  diaEnFrase, productosDeTarea, proximasEntregas, avancesDe, esEntregableFormal, resumenDeAvances, observacionesAVerificar,
 } from './revision.js';
 import {
-  addEntregable, darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
+  addEntregable, darVistoBueno, devolverConComentarios, empezarRevision, marcarListoParaRevision, marcarObservacion, recibirParaRevision, reenviarCorregido, registrarAvisoListo, updSub,
 } from './mutators.js';
 
 const base = () => ({
@@ -232,4 +232,38 @@ test('un entregable interno puede ser avance de uno formal, y el formal resume s
   conVisto = darVistoBueno({ proyectoId: 'p1', entregableId: avance.id, fecha: '2026-10-03T12:00:00.000Z' })(conVisto);
   assert.equal(resumenDeAvances(avancesDe(conVisto.proyectos[0], 'e-final'), '2026-10-05'), '1 avance, el último con visto bueno el 3 oct');
   assert.equal(resumenDeAvances([], '2026-10-01'), null);
+});
+
+// Revisión con observaciones (dueño, 2 oct: «lista de observaciones»): cada
+// una es un punto aparte que en la ronda siguiente se marca resuelta o no.
+test('devolver con observaciones las guarda pendientes y la ronda siguiente las verifica', () => {
+  let d = recibirParaRevision({ ...ids, fecha: '2026-09-29T15:00:00.000Z' })(base());
+  d = devolverConComentarios({ ...ids, observaciones: ['  Separar rechazos por motivo ', '', 'Agregar el plan de supervisión'], fecha: '2026-09-30T09:00:00.000Z' })(d);
+  const devuelta = entregable(d).rondas[0];
+  assert.deepEqual(devuelta.observaciones.map((o) => [o.texto, o.estado]), [['Separar rechazos por motivo', 'pendiente'], ['Agregar el plan de supervisión', 'pendiente']]);
+  // El comentario de siempre sigue escrito, una observación por línea.
+  assert.equal(devuelta.comentarios, 'Separar rechazos por motivo\nAgregar el plan de supervisión');
+  // Mientras el equipo corrige, son las que debe resolver.
+  assert.deepEqual(observacionesAVerificar(entregable(d)).ronda, 1);
+  // Reenviado, el dueño las verifica una a una en la ronda nueva.
+  d = reenviarCorregido({ ...ids, enviadoPor: 'r-uli', fecha: '2026-10-01T10:00:00.000Z' })(d);
+  const porVerificar = observacionesAVerificar(entregable(d));
+  assert.equal(porVerificar.ronda, 1);
+  assert.equal(porVerificar.observaciones.length, 2);
+  d = marcarObservacion({ ...ids, ronda: 1, observacionId: porVerificar.observaciones[0].id, estado: 'resuelta' })(d);
+  assert.deepEqual(observacionesAVerificar(entregable(d)).observaciones.map((o) => o.estado), ['resuelta', 'pendiente']);
+  // Un estado que no existe no se guarda.
+  assert.equal(marcarObservacion({ ...ids, ronda: 1, observacionId: porVerificar.observaciones[1].id, estado: 'otra' })(d), d);
+  // Sin ninguna observación escrita no se devuelve.
+  assert.equal(devolverConComentarios({ ...ids, observaciones: ['', '  '] })(d), d);
+});
+
+test('una ronda antigua con comentario en texto se lee como una observación por línea', () => {
+  let d = recibirParaRevision({ ...ids, fecha: '2026-09-29T15:00:00.000Z' })(base());
+  d = devolverConComentarios({ ...ids, comentarios: 'Ajustar títulos\n- Falta la fuente', fecha: '2026-09-30T09:00:00.000Z' })(d);
+  const { observaciones, soloLectura } = observacionesAVerificar(entregable(d));
+  assert.deepEqual(observaciones.map((o) => o.texto), ['Ajustar títulos', 'Falta la fuente']);
+  assert.equal(soloLectura, true);
+  // Sin rondas devueltas, nada por verificar.
+  assert.equal(observacionesAVerificar(entregable(base())), null);
 });
