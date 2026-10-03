@@ -40,6 +40,10 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   diario como el del 2 oct, pegado o dictado, sea intuitivo y rápido dentro de
   la app, sin scripts; `docs/loop-ingreso.md` guarda la vara, el tablero U0 a
   U30, el registro y lo abierto en «Cierre del loop».
+- Loop de estética 2 (abierto el 2026-10-03, indefinido, tick de 5 min):
+  «calma y profesional con especial énfasis en los nuevos visuales de esta
+  semana»; `docs/loop-estetica-2.md` guarda las reglas, el runner, el tablero
+  y el registro.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 

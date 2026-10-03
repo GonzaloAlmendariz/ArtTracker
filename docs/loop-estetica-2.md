@@ -1,0 +1,120 @@
+# Loop de estética 2
+
+Estado vivo del loop indefinido declarado el 2026-10-03 a pedido del dueño
+(«crea un loop indefinido de mejora estética»). Vara, textual: **«Calma y
+profesional con especial énfasis en los nuevos visuales de esta semana»**.
+El loop anterior (`docs/loop-estetica.md`, cerrado el 2026-09-26) queda como
+historia; sus 26 destinos vuelven a recorrerse aquí después de lo nuevo.
+
+## Reglas de cada vuelta
+
+Una vuelta = una unidad del tablero.
+
+1. Leer el encargo y `git status --short`; elegir la primera unidad pendiente.
+   Si depende de una decisión del dueño, moverla a «Decisiones abiertas» y seguir.
+2. Acotar con `scope-lock` breve: archivos, fuera de alcance, medida.
+3. **Medir antes** en `http://localhost:5199/?demo`, tema claro, panel VISIBLE,
+   1440×900, con el runner (ver «Medición») y una captura. Anotar las cifras y
+   lo que se ve a ojo con número (cajas, ruido, jerarquía).
+4. **Corregir** lo mínimo con tokens y componentes existentes; una receta
+   compartida antes que un arreglo local.
+5. **Mutante** si el arreglo trae regla de gate: revertir y ver el gate en rojo.
+6. **Gates** (ver «Línea de base»): ninguna cifra puede empeorar.
+7. **Medir después** en 1440×900 y 1180×720.
+8. **Commit** atómico en español, sin push. El hash de la unidad se anota en el
+   «Registro» dentro del commit de la unidad siguiente.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y una pasada completa del runner no
+encuentra nada pendiente.
+
+## Qué es «calma y profesional» (criterios del dueño ya dichos)
+
+- Nada de frases de ayuda con «.» o «;» bajo los controles; rótulos cortos sin
+  punto final; lo visual comunica («sigue agregando notas con puntos y comas», 3 oct).
+- Foco sereno: sin anillo verde dentro de campos de texto («el resaltado verde
+  es algo invasivo», 3 oct). La anulación va en `@layer arttracker` de
+  `app/src/app/formularios.css`.
+- Sin «·» como separador; sin franjas de color a la izquierda; sin «…» salvo las
+  píldoras del calendario por mes.
+- Filas de controles simétricas: misma caja y altura, etiqueta dentro.
+- Sin repeticiones entre paneles (lo que dice el panel de revisión no se repite
+  en el detalle).
+- Interruptores, no casillas; menús que instruyen («Selecciona la macro…»).
+
+## Límites que vienen del producto
+
+- Macros y micros siguen siendo el vocabulario del cronograma.
+- Seleccionar muestra detalle; editar requiere una acción explícita.
+- Una sola navegación (riel + C); ninguna unidad agrega otra.
+- Datos Pulso, trazabilidad, responsables históricos y bitácora intactos.
+- Nunca datos reales; acciones destructivas se cancelan antes de confirmar.
+- La identidad (`branding/identity.json`, congelada) solo cambia con decisión
+  del dueño registrada.
+
+## Medición
+
+Runner: `auditoria-estetica.js` en el scratchpad de la sesión (el encargo trae
+la ruta; si la sesión cambió, se reescribe desde esta tabla). Se pega en
+`javascript_tool` con la ruta abierta y el panel visible.
+
+| Cifra | Qué cuenta |
+|---|---|
+| `cajasDobles` | Caja con borde completo y radio dentro de otra caja con borde (sin controles, chips ni nodos) |
+| `focosRecortados` | Enfocable a menos de 4 px del borde de un ancestro que recorta (exime `.view-region-body` y el cronograma) |
+| `cortadosSinCompleto` | Texto con «…» sin `title` ni `aria-label` |
+| `botonesSinNombre` | Botón o enlace sin nombre accesible |
+| `notasConPuntuacion` | `small`, `p` o ayuda con «;», dos oraciones o punto final (no cuenta «a. m.»/«p. m.» ni notas de la bitácora) |
+| `textoDiminuto` | Texto bajo 11 px |
+| `desbordes` | Elemento que se sale por la derecha de la ventana |
+
+Más dos lecturas a ojo con número: **ruido** (elementos que repiten lo que ya
+se ve) y **jerarquía** (¿lo principal es lo más visible?, sí/no).
+
+## Línea de base (2026-10-03)
+
+- `cd app && npm run build` → PASS · bundle productivo sin Kit visual.
+- `node --test app/src/lib/*.test.js` → 820 pasan, 0 fallan.
+- `node --test app/electron/*.test.cjs` → 28 pasan.
+- `cd app && npm run check:tokens` → 436 usados, todos definidos (2 presiones con escala suelta).
+- `cd app && npm run check:visual-kit` → **46 fallas** (38 al 26 sep; 6 son de
+  los estilos del 3 oct y las corrige U0).
+- `qa:jerga`, `qa:bordes`, `qa:suelto`, `qa:truncados` → **se caen** en el paso
+  de Cierre del día (`getByRole('button', { name: 'No va bien' })` no aparece);
+  los repara U1.
+- Runner en `#/panorama/revisiones` a 1440: todo en 0 salvo
+  `notasConPuntuacion` 3 (estados vacíos con punto final).
+
+## Tablero
+
+Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de siempre.
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U0 | Deuda del gate que dejó el rediseño del 3 oct: `editor-observaciones.css:44` 3px, `recorrido-entregable.css:87` 3px y `:128` 2.4s, `gantt.css` #000 ×2 de la máscara y `font-size` calc del envío | alta | visual-kit 46 | pendiente |
+| U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | pendiente |
+| U2 | Insumos y entregables › panel de revisión (rondas, llegada, «Devolver con observaciones») | alta | — | pendiente |
+| U3 | Insumos y entregables › detalle: fichas y recorrido | alta | — | pendiente |
+| U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | — | pendiente |
+| U5 | Cronograma › carril del ciclo de revisión, rombo y leyenda (Semanas, Días, Meses) | alta | — | pendiente |
+| U6 | Cronograma › detalle del entregable (recorrido compacto) | alta | — | pendiente |
+| U7 | Panorama › Revisión de productos (bandeja y diálogo de devolver) | alta | notas 3 | pendiente |
+| U8 | Panorama › Cierre del día | media | — | pendiente |
+| U9 | Panorama › Resumen operativo (y `?demo=reunion`) | media | — | pendiente |
+| U10 | Gestión del área › Reporte del día e ingreso de un reporte pegado | media | — | pendiente |
+| U11 | Cronograma › modo Construir | media | — | pendiente |
+| U12 | Plan de trabajo › fila con hora límite, «depende de» y espera | media | — | pendiente |
+| U13 | Bitácora › notas en vivo con `/ @ $ #` | media | — | pendiente |
+| U14 | Cronograma oficial e interno; series en una fila | media | — | pendiente |
+| U15 | Panorama › Línea de tiempo con ventana de revisión | media | — | pendiente |
+| U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | — | pendiente |
+| U17+ | Los 26 destinos del loop anterior, uno por vuelta (Vista general → Datos de indicadores) | baja | — | pendiente |
+
+## Decisiones abiertas
+
+(ninguna todavía)
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|
