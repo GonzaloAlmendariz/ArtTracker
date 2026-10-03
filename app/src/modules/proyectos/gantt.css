@@ -652,8 +652,8 @@
 .gantt-ciclo-tramo[data-vencido] { background: var(--danger); }
 /* Abierto: sigue corriendo hacia la derecha; se desvanece en su punta. */
 .gantt-ciclo-tramo[data-abierto] {
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--day-w)), transparent);
-  mask-image: linear-gradient(90deg, #000 calc(100% - var(--day-w)), transparent);
+  -webkit-mask-image: linear-gradient(90deg, var(--surface-paper) calc(100% - var(--day-w)), transparent);
+  mask-image: linear-gradient(90deg, var(--surface-paper) calc(100% - var(--day-w)), transparent);
 }
 .gantt-ciclo-marca {
   left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
@@ -672,7 +672,7 @@
   border: 1.5px solid var(--warn-fg);
   background: var(--warn-bg);
   color: var(--warn-fg);
-  font-size: calc(var(--text-micro) - 1px);
+  font-size: var(--text-micro);
   font-weight: 760;
   line-height: 1;
 }

@@ -41,7 +41,8 @@
   min-height: var(--h-control);
   width: 100%;
   resize: none;
-  padding: calc(var(--space-1) + 3px) 0;
+  /* Centrado en la altura del control: (alto - una línea) / 2. */
+  padding: calc((var(--h-control) - 1.45em) / 2) 0;
   border: 0;
   background: none;
   color: var(--text);

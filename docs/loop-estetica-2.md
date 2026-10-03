@@ -91,7 +91,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 
 | # | Unidad | Prioridad | Medida antes | Estado |
 |---|---|---|---|---|
-| U0 | Deuda del gate que dejó el rediseño del 3 oct: `editor-observaciones.css:44` 3px, `recorrido-entregable.css:87` 3px y `:128` 2.4s, `gantt.css` #000 ×2 de la máscara y `font-size` calc del envío | alta | visual-kit 46 | pendiente |
+| U0 | Deuda del gate que dejó el rediseño del 3 oct: `editor-observaciones.css:44` 3px, `recorrido-entregable.css:87` 3px y `:128` 2.4s, `gantt.css` #000 ×2 de la máscara y `font-size` calc del envío | alta | visual-kit 46 | hecho (46 → 40) |
 | U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | pendiente |
 | U2 | Insumos y entregables › panel de revisión (rondas, llegada, «Devolver con observaciones») | alta | — | pendiente |
 | U3 | Insumos y entregables › detalle: fichas y recorrido | alta | — | pendiente |
@@ -118,3 +118,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
+| 2026-10-03 | Apertura | 9604ff9 | tablero y línea de base |
+| 2026-10-03 | U0 | (en el commit de U1) | visual-kit 46 → 40; envío a 11 px y máscara opaca medidos en el cronograma de ?demo; lib 820/820, build PASS |

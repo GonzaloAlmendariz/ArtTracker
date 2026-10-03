@@ -84,7 +84,7 @@
   overflow-wrap: anywhere;
 }
 .recorrido-cuando {
-  padding-top: 3px;
+  padding-top: calc(var(--space-1) - 1px);
   color: var(--text-faint);
   font-size: var(--text-micro);
   font-weight: 600;
@@ -125,7 +125,7 @@
   border-radius: 50%;
   background: var(--tono);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--tono) 40%, transparent);
-  animation: recorrido-latido 2.4s var(--ease-out, ease-out) infinite;
+  animation: recorrido-latido calc(var(--dur-slow) * 6) var(--ease-out, ease-out) infinite;
 }
 @keyframes recorrido-latido {
   0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tono) 40%, transparent); }
