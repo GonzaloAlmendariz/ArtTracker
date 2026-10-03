@@ -43,7 +43,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
           <span>{item.proyecto.nombre}, ronda {item.ciclo.ronda}</span>
         </p>
         <div className="revision-devolver-comentarios">
-          <span>Observaciones</span>
+          <span className="micro-label">Observaciones</span>
           <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
         </div>
         <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} />
@@ -216,12 +216,12 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
       ) : (
         <ViewGrid className="revision-grid">
           <ViewRegion title="Tu responsabilidad" label="Productos bajo tu responsabilidad" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="esperando" titulo="Esperan tu revisión" items={bandeja.esperando} vacio="Nadie ha enviado un producto." {...acciones} />
+            <Grupo id="esperando" titulo="Esperan tu revisión" items={bandeja.esperando} vacio="Nadie ha enviado un producto" {...acciones} />
             <Grupo id="revisando" titulo="En tu revisión" items={bandeja.revisando} vacio="No tienes productos en revisión." {...acciones} />
           </ViewRegion>
           <ViewRegion title="Responsabilidad del equipo" label="Productos bajo responsabilidad del equipo" flush bodyClassName="revision-region-cuerpo">
-            <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo." {...acciones} />
-            <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección." {...acciones} />
+            <Grupo id="vencidas" titulo="Corrección con plazo vencido" items={bandeja.vencidas} vacio="Ninguna corrección fuera de plazo" {...acciones} />
+            <Grupo id="corrigiendo" titulo="El equipo está corrigiendo" items={bandeja.corrigiendo} vacio="Ningún producto en corrección" {...acciones} />
           </ViewRegion>
           <ViewRegion title="Lo que viene" label="Próximas revisiones" flush bodyClassName="revision-region-cuerpo">
             <Grupo id="proximas" titulo="Próximas revisiones" items={bandeja.proximas} vacio="Ninguna revisión en los próximos 7 días." {...acciones} />

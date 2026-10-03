@@ -45,7 +45,7 @@ test('cada ronda devuelta con nueva fecha alarga la macro, paso a paso, y nunca 
 test('en una micro, la micro pasa a la nueva fecha y su macro se alarga para contenerla', () => {
   let d = ronda(base(), 'e-micro', 1);
   assert.equal(textoDeAlargue(alargaConLaRonda(d, 'p1', 'e-micro', '2026-10-08')),
-    'La micro «Avance de la base» pasa a terminar el 8 oct y su macro «Procesamiento» se alarga hasta esa fecha.');
+    'La micro «Avance de la base» pasa a terminar el 8 oct y su macro «Procesamiento» se alarga hasta esa fecha');
   d = devolverYAlargar({ proyectoId: 'p1', entregableId: 'e-micro', comentarios: 'Faltan dos variables', plazo: '2026-10-08' })(d);
   assert.equal(d.micros[0].fecha, '2026-10-08');
   assert.equal(macro(d, 'm2').fin, '2026-10-08');

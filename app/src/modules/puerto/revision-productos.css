@@ -112,13 +112,4 @@
 .revision-devolver-producto strong { font-size: var(--text-note); }
 .revision-devolver-producto span { color: var(--text-faint); font-size: var(--text-micro); }
 .revision-devolver-comentarios { display: grid; gap: var(--space-1); }
-.revision-devolver-comentarios > span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
-.revision-devolver-comentarios > textarea {
-  width: 100%; resize: none; field-sizing: content; min-height: calc(var(--size-control-compact) * 3);
-  padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-control);
-  background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-note); line-height: 1.45;
-}
-.revision-devolver-comentarios > textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
 
-/* Lo que se alarga con la nueva fecha: la macro o la micro y su macro. */
-.revision-devolver-alarga { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-small); background: var(--surface-2); color: var(--text); font-size: var(--text-micro); line-height: 1.45; overflow-wrap: anywhere; }

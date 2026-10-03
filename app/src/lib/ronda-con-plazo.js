@@ -46,8 +46,8 @@ export function alargaConLaRonda(data, proyectoId, entregableId, plazo) {
 
 export function textoDeAlargue(alargue) {
   if (!alargue) return null;
-  if (alargue.kind === 'macro') return `La macro «${alargue.nombre}» se alarga hasta el ${fmtCorto(alargue.fin)}.`;
-  return `La micro «${alargue.nombre}» pasa a terminar el ${fmtCorto(alargue.fin)}${alargue.macro ? ` y su macro «${alargue.macro.nombre}» se alarga hasta esa fecha` : ''}.`;
+  if (alargue.kind === 'macro') return `La macro «${alargue.nombre}» se alarga hasta el ${fmtCorto(alargue.fin)}`;
+  return `La micro «${alargue.nombre}» pasa a terminar el ${fmtCorto(alargue.fin)}${alargue.macro ? ` y su macro «${alargue.macro.nombre}» se alarga hasta esa fecha` : ''}`;
 }
 
 export const devolverYAlargar = ({ proyectoId, entregableId, comentarios = '', observaciones = null, plazo = null, fecha }) => (d) => {
