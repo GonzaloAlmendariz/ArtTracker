@@ -1647,7 +1647,13 @@ export default function Gantt({
         </section>
       ) : !readOnly && (
         <PistaPrimerUso id="cronograma">
-          Clic en una barra abre su detalle; arrastrarla (o Alt + flechas) mueve sus fechas, y cada cambio deja Deshacer.
+          {/* Tres gestos en piezas, como la ayuda del plan (dueño, 3 oct). */}
+          <span className="pista-glosario">
+            <span><b>Clic</b> en una barra abre su detalle</span>
+            <span><b>Arrastrar</b> mueve sus fechas</span>
+            <span><b>Alt y flechas</b> también las mueven</span>
+            <span><b>Deshacer</b> aparece tras cada cambio</span>
+          </span>
         </PistaPrimerUso>
       )}
       <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
