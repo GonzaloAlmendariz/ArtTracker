@@ -57,6 +57,8 @@
   .observaciones-editor textarea:focus-visible,
   .cierre-motivo textarea:focus-visible,
   .gantt-creador-input:focus-visible,
+  .acts-edicion .input:focus-visible,
+  .acts-edicion-espera input:focus-visible,
   .llegada-ronda-hora input:focus-visible { outline: 0 !important; }
   .astryx-textarea:has(textarea:focus-visible) {
     border-color: var(--brand-primary);

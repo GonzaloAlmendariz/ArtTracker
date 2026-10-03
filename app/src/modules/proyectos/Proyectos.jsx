@@ -2124,7 +2124,18 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
         {/* Qué es cada pieza del plan (docs/plan-trabajo-y-revision.md, §1). Id
             nuevo: quien cerró la pista anterior la ve una vez con este texto. */}
         <PistaPrimerUso id="plan-piezas">
-          <b>Fase</b>: agrupa macros. <b>Macro</b>: proceso con inicio y fin; si dura un solo día y habilita lo siguiente, como una capacitación, márcala como <b>evento</b>. <b>Micro</b>: tarea de 1 a 4 días dentro de una macro; «Repetir» crea un reporte de cada semana. <b>Entregable</b>: lo que se revisa o se entrega, dentro de su macro o micro. Las <b>tareas diarias</b> se definen en Cierre del día. Arrastra desde ⠿ para ordenar o mover una fila, y F2 o doble clic la edita en el lugar.
+          {/* Una pieza por concepto, sin oraciones con punto (dueño, 3 oct). */}
+          <span className="pista-glosario">
+            <span><b>Fase</b> agrupa macros</span>
+            <span><b>Macro</b> proceso con inicio y fin</span>
+            <span><b>Evento</b> macro de un día que habilita lo siguiente, como una capacitación</span>
+            <span><b>Micro</b> de 1 a 4 días dentro de una macro</span>
+            <span><b>Repetir</b> crea un reporte de cada semana</span>
+            <span><b>Entregable</b> lo que se revisa o se entrega</span>
+            <span><b>Tareas diarias</b> se definen en Cierre del día</span>
+            <span><b>⠿</b> arrastra para ordenar o mover</span>
+            <span><b>F2 o doble clic</b> edita la fila en el lugar</span>
+          </span>
         </PistaPrimerUso>
       </header>
 

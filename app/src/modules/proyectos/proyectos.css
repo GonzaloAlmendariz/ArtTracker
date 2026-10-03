@@ -769,7 +769,7 @@
 /* Cada selector mide lo que muestra, no su opción más larga: el nombre
    completo no se corta y la fila no se estira. */
 .acts-edicion select.input { field-sizing: content; }
-.acts-edicion-espera:focus-within { border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.acts-edicion-espera:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .acts-fila-info.es-clic {
   text-align: left;
   border-radius: var(--radius-control);
@@ -848,7 +848,8 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  /* Sin borde: el fondo lo separa de su macro (no es una caja dentro de otra). */
+  border: 1px solid transparent;
   border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--primary-soft) 40%, var(--surface-paper));
 }
