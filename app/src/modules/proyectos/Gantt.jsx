@@ -1468,11 +1468,16 @@ export default function Gantt({
                 <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
                   <span><i className="gantt-ciclo-tramo" data-tipo="revision" />En tu revisión</span>
                   <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En corrección</span>
-                  <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Te lo entregan, con su ronda</span>
+                  <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Ronda entregada</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
                   <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>
                 </span>
-                <span className="gantt-toolbar-hint">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
+                {/* Tres gestos, tres piezas: sin oraciones con punto (dueño, 3 oct). */}
+                <span className="gantt-toolbar-hint">
+                  <span>Clic abre el detalle</span>
+                  <span>Arrastra para mover</span>
+                  <span>Alt y flechas ajustan fechas</span>
+                </span>
               </section>
               </div>
             )}
@@ -1646,7 +1651,7 @@ export default function Gantt({
         </PistaPrimerUso>
       )}
       <div className={`gantt-workspace ${detalleSeleccionado ? 'has-inspector' : ''}`}>
-        <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''}`}
+        <div ref={scrollRef} className={`gantt-scroll ${drag ? 'is-arrastrando' : ''} ${zoom === 0 ? 'is-panorama' : ''} ${reservarScrollbarH ? 'has-hscroll' : ''} ${diaW < 28 ? 'is-dias-angostos' : ''}`}
           style={{ '--day-w': `${diaW}px` }}
           role="figure" tabIndex={0} aria-label="Cronograma desplazable horizontalmente" aria-describedby="gantt-keyboard-help"
           onKeyDown={desplazarCronograma}>

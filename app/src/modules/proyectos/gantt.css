@@ -93,7 +93,7 @@
 .gantt-legend { min-width: 0; display: inline-flex; align-items: center; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); }
 .gantt-legend-group { display: inline-flex; align-items: center; gap: var(--space-2); }
 .gantt-legend-group > span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-.gantt-legend-group em { color: var(--text-faint); font-size: .92em; font-style: normal; opacity: .82; }
+.gantt-legend-group em { color: var(--text-faint); font-size: inherit; font-style: normal; }
 .gantt-legend i { width: var(--indicator-dot); height: var(--indicator-dot); flex: none; border-radius: var(--radius-pill); }
 .gantt-legend i.estado-en_curso { background: var(--primary); }
 .gantt-legend i.estado-pendiente { background: var(--surface-paper); border: 1px solid var(--border-strong); }
@@ -677,6 +677,9 @@
   line-height: 1;
 }
 .gantt-ciclo-marca[data-tipo="envio"][data-tarde] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
+/* Con días angostos el número no cabe sin tapar los tramos: queda un punto
+   (la ronda sigue en su título al pasar el mouse). */
+.gantt-scroll.is-dias-angostos .gantt-ciclo-marca[data-tipo="envio"] { width: var(--space-2); height: var(--space-2); font-size: 0; }
 /* La nueva fecha de una devolución: un rombo hueco, como un plazo por cumplir. */
 .gantt-ciclo-marca[data-tipo="plazo"] {
   border: 2px solid var(--primary);
@@ -1720,6 +1723,7 @@
 .gantt-opciones .gantt-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .gantt-opciones .gantt-legend-group { flex-wrap: wrap; }
 .gantt-opciones .gantt-toolbar-hint { margin-left: 0; white-space: normal; }
+.gantt-toolbar-hint { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 
 /* Ventanas angostas: los filtros de foco quedan como icono + conteo (el
    nombre sigue en su etiqueta accesible) y la barra no salta a otra fila.
