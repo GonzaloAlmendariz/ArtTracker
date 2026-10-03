@@ -115,6 +115,8 @@ export function normalizarRondas(valor) {
       comentarios: texto(r.comentarios, 4000),
       plazoCorreccion: ISO.test(r.plazoCorreccion ?? '') ? r.plazoCorreccion : null,
       cerradaEn: instante(r.cerradaEn),
+      // Registrada después, con el día en que llegó pero sin su hora.
+      ...(r.llegoSinHora ? { llegoSinHora: true } : {}),
       ...(Array.isArray(r.observaciones) && r.observaciones.length ? { observaciones: normalizarObservaciones(r.observaciones) } : {}),
     }));
 }

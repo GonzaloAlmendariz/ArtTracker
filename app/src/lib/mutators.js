@@ -1180,9 +1180,56 @@ export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().t
 // Un producto que llegó fuera del formulario (por correo o en persona): el
 // dueño lo registra y lo toma en el mismo paso, en una ronda nueva sin
 // remitente cuya revisión empieza al recibirlo.
-export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
-  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha })(d);
-  return abierto === d ? d : empezarRevision({ proyectoId, entregableId, fecha })(abierto);
+// `llegoEl` (día ISO) dice cuándo lo entregaron si fue antes de registrarlo
+// (dueño, 3 oct: «la persona cumplió con el plazo», lo registró al día
+// siguiente): la ronda llega ese día y la revisión empieza al registrarla.
+export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString(), llegoEl = null, llegoA = null }) => (d) => {
+  const llegada = instanteDeLlegada(llegoEl, fecha, llegoA);
+  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha: llegada.instante })(d);
+  if (abierto === d) return d;
+  const conHora = llegada.sinHora ? marcarRondaSinHora(abierto, proyectoId, entregableId) : abierto;
+  return empezarRevision({ proyectoId, entregableId, fecha })(conHora);
+};
+
+const marcarRondaSinHora = (d, proyectoId, entregableId) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  return updSub(proyectoId, 'entregables', entregableId, { rondas: conRondas(e.rondas, { llegoSinHora: true }) })(d);
+};
+
+// El instante de una llegada dicha por día y, si se sabe, por hora
+// («ayer a las 6 p. m.»). Sin hora: el mediodía de ese día, marcado como
+// llegada sin hora para no inventarla; el mismo día sin hora es el momento
+// de registrarla. Nunca después de registrarla.
+function instanteDeLlegada(dia, registro, hora = null) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia ?? '')) return { instante: registro, sinHora: false };
+  const conHora = /^\d{2}:\d{2}$/.test(hora ?? '');
+  const momento = new Date(`${dia}T${conHora ? hora : '12:00'}:00`);
+  if (Number.isNaN(momento.getTime())) return { instante: registro, sinHora: false };
+  if (!conHora && toISO(new Date(registro)) === dia) return { instante: registro, sinHora: false };
+  if (momento.toISOString() > registro) return { instante: registro, sinHora: false };
+  return { instante: momento.toISOString(), sinHora: !conHora };
+}
+
+// Corrige el día en que llegó una ronda registrada a mano. No puede quedar
+// antes de que se devolviera la ronda anterior ni después de que empezara su
+// revisión (o se cerrara).
+export const fijarLlegadaRonda = ({ proyectoId, entregableId, ronda, dia, hora = null }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  const rondas = e?.rondas ?? [];
+  const indice = Number(ronda) - 1;
+  const objetivo = rondas[indice];
+  if (!objetivo || objetivo.enviadoPor) return d;
+  const tope = objetivo.revisionDesde ?? objetivo.cerradaEn ?? new Date().toISOString();
+  const { instante: enviadoEn, sinHora } = instanteDeLlegada(dia, tope, hora);
+  const piso = rondas[indice - 1]?.cerradaEn ?? null;
+  if ((enviadoEn === objetivo.enviadoEn && sinHora === Boolean(objetivo.llegoSinHora)) || (piso && enviadoEn < piso)) return d;
+  return updSub(proyectoId, 'entregables', entregableId, {
+    rondas: rondas.map((r, i) => {
+      if (i !== indice) return r;
+      const { llegoSinHora: _previo, ...resto } = r;
+      return { ...resto, enviadoEn, ...(sinHora ? { llegoSinHora: true } : {}) };
+    }),
+  })(d);
 };
 
 export const darVistoBueno = ({ proyectoId, entregableId, fecha = new Date().toISOString() }) => (d) => {
