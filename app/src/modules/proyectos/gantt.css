@@ -589,14 +589,12 @@
 .gantt-deliverable-event button.gantt-deliverable-node:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .gantt-row.is-entregable.is-selected .gantt-label,
 .gantt-row.is-entregable.is-selected .gantt-track { background-color: color-mix(in srgb, var(--primary-soft) 70%, var(--surface)); }
-/* Comentarios de la ronda en el detalle del entregable. */
-.gantt-inspector-comentarios {
-  display: grid; gap: 2px; margin: 0; padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface);
+/* Recorrido del entregable en su detalle: con el margen de los datos y
+   separado de ellos por la misma línea. */
+.gantt-inspector-recorrido {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-top: 1px solid color-mix(in srgb, var(--border) 76%, transparent);
 }
-.gantt-inspector-comentarios figcaption { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
-.gantt-inspector-comentarios figcaption > svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
-.gantt-inspector-comentarios p { margin: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.45; overflow-wrap: anywhere; }
 .gantt-inspector-state.estado-entregable-en_curso i { background: var(--primary); }
 .gantt-inspector-state.estado-entregable-en_revision i { background: var(--warn); }
 .gantt-inspector-state.estado-entregable-aprobado i { background: var(--primary); }
@@ -623,6 +621,70 @@
 .gantt-row.is-entregado .gantt-deliverable-event-copy strong { color: var(--success-fg); }
 .gantt-row.is-entregado .gantt-deliverable-event-copy small { color: color-mix(in srgb, var(--success-fg) 78%, var(--text-faint)); }
 .gantt-row.is-atrasada .gantt-label { background: color-mix(in srgb, var(--danger-bg) 36%, var(--surface)); }
+
+/* Ciclo de revisión bajo el rombo del entregable (dueño, 3 oct): un carril
+   fino con los días en tus manos (tono de «En revisión») y en corrección (tono
+   de «En curso»), y las marcas de cada envío, la nueva fecha de cada
+   devolución y el visto bueno. El rombo y su rótulo suben para dejarle sitio. */
+.gantt-row.is-entregable.con-ciclo { min-height: calc(var(--gantt-row-deliverable) + var(--space-4)); }
+.gantt-row.con-ciclo .gantt-deliverable-event .gantt-deliverable-node,
+.gantt-row.con-ciclo .gantt-deliverable-event-copy { top: calc(50% - var(--space-2)); }
+.gantt-ciclo {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: var(--space-1);
+  height: var(--space-4);
+  pointer-events: none;
+}
+.gantt-ciclo-tramo,
+.gantt-ciclo-marca { position: absolute; top: 50%; pointer-events: auto; }
+.gantt-ciclo-tramo {
+  left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
+  /* Un tramo de un solo día ocupa medio día, para que se vea. */
+  width: max(calc(var(--span) * var(--day-w)), calc(var(--day-w) / 2));
+  height: calc(var(--space-1) + 2px);
+  border-radius: var(--radius-pill);
+  transform: translateY(-50%);
+}
+.gantt-ciclo-tramo[data-tipo="revision"] { background: var(--warn); }
+.gantt-ciclo-tramo[data-tipo="correccion"] { background: color-mix(in srgb, var(--primary) 72%, var(--surface-paper)); }
+.gantt-ciclo-tramo[data-vencido] { background: var(--danger); }
+/* Abierto: sigue corriendo hacia la derecha; se desvanece en su punta. */
+.gantt-ciclo-tramo[data-abierto] {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--day-w)), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--day-w)), transparent);
+}
+.gantt-ciclo-marca {
+  left: calc(var(--col) * var(--day-w) + var(--day-w) / 2);
+  width: var(--indicator-dot);
+  height: var(--indicator-dot);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--surface-paper);
+  box-shadow: 0 0 0 2px var(--surface-paper);
+}
+.gantt-ciclo-marca[data-tipo="envio"] {
+  width: var(--space-4);
+  height: var(--space-4);
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--warn-fg);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: calc(var(--text-micro) - 1px);
+  font-weight: 760;
+  line-height: 1;
+}
+.gantt-ciclo-marca[data-tipo="envio"][data-tarde] { border-color: var(--danger); background: var(--danger-bg); color: var(--danger-fg); }
+/* La nueva fecha de una devolución: un rombo hueco, como un plazo por cumplir. */
+.gantt-ciclo-marca[data-tipo="plazo"] {
+  border: 2px solid var(--primary);
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.gantt-ciclo-marca[data-tipo="plazo"][data-vencido] { border-color: var(--danger); }
+.gantt-ciclo-marca[data-tipo="visto_bueno"] { background: var(--success); }
 
 /* Pieza = contenedor absoluto de barra + etiqueta exterior + hint de drag */
 .gantt-pieza {
@@ -1798,3 +1860,10 @@
    `scale` y no `transform`, para no pisar la rotación de 45°. */
 @keyframes gantt-rombo-llega { from { scale: 0; } to { scale: 1; } }
 .gantt-body .gantt-rombo { animation: gantt-rombo-llega var(--dur-base) var(--ease-arrive) backwards; }
+
+/* Leyenda del ciclo de revisión: las mismas piezas, quietas en su caja. */
+.gantt-legend-ciclo i.gantt-ciclo-tramo,
+.gantt-legend-ciclo i.gantt-ciclo-marca { position: static; flex: none; transform: none; pointer-events: none; }
+.gantt-legend-ciclo i.gantt-ciclo-tramo { width: var(--space-5); }
+.gantt-legend-ciclo i.gantt-ciclo-marca[data-tipo="envio"] { font-style: normal; }
+.gantt-legend-ciclo i.gantt-ciclo-marca[data-tipo="plazo"] { margin-inline: 2px; transform: rotate(45deg); }

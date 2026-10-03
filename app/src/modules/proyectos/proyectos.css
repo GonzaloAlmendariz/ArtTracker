@@ -1318,16 +1318,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregables-rows > li .entregable-deadline { grid-column: 2; grid-row: 1; }
 .entregables-rows > li .lista-editar { grid-column: 3; grid-row: 1; align-self: start; color: var(--text-soft); }
 .entregables-rows > li .lista-eliminar { grid-column: 4; grid-row: 1; align-self: start; }
-/* Detalle de lectura del entregable: sus datos en pares. */
-.entregable-detalle-datos {
-  display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-4);
-  margin: 0; font-size: var(--text-caption); line-height: 1.4;
-}
-.entregable-detalle-datos > div { display: contents; }
-.entregable-detalle-datos dt { color: var(--text-faint); font-weight: 650; }
-.entregable-detalle-datos dd { min-width: 0; margin: 0; color: var(--text); font-weight: 620; overflow-wrap: anywhere; }
-.entregable-detalle-datos dd > span { display: block; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
-.entregable-historial > .entregable-bloqueo { margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 650; }
 /* El chip de estado es el control para marcar la recepción: con su círculo
    (vacío o marcado) se lee como algo que se toca. */
 .insumos-rows button.chip { display: inline-flex; align-items: center; gap: var(--space-1); cursor: pointer; }
@@ -1540,55 +1530,55 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   grid-column: 1 / -1;
   min-width: 0;
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-compact);
-  background: var(--surface-subtle);
-}
-.entregable-historial-lista {
-  display: grid;
-  gap: var(--space-1);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.entregable-historial-lista li {
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-3);
-  color: var(--text-soft);
-  font-size: var(--text-caption);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  container: entregable-detalle / inline-size;
 }
-.entregable-historial-lista li > span {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 620;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Un cambio de fecha lleva su motivo debajo, entero (sin «…»). */
-.entregable-historial-lista li > span.entregable-cambio-fecha {
+/* Detalle de lectura del entregable: cuatro datos en fichas parejas (misma
+   caja y altura, etiqueta dentro), luego su recorrido. */
+.entregable-ficha {
   display: grid;
+  /* Cuatro en fila; en un ancho menor, dos y dos (nunca tres y una). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+@container entregable-detalle (min-width: 640px) {
+  .entregable-ficha { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.entregable-ficha > div {
+  min-width: 0;
+  display: grid;
+  align-content: start;
   gap: var(--space-1);
-  overflow: visible;
-  white-space: normal;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
 }
-.entregable-cambio-fecha small {
-  color: var(--text-soft);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.entregable-historial-lista time {
-  flex: 0 0 auto;
+.entregable-ficha dt {
   color: var(--text-faint);
-  font-size: var(--text-kpi-label);
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
 }
-.entregable-historial-vacio {
-  color: var(--text-faint);
-  font-size: var(--text-caption);
+.entregable-ficha dd { min-width: 0; display: grid; gap: 2px; margin: 0; }
+.entregable-ficha dd strong { color: var(--text); font-size: var(--text-caption); font-weight: 680; line-height: 1.35; overflow-wrap: anywhere; }
+.entregable-ficha dd span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.entregable-ficha > div[data-vencido] { border-color: color-mix(in srgb, var(--danger) 34%, var(--border)); background: color-mix(in srgb, var(--danger-bg) 40%, var(--surface-paper)); }
+.entregable-ficha > div[data-vencido] dd span { color: var(--danger-fg); }
+.entregable-ficha dd.entregable-ficha-personas { display: flex; align-items: center; gap: var(--space-2); }
+.entregable-ficha-personas .people-group:empty { display: none; }
+.entregable-ficha-texto { min-width: 0; display: grid; gap: 2px; }
+.entregable-historial > .entregable-bloqueo {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 650;
 }
+.entregable-historial > .entregable-bloqueo svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .insumos-lane .astryx-empty-state {
   align-self: start;
   padding: var(--space-6) var(--space-4);
@@ -2013,17 +2003,3 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-deadline small.entregable-ciclo-texto[data-fase="comentarios"] { color: var(--warn-fg); }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="visto_bueno"],
 .entregable-deadline small.entregable-ciclo-texto[data-fase="entregado"] { color: var(--success-fg); }
-.entregable-rondas-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.entregable-rondas-lista li {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-  color: var(--text-soft);
-  font-size: var(--text-caption);
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.entregable-rondas-lista strong { color: var(--text); font-size: var(--text-caption); }
-.entregable-ronda-resultado { color: var(--text); }
-.entregable-ronda-resultado[data-resultado="visto_bueno"] { color: var(--success-fg); font-weight: 650; }
-.entregable-ronda-resultado[data-resultado="comentarios"] { color: var(--warn-fg); }

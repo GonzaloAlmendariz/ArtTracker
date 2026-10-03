@@ -4,24 +4,38 @@
 // por estado (mismo glifo que la cinta de compromisos al pie).
 import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
 import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
+import { tramosDeRevision } from '../../lib/recorrido-entregable.js';
 import { IconEntregable } from '../../lib/icons.js';
 
 // Elegir el entregable (su nombre o su rombo) abre su detalle de lectura,
 // como una macro o una micro (dueño, 1 oct): editar se pide desde ahí.
+// Un tramo del ciclo recortado a los días visibles: de centro a centro de
+// día, para que la revisión y la corrección se toquen en el día del cambio.
+function tramoVisible(desde, hasta, rango, col) {
+  if (!desde || !hasta || !rango || hasta < rango.inicio || desde > rango.fin) return null;
+  const ini = col(desde < rango.inicio ? rango.inicio : desde);
+  const fin = col(hasta > rango.fin ? rango.fin : hasta);
+  return { '--col': ini, '--span': fin - ini };
+}
+
 export default function GanttDeliverableRow({
-  fila, col, totalDias, hoy, vinculada = false, seleccionada = false, onSeleccionar, onResaltar, onLiberar,
+  fila, col, totalDias, hoy, rango = null, vinculada = false, seleccionada = false, onSeleccionar, onResaltar, onLiberar,
 }) {
   const columna = col(fila.fecha);
   const vencido = Boolean(hoy) && entregableVencido(fila, hoy);
+  // Con rondas, el ciclo dice en qué va («En tu revisión», «Corrección para
+  // el lunes 6 oct»); sin ellas, su estado.
+  const ciclo = tramosDeRevision(fila, hoy);
+  const conCiclo = ciclo.tramos.length > 0 && fila.estado !== 'entregado';
   const estado = vencido
     ? 'Fuera de fecha'
-    : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';
+    : conCiclo ? textoDeProducto(fila, hoy) : ESTADO_ENTREGABLE_LABEL[fila.estado] ?? fila.estado ?? 'Pendiente';
   const fecha = fmtCorto(fila.fecha);
   const alFinal = columna > Math.max(0, totalDias - 11);
 
   return (
     <div
-      className={`gantt-row is-entregable ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
+      className={`gantt-row is-entregable ${ciclo.tramos.length ? 'con-ciclo' : ''} ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
       style={{ '--p-color': fila.pColor }}
       onMouseEnter={onResaltar}
       onMouseLeave={onLiberar}
@@ -47,6 +61,27 @@ export default function GanttDeliverableRow({
         </button>
       </span>
       <span className="gantt-track">
+        {ciclo.tramos.length > 0 && (
+          <span className="gantt-ciclo" aria-hidden="true">
+            {ciclo.tramos.map((tramo) => {
+              const estilo = tramoVisible(tramo.desde, tramo.hasta, rango, col);
+              return estilo && (
+                <span key={`${tramo.tipo}-${tramo.ronda}`} className="gantt-ciclo-tramo" style={estilo} title={tramo.titulo}
+                  data-tipo={tramo.tipo} data-abierto={tramo.abierto || undefined} data-vencido={tramo.vencido || undefined} />
+              );
+            })}
+            {ciclo.marcas.map((marca) => {
+              const estilo = tramoVisible(marca.fecha, marca.fecha, rango, col);
+              return estilo && (
+                <span key={`${marca.tipo}-${marca.ronda}`} className="gantt-ciclo-marca" style={estilo} title={marca.titulo}
+                  data-tipo={marca.tipo} data-tarde={marca.tarde || undefined} data-vencido={marca.vencido || undefined}>
+                  {/* Cada envío abre una ronda: lleva su número. */}
+                  {marca.tipo === 'envio' ? marca.ronda : null}
+                </span>
+              );
+            })}
+          </span>
+        )}
         <span
           className={`gantt-deliverable-event ${alFinal ? 'is-before' : ''}`}
           style={{ '--col': columna }}

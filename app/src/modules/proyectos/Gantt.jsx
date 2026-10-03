@@ -1227,6 +1227,8 @@ export default function Gantt({
   }
 
   const { dias, meses, semanas, filas, col } = modelo;
+  // Días visibles, para recortar el ciclo de revisión de cada entregable.
+  const rangoVisible = { inicio: modelo.desdeReal, fin: modelo.hastaReal };
   // Cinta de compromisos (catálogo §3.1.1): los entregables reales de los
   // proyectos visibles se marcan sobre el eje temporal, agrupados por día,
   // como una franja fija en el borde inferior del cronograma.
@@ -1462,6 +1464,13 @@ export default function Gantt({
                   <span><i className="estado-hecha" />Hecha</span>
                   {proyectosConLineaBase > 0 && <span><i className="linea-base" />Plan inicial</span>}
                   {mostrarRutaCritica && <><span><i className="ruta-critica" />Sin margen</span><span><i className="ruta-ajustada" />Margen ≤ 3 días</span></>}
+                </span>
+                <span className="gantt-legend-group gantt-legend-ciclo" aria-label="Revisión de un entregable">
+                  <span><i className="gantt-ciclo-tramo" data-tipo="revision" />En tu revisión</span>
+                  <span><i className="gantt-ciclo-tramo" data-tipo="correccion" />En corrección</span>
+                  <span><i className="gantt-ciclo-marca" data-tipo="envio">1</i>Te lo entregan, con su ronda</span>
+                  <span><i className="gantt-ciclo-marca" data-tipo="plazo" />Nueva fecha</span>
+                  <span><i className="gantt-ciclo-marca" data-tipo="visto_bueno" />Visto bueno</span>
                 </span>
                 <span className="gantt-toolbar-hint">Clic abre el detalle. Arrastra para mover. Alt y flechas ajustan fechas.</span>
               </section>
@@ -1709,7 +1718,7 @@ export default function Gantt({
               }
               if (f.kind === 'entregable') {
                 return <GanttDeliverableRow key={`entregable-${f.proyectoId}-${f.id}`}
-                  fila={f} col={col} totalDias={dias.length} hoy={hoy}
+                  fila={f} col={col} totalDias={dias.length} hoy={hoy} rango={rangoVisible}
                   vinculada={Boolean(vinculo?.claves.includes(claveEntregable(f)))}
                   onResaltar={() => resaltarEntregables(f.fecha, [f])}
                   onLiberar={liberarVinculo}

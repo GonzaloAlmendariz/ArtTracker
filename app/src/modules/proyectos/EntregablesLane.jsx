@@ -10,11 +10,11 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
+import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
 import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
-  fmtFechaHora,
   fmtLargo,
   rangoMicro,
   responsablesDeEntregable,
@@ -22,6 +22,7 @@ import {
 import {
   IconAgregar,
   IconCerrar,
+  IconCompuerta,
   IconCronograma,
   IconDesplegar,
   IconEliminar,
@@ -41,12 +42,6 @@ import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
 
-// Las transiciones del ciclo guardan la fecha-hora ISO real del cambio; se
-// presentan con fecha y hora locales legibles, sin inventar precisión.
-function fmtTransicion(iso) {
-  return fmtFechaHora(iso, { conAnio: true }) || iso;
-}
-
 // Revisión: días hábiles antes de la entrega en que el dueño espera tenerlo.
 const OPCIONES_ANTICIPACION = [0, 1, 2, 3, 5, 7, 10];
 const textoAnticipacion = (n) => (n === 0 ? 'El mismo día de la entrega' : n === 1 ? '1 día hábil antes' : `${n} días hábiles antes`);
@@ -58,7 +53,7 @@ function textoCiclo(ciclo) {
   return {
     listo: `Listo para revisión, ${ronda}`,
     revision: `En tu revisión, ${ronda}`,
-    comentarios: `Con comentarios, ${ronda}${ciclo.plazo ? `; corrección para el ${fmtLargo(ciclo.plazo)}` : ''}`,
+    comentarios: `En corrección, ${ronda}${ciclo.plazo ? `, hasta el ${fmtLargo(ciclo.plazo)}` : ''}`,
     visto_bueno: `Visto bueno en la ${ronda}`,
     entregado: `Entregado tras ${ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}`,
     elaboracion: null,
@@ -317,7 +312,8 @@ export default function EntregablesLane({
                         const rondasRevision = rondas.length || transiciones.filter((paso) => paso.a === 'en_revision').length;
                         const ciclo = cicloDe(entregable);
                         const cicloTexto = textoCiclo(ciclo);
-                        const revisionDesde = !entregableCerrado(entregable) && entregable.estado !== 'aprobado' ? fechaRevision(entregable) : null;
+                        // La revisión prevista solo informa antes de la primera ronda; luego lo dice el ciclo.
+                        const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
                         // Mientras se edita, el detalle de lectura de ese entregable se oculta.
                         const historialVisible = historialAbiertoId === entregable.id && edicionEntregable?.id !== entregable.id;
                         return (
@@ -519,95 +515,80 @@ export default function EntregablesLane({
                               >
                                 {/* Detalle de lectura: se lee aquí; editar es el lápiz. La
                                     fecha y de dónde sale ya se ven arriba, no se repiten. */}
-                                <dl className="entregable-detalle-datos">
+                                <dl className="entregable-ficha">
                                   <div>
                                     <dt>Para quién</dt>
-                                    <dd>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno, para tu revisión'}</dd>
+                                    <dd>
+                                      <strong>{claseDe(entregable) === 'cliente' ? 'Al cliente' : 'Interno'}</strong>
+                                      <span>{claseDe(entregable) === 'cliente' ? 'Pasa antes por tu revisión' : 'Para tu revisión'}</span>
+                                    </dd>
                                   </div>
                                   <div>
                                     <dt>A cargo</dt>
-                                    <dd>{responsablesDeEntregable(entregable).map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ') || 'Sin responsable'}
-                                      {entregable.encargadoEntregaId && <span>Lo entrega {personaDe(entregable.encargadoEntregaId)?.nombre ?? 'alguien que ya no está en el equipo'}</span>}
+                                    <dd className="entregable-ficha-personas">
+                                      <PeopleGroup
+                                        people={responsablesDeEntregable(entregable).map((id) => personaDe(id)).filter(Boolean)}
+                                        limit={3}
+                                        empty={null}
+                                      />
+                                      <span className="entregable-ficha-texto">
+                                        <strong>{responsablesDeEntregable(entregable).map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ') || 'Sin responsable'}</strong>
+                                        {entregable.encargadoEntregaId && <span>Lo entrega {personaDe(entregable.encargadoEntregaId)?.nombre ?? 'alguien que ya no está en el equipo'}</span>}
+                                      </span>
                                     </dd>
                                   </div>
-                                  {cicloTexto && (
-                                    <div>
-                                      <dt>Revisión</dt>
-                                      <dd>{cicloTexto}</dd>
-                                    </div>
-                                  )}
+                                  <div data-vencido={temporal.vencido || undefined}>
+                                    <dt>Plazo que corre</dt>
+                                    <dd>
+                                      {entregableCerrado(entregable) ? (
+                                        <strong>Cerrado</strong>
+                                      ) : temporal.plazo ? (
+                                        <>
+                                          <strong className="tnum">{fmtLargo(temporal.plazo.fecha)}</strong>
+                                          <span>{temporal.texto}</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <strong>Ninguno del equipo</strong>
+                                          <span>{ciclo.fase === 'visto_bueno' ? 'Ya tiene tu visto bueno' : 'Lo tienes tú para revisarlo'}</span>
+                                        </>
+                                      )}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt>Revisión</dt>
+                                    <dd>
+                                      <strong>{rondasRevision === 0 ? 'Sin rondas aún' : rondasRevision === 1 ? '1 ronda' : `${rondasRevision} rondas`}</strong>
+                                      <span>{cicloTexto ?? (claseDe(entregable) === 'cliente' ? `Desde el ${fmtLargo(fechaRevision(entregable))}` : 'Empieza cuando te lo entreguen')}</span>
+                                    </dd>
+                                  </div>
                                   {entregable.avanceDe && proyecto.entregables.some((item) => item.id === entregable.avanceDe) && (
                                     <div>
                                       <dt>Avance de</dt>
-                                      <dd>{proyecto.entregables.find((item) => item.id === entregable.avanceDe).nombre}</dd>
+                                      <dd><strong>{proyecto.entregables.find((item) => item.id === entregable.avanceDe).nombre}</strong></dd>
                                     </div>
                                   )}
                                   {avancesDe(proyecto, entregable.id).length > 0 && (
                                     <div>
                                       <dt>Avances</dt>
-                                      <dd>{resumenDeAvances(avancesDe(proyecto, entregable.id), fechaReferencia)}
+                                      <dd>
+                                        <strong>{resumenDeAvances(avancesDe(proyecto, entregable.id), fechaReferencia)}</strong>
                                         <span>{avancesDe(proyecto, entregable.id).map((item) => item.nombre).join(', ')}</span>
                                       </dd>
                                     </div>
                                   )}
                                 </dl>
                                 {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
-                                  <p className="entregable-bloqueo">Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.</p>
+                                  <p className="entregable-bloqueo">
+                                    <IconCompuerta aria-hidden="true" />
+                                    Mientras siga abierto, su {entregable.microId ? 'micro' : 'macro'} no puede cerrarse.
+                                  </p>
                                 )}
-                                {rondas.length > 0 && (
-                                  <>
-                                    <span className="micro-label">Rondas de revisión</span>
-                                    <ol className="entregable-rondas-lista">
-                                      {rondas.map((ronda) => (
-                                        <li key={ronda.n}>
-                                          <strong>Ronda {ronda.n}</strong>
-                                          {/* Sin punto tras la hora: «p. m.» ya termina en punto. */}
-                                          <span>
-                                            Enviado el {fmtTransicion(ronda.enviadoEn)}
-                                            {ronda.enviadoPor ? ` por ${responsables.find((persona) => persona.id === ronda.enviadoPor)?.nombre ?? 'el equipo'}` : ''}
-                                            {ronda.revisionDesde ? `; revisión desde el ${fmtTransicion(ronda.revisionDesde)}` : ''}
-                                          </span>
-                                          {ronda.resultado === 'visto_bueno' && <span className="entregable-ronda-resultado" data-resultado="visto_bueno">Visto bueno</span>}
-                                          {ronda.resultado === 'comentarios' && (
-                                            <span className="entregable-ronda-resultado" data-resultado="comentarios">
-                                              Comentarios{ronda.plazoCorreccion ? `, corrección para el ${fmtLargo(ronda.plazoCorreccion)}` : ''}: {ronda.comentarios}
-                                            </span>
-                                          )}
-                                          {!ronda.resultado && <span className="entregable-ronda-resultado">{ronda.revisionDesde ? 'En tu revisión' : 'Esperando tu revisión'}</span>}
-                                        </li>
-                                      ))}
-                                    </ol>
-                                  </>
-                                )}
-                                {Array.isArray(entregable.cambiosFecha) && entregable.cambiosFecha.length > 0 && (
-                                  <>
-                                    <span className="micro-label">Cambios de fecha</span>
-                                    <ol className="entregable-historial-lista">
-                                      {entregable.cambiosFecha.map((cambio, indice) => (
-                                        <li key={`${cambio.fecha}-${indice}`}>
-                                          <span className="entregable-cambio-fecha">
-                                            Del {fmtLargo(cambio.de)} al {fmtLargo(cambio.a)}
-                                            {cambio.motivo && <small>{cambio.motivo}</small>}
-                                          </span>
-                                          <time className="tnum" dateTime={cambio.fecha}>{fmtTransicion(cambio.fecha)}</time>
-                                        </li>
-                                      ))}
-                                    </ol>
-                                  </>
-                                )}
-                                <span className="micro-label">Historial de estados</span>
-                                {transiciones.length > 0 ? (
-                                  <ol className="entregable-historial-lista">
-                                    {transiciones.map((paso, indice) => (
-                                      <li key={`${paso.fecha}-${indice}`}>
-                                        <span>De {(ESTADO_ENTREGABLE[paso.de]?.label ?? paso.de).toLowerCase()} a {(ESTADO_ENTREGABLE[paso.a]?.label ?? paso.a).toLowerCase()}</span>
-                                        <time className="tnum" dateTime={paso.fecha}>{fmtTransicion(paso.fecha)}</time>
-                                      </li>
-                                    ))}
-                                  </ol>
-                                ) : (
-                                  <p className="entregable-historial-vacio">El historial de revisiones se registra desde hoy.</p>
-                                )}
+                                <RecorridoEntregable
+                                  entregable={entregable}
+                                  hoy={fechaReferencia}
+                                  nombreDe={(id) => personaDe(id)?.nombre ?? null}
+                                />
                                 <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
                               </div>
                             )}

@@ -1,0 +1,187 @@
+// Recorrido de un entregable por su ciclo de revisión (dueño, 3 oct 2026:
+// «eso debe verse bien en el cronograma, ese proceso»). Lo interno se pacta
+// para una fecha, la persona lo entrega, tú lo revisas, lo devuelves con
+// observaciones y una nueva fecha, lo corrige y vuelve a ti, hasta el visto
+// bueno; recién al mandarlo al cliente queda entregado.
+//
+// Dos lecturas del mismo ciclo (`entregable.rondas`, lib/revision.js):
+// - tramosDeRevision: los días en tus manos y en corrección, para dibujarlos
+//   en la fila del entregable del cronograma.
+// - recorridoDeEntregable: los hechos en orden, para su detalle de lectura.
+import { fmtCorto, fmtFechaHora, toISO } from './domain.js';
+import { cicloDe, lecturaPlazo, normalizarRondas } from './revision.js';
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+
+// El día local de un instante guardado («2026-10-03T11:51:00.000Z» → «2026-10-03»).
+export const diaDe = (instante) => {
+  if (!instante) return null;
+  const d = new Date(instante);
+  return Number.isNaN(d.getTime()) ? null : toISO(d);
+};
+
+// Contra qué fecha se entregó cada ronda: la primera, contra la fecha
+// pactada; las siguientes, contra la nueva fecha de la devolución anterior.
+function plazoDeRonda(entregable, rondas, indice) {
+  if (indice === 0) return ISO.test(entregable?.fecha ?? '') ? entregable.fecha : null;
+  return rondas[indice - 1]?.plazoCorreccion ?? null;
+}
+
+// Si cada envío llegó a tiempo: `dias` es cuántos días después del plazo
+// (0 si llegó a tiempo, null si no hay plazo con qué medirlo).
+export function puntualidadDeRonda(entregable, indice) {
+  const rondas = normalizarRondas(entregable?.rondas);
+  const ronda = rondas[indice];
+  const plazo = ronda ? plazoDeRonda(entregable, rondas, indice) : null;
+  const enviado = diaDe(ronda?.enviadoEn);
+  if (!plazo || !enviado) return { plazo, dias: null };
+  const dias = Math.round((new Date(`${enviado}T12:00:00`) - new Date(`${plazo}T12:00:00`)) / 86400000);
+  return { plazo, dias: Math.max(0, dias) };
+}
+
+export const textoPuntualidad = ({ dias }) => (dias == null ? null
+  : dias === 0 ? 'A tiempo' : `${dias} ${dias === 1 ? 'día' : 'días'} después de lo pactado`);
+
+// Tramos para la fila del entregable en el cronograma. `revision`: en tus
+// manos, desde que llegó hasta que lo cerraste (o hasta hoy). `correccion`:
+// en manos del equipo, desde que lo devolviste hasta que lo reenvió (o hasta
+// su nueva fecha, si aún no vuelve). Marcas: cada envío, la nueva fecha de
+// cada devolución y el visto bueno.
+export function tramosDeRevision(entregable, hoy) {
+  const rondas = normalizarRondas(entregable?.rondas);
+  const tramos = [];
+  const marcas = [];
+  if (!rondas.length) return { tramos, marcas };
+  const cerrado = entregable?.estado === 'entregado';
+  rondas.forEach((ronda, i) => {
+    const llego = diaDe(ronda.enviadoEn);
+    const cierre = diaDe(ronda.cerradaEn);
+    const siguiente = rondas[i + 1] ?? null;
+    const puntualidad = puntualidadDeRonda(entregable, i);
+    marcas.push({
+      tipo: 'envio', fecha: llego, ronda: ronda.n, tarde: Boolean(puntualidad.dias),
+      titulo: `Ronda ${ronda.n}: llegó el ${fmtCorto(llego)}${puntualidad.dias == null ? '' : `, ${textoPuntualidad(puntualidad).toLocaleLowerCase('es')}`}`,
+    });
+    const abierta = !ronda.resultado;
+    const hastaRevision = cierre ?? (cerrado ? llego : hoy);
+    tramos.push({
+      tipo: 'revision', ronda: ronda.n, desde: llego, hasta: hastaRevision < llego ? llego : hastaRevision, abierto: abierta && !cerrado,
+      titulo: abierta
+        ? `Ronda ${ronda.n} ${ronda.revisionDesde ? 'en tu revisión' : 'espera tu revisión'} desde el ${fmtCorto(llego)}`
+        : `Ronda ${ronda.n} en tu revisión del ${fmtCorto(llego)} al ${fmtCorto(cierre)}`,
+    });
+    if (ronda.resultado === 'visto_bueno') {
+      marcas.push({ tipo: 'visto_bueno', fecha: cierre, ronda: ronda.n, titulo: `Visto bueno el ${fmtCorto(cierre)}, ronda ${ronda.n}` });
+    }
+    if (ronda.resultado === 'comentarios') {
+      const plazo = ronda.plazoCorreccion;
+      const vuelve = diaDe(siguiente?.enviadoEn);
+      const enCurso = !siguiente && !cerrado;
+      const hasta = vuelve ?? (enCurso ? [plazo, hoy].filter(Boolean).sort().at(-1) : cierre);
+      const vencido = enCurso && Boolean(plazo) && plazo < hoy;
+      tramos.push({
+        tipo: 'correccion', ronda: ronda.n, desde: cierre, hasta: hasta < cierre ? cierre : hasta, abierto: enCurso, vencido,
+        titulo: vuelve
+          ? `Corrección de la ronda ${ronda.n} del ${fmtCorto(cierre)} al ${fmtCorto(vuelve)}`
+          : `En corrección desde el ${fmtCorto(cierre)}${plazo ? `, nueva fecha el ${fmtCorto(plazo)}` : ''}`,
+      });
+      if (plazo) {
+        marcas.push({
+          tipo: 'plazo', fecha: plazo, ronda: ronda.n, vencido,
+          titulo: `Nueva fecha de la ronda ${ronda.n + 1}: ${fmtCorto(plazo)}`,
+        });
+      }
+    }
+  });
+  return { tramos, marcas };
+}
+
+const NOMBRE_ESTADO = Object.freeze({
+  pendiente: 'pendiente', en_curso: 'en curso', en_revision: 'en revisión', aprobado: 'aprobado', entregado: 'entregado',
+});
+
+// Los hechos del entregable en orden, del más antiguo al más reciente. Las
+// transiciones que el ciclo ya explica (entrar o salir de «en revisión») no se
+// repiten: lo dicen sus rondas.
+export function recorridoDeEntregable(entregable, { hoy, nombreDe = () => null } = {}) {
+  const rondas = normalizarRondas(entregable?.rondas);
+  const hechos = [];
+  rondas.forEach((ronda, i) => {
+    const quien = ronda.enviadoPor ? (nombreDe(ronda.enviadoPor) ?? 'Alguien que ya no está en el equipo') : null;
+    const recibido = !quien && ronda.revisionDesde && ronda.revisionDesde === ronda.enviadoEn;
+    const puntualidad = puntualidadDeRonda(entregable, i);
+    hechos.push({
+      id: `envio-${ronda.n}`, tipo: 'envio', cuando: ronda.enviadoEn, ronda: ronda.n,
+      titulo: quien ? `${quien} lo envió` : recibido ? 'Lo registraste y empezaste a revisarlo' : 'Te lo entregaron',
+      sinHora: Boolean(ronda.llegoSinHora),
+      puntualidad: puntualidad.dias == null ? null : { tarde: puntualidad.dias > 0, texto: textoPuntualidad(puntualidad) },
+      detalle: puntualidad.plazo ? `${i === 0 ? 'Fecha pactada' : 'Nueva fecha'}: ${fmtCorto(puntualidad.plazo)}` : null,
+    });
+    // Devolver o aprobar sin haberla tomado antes fija la revisión en ese mismo instante.
+    if (ronda.revisionDesde && !recibido && ronda.revisionDesde !== ronda.cerradaEn) {
+      hechos.push({
+        id: `revision-${ronda.n}`, tipo: 'revision', cuando: ronda.revisionDesde, ronda: ronda.n,
+        titulo: quien ? 'Empezaste a revisarlo' : 'Lo registraste y empezaste a revisarlo',
+      });
+    }
+    if (ronda.resultado === 'comentarios') {
+      const observaciones = ronda.observaciones?.length ? ronda.observaciones : null;
+      const n = observaciones?.length;
+      hechos.push({
+        id: `devuelta-${ronda.n}`, tipo: 'devuelta', cuando: ronda.cerradaEn, ronda: ronda.n,
+        titulo: n ? `Lo devolviste con ${n === 1 ? '1 observación' : `${n} observaciones`}` : 'Lo devolviste con comentarios',
+        detalle: ronda.plazoCorreccion ? `Nueva fecha: ${fmtCorto(ronda.plazoCorreccion)}` : null,
+        observaciones: observaciones ?? null,
+        comentarios: observaciones ? null : ronda.comentarios,
+      });
+    }
+    if (ronda.resultado === 'visto_bueno') {
+      hechos.push({ id: `visto-${ronda.n}`, tipo: 'visto_bueno', cuando: ronda.cerradaEn, ronda: ronda.n, titulo: 'Le diste el visto bueno' });
+    }
+  });
+  lista(entregable?.cambiosFecha).forEach((cambio, i) => {
+    if (!cambio?.fecha) return;
+    hechos.push({
+      id: `fecha-${i}`, tipo: 'fecha', cuando: cambio.fecha,
+      titulo: `Fecha movida del ${fmtCorto(cambio.de)} al ${fmtCorto(cambio.a)}`, detalle: cambio.motivo || null,
+    });
+  });
+  lista(entregable?.transiciones).forEach((paso, i) => {
+    if (!paso?.fecha) return;
+    if (rondas.length && (paso.de === 'en_revision' || paso.a === 'en_revision')) return;
+    hechos.push({
+      id: `estado-${i}`, tipo: paso.a === 'entregado' ? 'entregado' : 'estado', cuando: paso.fecha,
+      titulo: paso.a === 'entregado' ? 'Lo marcaste entregado'
+        : `Pasó de ${NOMBRE_ESTADO[paso.de] ?? paso.de} a ${NOMBRE_ESTADO[paso.a] ?? paso.a}`,
+    });
+  });
+  hechos.sort((a, b) => String(a.cuando).localeCompare(String(b.cuando)));
+  for (const hecho of hechos) {
+    const conAnio = diaDe(hecho.cuando)?.slice(0, 4) !== hoy?.slice(0, 4);
+    // Una llegada registrada después sin su hora se dice solo con el día.
+    hecho.cuandoTexto = hecho.sinHora
+      ? `${fmtCorto(diaDe(hecho.cuando))}${conAnio ? ` ${diaDe(hecho.cuando).slice(0, 4)}` : ''}`
+      : fmtFechaHora(hecho.cuando, { conAnio });
+  }
+
+  // Dónde está ahora, como último paso del recorrido.
+  const ciclo = cicloDe(entregable);
+  const plazo = lecturaPlazo(entregable, hoy);
+  // Lo que va al cliente sigue corriendo contra su fecha aunque lo tengas tú.
+  const enTusManos = plazo.plazo && plazo.texto
+    ? (plazo.vencido ? plazo.texto : `Al cliente el ${fmtCorto(plazo.plazo.fecha)}`)
+    : 'Sin plazo del equipo';
+  const ahora = {
+    elaboracion: { titulo: 'En elaboración', detalle: plazo.vencido ? plazo.texto : entregable?.fecha ? `Fecha pactada: ${fmtCorto(entregable.fecha)}` : null },
+    listo: { titulo: 'Espera tu revisión', detalle: enTusManos },
+    revision: { titulo: 'En tu revisión', detalle: enTusManos },
+    comentarios: { titulo: 'En corrección', detalle: plazo.vencido ? plazo.texto : ciclo.plazo ? `Nueva fecha: ${fmtCorto(ciclo.plazo)}` : null },
+    visto_bueno: { titulo: 'Con visto bueno', detalle: 'Falta enviarlo' },
+    entregado: null,
+  }[ciclo.fase];
+  return {
+    hechos,
+    ahora: ahora ? { ...ahora, fase: ciclo.fase, vencido: plazo.vencido } : null,
+  };
+}

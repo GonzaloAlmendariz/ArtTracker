@@ -1,0 +1,149 @@
+/* Recorrido de un entregable (RecorridoEntregable.jsx): una línea de tiempo
+   vertical. El nodo lleva el tono de quién tiene el producto: tus manos en el
+   tono de «En revisión», la corrección del equipo en el de «En curso», el
+   visto bueno y la entrega en verde. Sin franjas de color a la izquierda: el
+   tono va en el nodo y en las etiquetas. */
+.recorrido { display: grid; gap: var(--space-2); min-width: 0; }
+.recorrido > h4 { margin: 0; }
+.recorrido-lista { display: grid; margin: 0; padding: 0; list-style: none; }
+
+.recorrido-paso {
+  --nodo: var(--space-5);
+  --tono: var(--text-soft);
+  --tono-bg: var(--surface-paper);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--nodo) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-1) var(--space-3);
+  padding-bottom: var(--space-3);
+}
+/* El hilo que une un paso con el siguiente, bajo el centro del nodo. */
+.recorrido-paso:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--nodo) / 2);
+  top: var(--nodo);
+  bottom: 0;
+  width: 1px;
+  transform: translateX(-50%);
+  background: var(--border-strong);
+}
+.recorrido-paso[data-tipo="envio"],
+.recorrido-paso[data-tipo="revision"] { --tono: var(--warn-fg); --tono-bg: var(--warn-bg); }
+.recorrido-paso[data-tipo="devuelta"] { --tono: var(--primary); --tono-bg: var(--primary-soft); }
+.recorrido-paso[data-tipo="visto_bueno"],
+.recorrido-paso[data-tipo="entregado"] { --tono: var(--success-fg); --tono-bg: var(--success-bg); }
+
+.recorrido-nodo {
+  width: var(--nodo);
+  height: var(--nodo);
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--tono) 34%, var(--border));
+  border-radius: 50%;
+  background: var(--tono-bg);
+  color: var(--tono);
+}
+.recorrido-nodo svg { width: var(--icon-micro); height: var(--icon-micro); }
+
+.recorrido-cuerpo { display: grid; gap: 2px; min-width: 0; padding-top: 2px; }
+.recorrido-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+.recorrido-titulo strong { font-weight: 680; overflow-wrap: anywhere; }
+.recorrido-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-paper);
+  color: var(--text-soft);
+  font-size: var(--text-micro);
+  font-weight: 650;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.recorrido-chip[data-tono="ok"] { border-color: color-mix(in srgb, var(--success) 30%, var(--border)); background: var(--success-bg); color: var(--success-fg); }
+.recorrido-chip[data-tono="tarde"] { border-color: color-mix(in srgb, var(--danger) 30%, var(--border)); background: var(--danger-bg); color: var(--danger-fg); }
+.recorrido-detalle { margin: 0; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.recorrido-comentario {
+  margin: var(--space-1) 0 0;
+  color: var(--text);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.recorrido-cuando {
+  padding-top: 3px;
+  color: var(--text-faint);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Lo observado al devolverlo, con su estado de verificación. */
+.recorrido-observaciones { display: grid; gap: 2px; margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.recorrido-observaciones li {
+  display: grid;
+  grid-template-columns: var(--icon-micro) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+.recorrido-observaciones li svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 2px; color: var(--text-faint); }
+.recorrido-observaciones li span { overflow-wrap: anywhere; }
+.recorrido-observaciones li small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 650; white-space: nowrap; }
+.recorrido-observaciones li[data-estado="resuelta"] svg,
+.recorrido-observaciones li[data-estado="resuelta"] small { color: var(--success-fg); }
+
+/* Ahora: el último paso, con un punto vivo en el tono de quién lo tiene. */
+.recorrido-paso.is-ahora { --tono: var(--primary); --tono-bg: var(--primary-soft); padding-bottom: 0; }
+.recorrido-paso.is-ahora[data-fase="listo"],
+.recorrido-paso.is-ahora[data-fase="revision"] { --tono: var(--warn-fg); --tono-bg: var(--warn-bg); }
+.recorrido-paso.is-ahora[data-fase="visto_bueno"] { --tono: var(--success-fg); --tono-bg: var(--success-bg); }
+.recorrido-paso.is-ahora[data-vencido] { --tono: var(--danger-fg); --tono-bg: var(--danger-bg); }
+.recorrido-paso.is-ahora .recorrido-nodo { border-style: dashed; background: var(--surface-paper); }
+.recorrido-paso.is-ahora .recorrido-nodo i {
+  width: var(--indicator-dot);
+  height: var(--indicator-dot);
+  border-radius: 50%;
+  background: var(--tono);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--tono) 40%, transparent);
+  animation: recorrido-latido 2.4s var(--ease-out, ease-out) infinite;
+}
+@keyframes recorrido-latido {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tono) 40%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 var(--space-1) transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recorrido-paso.is-ahora .recorrido-nodo i { animation: none; }
+}
+.recorrido-ahora {
+  color: var(--tono);
+  font-size: var(--text-micro);
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.recorrido-vacio { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
+
+/* Compacto (detalle del cronograma): nodos menores, la hora bajo el texto. */
+.recorrido.is-compacto .recorrido-paso { --nodo: var(--space-4); grid-template-columns: var(--nodo) minmax(0, 1fr); padding-bottom: var(--space-2); }
+.recorrido.is-compacto .recorrido-cuando { grid-column: 2; padding-top: 0; }
+.recorrido.is-compacto .recorrido-nodo svg { width: calc(var(--icon-micro) - 2px); height: calc(var(--icon-micro) - 2px); }

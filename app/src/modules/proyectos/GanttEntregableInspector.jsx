@@ -3,6 +3,7 @@
 // compromiso»). Mismo inspector que macros y micros; editar se pide aparte.
 import { ReadInspector } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
 import {
   ESTADO_ENTREGABLE_LABEL, entregableCerrado, fmtLargo, responsablesDeEntregable,
 } from '../../lib/domain.js';
@@ -12,7 +13,7 @@ import {
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 import {
-  IconBandera, IconCita, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
+  IconBandera, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
 // En tu revisión no corre plazo del equipo: se dice en qué va.
@@ -30,7 +31,7 @@ export default function GanttEntregableInspector({
   const etapa = macro?.etapaId ? (proyecto.etapas ?? []).find((item) => item.id === macro.etapaId) ?? null : null;
   const vencido = lecturaPlazo(entregable, hoy).vencido;
   const ciclo = cicloDe(entregable);
-  const revisionDesde = !entregableCerrado(entregable) && entregable.estado !== 'aprobado' ? fechaRevision(entregable) : null;
+  const revisionDesde = ciclo.fase === 'elaboracion' && !entregableCerrado(entregable) ? fechaRevision(entregable) : null;
   const nombreDe = (id) => responsables.find((persona) => persona.id === id)?.nombre ?? null;
   const aCargo = responsablesDeEntregable(entregable).map(nombreDe).filter(Boolean);
   const encargado = entregable.encargadoEntregaId ? nombreDe(entregable.encargadoEntregaId) : null;
@@ -111,11 +112,9 @@ export default function GanttEntregableInspector({
         )}
       </dl>
 
-      {ciclo.fase === 'comentarios' && ciclo.comentarios && (
-        <figure className="gantt-inspector-comentarios">
-          <figcaption><IconCita aria-hidden="true" /> Tus comentarios de la ronda {ciclo.ronda}</figcaption>
-          <p>{ciclo.comentarios}</p>
-        </figure>
+      {/* El ciclo de revisión, paso a paso: lo mismo que el carril de su fila. */}
+      {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
+        <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" />
       )}
     </ReadInspector>
   );
