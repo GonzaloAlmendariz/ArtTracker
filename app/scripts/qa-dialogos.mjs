@@ -11,6 +11,7 @@
 //   npm run qa:dialogos -- [--url http://localhost:5199]
 // Chromium: ARTTRACKER_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
+import { diaHabilDePrueba } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const i = args.indexOf('--url');
@@ -61,6 +62,10 @@ let fallos = 0;
 for (const [ancho, alto] of [[1440, 900], [1180, 720]]) {
 const pagina = await navegador.newPage({ viewport: { width: ancho, height: alto } });
 pagina.on('pageerror', (e) => errores.push(e.message));
+// Un fin de semana, Cierre del día no tiene «Tareas diarias»: la página vive
+// en el viernes anterior, como en qa-rutas.
+const habil = diaHabilDePrueba();
+if (habil) await pagina.clock.install({ time: habil });
 await pagina.goto(`${BASE}/?demo`);
 await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/proyectos`);

@@ -793,7 +793,9 @@ for (const deliverableCycleContract of [
   "mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));",
   'onConfirm={confirmarCambioEstado}',
   'onClose={() => setCambioEstado(null)}',
-  'Nada se guarda hasta confirmar.',
+  // Dueño, 3 oct: sin frases de ayuda con punto. La garantía de que nada se
+  // guarda antes la da el botón explícito de confirmar, no una nota.
+  'confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}',
   'className="entregable-historial"',
   'El historial de revisiones se registra desde hoy.',
   "transiciones.filter((paso) => paso.a === 'en_revision').length",

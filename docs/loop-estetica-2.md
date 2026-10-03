@@ -101,7 +101,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U1 | Recorrido de `scripts/qa-rutas.mjs` en Cierre del día (botón «No va bien» ya no existe) para que vuelvan los `qa:*` | alta | 4 scripts caídos | hecho |
 | U2 | Insumos y entregables › panel de revisión (rondas, llegada, «Devolver con observaciones») | alta | cajas 2 (tarjetas de ronda en el panel) a 1440 y 1180 · devolución: cajas 1 (tres niveles de borde) · hora partida «04:00 / p. m.» | hecho |
 | U3 | Insumos y entregables › detalle: fichas y recorrido | alta | cajas 4 (fichas con borde en el detalle con borde) · notas 2 (bloqueo y bitácora vacía con punto final) · ruido 2 (Revisión y Plazo repetían el panel y «Ahora») · un «·» en las menciones | hecho |
-| U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | — | pendiente |
+| U4 | Diálogo de cambio de estado con «¿Cuándo te lo entregaron?» | alta | fila 28/28/32/28 px · ruido 3 (nombre del entregable ×3, «Cambio» repetía la frase) · notas 2 («Nada se guarda hasta confirmar.» y la de historial de relleno) · fichas 3+1 | hecho |
 | U5 | Cronograma › carril del ciclo de revisión, rombo y leyenda (Semanas, Días, Meses) | alta | — | pendiente |
 | U6 | Cronograma › detalle del entregable (recorrido compacto) | alta | — | pendiente |
 | U7 | Panorama › Revisión de productos (bandeja y diálogo de devolver) | alta | notas 3 | pendiente |
@@ -120,6 +120,10 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 
 (ninguna todavía)
 
+## Decisiones tomadas
+
+- 2026-10-03 (U4): el contrato del ciclo del entregable en `check-visual-kit.mjs` ya no exige la frase «Nada se guarda hasta confirmar.»; exige el botón explícito `confirmLabel={`Cambiar a …`}`. Motivo: pedido del dueño del 3 oct contra las frases de ayuda con punto; la garantía de no guardar sin confirmar sigue en `onConfirm`/`onClose`/`confirmarCambioEstado`.
+
 ## Registro
 
 | Fecha | Unidad | Commit | Evidencia |
@@ -128,4 +132,5 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U0 | 11e22ed | visual-kit 46 → 40; envío a 11 px y máscara opaca medidos en el cronograma de ?demo; lib 820/820, build PASS |
 | 2026-10-03 | U1 | cbffe4f | causa: hoy sábado, Cierre del día sin tarjetas; `diaHabilDePrueba` + `pagina.clock.install` en `prepararPagina`; los 4 scripts en verde (mutante: sin el reloj se caían igual que antes) |
 | 2026-10-03 | U2 | 80f84bb | rondas como línea de tiempo sin cajas (punto con el tono del resultado, «a tiempo» en el mismo renglón), columna de 240 px, devolución sin caja propia; runner en 0 en panel y devolución a 1440 y 1180; capturas antes/después en el scratchpad |
-| 2026-10-03 | U3 | (en el commit de U4) | fichas como banda sin cajas cerrada por un filete; «Bloquea el cierre de su micro»; bitácora vacía en dos piezas con «#» como tecla; Revisión dice si llegaron a tiempo; «Ahora» sin detalle cuando no corre plazo; «·» → coma en menciones; runner 0 a 1440 y 1180 |
+| 2026-10-03 | U3 | 1ac2035 | fichas como banda sin cajas cerrada por un filete; «Bloquea el cierre de su micro»; bitácora vacía en dos piezas con «#» como tecla; Revisión dice si llegaron a tiempo; «Ahora» sin detalle cuando no corre plazo; «·» → coma en menciones; runner 0 a 1440 y 1180 |
+| 2026-10-03 | U4 | (en el commit de U5) | fila de llegada a una sola altura (32 en diálogos); detalles solo Fecha de entrega y la macro o micro si se llama distinto; notas cortas sin punto o ninguna; contrato del kit: «Nada se guarda hasta confirmar.» → el confirmLabel explícito (mutante: gate 41 sin el cambio de contrato); qa:dialogos también con reloj de viernes en fin de semana; runner 0 a 1440 y 1180 |

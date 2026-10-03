@@ -39,20 +39,17 @@ function notaCambioEstado(detalle) {
   if (!detalle) return undefined;
   const conPadre = Boolean(detalle.entregable.macroId || detalle.entregable.microId);
   const padre = detalle.entregable.microId ? 'micro' : 'macro';
+  // Rótulos cortos, sin punto final (dueño, 3 oct): solo lo que cambia de verdad.
   if (detalle.a === 'entregado') {
-    return conPadre
-      ? `Al marcarlo entregado, deja de bloquear el cierre de su ${padre}.`
-      : 'Al marcarlo entregado, sale del seguimiento de fechas.';
+    return conPadre ? `Deja de bloquear el cierre de su ${padre}` : 'Sale del seguimiento de fechas';
   }
   if (detalle.de === 'entregado') {
-    return conPadre
-      ? `El entregable se reabre y vuelve a bloquear el cierre de su ${padre}.`
-      : 'El entregable se reabre y vuelve al seguimiento de fechas.';
+    return conPadre ? `Se reabre y vuelve a bloquear el cierre de su ${padre}` : 'Se reabre y vuelve al seguimiento de fechas';
   }
   if (ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.a) < ESTADO_ENTREGABLE_ORDEN.indexOf(detalle.de)) {
-    return 'El entregable vuelve a un estado anterior; el cambio queda en el historial.';
+    return 'Vuelve a un estado anterior';
   }
-  return 'El cambio queda registrado en el historial del entregable.';
+  return undefined;
 }
 
 // El atraso corre contra el plazo de quien tiene el producto: en tu revisión
@@ -540,18 +537,19 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           eyebrow="Confirmar cambio"
           confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           fallbackFocusRef={cicloFocusRef}
+          // El nombre y el cambio ya los dice la frase; aquí, lo que no se ve en
+          // ella. La macro o micro solo si se llama distinto que el entregable.
           details={[
-            { label: 'Entregable', value: cambioEstadoDetalle.entregable.nombre },
-            { label: 'Cambio', value: `De ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}` },
             { label: 'Fecha de entrega', value: fmtLargo(cambioEstadoDetalle.entregable.fecha) },
-            ...(macroCambio ? [{ label: 'Macro vinculada', value: macroCambio.nombre }] : []),
-            ...(microCambio ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
+            ...(macroCambio && macroCambio.nombre !== cambioEstadoDetalle.entregable.nombre ? [{ label: 'Macro vinculada', value: macroCambio.nombre }] : []),
+            ...(microCambio && microCambio.nombre !== cambioEstadoDetalle.entregable.nombre ? [{ label: 'Micro vinculada', value: microCambio.nombre }] : []),
           ]}
           note={notaCambioEstado(cambioEstadoDetalle)}
           onClose={() => setCambioEstado(null)}
           onConfirm={confirmarCambioEstado}
         >
-          {`«${cambioEstadoDetalle.entregable.nombre}» pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}. Nada se guarda hasta confirmar.`}
+          {/* Confirmar es el botón: no hace falta decir que nada se guarda antes. */}
+          {`«${cambioEstadoDetalle.entregable.nombre}» pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           {/* Registrarlo abre una ronda: su llegada dice si cumplió con lo pactado. */}
           {pideLlegada && (
             <LlegadaRonda value={llegada} onChange={setLlegada} hoy={hoyISO()} className="llegada-ronda-dialogo" />

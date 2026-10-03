@@ -1,11 +1,11 @@
 /* Cuándo llegó un producto (LlegadaRonda.jsx): atajos de día, otro día y la
    hora opcional en una sola fila de cajas parejas, con la etiqueta dentro. */
-.llegada-ronda { display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.llegada-ronda { --llegada-alto: var(--h-control); display: grid; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
 .llegada-ronda legend { padding: 0; margin-bottom: var(--space-2); }
 .llegada-ronda-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .llegada-ronda-atajos { display: inline-flex; gap: var(--space-1); }
 .llegada-ronda-atajo {
-  min-height: var(--h-control);
+  min-height: var(--llegada-alto);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
@@ -26,7 +26,7 @@
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
 .llegada-ronda-hora {
-  min-height: var(--h-control);
+  min-height: var(--llegada-alto);
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -41,3 +41,7 @@
 .llegada-ronda-hora:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .llegada-ronda-hora input { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; outline: 0; }
 .llegada-ronda.llegada-ronda-dialogo { margin-top: var(--space-3); }
+/* Una sola altura en la fila: en un diálogo los campos de fecha usan la
+   estándar, y los atajos y la hora la siguen. */
+.astryx-dialog-cuerpo .llegada-ronda { --llegada-alto: var(--h-control-standard); }
+.llegada-ronda .sf-disparador { min-height: var(--llegada-alto); }
