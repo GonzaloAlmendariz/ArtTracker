@@ -8,8 +8,8 @@ import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
-import AppDateField from '../../components/AppDateField.jsx';
 import EditorObservaciones from '../../components/EditorObservaciones.jsx';
+import PlazoDevolucion from '../../components/PlazoDevolucion.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { EmptyState, ViewGrid, ViewRegion } from '../../components/ui.jsx';
 import { feriadosSet } from '../../lib/domain.js';
@@ -46,13 +46,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
           <span>Observaciones</span>
           <EditorObservaciones value={observaciones} onChange={setObservaciones} autoFocus />
         </div>
-        <AppDateField
-          label="Nueva fecha de entrega"
-          value={plazo}
-          onChange={(fecha) => setPlazo(fecha ?? '')}
-          ayuda="Por defecto, un día hábil"
-        />
-        {alarga && <p className="revision-devolver-alarga">{alarga}</p>}
+        <PlazoDevolucion value={plazo} onChange={setPlazo} hoy={hoy} feriados={feriados} alargue={alarga} />
         <div className="dialog-actions">
           <span style={{ flex: 1 }} />
           <Button label="Cancelar" variant="ghost" onClick={onClose} />

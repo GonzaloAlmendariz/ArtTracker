@@ -11,6 +11,7 @@ import * as mut from '../../lib/mutators.js';
 import { anticipacionDe, claseDe, lecturaPlazo, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
+import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
@@ -99,6 +100,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const [borradoresEdicion, setBorradoresEdicion] = useState({});
   const [elementoEliminar, setElementoEliminar] = useState(null);
   const [cambioEstado, setCambioEstado] = useState(null);
+  // Al registrar que te lo entregaron: cuándo llegó de verdad (puede ser ayer).
+  const [llegada, setLlegada] = useState({ dia: null, hora: null });
   const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });
   const workbenchRef = useRef(null);
   const cicloFocusRef = useRef(null);
@@ -194,6 +197,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const cambioEstadoDetalle = entregableCambio && entregableCambio.estado !== cambioEstado.a
     ? { entregable: entregableCambio, de: entregableCambio.estado, a: cambioEstado.a }
     : null;
+  const pideLlegada = Boolean(cambioEstadoDetalle) && ['en_revision', 'aprobado'].includes(cambioEstadoDetalle.a)
+    && !rondaAbierta(cambioEstadoDetalle.entregable);
   const macroCambio = cambioEstadoDetalle?.entregable.macroId
     ? macros.find((macro) => macro.id === cambioEstadoDetalle.entregable.macroId) ?? null
     : null;
@@ -373,9 +378,14 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   };
   // Regla anti falsos positivos: elegir un paso del ciclo solo ABRE la
   // confirmación; nada se persiste hasta confirmar y cancelar no muta.
+  // Revisión (dueño, 2 oct 2026): volver a «En curso» un producto que está en
+  // tu revisión es devolverlo, y eso pide observaciones: se abre el panel.
+  const [devolviendoId, setDevolviendoId] = useState(null);
   const solicitarCambioEstado = (entregable, estadoDestino) => {
     if (!ESTADO_ENTREGABLE_ORDEN.includes(estadoDestino) || entregable.estado === estadoDestino) return;
+    if (estadoDestino === 'en_curso' && rondaAbierta(entregable)) { setDevolviendoId(entregable.id); return; }
     cicloFocusRef.current = nombresEntregableRef.current.get(entregable.id) ?? null;
+    setLlegada({ dia: hoyISO(), hora: null });
     setCambioEstado({ id: entregable.id, a: estadoDestino });
   };
   const confirmarCambioEstado = () => {
@@ -386,7 +396,17 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       setCambioEstado(null);
       return;
     }
-    mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));
+    // «En revisión» y «Aprobado» siguen el ciclo de rondas, como en Panorama ›
+    // Revisión de productos: así los dos lugares dicen lo mismo.
+    const ids = { proyectoId: proyecto.id, entregableId: cambioEstado.id };
+    const recibir = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora });
+    if (cambioEstado.a === 'en_revision') mutate(recibir);
+    else if (cambioEstado.a === 'aprobado') {
+      mutate((d) => {
+        const abierta = d.proyectos.find((p) => p.id === proyecto.id)?.entregables.find((e) => e.id === cambioEstado.id);
+        return mut.darVistoBueno(ids)(abierta && rondaAbierta(abierta) ? d : recibir(d));
+      });
+    } else mutate(mut.updSub(proyecto.id, 'entregables', cambioEstado.id, { estado: cambioEstado.a }));
     setAnuncio(`${entregable.nombre}: ${ESTADO_ENTREGABLE[cambioEstado.a].label}.`);
     setCambioEstado(null);
   };
@@ -499,6 +519,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
             tieneCambios: borradorTieneCambios,
           }}
           estadoCiclo={{ solicitar: solicitarCambioEstado }}
+          revision={{ data, hoy: hoyISO(), devolviendoId, setDevolviendoId }}
           modelo={{ estados: ESTADO_ENTREGABLE, fechaReferencia, lecturaTemporal }}
           mutate={mutate}
           onSolicitarEliminacion={abrirEliminacion}
@@ -531,6 +552,10 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           onConfirm={confirmarCambioEstado}
         >
           {`«${cambioEstadoDetalle.entregable.nombre}» pasa de ${ESTADO_ENTREGABLE[cambioEstadoDetalle.de].label.toLowerCase()} a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}. Nada se guarda hasta confirmar.`}
+          {/* Registrarlo abre una ronda: su llegada dice si cumplió con lo pactado. */}
+          {pideLlegada && (
+            <LlegadaRonda value={llegada} onChange={setLlegada} hoy={hoyISO()} className="llegada-ronda-dialogo" />
+          )}
         </ConfirmActionDialog>
       )}
 

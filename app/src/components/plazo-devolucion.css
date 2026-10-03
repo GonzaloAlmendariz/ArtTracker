@@ -1,0 +1,43 @@
+/* Nueva fecha al devolver (PlazoDevolucion.jsx): atajos en tarjetas parejas,
+   el calendario debajo y, si corresponde, qué se alarga en el cronograma. */
+.plazo-devolucion { display: grid; align-content: start; gap: var(--space-2); min-width: 0; }
+.plazo-devolucion-atajos { display: grid; gap: var(--space-1); }
+.plazo-devolucion-atajo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--h-control);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
+}
+.plazo-devolucion-atajo strong { font-size: var(--text-caption); font-weight: 650; }
+.plazo-devolucion-atajo small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
+.plazo-devolucion-atajo:hover { border-color: var(--primary-border); }
+.plazo-devolucion-atajo:active { transform: scale(var(--press-control)); }
+.plazo-devolucion-atajo:focus-visible { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 var(--space-1) var(--focus-ring); }
+.plazo-devolucion-atajo[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); }
+.plazo-devolucion-atajo[aria-checked="true"] strong,
+.plazo-devolucion-atajo[aria-checked="true"] small { color: var(--primary); }
+.plazo-devolucion-otra { min-width: 0; }
+.plazo-devolucion-alargue {
+  display: grid;
+  grid-template-columns: var(--icon-micro) minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  line-height: 1.45;
+}
+.plazo-devolucion-alargue svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 1px; }

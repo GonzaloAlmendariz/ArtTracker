@@ -33,12 +33,13 @@ import { entregablesPorPlan } from '../../lib/entregables-plan.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import * as mut from '../../lib/mutators.js';
 import {
-  ANTICIPACION_POR_CLASE, CLASE_ENTREGABLE_LABEL, CLASES_ENTREGABLE, anticipacionDe, avancesDe, cicloDe, claseDe, fechaRevision, resumenDeAvances,
+  ANTICIPACION_POR_CLASE, CLASE_ENTREGABLE_LABEL, CLASES_ENTREGABLE, anticipacionDe, avancesDe, cicloDe, claseDe, fechaRevision, observacionesAVerificar, resumenDeAvances,
 } from '../../lib/revision.js';
 import NombreListaEditable from './NombreListaEditable.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
+import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
 
@@ -113,6 +114,8 @@ export default function EntregablesLane({
     recorrer: recorrerEntregables,
   },
   setAnuncio,
+  // Panel de revisión bajo el entregable (dueño, 2 oct 2026).
+  revision = null,
 }) {
   const idEdicionActiva = edicionEntregable?.id;
   // Historial de transiciones: un despliegue por fila, exclusivo, para leer el
@@ -506,6 +509,19 @@ export default function EntregablesLane({
                               )}
                             </div>
 
+                            {revision && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
+                              <PanelRevision
+                                data={revision.data}
+                                proyecto={proyecto}
+                                entregable={entregable}
+                                hoy={revision.hoy}
+                                mutate={mutate}
+                                personaDe={personaDe}
+                                devolviendo={revision.devolviendoId === entregable.id}
+                                onDevolviendo={(abrir) => revision.setDevolviendoId(abrir ? entregable.id : null)}
+                              />
+                            )}
+
                             {historialVisible && (
                               <div
                                 className="entregable-historial"
@@ -588,6 +604,7 @@ export default function EntregablesLane({
                                   entregable={entregable}
                                   hoy={fechaReferencia}
                                   nombreDe={(id) => personaDe(id)?.nombre ?? null}
+                                  ocultarObservacionesDe={revision && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
                                 />
                                 <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
                               </div>

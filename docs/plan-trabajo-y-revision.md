@@ -348,3 +348,26 @@ entregable encima y su estado; al elegir una marca se abre esa entrega.
   `~/Documents/ArtTracker-backups/arttracker-2026-09-30_025519.json`.
 - Corregido en la app: un acuerdo que nombraba dos veces a la misma persona
   se le contaba doble (`compromisos.js`).
+
+## 11. Panel de revisión y observaciones (2 oct 2026)
+
+Pedido del dueño: «si voy a revisión se abre algo profesional abajo para
+ello». Decisiones: las observaciones van en lista, una por punto, y no se
+guarda la versión revisada.
+
+- Bajo un entregable que espera tu revisión, está en tus manos o el equipo
+  corrige, se abre un panel con las rondas a la izquierda. A la derecha van el
+  estado, lo observado en la última devolución y las acciones según de quién
+  es el turno: empezar la revisión, devolver con observaciones, dar el visto
+  bueno o registrar que lo reenviaron (`modules/proyectos/PanelRevision.jsx`).
+- Cada devolución guarda `ronda.observaciones` (`{ id, texto, estado }`,
+  pendiente o resuelta). Cuando el producto vuelve, el dueño las verifica
+  una a una (`marcarObservacion`), y el visto bueno dice cuántas quedan sin
+  verificar. Las rondas antiguas con comentario de corrido se leen como una
+  observación por línea, sin marcar.
+- La barra de cinco estados ya no se salta el ciclo. «En revisión» abre una
+  ronda, «Aprobado» da el visto bueno y volver a «En curso» un producto en
+  revisión abre la devolución con observaciones. Antes solo cambiaba la
+  etiqueta y Panorama › Revisión de productos no se enteraba.
+- Panorama devuelve con la misma lista (`components/EditorObservaciones.jsx`)
+  y muestra las observaciones una por punto.
