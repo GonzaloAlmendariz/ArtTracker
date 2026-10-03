@@ -108,10 +108,13 @@ export default function PanelRevision({ data, proyecto, entregable, hoy, mutate,
                   </button>
                 )}
               </span>
-              {puntualidad.dias != null && (
-                <span className="revision-panel-puntualidad" data-tarde={puntualidad.dias > 0 || undefined}>{textoPuntualidad(puntualidad)}</span>
-              )}
-              <span className="revision-panel-resultado">{resultado.texto}</span>
+              {/* En un renglón: en qué quedó la ronda y si llegó a tiempo. */}
+              <span className="revision-panel-estado-ronda">
+                <span className="revision-panel-resultado">{resultado.texto}</span>
+                {puntualidad.dias != null && (
+                  <span className="revision-panel-puntualidad" data-tarde={puntualidad.dias > 0 || undefined}>{textoPuntualidad(puntualidad)}</span>
+                )}
+              </span>
             </li>
           );
         })}
