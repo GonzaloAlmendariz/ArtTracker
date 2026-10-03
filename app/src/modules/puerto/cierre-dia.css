@@ -97,6 +97,14 @@
 
 /* Va bien / No va bien */
 .cierre-tarea-control { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); }
+/* En espera hay tres opciones: «No va bien» ocupa la fila entera (no queda
+   media fila suelta) y, si la tarjeta es ancha, las tres van en una fila. */
+.cierre-tarea { container-type: inline-size; }
+.cierre-tarea-control > :nth-child(3) { grid-column: 1 / -1; }
+@container (min-width: 460px) {
+  .cierre-tarea-control:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cierre-tarea-control > :nth-child(3) { grid-column: auto; }
+}
 .cierre-opcion {
   min-height: var(--size-control-compact);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
@@ -121,7 +129,8 @@
   border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface); color: var(--text); font: inherit; font-size: var(--text-micro); line-height: 1.4;
 }
-.cierre-motivo textarea:focus-visible { outline: 2px solid var(--primary); outline-offset: 0; }
+.cierre-motivo textarea { field-sizing: content; }
+.cierre-motivo textarea:focus { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 
 /* Días anteriores */
 .cierre-tarea-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }

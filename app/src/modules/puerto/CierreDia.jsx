@@ -196,13 +196,13 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
             <li
               key={fecha}
               data-estado={previo?.estado ?? 'sin'}
-              title={`${fmtCorto(fecha)}: ${previo ? ESTADO_CIERRE_LABEL[previo.estado] : 'Sin revisar'}${previo?.motivo ? `. ${previo.motivo}` : ''}`}
+              title={`${fmtCorto(fecha)}: ${previo ? ESTADO_CIERRE_LABEL[previo.estado] : 'Sin revisar'}${previo?.motivo ? `, ${previo.motivo}` : ''}`}
             />
           ))}
         </ol>
         {anterior && (
           <span className="cierre-anterior">
-            {fmtCorto(anterior.fecha)}: {ESTADO_CIERRE_LABEL[anterior.estado]}{anterior.motivo ? `. ${anterior.motivo}` : ''}
+            {fmtCorto(anterior.fecha)}: {ESTADO_CIERRE_LABEL[anterior.estado]}{anterior.motivo ? `, ${anterior.motivo}` : ''}
           </span>
         )}
       </div>
