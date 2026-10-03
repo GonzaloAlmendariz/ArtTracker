@@ -808,7 +808,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   cursor: pointer;
 }
 .estatus-participantes label:hover { background: var(--surface-subtle); }
-.estatus-participantes label.is-checked { border-color: var(--primary-border); background: var(--primary-soft); color: var(--text); }
+/* Marcado: el fondo y la casilla lo dicen; sin borde (no es una caja aparte). */
+.estatus-participantes label.is-checked { background: var(--primary-soft); color: var(--text); }
 .estatus-participantes input { accent-color: var(--primary); }
 /* El nombre entero, en dos líneas si hace falta: cortado con «…» no se sabía
    qué proyecto quedaba marcado. */
@@ -987,10 +988,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .particular-transcripcion[open] > summary { color: var(--text); }
 
+/* Datos clave: filas de borde a borde bajo un filete, sin caja propia. */
 .particular-resultados {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  border-top: 1px solid var(--border);
   overflow: clip;
 }
 .particular-resultados-head {
@@ -1079,13 +1079,14 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-estado svg { width: var(--icon-micro); height: var(--icon-micro); }
 
 .particular-vista { display: grid; gap: var(--space-2); }
+/* La nota de cada proyecto es una hoja con fondo suave, no una tarjeta con
+   borde dentro del panel. */
 .particular-nota {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface-paper);
+  background: var(--surface-subtle);
 }
 .particular-nota header { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .particular-nota header strong { font-size: var(--text-note); }
