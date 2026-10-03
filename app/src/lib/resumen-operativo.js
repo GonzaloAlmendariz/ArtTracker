@@ -115,16 +115,22 @@ function textoCierre(deadline, hoy) {
 // si no va bien, lo principal. «Está en riesgo. En campo, 40 % de avance (se
 // esperaba 60 %). Cierra el 30 set, en 12 días. Lo principal: …».
 // Sin la salud al inicio: en pantalla la salud ya va en su etiqueta.
-export function detalleDeFrase({ salud, proyecto, hoy }) {
+// En pantalla va en piezas, sin oraciones con punto (dueño, 3 oct); dicha en
+// voz alta, como frase.
+export function piezasDeFrase({ salud, proyecto, hoy }) {
   const etiquetaEtapa = ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio];
   const etapa = etiquetaEtapa ? `En ${etiquetaEtapa.toLocaleLowerCase('es')}` : 'Etapa sin registrar';
   const { real, esperado, brecha } = salud.avance;
   // En pausa no se espera avance: no se compara con lo esperado.
   const esperadoTexto = salud.nivelSalud !== 'pausa' && esperado !== null && brecha >= 5 ? ` (se esperaba ${esperado} %)` : '';
   const principal = !['estable', 'pausa'].includes(salud.nivelSalud) && salud.principal
-    ? ` Lo principal: ${salud.principal.label.toLocaleLowerCase('es')}.`
-    : '';
-  return `${etapa}, ${real} % de avance${esperadoTexto}. ${textoCierre(proyecto.deadline, hoy)}.${principal}`;
+    ? `Lo principal: ${salud.principal.label.toLocaleLowerCase('es')}`
+    : null;
+  return [`${etapa}, ${real} % de avance${esperadoTexto}`, textoCierre(proyecto.deadline, hoy), principal].filter(Boolean);
+}
+
+export function detalleDeFrase(entrada) {
+  return `${piezasDeFrase(entrada).join('. ')}.`;
 }
 
 // La frase completa, para decirla en voz alta.
@@ -279,7 +285,8 @@ function queNecesita(atenciones, proyectoId) {
       // si no, la sección que la resuelve.
       const seccion = destinoDeAlerta(item.tipo, proyectoId);
       const destino = seccion ? { ...seccion, ruta: item.target?.path ?? seccion.ruta, destacar: destacarDeAtencion(item) } : null;
-      return { prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item), destino };
+      // En pantalla, como instrucción corta: sin el punto final del informe.
+      return { prioridad: item.prioridad, texto: item.titulo, detalle: decisionRequerida(item).replace(/\.$/, ''), destino };
     });
   return recortar(necesarias);
 }
@@ -341,6 +348,7 @@ function resumenDeProyectoSeguro(data, proyecto, { hoy, desde, atenciones = null
     fechaFinal: fechaFinalFrenteAlPlan(proyecto),
     frase: fraseDeProyecto({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     detalleFrase: detalleDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
+    piezasFrase: piezasDeFrase({ salud: enPausa ? { ...salud, nivelSalud: 'pausa' } : salud, proyecto, hoy }),
     paso: queHaPasado(data, proyecto, desde, hoy),
     viene: queViene(data, proyecto, hoy),
     necesita: queNecesita(propias, proyecto.id),
@@ -462,14 +470,15 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
   const todosIgual = { estable: 'van bien', vigilado: 'tienen observaciones', comprometido: 'están en riesgo', critico: 'están en situación crítica', pausa: 'están en pausa' };
   const unoSolo = { estable: 'va bien', vigilado: 'tiene observaciones', comprometido: 'está en riesgo', critico: 'está en situación crítica', pausa: 'está en pausa' };
   const nivelUnico = partes.length === 1 ? Object.keys(conteo).find((nivel) => conteo[nivel] === proyectos.length) : null;
-  // «A tu cargo» y no «en curso»: los pausados también cuentan.
+  // «A tu cargo» y no «en curso»: los pausados también cuentan. Es un
+  // titular: sin punto final.
   const apertura = proyectos.length === 0
-    ? 'No tienes proyectos a tu cargo.'
+    ? 'No tienes proyectos a tu cargo'
     : proyectos.length === 1
-      ? `Tienes 1 proyecto a tu cargo y ${unoSolo[proyectos[0].salud.nivel]}.`
+      ? `Tienes 1 proyecto a tu cargo y ${unoSolo[proyectos[0].salud.nivel]}`
       : nivelUnico
-        ? `Tienes ${proyectos.length} proyectos a tu cargo y ${proyectos.length === 2 ? 'ambos' : 'todos'} ${todosIgual[nivelUnico]}.`
-        : `Tienes ${proyectos.length} proyectos a tu cargo: ${listaPartes}.`;
+        ? `Tienes ${proyectos.length} proyectos a tu cargo y ${proyectos.length === 2 ? 'ambos' : 'todos'} ${todosIgual[nivelUnico]}`
+        : `Tienes ${proyectos.length} proyectos a tu cargo: ${listaPartes}`;
   const piezas = [
     plural(contar((h) => h.tipo === 'terminado'), 'actividad terminada', 'actividades terminadas'),
     plural(entregables('entregado'), 'entrega', 'entregas'),
@@ -486,7 +495,7 @@ export function resumenOperativo(dataOriginal, { hoy, desde = null, orden = 'ate
     apertura,
     // Mismo punto de partida que dicen los bloques («desde la reunión del …»).
     avanceDesde: desdeTexto
-      ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}.`
+      ? `${referencia.origen === 'reunion' ? 'Desde la reunión del' : 'Desde el'} ${fmtCorto(referencia.desde)}: ${desdeTexto}`
       : null,
     conteo,
     proyectos: ordenarResumen(proyectos, orden, Array.isArray(data.ajustes.ordenResumenOperativo) ? data.ajustes.ordenResumenOperativo : []),

@@ -121,8 +121,8 @@ test('los finalizados no entran; los pausados van al final, marcados y fuera de 
   assert.match(pausado.frase, /^Está en pausa\. En campo/);
   assert.doesNotMatch(pausado.frase, /Lo principal/);
   assert.equal(resumen.conteo.pausa, 1);
-  assert.match(resumen.apertura, /1 va bien y 1 está en pausa\.$/);
-  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos a tu cargo.');
+  assert.match(resumen.apertura, /1 va bien y 1 está en pausa$/);
+  assert.equal(resumenOperativo({ proyectos: [data.proyectos[1]] }, { hoy: '2026-09-28' }).apertura, 'No tienes proyectos a tu cargo');
 });
 
 test('fecha de referencia: ignora la reunión de hoy, las futuras y las particulares', () => {
@@ -144,8 +144,8 @@ test('fecha elegida: futura se acota a hoy, inválida vuelve a la última reuni�
 
 test('frases: ambos con dos, sin esperado en pausa y detalle sin la salud', () => {
   const p = (id, extra) => ({ id, nombre: id, estado: 'ejecucion', deadline: '2026-12-30', etapaEstudio: 'campo', ...extra });
-  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 2 proyectos a tu cargo y ambos van bien.');
-  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b'), p('c')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 3 proyectos a tu cargo y todos van bien.');
+  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 2 proyectos a tu cargo y ambos van bien');
+  assert.equal(resumenOperativo({ proyectos: [p('a'), p('b'), p('c')] }, { hoy: '2026-09-28' }).apertura, 'Tienes 3 proyectos a tu cargo y todos van bien');
   const [solo] = resumenOperativo({ proyectos: [p('a')] }, { hoy: '2026-09-28' }).proyectos;
   assert.equal(solo.frase, `Va bien. ${solo.detalleFrase}`);
   assert.match(solo.detalleFrase, /^En campo, /);
@@ -310,7 +310,7 @@ test('la apertura resume todo lo que pasó en la cartera, no solo lo terminado',
     { id: 'en-3', nombre: 'Guía', fecha: '2026-10-09', estado: 'en_revision', transiciones: [{ de: 'en_curso', a: 'en_revision', fecha: '2026-09-26' }] },
   );
   const { avanceDesde } = resumenOperativo(data, { hoy: '2026-09-28' });
-  assert.equal(avanceDesde, 'Desde la reunión del 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida.');
+  assert.equal(avanceDesde, 'Desde la reunión del 21 set: 1 entrega, 1 entregable enviado a revisión, 1 cambio en entregables, 1 cambio de etapa y 1 fecha movida');
   assert.equal(resumenOperativo({ ...base(), proyectos: base().proyectos.map((p) => ({ ...p, entregables: [], historialEtapasEstudio: [] })) }, { hoy: '2026-09-28' }).avanceDesde, null);
   // Sin reunión de estatus cuenta la última semana y lo dice así.
   assert.match(resumenOperativo({ ...data, bitacora: [] }, { hoy: '2026-09-28' }).avanceDesde, /^Desde el 21 set: /);

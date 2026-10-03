@@ -55,7 +55,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           )}
         </dl>
       </Bloque>
-      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos registrados en este periodo." mas={paso.mas}>
+      <Bloque titulo={`Qué pasó ${referenciaTexto}`} vacio="Sin movimientos registrados en este periodo" mas={paso.mas}>
         {(paso.items.length > 0 || paso.conversado) ? (
           <>
             {paso.conversado && (
@@ -79,7 +79,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </>
         ) : null}
       </Bloque>
-      <Bloque titulo="Qué viene en dos semanas" vacio="Nada programado en las próximas dos semanas." mas={viene.mas}>
+      <Bloque titulo="Qué viene en dos semanas" vacio="Nada programado en las próximas dos semanas" mas={viene.mas}>
         {viene.items.length > 0 ? (
           <ul className="resumen-lista">
             {viene.items.map((item, indice) => (
@@ -91,7 +91,7 @@ function Detalle({ id, proyecto, referenciaTexto, irA, hoy }) {
           </ul>
         ) : null}
       </Bloque>
-      <Bloque titulo="Qué necesita" vacio="Nada urgente que decidir." mas={necesita.mas}>
+      <Bloque titulo="Qué necesita" vacio="Nada urgente que decidir" mas={necesita.mas}>
         {necesita.items.length > 0 ? (
           <ul className="resumen-lista resumen-necesita">
             {necesita.items.map((item, indice) => (
@@ -248,7 +248,11 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               {proyecto.codigo && <small className="tnum">{proyecto.codigo}</small>}
             </span>
             <span className="resumen-salud" data-nivel={proyecto.salud.nivel} aria-hidden="true">{proyecto.salud.label}</span>
-            <span className="resumen-frase"><span className="sr-only">{proyecto.salud.label}. </span>{proyecto.detalleFrase}</span>
+            {/* Piezas a la vista; el lector de pantalla oye la frase entera. */}
+            <span className="resumen-frase">
+              <span className="sr-only">{proyecto.salud.label}. {proyecto.detalleFrase}</span>
+              {proyecto.piezasFrase.map((pieza) => <span key={pieza} aria-hidden="true">{pieza}</span>)}
+            </span>
           </button>
           </h2>
           <button type="button" className="btn-ghost resumen-abrir" onClick={() => irA(`/proyectos/${encodeURIComponent(proyecto.proyectoId)}/ficha`)} aria-label={`Ver el proyecto ${proyecto.nombre}`}>
@@ -303,7 +307,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
             </button>
           </div>
           {referenciaBase.origen === 'semana' && semanasExtra === 0 && (
-            <p className="resumen-periodo-nota">Aún no hay reuniones de estatus registradas.</p>
+            <p className="resumen-periodo-nota">Aún no hay reuniones de estatus registradas</p>
           )}
         </div>
       </aside>
@@ -312,8 +316,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
       {proyectos.length > 0 && <div className="resumen-lista-cabecera">
         <p>
           {miOrden
-            ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas.'
-            : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita.'}
+            ? 'Arrastra los proyectos o usa las flechas para dejarlos en el orden en que los presentas'
+            : 'Abre un proyecto para ver qué pasó, qué viene y qué necesita'}
         </p>
         <div className="resumen-lista-acciones">
           {onCambiarOrden && (

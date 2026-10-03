@@ -125,6 +125,8 @@
   background: var(--salud-bg); color: var(--salud-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap;
 }
 .resumen-frase { grid-area: frase; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; text-wrap: pretty; }
+/* La frase en piezas: aire entre ellas en vez de punto. */
+.resumen-frase { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
 .resumen-chev { grid-area: chev; width: var(--icon-compact); height: var(--icon-compact); color: var(--text-faint); transition: transform var(--dur-fast) ease; }
 .resumen-proyecto-cabeza .resumen-chev { transform: rotate(-90deg); }
 .resumen-proyecto[data-abierto] .resumen-chev { transform: none; }
