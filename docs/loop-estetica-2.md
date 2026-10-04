@@ -120,7 +120,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U20 | Proyectos › Funciones del proyecto | alta | 10 textos chicos; 4 campos con el foco cortado (falso: el contorno ya rodea la caja entera) | hecho |
 | U21 | Equipo › Proyección de carga | media | letras de días bajo 11 px; 2 notas largas; «·» en la barra; 4 actividades del día con el foco cortado (las 90 casillas del mapa eran aviso falso) | hecho |
 | U22 | Calendario › Calendario y Cruces de agenda | media | lista del día con caja dentro del panel; franja de color por evento; foco cortado; notas con punto; a 1180, 32 textos bajo 11 px | hecho (excepción: píldoras compactas del mes a 9,5 px, estilo macOS) |
-| U23 | Panorama › Indicadores | media | 1 nota; «%» chico | pendiente |
+| U23 | Panorama › Indicadores | media | 1 nota; «%» chico (buscador: aviso falso) | hecho |
 | U24 | Proyectos › Etapa del estudio | media | 2 notas; marcador del proyecto con caja | pendiente |
 | U25 | Proyectos › Presupuesto | media | 2 notas | pendiente |
 | U26 | Proyectos › Cierre | media | 1 nota | pendiente |
@@ -216,4 +216,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U19 | 4377b04 | descripción de la etapa sin punto (el texto de origen sigue igual para el diálogo y el título); «Según las fechas y el avance del plan»; nota de Finalizar reducida a «Finalizar abre el acta de cierre» (lo demás ya está en la tarjeta Finalizado); vacíos y «Funciones sin responsable» sin punto; 0 a 1440 y 1180 |
 | 2026-10-04 | U20 | 95a4a32 | siete tamaños de 9,5 a 11 px (nombres, «Sin responsable», campos, resumen, pie); ayuda en dos piezas; mensajes del pie sin punto y sin «·»; 0 a 1440 y 1180 |
 | 2026-10-04 | U21 | 6ee1b9f | días y rótulos del resumen del día a 11 px; dos notas en piezas; «5 integrantes · Equipo cuantitativo» en dos piezas; foco por dentro en las actividades del día; de paso, las alertas de Gobernanza de cartera se unían con «·» (ahora coma); 0 a 1440 y 1180 |
-| 2026-10-04 | U22 | (en el commit de U23) | lista del día sin caja (filas bajo filete), color del evento en un punto, foco por dentro; nombres de días, «+N más» y notas de los diálogos de reprogramar y cancelar a 11 px; notas de Cruces en piezas sin punto; 0 a 1440; a 1180 solo las píldoras del mes (excepción); qa:truncados 0 fuera de lo permitido |
+| 2026-10-04 | U22 | 5ed8443 | lista del día sin caja (filas bajo filete), color del evento en un punto, foco por dentro; nombres de días, «+N más» y notas de los diálogos de reprogramar y cancelar a 11 px; notas de Cruces en piezas sin punto; 0 a 1440; a 1180 solo las píldoras del mes (excepción); qa:truncados 0 fuera de lo permitido |
+| 2026-10-04 | U23 | (en el commit de U24) | nota en dos piezas sin punto y coma; «%» del anillo a 11 px; 0 a 1440 y 1180 |

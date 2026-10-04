@@ -209,7 +209,8 @@ export default function IndicadoresCartera({ data, navegar }) {
           {mostrarTodos && <footer className="indicadores-nota">
             <strong>Desgloses previstos</strong>
             <span>Interno / externo · sector público / privado / otros · cualitativo / cuantitativo / mixto.</span>
-            <p>Los indicadores sin datos siguen a la vista para que sepas qué falta registrar; nunca se rellenan con estimaciones.</p>
+            {/* En piezas, sin punto y coma (dueño, 3 oct). */}
+            <p className="indicadores-piezas"><span>Los indicadores sin datos siguen a la vista para que sepas qué falta registrar</span><span>Nunca se rellenan con estimaciones</span></p>
           </footer>}
         </ViewRegion>
 
