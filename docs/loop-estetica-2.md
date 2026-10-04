@@ -127,7 +127,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | hecho por U18 (misma regla) |
 | U28 | Equipo › Disponibilidad | media | 2 notas + 1 en la barra; encabezados de tabla a 9,5 px | hecho |
 | U29 | Gestión del área › Reuniones | media | 2 notas (una de dos oraciones); 1 texto chico (rótulo del anillo: excepción) | hecho |
-| U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico en cada una | pendiente |
+| U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico (rótulo del anillo: excepción) en cada una | hecho |
 | U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde; tres columnas de formularios. **Cambio de edición: mostrar la propuesta al dueño antes** | pendiente |
 | U32 | Revisión ampliada de las que dieron 0: Vista general, Línea de tiempo, Coordinación, Esperas (nuevo de la semana), Funciones por proyecto, Registro de decisiones | baja | 0 en la medición | pendiente |
 | U33 | Pasada completa final de U17–U32 y cierre | baja | — | pendiente |
@@ -222,4 +222,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U25 | 6de59e5 | notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
 | 2026-10-04 | U26 | c1117d4 | nota de intro del acta en dos piezas sin punto; 0 a 1440 y 1180 |
 | 2026-10-04 | U27–U28 | fd60c7c | Integrantes ya en 0 (la regla de U18); Disponibilidad: notas y nota de la barra sin punto, encabezados de tabla a 11 px; la medición ahora también revisa clases «-note»; 0 a 1440 y 1180 |
-| 2026-10-04 | U29 | (en el commit de U30) | resumen de reuniones sin punto, con «, N sin aprobar no cuentan» en la misma pieza; pie de la guía en dos piezas; 0 a 1440 y 1180 |
+| 2026-10-04 | U29 | 3027ab2 | resumen de reuniones sin punto, con «, N sin aprobar no cuentan» en la misma pieza; pie de la guía en dos piezas; 0 a 1440 y 1180 |
+| 2026-10-04 | U30 | (en el commit de U31) | las dos notas de resumen sin punto; 0 a 1440 y 1180 |

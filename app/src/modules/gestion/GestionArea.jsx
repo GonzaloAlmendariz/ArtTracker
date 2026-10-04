@@ -84,7 +84,7 @@ function CierresAnio({ data, abrirProyecto }) {
             <span><span className="micro-label">Actas del año</span><strong>Actas registradas</strong></span>
             <b className="tnum">{preparacion}%</b>
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
-            <small>{conActa} de {proyectos.length} proyectos con acta de cierre.</small>
+            <small>{conActa} de {proyectos.length} proyectos con acta de cierre</small>
           </div>
           <div className="gestion-readout-distribution">
             <span><span className="micro-label">Fechas finales</span><strong>Proyectos por trimestre</strong></span>
@@ -205,7 +205,7 @@ function CoberturaDatos({ data }) {
             <span><span className="micro-label">Datos de los indicadores</span><strong>Datos completos</strong></span>
             <b className="tnum">{preparacion}%</b>
             <span className="gestion-readout-bar" role="progressbar" aria-valuenow={preparacion} aria-valuemin="0" aria-valuemax="100"><i style={{ '--gestion-progress': preparacion / 100 }} /></span>
-            <small>Promedio de datos completos en {indicadores.length} indicadores.</small>
+            <small>Promedio de datos completos en {indicadores.length} indicadores</small>
           </div>
           <div className="gestion-readout-distribution">
             <span><span className="micro-label">Por indicador</span><strong>Datos disponibles</strong></span>
