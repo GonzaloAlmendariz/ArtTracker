@@ -114,7 +114,23 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U14 | Cronograma oficial e interno; series en una fila | media | fila de la serie en el cronograma: 0 · lista: 4 textos a 9,5 px junto a la fecha («Próximo», estado de la ronda, «Al cliente», «Revisión desde…») y «2 rondas de revisión» | hecho |
 | U15 | Panorama › Línea de tiempo con ventana de revisión (y `?demo=reporte`: bandeja con productos, Cierre del día con reportes) | media | ayuda del cronograma como oración con punto y coma · bandeja y cierre con reportes en 0 (lo que cuenta cada persona es contenido, no ayuda) | hecho |
 | U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | 26 situaciones × 2 tamaños | hecho: todo en 0; piezas chicas revisadas ampliadas ×2 |
-| U17+ | Los 26 destinos del loop anterior, uno por vuelta (Vista general → Datos de indicadores) | baja | — | pendiente |
+| U17 | Panorama › Estado y alertas | alta | 14 detalles de alerta con punto final | pendiente |
+| U18 | Equipo › Carga actual | alta | 25 textos a 9,5 px; «Pendiente» repetido en cada fila | pendiente |
+| U19 | Proyectos › Ficha del proyecto | alta | 7 notas en oración | pendiente |
+| U20 | Proyectos › Funciones del proyecto | alta | 10 textos chicos; 4 campos con el foco cortado | pendiente |
+| U21 | Equipo › Proyección de carga | media | letras de días bajo 11 px; 2 notas largas | pendiente |
+| U22 | Calendario › Calendario y Cruces de agenda | media | lista del día con caja dentro del panel; nota con punto | pendiente |
+| U23 | Panorama › Indicadores | media | 1 nota; «%» chico | pendiente |
+| U24 | Proyectos › Etapa del estudio | media | 2 notas; marcador del proyecto con caja | pendiente |
+| U25 | Proyectos › Presupuesto | media | 2 notas | pendiente |
+| U26 | Proyectos › Cierre | media | 1 nota | pendiente |
+| U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | pendiente |
+| U28 | Equipo › Disponibilidad | media | 2 notas; encabezados de tabla chicos | pendiente |
+| U29 | Gestión del área › Reuniones | media | 2 notas; 1 texto chico | pendiente |
+| U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico en cada una | pendiente |
+| U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde; tres columnas de formularios. **Cambio de edición: mostrar la propuesta al dueño antes** | pendiente |
+| U32 | Revisión ampliada de las que dieron 0: Vista general, Línea de tiempo, Coordinación, Esperas (nuevo de la semana), Funciones por proyecto, Registro de decisiones | baja | 0 en la medición | pendiente |
+| U33 | Pasada completa final de U17–U32 y cierre | baja | — | pendiente |
 
 ## Decisiones abiertas
 
@@ -147,7 +163,16 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | 2026-10-03 | U15 | 650842e | ayuda del cronograma en cuatro piezas de una negrita cada una (revisada ampliada ×1,5); 0 en línea de tiempo, bandeja y cierre con reportes a 1440 y 1180 |
 | 2026-10-03 | U16 | (este commit) | pasada completa en 0; gates finales abajo |
 
-## Cierre (2026-10-03)
+## Reapertura (2026-10-04)
+
+El dueño pidió seguir con lo pendiente en el loop («hazlo con loop»), con la
+misma cadencia de 5 minutos. Diagnóstico previo de los 24 destinos con
+`bash app/scripts/estetica/diagnostico.sh 1440 900 <rutas…>` (cifras en la
+columna «Medida antes»). Avisos que no son defectos y no se tocan: buscadores,
+flechas del calendario, tablas solo para lector de pantalla, casillas del mapa
+de carga dentro de su desplazamiento.
+
+## Cierre de la primera parte (2026-10-03)
 
 Cerrado a pedido del dueño («cerramos pendientes y veamos cuánto falta para
 ir cerrando»; aprobó el plan de pasada final y cierre). Se hizo la primera

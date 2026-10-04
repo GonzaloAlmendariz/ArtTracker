@@ -247,6 +247,19 @@ const ESCENARIOS = {
     await pagina.locator('.cierre-contado').first().waitFor({ timeout: 8000 });
     return { raiz: 'main', zona: pagina.locator('main') };
   },
+  // Cualquier sección: RUTA='/panorama/esperas' o '/proyectos/:p/ficha' (:p = SAT-2026).
+  async ruta(pagina) {
+    let ruta = process.env.RUTA ?? '/panorama/vista-general';
+    if (ruta.includes(':p')) {
+      await abrirProyecto(pagina, 'ficha');
+      const id = await pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1]);
+      ruta = ruta.replace(':p', id);
+    }
+    await pagina.evaluate((h) => { location.hash = h; }, ruta);
+    await pagina.waitForTimeout(1800);
+    await pagina.evaluate(() => document.activeElement?.blur?.());
+    return { raiz: 'main', zona: pagina.locator('main') };
+  },
   async leyenda(pagina) {
     await abrirProyecto(pagina, 'cronograma');
     await pagina.getByRole('button', { name: /^Filtros/ }).first().click();
@@ -277,7 +290,8 @@ await pagina.mouse.move(Number(ancho) - 4, Number(alto) - 4);
 await pagina.waitForTimeout(400);
 const cifras = await pagina.evaluate(`window.__raizAuditoria = ${JSON.stringify(raiz)}; ${RUNNER}`);
 mkdirSync(SALIDA, { recursive: true });
-const archivo = `${SALIDA}/${escenario}-${ancho}.png`;
+const nombre = escenario === 'ruta' ? (process.env.RUTA ?? 'vista-general').replace(/[/:]+/g, '-').replace(/^-/, '') : escenario;
+const archivo = `${SALIDA}/${nombre}-${ancho}.png`;
 await zona.screenshot({ path: archivo });
 if (process.env.PAGINA) await pagina.screenshot({ path: `${SALIDA}/${escenario}-${ancho}-pagina.png` });
 const tapan = await pagina.evaluate((sel) => { const z = document.querySelector(sel)?.getBoundingClientRect(); if (!z) return []; const fuera = []; for (const x of [z.left + 4, z.left + 30]) for (const y of [z.top + 20, z.top + z.height / 2]) { const e = document.elementFromPoint(x, y); if (e && !document.querySelector(sel).contains(e)) fuera.push(`${e.tagName.toLowerCase()}.${e.className} «${(e.innerText || '').slice(0, 30)}»`); } return fuera; }, raiz);
