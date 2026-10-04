@@ -7,7 +7,7 @@
   const todos = [...raiz.querySelectorAll('*')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
   const ejemplo = (e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(' ').filter(Boolean).slice(0, 2).join('.')} «${(e.innerText ?? e.textContent ?? '').trim().slice(0, 40)}»`;
   const conBorde = (cs) => ['Top', 'Right', 'Bottom', 'Left'].every((l) => parseFloat(cs[`border${l}Width`]) > 0 && cs[`border${l}Style`] !== 'none' && !/rgba\(.*, 0\)|transparent/.test(cs[`border${l}Color`]));
-  const esControl = (e) => e.matches('button, input, select, textarea, [role="button"], [role="radio"], [role="tab"], .astryx-text-input, .astryx-textarea, .app-date-field *, [class*="chip"], [class*="badge"], [class*="token"], [class*="avatar"], .people-group *, [class*="rombo"], [class*="ciclo-"], [class*="nodo"], kbd, [role="group"], [class*="periodo-control"], [class*="seg-switch"], .cal-search, .cal-arrow-group, .indicadores-buscar, .decisiones-busqueda, .study-phase-marker');
+  const esControl = (e) => e.matches('button, input, select, textarea, [role="button"], [role="radio"], [role="tab"], .astryx-text-input, .astryx-textarea, .app-date-field *, [class*="chip"], [class*="badge"], [class*="token"], [class*="avatar"], .people-group *, [class*="rombo"], [class*="ciclo-"], [class*="nodo"], kbd, [role="group"], [class*="periodo-control"], [class*="seg-switch"], .cal-search, .cal-arrow-group, .indicadores-buscar, .decisiones-busqueda, .study-phase-marker, [class*="-icon"], [class*="-icono"]');
   const cifras = { cajasDobles: [], focosRecortados: [], cortadosSinCompleto: [], botonesSinNombre: [], notasConPuntuacion: [], textoDiminuto: [], desbordes: [] };
 
   for (const e of todos) {

@@ -249,8 +249,10 @@ export default function ProjectClosurePanel({
             </aside>
           )}
 
+          {/* En piezas, sin punto (dueño, 3 oct). */}
           <p className="project-closure-intro">
-            Resume qué se logró, qué cambió y qué aprendió el equipo. Al registrarla, el proyecto pasa a Finalizado y el acta queda en el historial.
+            <span>Resume qué se logró, qué cambió y qué aprendió el equipo</span>
+            <span>Al registrarla, el proyecto pasa a Finalizado y el acta queda en el historial</span>
           </p>
 
           <section className="project-closure-fields" aria-label="Contenido del acta">

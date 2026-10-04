@@ -123,7 +123,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U23 | Panorama › Indicadores | media | 1 nota; «%» chico (buscador: aviso falso) | hecho |
 | U24 | Proyectos › Etapa del estudio | media | 2 notas (4 con las de solo lectura); marcador del proyecto con caja (es la ficha que se arrastra: se deja) | hecho |
 | U25 | Proyectos › Presupuesto | media | 2 notas (3 con la de horas vinculadas) | hecho |
-| U26 | Proyectos › Cierre | media | 1 nota | pendiente |
+| U26 | Proyectos › Cierre | media | 1 nota de dos oraciones (el ícono con caja es un ícono, no una caja anidada) | hecho |
 | U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | pendiente |
 | U28 | Equipo › Disponibilidad | media | 2 notas; encabezados de tabla chicos | pendiente |
 | U29 | Gestión del área › Reuniones | media | 2 notas; 1 texto chico | pendiente |
@@ -219,4 +219,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U22 | 5ed8443 | lista del día sin caja (filas bajo filete), color del evento en un punto, foco por dentro; nombres de días, «+N más» y notas de los diálogos de reprogramar y cancelar a 11 px; notas de Cruces en piezas sin punto; 0 a 1440; a 1180 solo las píldoras del mes (excepción); qa:truncados 0 fuera de lo permitido |
 | 2026-10-04 | U23 | 662f3b3 | nota en dos piezas sin punto y coma; «%» del anillo a 11 px; 0 a 1440 y 1180 |
 | 2026-10-04 | U24 | cfc7691 | cuatro notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
-| 2026-10-04 | U25 | (en el commit de U26) | notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
+| 2026-10-04 | U25 | 6de59e5 | notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
+| 2026-10-04 | U26 | (en el commit de U27) | nota de intro del acta en dos piezas sin punto; 0 a 1440 y 1180 |

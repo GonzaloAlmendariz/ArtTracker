@@ -389,3 +389,5 @@
   .project-closure-actions .astryx-button { width: 100%; }
 }
 
+
+.project-closure-intro { display: grid; gap: 2px; }
