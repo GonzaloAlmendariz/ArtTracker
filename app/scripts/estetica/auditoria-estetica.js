@@ -43,7 +43,7 @@
     // Botón o enlace sin nombre accesible.
     if (e.matches('button, a[href], [role="button"]') && !(e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.title || (e.innerText ?? '').trim())) cifras.botonesSinNombre.push(e);
     // Nota de ayuda que es una oración (dueño, 3 oct: «sigue agregando notas con puntos y comas»).
-    if (e.matches('small, p, .app-date-field-ayuda, [class*="ayuda"], [class*="hint"], [class*="nota"]') && !e.closest('.nota-contenido, .editor-rico, .recorrido-comentario, [class*="bitacora"] article, .cierre-contado, .resumen-conversado')) {
+    if (e.matches('small, p, .app-date-field-ayuda, [class*="ayuda"], [class*="hint"], [class*="nota"], [class*="-note"]') && !e.closest('.nota-contenido, .editor-rico, .recorrido-comentario, [class*="bitacora"] article, .cierre-contado, .resumen-conversado')) {
       // «a. m.» y «p. m.» no son puntuación de oración (los meses van sin punto: «5 oct»).
       const t = (e.innerText ?? '').trim().replace(/\b(a|p)\. m\./g, 'am');
       if (t.length > 12 && t.length < 220 && (t.includes(';') || /\.\s+\S/.test(t) || /\.$/.test(t))) cifras.notasConPuntuacion.push(e);

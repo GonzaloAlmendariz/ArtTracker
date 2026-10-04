@@ -124,8 +124,8 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U24 | Proyectos › Etapa del estudio | media | 2 notas (4 con las de solo lectura); marcador del proyecto con caja (es la ficha que se arrastra: se deja) | hecho |
 | U25 | Proyectos › Presupuesto | media | 2 notas (3 con la de horas vinculadas) | hecho |
 | U26 | Proyectos › Cierre | media | 1 nota de dos oraciones (el ícono con caja es un ícono, no una caja anidada) | hecho |
-| U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | pendiente |
-| U28 | Equipo › Disponibilidad | media | 2 notas; encabezados de tabla chicos | pendiente |
+| U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | hecho por U18 (misma regla) |
+| U28 | Equipo › Disponibilidad | media | 2 notas + 1 en la barra; encabezados de tabla a 9,5 px | hecho |
 | U29 | Gestión del área › Reuniones | media | 2 notas; 1 texto chico | pendiente |
 | U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico en cada una | pendiente |
 | U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde; tres columnas de formularios. **Cambio de edición: mostrar la propuesta al dueño antes** | pendiente |
@@ -220,4 +220,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U23 | 662f3b3 | nota en dos piezas sin punto y coma; «%» del anillo a 11 px; 0 a 1440 y 1180 |
 | 2026-10-04 | U24 | cfc7691 | cuatro notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
 | 2026-10-04 | U25 | 6de59e5 | notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
-| 2026-10-04 | U26 | (en el commit de U27) | nota de intro del acta en dos piezas sin punto; 0 a 1440 y 1180 |
+| 2026-10-04 | U26 | c1117d4 | nota de intro del acta en dos piezas sin punto; 0 a 1440 y 1180 |
+| 2026-10-04 | U27–U28 | (en el commit de U29) | Integrantes ya en 0 (la regla de U18); Disponibilidad: notas y nota de la barra sin punto, encabezados de tabla a 11 px; la medición ahora también revisa clases «-note»; 0 a 1440 y 1180 |

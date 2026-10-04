@@ -267,10 +267,10 @@ export default function AvailabilityPanel({
               ))}
             </ul>
           ) : (
-            <p className="availability-exception-empty">Esta semana todos tienen su jornada regular.</p>
+            <p className="availability-exception-empty">Esta semana todos tienen su jornada regular</p>
           )}
         </div>
-        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;horas ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días).</p>
+        <p className="availability-default-note">Si no registras un cambio, se usan {HORAS_SEMANA_POR_DEFECTO}&nbsp;horas ({horasADias(HORAS_SEMANA_POR_DEFECTO)}&nbsp;días)</p>
       </ViewRegion>
     </ViewGrid>
   );

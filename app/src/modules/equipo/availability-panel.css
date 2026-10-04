@@ -30,7 +30,7 @@
 /* Los campos de texto de la tabla usan el cuerpo de sus celdas vecinas. */
 .availability-text-field input { font-size: var(--text-note); }
 .availability-region .astryx-table-scroll-wrapper { border: 0; border-radius: 0; }
-.availability-region .astryx-table-header-cell { color: var(--text-faint); font-size: var(--text-kpi-label); letter-spacing: .08em; text-transform: uppercase; }
+.availability-region .astryx-table-header-cell { color: var(--text-faint); font-size: var(--text-micro); letter-spacing: .08em; text-transform: uppercase; }
 
 /* Resumen y excepciones (lateral): dato agregado + excepciones reales. */
 .availability-summary-region .view-region-body { display: grid; align-content: start; gap: var(--space-3); }
