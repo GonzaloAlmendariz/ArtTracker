@@ -122,7 +122,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U22 | Calendario › Calendario y Cruces de agenda | media | lista del día con caja dentro del panel; franja de color por evento; foco cortado; notas con punto; a 1180, 32 textos bajo 11 px | hecho (excepción: píldoras compactas del mes a 9,5 px, estilo macOS) |
 | U23 | Panorama › Indicadores | media | 1 nota; «%» chico (buscador: aviso falso) | hecho |
 | U24 | Proyectos › Etapa del estudio | media | 2 notas (4 con las de solo lectura); marcador del proyecto con caja (es la ficha que se arrastra: se deja) | hecho |
-| U25 | Proyectos › Presupuesto | media | 2 notas | pendiente |
+| U25 | Proyectos › Presupuesto | media | 2 notas (3 con la de horas vinculadas) | hecho |
 | U26 | Proyectos › Cierre | media | 1 nota | pendiente |
 | U27 | Equipo › Integrantes | media | 5 textos chicos («abiertas») | pendiente |
 | U28 | Equipo › Disponibilidad | media | 2 notas; encabezados de tabla chicos | pendiente |
@@ -218,4 +218,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U21 | 6ee1b9f | días y rótulos del resumen del día a 11 px; dos notas en piezas; «5 integrantes · Equipo cuantitativo» en dos piezas; foco por dentro en las actividades del día; de paso, las alertas de Gobernanza de cartera se unían con «·» (ahora coma); 0 a 1440 y 1180 |
 | 2026-10-04 | U22 | 5ed8443 | lista del día sin caja (filas bajo filete), color del evento en un punto, foco por dentro; nombres de días, «+N más» y notas de los diálogos de reprogramar y cancelar a 11 px; notas de Cruces en piezas sin punto; 0 a 1440; a 1180 solo las píldoras del mes (excepción); qa:truncados 0 fuera de lo permitido |
 | 2026-10-04 | U23 | 662f3b3 | nota en dos piezas sin punto y coma; «%» del anillo a 11 px; 0 a 1440 y 1180 |
-| 2026-10-04 | U24 | (en el commit de U25) | cuatro notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
+| 2026-10-04 | U24 | cfc7691 | cuatro notas sin punto final ni punto y coma; 0 a 1440 y 1180 |
+| 2026-10-04 | U25 | (en el commit de U26) | notas sin punto final ni punto y coma; 0 a 1440 y 1180 |

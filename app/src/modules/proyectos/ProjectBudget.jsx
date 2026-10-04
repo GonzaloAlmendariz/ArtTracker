@@ -55,7 +55,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
   return (
     <section className="project-budget" aria-label="Presupuesto del proyecto">
       <header className="panel project-budget-summary">
-        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí; Panorama solo muestra los totales.'}</p></span>
+        <span><p>{lectura ? 'Proyecto finalizado: presupuesto en solo lectura' : 'El detalle se edita aquí, Panorama solo muestra los totales'}</p></span>
         <div className="project-budget-propuesta" role="group" aria-label="Propuesta económica">
           <label>Monto ofertado<input type="number" min="0" step="0.01" inputMode="decimal" disabled={lectura}
             value={propuestaPropia.montoOfertado ?? ''}
@@ -99,7 +99,7 @@ export default function ProjectBudget({ data, proyecto, mutate }) {
             <span><strong>Horas del equipo</strong><small className="tnum" data-tone={resumen.desviacionHoras > 0 ? 'danger' : undefined}>{resumen.desviacionHoras > 0 ? '+' : ''}{resumen.desviacionHoras} h frente al plan</small></span>
             <BulletChart etiqueta="Horas reales frente a planificadas" valor={resumen.horasReales} objetivo={resumen.horasPlanificadas} formato={formatoHoras} />
           </div>
-          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades.` : 'Registra horas para comparar lo real con lo planificado.'}</p>
+          <p className="project-budget-nota">{presupuesto.horas.length ? `${presupuesto.horas.length} ${presupuesto.horas.length === 1 ? 'registro vinculado' : 'registros vinculados'} a personas y actividades` : 'Registra horas para comparar lo real con lo planificado'}</p>
         </ViewRegion>
 
         <div className="project-budget-tablas">
