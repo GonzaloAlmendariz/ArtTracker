@@ -14,7 +14,7 @@
 .asignaciones-resumen {
   display: grid; grid-template-columns: auto auto auto; align-items: center; gap: 0 var(--space-2);
   padding-left: var(--space-3); border-left: 1px solid var(--border);
-  color: var(--text-faint); font-size: var(--text-kpi-label);
+  color: var(--text-faint); font-size: var(--text-micro);
 }
 .asignaciones-resumen > span:not(.asignaciones-stack) { display: flex; align-items: baseline; gap: var(--space-1); }
 .asignaciones-resumen strong { color: var(--text); font-size: var(--text-caption); }
@@ -47,7 +47,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border); border-radius: var(--radius-small);
   background: var(--surface-2); color: var(--text-soft);
-  font-size: var(--text-kpi-label); line-height: 1.4;
+  font-size: var(--text-micro); line-height: 1.4;
 }
 .asignacion-fila {
   --role-color: var(--p-color, var(--primary));
@@ -116,10 +116,10 @@
   color: var(--role-color); font-size: var(--text-micro); font-weight: 700;
 }
 .asignacion-chip.is-resource { border-style: dashed; }
-.asignacion-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: var(--text-kpi-label); font-weight: 650; }
+.asignacion-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: var(--text-micro); font-weight: 650; }
 .asignacion-chip button { width: var(--space-4); height: var(--space-4); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--text-faint); font-size: var(--text-body); line-height: 1; }
 .asignacion-chip button:hover { color: var(--danger-fg); background: var(--danger-bg); }
-.asignacion-vacia { align-self: center; color: var(--warn-fg); font-size: var(--text-kpi-label); font-style: normal; font-weight: 700; }
+.asignacion-vacia { align-self: center; color: var(--warn-fg); font-size: var(--text-micro); font-style: normal; font-weight: 700; }
 .asignacion-add-group { min-width: 0; display: grid; gap: var(--space-1); }
 .asignacion-add {
   position: relative;
@@ -137,7 +137,7 @@
   position: absolute; inset: 0;
   width: 100%; min-width: 0; padding: 0 var(--space-1) 0 calc(var(--space-1) * 2 + var(--space-3));
   border: 0; border-radius: inherit; outline: 0; background: transparent; color: inherit;
-  font-size: var(--text-kpi-label); cursor: pointer;
+  font-size: var(--text-micro); cursor: pointer;
 }
 .asignacion-resource-add {
   height: var(--h-control); min-width: 0;
@@ -155,7 +155,7 @@
 }
 .asignacion-resource-add input {
   min-width: 0; padding: 0 var(--space-2); border: 0; outline: 0;
-  background: transparent; color: var(--text); font-size: var(--text-kpi-label);
+  background: transparent; color: var(--text); font-size: var(--text-micro);
 }
 .asignacion-resource-add button {
   display: grid; place-items: center; border: 0; border-left: 1px solid var(--border);
@@ -163,7 +163,7 @@
 }
 .asignacion-resource-add button:disabled { color: var(--text-faint); cursor: default; opacity: .55; }
 .asignacion-resource-add svg { width: var(--space-3); height: var(--space-3); }
-.asignaciones-foot { min-height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.4; }
+.asignaciones-foot { min-height: var(--space-7); display: flex; align-items: center; gap: var(--space-2); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .asignaciones-foot > span { min-width: 0; }
 .asignaciones-foot svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; margin-top: 1px; }
 .asignaciones-actions { margin-left: auto; display: flex; align-items: center; gap: var(--space-1); }
@@ -181,3 +181,5 @@
   .asignaciones-matriz { grid-template-columns: 1fr; grid-auto-rows: minmax(calc(var(--row-tall) * 2), auto); }
   .asignacion-fila:nth-child(2n+1):last-child { grid-column: auto; }
 }
+
+.asignaciones-ayuda { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }

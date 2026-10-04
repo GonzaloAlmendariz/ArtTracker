@@ -93,7 +93,8 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
     <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': proyecto.color }}>
       <header className="asignaciones-head">
         <div>
-          <p>Asigna aquí quién o qué herramienta cubre cada función. Es el único lugar donde se cambia.</p>
+          {/* Dos piezas sin punto (dueño, 3 oct). */}
+          <p className="asignaciones-ayuda"><span>Quién o qué herramienta cubre cada función</span><span>Solo se cambia aquí</span></p>
         </div>
         <div className="asignaciones-resumen" title={`${rolesCubiertos} funciones con responsables`}>
           {/* Sin nadie asignado, el grupo vacío pintaba un «—» suelto. */}
@@ -179,12 +180,12 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
       <footer className="asignaciones-foot">
         <IconParticipantes aria-hidden="true" />
         <span>{lectura
-          ? 'Asignaciones en solo lectura mientras el proyecto esté finalizado.'
+          ? 'Asignaciones en solo lectura mientras el proyecto esté finalizado'
           : hayCambios
-          ? `${cambios.agregadas.length} nuevas y ${cambios.retiradas.length} retiradas · revisa antes de guardar.`
+          ? `${cambios.agregadas.length} nuevas y ${cambios.retiradas.length} retiradas, revisa antes de guardar`
           : proyecto.fuente?.tipo === 'referencia_pulso'
-            ? `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}; puedes cambiarlas.`
-            : 'Estas asignaciones se usan en el calendario, la ficha y los filtros de Equipo.'}</span>
+            ? `Asignaciones iniciales tomadas de ${proyecto.fuente.archivo}, puedes cambiarlas`
+            : 'Estas asignaciones se usan en el calendario, la ficha y los filtros de Equipo'}</span>
         {!lectura && hayCambios && <div className="asignaciones-actions">
           <Button label="Descartar cambios" variant="ghost" onClick={() => setBorrador(actuales)} />
           <Button label="Revisar y guardar" variant="primary" onClick={() => setConfirmando(true)} />
