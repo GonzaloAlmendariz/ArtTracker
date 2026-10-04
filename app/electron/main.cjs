@@ -330,6 +330,9 @@ if (isPrimaryInstance) {
     // ArtTracker no necesita cámara, micrófono, geolocalización ni captura de
     // pantalla. La política deny-by-default evita permisos accidentales desde
     // contenido renderizado o dependencias futuras.
+    // Sin empaquetar, el Dock mostraría el ícono de Electron; el lanzador de
+    // desarrollo es el de uso diario.
+    if (DEV && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '..', 'build', 'icon.png'));
     session.defaultSession.setPermissionCheckHandler(() => false);
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     ipcMain.handle('arttracker:load', loadData);
