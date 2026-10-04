@@ -130,7 +130,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico (rótulo del anillo: excepción) en cada una | hecho |
 | U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde (son nodos de una línea de tiempo con el color del estado: se dejan); tres columnas de formularios. **Cambio de edición: propuesta al dueño** | parte visual hecha; propuesta de edición esperando respuesta |
 | U32 | Revisión ampliada de las que dieron 0: Vista general, Línea de tiempo, Coordinación, Esperas (nuevo de la semana), Funciones por proyecto, Registro de decisiones | baja | 0 en la medición | hecho sin cambios (0 a 1440 y 1180 con la medición ampliada; Esperas y Coordinación revisadas a ojo) |
-| U33 | Pasada completa final de U17–U32 y cierre | baja | — | pendiente |
+| U33 | Pasada completa final de U17–U32 y cierre | baja | — | cerrado a pedido del dueño con los controles completos en verde |
 
 ## Decisiones abiertas
 
@@ -226,4 +226,27 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U29 | 3027ab2 | resumen de reuniones sin punto, con «, N sin aprobar no cuentan» en la misma pieza; pie de la guía en dos piezas; 0 a 1440 y 1180 |
 | 2026-10-04 | U30 | dc68411 | las dos notas de resumen sin punto; 0 a 1440 y 1180 |
 | 2026-10-04 | U31 (visual) | 3176fee | notas sin punto (descripciones de etapa con `piezasDeNota`), ayuda del riesgo en dos piezas, «·» del historial → comas, nota de datos de cierre a 11 px y sin punto y coma; 0 a 1440 y 1180 |
-| 2026-10-04 | U32 | (este commit) | sin cambios: 0 en las seis pantallas a 1440 y 1180 |
+| 2026-10-04 | U32 | 987a905 | sin cambios: 0 en las seis pantallas a 1440 y 1180 |
+
+## Cierre de la segunda parte (2026-10-04)
+
+Cerrado a pedido del dueño («cerramos reloj, commiteamos y publicamos»).
+Hecho U17–U32 (todos los destinos pendientes de la primera parte, más
+Esperas) y una corrección fuera de tablero que él marcó con captura (la
+columna de nombres del cronograma dejaba ver el rombo al desplazar, 9f5fe3e).
+
+Cifras finales (2026-10-04, ~09:55): build PASS; lib 821/821; electron 28/28;
+visual-kit 39 (sin cambio, todas ajenas al loop); tokens 437 definidos;
+qa:jerga sin vetados; qa:dialogos correctos; qa:bordes 8370 cajas sin roce;
+qa:suelto 14622 textos en caja; qa:truncados 0 fuera de lo permitido a 1440
+y 1180.
+
+Excepciones que quedan a propósito: rótulos dentro de un anillo
+(`.anillo-centro`), píldoras compactas del mes en el calendario, nodos
+numerados de las etapas en Controles y riesgos, ficha que se arrastra en
+Etapa del estudio.
+
+Preguntas abiertas al dueño (ver «Decisiones abiertas»): barritas de color
+de los eventos del mes y la edición en línea de Controles y riesgos (U31b).
+Herramientas para retomar: `app/scripts/estetica/` (diagnostico.sh por rutas,
+medir.sh por escenarios).
