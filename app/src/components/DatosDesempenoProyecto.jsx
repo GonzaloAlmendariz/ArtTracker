@@ -23,7 +23,7 @@ export default function DatosDesempenoProyecto({ proyecto, mutate }) {
       className="desempeno-panel"
       label="Datos de cierre para indicadores"
     >
-      <p className="desempeno-hint">Completa estos datos al cerrar el proyecto; se usan en Indicadores.</p>
+      <p className="desempeno-hint">Completa estos datos al cerrar el proyecto, se usan en Indicadores</p>
       <div className="desempeno-grid">
         <label>Fecha de cierre real<SelectorFecha etiqueta="Fecha de cierre real" permiteVaciar valor={d.fechaCierreReal || null} onCambio={(v) => upd({ fechaCierreReal: v ?? '' })} /></label>
         <label>Uso de imprevistos<select value={d.usoImprevistos ?? ''} onChange={(e) => upd({ usoImprevistos: e.target.value })}><option value="">Por confirmar</option><option value="no">No</option><option value="si">Sí</option></select></label>

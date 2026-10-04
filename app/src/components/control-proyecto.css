@@ -256,3 +256,5 @@
   .historial-lista small,
   .control-proveniencia { font-size: var(--text-micro); }
 }
+
+.riesgo-nuevo-ayuda { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }

@@ -14,6 +14,7 @@ import { proyectoFinalizado } from '../lib/project-lifecycle.js';
 import { fmtCorto, fmtFechaHora } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
+import { piezasDeNota } from '../lib/texto-corto.js';
 
 const COMPUERTAS = [
   {
@@ -145,7 +146,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
       <header className="panel control-hero">
         {/* Cabecera en una barra (U38, como la del Plan): la descripción y las
             cifras en línea, sin recuadros por número. */}
-        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso.</p>
+        <p className="control-hero-texto">Controles por etapa, riesgos y evidencia del proyecto, según la metodología Pulso</p>
         <dl className="control-kpis cifras-en-linea" aria-label="Resumen de controles y riesgos del proyecto">
           <div><dd className="tnum">{progreso}%</dd><dt>de controles cumplidos</dt><Progress pct={progreso} /></div>
           <div data-tono={bloqueadas ? 'danger' : undefined}><dd className="tnum">{bloqueadas}</dd><dt>{bloqueadas === 1 ? 'control bloqueado' : 'controles bloqueados'}</dt></div>
@@ -179,7 +180,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                     <header>
                       <div>
                         <h3>{control.titulo}</h3>
-                        <p>{control.descripcion}</p>
+                        <p>{piezasDeNota(control.descripcion).join(', ')}</p>
                       </div>
                       <span className="compuerta-estado">
                         <strong><i aria-hidden="true" />{estado.label}</strong>
@@ -302,7 +303,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               {riesgos.length === 0 && (
                 <EmptyState variant="compact" Icon={IconRiesgo}
                   title="Sin riesgos registrados"
-                  description="Registra el primero para verlo en la matriz."
+                  description="Registra el primero para verlo en la matriz"
                   actions={(
                     <button type="button" className="btn-ghost" onClick={() => {
                       nuevoRiesgoRef.current?.scrollIntoView({ block: 'nearest' });
@@ -324,7 +325,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
                   </select>
                 </label>
               </div>
-              <p className="riesgo-nuevo-ayuda">El nivel de riesgo es probabilidad × impacto. Se calcula solo.</p>
+              <p className="riesgo-nuevo-ayuda"><span>El nivel de riesgo es probabilidad × impacto</span><span>Se calcula solo</span></p>
               <label className="riesgo-nuevo-campo">Próxima revisión
                 <SelectorFecha etiqueta="Próxima revisión del nuevo riesgo" permiteVaciar valor={nuevoRiesgo.fechaRevision || null}
                   onCambio={(v) => setNuevoRiesgo({ ...nuevoRiesgo, fechaRevision: v ?? '' })} />
@@ -350,9 +351,9 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
               {historial.map((item) => {
                 const compuerta = COMPUERTAS.find((c) => c.id === item.controlId);
                 const responsable = data.responsables.find((r) => r.id === item.responsableId);
-                return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId} · {fmtFechaHora(item.fecha)}{responsable ? ` · ${responsable.nombre}` : ''}</small></span></li>;
+                return <li key={item.id}><i aria-hidden="true" /><span><strong>{item.detalle}</strong><small>{compuerta?.titulo ?? item.controlId}, {fmtFechaHora(item.fecha)}{responsable ? `, ${responsable.nombre}` : ''}</small></span></li>;
               })}
-              {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de los controles.</li>}
+              {historial.length === 0 && <li className="control-vacio">Aquí verás cada cambio de estado de los controles</li>}
             </ol>
             <footer className="control-proveniencia"><IconParticipantes aria-hidden="true" /><span>Basado en la metodología Pulso.</span></footer>
           </ViewRegion>

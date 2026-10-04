@@ -128,7 +128,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U28 | Equipo › Disponibilidad | media | 2 notas + 1 en la barra; encabezados de tabla a 9,5 px | hecho |
 | U29 | Gestión del área › Reuniones | media | 2 notas (una de dos oraciones); 1 texto chico (rótulo del anillo: excepción) | hecho |
 | U30 | Gestión del área › Actas de cierre del año y Datos de indicadores | media | 1 nota y 1 texto chico (rótulo del anillo: excepción) en cada una | hecho |
-| U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde; tres columnas de formularios. **Cambio de edición: mostrar la propuesta al dueño antes** | pendiente |
+| U31 | Proyectos › Controles y riesgos | alta | 10 notas; pasos 01–06 en círculo con borde (son nodos de una línea de tiempo con el color del estado: se dejan); tres columnas de formularios. **Cambio de edición: propuesta al dueño** | parte visual hecha; propuesta de edición esperando respuesta |
 | U32 | Revisión ampliada de las que dieron 0: Vista general, Línea de tiempo, Coordinación, Esperas (nuevo de la semana), Funciones por proyecto, Registro de decisiones | baja | 0 en la medición | pendiente |
 | U33 | Pasada completa final de U17–U32 y cierre | baja | — | pendiente |
 
@@ -223,4 +223,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U26 | c1117d4 | nota de intro del acta en dos piezas sin punto; 0 a 1440 y 1180 |
 | 2026-10-04 | U27–U28 | fd60c7c | Integrantes ya en 0 (la regla de U18); Disponibilidad: notas y nota de la barra sin punto, encabezados de tabla a 11 px; la medición ahora también revisa clases «-note»; 0 a 1440 y 1180 |
 | 2026-10-04 | U29 | 3027ab2 | resumen de reuniones sin punto, con «, N sin aprobar no cuentan» en la misma pieza; pie de la guía en dos piezas; 0 a 1440 y 1180 |
-| 2026-10-04 | U30 | (en el commit de U31) | las dos notas de resumen sin punto; 0 a 1440 y 1180 |
+| 2026-10-04 | U30 | dc68411 | las dos notas de resumen sin punto; 0 a 1440 y 1180 |
+| 2026-10-04 | U31 (visual) | (en el commit de U32) | notas sin punto (descripciones de etapa con `piezasDeNota`), ayuda del riesgo en dos piezas, «·» del historial → comas, nota de datos de cierre a 11 px y sin punto y coma; 0 a 1440 y 1180 |
