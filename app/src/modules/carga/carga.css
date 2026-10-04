@@ -145,4 +145,4 @@
 }
 
 
-.carga-alcance { color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }
+.carga-alcance { display: inline-flex; gap: var(--space-3); color: var(--text-soft); font-size: var(--text-caption); white-space: nowrap; }

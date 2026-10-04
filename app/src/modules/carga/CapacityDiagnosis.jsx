@@ -227,7 +227,8 @@ function WorkloadHeatmap({ responsables, semanas, datos, diagnostico, seleccion,
       <footer className="capacity-heatmap-legend" aria-label="Cómo leer el mapa">
         <div className="capacity-legend-head">
           <span className="micro-label">Cómo leer el mapa</span>
-          <p>Cada casilla cuenta las actividades activas de la persona ese día hábil; el nivel dice cuántas pasan su capacidad diaria.</p>
+          {/* En piezas, sin punto y coma (dueño, 3 oct). */}
+          <p className="capacity-piezas"><span>Cada casilla cuenta las actividades activas de la persona ese día hábil</span><span>El nivel dice cuántas pasan su capacidad diaria</span></p>
           {onEditarNiveles && <button type="button" className="capacity-niveles-btn" onClick={onEditarNiveles}>Definir niveles</button>}
         </div>
         <ul className="capacity-legend-scale">
@@ -307,7 +308,7 @@ function DailyInspector({ persona, dia, celda, abrirProyecto, capacidad = 1, aju
       </section>
       <aside className="capacity-method-note">
         <IconAlerta aria-hidden="true" />
-        <p><strong>Cómo se calcula:</strong> las macros cuentan en todos sus días hábiles; las micros suman carga en sus propios días.</p>
+        <p className="capacity-piezas"><strong>Cómo se calcula</strong><span>Las macros cuentan en todos sus días hábiles</span><span>Las micros suman carga en sus propios días</span></p>
       </aside>
     </ReadInspector>
   );

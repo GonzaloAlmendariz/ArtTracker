@@ -164,7 +164,7 @@ export default function Carga({
             label="Modo de la proyección"
           />
         )}
-        filters={<span className="carga-alcance">{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante' : 'integrantes'} · Equipo cuantitativo</span>}
+        filters={<span className="carga-alcance"><span>{responsablesFiltrados.length} {responsablesFiltrados.length === 1 ? 'integrante' : 'integrantes'}</span><span>Equipo cuantitativo</span></span>}
         end={(
           <div className="seg-switch" role="group" aria-label="Periodo">
             {HORIZONTES.map((h) => (

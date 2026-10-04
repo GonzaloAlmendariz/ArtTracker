@@ -82,7 +82,7 @@ export default function GobernanzaCartera({ data, gobernanza, abrirProyecto }) {
               </div>
               <div className="gobernanza-lectura">
                 <IconControl aria-hidden="true" />
-                <span><strong>{lectura.recomendacion}</strong>{lectura.alertas[0] && <small>{lectura.alertas.join(' · ')}</small>}</span>
+                <span><strong>{lectura.recomendacion}</strong>{lectura.alertas[0] && <small>{lectura.alertas.join(', ')}</small>}</span>
                 {propuestas.length > 0 && <button type="button" onClick={() => formalizar(lectura, proyecto, propuestas)}>
                   {lectura.modo === 'implicito' ? `Asignar ${propuestas.length}` : `Completar ${propuestas.length}`}
                 </button>}

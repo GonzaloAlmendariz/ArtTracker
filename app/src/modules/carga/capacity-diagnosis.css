@@ -142,7 +142,7 @@
   border-bottom: 1px solid var(--border-strong);
 }
 
-.capacity-day-head span { display: block; color: var(--text-faint); font-size: var(--text-kpi-label); }
+.capacity-day-head span { display: block; color: var(--text-faint); font-size: var(--text-micro); }
 .capacity-day-head strong { font-family: var(--font-data); font-size: var(--text-micro); }
 /* Columna de feriado: encabezado atenuado para leer que el día no es laborable. */
 .capacity-day-head.is-feriado { background: color-mix(in srgb, var(--surface-mist) 60%, var(--surface)); }
@@ -384,7 +384,7 @@
 
 .capacity-day-summary { margin: 0; padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .capacity-day-summary span { display: grid; gap: var(--space-1); }
-.capacity-day-summary dt { color: var(--text-faint); font-size: var(--text-kpi-label); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.capacity-day-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 .capacity-day-summary dd { color: var(--text); font: 760 var(--text-section) var(--font-data); }
 
 .capacity-activity-section { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-3) var(--space-2) var(--space-2); }
@@ -459,3 +459,6 @@
   .chz-meta { display: none; }
   .chz-ocupacion > strong { font-size: var(--text-section); }
 }
+
+/* Notas en piezas: aire entre ellas en vez de punto y coma. */
+.capacity-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }

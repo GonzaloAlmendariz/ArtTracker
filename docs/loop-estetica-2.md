@@ -118,7 +118,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U18 | Equipo › Carga actual | alta | 25 textos a 9,5 px; «Pendiente» repetido en cada fila | hecho (excepción: «actividades» en el centro del anillo va a 9,5 px por diseño, para caber en el hueco) |
 | U19 | Proyectos › Ficha del proyecto | alta | 7 notas en oración | hecho |
 | U20 | Proyectos › Funciones del proyecto | alta | 10 textos chicos; 4 campos con el foco cortado (falso: el contorno ya rodea la caja entera) | hecho |
-| U21 | Equipo › Proyección de carga | media | letras de días bajo 11 px; 2 notas largas | pendiente |
+| U21 | Equipo › Proyección de carga | media | letras de días bajo 11 px; 2 notas largas; «·» en la barra; 4 actividades del día con el foco cortado (las 90 casillas del mapa eran aviso falso) | hecho |
 | U22 | Calendario › Calendario y Cruces de agenda | media | lista del día con caja dentro del panel; nota con punto | pendiente |
 | U23 | Panorama › Indicadores | media | 1 nota; «%» chico | pendiente |
 | U24 | Proyectos › Etapa del estudio | media | 2 notas; marcador del proyecto con caja | pendiente |
@@ -214,4 +214,5 @@ Lecciones que valen para el próximo:
 | 2026-10-04 | U17 | f483e8d | `piezasDeNota` (lib/texto-corto.js, con prueba): la nota de cada alerta en piezas sin punto, en la fila y en el detalle; el texto de origen no cambia; vacío del detalle sin punto; 0 a 1440 y 1180; revisado ampliado (las piezas salían pegadas por una regla previa: corregido) |
 | 2026-10-04 | U18 | 0a99521 | «Pendiente» a tiempo ya no se marca en cada fila (sí «Pendiente, vencida», «En curso», «Hecha»; el lector de pantalla oye el estado); estado y carga semanal a 11 px; nota de la distribución en dos piezas; textos chicos 25 → 1 (el del anillo, excepción) |
 | 2026-10-04 | U19 | 4377b04 | descripción de la etapa sin punto (el texto de origen sigue igual para el diálogo y el título); «Según las fechas y el avance del plan»; nota de Finalizar reducida a «Finalizar abre el acta de cierre» (lo demás ya está en la tarjeta Finalizado); vacíos y «Funciones sin responsable» sin punto; 0 a 1440 y 1180 |
-| 2026-10-04 | U20 | (en el commit de U21) | siete tamaños de 9,5 a 11 px (nombres, «Sin responsable», campos, resumen, pie); ayuda en dos piezas; mensajes del pie sin punto y sin «·»; 0 a 1440 y 1180 |
+| 2026-10-04 | U20 | 95a4a32 | siete tamaños de 9,5 a 11 px (nombres, «Sin responsable», campos, resumen, pie); ayuda en dos piezas; mensajes del pie sin punto y sin «·»; 0 a 1440 y 1180 |
+| 2026-10-04 | U21 | (en el commit de U22) | días y rótulos del resumen del día a 11 px; dos notas en piezas; «5 integrantes · Equipo cuantitativo» en dos piezas; foco por dentro en las actividades del día; de paso, las alertas de Gobernanza de cartera se unían con «·» (ahora coma); 0 a 1440 y 1180 |
