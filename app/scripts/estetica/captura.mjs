@@ -260,6 +260,36 @@ const ESCENARIOS = {
     await pagina.evaluate(() => document.activeElement?.blur?.());
     return { raiz: 'main', zona: pagina.locator('main') };
   },
+  // El rombo y su carril desplazados bajo la columna de nombres (dueño, 4 oct).
+  async bajoNombres(pagina) {
+    await ESCENARIOS.ciclo(pagina);
+    await pagina.evaluate(() => {
+      const sc = document.querySelector('.gantt-scroll');
+      const rombo = document.querySelector('.gantt-row.con-ciclo .gantt-deliverable-node');
+      const label = document.querySelector('.gantt-row.con-ciclo .gantt-label');
+      // El rombo a 160 px del borde izquierdo de la columna de nombres.
+      for (let i = 0; i < 5; i += 1) {
+        const falta = rombo.getBoundingClientRect().left - (label.getBoundingClientRect().left + 160);
+        if (Math.abs(falta) < 4) break;
+        sc.scrollLeft += falta;
+      }
+      window.__desplazado = sc.scrollLeft;
+    });
+    await pagina.waitForTimeout(300);
+    await pagina.locator('.gantt-row.con-ciclo .gantt-label').hover();
+    await pagina.waitForTimeout(400);
+    console.log('bajo:', JSON.stringify(await pagina.evaluate(() => {
+      const fila = document.querySelector('.gantt-row.con-ciclo');
+      const label = fila.querySelector('.gantt-label');
+      const rombo = fila.querySelector('.gantt-deliverable-node').getBoundingClientRect();
+      const l = label.getBoundingClientRect();
+      const cs = getComputedStyle(label);
+      const x = rombo.left + rombo.width / 2; const y = rombo.top + rombo.height / 2;
+      const arriba = document.elementFromPoint(x, y);
+      return { romboBajoNombres: x > l.left && x < l.right, fondo: cs.backgroundColor, imagen: cs.backgroundImage.slice(0, 40), visibleEnElRombo: `${arriba.tagName.toLowerCase()}.${String(arriba.className).split(' ')[0]}` };
+    })));
+    return { raiz: '[data-captura="fila"]', zona: pagina.locator('.gantt-row.con-ciclo') };
+  },
   async leyenda(pagina) {
     await abrirProyecto(pagina, 'cronograma');
     await pagina.getByRole('button', { name: /^Filtros/ }).first().click();
@@ -286,7 +316,7 @@ await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/panorama/vista-general`);
 await pagina.waitForTimeout(1500);
 const { raiz, zona } = await ESCENARIOS[escenario](pagina);
-await pagina.mouse.move(Number(ancho) - 4, Number(alto) - 4);
+if (escenario !== 'bajoNombres') await pagina.mouse.move(Number(ancho) - 4, Number(alto) - 4);
 await pagina.waitForTimeout(400);
 const cifras = await pagina.evaluate(`window.__raizAuditoria = ${JSON.stringify(raiz)}; ${RUNNER}`);
 mkdirSync(SALIDA, { recursive: true });
