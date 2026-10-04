@@ -120,3 +120,6 @@
 
 /* «Por revisar» (F5): arriba de la cola con alcance «Mi equipo» o «Yo». */
 .atencion-revisar-fila { min-height: calc(var(--grid-module) - var(--space-3)); }
+/* La nota de una alerta en piezas cortas, sin punto final. */
+.atencion-piezas,
+.atencion-card-main small.atencion-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); overflow: visible; -webkit-line-clamp: unset; }

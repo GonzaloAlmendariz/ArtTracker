@@ -15,6 +15,7 @@ import SaludCartera from './SaludCartera.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from './FiltroEnfoque.jsx';
 import ProyectoIdentidad from './ProyectoIdentidad.jsx';
 import './centro-atencion.css';
+import { piezasDeNota } from '../lib/texto-corto.js';
 
 const META_TIPO = {
   proyecto: { label: 'Cronograma', Icon: IconDeadline },
@@ -274,7 +275,8 @@ export default function CentroAtencion({
                             <span className="atencion-card-main">
                               <span className="atencion-card-meta"><span className="atencion-origen">{meta.etiqueta ?? meta.label}</span>{proyecto && <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} className="atencion-proyecto" />}<time dateTime={item.fecha ?? undefined}>{textoFecha(item)}</time></span>
                               <strong>{item.titulo}</strong>
-                              <small>{item.detalle}</small>
+                              {/* La nota en piezas, sin punto final (dueño, 3 oct). */}
+                              <small className="atencion-piezas">{piezasDeNota(item.detalle).map((pieza) => <span key={pieza}>{pieza}</span>)}</small>
                             </span>
                           </button>
                           <aside>
@@ -391,7 +393,7 @@ export default function CentroAtencion({
                 <header className="atencion-detalle-encabezado">
                   <span className="atencion-detalle-chip">{PRIORIDAD_ATENCION_LABEL[seleccionada.prioridad]}</span>
                   <p className="atencion-detalle-titulo">{seleccionada.titulo}</p>
-                  <p className="atencion-detalle-explica">{seleccionada.detalle}</p>
+                  <p className="atencion-detalle-explica atencion-piezas">{piezasDeNota(seleccionada.detalle).map((pieza) => <span key={pieza}>{pieza}</span>)}</p>
                 </header>
                 {/* Filas etiqueta-arriba / valor-abajo a ancho completo: los
                     valores largos (proyecto, horizonte) no se parten en una
@@ -434,7 +436,7 @@ export default function CentroAtencion({
                 variant="compact"
                 Icon={IconAlerta}
                 title="Selecciona una alerta"
-                description="Aquí verás su detalle. Usa «Abrir» para ir a corregirla."
+                description="Aquí verás su detalle y el botón para ir a corregirla"
               />
             </ViewRegion>
           )}
