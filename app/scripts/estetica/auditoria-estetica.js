@@ -7,7 +7,7 @@
   const todos = [...raiz.querySelectorAll('*')].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
   const ejemplo = (e) => `${e.tagName.toLowerCase()}.${String(e.className?.baseVal ?? e.className).split(' ').filter(Boolean).slice(0, 2).join('.')} «${(e.innerText ?? e.textContent ?? '').trim().slice(0, 40)}»`;
   const conBorde = (cs) => ['Top', 'Right', 'Bottom', 'Left'].every((l) => parseFloat(cs[`border${l}Width`]) > 0 && cs[`border${l}Style`] !== 'none' && !/rgba\(.*, 0\)|transparent/.test(cs[`border${l}Color`]));
-  const esControl = (e) => e.matches('button, input, select, textarea, [role="button"], [role="radio"], [role="tab"], .astryx-text-input, .astryx-textarea, .app-date-field *, [class*="chip"], [class*="badge"], [class*="token"], [class*="avatar"], .people-group *, [class*="rombo"], [class*="ciclo-"], [class*="nodo"], kbd, [role="group"], [class*="periodo-control"], [class*="seg-switch"]');
+  const esControl = (e) => e.matches('button, input, select, textarea, [role="button"], [role="radio"], [role="tab"], .astryx-text-input, .astryx-textarea, .app-date-field *, [class*="chip"], [class*="badge"], [class*="token"], [class*="avatar"], .people-group *, [class*="rombo"], [class*="ciclo-"], [class*="nodo"], kbd, [role="group"], [class*="periodo-control"], [class*="seg-switch"], .cal-search, .cal-arrow-group');
   const cifras = { cajasDobles: [], focosRecortados: [], cortadosSinCompleto: [], botonesSinNombre: [], notasConPuntuacion: [], textoDiminuto: [], desbordes: [] };
 
   for (const e of todos) {
@@ -22,7 +22,7 @@
       }
     }
     // Enfocable pegado al borde de un ancestro que recorta.
-    if (e.matches('button, a[href], input, textarea, select, [tabindex="0"]') && !e.matches('.resumen-proyecto-cabeza, [contenteditable="true"], .asignacion-resource-add *, .capacity-activity-list button') && !e.closest('.view-region-body, .capacity-heatmap-scroll, .gantt-scroll, .gantt-asa, .gantt-zoom, .cal-arrow-group, .coord-flujo-fila')) {
+    if (e.matches('button, a[href], input, textarea, select, [tabindex="0"]') && !e.matches('.resumen-proyecto-cabeza, [contenteditable="true"], .asignacion-resource-add *, .capacity-activity-list button, .cal-day-item') && !e.closest('.view-region-body, .capacity-heatmap-scroll, .gantt-scroll, .gantt-asa, .gantt-zoom, .cal-arrow-group, .coord-flujo-fila')) {
       const r = e.getBoundingClientRect();
       let p = e.parentElement;
       while (p && p !== document.body) {

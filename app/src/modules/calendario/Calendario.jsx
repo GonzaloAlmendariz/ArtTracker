@@ -935,7 +935,7 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
         className="cal-conflicts-empty"
         Icon={IconCalendario}
         title="Sin cruces de agenda"
-        description="Nadie tiene dos eventos a la misma hora."
+        description="Nadie tiene dos eventos a la misma hora"
       />
     );
   }
@@ -1669,7 +1669,8 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
       ) : (
         <section className="page-frame-toolbar view-toolbar cal-conflicts-scope" aria-label="Qué se revisa">
           <IconAlerta aria-hidden="true" />
-          <p><strong>Qué se revisa:</strong> eventos con hora en los que una misma persona está dos veces. No revisa salas ni actividades del Cronograma.</p>
+          {/* En piezas, sin punto (dueño, 3 oct). */}
+          <p className="cal-piezas"><strong>Qué se revisa</strong><span>Eventos con hora en los que una misma persona está dos veces</span><span>No revisa salas ni actividades del Cronograma</span></p>
         </section>
       )}
 

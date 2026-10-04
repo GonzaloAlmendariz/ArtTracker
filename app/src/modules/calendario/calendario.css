@@ -206,7 +206,7 @@
   display: flex; align-items: center; justify-content: flex-end;
   padding: 0 var(--space-2);
   color: var(--text-faint);
-  font-size: var(--text-kpi-label); font-weight: 850; letter-spacing: .055em; text-transform: uppercase;
+  font-size: var(--text-micro); font-weight: 850; letter-spacing: .055em; text-transform: uppercase;
 }
 .cal-month-grid { position: relative; isolation: isolate; min-height: var(--cal-month-grid-min); display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, minmax(var(--cal-month-row-min), 1fr)); }
 .cal-day {
@@ -349,7 +349,7 @@
 .cal-event.is-reconvocado .cal-event-state, .cal-event.is-vigente .cal-event-state { color: var(--primary); }
 .cal-event.is-compact { height: var(--h-badge); padding-inline: var(--space-1); border: 0; border-radius: var(--radius-compact); font-size: var(--text-kpi-label); }
 .cal-event.is-compact .cal-event-state { display: none; }
-.cal-more { width: max-content; padding: 1px var(--space-1); border-radius: var(--radius-compact); color: var(--text-faint); font-size: var(--text-kpi-label); font-weight: 700; }
+.cal-more { width: max-content; padding: 1px var(--space-1); border-radius: var(--radius-compact); color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
 .cal-more:hover, .cal-more:focus-visible { color: var(--primary); background: var(--primary-soft); }
 
 /* Vista semanal: encabezados fijos, carril de todo-el-día (hitos y rangos
@@ -628,11 +628,12 @@
 .cal-inspector.is-day .cal-day-sub { margin-top: calc(-1 * var(--space-2)); color: var(--text-faint); font-size: var(--text-micro); }
 .cal-inspector .inspector-actions { margin-top: auto; display: grid; justify-content: stretch; gap: var(--space-2); }
 /* Detalle de día: lista de compromisos que crece y hace scroll interno. */
-.cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; grid-auto-rows: max-content; border: 1px solid var(--border); border-radius: var(--radius-medium); background: color-mix(in srgb, var(--surface) 74%, transparent); } /* D10: en oscuro era un bloque blanco bajo texto blanco. Cada fila crece con su texto: con alto fijo de la lista, un nombre largo se derramaba sobre la siguiente (U21 del loop de ingreso). */
+.cal-day-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; align-content: start; grid-auto-rows: max-content; border-top: 1px solid var(--border); } /* Sin caja propia dentro del panel (loop de estética 2, U22): filas bajo un filete. /* D10: en oscuro era un bloque blanco bajo texto blanco. Cada fila crece con su texto: con alto fijo de la lista, un nombre largo se derramaba sobre la siguiente (U21 del loop de ingreso). */
 .cal-day-item { --event-color: var(--text-soft); min-width: 0; min-height: var(--row-relaxed); display: grid; grid-template-columns: var(--indicator-dot) minmax(0, 1fr) var(--icon-compact); align-items: center; gap: var(--space-2); padding: var(--space-2); border-bottom: 1px solid color-mix(in srgb, var(--border) 74%, transparent); text-align: left; }
 .cal-day-item:last-child { border-bottom: 0; }
 .cal-day-item:hover, .cal-day-item:focus-visible { background: color-mix(in srgb, var(--event-color) 8%, var(--surface-paper)); }
-.cal-day-item > i { width: var(--indicator-dot); height: var(--space-6); border-radius: var(--radius-pill); background: var(--event-color); }
+/* El color del evento en un punto, no en una franja (dueño: sin franjas de color a la izquierda). */
+.cal-day-item > i { width: var(--indicator-dot); height: var(--indicator-dot); align-self: start; margin-top: calc(var(--text-caption) * .65 - var(--indicator-dot) / 2); border-radius: 50%; background: var(--event-color); }
 .cal-day-item > span { min-width: 0; display: grid; gap: 2px; }
 /* Sin «…»: el título y los datos (hora, tipo, proyecto) bajan de línea. */
 .cal-day-item strong { overflow-wrap: anywhere; font-size: var(--text-caption); line-height: 1.3; }
@@ -820,13 +821,13 @@
 .cal-slot-options button strong { font-size: var(--text-micro); }
 .cal-slot-options button span { font-size: var(--text-micro); }
 .cal-reschedule-form .cal-form-grid { grid-template-columns: 1.2fr 1fr 1fr; }
-.cal-reschedule-note { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-small); background: var(--surface); color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.4; }
+.cal-reschedule-note { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-small); background: var(--surface); color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 .cal-reschedule-note svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .cal-cancel-warning { display: grid; grid-template-columns: var(--cal-small-count) minmax(0, 1fr); gap: var(--space-2); padding: var(--space-2); border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--border)); border-radius: var(--radius-small); background: var(--warn-bg); }
 .cal-cancel-warning > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--warn-fg); }
 .cal-cancel-warning > div { display: grid; gap: 2px; }
 .cal-cancel-warning strong { color: var(--warn-fg); font-size: var(--text-micro); }
-.cal-cancel-warning span { color: var(--text-soft); font-size: var(--text-kpi-label); line-height: 1.4; }
+.cal-cancel-warning span { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.4; }
 .cal-cancel-form .field small { color: var(--text-faint); font-size: var(--text-micro); text-align: right; }
 .cal-logistics-form .field small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
 .cal-logistics-form .field small.cal-form-alert { color: var(--danger-fg); }
@@ -967,3 +968,5 @@
 .cal-externo-form { display: grid; gap: var(--space-2); }
 .cal-externo-form label { display: grid; gap: var(--space-1); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 .cal-externo-form button { justify-self: start; }
+
+.cal-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
