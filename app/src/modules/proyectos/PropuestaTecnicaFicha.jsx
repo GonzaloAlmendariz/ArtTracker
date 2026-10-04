@@ -35,7 +35,7 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
       {!editando ? (
         proyecto.propuesta?.trim()
           ? <p className="ficha-propuesta-texto">{proyecto.propuesta}</p>
-          : <p className="ficha-propuesta-vacia">Sin resumen de la propuesta técnica: diseño metodológico, muestra y compromisos con el cliente.</p>
+          : <p className="ficha-propuesta-vacia">Sin resumen de la propuesta técnica: diseño metodológico, muestra y compromisos con el cliente</p>
       ) : (
         <form className="ficha-propuesta-form" onSubmit={(event) => { event.preventDefault(); guardar(); }}>
           <select className="select ficha-tipo-select" aria-label="Tipo de propuesta técnica" value={borrador.propuestaTipo}

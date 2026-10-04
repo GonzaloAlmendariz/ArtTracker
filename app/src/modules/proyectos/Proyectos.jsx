@@ -45,6 +45,7 @@ import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
+import { piezasDeNota } from '../../lib/texto-corto.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
@@ -1185,7 +1186,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                       <strong>{estado.label}</strong>
                       {/* Solo el estado actual se explica a la vista; los demás, al
                           pasar el cursor (cuatro párrafos a la vez era mucho texto). */}
-                      {activo && <small>{estado.description}</small>}
+                      {activo && <small>{piezasDeNota(estado.description).join(', ')}</small>}
                     </button>
                   </li>
                 );
@@ -1195,7 +1196,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <div className="ficha-deteccion" role="status">
                 <span>
                   <strong>Sugerido: {estadoCicloProyecto(deteccion.estado).label}</strong>
-                  <small>Sugerencia según las fechas y el avance del plan.</small>
+                  <small>Según las fechas y el avance del plan</small>
                 </span>
                 {/* Una acción, una interacción (U29): aplicar la sugerencia pasa
                     por la misma confirmación que elegir el estado a mano. */}
@@ -1221,7 +1222,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 {estadoCicloProyecto(estadoPropuesto).description}
               </ConfirmActionDialog>
             )}
-            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre. Después, el proyecto deja de aparecer en las vistas diarias y solo se reabre desde Cierre.</small>
+            {/* Lo demás de finalizar ya lo dice la tarjeta «Finalizado» (dueño, 3 oct: sin oraciones con punto). */}
+            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre</small>
           </section>
 
 
@@ -1301,7 +1303,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {conversado.estado ? (
                 <p className="ficha-conversado-estado">{conversado.estado.texto}</p>
               ) : (
-                <p>Escribe «Estado:» en una nota de reunión o bitácora para mostrarla aquí.</p>
+                <p>«Estado:» en una nota de reunión o de la bitácora aparece aquí</p>
               )}
               {conversado.compromisosAbiertos.length > 0 ? (
                 <div className="ficha-conversado-compromisos">
@@ -1370,7 +1372,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             </div>
             {funcionesPendientes.length > 0 ? (
               <p className="ficha-resumen-alerta">
-                Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}.
+                Funciones sin responsable: {funcionesPendientes.map((funcion) => RESPONSABILIDAD_LABEL[funcion]).join(', ')}
               </p>
             ) : (
               <p>Las siete funciones tienen responsable.</p>

@@ -49,7 +49,7 @@ export default function PropuestaEconomicaFicha({ data, proyecto, onNavegar }) {
       className="ficha-resumen-card ficha-economica"
     >
       {vacia ? (
-        <p>Registra el monto ofertado y las partidas en Presupuesto para seguir la propuesta hasta la facturación.</p>
+        <p>Registra el monto ofertado y las partidas en Presupuesto para seguir la propuesta hasta la facturación</p>
       ) : (
         <ol className="ficha-economica-linea" aria-label="De lo ofertado a lo facturado">
           {pasos.map((paso) => {
