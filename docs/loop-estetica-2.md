@@ -115,7 +115,7 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 | U15 | Panorama › Línea de tiempo con ventana de revisión (y `?demo=reporte`: bandeja con productos, Cierre del día con reportes) | media | ayuda del cronograma como oración con punto y coma · bandeja y cierre con reportes en 0 (lo que cuenta cada persona es contenido, no ayuda) | hecho |
 | U16 | Pasada completa de U2–U15 a 1440×900 y 1180×720 | media | 26 situaciones × 2 tamaños | hecho: todo en 0; piezas chicas revisadas ampliadas ×2 |
 | U17 | Panorama › Estado y alertas | alta | 14 detalles de alerta con punto final | hecho |
-| U18 | Equipo › Carga actual | alta | 25 textos a 9,5 px; «Pendiente» repetido en cada fila | pendiente |
+| U18 | Equipo › Carga actual | alta | 25 textos a 9,5 px; «Pendiente» repetido en cada fila | hecho (excepción: «actividades» en el centro del anillo va a 9,5 px por diseño, para caber en el hueco) |
 | U19 | Proyectos › Ficha del proyecto | alta | 7 notas en oración | pendiente |
 | U20 | Proyectos › Funciones del proyecto | alta | 10 textos chicos; 4 campos con el foco cortado | pendiente |
 | U21 | Equipo › Proyección de carga | media | letras de días bajo 11 px; 2 notas largas | pendiente |
@@ -211,4 +211,5 @@ Lecciones que valen para el próximo:
 - Los controles automáticos corren un fin de semana con el reloj de la
   página en el viernes anterior (`diaHabilDePrueba` en `qa-rutas.mjs`).
 | 2026-10-04 | (fuera de tablero) | 9f5fe3e | captura del dueño: el rombo y su rótulo se veían a través de la columna de nombres al desplazar; el tinte quedaba al 56 % de opacidad; ahora opaco (medido) |
-| 2026-10-04 | U17 | (en el commit de U18) | `piezasDeNota` (lib/texto-corto.js, con prueba): la nota de cada alerta en piezas sin punto, en la fila y en el detalle; el texto de origen no cambia; vacío del detalle sin punto; 0 a 1440 y 1180; revisado ampliado (las piezas salían pegadas por una regla previa: corregido) |
+| 2026-10-04 | U17 | f483e8d | `piezasDeNota` (lib/texto-corto.js, con prueba): la nota de cada alerta en piezas sin punto, en la fila y en el detalle; el texto de origen no cambia; vacío del detalle sin punto; 0 a 1440 y 1180; revisado ampliado (las piezas salían pegadas por una regla previa: corregido) |
+| 2026-10-04 | U18 | (en el commit de U19) | «Pendiente» a tiempo ya no se marca en cada fila (sí «Pendiente, vencida», «En curso», «Hecha»; el lector de pantalla oye el estado); estado y carga semanal a 11 px; nota de la distribución en dos piezas; textos chicos 25 → 1 (el del anillo, excepción) |

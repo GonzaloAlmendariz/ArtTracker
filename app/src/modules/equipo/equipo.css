@@ -99,7 +99,7 @@
 }
 .equipo-gestion-metric { display: grid; justify-items: start; gap: 1px; line-height: 1.15; }
 .equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 680; }
-.equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-kpi-label); }
+.equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Affordance profesional: las acciones de fila emergen al pasar el puntero o
    al enfocar con teclado; en dispositivos sin hover permanecen visibles. */
 .equipo-gestion-actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
@@ -237,7 +237,7 @@
   text-transform: uppercase;
 }
 .equipo-carga strong { color: var(--text); font-size: var(--text-caption); font-weight: 690; }
-.equipo-carga small { color: var(--text-faint); font-size: var(--text-kpi-label); }
+.equipo-carga small { color: var(--text-faint); font-size: var(--text-micro); }
 .equipo-carga.is-full {
   border-color: color-mix(in srgb, var(--warning) 52%, var(--border));
 }
@@ -295,9 +295,10 @@
   border-radius: var(--radius-pill);
   background: var(--surface-2);
   color: var(--text-soft);
-  font-size: var(--text-kpi-label);
-  font-weight: 760;
+  font-size: var(--text-micro);
+  font-weight: 700;
 }
+.equipo-tarea-estado.is-callado { padding: 0; border: 0; background: none; }
 .equipo-tarea-estado.estado-en_curso { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
 .equipo-tarea-estado.estado-hecha { color: var(--success-fg); background: var(--success-bg); }
 .equipo-tarea-estado.is-vencida { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); background: var(--warn-bg); color: var(--warn-fg); }
@@ -461,3 +462,6 @@
 
 /* D17: el proyecto de cada actividad envuelve en vez de cortarse con «…». */
 .equipo-tarea-proy .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+
+/* La nota de la distribución en dos piezas, sin punto. */
+.equipo-distribucion-nota { display: grid; gap: 2px; }

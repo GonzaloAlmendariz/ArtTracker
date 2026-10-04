@@ -219,6 +219,11 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
                 // Abierta con el fin ya pasado: «Pendiente» a secas parece al día.
                 const fin = t.kind === 'macro' ? t.fin : rangoMicro(t).fin;
                 const vencida = t.estado !== 'hecha' && fin && fin < hoy;
+                // «Pendiente» a tiempo es lo normal: no se marca en cada fila
+                // (se dice solo al lector de pantalla).
+                if (t.estado === 'pendiente' && !vencida) {
+                  return <span className="equipo-tarea-estado is-callado"><span className="sr-only">{ESTADO_LABEL.pendiente}</span></span>;
+                }
                 return (
                   <span className={`equipo-tarea-estado estado-${t.estado} ${vencida ? 'is-vencida' : ''}`}
                     title={vencida ? `Debía terminar el ${fmtCorto(fin)}` : undefined}>
@@ -725,7 +730,10 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               label="Actividades del Equipo cuantitativo por estado"
               items={distribucionEquipo.map((parte) => ({ nombre: parte.nombre, valor: parte.valor, color: parte.color }))}
             />
-            <p className="equipo-distribucion-nota">Actividades del Equipo cuantitativo en proyectos activos. Para semanas futuras, abre Proyección de carga.</p>
+            <p className="equipo-distribucion-nota">
+              <span>Actividades en proyectos activos</span>
+              <span>Las semanas futuras están en Proyección de carga</span>
+            </p>
           </ViewRegion>
         </ViewGrid>
         ) : vista === 'cobertura' ? (
