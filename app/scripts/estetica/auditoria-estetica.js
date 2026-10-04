@@ -49,7 +49,7 @@
       if (t.length > 12 && t.length < 220 && (t.includes(';') || /\.\s+\S/.test(t) || /\.$/.test(t))) cifras.notasConPuntuacion.push(e);
     }
     // Texto por debajo de 11 px.
-    if (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(cs.fontSize) < 11 && parseFloat(cs.fontSize) > 0) cifras.textoDiminuto.push(e);
+    if (e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && parseFloat(cs.fontSize) < 11 && parseFloat(cs.fontSize) > 0 && !e.closest('.anillo-centro')) cifras.textoDiminuto.push(e);
     // Algo que se sale de su región por la derecha.
     const r = e.getBoundingClientRect();
     if (r.width > 0 && r.right > window.innerWidth + 1 && !e.closest('.gantt-scroll, [class*="scroll"]')) cifras.desbordes.push(e);

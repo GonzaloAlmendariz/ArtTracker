@@ -198,9 +198,9 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                 </span>
                 <small>
                   {resumen.ultima
-                    ? `${cubiertos} de ${contar(resumen.proyectosAprobados, 'proyecto aprobado', 'proyectos aprobados')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota.`
-                    : 'Registra la primera reunión de estatus para empezar el seguimiento.'}
-                  {sinAprobar > 0 && ` ${sinAprobar} sin aprobar no ${sinAprobar === 1 ? 'cuenta' : 'cuentan'}.`}
+                    ? `${cubiertos} de ${contar(resumen.proyectosAprobados, 'proyecto aprobado', 'proyectos aprobados')} ${cubiertos === 1 ? 'recibió' : 'recibieron'} nota`
+                    : 'Registra la primera reunión de estatus para empezar el seguimiento'}
+                  {sinAprobar > 0 && `, ${sinAprobar} sin aprobar no ${sinAprobar === 1 ? 'cuenta' : 'cuentan'}`}
                 </small>
               </div>
               <div className="gestion-readout-distribution reuniones-pendientes">
@@ -382,7 +382,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   </li>
                 </ol>
                 <p className="reuniones-onboarding-pie">
-                  Cada nota se guarda en la bitácora de su proyecto; aquí ves la reunión completa.
+                  <span>Cada nota se guarda en la bitácora de su proyecto</span>
+                  <span>Aquí ves la reunión completa</span>
                 </p>
               </div>
             ) : resumen.historial.map((sesion) => {
