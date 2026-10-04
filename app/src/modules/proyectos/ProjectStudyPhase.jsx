@@ -87,7 +87,7 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
           <span className="study-phase-summary-copy">
             <span className="micro-label">Etapa actual</span>
             <h2 id="study-phase-title" className="section-title">{ETAPA_ESTUDIO_LABEL[actual]}</h2>
-            <p>{lectura ? 'Proyecto finalizado: historial en solo lectura.' : 'Cambia aquí la etapa; la ficha se actualiza sola.'}</p>
+            <p>{lectura ? 'Proyecto finalizado: historial en solo lectura' : 'Cambia aquí la etapa, la ficha se actualiza sola'}</p>
             {proyecto.etapaEstudioRevisionPendiente && !lectura && (
               <button type="button" className="study-phase-confirm" onClick={confirmarEtapa}
                 title="Confirma que la etapa importada es correcta y quita el aviso de revisión.">
@@ -131,8 +131,8 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
             <div>
               <span className="micro-label">Etapas del estudio</span>
               <p>{lectura
-                ? 'Solo lectura: las etapas ya no se pueden cambiar.'
-                : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier etapa.'}</p>
+                ? 'Solo lectura: las etapas ya no se pueden cambiar'
+                : 'Avanza a la etapa recomendada o arrastra el proyecto a cualquier etapa'}</p>
             </div>
             <span className="study-phase-track-progress tnum" aria-hidden="true">{recorridas}/{ETAPAS_ESTUDIO.length}</span>
           </header>
