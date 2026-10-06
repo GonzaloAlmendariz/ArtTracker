@@ -990,6 +990,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // es un compromiso en espera: va a la lista de Esperas con de quién.
     const espera = oracion.explicito ? null : esperaEnTexto(original, { equipo: nombresEquipo });
     if (espera) { tipo = 'pendiente'; fuerte = true; }
+    // En el reporte del día cada línea la escribió el dueño y cuenta: lo que
+    // no dice otra cosa («Preguntarle a Jorge…», «Elaboración de material…»)
+    // es algo por hacer (U5 del loop del reporte del día).
+    if (!tipo && reporte) tipo = 'pendiente';
     if (!tipo || !PREFIJO_TIPO[tipo]) continue;
 
     const motivos = [];

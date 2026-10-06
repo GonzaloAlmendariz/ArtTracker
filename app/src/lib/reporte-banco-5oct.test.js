@@ -6,9 +6,10 @@ import { DATOS_BANCO_5OCT, FECHA_BANCO_5OCT, REPORTE_BANCO_5OCT, medirReporte } 
 // Piso del loop del reporte del día: cada unidad lo sube, ninguna lo baja.
 // Historia: U0 (5 oct) 10 de 24 en su proyecto, 2 perdidas; U1 20 (el
 // título con «:» abre su sección; «PerfilCCEE» ya calza por prefijo); U4 22
-// («Adicionales:» abre una sección sin proyecto).
-const PISO = 22;
-const PERDIDAS_MAX = 2;
+// («Adicionales:» abre una sección sin proyecto); U5 24 de 24, 0 perdidas
+// (lo que no tiene tipo entra como algo por hacer).
+const PISO = 24;
+const PERDIDAS_MAX = 0;
 
 const leer = (texto = REPORTE_BANCO_5OCT) => lineasCandidatas(texto, DATOS_BANCO_5OCT, {
   proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO_5OCT, reporte: true,

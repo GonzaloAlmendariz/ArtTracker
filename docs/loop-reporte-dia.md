@@ -73,7 +73,7 @@ encuentra nada pendiente.
 | U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | hecha: código, minúsculas y títulos del editor («##», «**») leen 20/24 (antes «##» dejaba 4) |
 | U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | hecha: orden invertido cae bien desde U1; «Convivencia:» con dos candidatos queda sin proyecto (antes heredaba) |
 | U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 2 viñetas a Acreditación | hecha en el lector (opción `reporte`): 22/24; la interfaz aún no la usa (U7) |
-| U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 7 perdidas | pendiente |
+| U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 2 perdidas en el banco | hecha: 24/24, 0 perdidas (con `reporte`, lo que no tiene tipo entra como pendiente) |
 | U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | pendiente |
 | U7 | «Sin proyecto» al registrar: elegir proyecto o guardar como nota del área | media | no existe | pendiente |
 | U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano | pendiente |
@@ -95,4 +95,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U0 | 7bf2d68 | banco 10/24 en su proyecto, 2 perdidas |
 | 2026-10-05 | U1 | 3e5e063 | 20/24; mutante sin el cambio vuelve a 10 y el test falla; lib 822/822 |
 | 2026-10-05 | U2 | 4524ec5 | 3 variantes de encabezado en 20/24; mutante: «editor» cae a 4 y falla |
-| 2026-10-05 | U3+U4 | (en el commit siguiente) | 22/24 con `reporte: true`; mutante: 5 de 6 pruebas fallan; lib 828 |
+| 2026-10-05 | U3+U4 | bb69d71 | 22/24 con `reporte: true`; mutante: 5 de 6 pruebas fallan; lib 828 |
+| 2026-10-05 | U5 | (en el commit siguiente) | 24/24, 0 perdidas; mutante: 4 pruebas fallan |
