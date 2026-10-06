@@ -37,7 +37,7 @@ import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/reuniones-agendadas.js';
 import {
-  ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, tipoDeLinea,
+  ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, seccionesDelReporte, tipoDeLinea,
 } from '../../lib/transcripcion.js';
 import { IconBuscar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
@@ -217,6 +217,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     setEditando(null);
   };
   const reporteSinLeer = reporte && candidatas === null;
+  // Mientras se escribe, a dónde irá cada sección (U9): la misma lectura que
+  // «Leer el reporte», con prioridad baja para no frenar la escritura.
+  const textoDiferido = useDeferredValue(texto);
+  const destinos = useMemo(() => {
+    if (!reporteSinLeer || !textoDiferido.trim()) return [];
+    const ids = proyectos.map((proyecto) => proyecto.id);
+    return seccionesDelReporte(lineasCandidatas(textoDiferido, data, { proyectoIds: ids, fechaReunion: fecha, reporte: true })
+      .filter((candidata) => candidata.linea.trim()));
+  }, [reporteSinLeer, textoDiferido, proyectos, data, fecha]);
   // Cada sección del reporte leído puede cambiar de proyecto (U6): lo escrito
   // pasa entero al elegido y se suma a lo que ya tenía.
   const moverSeccion = useCallback((desde, hacia) => {
@@ -390,6 +399,24 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                 etiqueta="Reporte del día"
                 placeholder="Nombre del proyecto y debajo sus viñetas; usa / sección, @ persona, $ fecha"
               />
+              {destinos.length > 0 && (
+                <ul className="reporte-destinos" aria-label="A dónde irá cada sección">
+                  {destinos.map((destino) => {
+                    const proyecto = destino.proyectoId ? nombreProyecto(destino.proyectoId) : null;
+                    return (
+                      <li key={destino.clave} data-sin-proyecto={proyecto ? undefined : ''}>
+                        {proyecto ? (
+                          <span className="chip particular-codigo" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
+                        ) : (
+                          <span className="chip">Sin proyecto</span>
+                        )}
+                        <span>{proyecto ? proyecto.nombre : destino.titulo}</span>
+                        <small className="tnum">{destino.lineas} {destino.lineas === 1 ? 'línea' : 'líneas'}</small>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           </div>
         ) : (<>

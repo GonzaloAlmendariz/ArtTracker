@@ -59,3 +59,12 @@ test('sin la opción de reporte, un título ajeno no deja líneas sin proyecto',
   });
   assert.ok(lineas.every((l) => l.proyectoId));
 });
+
+// Mientras se escribe, cada sección dice a dónde irá (U9): las siete del 5
+// oct, en su orden, con «Adicionales» sin proyecto.
+test('las secciones del reporte salen en orden y con su destino', async () => {
+  const { seccionesDelReporte } = await import('./transcripcion.js');
+  const secciones = seccionesDelReporte(leer());
+  assert.deepEqual(secciones.map((s) => s.proyectoId ?? s.titulo), ['p-sur', 'p-norte', 'p-joven', 'p-ccee', 'p-cbt', 'p-acred', 'Adicionales']);
+  assert.equal(secciones.reduce((suma, s) => suma + s.lineas, 0), leer().length);
+});

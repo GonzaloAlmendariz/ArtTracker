@@ -1186,3 +1186,18 @@ export function proyectosParaReunionParticular(data) {
       : a.aprobado ? -1 : 1))
     .map(({ proyecto, aprobado }) => ({ ...proyecto, aprobado }));
 }
+
+// Las secciones del reporte del día en el orden en que se escribieron: a qué
+// proyecto va cada una y cuántas líneas lleva; las que no tienen proyecto, con
+// su título («Adicionales»). Para mostrar a dónde irá cada parte mientras se
+// escribe (U9 del loop del reporte del día).
+export function seccionesDelReporte(candidatas = []) {
+  const secciones = [];
+  for (const candidata of lista(candidatas)) {
+    const clave = candidata.proyectoId ?? `sin:${candidata.seccionSinProyecto ?? ''}`;
+    const seccion = secciones.find((item) => item.clave === clave);
+    if (seccion) seccion.lineas += 1;
+    else secciones.push({ clave, proyectoId: candidata.proyectoId ?? null, titulo: candidata.proyectoId ? null : (candidata.seccionSinProyecto ?? 'Sin proyecto'), lineas: 1 });
+  }
+  return secciones;
+}
