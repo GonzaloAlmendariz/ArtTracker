@@ -103,7 +103,7 @@ encuentra nada pendiente.
 | U32 | «Descartar» del pie de la página vs «Descartar borrador» del aviso: ¿el del pie borra lo escrito o solo recarga y vuelve con «Se recuperó…»? | media | no descartaba: volvía con «Se recuperó…» | hecha: en la página descarta de verdad (vuelve a escribir, título por defecto) con «Deshacer», que restaura también lo leído |
 | U33 | En la página, el aviso «Se recuperó…» trae su propio «Descartar borrador», que ahora repite al «Descartar» del pie (el dueño pidió evitar repeticiones) | baja | 2 botones que hacen lo mismo | hecha: en la página el aviso va solo; los diálogos conservan su botón |
 | U34 | Costo de leer mientras se escribe (U9): tiempo de `lineasCandidatas` con un reporte largo, para que escribir no se sienta lento | media | sin medir | hecha sin cambios: banco 1.5 ms (×4: 5.0 ms); con la demo 2.9 ms (×4: 10.5 ms), bajo 16 ms y además diferido |
-| U35 | Solo con teclado: del editor a «Leer el reporte» (⌘↵ o Tab), y en lo leído Tab por selector de sección → editor → quitar; nombres accesibles de los controles nuevos | media | sin medir | pendiente |
+| U35 | Solo con teclado: del editor a «Leer el reporte» (⌘↵ o Tab), y en lo leído Tab por selector de sección → editor → quitar; nombres accesibles de los controles nuevos | media | Tab se queda en el editor; sin atajo | hecha: ⌘↵ (Ctrl+↵) lee el reporte desde el editor; el botón lo dice en su título; quitar y selectores con nombre |
 
 ## Decisiones abiertas
 
@@ -145,4 +145,5 @@ encuentra nada pendiente.
 | 2026-10-06 | U31 | b78e567 | qa:estetica 8 → 0 exigidas |
 | 2026-10-06 | U32 | 80068d7 | ?demo: leído → Descartar → 0 secciones y editor vacío, sin aviso de recuperado → Deshacer → 1 sección |
 | 2026-10-06 | U33 | 76b408a | ?demo: botones «Descartar…» 2 → 1 |
-| 2026-10-06 | U34 | (este commit) | node, 20 corridas: 1.5/5.0 ms banco, 2.9/10.5 ms demo |
+| 2026-10-06 | U34 | 9722fb8 | node, 20 corridas: 1.5/5.0 ms banco, 2.9/10.5 ms demo |
+| 2026-10-06 | U35 | (en el commit siguiente) | ?demo: ⌘↵ con foco en el editor → 1 sección leída |

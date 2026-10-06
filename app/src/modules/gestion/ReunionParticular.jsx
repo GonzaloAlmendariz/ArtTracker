@@ -418,7 +418,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             soloMarcadasAbiertas={reporte}
           />
         ) : reporteSinLeer ? (
-          <div className="particular-reporte">
+          // ⌘↵ (Ctrl+↵) lee el reporte sin dejar el editor, que se queda con
+          // el Tab (U35 del loop del reporte del día).
+          <div className="particular-reporte" onKeyDown={(evento) => {
+            if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey) && texto.trim()) {
+              evento.preventDefault();
+              leerReporte();
+            }
+          }}>
             <div className="particular-meta">
               <AppDateField label="Fecha del reporte" value={fecha} onChange={(valor) => {
                 const nueva = valor || hoyISO();
@@ -726,7 +733,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             : <Button label={enPagina ? 'Descartar' : 'Cancelar'} variant="ghost" onClick={enPagina ? descartarBorrador : onCerrar} />}
           {reporteSinLeer ? (
             <Button label="Leer el reporte" variant="primary" icon={<IconPegarReporte aria-hidden="true" />}
-              isDisabled={!texto.trim()} onClick={leerReporte} />
+              tooltip="Leer el reporte (⌘↵)" isDisabled={!texto.trim()} onClick={leerReporte} />
           ) : acordado.porRevisar > 0 && !enRevision ? (
             <Button
               label={`Revisar lo acordado (${acordado.porRevisar})`}
