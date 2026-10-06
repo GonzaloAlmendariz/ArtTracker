@@ -959,7 +959,9 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // viene de un encabezado y, en el reporte, el que va solo en su línea
     // («Juventud Hoy»), que con el mínimo de palabras del reporte ya no cae
     // como ruido.
-    if (oracion.titulo || (reporte && esTitulo && nombrados.length === 1)) continue;
+    // Solo si la línea es el nombre y nada más: «Revisar el avance de CBT26»
+    // nombra el proyecto pero es una viñeta.
+    if (oracion.titulo || (reporte && esTitulo && nombrados.length === 1 && proyectoParecido(original, proyectos))) continue;
     const delEncabezado = oracion.proyectoDeEncabezado
       ? (() => {
         const exactos = proyectosNombrados(oracion.proyectoDeEncabezado.texto, proyectos);

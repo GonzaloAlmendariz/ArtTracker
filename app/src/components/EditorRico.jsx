@@ -475,6 +475,11 @@ export default function EditorRico({
   actividades = [],
   // El cursor entra solo al abrir (el reporte del día en su página, U22).
   autoFocus = false,
+  // Bloques que el padre pide insertar al final, con el cursor listo para
+  // seguir escribiendo: `{ clave, contenido }` (nodos del documento). Cada
+  // clave nueva inserta una vez (el título de un proyecto elegido en el
+  // reporte del día, U39).
+  insercion = null,
 }) {
   // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
   // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
@@ -733,6 +738,12 @@ export default function EditorRico({
     // en un ciclo de actualizaciones.
     editor.commands.setContent(textoADocumento(value), { emitUpdate: false });
   }, [editor, value]);
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed || !insercion?.clave) return;
+    editor.chain().focus('end').insertContent(insercion.contenido).run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, insercion?.clave]);
 
   if (!editor) return null;
 

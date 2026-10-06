@@ -236,6 +236,17 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     setEditando(null);
   };
   const reporteSinLeer = reporte && candidatas === null;
+  // El proyecto de cada sección se elige, no se adivina (U39): tocar un
+  // proyecto activo escribe su título exacto al final del reporte y deja una
+  // viñeta lista. «Adicionales» abre la parte sin proyecto.
+  const [insercion, setInsercion] = useState(null);
+  const elegirSeccion = (titulo) => setInsercion({
+    clave: `${titulo}-${Date.now()}`,
+    contenido: [
+      { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: titulo }] },
+      { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
+    ],
+  });
   // Mientras se escribe, a dónde irá cada sección (U9): la misma lectura que
   // «Leer el reporte», con prioridad baja para no frenar la escritura.
   const textoDiferido = useDeferredValue(texto);
@@ -367,7 +378,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   };
 
   const faltaParaRegistrar = reporteSinLeer
-    ? (texto.trim() ? 'Reporte listo para leer' : 'Pega el reporte para empezar')
+    ? (texto.trim() ? 'Reporte listo para leer' : 'Elige un proyecto o pega el reporte para empezar')
     : !tituloValido
     ? 'Escribe el título de la reunión'
     : pendientesSinProyecto.length
@@ -445,6 +456,23 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
               </div>}
             </div>
             <div className="field particular-fuente">
+              <span className="micro-label">Proyectos activos</span>
+              <div className="reporte-elegir" role="group" aria-label="Agregar la sección de un proyecto al reporte">
+                {proyectos.map((proyecto) => {
+                  const yaEsta = destinos.some((destino) => destino.proyectoId === proyecto.id);
+                  return (
+                    <button key={proyecto.id} type="button" className="reporte-elegir-opcion" aria-pressed={yaEsta}
+                      title={`Escribir sobre ${proyecto.nombre}`} onClick={() => elegirSeccion(proyecto.nombre)}>
+                      <IconoProyecto proyecto={proyecto} size="compacto" />
+                      <span>{proyecto.nombre}</span>
+                    </button>
+                  );
+                })}
+                <button type="button" className="reporte-elegir-opcion" aria-pressed={destinos.some((destino) => !destino.proyectoId)}
+                  title="Escribir lo que no es de ningún proyecto" onClick={() => elegirSeccion('Adicionales')}>
+                  <span>Adicionales</span>
+                </button>
+              </div>
               <span className="micro-label" id="particular-reporte-etiqueta">Reporte</span>
               {/* Editor con formato desde la primera tecla (U8 del loop del
                   reporte del día): títulos, viñetas y / @ $ # mientras se escribe. */}
@@ -457,7 +485,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                 actividades={SIN_ENTREGABLES}
                 etiqueta="Reporte del día"
                 autoFocus={enPagina}
-                placeholder="Nombre del proyecto y debajo sus viñetas; usa / sección, @ persona, $ fecha"
+                insercion={insercion}
+                placeholder="Elige un proyecto arriba y escribe sus viñetas, o pega el reporte"
               />
               {destinos.length > 0 && (
                 <ul className="reporte-destinos" aria-label="A dónde irá cada sección">

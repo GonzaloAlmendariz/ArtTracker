@@ -159,3 +159,16 @@ test('el mismo día de la semana que el reporte pide revisar la fecha', () => {
   assert.deepEqual(linea.fechas, ['2026-10-13']);
   assert.ok(linea.motivos.some((m) => m.endsWith('si es hoy, revisa la fecha')));
 });
+
+// Elegir el proyecto (U39) escribe su nombre exacto como título «### …»: cada
+// sección cae en su proyecto sin adivinar, y «### Adicionales» queda sin
+// proyecto.
+test('las secciones con el título que escribe «Proyectos activos» caen en su proyecto', () => {
+  const texto = DATOS_BANCO_5OCT.proyectos.map((p) => `### ${p.nombre}\n\n- Revisar el avance de ${p.codigo}`).join('\n\n')
+    + '\n\n### Adicionales\n\n- Preparar la nueva convocatoria';
+  const lineas = leer(texto);
+  for (const proyecto of DATOS_BANCO_5OCT.proyectos) {
+    assert.equal(lineas.find((l) => l.original.includes(proyecto.codigo))?.proyectoId, proyecto.id, proyecto.nombre);
+  }
+  assert.equal(lineas.find((l) => l.original.includes('convocatoria')).proyectoId, null);
+});
