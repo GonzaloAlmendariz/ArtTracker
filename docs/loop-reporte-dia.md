@@ -90,6 +90,8 @@ encuentra nada pendiente.
 | U19 | Registrar el reporte leído en ?demo de punta a punta (notas por proyecto, lo acordado al plan) sin errores | alta | sin medir | hecha: Leer → línea de Adicionales a SOC-2026 → Revisar lo acordado (3) → «Reporte registrado: 4 notas en la bitácora» → Deshacer; la página sigue en pie tras recargar |
 | U20 | Pegar desde Notas de Apple o Word (portapapeles con HTML: <ul>, <b>, <div>) y que se lea igual que el texto plano | alta | Notas bien; Word dejaba «·» en párrafos sueltos | hecha: lo de Word (y «•»/«·» en texto plano) entra como viñetas; Notas sigue por su lista |
 | U21 | El reporte del 5 oct dictado en un solo párrafo («En Hostigamiento UNSA, coordinar…») | media | 21/24 (adicionales → Acreditación) | hecha: «En adicionales, …» o «Adicionales, …» abre la parte sin proyecto: 24/24 |
+| U22 | Al abrir Reporte del día el cursor ya está en el editor (el textarea lo tenía; el editor de U8 puede haberlo perdido) | alta | sin medir | pendiente |
+| U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | pendiente |
 
 ## Decisiones abiertas
 
