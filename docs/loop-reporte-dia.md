@@ -14,6 +14,12 @@ primera tecla, no recién al leer».
 
 Cadencia: cada minuto (`sleep 60`), elegida por el dueño.
 
+Estado: **cerrado el 2026-10-06** a pedido del dueño («Vamos cerrando»), con el
+tablero vacío salvo las decisiones abiertas de abajo. Al cierre: lib 838/838,
+electron 28/28, build PASS, visual-kit 39 preexistentes; banco del 5 oct 24/24
+(sonda con nombres reales 23/23), dictado 24/24, reporte del 2 oct 108/109.
+Commits locales en `main` desde `7bf2d68` hasta este, sin push.
+
 ## Cómo escribe el dueño sus apuntes (5 oct)
 
 - Una sección por proyecto con un encabezado propio, casi siempre terminado en
