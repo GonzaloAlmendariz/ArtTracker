@@ -28,6 +28,8 @@ function enfocarPrimerCampo(dialogo) {
 
 export default function AppDialogHeader({
   onClose,
+  // Botones antes del de cerrar (p. ej. abrir el anotador en panel aparte).
+  acciones = null,
   closeDisabled = false,
   restoreFocusRef = null,
   fallbackFocusRef = null,
@@ -67,6 +69,8 @@ export default function AppDialogHeader({
       <DialogHeader
         {...props}
         endContent={(
+          <>
+          {acciones}
           <IconButton
             buttonRef={closeControlRef}
             className="app-dialog-close"
@@ -76,6 +80,7 @@ export default function AppDialogHeader({
             disabled={closeDisabled}
             disabledReason={closeDisabled ? 'Espera a que termine la operación' : undefined}
           />
+          </>
         )}
       />
     </div>

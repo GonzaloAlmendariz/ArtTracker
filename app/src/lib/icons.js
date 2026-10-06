@@ -138,4 +138,11 @@ export {
   RefreshCw as IconActualizar,
   // Serie de entregas (reportes semanales) al importar un cronograma.
   Repeat as IconRepetir,
+  PictureInPicture2 as IconFlotar,
+  Minus as IconMinimizar,
+  Expand as IconAgrandar,
+  Shrink as IconReducir,
+  PanelRight as IconAcoplarDerecha,
+  PanelLeft as IconAcoplarIzquierda,
+  MoveDiagonal2 as IconTirador,
 } from 'lucide-react';

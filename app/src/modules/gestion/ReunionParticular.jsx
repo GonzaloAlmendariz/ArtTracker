@@ -67,12 +67,13 @@ const quitarLinea = (cuerpo, linea) => String(cuerpo ?? '')
   .split('\n\n').filter((bloque) => bloque.trim() !== linea.trim()).join('\n\n');
 
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
+import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
 import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
 
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto', 'sinProyecto'];
 
-export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, reporte = false, enPagina = false, restoreFocusRef = null }) {
+export default function ReunionParticular({ data, mutate, onCerrar, agendada = null, reporte = false, enPagina = false, flotante = false, restoreFocusRef = null }) {
   const toast = useToast();
   const autores = useMemo(() => responsablesActivos(data), [data]);
   const proyectos = useMemo(() => proyectosParaReunionParticular(data), [data]);
@@ -585,7 +586,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
 
   const cuerpo = (
       <div className={enPagina ? 'particular-form reporte-pagina-cuerpo' : 'astryx-dialog-cuerpo particular-form'}>
-        {!enRevision && <AvisoBorrador borrador={recuperado} onDescartar={enPagina ? null : descartarBorrador} />}
+        {!enRevision && !flotante && <AvisoBorrador borrador={recuperado} onDescartar={enPagina ? null : descartarBorrador} />}
         {enRevision ? (
           <RevisarAcordado
             data={data}
@@ -868,10 +869,17 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         </div>
       </div>
   );
+  // En un panel aparte sobre la app: solo el cuerpo, el panel pone el marco.
+  if (flotante) return cuerpo;
+  // El anotador puede pasar a un panel aparte para seguir usando la app.
+  const anotador = reporte
+    ? { tipo: 'reporte', titulo: 'Reporte del día', props: {} }
+    : { tipo: 'particular', titulo: agendada?.titulo ?? 'Reunión particular', props: { agendada } };
   // En su subpestaña (Gestión del área › Reporte del día), sin diálogo.
   if (enPagina) {
     return (
-      <ViewRegion description="Marca cada proyecto y escribe lo del día" label="Reporte del día" bodyClassName="reporte-pagina">
+      <ViewRegion description="Marca cada proyecto y escribe lo del día" label="Reporte del día" bodyClassName="reporte-pagina"
+        actions={<BotonFlotar anotador={anotador} />}>
         {cuerpo}
       </ViewRegion>
     );
@@ -893,6 +901,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             : 'Escribe la nota mientras sucede; al final revisas lo acordado'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
+        acciones={<BotonFlotar anotador={anotador} onAntes={onCerrar} />}
       />
       {cuerpo}
     </Dialog>

@@ -1,0 +1,71 @@
+/* Panel aparte del anotador: sobre la app, sin bloquearla. */
+.anotador-flotante {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 900;
+  display: flex; flex-direction: column;
+  width: min(var(--anotador-ancho), calc(100vw - var(--space-8)));
+  height: min(var(--anotador-alto), calc(100vh - var(--space-8)));
+  max-width: calc(100vw - var(--space-5)); max-height: calc(100vh - var(--space-5));
+  overflow: hidden;
+  --anotador-ancho: calc(var(--dialog-width-form) + var(--space-9));
+  --anotador-alto: 70vh;
+  border-radius: var(--radius-panel);
+  background: var(--surface-paper);
+  box-shadow: var(--shadow-high), 0 0 0 1px var(--border);
+}
+/* Tres tamaños fijos; «Personalizado» cuando se estira con el tirador. */
+.anotador-flotante[data-tamano="compacto"] { --anotador-ancho: var(--dialog-width-form); --anotador-alto: 50vh; }
+.anotador-flotante[data-tamano="grande"] { --anotador-ancho: var(--dialog-width-import); --anotador-alto: calc(100vh - var(--space-8)); }
+/* Acoplado a un costado: alto completo, sin esquinas flotantes. */
+.anotador-flotante[data-acople] {
+  top: var(--space-3); bottom: var(--space-3); height: auto; max-height: none;
+  width: min(var(--dialog-width-form) + var(--space-9), 42vw);
+}
+.anotador-flotante[data-acople="derecha"] { right: var(--space-3); left: auto; }
+.anotador-flotante[data-acople="izquierda"] { left: var(--space-3); right: auto; }
+.anotador-flotante[data-acople] .anotador-flotante-head { cursor: default; }
+
+.anotador-flotante-head {
+  display: flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  cursor: grab; user-select: none; touch-action: none;
+}
+.anotador-flotante-head:active { cursor: grabbing; }
+.anotador-flotante-head strong { flex: 1; min-width: 0; font-size: var(--text-note); }
+.anotador-flotante-tamano { color: var(--ink-secondary); font-size: var(--text-micro); }
+.anotador-flotante-controles {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: var(--space-1); border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+.anotador-flotante-controles .icon-btn[aria-pressed="true"] { background: var(--surface-paper); box-shadow: 0 0 0 1px var(--border); }
+.anotador-flotante-separador { width: 1px; align-self: stretch; margin: var(--space-1) 0; background: var(--border); }
+.anotador-flotante-tirador {
+  position: absolute; right: var(--space-1); bottom: var(--space-1);
+  display: grid; place-items: center;
+  width: var(--space-5); height: var(--space-5);
+  border-radius: var(--radius-control);
+  color: var(--ink-secondary); cursor: nwse-resize; touch-action: none;
+}
+.anotador-flotante-tirador:hover { background: var(--surface-subtle); color: var(--ink); }
+.anotador-flotante-tirador svg { width: var(--icon-standard); height: var(--icon-standard); }
+.anotador-flotante-head > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--ink-secondary); }
+.anotador-flotante-cuerpo { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
+.anotador-flotante-cuerpo .particular-form,
+.anotador-flotante-cuerpo .reunion-form { padding: 0; }
+
+.anotador-globo {
+  position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 900;
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 0; border-radius: var(--radius-pill);
+  background: var(--surface-paper); color: var(--ink);
+  box-shadow: var(--shadow-high), 0 0 0 1px var(--border);
+  font: inherit; font-size: var(--text-note); font-weight: 650; cursor: pointer;
+}
+.anotador-globo svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--ink-secondary); }
+
+/* Dentro del panel el contenido no sangra hacia los bordes como en el
+   diálogo, y el desplazamiento es uno solo: el del panel. */
+.anotador-flotante-cuerpo .reunion-proyectos { margin-inline: 0; }
+.anotador-flotante-cuerpo > .astryx-dialog-cuerpo { overflow: visible; max-height: none; grid-template-columns: minmax(0, 1fr); }

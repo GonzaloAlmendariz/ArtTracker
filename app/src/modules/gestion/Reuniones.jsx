@@ -31,6 +31,7 @@ import ReunionParticular from './ReunionParticular.jsx';
 import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
 import RevisarReunionRegistrada, { lineasDeSesion } from './RevisarReunionRegistrada.jsx';
+import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
 
 // Cuándo cae una reunión agendada, dicho como se diría: hoy, mañana o el día.
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -47,6 +48,8 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const irA = useIrA();
   const { data, mutate } = useStore();
   const toast = useToast();
+  // Una reunión abierta en el panel aparte se vuelve a mostrar, no se abre otra.
+  const { flotante, desplegar } = useAnotadorFlotante();
   const [registrando, setRegistrando] = useState(false);
   // ?registrar=estatus (paleta ⌘K, U1) abre el registro de la reunión de estatus.
   useEffect(() => {
@@ -144,7 +147,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
             <button ref={agendarRef} type="button" className="btn-ghost" onClick={() => setAgendando(true)}>
               <IconNuevoEvento aria-hidden="true" /> Agendar reunión
             </button>
-            <button ref={particularRef} type="button" className="btn-ghost" onClick={() => setParticular(true)}>
+            <button ref={particularRef} type="button" className="btn-ghost" onClick={() => (flotante?.tipo === 'particular' && !flotante.props?.agendada ? desplegar() : setParticular(true))}>
               <IconVideollamada aria-hidden="true" /> Registrar reunión particular
             </button>
             {/* Antes de registrarla: qué decir de cada proyecto. */}
@@ -152,7 +155,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
               aria-label="Preparar la reunión con el Resumen operativo">
               <IconSecResumenOperativo aria-hidden="true" /> Preparar la reunión
             </button>
-            <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
+            <button ref={registrarRef} className="btn-cta" onClick={() => (flotante?.tipo === 'semanal' ? desplegar() : setRegistrando(true))}>
               <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
             </button>
           </>

@@ -24,6 +24,8 @@ import { AnilloDistribucion, LeyendaDistribucion, PillApilada } from '../../comp
 import Bitacora from '../bitacora/Bitacora.jsx';
 import Reuniones from './Reuniones.jsx';
 import ReunionParticular from './ReunionParticular.jsx';
+import { Button } from '@astryxdesign/core/Button';
+import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
 import RegistroDecisiones from './RegistroDecisiones.jsx';
 import './gestion-area.css';
 
@@ -283,10 +285,24 @@ function CoberturaDatos({ data }) {
 function ReporteDelDia() {
   const { data, mutate } = useStore();
   const [vuelta, setVuelta] = useState(0);
+  const { flotante, cerrar, desplegar } = useAnotadorFlotante();
+  // Abierto en el panel aparte: aquí no se abre otro sobre el mismo borrador.
+  const enPanel = flotante?.tipo === 'reporte';
   return (
     <div className="page-frame gestion-frame">
       <PageHeader eyebrow="Gestión del área" title="Reporte del día" />
-      <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />
+      {enPanel ? (
+        <EmptyState
+          title="El reporte está abierto en el panel aparte"
+          description="Puedes seguir escribiendo ahí mientras usas la app"
+          actions={(<>
+            <Button label="Mostrar el panel" variant="secondary" onClick={desplegar} />
+            <Button label="Traer aquí" variant="primary" onClick={cerrar} />
+          </>)}
+        />
+      ) : (
+        <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />
+      )}
     </div>
   );
 }

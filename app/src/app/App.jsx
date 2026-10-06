@@ -5,6 +5,7 @@ import {
 } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
+import { AnotadorFlotanteProvider, PanelFlotante } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
@@ -663,6 +664,8 @@ function Shell({ tema, onCambiarTema }) {
         </Suspense>
       </main>
 
+      {/* El anotador en su panel aparte sigue abierto al navegar. */}
+      <PanelFlotante data={data} mutate={mutate} />
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
@@ -719,7 +722,9 @@ export default function App({ tema = 'light', onCambiarTema }) {
   return (
     <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <StoreProvider>
-        <Shell tema={tema} onCambiarTema={onCambiarTema} />
+        <AnotadorFlotanteProvider>
+          <Shell tema={tema} onCambiarTema={onCambiarTema} />
+        </AnotadorFlotanteProvider>
       </StoreProvider>
     </HashRouter>
   );

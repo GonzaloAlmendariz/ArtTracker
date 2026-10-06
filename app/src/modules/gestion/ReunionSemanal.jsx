@@ -36,6 +36,7 @@ import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/
 import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
+import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
 
 const LIMITE_TEXTO = 3000;
 
@@ -57,7 +58,7 @@ const guardarBorrador = (clave, borrador) => {
 };
 const borrarBorrador = (clave) => { try { window.localStorage.removeItem(clave); } catch { /* nada */ } };
 
-export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, restoreFocusRef = null }) {
+export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, flotante = false, restoreFocusRef = null }) {
   const toast = useToast();
   const completando = Boolean(sesion);
   const autores = useMemo(() => responsablesActivos(data), [data]);
@@ -381,6 +382,218 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
     );
   };
 
+  const contenido = (
+    <>
+        <div className="astryx-dialog-cuerpo reunion-form">
+          {equipo && !enRevision && (
+            <p className="reunion-participantes">
+              <IconParticipantes aria-hidden="true" />
+              <span>
+                {equipo.preside ? <>Preside <strong>{equipo.preside.nombre}</strong> · </> : null}
+                Participan {equipo.integrantes.map((persona) => persona.nombre).join(', ')}
+                <small> · según la estructura del equipo; se recorren sus proyectos</small>
+              </span>
+            </p>
+          )}
+          {recuperado && !enRevision && !flotante && (
+            <p className="reunion-borrador" role="status">
+              <IconHistorial aria-hidden="true" />
+              <span>Se recuperó lo que estabas escribiendo ({new Date(recuperado.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}).</span>
+              <Button label="Descartar borrador" variant="ghost" size="sm" onClick={descartarBorrador} />
+            </p>
+          )}
+          {enRevision ? (
+            <RevisarAcordado
+              data={data}
+              propuestas={propuestas}
+              marcadas={acordado.marcadas}
+              onAlternar={acordado.alternar}
+              onAjustar={acordado.ajustar}
+              lineas={acordado.lineas}
+              onDestino={acordado.cambiarDestino}
+              onEfecto={acordado.alternarEfecto}
+              todasMarcadas={acordado.todasMarcadas}
+              onAlternarTodas={acordado.alternarTodas}
+            />
+          ) : (<>
+          {completando ? (
+            // Fecha y autor pertenecen a la sesión ya registrada: se muestran como
+            // contexto, no como campos, para que completar no reescriba el pasado.
+            <p className="reunion-contexto" role="note">
+              <IconHistorial aria-hidden="true" />
+              <span>
+                Se agregará a la reunión del <strong>{fmtLargo(sesion.fecha)}</strong>, que ya incluye{' '}
+                <strong>{sesion.proyectoIds.length}</strong>
+                {sesion.proyectoIds.length === 1 ? ' proyecto' : ' proyectos'}.
+              </span>
+            </p>
+          ) : (
+            <div className="reunion-meta">
+              <AppDateField
+                label="Fecha de la reunión"
+                value={fecha}
+                onChange={(value) => setFecha(value ?? hoyISO())}
+              />
+              {!autorFijo && (
+                <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
+                  <Selector
+                    label="Quién registra"
+                    description={AVISO_QUIEN_REGISTRA}
+                    options={autores.map((persona) => opcionPersona(persona))}
+                    renderOption={renderOpcionTarjeta}
+                    startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
+                    value={autorId}
+                    onChange={setAutorId}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
+          {proyectosVivos.length === 0 ? (
+            <EmptyState
+              Icon={IconBitacora}
+              title={completando ? 'La reunión ya incluye todos los proyectos en curso' : 'No hay proyectos en curso'}
+              description={completando
+                ? 'Todos los proyectos en curso recibieron nota en esta reunión.'
+                : 'La reunión de estatus recorre los proyectos en curso; reactiva o crea uno primero.'}
+            />
+          ) : (
+            <section className="reunion-proyectos" aria-label="Proyectos de la reunión de estatus">
+              <header className="reunion-proyectos-head">
+                <div>
+                  <span className="micro-label">{completando ? 'Proyectos aprobados sin nota' : 'Proyectos aprobados'}</span>
+                  <p>
+                    Marca cada proyecto que se conversó y escribe lo acordado. Los que quedan
+                    sin marcar no generan entrada.
+                  </p>
+                </div>
+                <span
+                  className="tnum reunion-proyectos-n"
+                  title="Proyectos aprobados con nota en esta reunión"
+                >
+                  {aprobadosConNota} de {recorrido.aprobados.length}
+                </span>
+              </header>
+              <ul className="reunion-lista">
+                {recorrido.aprobados.map(renderProyecto)}
+                {recorrido.sinAprobar.length > 0 && (
+                  <li className="reunion-grupo">
+                    {/* Los no aprobados no se recorren, pero a veces se
+                        conversan: quedan a un clic y no se pierden. */}
+                    <button
+                      type="button"
+                      className="reunion-grupo-toggle"
+                      aria-expanded={grupoAbierto}
+                      onClick={() => setSinAprobarAbierto(!grupoAbierto)}
+                    >
+                      <IconDesplegar aria-hidden="true" />
+                      <span>Sin aprobar ({recorrido.sinAprobar.length})</span>
+                      <small>
+                        {sinAprobarMarcados > 0
+                          ? `${sinAprobarMarcados} ${sinAprobarMarcados === 1 ? 'marcado; se registra' : 'marcados; se registran'}`
+                          : 'Márcalos solo si se conversaron'}
+                      </small>
+                    </button>
+                    {grupoAbierto && (
+                      <ul className="reunion-lista-anidada">
+                        {recorrido.sinAprobar.map(renderProyecto)}
+                      </ul>
+                    )}
+                  </li>
+                )}
+                {recorrido.otros.length > 0 && (
+                  <li className="reunion-grupo">
+                    {/* U36: proyectos donde el equipo no participa; no son de
+                        esta reunión, pero quedan a un clic. */}
+                    <button
+                      type="button"
+                      className="reunion-grupo-toggle"
+                      aria-expanded={otrosAbierto}
+                      onClick={() => setOtrosAbierto(!otrosAbierto)}
+                    >
+                      <IconDesplegar aria-hidden="true" />
+                      <span>De otros equipos ({recorrido.otros.length})</span>
+                      <small>No son de esta reunión; márcalos solo si se conversaron</small>
+                    </button>
+                    {otrosAbierto && (
+                      <ul className="reunion-lista-anidada">
+                        {recorrido.otros.map(renderProyecto)}
+                      </ul>
+                    )}
+                  </li>
+                )}
+              </ul>
+            </section>
+          )}
+
+          {sueltos.length > 0 && (
+            <section className="reunion-sueltos" role="status" aria-label="Compromisos sin dueño o sin plazo">
+              <p className="reunion-sueltos-titulo">
+                {sueltos.length === 1
+                  ? 'Queda 1 compromiso sin dueño o sin plazo'
+                  : `Quedan ${sueltos.length} compromisos sin dueño o sin plazo`}
+              </p>
+              <ul>
+                {sueltos.map((suelto) => (
+                  <li key={suelto.id}>
+                    <span className="reunion-suelto-texto">{suelto.etiqueta || 'Compromiso sin texto'}</span>{' '}
+                    <small>{nombreProyecto(suelto.proyectoId)}</small>
+                    {/* Lo que falta, en fichas; el espacio real separa las piezas
+                        también para el lector de pantalla. */}
+                    {suelto.faltas.map((falta) => (
+                      <Fragment key={falta}>{' '}<small className="reunion-suelto-falta">{falta}</small></Fragment>
+                    ))}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          </>)}
+
+          <div className="dialog-actions reunion-actions">
+            <span className="reunion-resumen" id="reunion-resumen">
+              <IconParticipantes aria-hidden="true" />
+              {notas.length === 0
+                ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
+                : !autorId
+                  ? 'Falta elegir quién registra la reunión'
+                : notas.length === 1
+                  ? 'Se creará 1 entrada de tipo reunión'
+                  : `Se crearán ${notas.length} entradas de tipo reunión`}
+            </span>
+            {enRevision
+              ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
+              : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
+            {acordado.porRevisar > 0 && !enRevision ? (
+              <Button
+                label={`Revisar lo acordado (${acordado.porRevisar})`}
+                variant="primary"
+                isDisabled={notas.length === 0 || !autorId}
+                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
+                onClick={acordado.irARevisar}
+              />
+            ) : (
+              <Button
+                label={aCrear.length > 0
+                  ? `Registrar y agregar ${aCrear.length} al plan`
+                  : completando
+                    ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
+                    : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
+                variant="primary"
+                isDisabled={notas.length === 0 || !autorId}
+                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
+                onClick={registrar}
+              />
+            )}
+          </div>
+        </div>
+    </>
+  );
+  // En un panel aparte sobre la app: solo el contenido, el panel pone el marco.
+  if (flotante) return contenido;
+  const anotador = { tipo: 'semanal', titulo: completando ? 'Completar la reunión de estatus' : 'Reunión de estatus', props: { sesion } };
   return (
     <Dialog
       isOpen
@@ -396,212 +609,9 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
           : 'Recorre los proyectos aprobados; cada uno que se conversó recibe una nota en su bitácora'}
         onClose={onCerrar}
         restoreFocusRef={restoreFocusRef}
+        acciones={<BotonFlotar anotador={anotador} onAntes={onCerrar} />}
       />
-      <div className="astryx-dialog-cuerpo reunion-form">
-        {equipo && !enRevision && (
-          <p className="reunion-participantes">
-            <IconParticipantes aria-hidden="true" />
-            <span>
-              {equipo.preside ? <>Preside <strong>{equipo.preside.nombre}</strong> · </> : null}
-              Participan {equipo.integrantes.map((persona) => persona.nombre).join(', ')}
-              <small> · según la estructura del equipo; se recorren sus proyectos</small>
-            </span>
-          </p>
-        )}
-        {recuperado && !enRevision && (
-          <p className="reunion-borrador" role="status">
-            <IconHistorial aria-hidden="true" />
-            <span>Se recuperó lo que estabas escribiendo ({new Date(recuperado.guardado).toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}).</span>
-            <Button label="Descartar borrador" variant="ghost" size="sm" onClick={descartarBorrador} />
-          </p>
-        )}
-        {enRevision ? (
-          <RevisarAcordado
-            data={data}
-            propuestas={propuestas}
-            marcadas={acordado.marcadas}
-            onAlternar={acordado.alternar}
-            onAjustar={acordado.ajustar}
-            lineas={acordado.lineas}
-            onDestino={acordado.cambiarDestino}
-            onEfecto={acordado.alternarEfecto}
-            todasMarcadas={acordado.todasMarcadas}
-            onAlternarTodas={acordado.alternarTodas}
-          />
-        ) : (<>
-        {completando ? (
-          // Fecha y autor pertenecen a la sesión ya registrada: se muestran como
-          // contexto, no como campos, para que completar no reescriba el pasado.
-          <p className="reunion-contexto" role="note">
-            <IconHistorial aria-hidden="true" />
-            <span>
-              Se agregará a la reunión del <strong>{fmtLargo(sesion.fecha)}</strong>, que ya incluye{' '}
-              <strong>{sesion.proyectoIds.length}</strong>
-              {sesion.proyectoIds.length === 1 ? ' proyecto' : ' proyectos'}.
-            </span>
-          </p>
-        ) : (
-          <div className="reunion-meta">
-            <AppDateField
-              label="Fecha de la reunión"
-              value={fecha}
-              onChange={(value) => setFecha(value ?? hoyISO())}
-            />
-            {!autorFijo && (
-              <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
-                <Selector
-                  label="Quién registra"
-                  description={AVISO_QUIEN_REGISTRA}
-                  options={autores.map((persona) => opcionPersona(persona))}
-                  renderOption={renderOpcionTarjeta}
-                  startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
-                  value={autorId}
-                  onChange={setAutorId}
-                />
-              </div>
-            )}
-          </div>
-        )}
-
-        {proyectosVivos.length === 0 ? (
-          <EmptyState
-            Icon={IconBitacora}
-            title={completando ? 'La reunión ya incluye todos los proyectos en curso' : 'No hay proyectos en curso'}
-            description={completando
-              ? 'Todos los proyectos en curso recibieron nota en esta reunión.'
-              : 'La reunión de estatus recorre los proyectos en curso; reactiva o crea uno primero.'}
-          />
-        ) : (
-          <section className="reunion-proyectos" aria-label="Proyectos de la reunión de estatus">
-            <header className="reunion-proyectos-head">
-              <div>
-                <span className="micro-label">{completando ? 'Proyectos aprobados sin nota' : 'Proyectos aprobados'}</span>
-                <p>
-                  Marca cada proyecto que se conversó y escribe lo acordado. Los que quedan
-                  sin marcar no generan entrada.
-                </p>
-              </div>
-              <span
-                className="tnum reunion-proyectos-n"
-                title="Proyectos aprobados con nota en esta reunión"
-              >
-                {aprobadosConNota} de {recorrido.aprobados.length}
-              </span>
-            </header>
-            <ul className="reunion-lista">
-              {recorrido.aprobados.map(renderProyecto)}
-              {recorrido.sinAprobar.length > 0 && (
-                <li className="reunion-grupo">
-                  {/* Los no aprobados no se recorren, pero a veces se
-                      conversan: quedan a un clic y no se pierden. */}
-                  <button
-                    type="button"
-                    className="reunion-grupo-toggle"
-                    aria-expanded={grupoAbierto}
-                    onClick={() => setSinAprobarAbierto(!grupoAbierto)}
-                  >
-                    <IconDesplegar aria-hidden="true" />
-                    <span>Sin aprobar ({recorrido.sinAprobar.length})</span>
-                    <small>
-                      {sinAprobarMarcados > 0
-                        ? `${sinAprobarMarcados} ${sinAprobarMarcados === 1 ? 'marcado; se registra' : 'marcados; se registran'}`
-                        : 'Márcalos solo si se conversaron'}
-                    </small>
-                  </button>
-                  {grupoAbierto && (
-                    <ul className="reunion-lista-anidada">
-                      {recorrido.sinAprobar.map(renderProyecto)}
-                    </ul>
-                  )}
-                </li>
-              )}
-              {recorrido.otros.length > 0 && (
-                <li className="reunion-grupo">
-                  {/* U36: proyectos donde el equipo no participa; no son de
-                      esta reunión, pero quedan a un clic. */}
-                  <button
-                    type="button"
-                    className="reunion-grupo-toggle"
-                    aria-expanded={otrosAbierto}
-                    onClick={() => setOtrosAbierto(!otrosAbierto)}
-                  >
-                    <IconDesplegar aria-hidden="true" />
-                    <span>De otros equipos ({recorrido.otros.length})</span>
-                    <small>No son de esta reunión; márcalos solo si se conversaron</small>
-                  </button>
-                  {otrosAbierto && (
-                    <ul className="reunion-lista-anidada">
-                      {recorrido.otros.map(renderProyecto)}
-                    </ul>
-                  )}
-                </li>
-              )}
-            </ul>
-          </section>
-        )}
-
-        {sueltos.length > 0 && (
-          <section className="reunion-sueltos" role="status" aria-label="Compromisos sin dueño o sin plazo">
-            <p className="reunion-sueltos-titulo">
-              {sueltos.length === 1
-                ? 'Queda 1 compromiso sin dueño o sin plazo'
-                : `Quedan ${sueltos.length} compromisos sin dueño o sin plazo`}
-            </p>
-            <ul>
-              {sueltos.map((suelto) => (
-                <li key={suelto.id}>
-                  <span className="reunion-suelto-texto">{suelto.etiqueta || 'Compromiso sin texto'}</span>{' '}
-                  <small>{nombreProyecto(suelto.proyectoId)}</small>
-                  {/* Lo que falta, en fichas; el espacio real separa las piezas
-                      también para el lector de pantalla. */}
-                  {suelto.faltas.map((falta) => (
-                    <Fragment key={falta}>{' '}<small className="reunion-suelto-falta">{falta}</small></Fragment>
-                  ))}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        </>)}
-
-        <div className="dialog-actions reunion-actions">
-          <span className="reunion-resumen" id="reunion-resumen">
-            <IconParticipantes aria-hidden="true" />
-            {notas.length === 0
-              ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
-              : !autorId
-                ? 'Falta elegir quién registra la reunión'
-              : notas.length === 1
-                ? 'Se creará 1 entrada de tipo reunión'
-                : `Se crearán ${notas.length} entradas de tipo reunión`}
-          </span>
-          {enRevision
-            ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
-            : <Button label="Cancelar" variant="ghost" onClick={onCerrar} />}
-          {acordado.porRevisar > 0 && !enRevision ? (
-            <Button
-              label={`Revisar lo acordado (${acordado.porRevisar})`}
-              variant="primary"
-              isDisabled={notas.length === 0 || !autorId}
-              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
-              onClick={acordado.irARevisar}
-            />
-          ) : (
-            <Button
-              label={aCrear.length > 0
-                ? `Registrar y agregar ${aCrear.length} al plan`
-                : completando
-                  ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
-                  : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
-              variant="primary"
-              isDisabled={notas.length === 0 || !autorId}
-              {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
-              onClick={registrar}
-            />
-          )}
-        </div>
-      </div>
+      {contenido}
     </Dialog>
   );
 }
