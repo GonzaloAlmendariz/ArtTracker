@@ -14,7 +14,7 @@ const POR_PARTE_DE = /\b(?:aprobacion|respuesta|confirmacion|visto bueno|autoriz
 const ALGUIEN_HARA = /^(\p{Lu}\p{L}+(?:\s*\([^)]{1,40}\))?)\s+(?:nos\s+)?(?:compartirá|compartiran|compartirán|enviará|enviarán|mandará|mandarán|entregará|entregarán|confirmará|confirmarán|responderá|responderán|aprobará|aprobarán|pasará|pasarán)(?!\p{L})/u;
 // De quién: un nombre propio o un colectivo de fuera, después de «de»,
 // «por parte de» o «que».
-const QUIEN = /(?:\bde(?:l)?|\bpor parte de(?:l)?|\bque)\s+(?:la |el |los |las )?((?:equipo|oficina|cliente|contraparte|comite|coordinacion|direccion)(?: \p{L}{4,})?|\p{Lu}\p{L}+(?:\s*\([^)]{1,40}\))?)/gu;
+const QUIEN = /(?:\bde(?:l)?|\bpor parte de(?:l)?|\bque)\s+(?:la |el |los |las )?((?:equipo|oficina|cliente|contraparte|comite|coordinacion|direccion|facultad|universidad|ministerio|municipalidad|institucion|decanato|rectorado)(?: \p{L}{4,})?|\p{Lu}\p{L}+(?:\s*\([^)]{1,40}\))?)/gu;
 const NO_ES_QUIEN = new Set(['se', 'la', 'el', 'los', 'las', 'con', 'para', 'pero', 'hoy', 'otros', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes']);
 
 export function esperaEnTexto(texto, { equipo = [] } = {}) {

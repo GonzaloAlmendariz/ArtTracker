@@ -89,3 +89,23 @@ test('las personas sueltas al final de la viñeta son sus responsables', () => {
   assert.match(capacitacion.linea, /@\[Ulises\]\(persona:r-u\) @\[Gonzalo\]\(persona:r-g\)$/);
   assert.deepEqual(lineas.find((l) => l.original.includes('efectividad')).personas, ['r-k']);
 });
+
+// Fechas como las escribe el dueño un lunes (U12): «Hoy», «el martes»,
+// «miércoles 7», «15 de octubre». Ya se leían bien: la prueba las fija.
+test('las fechas del 5 oct caen en su día', () => {
+  const lineas = leer();
+  const fecha = (clave) => lineas.find((l) => l.original.includes(clave))?.fechas;
+  assert.deepEqual(fecha('entrega de BBDD'), ['2026-10-05']);
+  assert.deepEqual(fecha('15 de octubre'), ['2026-10-15']);
+  assert.deepEqual(fecha('miércoles 7'), ['2026-10-07']);
+  assert.deepEqual(fecha('Cerrar campo el martes'), ['2026-10-06']);
+  assert.deepEqual(fecha('inicia hoy'), ['2026-10-05']);
+});
+
+// Esperas (U13): «Seguimos a la espera de la respuesta de la facultad» espera
+// a la Facultad (antes sin de quién); «Esperar a la aprobación…» es espera.
+test('las esperas del 5 oct dicen de quién cuando el texto lo dice', () => {
+  const lineas = leer();
+  assert.deepEqual(lineas.find((l) => l.original.includes('respuesta de la facultad')).espera, { de: 'Facultad' });
+  assert.ok(lineas.find((l) => l.original.includes('aprobación definitiva')).espera);
+});
