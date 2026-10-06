@@ -88,6 +88,8 @@ encuentra nada pendiente.
 | U17 | Viñetas pegadas: cada una queda en su propia lista (texto con línea en blanco entre viñetas); espacio entre viñetas mayor que al escribirlas | media | 6 listas para 6 viñetas | hecha: el pegado de varias líneas se lee como texto ligero (2 listas para 6 viñetas; una frase suelta se pega en la línea); de paso, una viñeta corta («Revisar la base») ya no se pierde |
 | U18 | Comprobar con la sonda local de nombres reales (fuera del repo) que el reporte del 5 oct queda 23/23 | alta | ~8/23 | hecha: 23/23 en su proyecto (3 de Adicionales sin proyecto); las 2 «MAL» de la sonda son de su emparejado por texto |
 | U19 | Registrar el reporte leído en ?demo de punta a punta (notas por proyecto, lo acordado al plan) sin errores | alta | sin medir | hecha: Leer → línea de Adicionales a SOC-2026 → Revisar lo acordado (3) → «Reporte registrado: 4 notas en la bitácora» → Deshacer; la página sigue en pie tras recargar |
+| U20 | Pegar desde Notas de Apple o Word (portapapeles con HTML: <ul>, <b>, <div>) y que se lea igual que el texto plano | alta | sin medir | pendiente |
+| U21 | El reporte del 5 oct dictado en un solo párrafo («En Hostigamiento UNSA, coordinar…») | media | sin medir | pendiente |
 
 ## Decisiones abiertas
 
