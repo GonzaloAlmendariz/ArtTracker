@@ -962,10 +962,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   gap: var(--space-3);
 }
 .particular-meta .input { width: 100%; min-width: 0; }
-/* Reporte del día antes de leer: la fecha con su ancho propio, no estirada a
-   la columna del título que aún no existe (antes medía 538 px; U25g). */
-.particular-reporte .particular-meta { display: flex; flex-wrap: wrap; align-items: flex-end; }
-.particular-reporte .particular-autor { flex: 0 1 var(--field-min-wide); }
 .particular-autor { min-width: 0; }
 .particular-proyectos > div { grid-template-columns: repeat(auto-fill, minmax(var(--column-context-wide), 1fr)); }
 .particular-codigo { flex: none; font-size: var(--text-micro); }
@@ -1124,9 +1120,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   font-size: var(--text-note);
 }
 .reporte-destinos li small { color: var(--text-faint); font-size: var(--text-micro); }
-.particular-nota header .reporte-quitar { margin-left: auto; }
 .reporte-revisar { cursor: pointer; border: 0; color: var(--warn-fg); background: var(--warn-bg); font: inherit; font-size: var(--text-micro); }
-.reporte-agregar { display: flex; }
 
 @media (max-width: 900px) {
   .particular-meta { grid-template-columns: 1fr; }
