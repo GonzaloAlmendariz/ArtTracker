@@ -18,3 +18,20 @@ test('el reporte del 5 oct deja cada viñeta en su proyecto al menos como en la 
   assert.ok(enSuProyecto >= PISO, `bajó a ${enSuProyecto} de ${total} (piso ${PISO})`);
   assert.ok(perdidas <= PERDIDAS_MAX, `${perdidas} viñetas perdidas (máximo ${PERDIDAS_MAX})`);
 });
+
+// El mismo reporte con el encabezado escrito de otras formas (U2): solo el
+// código, en minúsculas, o como título del editor («## …», «**…**»). Antes
+// de U2 la forma con «##» dejaba 4 de 24: el proyecto del primer «##» se
+// quedaba pegado a todo lo que seguía.
+const VARIANTES = {
+  codigos: [['Convivencia USUR:', 'USUR26:'], ['Convivencia UNORTE:', 'UNOR26'], ['Ser Joven:', 'SJOV26:'], ['PerfilCCEE:', 'CCEE26:'], ['AGORA CBT:', 'CBT26:'], ['Acredita Institucional', 'ACRED26']],
+  minusculas: [['Convivencia USUR:', 'convivencia usur'], ['PerfilCCEE:', 'perfil ccee:'], ['AGORA CBT:', 'Agora:']],
+  editor: [['Convivencia USUR:', '## Convivencia USUR'], ['Convivencia UNORTE:', '**Convivencia UNORTE**'], ['Ser Joven:', '**Ser Joven:**']],
+};
+for (const [nombre, cambios] of Object.entries(VARIANTES)) {
+  test(`el reporte con encabezados en forma «${nombre}» se lee igual que el original`, () => {
+    const texto = cambios.reduce((acc, [de, a]) => acc.replace(de, a), REPORTE_BANCO_5OCT);
+    const { enSuProyecto, total } = medirReporte(leer(texto));
+    assert.ok(enSuProyecto >= PISO, `${nombre}: ${enSuProyecto} de ${total} (piso ${PISO})`);
+  });
+}

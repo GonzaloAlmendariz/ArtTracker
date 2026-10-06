@@ -70,7 +70,7 @@ encuentra nada pendiente.
 |---|---|---|---|---|
 | U0 | Banco del 5 oct en `lib/reporte-banco-5oct.js` (nombres ficticios, misma forma) + `medirReporte` + prueba con piso | alta | ~8/23 | hecha 7bf2d68: 10/24, 2 perdidas |
 | U1 | Encabezado con «:» al final es título de sección | alta | 10/24 | hecha: 20/24 |
-| U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | «PerfilCCEE» ya calza tras U1; falta código suelto («CCSS26:») |
+| U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | hecha: código, minúsculas y títulos del editor («##», «**») leen 20/24 (antes «##» dejaba 4) |
 | U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | pendiente |
 | U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 3 viñetas a Acreditación | pendiente |
 | U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 7 perdidas | pendiente |
@@ -93,4 +93,5 @@ encuentra nada pendiente.
 | Fecha | Unidad | Commit | Evidencia |
 |---|---|---|---|
 | 2026-10-05 | U0 | 7bf2d68 | banco 10/24 en su proyecto, 2 perdidas |
-| 2026-10-05 | U1 | (en el commit de U2) | 20/24; mutante sin el cambio vuelve a 10 y el test falla; lib 822/822 |
+| 2026-10-05 | U1 | 3e5e063 | 20/24; mutante sin el cambio vuelve a 10 y el test falla; lib 822/822 |
+| 2026-10-05 | U2 | (en el commit de la siguiente) | 3 variantes de encabezado en 20/24; mutante: «editor» cae a 4 y falla |

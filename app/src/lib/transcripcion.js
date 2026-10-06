@@ -701,6 +701,17 @@ function oraciones(texto, indicePersona, proyectos = []) {
     const encabezado = linea.match(/^(?:#{1,6}\s*)?(?:\*\*)?([^:*#]{2,60}?)(?:\*\*)?\s*:?\s*(?:\*\*)?$/);
     if (encabezado && (/^#/.test(linea) || /:\s*(?:\*\*)?$/.test(linea) || /^\*\*/.test(linea))) {
       const tipo = tipoDeSeccion(encabezado[1]);
+      // «## Ser Joven», «**Ser Joven**» o «Ser Joven:»: el título de un
+      // proyecto pasa como título suelto, que abre su sección igual en todas
+      // sus formas y deja atrás el proyecto del encabezado anterior (U2 del
+      // loop del reporte del día).
+      if (!tipo && esProyecto(encabezado[1], proyectos)) {
+        seccion = null;
+        hablante = null;
+        proyectoDeEncabezado = null;
+        salida.push({ texto: encabezado[1].trim(), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema: null, fila });
+        continue;
+      }
       if (tipo || /^#/.test(linea)) {
         seccion = tipo;
         // «Próximos pasos:» bajo «## Proyecto» sigue siendo de ese proyecto.
