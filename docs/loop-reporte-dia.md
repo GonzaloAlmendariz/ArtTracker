@@ -106,12 +106,14 @@ encuentra nada pendiente.
 | U35 | Solo con teclado: del editor a «Leer el reporte» (⌘↵ o Tab), y en lo leído Tab por selector de sección → editor → quitar; nombres accesibles de los controles nuevos | media | Tab se queda en el editor; sin atajo | hecha: ⌘↵ (Ctrl+↵) lee el reporte desde el editor; el botón lo dice en su título; quitar y selectores con nombre |
 | U36 | Diagnóstico completo con el reporte largo (escribir → leer → secciones → lo acordado → registrar → Bitácora) | media | — | ◐ paso de escribir revisado (sale U37); falta de «leer» en adelante |
 | U37 | Con un reporte largo, la fila de destinos y «Leer el reporte» quedaban bajo el pliegue (814 y 954 px con 768 de alto) | alta | 954 px | hecha: el editor del paso de escribir se desplaza por dentro (máx. 38 % del alto): acciones a 761 px; recorte, bordes y truncados limpios |
+| U38 | «Cerrar campo el martes» escrito un martes se lee como el martes siguiente sin aviso | media | 13 oct sin aviso | hecha: se mantiene la regla de reuniones y la línea pide «si es hoy, revisa la fecha»; la sección lo cuenta en «Revisar N líneas» |
 
 ## Decisiones abiertas
 
 - U7b: «guardar como nota del área» las líneas sin proyecto. Pregunta al dueño: ¿existe una nota general de Gestión del área o esas líneas siempre van a un proyecto?
 
 - U29: ¿llevar a las reuniones (estatus y particular) que la tarjeta sin marcar en «Revisar lo acordado» muestre solo la línea? Hoy solo el reporte lo hace.
+- U38: ¿en el reporte del día, «el martes» escrito un martes es hoy? Hoy se lee como el siguiente y se pide revisar.
 
 ## Registro
 
@@ -149,4 +151,5 @@ encuentra nada pendiente.
 | 2026-10-06 | U33 | 76b408a | ?demo: botones «Descartar…» 2 → 1 |
 | 2026-10-06 | U34 | 9722fb8 | node, 20 corridas: 1.5/5.0 ms banco, 2.9/10.5 ms demo |
 | 2026-10-06 | U35 | efdef48 | ?demo: ⌘↵ con foco en el editor → 1 sección leída |
-| 2026-10-06 | U37 | (en el commit siguiente) | ?demo 768 de alto: acciones 954 → 761 px; qa:recorte ok |
+| 2026-10-06 | U37 | b95083b | ?demo 768 de alto: acciones 954 → 761 px; qa:recorte ok |
+| 2026-10-06 | U38 | (en el commit siguiente) | ?demo: Clima laboral con «Revisar 1 línea»; lib 838 |

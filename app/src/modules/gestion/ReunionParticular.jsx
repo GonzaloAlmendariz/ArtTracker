@@ -282,12 +282,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   }, [cambiar]);
   const escribirSinProyecto = useCallback((seccionId, valor) => setSinProyecto((actual) => actual.map((item) => (item.id === seccionId ? { ...item, texto: valor } : item))), []);
   const opcionesProyecto = useMemo(() => proyectos.map(opcionProyecto), [proyectos]);
-  // Líneas que piden una mirada (nombran otro proyecto o más de uno), por
+  // Líneas que piden una mirada (otro proyecto, persona o fecha dudosa), por
   // proyecto: la sección lo señala sin tener que bajar a la lista (U27).
   const porRevisar = useMemo(() => {
     const mapa = {};
     for (const item of candidatas ?? []) {
-      if (!item.proyectoId || !(item.revisarProyecto || item.motivos?.some((m) => m.startsWith('También nombra')))) continue;
+      if (!item.proyectoId || !pideMirada(item)) continue;
       (mapa[item.proyectoId] ??= []).push(item);
     }
     return mapa;
@@ -575,7 +575,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     </>)}
                     {reporte && porRevisar[id]?.length > 0 && (
                       <button type="button" className="chip reporte-revisar" onClick={() => irALinea(porRevisar[id][0])}
-                        title={porRevisar[id].map((item) => item.motivos.find((m) => m.startsWith('También nombra') || m.includes('más de un proyecto'))).filter(Boolean).join('\n')}>
+                        title={porRevisar[id].map((item) => item.motivos.find((m) => DUDA.test(m))).filter(Boolean).join('\n')}>
                         Revisar {porRevisar[id].length === 1 ? '1 línea' : `${porRevisar[id].length} líneas`}
                       </button>
                     )}

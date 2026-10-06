@@ -149,3 +149,13 @@ test('una viñeta que menciona otro proyecto se queda bajo su título', () => {
   assert.ok(mencion.motivos.some((m) => m.startsWith('También nombra USUR26')));
   assert.equal(siguiente.proyectoId, 'p-joven');
 });
+
+// «el martes» escrito un martes se lee como el de la semana siguiente (regla de
+// reuniones) y la línea pide revisar la fecha por si era hoy (U38).
+test('el mismo día de la semana que el reporte pide revisar la fecha', () => {
+  const [linea] = lineasCandidatas('Ser Joven:\n- Cerrar campo el martes', DATOS_BANCO_5OCT, {
+    proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: '2026-10-06', reporte: true,
+  });
+  assert.deepEqual(linea.fechas, ['2026-10-13']);
+  assert.ok(linea.motivos.some((m) => m.endsWith('si es hoy, revisa la fecha')));
+});

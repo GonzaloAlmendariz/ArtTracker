@@ -1143,7 +1143,11 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     for (const f of fechas) {
       if (f.clase === 'plazo') motivos.push('Plazo: esta semana');
       else if (f.cae) motivos.push(`«${f.dicho.trim()}» cae ${f.cae}: pasa al lunes ${fmtLargo(f.valor)}`);
-      else if (f.modo === 'anotar') motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}`);
+      // El mismo día de la semana que el reporte («el martes» escrito un
+      // martes) se lee como el de la semana siguiente; puede ser hoy (U38).
+      else if (f.dia && DIAS_SEMANA.indexOf(normalizar(f.dicho.trim())) === diaDeSemana(fechaReunion) && !/proxim|siguiente|que viene/.test(normalizar(f.dicho))) {
+        motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}; si es hoy, revisa la fecha`);
+      } else if (f.modo === 'anotar') motivos.push(`«${f.dicho.trim()}» se leyó como ${fmtLargo(f.valor)}`);
     }
     for (const ambigua of ambiguas) {
       motivos.push(`«${ambigua.dicho}» puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
