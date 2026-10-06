@@ -139,3 +139,13 @@ test('el reporte del 5 oct dictado en un párrafo deja cada parte en su proyecto
     assert.ok(enSuProyecto >= 24, `dictado${conEn ? '' : ' sin «En» en Adicionales'}: ${enSuProyecto} de ${total}`);
   }
 });
+
+// Bajo un título, la viñeta que menciona otro proyecto se queda con su título
+// y lo avisa; la siguiente no cambia de tema (U26). Antes las dos se iban a
+// Convivencia USUR sin aviso.
+test('una viñeta que menciona otro proyecto se queda bajo su título', () => {
+  const [mencion, siguiente] = leer('Ser Joven:\n- Revisar con Kamila lo de Convivencia USUR\n- Cerrar campo');
+  assert.equal(mencion.proyectoId, 'p-joven');
+  assert.ok(mencion.motivos.some((m) => m.startsWith('También nombra USUR26')));
+  assert.equal(siguiente.proyectoId, 'p-joven');
+});

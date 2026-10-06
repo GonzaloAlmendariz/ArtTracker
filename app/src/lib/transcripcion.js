@@ -898,6 +898,9 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
   const salida = [];
   const vistas = new Set();
   let proyectoEnContexto = null;
+  // En el reporte, el proyecto del último título («Ser Joven:»): manda sobre
+  // otro proyecto que una viñeta solo menciona (U26 del loop del reporte).
+  let proyectoDelTitulo = null;
   // Si el proyecto en contexto se dijo como título («Juventud Hoy» solo en su
   // línea), lo que sigue es suyo sin dudas; si se dijo como tema dentro de un
   // dictado («… en Ayuda Monetaria, …»), lo es el resto de esa misma línea.
@@ -937,7 +940,11 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // El dueño cierra el título con «:» («Ser Joven:», U1 del loop del
     // reporte del día): sigue siendo título, no una oración.
     const esTitulo = !oracion.tema && palabras.length <= 5 && !/[.;!?]\s*$/.test(String(oracion.texto).trim());
-    if (nombrados.length === 1) {
+    // Bajo un título, la viñeta que menciona otro proyecto no cambia de tema.
+    const mencionaOtro = reporte && proyectoDelTitulo && !esTitulo && !oracion.tema && !oracion.titulo
+      && nombrados.length > 0 && !nombrados.some((p) => p.id === proyectoDelTitulo);
+    if (nombrados.length === 1 && (esTitulo || oracion.titulo || oracion.tema)) proyectoDelTitulo = nombrados[0].id;
+    if (nombrados.length === 1 && !mencionaOtro) {
       if (esTitulo) { contextoDicho = true; filaDelTema = null; }
       else if (oracion.tema) { contextoDicho = true; filaDelTema = oracion.fila; }
       else if (proyectoEnContexto !== nombrados[0].id) contextoDicho = false;
@@ -946,7 +953,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // Una línea suelta y corta que se parece a un proyecto es su título.
     if (!nombrados.length && palabras.length <= 5 && !/[.;!?]$/.test(original)) {
       const parecido = proyectoParecido(original, proyectos);
-      if (parecido) { proyectoEnContexto = parecido.id; contextoDicho = true; filaDelTema = null; continue; }
+      if (parecido) { proyectoEnContexto = parecido.id; proyectoDelTitulo = parecido.id; contextoDicho = true; filaDelTema = null; continue; }
     }
     // El título de un proyecto solo dice de qué se habla desde ahí: el que
     // viene de un encabezado y, en el reporte, el que va solo en su línea
@@ -993,6 +1000,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // Bajo un título que no es proyecto, la línea queda sin proyecto salvo que
     // ella misma nombre uno; el dueño elige después.
     if (oracion.sinProyecto && nombrados.length !== 1) proyectoId = null;
+    else if (mencionaOtro) proyectoId = proyectoDelTitulo;
     else if (nombrados.length === 1) proyectoId = nombrados[0].id;
     else if (nombrados.length > 1) { proyectoId = nombrados[0].id; revisarProyecto = true; }
     else if (porEntregable.length === 1) proyectoId = porEntregable[0];
@@ -1140,6 +1148,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     for (const ambigua of ambiguas) {
       motivos.push(`«${ambigua.dicho}» puede ser ${ambigua.personas.map((p) => p.nombre).join(' o ')}: nómbrala con @`);
     }
+    if (mencionaOtro) motivos.push(`También nombra ${nombrados.map((p) => p.codigo ?? p.nombre).join(' y ')}: va con su título`);
     if (revisarProyecto) motivos.push(nombrados.length > 1 ? 'Nombra más de un proyecto: revisa el destino' : 'No nombra el proyecto: revisa el destino');
     else if (idsValidos.length > 1 && !(contextoDicho && (filaDelTema === null || filaDelTema === oracion.fila)) && !nombrados.length && !porEntregable.length && !porActividad.length && !delEncabezado.length) {
       const codigo = proyectos.find((p) => p.id === proyectoId)?.codigo;

@@ -94,7 +94,7 @@ encuentra nada pendiente.
 | U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | hecha sin cambios: tecla a tecla «- » abre viñeta; lo insertado de una vez (dictado) queda «- …» hasta salir del campo, pero la fila de destinos ya lo lee bien (SAT 2 + Adicionales 1) |
 | U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | hecha: mismo editor con formato; la transcripción de reunión particular sigue en su campo |
 | U25 | Cómo se ve lo registrado: la nota «Reporte del día» de cada proyecto en su Bitácora (título, viñetas, @personas, fechas, esperas) | media | sin medir | hecha sin cambios: «Reporte del día», título del reporte, casillas, @Ulises @Gonzalo, fecha y «esperando»; sin texto crudo |
-| U26 | Una viñeta bajo el título de un proyecto que nombra a otro («Ser Joven:» … «Revisar con Convivencia USUR…»): ¿a cuál va y se avisa? | media | sin medir | pendiente |
+| U26 | Una viñeta bajo el título de un proyecto que nombra a otro («Ser Joven:» … «Revisar con Convivencia USUR…»): ¿a cuál va y se avisa? | media | 2 viñetas se iban a USUR sin aviso | hecha: el título manda, la línea dice «También nombra USUR26: va con su título» y la siguiente no cambia de tema |
 
 ## Decisiones abiertas
 
@@ -126,3 +126,4 @@ encuentra nada pendiente.
 | 2026-10-05 | U23 | (este commit) | escrito a mano en ?demo: viñetas y destinos correctos; sin cambios de código |
 | 2026-10-05 | U24 | 8ae2346 | ?demo: 0 textarea en el reporte leído; pegar una sección en el editor, aviso de releer y «Volver a leer» la suma |
 | 2026-10-05 | U25 | (este commit) | ?demo: 2 notas «Reporte del día» en Bitácora, limpias; recarga deja 0 |
+| 2026-10-06 | U26 | (en el commit siguiente) | mutante: 1 prueba falla; banco 24/24, dictado 24/24, 2 oct 108; lib 836 |
