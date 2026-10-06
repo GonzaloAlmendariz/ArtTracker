@@ -1103,6 +1103,8 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   font-size: var(--text-note);
 }
 .reporte-destinos li small { color: var(--text-faint); font-size: var(--text-micro); }
+.particular-nota header .reporte-quitar { margin-left: auto; }
+.reporte-agregar { display: flex; }
 
 @media (max-width: 900px) {
   .particular-meta { grid-template-columns: 1fr; }

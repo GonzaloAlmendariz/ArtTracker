@@ -82,7 +82,7 @@ encuentra nada pendiente.
 | U11 | Responsable suelto al final («… efectividad. Kamila») y «Ulises y yo» | media | «Ulises y yo» perdido | hecha: las personas solas al final de la viñeta pasan a responsables de la línea («yo» = quien usa la app) |
 | U12 | Fechas del dueño: «Hoy», «el martes», «miércoles 7», «15 de octubre» | baja | 5/5 | hecha: ya se leían; prueba que las fija |
 | U13 | Esperas: «Seguimos a la espera de…», «Esperar a la aprobación…» | baja | 2/2 esperas, 0/1 con de quién | hecha: «la facultad» y otras instituciones cuentan como de quién |
-| U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | casillas | pendiente |
+| U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | 6 casillas | hecha: en el reporte, sin casillas; «Agrega otro proyecto al reporte» + quitar por sección (lo escrito vuelve al agregarlo) |
 | U15 | Volver al texto desde la vista leída sin perder correcciones | media | sin medir | pendiente |
 | U16 | QA visual 1440×900 y 1180×720 + `qa:jerga`, `qa:truncados`, `qa:bordes`, `qa:suelto` | media | sin medir | pendiente |
 
@@ -102,4 +102,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U9 | 7b3c0bb | banco: 7 secciones en orden; ?demo: 4 destinos (3 proyectos + Adicionales); lib 828 |
 | 2026-10-05 | U10 | 54aba2b | banco 24/24 en 24 líneas (antes 27); 2 oct con reporte 108/109; mutante: 1 prueba falla; lib 830 |
 | 2026-10-05 | U11 | 200a160 | capacitación con @Ulises @Gonzalo; 2 oct con reporte 108; mutante: 1 prueba falla; lib 831 |
-| 2026-10-05 | U12+U13 | (en el commit siguiente) | fechas 5/5; espera de Facultad; mutante: 1 prueba falla; lib 833; 2 oct 108 |
+| 2026-10-05 | U12+U13 | da1aa3c | fechas 5/5; espera de Facultad; mutante: 1 prueba falla; lib 833; 2 oct 108 |
+| 2026-10-05 | U14 | (en el commit siguiente) | ?demo: 0 casillas, 3 botones quitar; quitar y volver a agregar conserva el texto; build PASS, visual-kit 39 |

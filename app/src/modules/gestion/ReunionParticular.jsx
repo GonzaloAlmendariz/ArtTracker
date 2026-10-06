@@ -39,7 +39,7 @@ import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/r
 import {
   ETIQUETA_TIPO, lineasCandidatas, proyectosParaReunionParticular, seccionesDelReporte, tipoDeLinea,
 } from '../../lib/transcripcion.js';
-import { IconBuscar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
+import { IconBuscar, IconCerrar, IconEditar, IconHecha, IconParticipantes, IconPegarReporte } from '../../lib/icons.js';
 import RevisarAcordado from './RevisarAcordado.jsx';
 import { useRevisarAcordado } from './useRevisarAcordado.js';
 import { extrasDeNotas, registrarExtras } from '../../lib/registro-reporte.js';
@@ -446,6 +446,25 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           </div>}
         </div>
 
+        {reporte ? (
+          // En el reporte cada sección ya elige su proyecto (U6): en vez de una
+          // lista de casillas, se agrega el proyecto que falte (U14).
+          proyectos.some((proyecto) => !proyectoIds.includes(proyecto.id)) && (
+            <div className="reporte-agregar">
+              <Selector
+                key={proyectoIds.join(',')}
+                label="Agregar un proyecto al reporte"
+                isLabelHidden
+                size="sm"
+                placeholder="Agrega otro proyecto al reporte"
+                options={opcionesProyecto.filter((opcion) => !proyectoIds.includes(opcion.value))}
+                renderOption={renderOpcionTarjeta}
+                hasSearch={opcionesProyecto.length > 8}
+                onChange={(id) => setProyectoIds((actual) => (actual.includes(id) ? actual : [...actual, id]))}
+              />
+            </div>
+          )
+        ) : (
         <fieldset className="estatus-participantes particular-proyectos">
           <legend>
             Proyectos relacionados <span className="tnum">({proyectoIds.length} de {proyectos.length})</span>
@@ -459,6 +478,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             </div>
           )}
         </fieldset>
+        )}
 
         {proyectoIds.length === 0 && sinProyecto.length === 0 ? (
           <p className="particular-vacio">Marca el proyecto del que se habla para escribir su nota.</p>
@@ -489,6 +509,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                         <span className="chip" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
                       )}
                     </>)}
+                    {/* Quitar la sección no borra lo escrito: vuelve al agregar
+                        el proyecto de nuevo, como al desmarcar la casilla. */}
+                    {reporte && (
+                      <span className="reporte-quitar">
+                        <Button label={`Quitar ${proyecto?.nombre ?? 'el proyecto'} del reporte`} isIconOnly variant="ghost" size="sm"
+                          icon={<IconCerrar aria-hidden="true" />} onClick={() => alternarProyecto(id)} />
+                      </span>
+                    )}
                     {/* El contador solo aparece cerca del límite. */}
                     {largo >= LIMITE_NOTA * 0.9 && (
                       <small className="tnum" data-excede={largo > LIMITE_NOTA ? '' : undefined}>
