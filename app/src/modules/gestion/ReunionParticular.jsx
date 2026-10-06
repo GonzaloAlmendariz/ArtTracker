@@ -126,16 +126,19 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // Descartar se puede deshacer: perder lo escrito por un clic es justo lo que
   // el borrador quiere evitar.
   const descartarBorrador = () => {
-    const copia = { titulo, proyectoIds, textos, texto, porPunto, sinProyecto };
+    const copia = { titulo, proyectoIds, textos, texto, porPunto, sinProyecto, candidatas, buscadoCon };
     borrarBorrador(claveBorrador);
     // Descartar una reunión agendada vuelve a su agenda, no a una hoja en blanco.
-    setTitulo(agendada?.titulo ?? ''); setProyectoIds(inicioAgendado.proyectoIds); setTextos(inicioAgendado.textos);
+    setTitulo(agendada?.titulo ?? (reporte ? `Reporte del ${fmtCorto(fecha)}` : '')); setProyectoIds(inicioAgendado.proyectoIds); setTextos(inicioAgendado.textos);
     setTexto(''); setPorPunto({}); setSinProyecto([]); setRecuperado(null);
+    // En el reporte, descartar vuelve al paso de escribir (U32).
+    if (reporte) { setCandidatas(null); setBuscadoCon(null); }
     let cerrar = null;
     cerrar = toast({
       body: 'Se descartó el borrador.', uniqueID: 'particular-borrador', autoHideDuration: DURACION_AVISO,
       endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
-        setTitulo(copia.titulo); setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setTexto(copia.texto); setPorPunto(copia.porPunto); setSinProyecto(copia.sinProyecto); cerrar?.();
+        setTitulo(copia.titulo); setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setTexto(copia.texto); setPorPunto(copia.porPunto); setSinProyecto(copia.sinProyecto);
+        setCandidatas(copia.candidatas); setBuscadoCon(copia.buscadoCon); cerrar?.();
       }} />,
     });
   };
@@ -720,7 +723,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           </span>
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
-            : <Button label={enPagina ? 'Descartar' : 'Cancelar'} variant="ghost" onClick={onCerrar} />}
+            : <Button label={enPagina ? 'Descartar' : 'Cancelar'} variant="ghost" onClick={enPagina ? descartarBorrador : onCerrar} />}
           {reporteSinLeer ? (
             <Button label="Leer el reporte" variant="primary" icon={<IconPegarReporte aria-hidden="true" />}
               isDisabled={!texto.trim()} onClick={leerReporte} />
