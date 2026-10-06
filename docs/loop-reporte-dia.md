@@ -1,0 +1,94 @@
+# Loop del reporte del día
+
+Estado vivo del loop indefinido abierto el 2026-10-05 a pedido del dueño,
+después de pegar su reporte del lunes 5 oct en Gestión › Reporte del día:
+«no detecta bien qué proyecto es cada uno, en el editor debería poder escoger
+qué cosa para cada proyecto activo» y «el editor de texto es súper básico y
+recién se pone decente cuando le doy a leer reporte». Pidió «un loop
+indefinido de mejora precisamente tomando en cuenta cómo suelo redactar mis
+apuntes del día».
+
+Vara (aceptada por el dueño): «Pego mis apuntes tal como los escribo y cada
+línea cae en su proyecto sin corregir nada; el editor es cómodo desde la
+primera tecla, no recién al leer».
+
+Cadencia: cada minuto (`sleep 60`), elegida por el dueño.
+
+## Cómo escribe el dueño sus apuntes (5 oct)
+
+- Una sección por proyecto con un encabezado propio, casi siempre terminado en
+  «:» («Hostigamiento UNSA:», «ACNUR CBI:»), a veces sin él («Acredita
+  Institucional»), con o sin línea en blanco después.
+- El encabezado no es el nombre registrado: orden invertido («Hostigamiento
+  PUCP» ↔ «PUCP HOSTIGAMIENTO»), palabras pegadas («PerfilCCSS» ↔ «Perfil de
+  CCSS»), palabras de menos («ACNUR CBI» ↔ «ACNUR PDM CBI»), raíz parecida
+  («Acredita» ↔ «Acreditación»). Dos proyectos comparten palabra
+  («Hostigamiento»).
+- Viñetas con «- »; una viñeta puede traer varias oraciones; el responsable a
+  veces va suelto al final («… efectividad. Kamila») o como «Ulises y yo».
+- Al final, «Adicionales:» con cosas que no son de ningún proyecto: van a una
+  sección «Sin proyecto» (decisión del dueño, 5 oct).
+
+## Reglas de cada vuelta
+
+Una vuelta = una unidad del tablero: leer el encargo y `git status --short` →
+primera unidad pendiente → `scope-lock` breve → medir antes con un número
+(banco del 5 oct o ruta `?demo`) → corregir lo mínimo con tokens y
+componentes existentes → mutante si el arreglo trae regla de prueba → gates →
+QA visual si toca interfaz → commit atómico en español (sin push) → línea en
+«Registro» → encargo → reloj.
+
+Parar solo si el dueño lo pide, si un gate falla por algo que exige una
+decisión suya, o si el tablero queda vacío y un diagnóstico completo no
+encuentra nada pendiente.
+
+## Límites que vienen del producto
+
+- Nunca datos reales: el banco usa nombres ficticios con la misma forma que los
+  del dueño; la interfaz se prueba en `http://localhost:5199/?demo`.
+- Leer ≠ editar; sin segunda navegación; el reporte no es reunión (tipo
+  «Reporte del día»).
+- Sin «…», sin «·», sin franjas de color, sin notas de ayuda con punto; el
+  dueño prefiere interruptores a casillas.
+- El lector es local (`lib/transcripcion.js`), sin servicios externos.
+
+## Línea de base (2026-10-05)
+
+- Banco del 5 oct (sonda del scratchpad, nombres reales solo en la sonda local):
+  ~8 de 23 viñetas en su proyecto; 7 viñetas perdidas o fundidas; «Hostigamiento
+  PUCP:», «PerfilCCSS:», «ACNUR CBI:» y «Adicionales:» no se reconocen como
+  encabezado y sus líneas heredan el proyecto anterior.
+- `node --test app/src/lib/*.test.js` → 821 pasan, 0 fallan.
+- `node --test app/electron/*.test.cjs` → 28 pasan.
+- `npm run build` → PASS (92 assets).
+- `npm run check:visual-kit` → 39 fallas preexistentes.
+- `npm run check:tokens` → 437 usados, todos definidos.
+
+## Tablero
+
+| # | Unidad | Prioridad | Medida antes | Estado |
+|---|---|---|---|---|
+| U0 | Banco del 5 oct en `lib/reporte-banco-5oct.js` (nombres ficticios, misma forma) + `medirReporte` + prueba con piso | alta | ~8/23 | pendiente |
+| U1 | Encabezado con «:» al final es título de sección | alta | 4 encabezados no leídos | pendiente |
+| U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | pendiente |
+| U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | pendiente |
+| U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 3 viñetas a Acreditación | pendiente |
+| U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 7 perdidas | pendiente |
+| U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | pendiente |
+| U7 | «Sin proyecto» al registrar: elegir proyecto o guardar como nota del área | media | no existe | pendiente |
+| U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano | pendiente |
+| U9 | Mientras se escribe, cada encabezado muestra a qué proyecto irá (sin pulsar «Leer el reporte») | media | no existe | pendiente |
+| U10 | Viñeta con dos oraciones: decidir si se parte y cómo se muestra | media | se parte sin aviso | pendiente |
+| U11 | Responsable suelto al final («… efectividad. Kamila») y «Ulises y yo» | media | queda como texto | pendiente |
+| U12 | Fechas del dueño: «Hoy», «el martes», «miércoles 7», «15 de octubre» | baja | 4/4 a verificar | pendiente |
+| U13 | Esperas: «Seguimos a la espera de…», «Esperar a la aprobación…» | baja | 1/2 a verificar | pendiente |
+| U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | casillas | pendiente |
+| U15 | Volver al texto desde la vista leída sin perder correcciones | media | sin medir | pendiente |
+| U16 | QA visual 1440×900 y 1180×720 + `qa:jerga`, `qa:truncados`, `qa:bordes`, `qa:suelto` | media | sin medir | pendiente |
+
+## Decisiones abiertas
+
+## Registro
+
+| Fecha | Unidad | Commit | Evidencia |
+|---|---|---|---|

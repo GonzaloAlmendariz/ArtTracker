@@ -45,6 +45,11 @@ compartidas están en `AGENTS.md`; las reglas Astryx existentes se conservan en
   `docs/loop-estetica-2.md` guarda el registro, las excepciones y dos
   preguntas abiertas al dueño. Herramientas de medición y capturas en
   `app/scripts/estetica/`.
+- Loop del reporte del día (abierto el 2026-10-05, indefinido, cada minuto):
+  que Gestión › Reporte del día entienda cómo el dueño redacta sus apuntes
+  (encabezado por proyecto, viñetas, «Adicionales» sin proyecto) y que el
+  editor sea cómodo desde la primera tecla; `docs/loop-reporte-dia.md` guarda
+  la vara, el tablero y el registro.
 - Trabajo con dos o más líneas independientes: `orquestar-trabajo`; mantener
   serial lo trivial, destructivo, externo o con ownership solapado.
 
