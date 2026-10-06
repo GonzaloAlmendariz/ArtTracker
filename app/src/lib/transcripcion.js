@@ -900,9 +900,14 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
   // La línea que dejó la oración anterior: «Con ello…» o «…de tal forma
   // que…» la siguen (dependen de ella).
   let candidataAnterior = null;
+  // La fila del texto de donde salió la línea anterior: en el reporte, lo que
+  // sigue en la misma viñeta sin decir nada nuevo la detalla (U10).
+  let filaAnterior = null;
   for (const oracion of oraciones(leerMarcasDeResumen(texto), personas, proyectos, { reporte })) {
     const anterior = candidataAnterior;
+    const filaDeAnterior = filaAnterior;
     candidataAnterior = null;
+    filaAnterior = null;
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
     const n = normalizar(original);
     const palabras = n.split(/\s+/).filter(Boolean);
@@ -993,6 +998,16 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     // En el reporte del día cada línea la escribió el dueño y cuenta: lo que
     // no dice otra cosa («Preguntarle a Jorge…», «Elaboración de material…»)
     // es algo por hacer (U5 del loop del reporte del día).
+    // Si la oración sigue en la misma viñeta que la línea anterior («Ulises
+    // inicia hoy el procesamiento. Revisión de inconsistencias…»), es su
+    // detalle: se suma a esa línea en vez de abrir otra (U10).
+    if (!tipo && reporte && anterior && oracion.fila != null && filaDeAnterior === oracion.fila && anterior.proyectoId === proyectoId) {
+      anterior.linea = `${anterior.linea}. ${original}`.slice(0, 600);
+      anterior.original = `${anterior.original}. ${original}`;
+      candidataAnterior = anterior;
+      filaAnterior = oracion.fila;
+      continue;
+    }
     if (!tipo && reporte) tipo = 'pendiente';
     if (!tipo || !PREFIJO_TIPO[tipo]) continue;
 
@@ -1132,6 +1147,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     if (candidata.dependeDe) motivos.push('Sigue a la línea anterior');
     salida.push(candidata);
     candidataAnterior = candidata;
+    filaAnterior = oracion.fila ?? null;
   }
   return salida;
 }

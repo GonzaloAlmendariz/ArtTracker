@@ -42,3 +42,13 @@ test('cada parte esperada del banco existe en el reporte', () => {
   const plano = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   for (const parte of ESPERADO_BANCO) assert.ok(plano(REPORTE_BANCO).includes(plano(parte.clave)), parte.clave);
 });
+
+// El reporte del 2 oct se lee igual con la opción de reporte (loop del reporte
+// del día): los cambios del 5 oct no le quitan nada.
+test('el reporte del 2 oct con la opción de reporte se lee tan bien como sin ella', () => {
+  const lineas = lineasCandidatas(REPORTE_BANCO, DATOS_BANCO, {
+    proyectoIds: DATOS_BANCO.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO, reporte: true,
+  });
+  const { bien, total } = medirIngreso(lineas);
+  assert.ok(bien >= PISO, `con reporte: ${bien} de ${total} (piso ${PISO})`);
+});

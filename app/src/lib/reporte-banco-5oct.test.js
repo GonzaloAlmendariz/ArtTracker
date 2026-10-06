@@ -68,3 +68,14 @@ test('las secciones del reporte salen en orden y con su destino', async () => {
   assert.deepEqual(secciones.map((s) => s.proyectoId ?? s.titulo), ['p-sur', 'p-norte', 'p-joven', 'p-ccee', 'p-cbt', 'p-acred', 'Adicionales']);
   assert.equal(secciones.reduce((suma, s) => suma + s.lineas, 0), leer().length);
 });
+
+// Una viñeta es una línea (U10): lo que sigue en la misma viñeta sin decir
+// nada nuevo la detalla («Ulises inicia hoy el procesamiento. Revisión de…»
+// salía en 3 líneas). Otra tarea en la misma viñeta («… Evaluar si
+// mandamos…») sí abre su línea. Hoy 24 líneas: esa de más compensa «Ulises y
+// yo», que todavía se pierde por corta (U11).
+test('cada viñeta del 5 oct es una línea, salvo una segunda tarea', () => {
+  const lineas = leer();
+  assert.equal(lineas.length, 24);
+  assert.match(lineas.find((l) => l.original.includes('inicia hoy')).original, /script en R/);
+});
