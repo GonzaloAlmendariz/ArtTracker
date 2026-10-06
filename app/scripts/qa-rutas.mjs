@@ -197,12 +197,12 @@ const ESCENARIOS = [
       await pagina.locator('.reporte-destinos li').first().waitFor({ timeout: 8000 });
       await pagina.mouse.move(0, 0);
       await pagina.waitForTimeout(400);
-      yield '/gestion-area/reporte · escrito, con a dónde irá cada sección';
-      await pagina.getByRole('button', { name: 'Leer el reporte', exact: true }).click({ timeout: 5000 });
-      await pagina.locator('[data-sin-proyecto]').first().waitFor({ timeout: 5000 });
+      yield '/gestion-area/reporte · reporte pegado, con a dónde irá cada sección';
+      await pagina.getByRole('button', { name: 'Repartir en los proyectos', exact: true }).click({ timeout: 5000 });
+      await pagina.locator('.reunion-proyecto.is-activo[data-sin-proyecto]').first().waitFor({ timeout: 5000 });
       await pagina.mouse.move(0, 0);
       await pagina.waitForTimeout(400);
-      yield '/gestion-area/reporte · leído, con una sección sin proyecto';
+      yield '/gestion-area/reporte · repartido en las notas de cada proyecto';
       await pagina.evaluate(() => localStorage.removeItem('arttracker:borrador-reunion-particular:reporte'));
     },
   },
