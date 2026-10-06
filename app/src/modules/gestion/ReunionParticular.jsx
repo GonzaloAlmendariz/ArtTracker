@@ -377,17 +377,18 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
               </div>}
             </div>
             <div className="field particular-fuente">
-              <label htmlFor="particular-reporte-texto">Reporte</label>
-              <textarea
-                id="particular-reporte-texto"
-                data-autofocus
-                autoFocus={enPagina}
-                className="textarea"
-                rows={14}
+              <span className="micro-label" id="particular-reporte-etiqueta">Reporte</span>
+              {/* Editor con formato desde la primera tecla (U8 del loop del
+                  reporte del día): títulos, viñetas y / @ $ # mientras se escribe. */}
+              <EditorDeNota
                 value={texto}
-                maxLength={LIMITE_FUENTE}
-                placeholder={'Nombre del proyecto\n* Kamila tiene hasta hoy al mediodía para enviar la base.\n* Esperar la respuesta del cliente sobre la muestra.'}
-                onChange={(evento) => setTexto(evento.target.value)}
+                onChange={setTexto}
+                limite={LIMITE_FUENTE}
+                personas={autores}
+                entregables={SIN_ENTREGABLES}
+                actividades={SIN_ENTREGABLES}
+                etiqueta="Reporte del día"
+                placeholder="Nombre del proyecto y debajo sus viñetas; usa / sección, @ persona, $ fecha"
               />
             </div>
           </div>

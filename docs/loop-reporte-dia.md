@@ -76,7 +76,7 @@ encuentra nada pendiente.
 | U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 2 perdidas en el banco | hecha: 24/24, 0 perdidas (con `reporte`, lo que no tiene tipo entra como pendiente) |
 | U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | ◐ selector por sección hecho (mueve y suma); falta mover una sola línea |
 | U7 | «Sin proyecto» al registrar: elegir proyecto o guardar como nota del área | media | no existe | ◐ sección «Sin proyecto» con selector; registrar se bloquea hasta asignarla o borrarla; falta «nota del área» |
-| U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano | pendiente |
+| U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano, 0 herramientas | hecha: EditorRico con barra; pegar texto plano da viñetas al instante (todas las notas) |
 | U9 | Mientras se escribe, cada encabezado muestra a qué proyecto irá (sin pulsar «Leer el reporte») | media | no existe | pendiente |
 | U10 | Viñeta con dos oraciones: decidir si se parte y cómo se muestra | media | se parte sin aviso | pendiente |
 | U11 | Responsable suelto al final («… efectividad. Kamila») y «Ulises y yo» | media | queda como texto | pendiente |
@@ -97,4 +97,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U2 | 4524ec5 | 3 variantes de encabezado en 20/24; mutante: «editor» cae a 4 y falla |
 | 2026-10-05 | U3+U4 | bb69d71 | 22/24 con `reporte: true`; mutante: 5 de 6 pruebas fallan; lib 828 |
 | 2026-10-05 | U5 | 387acf0 | 24/24, 0 perdidas; mutante: 4 pruebas fallan |
-| 2026-10-05 | U6+U7 | (en el commit siguiente) | ?demo: 4 secciones en orden del texto, «Adicionales» → Programa social y Clima → Hábitos (3 notas); build PASS, lib 827, visual-kit 39, jerga ok |
+| 2026-10-05 | U6+U7 | b7f6aa4 | ?demo: 4 secciones en orden del texto, «Adicionales» → Programa social y Clima → Hábitos (3 notas); build PASS, lib 827, visual-kit 39, jerga ok |
+| 2026-10-05 | U8 | (en el commit siguiente) | ?demo: pegar 4 secciones da 6 viñetas reales y leer reparte 4 secciones igual; build PASS, lib 827, visual-kit 39 |

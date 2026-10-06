@@ -660,6 +660,23 @@ export default function EditorRico({
         role: 'textbox',
         'aria-multiline': 'true',
       },
+      // Lo pegado como texto plano («- Revisar…», «Proyecto:») toma su forma
+      // al instante, como al salir del campo: viñetas como viñetas, no
+      // párrafos con guion (U8 del loop del reporte del día).
+      handlePaste(view, event) {
+        const datos = event.clipboardData;
+        if (!datos || datos.types.includes('text/html') || !datos.getData('text/plain')) return false;
+        setTimeout(() => {
+          if (view.isDestroyed) return;
+          const documento = view.state.doc.toJSON();
+          const normalizado = textoADocumento(documentoATexto(documento));
+          if (JSON.stringify(documento) === JSON.stringify(normalizado)) return;
+          const nodo = view.state.schema.nodeFromJSON(normalizado);
+          const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, nodo.content);
+          view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView());
+        }, 0);
+        return false;
+      },
     },
     onUpdate({ editor: instancia }) {
       const texto = documentoATexto(instancia.getJSON());
