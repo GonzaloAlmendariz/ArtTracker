@@ -102,7 +102,7 @@ encuentra nada pendiente.
 | U31 | Barrido de regresión tras U17–U30: qa:truncados (1440 y 1180), qa:bordes, qa:suelto, qa:choques, qa:dialogos y qa:estetica | media | estética: 8 exigidas (barra del editor compacto 1.91:1, chips de destinos 4.37:1) | hecha: barra tenue a .75 (≥3:1, también en reuniones), destinos con ícono del proyecto y chip neutro: estética 0 exigidas; truncados, suelto, bordes y diálogos limpios; choques 2 preexistentes en Indicadores; «sin-medicion» de la ruta vacía (9 textos) no exigida |
 | U32 | «Descartar» del pie de la página vs «Descartar borrador» del aviso: ¿el del pie borra lo escrito o solo recarga y vuelve con «Se recuperó…»? | media | no descartaba: volvía con «Se recuperó…» | hecha: en la página descarta de verdad (vuelve a escribir, título por defecto) con «Deshacer», que restaura también lo leído |
 | U33 | En la página, el aviso «Se recuperó…» trae su propio «Descartar borrador», que ahora repite al «Descartar» del pie (el dueño pidió evitar repeticiones) | baja | 2 botones que hacen lo mismo | hecha: en la página el aviso va solo; los diálogos conservan su botón |
-| U34 | Costo de leer mientras se escribe (U9): tiempo de `lineasCandidatas` con un reporte largo, para que escribir no se sienta lento | media | sin medir | pendiente |
+| U34 | Costo de leer mientras se escribe (U9): tiempo de `lineasCandidatas` con un reporte largo, para que escribir no se sienta lento | media | sin medir | hecha sin cambios: banco 1.5 ms (×4: 5.0 ms); con la demo 2.9 ms (×4: 10.5 ms), bajo 16 ms y además diferido |
 
 ## Decisiones abiertas
 
@@ -143,4 +143,5 @@ encuentra nada pendiente.
 | 2026-10-06 | U30 | 9eeaeb2 | mutante: 1 prueba falla; lib 837 |
 | 2026-10-06 | U31 | b78e567 | qa:estetica 8 → 0 exigidas |
 | 2026-10-06 | U32 | 80068d7 | ?demo: leído → Descartar → 0 secciones y editor vacío, sin aviso de recuperado → Deshacer → 1 sección |
-| 2026-10-06 | U33 | (en el commit siguiente) | ?demo: botones «Descartar…» 2 → 1 |
+| 2026-10-06 | U33 | 76b408a | ?demo: botones «Descartar…» 2 → 1 |
+| 2026-10-06 | U34 | (este commit) | node, 20 corridas: 1.5/5.0 ms banco, 2.9/10.5 ms demo |
