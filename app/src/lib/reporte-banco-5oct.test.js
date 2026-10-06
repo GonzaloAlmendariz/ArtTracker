@@ -72,10 +72,20 @@ test('las secciones del reporte salen en orden y con su destino', async () => {
 // Una viñeta es una línea (U10): lo que sigue en la misma viñeta sin decir
 // nada nuevo la detalla («Ulises inicia hoy el procesamiento. Revisión de…»
 // salía en 3 líneas). Otra tarea en la misma viñeta («… Evaluar si
-// mandamos…») sí abre su línea. Hoy 24 líneas: esa de más compensa «Ulises y
-// yo», que todavía se pierde por corta (U11).
+// mandamos…») sí abre su línea: 24 líneas, una de ellas con la segunda tarea
+// de «Revisar y finalizar los materiales…» y sin la de «Ulises y yo» (U11).
 test('cada viñeta del 5 oct es una línea, salvo una segunda tarea', () => {
   const lineas = leer();
   assert.equal(lineas.length, 24);
   assert.match(lineas.find((l) => l.original.includes('inicia hoy')).original, /script en R/);
+});
+
+// «Capacitación el miércoles 7. Ulises y yo.»: quienes se nombran solos al
+// final de la viñeta son sus responsables; «yo» es quien usa la app (U11).
+test('las personas sueltas al final de la viñeta son sus responsables', () => {
+  const lineas = leer();
+  const capacitacion = lineas.find((l) => l.original.includes('miércoles 7'));
+  assert.deepEqual(capacitacion.personas, ['r-u', 'r-g']);
+  assert.match(capacitacion.linea, /@\[Ulises\]\(persona:r-u\) @\[Gonzalo\]\(persona:r-g\)$/);
+  assert.deepEqual(lineas.find((l) => l.original.includes('efectividad')).personas, ['r-k']);
 });

@@ -945,6 +945,28 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
         return parecido ? [parecido] : [];
       })()
       : [];
+    // «Capacitación el miércoles 7. Ulises y yo.»: en el reporte, una oración
+    // de la misma viñeta hecha solo de personas dice quiénes se encargan de la
+    // línea anterior (U11 del loop del reporte del día). «yo» es quien usa la app.
+    if (reporte && anterior && oracion.fila != null && filaDeAnterior === oracion.fila) {
+      const { halladas: quienes } = personasDeTexto(original, personas);
+      const yoId = /(?<![\p{L}])yo(?![\p{L}])/u.test(n) ? data?.ajustes?.miResponsableId : null;
+      const yo = yoId ? lista(data?.responsables).find((persona) => persona.id === yoId) : null;
+      const resto = quienes.reduce((acc, q) => acc.slice(0, q.inicio) + ' '.repeat(q.fin - q.inicio) + acc.slice(q.fin), n);
+      const soloPersonas = (quienes.length || yo) && !/[\p{L}\d]/u.test(resto.replace(/(?<![\p{L}])(?:y|e|yo|con|,)(?![\p{L}])/gu, ' '));
+      if (soloPersonas) {
+        const nuevas = [...quienes.map((q) => ({ id: q.valor, nombre: q.etiqueta })), ...(yo ? [{ id: yo.id, nombre: yo.nombre }] : [])]
+          .filter((persona) => !anterior.personas.includes(persona.id));
+        for (const persona of nuevas) {
+          anterior.linea = `${anterior.linea} ${referenciaComoTexto('persona', persona.id, persona.nombre)}`.slice(0, 600);
+          anterior.personas.push(persona.id);
+        }
+        anterior.original = `${anterior.original}. ${original}`;
+        candidataAnterior = anterior;
+        filaAnterior = oracion.fila;
+        continue;
+      }
+    }
     if (esRuido) continue;
     const entregables = entregablesDeTexto(original, nombrados.length ? nombrados : proyectos);
     const actividadesDichas = actividadesDeTexto(original, data, nombrados.length ? nombrados.map((p) => p.id) : idsValidos);

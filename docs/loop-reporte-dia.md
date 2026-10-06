@@ -79,7 +79,7 @@ encuentra nada pendiente.
 | U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano, 0 herramientas | hecha: EditorRico con barra; pegar texto plano da viñetas al instante (todas las notas) |
 | U9 | Mientras se escribe, cada encabezado muestra a qué proyecto irá (sin pulsar «Leer el reporte») | media | no existe | hecha: fila bajo el editor con código, nombre y líneas por sección (`seccionesDelReporte`) |
 | U10 | Viñeta con dos oraciones: decidir si se parte y cómo se muestra | media | viñeta de Ulises en 3 líneas | hecha: lo que sigue en la misma viñeta sin tipo propio la detalla; otra tarea («Evaluar…») abre línea; 2 oct con `reporte` sigue en 108 |
-| U11 | Responsable suelto al final («… efectividad. Kamila») y «Ulises y yo» | media | queda como texto | pendiente |
+| U11 | Responsable suelto al final («… efectividad. Kamila») y «Ulises y yo» | media | «Ulises y yo» perdido | hecha: las personas solas al final de la viñeta pasan a responsables de la línea («yo» = quien usa la app) |
 | U12 | Fechas del dueño: «Hoy», «el martes», «miércoles 7», «15 de octubre» | baja | 4/4 a verificar | pendiente |
 | U13 | Esperas: «Seguimos a la espera de…», «Esperar a la aprobación…» | baja | 1/2 a verificar | pendiente |
 | U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | casillas | pendiente |
@@ -100,4 +100,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U6+U7 | b7f6aa4 | ?demo: 4 secciones en orden del texto, «Adicionales» → Programa social y Clima → Hábitos (3 notas); build PASS, lib 827, visual-kit 39, jerga ok |
 | 2026-10-05 | U8 | 066cbd1 | ?demo: pegar 4 secciones da 6 viñetas reales y leer reparte 4 secciones igual; build PASS, lib 827, visual-kit 39 |
 | 2026-10-05 | U9 | 7b3c0bb | banco: 7 secciones en orden; ?demo: 4 destinos (3 proyectos + Adicionales); lib 828 |
-| 2026-10-05 | U10 | (en el commit siguiente) | banco 24/24 en 24 líneas (antes 27); 2 oct con reporte 108/109; mutante: 1 prueba falla; lib 830 |
+| 2026-10-05 | U10 | 54aba2b | banco 24/24 en 24 líneas (antes 27); 2 oct con reporte 108/109; mutante: 1 prueba falla; lib 830 |
+| 2026-10-05 | U11 | (en el commit siguiente) | capacitación con @Ulises @Gonzalo; 2 oct con reporte 108; mutante: 1 prueba falla; lib 831 |
