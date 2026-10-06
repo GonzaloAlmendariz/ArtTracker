@@ -586,6 +586,7 @@ const PREFIJO_TIPO = {
 // de ingreso). Solo cuenta si lo nombrado es un proyecto: «En la reunión, …»
 // se lee como siempre.
 const TEMA_AL_INICIO = /^(?:en|para|sobre|de|respecto (?:a|de)|con respecto (?:a|de)|en cuanto a|pasando a|por el lado de)\s+(?:(?:el|la) (?:proyecto|estudio)\s+|lo de\s+)?([^,:;.]{3,60}?)\s*[,:]\s+(\S.*)$/iu;
+const TEMA_SIN_PROYECTO = /^(?:(?:en|sobre|y)\s+)?(adicionales|otros temas|otras cosas|varios|aparte)\s*[,:]\s+(\S.*)$/iu;
 const esProyecto = (texto, proyectos) => proyectosNombrados(texto, proyectos).length === 1 || Boolean(proyectoParecido(texto, proyectos));
 const conMayuscula = (texto) => texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
 
@@ -779,6 +780,15 @@ function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {
       if (alInicio && esProyecto(alInicio[1], proyectos)) {
         tema = alInicio[1].trim();
         texto = conMayuscula(alInicio[2]);
+        seccionSinProyecto = null;
+      } else if (reporte) {
+        // Dictado: «En adicionales, preparar…» o «Adicionales: revisar…» abre
+        // la parte sin proyecto, como el título «Adicionales:» (U21).
+        const ajeno = texto.match(TEMA_SIN_PROYECTO);
+        if (ajeno) {
+          seccionSinProyecto = conMayuscula(ajeno[1].trim());
+          texto = conMayuscula(ajeno[2]);
+        }
       }
       // «Cuando aprueben el instrumento, preparar el material»: primero lo que
       // se espera y después lo que eso destraba, que depende de ello (U18).

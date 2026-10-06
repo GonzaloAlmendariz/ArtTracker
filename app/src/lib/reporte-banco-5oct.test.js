@@ -116,3 +116,26 @@ test('una viñeta corta del reporte no se pierde', () => {
   const lineas = leer('Ser Joven:\n- Revisar la base\n- Cerrar campo el martes');
   assert.ok(lineas.some((l) => l.original === 'Revisar la base' && l.proyectoId === 'p-joven'));
 });
+
+// El reporte del 5 oct dictado en un solo párrafo (U21): «En Convivencia
+// USUR, coordinar…» por proyecto y «En adicionales, …» o «Adicionales, …»
+// para lo que no es de ninguno. Antes de U21: 21 de 24 (lo adicional caía en
+// Acreditación).
+function dictado(conEn = true) {
+  const secciones = [];
+  for (const linea of REPORTE_BANCO_5OCT.split('\n')) {
+    const t = linea.trim();
+    if (!t) continue;
+    if (!t.startsWith('-')) secciones.push({ nombre: t.replace(/:$/, ''), partes: [] });
+    else secciones.at(-1).partes.push(t.replace(/^-\s*/, '').replace(/([^.!?])$/, '$1.'));
+  }
+  const bajar = (x) => x.charAt(0).toLocaleLowerCase('es') + x.slice(1);
+  return secciones.map((s) => `${conEn || s.nombre !== 'Adicionales' ? `En ${s.nombre}` : s.nombre}, ${bajar(s.partes.join(' '))}`).join(' ');
+}
+test('el reporte del 5 oct dictado en un párrafo deja cada parte en su proyecto', () => {
+  for (const conEn of [true, false]) {
+    const { enSuProyecto, perdidas, total } = medirReporte(leer(dictado(conEn)));
+    assert.equal(perdidas, 0);
+    assert.ok(enSuProyecto >= 24, `dictado${conEn ? '' : ' sin «En» en Adicionales'}: ${enSuProyecto} de ${total}`);
+  }
+});
