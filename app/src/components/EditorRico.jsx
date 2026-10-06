@@ -666,8 +666,16 @@ export default function EditorRico({
       // párrafos con guion (U8 del loop del reporte del día).
       handlePaste(view, event) {
         const datos = event.clipboardData;
-        const plano = datos?.getData('text/plain');
-        if (!datos || datos.types.includes('text/html') || !plano) return false;
+        let plano = datos?.getData('text/plain');
+        const html = datos?.types.includes('text/html') ? datos.getData('text/html') : '';
+        // Word arma sus viñetas con un «·» o «•» suelto, no con una lista: se
+        // toma su texto y cada marca pasa a ser viñeta (U20 del loop del
+        // reporte del día). Otro HTML (Notas, Docs) trae listas y va como siempre.
+        const deWord = /mso-list|class="?Mso/i.test(html);
+        if (deWord && plano) plano = plano.replace(/^[ \t]*[·•▪◦§o][ \t\u00a0]+/gmu, '- ');
+        if (!datos || (html && !deWord) || !plano) return false;
+        // En texto plano, «•» y «·» al inicio de la línea también son viñetas.
+        plano = plano.replace(/^[ \t]*[·•][ \t\u00a0]+/gmu, '- ');
         // Una frase suelta se pega dentro de la línea, como siempre.
         if (!/\n/.test(plano.trim())) return false;
         // Se lee como el texto ligero de siempre: las viñetas seguidas quedan
