@@ -891,7 +891,9 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     const nombrados = delTema.length ? delTema : proyectosNombrados(original, proyectos);
     // Una oración de trámite («Bueno, empecemos con clima laboral») no es
     // línea de nota, pero sí dice de qué proyecto se habla desde ahí.
-    const esTitulo = !oracion.tema && palabras.length <= 5 && !/[.;:!?]\s*$/.test(String(oracion.texto).trim());
+    // El dueño cierra el título con «:» («Ser Joven:», U1 del loop del
+    // reporte del día): sigue siendo título, no una oración.
+    const esTitulo = !oracion.tema && palabras.length <= 5 && !/[.;!?]\s*$/.test(String(oracion.texto).trim());
     if (nombrados.length === 1) {
       if (esTitulo) { contextoDicho = true; filaDelTema = null; }
       else if (oracion.tema) { contextoDicho = true; filaDelTema = oracion.fila; }
@@ -899,7 +901,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       proyectoEnContexto = nombrados[0].id;
     }
     // Una línea suelta y corta que se parece a un proyecto es su título.
-    if (!nombrados.length && palabras.length <= 5 && !/[.;:!?]$/.test(original)) {
+    if (!nombrados.length && palabras.length <= 5 && !/[.;!?]$/.test(original)) {
       const parecido = proyectoParecido(original, proyectos);
       if (parecido) { proyectoEnContexto = parecido.id; contextoDicho = true; filaDelTema = null; continue; }
     }

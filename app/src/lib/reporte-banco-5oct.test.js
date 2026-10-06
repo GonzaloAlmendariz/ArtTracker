@@ -4,8 +4,9 @@ import { lineasCandidatas } from './transcripcion.js';
 import { DATOS_BANCO_5OCT, FECHA_BANCO_5OCT, REPORTE_BANCO_5OCT, medirReporte } from './reporte-banco-5oct.js';
 
 // Piso del loop del reporte del día: cada unidad lo sube, ninguna lo baja.
-// Historia: U0 (5 oct) 10 de 24 en su proyecto, 2 perdidas.
-const PISO = 10;
+// Historia: U0 (5 oct) 10 de 24 en su proyecto, 2 perdidas; U1 20 (el
+// título con «:» abre su sección; «PerfilCCEE» ya calza por prefijo).
+const PISO = 20;
 const PERDIDAS_MAX = 2;
 
 const leer = (texto = REPORTE_BANCO_5OCT) => lineasCandidatas(texto, DATOS_BANCO_5OCT, {
