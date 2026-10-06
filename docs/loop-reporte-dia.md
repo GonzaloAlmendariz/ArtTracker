@@ -97,11 +97,14 @@ encuentra nada pendiente.
 | U26 | Una viñeta bajo el título de un proyecto que nombra a otro («Ser Joven:» … «Revisar con Convivencia USUR…»): ¿a cuál va y se avisa? | media | 2 viñetas se iban a USUR sin aviso | hecha: el título manda, la línea dice «También nombra USUR26: va con su título» y la siguiente no cambia de tema |
 | U27 | Los avisos de una línea («También nombra…», «Nombra más de un proyecto») ¿se ven sin abrir «Reporte pegado»? Medir dónde aparecen y si la sección afectada lo señala | media | aviso a 1182 px con pantalla de 768; la sección no decía nada | hecha: «Revisar 1 línea» en el encabezado de la sección lleva a la línea con el foco en su destino |
 | U28 | En la lista del reporte casi todas las líneas dicen «Revisar» (por «Falta quién» o «Falta cuándo»): ruido que tapa lo que sí hay que mirar | media | 3 de 3 en ?demo; 22 de 24 en el banco | hecha: en el reporte «Revisar» solo con destino, persona o fecha dudosos: 1 de 3 en ?demo (la que nombra otro proyecto), 0 de 24 en el banco |
-| U29 | «Revisar lo acordado» con un reporte largo (como el del 5 oct en ?demo): cuántas propuestas salen, si se recorren rápido y si «Registrar» sin marcar nada es obvio | media | sin medir | pendiente |
+| U29 | «Revisar lo acordado» con un reporte largo (como el del 5 oct en ?demo): cuántas propuestas salen, si se recorren rápido y si «Registrar» sin marcar nada es obvio | media | 6 propuestas, 2223 px, todas abiertas | hecha: en el reporte la tarjeta sin marcar muestra solo su línea; marcarla abre su editor (700 px; 959 con una marcada). Reuniones sin cambio |
+| U30 | Nombre propuesto para el plan desde una línea con fecha entre paréntesis: «… (debería estar lista para el 15 de octubre)» queda «… (debería estar lista )» | media | 1 en ?demo | pendiente |
 
 ## Decisiones abiertas
 
 - U7b: «guardar como nota del área» las líneas sin proyecto. Pregunta al dueño: ¿existe una nota general de Gestión del área o esas líneas siempre van a un proyecto?
+
+- U29: ¿llevar a las reuniones (estatus y particular) que la tarjeta sin marcar en «Revisar lo acordado» muestre solo la línea? Hoy solo el reporte lo hace.
 
 ## Registro
 
@@ -131,4 +134,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U25 | (este commit) | ?demo: 2 notas «Reporte del día» en Bitácora, limpias; recarga deja 0 |
 | 2026-10-06 | U26 | 76791dd | mutante: 1 prueba falla; banco 24/24, dictado 24/24, 2 oct 108; lib 836 |
 | 2026-10-06 | U27 | fcc0fd6 | ?demo: chip en la sección a 294 px; clic lleva la línea a la vista (foco antes del desplazamiento) |
-| 2026-10-06 | U28 | (en el commit siguiente) | ?demo 3→1 «Revisar»; banco 22→0; reunión particular sin cambio |
+| 2026-10-06 | U28 | a8c5f0c | ?demo 3→1 «Revisar»; banco 22→0; reunión particular sin cambio |
+| 2026-10-06 | U29 | (en el commit siguiente) | ?demo: 2223 → 700 px; marcar abre el editor; build PASS |

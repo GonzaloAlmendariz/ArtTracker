@@ -411,6 +411,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             onEfecto={acordado.alternarEfecto}
             todasMarcadas={acordado.todasMarcadas}
             onAlternarTodas={acordado.alternarTodas}
+            soloMarcadasAbiertas={reporte}
           />
         ) : reporteSinLeer ? (
           <div className="particular-reporte">
