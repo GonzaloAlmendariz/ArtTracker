@@ -261,6 +261,21 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     setProyectoIds((actual) => (actual.includes(hacia) ? actual : [...actual, hacia]));
     setSinProyecto((actual) => actual.filter((item) => item.id !== seccionId));
   }, [sinProyecto]);
+  // Una sola línea a otro proyecto (U6b): sale de la nota donde estaba (o de
+  // su sección sin proyecto) y se suma a la del elegido.
+  const moverLinea = useCallback((item, hacia) => {
+    if (!hacia || hacia === item.proyectoId) return;
+    if (item.estado === 'aceptada') {
+      if (item.proyectoId) setTextos((previos) => ({ ...previos, [item.proyectoId]: quitarLinea(previos[item.proyectoId], item.linea) }));
+      // La sección sin proyecto que queda vacía se va.
+      else setSinProyecto((actual) => actual
+        .map((seccion) => (seccion.titulo === (item.seccionSinProyecto ?? 'Sin proyecto') ? { ...seccion, texto: quitarLinea(seccion.texto, item.linea) } : seccion))
+        .filter((seccion) => seccion.texto.trim()));
+      setTextos((previos) => ({ ...previos, [hacia]: sumarLinea(previos[hacia], item.linea) }));
+      setProyectoIds((actual) => (actual.includes(hacia) ? actual : [...actual, hacia]));
+    }
+    cambiar(item.id, { proyectoId: hacia, revisarProyecto: false });
+  }, [cambiar]);
   const escribirSinProyecto = useCallback((seccionId, valor) => setSinProyecto((actual) => actual.map((item) => (item.id === seccionId ? { ...item, texto: valor } : item))), []);
   const opcionesProyecto = useMemo(() => proyectos.map(opcionProyecto), [proyectos]);
   const pendientesSinProyecto = sinProyecto.filter((seccion) => seccion.texto.trim());
@@ -644,6 +659,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             candidatas={candidatas} proyectoIds={proyectoIds} editando={editando} altas={altas} aceptadas={aceptadas.length}
             data={data} autores={autores} nombreProyecto={nombreProyecto} reporte={reporte}
             onAceptarAltas={aceptarAltas} onCambiar={cambiar} onCambiarLinea={cambiarLinea}
+            onMover={reporte ? moverLinea : null} todosLosProyectos={proyectos}
             onAnadir={anadir} onQuitar={quitar} onEditando={setEditando}
           />
         )}
@@ -775,7 +791,7 @@ const SIN_ENTREGABLES = [];
 // título o una nota no la vuelve a dibujar (U13 del loop de ingreso).
 const ListaCandidatas = memo(function ListaCandidatas({
   candidatas, proyectoIds, editando, altas, aceptadas, data, autores, nombreProyecto, reporte = false,
-  onAceptarAltas, onCambiar, onCambiarLinea, onAnadir, onQuitar, onEditando,
+  onAceptarAltas, onCambiar, onCambiarLinea, onAnadir, onQuitar, onEditando, onMover = null, todosLosProyectos = [],
 }) {
   return (
   <section className="particular-resultados" aria-label="Datos clave encontrados">
@@ -803,7 +819,7 @@ const ListaCandidatas = memo(function ListaCandidatas({
                   {candidatas.map((item) => {
                     const enEdicion = editando === item.id;
                     const destino = nombreProyecto(item.proyectoId);
-                    const destinoValido = proyectoIds.includes(item.proyectoId);
+                    const destinoValido = onMover ? Boolean(item.proyectoId) : proyectoIds.includes(item.proyectoId);
                     return (
                       <li key={item.id} className="particular-linea" data-estado={item.estado}>
                         <div className="particular-linea-meta">
@@ -823,10 +839,12 @@ const ListaCandidatas = memo(function ListaCandidatas({
                             aria-label="Proyecto destino"
                             aria-invalid={!destinoValido}
                             data-revisar={item.revisarProyecto && item.estado === 'propuesta' ? '' : undefined}
-                            onChange={(evento) => onCambiar(item.id, { proyectoId: evento.target.value, revisarProyecto: false })}
+                            onChange={(evento) => (onMover
+                              ? onMover(item, evento.target.value)
+                              : onCambiar(item.id, { proyectoId: evento.target.value, revisarProyecto: false }))}
                           >
-                            {!destinoValido && <option value="">Elige un proyecto</option>}
-                            {proyectoIds.map((id) => (
+                            {!destinoValido && <option value="">{onMover ? 'Sin proyecto' : 'Elige un proyecto'}</option>}
+                            {(onMover ? todosLosProyectos.map((proyecto) => proyecto.id) : proyectoIds).map((id) => (
                               <option key={id} value={id}>{nombreProyecto(id)?.codigo ?? id}</option>
                             ))}
                           </select>

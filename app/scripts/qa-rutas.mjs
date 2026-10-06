@@ -175,6 +175,38 @@ const ESCENARIOS = [
     },
   },
   {
+    // Reporte del día (loop del reporte del día, U16): el reporte escrito como
+    // lo escribe el dueño —título por proyecto con «:», viñetas y
+    // «Adicionales:»— en el paso de pegado (con a dónde irá cada sección) y
+    // ya leído (selector por sección y la sección sin proyecto).
+    ruta: '/gestion-area/reporte',
+    toca: ['/gestion-area/reporte'],
+    async *pasos(pagina) {
+      const texto = [
+        'Satisfacción ciudadana:', '', '- Coordinar con Kamila la base limpia hoy.', '', '- Preparar material para las capacitaciones (3 PPTs).', '',
+        'Hábitos digitales:', '', '- Cerrar campo el martes.', '', '- Preguntarle a Jorge del Río por el envío de la nueva base.', '',
+        'Clima laboral', '', '- Revisar el informe de Renzo sobre el envío de correos', '',
+        'Adicionales:', '', '- Revisar consultas de estudio (Paola)',
+      ].join('\n');
+      await pagina.evaluate((texto) => localStorage.setItem('arttracker:borrador-reunion-particular:reporte', JSON.stringify({
+        titulo: 'Reporte inicio de semana', fecha: new Date().toISOString().slice(0, 10), proyectoIds: [], textos: {}, texto, porPunto: {}, sinProyecto: [], guardado: new Date().toISOString(),
+      })), texto);
+      await pagina.evaluate(() => { location.hash = '#/panorama/vista-general'; });
+      await pagina.waitForTimeout(400);
+      await pagina.evaluate(() => { location.hash = '#/gestion-area/reporte'; });
+      await pagina.locator('.reporte-destinos li').first().waitFor({ timeout: 8000 });
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(400);
+      yield '/gestion-area/reporte · escrito, con a dónde irá cada sección';
+      await pagina.getByRole('button', { name: 'Leer el reporte', exact: true }).click({ timeout: 5000 });
+      await pagina.locator('[data-sin-proyecto]').first().waitFor({ timeout: 5000 });
+      await pagina.mouse.move(0, 0);
+      await pagina.waitForTimeout(400);
+      yield '/gestion-area/reporte · leído, con una sección sin proyecto';
+      await pagina.evaluate(() => localStorage.removeItem('arttracker:borrador-reunion-particular:reporte'));
+    },
+  },
+  {
     // ?demo=reporte: reportes del equipo de hoy, un producto al cliente con
     // dos rondas y un evento reprogramado. Mide la bandeja con productos, el
     // Cierre del día con lo que contó cada persona y la cinta del cronograma

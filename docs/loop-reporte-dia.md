@@ -74,7 +74,7 @@ encuentra nada pendiente.
 | U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | hecha: orden invertido cae bien desde U1; «Convivencia:» con dos candidatos queda sin proyecto (antes heredaba) |
 | U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 2 viñetas a Acreditación | hecha en el lector (opción `reporte`): 22/24; la interfaz aún no la usa (U7) |
 | U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 2 perdidas en el banco | hecha: 24/24, 0 perdidas (con `reporte`, lo que no tiene tipo entra como pendiente) |
-| U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | ◐ selector por sección hecho (mueve y suma); falta mover una sola línea |
+| U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | hecha: selector por sección (b7f6aa4) y, en «Reporte pegado», el destino de cada línea la mueve de nota (una sección sin proyecto vacía se va) |
 | U7 | «Sin proyecto» al registrar: elegir proyecto o guardar como nota del área | media | no existe | ◐ sección «Sin proyecto» con selector; registrar se bloquea hasta asignarla o borrarla; falta «nota del área» |
 | U8 | Editor cómodo desde la primera tecla: el campo de pegado pasa a `EditorRico` (listas, negrita, / @ $ #) | alta | `textarea` plano, 0 herramientas | hecha: EditorRico con barra; pegar texto plano da viñetas al instante (todas las notas) |
 | U9 | Mientras se escribe, cada encabezado muestra a qué proyecto irá (sin pulsar «Leer el reporte») | media | no existe | hecha: fila bajo el editor con código, nombre y líneas por sección (`seccionesDelReporte`) |
@@ -84,7 +84,7 @@ encuentra nada pendiente.
 | U13 | Esperas: «Seguimos a la espera de…», «Esperar a la aprobación…» | baja | 2/2 esperas, 0/1 con de quién | hecha: «la facultad» y otras instituciones cuentan como de quién |
 | U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | 6 casillas | hecha: en el reporte, sin casillas; «Agrega otro proyecto al reporte» + quitar por sección (lo escrito vuelve al agregarlo) |
 | U15 | Volver al texto desde la vista leída sin perder correcciones | media | «Volver a leer» leía distinto (sin `reporte`) y avisaba «desactualizada» al mover secciones | hecha: relee igual que «Leer el reporte», con Deshacer; mover o quitar secciones ya no avisa |
-| U16 | QA visual 1440×900 y 1180×720 + `qa:jerga`, `qa:truncados`, `qa:bordes`, `qa:suelto` | media | sin medir | pendiente |
+| U16 | QA visual 1440×900 y 1180×720 + `qa:jerga`, `qa:truncados`, `qa:bordes`, `qa:suelto` | media | ruta sin escenario escrito ni leído | hecha: escenario en qa-rutas (escrito y leído); truncados 0 fuera a 1440 y 1180 (había 1: «Elige un proyecto»), bordes, suelto y choques limpios en la ruta |
 
 ## Decisiones abiertas
 
@@ -104,4 +104,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U11 | 200a160 | capacitación con @Ulises @Gonzalo; 2 oct con reporte 108; mutante: 1 prueba falla; lib 831 |
 | 2026-10-05 | U12+U13 | da1aa3c | fechas 5/5; espera de Facultad; mutante: 1 prueba falla; lib 833; 2 oct 108 |
 | 2026-10-05 | U14 | 5498a38 | ?demo: 0 casillas, 3 botones quitar; quitar y volver a agregar conserva el texto; build PASS, visual-kit 39 |
-| 2026-10-05 | U15 | (en el commit siguiente) | ?demo: quitar sección sin aviso; releer 3→4 secciones; Deshacer vuelve a 3 |
+| 2026-10-05 | U15 | d25de16 | ?demo: quitar sección sin aviso; releer 3→4 secciones; Deshacer vuelve a 3 |
+| 2026-10-05 | U16+U6b | (en el commit siguiente) | truncados 1180: 1→0 fuera de lo permitido; mover «consultas de estudio» a SOC-2026 en ?demo; choques: 2 preexistentes en /panorama/indicadores |
