@@ -150,7 +150,9 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   ));
 
   const puedeBuscar = texto.trim().length > 0 && proyectoIds.length > 0;
-  const desactualizada = candidatas !== null && buscadoCon !== claveDeBusqueda(texto, fecha, proyectoIds);
+  // En el reporte, mover o quitar secciones no deja la lectura vieja: solo el
+  // texto y la fecha cuentan.
+  const desactualizada = candidatas !== null && buscadoCon !== claveDeBusqueda(texto, fecha, reporte ? [] : proyectoIds);
 
   const buscar = () => {
     if (!puedeBuscar) return;
@@ -192,6 +194,19 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // escribió el dueño: cada línea cuenta); lo que sobre se quita.
   const leerReporte = () => {
     if (!texto.trim()) return;
+    // Releer reparte de nuevo y reemplaza lo corregido en las secciones: se
+    // puede deshacer (U15 del loop del reporte del día).
+    if (candidatas !== null) {
+      const copia = { proyectoIds, textos, sinProyecto, candidatas, buscadoCon };
+      let cerrar = null;
+      cerrar = toast({
+        body: 'Se volvió a leer el reporte.', uniqueID: 'reporte-releido', autoHideDuration: DURACION_AVISO,
+        endContent: <Button label="Deshacer" variant="ghost" size="sm" onClick={() => {
+          setProyectoIds(copia.proyectoIds); setTextos(copia.textos); setSinProyecto(copia.sinProyecto);
+          setCandidatas(copia.candidatas); setBuscadoCon(copia.buscadoCon); cerrar?.();
+        }} />,
+      });
+    }
     const todos = proyectos.map((proyecto) => proyecto.id);
     const halladas = lineasCandidatas(texto, data, { proyectoIds: todos, fechaReunion: fecha, reporte: true })
       .filter((candidata) => candidata.linea.trim());
@@ -213,7 +228,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     setTextos(notasNuevas);
     setSinProyecto(secciones);
     setCandidatas(halladas.map((candidata) => ({ ...candidata, estado: 'aceptada' })));
-    setBuscadoCon(claveDeBusqueda(texto, fecha, nombrados));
+    setBuscadoCon(claveDeBusqueda(texto, fecha, []));
     setEditando(null);
   };
   const reporteSinLeer = reporte && candidatas === null;
@@ -606,19 +621,20 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                 Se lee aquí mismo, sin conexión y se guarda como fuente. Solo pasa a la nota lo que añadas.
               </small>
             )}
-            <button type="button" className="btn-ghost" disabled={!puedeBuscar} onClick={buscar}
-              title={puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>
+            <button type="button" className="btn-ghost" disabled={reporte ? !texto.trim() : !puedeBuscar} onClick={reporte ? leerReporte : buscar}
+              title={reporte || puedeBuscar ? undefined : !texto.trim() ? 'Pega la transcripción para buscar' : 'Marca al menos un proyecto para buscar'}>
               <IconBuscar aria-hidden="true" />
               {candidatas === null ? 'Buscar datos clave' : reporte ? 'Volver a leer' : 'Volver a buscar'}
             </button>
           </div>
-          {!proyectoIds.length && texto.trim() && (
+          {!reporte && !proyectoIds.length && texto.trim() && (
             <small className="particular-aviso">Marca al menos un proyecto para saber a dónde va cada línea.</small>
           )}
           {desactualizada && (
             <small className="particular-aviso" role="status">
-              Cambiaste el texto, la fecha o los proyectos. Vuelve a buscar para actualizar la lista; lo que ya
-              revisaste se reemplaza.
+              {reporte
+                ? 'Cambiaste el reporte o la fecha: vuelve a leer para repartirlo de nuevo'
+                : 'Cambiaste el texto, la fecha o los proyectos. Vuelve a buscar para actualizar la lista; lo que ya revisaste se reemplaza.'}
             </small>
           )}
         </div>
