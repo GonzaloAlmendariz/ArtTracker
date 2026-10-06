@@ -69,3 +69,22 @@
    diálogo, y el desplazamiento es uno solo: el del panel. */
 .anotador-flotante-cuerpo .reunion-proyectos { margin-inline: 0; }
 .anotador-flotante-cuerpo > .astryx-dialog-cuerpo { overflow: visible; max-height: none; grid-template-columns: minmax(0, 1fr); }
+
+/* Ventana propia del anotador (app instalada). */
+.anotador-ventana { display: flex; flex-direction: column; height: 100vh; background: var(--surface-paper); }
+.anotador-ventana-head {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--window-titlebar-height, var(--space-8));
+  padding: var(--space-1) var(--space-3) var(--space-1) calc(var(--space-9) + var(--space-5));
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+.anotador-ventana-head strong { flex: 1; min-width: 0; font-size: var(--text-note); }
+.anotador-ventana-head button { -webkit-app-region: no-drag; }
+.anotador-ventana-head .icon-btn[aria-pressed="true"] { background: var(--surface-subtle); }
+
+/* Los botones de ícono no llevan el relleno lateral del botón fantasma: con
+   él el ícono no cabe en su cuadro y se corta. */
+.anotador-flotante-head .icon-btn,
+.anotador-ventana-head .icon-btn,
+.icon-btn.anotador-abrir { padding: 0; }

@@ -78,6 +78,20 @@ export function StoreProvider({ children }) {
     }, 400);
   }, [data]);
 
+  // Otra ventana de la app (el anotador en su propia ventana) guardó: se
+  // toman sus datos tal cual, sin volver a guardarlos.
+  useEffect(() => {
+    if (!window.arttracker?.onDatosActualizados) return undefined;
+    return window.arttracker.onDatosActualizados((datos) => {
+      if (!loaded.current || cargaFallida.current || !datos) return;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      skipNextSave.current = true;
+      latestData.current = datos;
+      setData(datos);
+    });
+  }, []);
+
   useEffect(() => {
     if (!data || !window.arttracker?.syncReminders) return undefined;
     let active = true;
@@ -220,10 +234,12 @@ export function StoreProvider({ children }) {
       listarRespaldos,
       restaurarRespaldo,
       recuperacionDisponible: !!window.arttracker?.listBackups,
+      // Guarda ya lo pendiente (la ventana del anotador lo usa antes de cerrarse).
+      guardarAhora: flushPending,
       error,
       setError,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, error]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error]
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

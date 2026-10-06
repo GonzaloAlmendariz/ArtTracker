@@ -1095,6 +1095,20 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-vista-pie { margin: 0; color: var(--text-faint); font-size: var(--text-micro); }
 /* Reporte del día: a dónde irá cada sección mientras se escribe (U9). */
 /* Reporte del día como la reunión semanal (U40). */
+.reporte-proyectos-acciones { display: inline-flex; align-items: center; gap: var(--space-3); }
+.reporte-pegar {
+  display: grid; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface-paper);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.reporte-pegar-head { display: flex; align-items: center; gap: var(--space-2); }
+.reporte-pegar-head strong { flex: 1; font-size: var(--text-note); }
+.icon-btn.reporte-pegar-cerrar { padding: 0; }
+.reporte-pegar-editor .editor-rico-superficie { max-height: max(14rem, 34vh); overflow-y: auto; }
+.reporte-pegar-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.reporte-pegar-pie .reporte-destinos { margin: 0; }
 .reporte-sin-titulo { display: block; margin-bottom: var(--space-2); font-size: var(--text-note); }
 .reporte-asignar { display: flex; margin-top: var(--space-2); }
 /* Con un reporte largo, el editor se desplaza por dentro y la fila de

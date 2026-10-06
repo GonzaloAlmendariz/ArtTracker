@@ -145,4 +145,5 @@ export {
   PanelRight as IconAcoplarDerecha,
   PanelLeft as IconAcoplarIzquierda,
   MoveDiagonal2 as IconTirador,
+  AppWindow as IconVentana,
 } from 'lucide-react';

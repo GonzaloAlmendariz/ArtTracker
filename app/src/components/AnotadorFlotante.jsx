@@ -7,7 +7,7 @@
 // volver: cada anotador guarda su borrador y lo recupera al montarse.
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  IconAcoplarDerecha, IconAcoplarIzquierda, IconAgrandar, IconCerrar, IconFlotar, IconMinimizar, IconReducir, IconTirador,
+  IconAcoplarDerecha, IconAcoplarIzquierda, IconAgrandar, IconCerrar, IconFijar, IconFlotar, IconMinimizar, IconReducir, IconTirador, IconVentana,
 } from '../lib/icons.js';
 import { IconButton } from './ui.jsx';
 import './anotador-flotante.css';
@@ -19,16 +19,35 @@ const Contexto = createContext(null);
 
 // `flotar({ tipo, titulo, props })`: tipo 'reporte' | 'particular' | 'semanal'.
 export function useAnotadorFlotante() {
-  return useContext(Contexto) ?? { flotante: null, flotar: () => {}, cerrar: () => {}, desplegar: () => {} };
+  return useContext(Contexto) ?? { flotante: null, flotar: () => {}, cerrar: () => {}, desplegar: () => {}, enVentana: new Set(), abrirEnVentana: () => {} };
 }
+
+// En la app instalada el anotador también puede tener su propia ventana.
+export const hayVentanas = () => Boolean(window.arttracker?.abrirAnotador);
 
 export function AnotadorFlotanteProvider({ children }) {
   const [flotante, setFlotante] = useState(null);
   const [minimizado, setMinimizado] = useState(false);
+  // Tipos con su propia ventana abierta: aquí no se abre otro sobre el mismo borrador.
+  const [enVentana, setEnVentana] = useState(() => new Set());
+  useEffect(() => {
+    if (!hayVentanas()) return undefined;
+    window.arttracker.anotadoresAbiertos?.().then((tipos) => setEnVentana(new Set(tipos ?? []))).catch(() => {});
+    return window.arttracker.onAnotadorVentana(({ tipo, abierta }) => setEnVentana((actual) => {
+      const nuevo = new Set(actual);
+      if (abierta) nuevo.add(tipo); else nuevo.delete(tipo);
+      return nuevo;
+    }));
+  }, []);
   const flotar = useCallback((anotador) => { setFlotante(anotador); setMinimizado(false); }, []);
   const cerrar = useCallback(() => { setFlotante(null); setMinimizado(false); }, []);
   const desplegar = useCallback(() => setMinimizado(false), []);
-  const valor = useMemo(() => ({ flotante, minimizado, setMinimizado, flotar, cerrar, desplegar }), [flotante, minimizado, flotar, cerrar, desplegar]);
+  // Abre (o trae al frente) la ventana del anotador.
+  const abrirEnVentana = useCallback((anotador) => {
+    if (!hayVentanas()) return;
+    void window.arttracker.abrirAnotador(anotador.tipo, anotador.props?.agendada?.id ?? null);
+  }, []);
+  const valor = useMemo(() => ({ flotante, minimizado, setMinimizado, flotar, cerrar, desplegar, enVentana, abrirEnVentana }), [flotante, minimizado, flotar, cerrar, desplegar, enVentana, abrirEnVentana]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
@@ -37,7 +56,7 @@ export function BotonFlotar({ anotador, onAntes }) {
   const { flotar } = useAnotadorFlotante();
   return (
     <IconButton
-      className="btn-ghost"
+      className="btn-ghost anotador-abrir"
       label="Abrir en panel aparte"
       Icon={IconFlotar}
       onClick={() => { onAntes?.(); flotar(anotador); }}
@@ -55,7 +74,7 @@ const leerVista = () => {
 };
 
 export function PanelFlotante({ data, mutate }) {
-  const { flotante, minimizado, setMinimizado, cerrar } = useAnotadorFlotante();
+  const { flotante, minimizado, setMinimizado, cerrar, abrirEnVentana } = useAnotadorFlotante();
   const panelRef = useRef(null);
   const [pos, setPos] = useState(null);
   // Tamaño a mano (con el tirador) y vista (tamaño fijo o acople): se
@@ -149,6 +168,10 @@ export function PanelFlotante({ data, mutate }) {
           <IconButton tooltipPlacement="below" className="btn-ghost" label={vista.acople === 'izquierda' ? 'Soltar del costado' : 'Acoplar a la izquierda'} Icon={IconAcoplarIzquierda} aria-pressed={vista.acople === 'izquierda'} onClick={() => acoplar('izquierda')} />
           <IconButton tooltipPlacement="below" className="btn-ghost" label={vista.acople === 'derecha' ? 'Soltar del costado' : 'Acoplar a la derecha'} Icon={IconAcoplarDerecha} aria-pressed={vista.acople === 'derecha'} onClick={() => acoplar('derecha')} />
           <span className="anotador-flotante-separador" aria-hidden="true" />
+          {hayVentanas() && (
+            <IconButton tooltipPlacement="below" className="btn-ghost" label="Abrir en ventana aparte" Icon={IconVentana}
+              onClick={() => { const anotador = flotante; cerrar(); abrirEnVentana(anotador); }} />
+          )}
           <IconButton tooltipPlacement="below" className="btn-ghost" label="Minimizar" Icon={IconMinimizar} onClick={() => setMinimizado(true)} />
           <IconButton tooltipPlacement="below" className="btn-ghost" label="Cerrar panel" Icon={IconCerrar} onClick={cerrar} />
         </div>
@@ -167,5 +190,39 @@ export function PanelFlotante({ data, mutate }) {
         </span>
       )}
     </section>
+  );
+}
+
+// La ventana propia del anotador (app instalada): solo el anotador, con una
+// franja para mover la ventana y «Mantener encima» de las demás.
+export function VentanaAnotador({ tipo, eventoId, data, mutate, guardarAhora }) {
+  const [encima, setEncima] = useState(false);
+  const titulo = tipo === 'reporte' ? 'Reporte del día' : tipo === 'semanal' ? 'Reunión de estatus' : 'Reunión particular';
+  useEffect(() => { document.title = `${titulo} | ArtTracker`; }, [titulo]);
+  if (!data) return null;
+  const agendada = eventoId ? (data.eventos ?? []).find((evento) => evento.id === eventoId) ?? null : null;
+  // Antes de cerrar se guarda lo recién registrado: cerrar en el acto perdía
+  // el último cambio (el guardado espera un momento antes de escribir).
+  const cerrarVentana = async () => {
+    await new Promise((resolver) => { setTimeout(resolver, 50); });
+    try { await guardarAhora?.(); } finally { window.close(); }
+  };
+  const comun = { data, mutate, flotante: true, onCerrar: cerrarVentana };
+  return (
+    <div className="anotador-ventana">
+      <header className="anotador-ventana-head">
+        <strong>{agendada?.titulo ?? titulo}</strong>
+        <IconButton tooltipPlacement="below" className="btn-ghost" label={encima ? 'Dejar de mantener encima' : 'Mantener encima de las demás ventanas'}
+          Icon={IconFijar} aria-pressed={encima}
+          onClick={() => { window.arttracker?.anotadorEncima?.(!encima).then((valor) => setEncima(Boolean(valor))).catch(() => {}); }} />
+      </header>
+      <div className="anotador-flotante-cuerpo anotador-ventana-cuerpo">
+        <Suspense fallback={null}>
+          {tipo === 'semanal'
+            ? <ReunionSemanal {...comun} />
+            : <ReunionParticular {...comun} agendada={agendada} reporte={tipo === 'reporte'} />}
+        </Suspense>
+      </div>
+    </div>
   );
 }

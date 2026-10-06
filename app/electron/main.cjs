@@ -23,6 +23,8 @@ const { registerAppLifecycle } = require('./app-lifecycle.cjs');
 const { createReporteRemoto } = require('./reporte-remoto.cjs');
 
 const DEV = process.env.ARTTRACKER_DEV === '1';
+// Pruebas: otra carpeta de datos para no tocar nunca los datos reales.
+if (process.env.ARTTRACKER_USER_DATA) app.setPath('userData', process.env.ARTTRACKER_USER_DATA);
 const DEV_URL = 'http://localhost:5199';
 // Un arranque en frío de Vite tarda ~20 s en esta app; el presupuesto de
 // reintentos debe cubrirlo con holgura (60 × 1 s = 60 s).
@@ -76,9 +78,17 @@ async function loadData() {
 }
 
 let saveQueue = Promise.resolve();
-async function saveData(_evt, data) {
+async function saveData(evt, data) {
   validateData(data);
   saveQueue = saveQueue.catch(() => {}).then(() => writeDataAtomic(dataPath(), data));
+  // Con el anotador en su propia ventana hay dos ventanas sobre los mismos
+  // datos: lo que una guarda llega a las demás, que lo toman sin volver a
+  // guardarlo, y ninguna pisa lo de la otra.
+  saveQueue.then(() => {
+    for (const otra of BrowserWindow.getAllWindows()) {
+      if (!otra.isDestroyed() && otra.webContents.id !== evt?.sender?.id) otra.webContents.send('arttracker:datos-actualizados', data);
+    }
+  }).catch(() => {});
   return saveQueue;
 }
 
@@ -189,12 +199,46 @@ async function exportSchedule(_evt, content, suggestedName) {
   return exportPdfReport(content, suggestedName, 'Exportar cronograma ejecutivo de ArtTracker', { landscape: true });
 }
 
-function createWindow() {
+// Anotador en su propia ventana (reporte del día, reunión de estatus o
+// reunión particular): una por tipo; si ya está abierta, se trae al frente.
+const TIPOS_ANOTADOR = new Set(['reporte', 'semanal', 'particular']);
+const ventanasAnotador = new Map();
+function avisarAnotador(tipo, abierta) {
+  for (const otra of BrowserWindow.getAllWindows()) {
+    if (!otra.isDestroyed()) otra.webContents.send('arttracker:anotador-ventana', { tipo, abierta });
+  }
+}
+function abrirAnotador(_evt, tipo, eventoId = null) {
+  if (!TIPOS_ANOTADOR.has(tipo)) return false;
+  const abierta = ventanasAnotador.get(tipo);
+  if (abierta && !abierta.isDestroyed()) {
+    abierta.show();
+    abierta.focus();
+    return true;
+  }
+  const destino = `/anotador/${tipo}${eventoId ? `?evento=${encodeURIComponent(String(eventoId))}` : ''}`;
+  const win = createWindow({ ruta: destino, anotador: true });
+  ventanasAnotador.set(tipo, win);
+  win.on('closed', () => {
+    ventanasAnotador.delete(tipo);
+    avisarAnotador(tipo, false);
+  });
+  avisarAnotador(tipo, true);
+  return true;
+}
+function anotadorEncima(evt, encima) {
+  const win = BrowserWindow.fromWebContents(evt.sender);
+  if (!win || ![...ventanasAnotador.values()].includes(win)) return false;
+  win.setAlwaysOnTop(Boolean(encima), 'floating');
+  return win.isAlwaysOnTop();
+}
+
+function createWindow({ ruta = null, anotador = false } = {}) {
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1024,
-    minHeight: 700,
+    width: anotador ? 620 : 1440,
+    height: anotador ? 820 : 900,
+    minWidth: anotador ? 420 : 1024,
+    minHeight: anotador ? 480 : 700,
     titleBarStyle: 'hiddenInset',
     // Centrado en la franja de título de 40px que cruza la ventana
     // (--window-titlebar-height, .app-titlebar): (40 - 12) / 2 = 14.
@@ -232,7 +276,7 @@ function createWindow() {
     // está reoptimizando dependencias. Sin reintento la ventana se queda en
     // blanco para siempre; con él se recupera sola en cuanto Vite responde.
     let intentos = 0;
-    const cargarDev = () => win.loadURL(DEV_URL).catch(() => {});
+    const cargarDev = () => win.loadURL(ruta ? `${DEV_URL}/#${ruta}` : DEV_URL).catch(() => {});
     win.webContents.on('did-fail-load', (_evt, code, desc, url, esPrincipal) => {
       if (!esPrincipal || win.isDestroyed()) return;
       if (code === -3) return; // ERR_ABORTED: navegación reemplazada, no es fallo.
@@ -246,8 +290,9 @@ function createWindow() {
     });
     cargarDev();
   } else {
-    win.loadFile(join(__dirname, '..', 'dist', 'index.html'));
+    win.loadFile(join(__dirname, '..', 'dist', 'index.html'), ruta ? { hash: ruta } : undefined);
   }
+  return win;
 }
 
 // Publicación web: sube el snapshot redactado al repositorio de GitHub Pages
@@ -337,6 +382,9 @@ if (isPrimaryInstance) {
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     ipcMain.handle('arttracker:load', loadData);
     ipcMain.handle('arttracker:save', saveData);
+    ipcMain.handle('arttracker:abrir-anotador', abrirAnotador);
+    ipcMain.handle('arttracker:anotador-encima', anotadorEncima);
+    ipcMain.handle('arttracker:anotadores-abiertos', () => [...ventanasAnotador.keys()]);
     ipcMain.handle('arttracker:list-backups', listBackups);
     ipcMain.handle('arttracker:restore-backup', restoreBackup);
     ipcMain.handle('arttracker:export', exportData);

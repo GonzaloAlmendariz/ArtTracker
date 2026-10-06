@@ -5,7 +5,7 @@ import {
 } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
-import { AnotadorFlotanteProvider, PanelFlotante } from '../components/AnotadorFlotante.jsx';
+import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
@@ -718,7 +718,25 @@ function Shell({ tema, onCambiarTema }) {
   );
 }
 
+// La ventana propia del anotador (app instalada) muestra solo el anotador.
+function RutaAnotador() {
+  const { tipo } = useParams();
+  const [sp] = useSearchParams();
+  const { data, mutate, guardarAhora } = useStore();
+  return <VentanaAnotador tipo={tipo} eventoId={sp.get('evento')} data={data} mutate={mutate} guardarAhora={guardarAhora} />;
+}
+const esVentanaAnotador = () => /^#\/anotador\//.test(window.location.hash);
+
 export default function App({ tema = 'light', onCambiarTema }) {
+  if (esVentanaAnotador()) {
+    return (
+      <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <StoreProvider>
+          <Routes><Route path="/anotador/:tipo" element={<RutaAnotador />} /></Routes>
+        </StoreProvider>
+      </HashRouter>
+    );
+  }
   return (
     <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <StoreProvider>

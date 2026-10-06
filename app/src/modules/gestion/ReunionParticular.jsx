@@ -20,6 +20,7 @@
 // los proyectos que el texto nombra, suma todas las líneas a la nota de cada
 // uno y deja lo demás igual: corregir, quitar, revisar lo acordado, registrar.
 import { Fragment, memo, useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
+import './gestion-area.css';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -32,7 +33,7 @@ import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
-import { estiloAsignable, Progress, ViewRegion } from '../../components/ui.jsx';
+import { estiloAsignable, IconButton, Progress, ViewRegion } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
@@ -121,6 +122,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const proyectoAgenda = agenda.length > 0 ? agendada?.proyectoId : null;
   // La transcripción pegada, si la hay: fuente de datos clave, no la nota.
   const [texto, setTexto] = useState(recuperado?.texto ?? '');
+  // Reporte del día: pegar un reporte entero es una opción, no el camino.
+  const [pegarAbierto, setPegarAbierto] = useState(() => Boolean(recuperado?.texto?.trim()));
   useEffect(() => {
     guardarBorrador(claveBorrador, { titulo, fecha, proyectoIds, textos, texto, porPunto, sinProyecto }, { campos: CAMPOS_BORRADOR });
   }, [claveBorrador, titulo, fecha, proyectoIds, textos, texto, porPunto, sinProyecto]);
@@ -401,6 +404,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // mismo editor y teclas (/ @ $ #, el plan del proyecto). «Adicionales» va al
   // final y pegar un reporte entero es una opción que lo reparte en las notas.
   const adicionalesActivo = sinProyecto.length > 0;
+
   const alternarAdicionales = () => setSinProyecto((actual) => (actual.length
     ? actual.filter((seccion) => seccion.texto.trim())
     : [{ id: `sin-${Date.now()}`, titulo: 'Adicionales', texto: '' }]));
@@ -433,8 +437,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
       <section className="reunion-proyectos" aria-label="Proyectos del reporte">
         <header className="reunion-proyectos-head">
           <span className="micro-label">Proyectos activos</span>
-          <span className="tnum reunion-proyectos-n" title="Proyectos con nota en este reporte">
-            {notas.length} de {proyectos.length}
+          <span className="reporte-proyectos-acciones">
+            <span className="tnum reunion-proyectos-n" title="Proyectos con nota en este reporte">
+              {notas.length} de {proyectos.length}
+            </span>
+            {!pegarAbierto && (
+              <Button label="Pegar un reporte" variant="ghost" size="sm" icon={<IconPegarReporte aria-hidden="true" />}
+                onClick={() => setPegarAbierto(true)} />
+            )}
           </span>
         </header>
         <ul className="reunion-lista">
@@ -455,10 +465,10 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     </span>
                   </button>
                   {porRevisar[proyecto.id]?.length > 0 && (
-                    <button type="button" className="chip reporte-revisar" onClick={() => irALinea(porRevisar[proyecto.id][0])}
-                      title={porRevisar[proyecto.id].map((item) => item.motivos.find((m) => DUDA.test(m))).filter(Boolean).join('\n')}>
+                    <span className="chip reporte-revisar"
+                      title={porRevisar[proyecto.id].map((item) => `${item.original}: ${item.motivos.find((m) => DUDA.test(m))}`).join('\n')}>
                       Revisar {porRevisar[proyecto.id].length === 1 ? '1 línea' : `${porRevisar[proyecto.id].length} líneas`}
-                    </button>
+                    </span>
                   )}
                   {activo ? (
                     <span className="tnum reunion-proyecto-count">{textoNota.length} / {LIMITE_NOTA}</span>
@@ -533,54 +543,51 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         </ul>
       </section>
 
-      <details className="particular-transcripcion" open={texto || candidatas ? true : undefined}>
-        <summary>Pegar o dictar un reporte completo</summary>
-        <div className="field particular-fuente" onKeyDown={(evento) => {
-          if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey) && texto.trim()) {
-            evento.preventDefault();
-            leerReporte();
-          }
-        }}>
-          <EditorDeNota
-            value={texto}
-            onChange={setTexto}
-            limite={LIMITE_FUENTE}
-            personas={autores}
-            entregables={SIN_ENTREGABLES}
-            actividades={SIN_ENTREGABLES}
-            etiqueta="Reporte completo para repartir"
-            placeholder="Nombre de cada proyecto y debajo sus viñetas"
-          />
-          {destinos.length > 0 && (
-            <ul className="reporte-destinos" aria-label="A dónde irá cada sección">
-              {destinos.map((destino) => {
-                const proyecto = destino.proyectoId ? nombreProyecto(destino.proyectoId) : null;
-                return (
-                  <li key={destino.clave} data-sin-proyecto={proyecto ? undefined : ''}>
-                    {proyecto ? (<><IconoProyecto proyecto={proyecto} size="compacto" /><span className="chip">{proyecto.codigo}</span></>)
-                      : <span className="chip">Sin proyecto</span>}
-                    <span>{proyecto ? proyecto.nombre : destino.titulo}</span>
-                    <small className="tnum">{destino.lineas} {destino.lineas === 1 ? 'línea' : 'líneas'}</small>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="particular-fuente-pie">
-            <Button label="Repartir en los proyectos" variant="secondary" size="sm" icon={<IconPegarReporte aria-hidden="true" />}
-              tooltip="Repartir en los proyectos (⌘↵)" isDisabled={!texto.trim()} onClick={leerReporte} />
+      {pegarAbierto && (
+        <section className="reporte-pegar" aria-label="Pegar un reporte completo">
+          <header className="reporte-pegar-head">
+            <strong>Pegar un reporte completo</strong>
+            <IconButton className="btn-ghost reporte-pegar-cerrar" label="Cerrar" Icon={IconCerrar} onClick={() => setPegarAbierto(false)} />
+          </header>
+          <div className="reporte-pegar-editor" onKeyDown={(evento) => {
+            if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey) && texto.trim()) {
+              evento.preventDefault();
+              leerReporte();
+            }
+          }}>
+            <EditorDeNota
+              value={texto}
+              onChange={setTexto}
+              limite={LIMITE_FUENTE}
+              personas={autores}
+              entregables={SIN_ENTREGABLES}
+              actividades={SIN_ENTREGABLES}
+              etiqueta="Reporte completo para repartir"
+              autoFocus
+              placeholder="Nombre de cada proyecto y debajo sus viñetas"
+            />
           </div>
-        </div>
-        {candidatas !== null && (
-          <ListaCandidatas
-            candidatas={candidatas} proyectoIds={proyectoIds} editando={editando} altas={altas} aceptadas={aceptadas.length}
-            data={data} autores={autores} nombreProyecto={nombreProyecto} reporte
-            onAceptarAltas={aceptarAltas} onCambiar={cambiar} onCambiarLinea={cambiarLinea}
-            onMover={moverLinea} todosLosProyectos={proyectos}
-            onAnadir={anadir} onQuitar={quitar} onEditando={setEditando}
-          />
-        )}
-      </details>
+          <footer className="reporte-pegar-pie">
+            {destinos.length > 0 && (
+              <ul className="reporte-destinos" aria-label="A dónde irá cada sección">
+                {destinos.map((destino) => {
+                  const proyecto = destino.proyectoId ? nombreProyecto(destino.proyectoId) : null;
+                  return (
+                    <li key={destino.clave} data-sin-proyecto={proyecto ? undefined : ''}>
+                      {proyecto ? (<><IconoProyecto proyecto={proyecto} size="compacto" /><span className="chip">{proyecto.codigo}</span></>)
+                        : <span className="chip">Sin proyecto</span>}
+                      <span>{proyecto ? proyecto.nombre : destino.titulo}</span>
+                      <small className="tnum">{destino.lineas} {destino.lineas === 1 ? 'línea' : 'líneas'}</small>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <Button label="Repartir en los proyectos" variant="primary" size="sm" icon={<IconPegarReporte aria-hidden="true" />}
+              tooltip="Repartir en los proyectos (⌘↵)" isDisabled={!texto.trim()} onClick={() => { leerReporte(); setPegarAbierto(false); }} />
+          </footer>
+        </section>
+      )}
     </>
   );
 
@@ -842,10 +849,18 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         </>)}
 
         <div className="dialog-actions reunion-actions">
-          <span className="reunion-resumen" id="particular-resumen">
-            <IconParticipantes aria-hidden="true" />
-            {faltaParaRegistrar}
-          </span>
+          {/* En el reporte el pie solo dice cuánto se registrará; lo que falta
+              lo dice el botón al pasar el mouse. */}
+          {reporte && !enRevision ? (
+            <span className="reunion-resumen" id="particular-resumen">
+              {valido ? faltaParaRegistrar : <span className="sr-only">{faltaParaRegistrar}</span>}
+            </span>
+          ) : (
+            <span className="reunion-resumen" id="particular-resumen">
+              <IconParticipantes aria-hidden="true" />
+              {faltaParaRegistrar}
+            </span>
+          )}
           {enRevision
             ? <Button label="Volver a la nota" variant="ghost" onClick={acordado.volverALaNota} />
             : <Button label={enPagina ? 'Descartar' : 'Cancelar'} variant="ghost" onClick={enPagina ? descartarBorrador : onCerrar} />}

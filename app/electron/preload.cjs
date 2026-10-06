@@ -20,6 +20,20 @@ contextBridge.exposeInMainWorld('arttracker', {
     return () => ipcRenderer.removeListener('arttracker:open-calendar', handler);
   },
   import: () => ipcRenderer.invoke('arttracker:import'),
+  // Anotador en su propia ventana y datos compartidos entre ventanas.
+  abrirAnotador: (tipo, eventoId = null) => ipcRenderer.invoke('arttracker:abrir-anotador', tipo, eventoId),
+  anotadorEncima: (encima) => ipcRenderer.invoke('arttracker:anotador-encima', encima),
+  anotadoresAbiertos: () => ipcRenderer.invoke('arttracker:anotadores-abiertos'),
+  onAnotadorVentana: (callback) => {
+    const handler = (_event, estado) => callback(estado);
+    ipcRenderer.on('arttracker:anotador-ventana', handler);
+    return () => ipcRenderer.removeListener('arttracker:anotador-ventana', handler);
+  },
+  onDatosActualizados: (callback) => {
+    const handler = (_event, datos) => callback(datos);
+    ipcRenderer.on('arttracker:datos-actualizados', handler);
+    return () => ipcRenderer.removeListener('arttracker:datos-actualizados', handler);
+  },
   openExternal: (url) => ipcRenderer.invoke('arttracker:open-external', url),
   leerCalendarioExterno: (url) => ipcRenderer.invoke('arttracker:read-external-calendar', url),
   reporteEquipo: {

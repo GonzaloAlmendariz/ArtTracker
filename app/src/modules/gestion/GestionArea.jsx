@@ -285,20 +285,24 @@ function CoberturaDatos({ data }) {
 function ReporteDelDia() {
   const { data, mutate } = useStore();
   const [vuelta, setVuelta] = useState(0);
-  const { flotante, cerrar, desplegar } = useAnotadorFlotante();
-  // Abierto en el panel aparte: aquí no se abre otro sobre el mismo borrador.
-  const enPanel = flotante?.tipo === 'reporte';
+  const { flotante, cerrar, desplegar, enVentana, abrirEnVentana } = useAnotadorFlotante();
+  // Abierto en el panel o en su ventana aparte: aquí no se abre otro sobre el
+  // mismo borrador.
+  const enOtraVentana = enVentana.has('reporte');
+  const enPanel = flotante?.tipo === 'reporte' || enOtraVentana;
   return (
     <div className="page-frame gestion-frame">
       <PageHeader eyebrow="Gestión del área" title="Reporte del día" />
       {enPanel ? (
         <EmptyState
-          title="El reporte está abierto en el panel aparte"
+          title={enOtraVentana ? 'El reporte está abierto en su propia ventana' : 'El reporte está abierto en el panel aparte'}
           description="Puedes seguir escribiendo ahí mientras usas la app"
-          actions={(<>
-            <Button label="Mostrar el panel" variant="secondary" onClick={desplegar} />
-            <Button label="Traer aquí" variant="primary" onClick={cerrar} />
-          </>)}
+          actions={enOtraVentana
+            ? <Button label="Mostrar la ventana" variant="primary" onClick={() => abrirEnVentana({ tipo: 'reporte' })} />
+            : (<>
+              <Button label="Mostrar el panel" variant="secondary" onClick={desplegar} />
+              <Button label="Traer aquí" variant="primary" onClick={cerrar} />
+            </>)}
         />
       ) : (
         <ReunionParticular key={vuelta} data={data} mutate={mutate} reporte enPagina onCerrar={() => setVuelta((n) => n + 1)} />

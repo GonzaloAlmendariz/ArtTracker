@@ -11,6 +11,7 @@
 // y su autor son inmutables, y solo se pueden sumar los proyectos que quedaron
 // sin nota. Corregir una nota ya escrita es trabajo de la bitácora del proyecto.
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import './gestion-area.css';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
