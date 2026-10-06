@@ -31,6 +31,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import BitacoraFormattedContent from '../../components/BitacoraFormattedContent.jsx';
 import EditorRico from '../../components/EditorRico.jsx';
+import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { estiloAsignable, Progress, ViewRegion } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
 import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
@@ -455,7 +456,11 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     return (
                       <li key={destino.clave} data-sin-proyecto={proyecto ? undefined : ''}>
                         {proyecto ? (
-                          <span className="chip particular-codigo" style={proyecto.color ? estiloAsignable(proyecto.color) : undefined}>{proyecto.codigo}</span>
+                          <>
+                            {/* El color va en el ícono del proyecto; el código, en un chip neutro que se lee bien (U31). */}
+                            <IconoProyecto proyecto={proyecto} size="compacto" />
+                            <span className="chip">{proyecto.codigo}</span>
+                          </>
                         ) : (
                           <span className="chip">Sin proyecto</span>
                         )}

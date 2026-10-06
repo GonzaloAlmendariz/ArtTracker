@@ -99,7 +99,7 @@ encuentra nada pendiente.
 | U28 | En la lista del reporte casi todas las líneas dicen «Revisar» (por «Falta quién» o «Falta cuándo»): ruido que tapa lo que sí hay que mirar | media | 3 de 3 en ?demo; 22 de 24 en el banco | hecha: en el reporte «Revisar» solo con destino, persona o fecha dudosos: 1 de 3 en ?demo (la que nombra otro proyecto), 0 de 24 en el banco |
 | U29 | «Revisar lo acordado» con un reporte largo (como el del 5 oct en ?demo): cuántas propuestas salen, si se recorren rápido y si «Registrar» sin marcar nada es obvio | media | 6 propuestas, 2223 px, todas abiertas | hecha: en el reporte la tarjeta sin marcar muestra solo su línea; marcarla abre su editor (700 px; 959 con una marcada). Reuniones sin cambio |
 | U30 | Nombre propuesto para el plan desde una línea con fecha entre paréntesis: «… (debería estar lista para el 15 de octubre)» queda «… (debería estar lista )» | media | 1 en ?demo | hecha: el paréntesis con fecha sale entero de `nombreLimpio`; «(3 PPTs)» se queda |
-| U31 | Barrido de regresión tras U17–U30: qa:truncados (1440 y 1180), qa:bordes, qa:suelto, qa:choques, qa:dialogos y qa:estetica | media | último barrido en U16 | pendiente |
+| U31 | Barrido de regresión tras U17–U30: qa:truncados (1440 y 1180), qa:bordes, qa:suelto, qa:choques, qa:dialogos y qa:estetica | media | estética: 8 exigidas (barra del editor compacto 1.91:1, chips de destinos 4.37:1) | hecha: barra tenue a .75 (≥3:1, también en reuniones), destinos con ícono del proyecto y chip neutro: estética 0 exigidas; truncados, suelto, bordes y diálogos limpios; choques 2 preexistentes en Indicadores; «sin-medicion» de la ruta vacía (9 textos) no exigida |
 
 ## Decisiones abiertas
 
@@ -137,4 +137,5 @@ encuentra nada pendiente.
 | 2026-10-06 | U27 | fcc0fd6 | ?demo: chip en la sección a 294 px; clic lleva la línea a la vista (foco antes del desplazamiento) |
 | 2026-10-06 | U28 | a8c5f0c | ?demo 3→1 «Revisar»; banco 22→0; reunión particular sin cambio |
 | 2026-10-06 | U29 | ac30fee | ?demo: 2223 → 700 px; marcar abre el editor; build PASS |
-| 2026-10-06 | U30 | (en el commit siguiente) | mutante: 1 prueba falla; lib 837 |
+| 2026-10-06 | U30 | 9eeaeb2 | mutante: 1 prueba falla; lib 837 |
+| 2026-10-06 | U31 | (en el commit siguiente) | qa:estetica 8 → 0 exigidas |

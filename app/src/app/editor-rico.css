@@ -89,7 +89,7 @@
 .editor-rico.is-compacto .editor-rico-barra {
   border-bottom-color: transparent;
   background: transparent;
-  opacity: .45;
+  opacity: .75;
   transition: opacity var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
 .editor-rico.is-compacto:focus-within .editor-rico-barra {
