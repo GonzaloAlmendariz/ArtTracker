@@ -92,7 +92,7 @@ encuentra nada pendiente.
 | U21 | El reporte del 5 oct dictado en un solo párrafo («En Hostigamiento UNSA, coordinar…») | media | 21/24 (adicionales → Acreditación) | hecha: «En adicionales, …» o «Adicionales, …» abre la parte sin proyecto: 24/24 |
 | U22 | Al abrir Reporte del día el cursor ya está en el editor (el textarea lo tenía; el editor de U8 puede haberlo perdido) | alta | foco en BODY | hecha: `autoFocus` en EditorRico (solo en la página): foco en el editor; mutante vuelve a BODY |
 | U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | hecha sin cambios: tecla a tecla «- » abre viñeta; lo insertado de una vez (dictado) queda «- …» hasta salir del campo, pero la fila de destinos ya lo lee bien (SAT 2 + Adicionales 1) |
-| U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | pendiente |
+| U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | hecha: mismo editor con formato; la transcripción de reunión particular sigue en su campo |
 
 ## Decisiones abiertas
 
@@ -122,3 +122,4 @@ encuentra nada pendiente.
 | 2026-10-05 | U21 | e3e8a4a | dictado 24/24 con y sin «En»; mutante: 1 prueba falla; 2 oct 108; lib 835 |
 | 2026-10-05 | U22 | 1c2876f | ?demo con el panel visible: activeElement = editor; sin el cambio, BODY |
 | 2026-10-05 | U23 | (este commit) | escrito a mano en ?demo: viñetas y destinos correctos; sin cambios de código |
+| 2026-10-05 | U24 | (en el commit siguiente) | ?demo: 0 textarea en el reporte leído; pegar una sección en el editor, aviso de releer y «Volver a leer» la suma |

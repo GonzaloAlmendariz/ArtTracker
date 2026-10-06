@@ -621,7 +621,21 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         <details className="particular-transcripcion" open={texto ? true : undefined}>
           <summary>{reporte ? 'Reporte pegado' : '¿Tienes una transcripción? Pégala y elige qué sumar a la nota'}</summary>
         <div className="field particular-fuente">
-          <label htmlFor="particular-texto">{reporte ? 'Reporte' : 'Transcripción'}</label>
+          {reporte ? (<>
+            {/* El reporte se corrige con el mismo editor con que se escribió (U24). */}
+            <span className="micro-label">Reporte</span>
+            <EditorDeNota
+              value={texto}
+              onChange={setTexto}
+              limite={LIMITE_FUENTE}
+              personas={autores}
+              entregables={SIN_ENTREGABLES}
+              actividades={SIN_ENTREGABLES}
+              etiqueta="Reporte pegado"
+              placeholder="Nombre del proyecto y debajo sus viñetas"
+            />
+          </>) : (<>
+          <label htmlFor="particular-texto">Transcripción</label>
           <textarea
             id="particular-texto"
             className="textarea"
@@ -631,6 +645,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             placeholder={'[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.'}
             onChange={(evento) => setTexto(evento.target.value)}
           />
+          </>)}
           <div className="particular-fuente-pie">
             {!reporte && (
               <small>
