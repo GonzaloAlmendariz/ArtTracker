@@ -402,7 +402,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
 
   const cuerpo = (
       <div className={enPagina ? 'particular-form reporte-pagina-cuerpo' : 'astryx-dialog-cuerpo particular-form'}>
-        {!enRevision && <AvisoBorrador borrador={recuperado} onDescartar={descartarBorrador} />}
+        {!enRevision && <AvisoBorrador borrador={recuperado} onDescartar={enPagina ? null : descartarBorrador} />}
         {enRevision ? (
           <RevisarAcordado
             data={data}
