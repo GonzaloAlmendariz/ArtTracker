@@ -91,7 +91,8 @@ encuentra nada pendiente.
 | U20 | Pegar desde Notas de Apple o Word (portapapeles con HTML: <ul>, <b>, <div>) y que se lea igual que el texto plano | alta | Notas bien; Word dejaba «·» en párrafos sueltos | hecha: lo de Word (y «•»/«·» en texto plano) entra como viñetas; Notas sigue por su lista |
 | U21 | El reporte del 5 oct dictado en un solo párrafo («En Hostigamiento UNSA, coordinar…») | media | 21/24 (adicionales → Acreditación) | hecha: «En adicionales, …» o «Adicionales, …» abre la parte sin proyecto: 24/24 |
 | U22 | Al abrir Reporte del día el cursor ya está en el editor (el textarea lo tenía; el editor de U8 puede haberlo perdido) | alta | foco en BODY | hecha: `autoFocus` en EditorRico (solo en la página): foco en el editor; mutante vuelve a BODY |
-| U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | pendiente |
+| U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | hecha sin cambios: tecla a tecla «- » abre viñeta; lo insertado de una vez (dictado) queda «- …» hasta salir del campo, pero la fila de destinos ya lo lee bien (SAT 2 + Adicionales 1) |
+| U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | pendiente |
 
 ## Decisiones abiertas
 
@@ -119,4 +120,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U17 | dbaa592 | ?demo: 2 <ul> y 6 <li>; banco 24/24 en 24 líneas; 2 oct con reporte 108 en 27 líneas; lib 834 |
 | 2026-10-05 | U20 | 87421c3 | ?demo: Notas 3 secciones; Word 2 <ul> y texto con «- », sin «·» |
 | 2026-10-05 | U21 | e3e8a4a | dictado 24/24 con y sin «En»; mutante: 1 prueba falla; 2 oct 108; lib 835 |
-| 2026-10-05 | U22 | (en el commit siguiente) | ?demo con el panel visible: activeElement = editor; sin el cambio, BODY |
+| 2026-10-05 | U22 | 1c2876f | ?demo con el panel visible: activeElement = editor; sin el cambio, BODY |
+| 2026-10-05 | U23 | (este commit) | escrito a mano en ?demo: viñetas y destinos correctos; sin cambios de código |
