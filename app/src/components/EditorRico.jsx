@@ -7,6 +7,7 @@
 // leen exactamente lo que leían antes.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Extension } from '@tiptap/core';
+import { Slice } from '@tiptap/pm/model';
 import { Plugin, PluginKey, Selection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -665,17 +666,15 @@ export default function EditorRico({
       // párrafos con guion (U8 del loop del reporte del día).
       handlePaste(view, event) {
         const datos = event.clipboardData;
-        if (!datos || datos.types.includes('text/html') || !datos.getData('text/plain')) return false;
-        setTimeout(() => {
-          if (view.isDestroyed) return;
-          const documento = view.state.doc.toJSON();
-          const normalizado = textoADocumento(documentoATexto(documento));
-          if (JSON.stringify(documento) === JSON.stringify(normalizado)) return;
-          const nodo = view.state.schema.nodeFromJSON(normalizado);
-          const tr = view.state.tr.replaceWith(0, view.state.doc.content.size, nodo.content);
-          view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView());
-        }, 0);
-        return false;
+        const plano = datos?.getData('text/plain');
+        if (!datos || datos.types.includes('text/html') || !plano) return false;
+        // Una frase suelta se pega dentro de la línea, como siempre.
+        if (!/\n/.test(plano.trim())) return false;
+        // Se lee como el texto ligero de siempre: las viñetas seguidas quedan
+        // en una sola lista, igual que escritas a mano (U17).
+        const nodo = view.state.schema.nodeFromJSON(textoADocumento(plano.replace(/\r\n?/g, '\n')));
+        view.dispatch(view.state.tr.replaceSelection(new Slice(nodo.content, 0, 0)).scrollIntoView());
+        return true;
       },
     },
     onUpdate({ editor: instancia }) {

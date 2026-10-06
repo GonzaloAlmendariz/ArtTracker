@@ -85,7 +85,7 @@ encuentra nada pendiente.
 | U14 | Lista de proyectos relacionados: interruptores, orden y conteo | media | 6 casillas | hecha: en el reporte, sin casillas; «Agrega otro proyecto al reporte» + quitar por sección (lo escrito vuelve al agregarlo) |
 | U15 | Volver al texto desde la vista leída sin perder correcciones | media | «Volver a leer» leía distinto (sin `reporte`) y avisaba «desactualizada» al mover secciones | hecha: relee igual que «Leer el reporte», con Deshacer; mover o quitar secciones ya no avisa |
 | U16 | QA visual 1440×900 y 1180×720 + `qa:jerga`, `qa:truncados`, `qa:bordes`, `qa:suelto` | media | ruta sin escenario escrito ni leído | hecha: escenario en qa-rutas (escrito y leído); truncados 0 fuera a 1440 y 1180 (había 1: «Elige un proyecto»), bordes, suelto y choques limpios en la ruta |
-| U17 | Viñetas pegadas: cada una queda en su propia lista (texto con línea en blanco entre viñetas); espacio entre viñetas mayor que al escribirlas | media | sin medir | pendiente |
+| U17 | Viñetas pegadas: cada una queda en su propia lista (texto con línea en blanco entre viñetas); espacio entre viñetas mayor que al escribirlas | media | 6 listas para 6 viñetas | hecha: el pegado de varias líneas se lee como texto ligero (2 listas para 6 viñetas; una frase suelta se pega en la línea); de paso, una viñeta corta («Revisar la base») ya no se pierde |
 | U18 | Comprobar con la sonda local de nombres reales (fuera del repo) que el reporte del 5 oct queda 23/23 | alta | ~8/23 | hecha: 23/23 en su proyecto (3 de Adicionales sin proyecto); las 2 «MAL» de la sonda son de su emparejado por texto |
 | U19 | Registrar el reporte leído en ?demo de punta a punta (notas por proyecto, lo acordado al plan) sin errores | alta | sin medir | hecha: Leer → línea de Adicionales a SOC-2026 → Revisar lo acordado (3) → «Reporte registrado: 4 notas en la bitácora» → Deshacer; la página sigue en pie tras recargar |
 
@@ -111,4 +111,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U14 | 5498a38 | ?demo: 0 casillas, 3 botones quitar; quitar y volver a agregar conserva el texto; build PASS, visual-kit 39 |
 | 2026-10-05 | U15 | d25de16 | ?demo: quitar sección sin aviso; releer 3→4 secciones; Deshacer vuelve a 3 |
 | 2026-10-05 | U16+U6b | 35748ae | truncados 1180: 1→0 fuera de lo permitido; mover «consultas de estudio» a SOC-2026 en ?demo; choques: 2 preexistentes en /panorama/indicadores |
-| 2026-10-05 | U18+U19 | (en el commit siguiente) | sonda real 23/23; registro en ?demo con 4 notas y Deshacer; consola: solo un «useStore fuera de StoreProvider» de un cambio en caliente anterior (store.jsx?t=…), sin repetirse en el flujo |
+| 2026-10-05 | U18+U19 | feffeed | sonda real 23/23; registro en ?demo con 4 notas y Deshacer; consola: solo un «useStore fuera de StoreProvider» de un cambio en caliente anterior (store.jsx?t=…), sin repetirse en el flujo |
+| 2026-10-05 | U17 | (en el commit siguiente) | ?demo: 2 <ul> y 6 <li>; banco 24/24 en 24 líneas; 2 oct con reporte 108 en 27 líneas; lib 834 |

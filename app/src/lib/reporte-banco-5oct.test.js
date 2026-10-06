@@ -109,3 +109,10 @@ test('las esperas del 5 oct dicen de quién cuando el texto lo dice', () => {
   assert.deepEqual(lineas.find((l) => l.original.includes('respuesta de la facultad')).espera, { de: 'Facultad' });
   assert.ok(lineas.find((l) => l.original.includes('aprobación definitiva')).espera);
 });
+
+// Una viñeta corta del reporte no se pierde (U17): «Revisar la base» tiene 3
+// palabras y el mínimo de una conversación es 4.
+test('una viñeta corta del reporte no se pierde', () => {
+  const lineas = leer('Ser Joven:\n- Revisar la base\n- Cerrar campo el martes');
+  assert.ok(lineas.some((l) => l.original === 'Revisar la base' && l.proyectoId === 'p-joven'));
+});

@@ -714,7 +714,7 @@ function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {
         hablante = null;
         proyectoDeEncabezado = null;
         seccionSinProyecto = null;
-        salida.push({ texto: encabezado[1].trim(), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema: null, fila });
+        salida.push({ texto: encabezado[1].trim(), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema: null, fila, titulo: true });
         continue;
       }
       const titulo = normalizar(encabezado[1]).replace(/[*_]/g, '').trim();
@@ -911,7 +911,8 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
     const n = normalizar(original);
     const palabras = n.split(/\s+/).filter(Boolean);
-    const esRuido = palabras.length < (oracion.explicito ? 2 : PALABRAS_MINIMAS)
+    // En el reporte, una viñeta corta («Revisar la base») también cuenta.
+    const esRuido = palabras.length < (oracion.explicito || reporte ? 2 : PALABRAS_MINIMAS)
       || (RUIDO.test(n) && palabras.length < 8)
       || (/\?$/.test(original) && !oracion.explicito);
 
@@ -937,6 +938,11 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, 
       const parecido = proyectoParecido(original, proyectos);
       if (parecido) { proyectoEnContexto = parecido.id; contextoDicho = true; filaDelTema = null; continue; }
     }
+    // El título de un proyecto solo dice de qué se habla desde ahí: el que
+    // viene de un encabezado y, en el reporte, el que va solo en su línea
+    // («Juventud Hoy»), que con el mínimo de palabras del reporte ya no cae
+    // como ruido.
+    if (oracion.titulo || (reporte && esTitulo && nombrados.length === 1)) continue;
     const delEncabezado = oracion.proyectoDeEncabezado
       ? (() => {
         const exactos = proyectosNombrados(oracion.proyectoDeEncabezado.texto, proyectos);
