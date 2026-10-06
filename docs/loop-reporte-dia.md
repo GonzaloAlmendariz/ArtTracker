@@ -93,6 +93,7 @@ encuentra nada pendiente.
 | U22 | Al abrir Reporte del día el cursor ya está en el editor (el textarea lo tenía; el editor de U8 puede haberlo perdido) | alta | foco en BODY | hecha: `autoFocus` en EditorRico (solo en la página): foco en el editor; mutante vuelve a BODY |
 | U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | hecha sin cambios: tecla a tecla «- » abre viñeta; lo insertado de una vez (dictado) queda «- …» hasta salir del campo, pero la fila de destinos ya lo lee bien (SAT 2 + Adicionales 1) |
 | U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | hecha: mismo editor con formato; la transcripción de reunión particular sigue en su campo |
+| U25 | Cómo se ve lo registrado: la nota «Reporte del día» de cada proyecto en su Bitácora (título, viñetas, @personas, fechas, esperas) | media | sin medir | pendiente |
 
 ## Decisiones abiertas
 
