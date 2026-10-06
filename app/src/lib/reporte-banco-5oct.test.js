@@ -5,12 +5,13 @@ import { DATOS_BANCO_5OCT, FECHA_BANCO_5OCT, REPORTE_BANCO_5OCT, medirReporte } 
 
 // Piso del loop del reporte del día: cada unidad lo sube, ninguna lo baja.
 // Historia: U0 (5 oct) 10 de 24 en su proyecto, 2 perdidas; U1 20 (el
-// título con «:» abre su sección; «PerfilCCEE» ya calza por prefijo).
-const PISO = 20;
+// título con «:» abre su sección; «PerfilCCEE» ya calza por prefijo); U4 22
+// («Adicionales:» abre una sección sin proyecto).
+const PISO = 22;
 const PERDIDAS_MAX = 2;
 
 const leer = (texto = REPORTE_BANCO_5OCT) => lineasCandidatas(texto, DATOS_BANCO_5OCT, {
-  proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO_5OCT,
+  proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO_5OCT, reporte: true,
 });
 
 test('el reporte del 5 oct deja cada viñeta en su proyecto al menos como en la última unidad', () => {
@@ -35,3 +36,25 @@ for (const [nombre, cambios] of Object.entries(VARIANTES)) {
     assert.ok(enSuProyecto >= PISO, `${nombre}: ${enSuProyecto} de ${total} (piso ${PISO})`);
   });
 }
+
+// Un título que no es un proyecto, o que calza con dos («Convivencia:» con
+// USUR y UNORTE), deja sus líneas sin proyecto con el título a la vista; no
+// heredan el proyecto anterior (U3 y U4).
+test('un título ambiguo o ajeno deja sus líneas sin proyecto, con el título', () => {
+  const lineas = leer(REPORTE_BANCO_5OCT.replace('Convivencia UNORTE:', 'Convivencia:'));
+  const motor = lineas.find((l) => l.original.includes('motor de generación'));
+  assert.equal(motor.proyectoId, null);
+  assert.equal(motor.seccionSinProyecto, 'Convivencia');
+  const convocatoria = leer().find((l) => l.original.includes('nueva convocatoria'));
+  assert.equal(convocatoria.proyectoId, null);
+  assert.equal(convocatoria.seccionSinProyecto, 'Adicionales');
+});
+
+// Fuera del reporte (reuniones, transcripciones) «Cliente:» o «Adicionales:»
+// no cambian nada: el proyecto sigue al anterior como antes.
+test('sin la opción de reporte, un título ajeno no deja líneas sin proyecto', () => {
+  const lineas = lineasCandidatas(REPORTE_BANCO_5OCT, DATOS_BANCO_5OCT, {
+    proyectoIds: DATOS_BANCO_5OCT.proyectos.map((p) => p.id), fechaReunion: FECHA_BANCO_5OCT,
+  });
+  assert.ok(lineas.every((l) => l.proyectoId));
+});

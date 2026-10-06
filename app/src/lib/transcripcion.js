@@ -688,9 +688,13 @@ function cortarDictado(original, proyectos, indicePersona) {
 
 // Parte el texto pegado en oraciones, recordando el hablante y la sección en
 // que aparece cada una.
-function oraciones(texto, indicePersona, proyectos = []) {
+function oraciones(texto, indicePersona, proyectos = [], { reporte = false } = {}) {
   const salida = [];
   let seccion = null;
+  // En el reporte del día, el título de algo que no es un proyecto
+  // («Adicionales:», «Convivencia:» cuando hay dos) abre una sección sin
+  // proyecto: lo que sigue no hereda el anterior (U4 del loop del reporte).
+  let seccionSinProyecto = null;
   let hablante = null;
   let proyectoDeEncabezado = null;
   const lineas = String(texto ?? '').normalize('NFC').replace(/\r\n?/g, '\n').split('\n');
@@ -709,7 +713,16 @@ function oraciones(texto, indicePersona, proyectos = []) {
         seccion = null;
         hablante = null;
         proyectoDeEncabezado = null;
+        seccionSinProyecto = null;
         salida.push({ texto: encabezado[1].trim(), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema: null, fila });
+        continue;
+      }
+      const titulo = normalizar(encabezado[1]).replace(/[*_]/g, '').trim();
+      if (reporte && !tipo && !indicePersona.some(([clave]) => clave === titulo) && !HABLANTE_GENERICO.test(titulo)) {
+        seccion = null;
+        hablante = null;
+        proyectoDeEncabezado = null;
+        seccionSinProyecto = encabezado[1].replace(/[*_]/g, '').trim();
         continue;
       }
       if (tipo || /^#/.test(linea)) {
@@ -740,7 +753,7 @@ function oraciones(texto, indicePersona, proyectos = []) {
           continue;
         }
         // «Decisión: …» o «Pendiente: …» en la misma línea.
-        salida.push(...partir(resto).map((o) => ({ texto: o, seccion: seccionEnLinea, hablante: null, explicito: true, proyectoDeEncabezado })));
+        salida.push(...partir(resto).map((o) => ({ texto: o, seccion: seccionEnLinea, hablante: null, explicito: true, proyectoDeEncabezado, sinProyecto: seccionSinProyecto })));
         continue;
       } else if (resto && esProyecto(conHablante[1], proyectos)) {
         // «Ayuda Monetaria: terminar…»: el proyecto, no alguien que habla.
@@ -754,6 +767,9 @@ function oraciones(texto, indicePersona, proyectos = []) {
       if (!linea) continue;
     }
     linea = linea.replace(/^(?:(?:[-*•+⁃‣◦–]|\d+[.)])\s*)+(?=\S)/u, '').replace(/^\[[ xX]\]\s+/, '');
+    // Un título suelto de proyecto («Acredita Institucional») cierra la
+    // sección sin proyecto.
+    if (seccionSinProyecto && linea.split(/\s+/).length <= 5 && !/[.;:!?]$/.test(linea) && esProyecto(linea, proyectos)) seccionSinProyecto = null;
     for (const partida of cortarDictado(linea, proyectos, indicePersona).flatMap(partir)) {
       // El tema dicho vale como proyecto nombrado en esta oración; las
       // siguientes lo siguen por contexto, como en una conversación.
@@ -768,11 +784,11 @@ function oraciones(texto, indicePersona, proyectos = []) {
       // se espera y después lo que eso destraba, que depende de ello (U18).
       const condicion = texto.match(CONDICION_AL_INICIO);
       if (condicion) {
-        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: false, tema, fila });
-        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: true, tema, fila });
+        salida.push({ texto: `Esperar que ${condicion[2]}`, seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: false, tema, fila });
+        salida.push({ texto: condicion[3].charAt(0).toLocaleUpperCase('es') + condicion[3].slice(1), seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: true, tema, fila });
         continue;
       }
-      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema, fila });
+      salida.push({ texto, seccion, hablante, explicito: false, proyectoDeEncabezado, sinProyecto: seccionSinProyecto, sigue: SIGUE_A_LA_ANTERIOR.test(normalizar(texto)), tema, fila });
     }
   }
   return salida;
@@ -861,7 +877,7 @@ export function leerMarcasDeResumen(texto = '') {
  *   personas: string[], fechas: string[], entregables: string[], motivos: string[],
  * }>}
  */
-export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion } = {}) {
+export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion, reporte = false } = {}) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fechaReunion ?? ''))) throw new Error('fechaReunion es obligatoria (YYYY-MM-DD)');
   const proyectos = proyectoIds
     .map((id) => lista(data?.proyectos).find((proyecto) => proyecto.id === id))
@@ -884,7 +900,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
   // La línea que dejó la oración anterior: «Con ello…» o «…de tal forma
   // que…» la siguen (dependen de ella).
   let candidataAnterior = null;
-  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas, proyectos)) {
+  for (const oracion of oraciones(leerMarcasDeResumen(texto), personas, proyectos, { reporte })) {
     const anterior = candidataAnterior;
     candidataAnterior = null;
     const original = sinMarcas(oracion.texto).replace(/[.;]+$/, '').trim();
@@ -931,7 +947,10 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
     const porEntregable = [...new Set(entregables.map((e) => e.proyectoId))];
     let proyectoId = null;
     let revisarProyecto = false;
-    if (nombrados.length === 1) proyectoId = nombrados[0].id;
+    // Bajo un título que no es proyecto, la línea queda sin proyecto salvo que
+    // ella misma nombre uno; el dueño elige después.
+    if (oracion.sinProyecto && nombrados.length !== 1) proyectoId = null;
+    else if (nombrados.length === 1) proyectoId = nombrados[0].id;
     else if (nombrados.length > 1) { proyectoId = nombrados[0].id; revisarProyecto = true; }
     else if (porEntregable.length === 1) proyectoId = porEntregable[0];
     else if (porActividad.length === 1) proyectoId = porActividad[0];
@@ -1095,6 +1114,7 @@ export function lineasCandidatas(texto, data, { proyectoIds = [], fechaReunion }
       linea,
       proyectoId,
       revisarProyecto,
+      ...(proyectoId === null && oracion.sinProyecto ? { seccionSinProyecto: oracion.sinProyecto } : {}),
       confianza,
       personas: personaIds,
       fechas: fechasIso,

@@ -71,8 +71,8 @@ encuentra nada pendiente.
 | U0 | Banco del 5 oct en `lib/reporte-banco-5oct.js` (nombres ficticios, misma forma) + `medirReporte` + prueba con piso | alta | ~8/23 | hecha 7bf2d68: 10/24, 2 perdidas |
 | U1 | Encabezado con «:» al final es título de sección | alta | 10/24 | hecha: 20/24 |
 | U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | hecha: código, minúsculas y títulos del editor («##», «**») leen 20/24 (antes «##» dejaba 4) |
-| U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | pendiente |
-| U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 3 viñetas a Acreditación | pendiente |
+| U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | hecha: orden invertido cae bien desde U1; «Convivencia:» con dos candidatos queda sin proyecto (antes heredaba) |
+| U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 2 viñetas a Acreditación | hecha en el lector (opción `reporte`): 22/24; la interfaz aún no la usa (U7) |
 | U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 7 perdidas | pendiente |
 | U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | pendiente |
 | U7 | «Sin proyecto» al registrar: elegir proyecto o guardar como nota del área | media | no existe | pendiente |
@@ -94,4 +94,5 @@ encuentra nada pendiente.
 |---|---|---|---|
 | 2026-10-05 | U0 | 7bf2d68 | banco 10/24 en su proyecto, 2 perdidas |
 | 2026-10-05 | U1 | 3e5e063 | 20/24; mutante sin el cambio vuelve a 10 y el test falla; lib 822/822 |
-| 2026-10-05 | U2 | (en el commit de la siguiente) | 3 variantes de encabezado en 20/24; mutante: «editor» cae a 4 y falla |
+| 2026-10-05 | U2 | 4524ec5 | 3 variantes de encabezado en 20/24; mutante: «editor» cae a 4 y falla |
+| 2026-10-05 | U3+U4 | (en el commit siguiente) | 22/24 con `reporte: true`; mutante: 5 de 6 pruebas fallan; lib 828 |
