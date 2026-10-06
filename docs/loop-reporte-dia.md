@@ -103,6 +103,7 @@ encuentra nada pendiente.
 | U32 | «Descartar» del pie de la página vs «Descartar borrador» del aviso: ¿el del pie borra lo escrito o solo recarga y vuelve con «Se recuperó…»? | media | no descartaba: volvía con «Se recuperó…» | hecha: en la página descarta de verdad (vuelve a escribir, título por defecto) con «Deshacer», que restaura también lo leído |
 | U33 | En la página, el aviso «Se recuperó…» trae su propio «Descartar borrador», que ahora repite al «Descartar» del pie (el dueño pidió evitar repeticiones) | baja | 2 botones que hacen lo mismo | hecha: en la página el aviso va solo; los diálogos conservan su botón |
 | U34 | Costo de leer mientras se escribe (U9): tiempo de `lineasCandidatas` con un reporte largo, para que escribir no se sienta lento | media | sin medir | hecha sin cambios: banco 1.5 ms (×4: 5.0 ms); con la demo 2.9 ms (×4: 10.5 ms), bajo 16 ms y además diferido |
+| U35 | Solo con teclado: del editor a «Leer el reporte» (⌘↵ o Tab), y en lo leído Tab por selector de sección → editor → quitar; nombres accesibles de los controles nuevos | media | sin medir | pendiente |
 
 ## Decisiones abiertas
 
