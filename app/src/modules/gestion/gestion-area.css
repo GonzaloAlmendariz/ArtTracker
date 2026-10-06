@@ -1094,6 +1094,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-nota header small[data-excede] { color: var(--danger-fg); font-weight: 700; }
 .particular-vista-pie { margin: 0; color: var(--text-faint); font-size: var(--text-micro); }
 /* Reporte del día: a dónde irá cada sección mientras se escribe (U9). */
+/* Con un reporte largo, el editor se desplaza por dentro y la fila de
+   destinos y «Leer el reporte» siguen a la vista (U37). */
+.particular-reporte .editor-rico-superficie { max-height: max(16rem, 38vh); overflow-y: auto; }
 .reporte-destinos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .reporte-destinos li {
   display: inline-flex; align-items: center; gap: var(--space-2);

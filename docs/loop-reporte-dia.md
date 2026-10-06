@@ -104,6 +104,8 @@ encuentra nada pendiente.
 | U33 | En la página, el aviso «Se recuperó…» trae su propio «Descartar borrador», que ahora repite al «Descartar» del pie (el dueño pidió evitar repeticiones) | baja | 2 botones que hacen lo mismo | hecha: en la página el aviso va solo; los diálogos conservan su botón |
 | U34 | Costo de leer mientras se escribe (U9): tiempo de `lineasCandidatas` con un reporte largo, para que escribir no se sienta lento | media | sin medir | hecha sin cambios: banco 1.5 ms (×4: 5.0 ms); con la demo 2.9 ms (×4: 10.5 ms), bajo 16 ms y además diferido |
 | U35 | Solo con teclado: del editor a «Leer el reporte» (⌘↵ o Tab), y en lo leído Tab por selector de sección → editor → quitar; nombres accesibles de los controles nuevos | media | Tab se queda en el editor; sin atajo | hecha: ⌘↵ (Ctrl+↵) lee el reporte desde el editor; el botón lo dice en su título; quitar y selectores con nombre |
+| U36 | Diagnóstico completo con el reporte largo (escribir → leer → secciones → lo acordado → registrar → Bitácora) | media | — | ◐ paso de escribir revisado (sale U37); falta de «leer» en adelante |
+| U37 | Con un reporte largo, la fila de destinos y «Leer el reporte» quedaban bajo el pliegue (814 y 954 px con 768 de alto) | alta | 954 px | hecha: el editor del paso de escribir se desplaza por dentro (máx. 38 % del alto): acciones a 761 px; recorte, bordes y truncados limpios |
 
 ## Decisiones abiertas
 
@@ -146,4 +148,5 @@ encuentra nada pendiente.
 | 2026-10-06 | U32 | 80068d7 | ?demo: leído → Descartar → 0 secciones y editor vacío, sin aviso de recuperado → Deshacer → 1 sección |
 | 2026-10-06 | U33 | 76b408a | ?demo: botones «Descartar…» 2 → 1 |
 | 2026-10-06 | U34 | 9722fb8 | node, 20 corridas: 1.5/5.0 ms banco, 2.9/10.5 ms demo |
-| 2026-10-06 | U35 | (en el commit siguiente) | ?demo: ⌘↵ con foco en el editor → 1 sección leída |
+| 2026-10-06 | U35 | efdef48 | ?demo: ⌘↵ con foco en el editor → 1 sección leída |
+| 2026-10-06 | U37 | (en el commit siguiente) | ?demo 768 de alto: acciones 954 → 761 px; qa:recorte ok |
