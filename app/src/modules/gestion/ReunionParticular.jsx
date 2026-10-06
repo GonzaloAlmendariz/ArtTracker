@@ -427,6 +427,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                 entregables={SIN_ENTREGABLES}
                 actividades={SIN_ENTREGABLES}
                 etiqueta="Reporte del día"
+                autoFocus={enPagina}
                 placeholder="Nombre del proyecto y debajo sus viñetas; usa / sección, @ persona, $ fecha"
               />
               {destinos.length > 0 && (

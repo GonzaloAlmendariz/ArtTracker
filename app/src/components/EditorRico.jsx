@@ -473,6 +473,8 @@ export default function EditorRico({
   personas = [],
   entregables = [],
   actividades = [],
+  // El cursor entra solo al abrir (el reporte del día en su página, U22).
+  autoFocus = false,
 }) {
   // El menú del «@» vive en React pero lo maneja un plugin de ProseMirror, que
   // se crea una sola vez: todo lo que el plugin necesita leer va por refs.
@@ -651,6 +653,7 @@ export default function EditorRico({
       }),
     ],
     content: textoADocumento(value),
+    autofocus: autoFocus ? 'end' : false,
     // La barra refleja lo que hay bajo el cursor; sin esto no se repinta al
     // mover la selección.
     shouldRerenderOnTransaction: true,
