@@ -532,6 +532,10 @@ export function nombreLimpio(texto = '', { fechaNota = null, quitarHora = false 
   if (quitarHora) actual = actual.replace(HORA_DICHA, ' ');
   // Las fechas escritas, de la última a la primera, con la palabra que las unía.
   if (fechaNota) {
+    // Un paréntesis que da el plazo («(debería estar lista para el 15 de
+    // octubre)») habla de la fecha, que va en su campo: sale entero (U30 del
+    // loop del reporte del día).
+    actual = actual.replace(/\s*\([^()]*\)/g, (parentesis) => (fechasDeTexto(parentesis, fechaNota).length ? ' ' : parentesis));
     for (const hallada of fechasDeTexto(actual, fechaNota).reverse()) {
       const antes = sinConectorAlFinal(actual.slice(0, hallada.inicio).replace(DIA_DICHO, ' '));
       actual = `${antes} ${actual.slice(hallada.fin)}`;

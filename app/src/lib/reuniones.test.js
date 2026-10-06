@@ -647,3 +647,14 @@ test('una reunión acordada con la fecha y la hora escritas a mano se agenda con
   assert.equal(tablas.fecha, '2026-10-02');
   assert.equal(tablas.hora, '10:00');
 });
+
+// Un paréntesis que da el plazo sale entero del nombre del plan (U30 del loop
+// del reporte del día); antes quedaba «… aulas (debería estar lista )».
+test('el paréntesis con el plazo no queda colgando en el nombre del plan', async () => {
+  const { nombreLimpio } = await import('./reuniones.js');
+  assert.equal(
+    nombreLimpio('Coordinar el cálculo de la muestra y selección de aulas (debería estar lista para el 15 de octubre)', { fechaNota: '2026-10-05' }),
+    'Coordinar el cálculo de la muestra y selección de aulas',
+  );
+  assert.equal(nombreLimpio('Preparar material para las capacitaciones (3 PPTs)', { fechaNota: '2026-10-05' }), 'Preparar material para las capacitaciones (3 PPTs)');
+});
