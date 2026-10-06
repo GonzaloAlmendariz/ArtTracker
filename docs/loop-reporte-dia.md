@@ -96,7 +96,7 @@ encuentra nada pendiente.
 | U25 | Cómo se ve lo registrado: la nota «Reporte del día» de cada proyecto en su Bitácora (título, viñetas, @personas, fechas, esperas) | media | sin medir | hecha sin cambios: «Reporte del día», título del reporte, casillas, @Ulises @Gonzalo, fecha y «esperando»; sin texto crudo |
 | U26 | Una viñeta bajo el título de un proyecto que nombra a otro («Ser Joven:» … «Revisar con Convivencia USUR…»): ¿a cuál va y se avisa? | media | 2 viñetas se iban a USUR sin aviso | hecha: el título manda, la línea dice «También nombra USUR26: va con su título» y la siguiente no cambia de tema |
 | U27 | Los avisos de una línea («También nombra…», «Nombra más de un proyecto») ¿se ven sin abrir «Reporte pegado»? Medir dónde aparecen y si la sección afectada lo señala | media | aviso a 1182 px con pantalla de 768; la sección no decía nada | hecha: «Revisar 1 línea» en el encabezado de la sección lleva a la línea con el foco en su destino |
-| U28 | En la lista del reporte casi todas las líneas dicen «Revisar» (por «Falta quién» o «Falta cuándo»): ruido que tapa lo que sí hay que mirar | media | 3 de 3 con «Revisar» en ?demo | pendiente |
+| U28 | En la lista del reporte casi todas las líneas dicen «Revisar» (por «Falta quién» o «Falta cuándo»): ruido que tapa lo que sí hay que mirar | media | 3 de 3 en ?demo; 22 de 24 en el banco | hecha: en el reporte «Revisar» solo con destino, persona o fecha dudosos: 1 de 3 en ?demo (la que nombra otro proyecto), 0 de 24 en el banco |
 
 ## Decisiones abiertas
 
@@ -129,4 +129,5 @@ encuentra nada pendiente.
 | 2026-10-05 | U24 | 8ae2346 | ?demo: 0 textarea en el reporte leído; pegar una sección en el editor, aviso de releer y «Volver a leer» la suma |
 | 2026-10-05 | U25 | (este commit) | ?demo: 2 notas «Reporte del día» en Bitácora, limpias; recarga deja 0 |
 | 2026-10-06 | U26 | 76791dd | mutante: 1 prueba falla; banco 24/24, dictado 24/24, 2 oct 108; lib 836 |
-| 2026-10-06 | U27 | (en el commit siguiente) | ?demo: chip en la sección a 294 px; clic lleva la línea a la vista (foco antes del desplazamiento) |
+| 2026-10-06 | U27 | fcc0fd6 | ?demo: chip en la sección a 294 px; clic lleva la línea a la vista (foco antes del desplazamiento) |
+| 2026-10-06 | U28 | (en el commit siguiente) | ?demo 3→1 «Revisar»; banco 22→0; reunión particular sin cambio |

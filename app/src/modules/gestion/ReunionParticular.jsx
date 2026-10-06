@@ -824,6 +824,11 @@ function PuntosDeAgenda({ agenda, porPunto, otros, onPunto, onOtros, editorProps
 
 // El editor de cada nota solo se vuelve a dibujar si cambia lo suyo.
 const EditorDeNota = memo(EditorRico);
+// En el reporte, «Revisar» marca solo lo que puede estar mal leído: el destino,
+// una persona o una fecha dudosa. Que falte quién o cuándo no es un error de
+// lectura y queda como detalle (U28 del loop del reporte del día).
+const DUDA = /^(?:También nombra|Nombra más de un proyecto|No nombra el proyecto)|puede ser|revisa la fecha|se reconoció por algunas palabras/;
+const pideMirada = (item) => Boolean(item.revisarProyecto) || (item.motivos ?? []).some((motivo) => DUDA.test(motivo));
 const SIN_ENTREGABLES = [];
 
 // Las líneas leídas del texto pegado, con sus acciones. Memorizada: escribir el
@@ -867,7 +872,7 @@ const ListaCandidatas = memo(function ListaCandidatas({
                           </span>
                           {item.editada ? (
                             <span className="particular-corregida">Corregida</span>
-                          ) : item.confianza === 'media' && (
+                          ) : (reporte ? pideMirada(item) : item.confianza === 'media') && (
                             <span className="particular-confianza" title="ArtTracker no está seguro de algo en esta línea; revisa los detalles">
                               Revisar
                             </span>
