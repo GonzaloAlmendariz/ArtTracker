@@ -1104,6 +1104,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .reporte-destinos li small { color: var(--text-faint); font-size: var(--text-micro); }
 .particular-nota header .reporte-quitar { margin-left: auto; }
+.reporte-revisar { cursor: pointer; border: 0; color: var(--warn-fg); background: var(--warn-bg); font: inherit; font-size: var(--text-micro); }
 .reporte-agregar { display: flex; }
 
 @media (max-width: 900px) {
