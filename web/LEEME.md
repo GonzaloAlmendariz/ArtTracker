@@ -63,8 +63,36 @@ vivan en una sola máquina.
    app (sin datos) se ve sin login; la API igual exige el JWT de Access.
    `ACCESO_LOCAL` es solo para `npm run local`: nunca va en `[vars]` ni en
    los secretos de producción (y aun así solo actúa en `http://localhost`).
-6. Subir los datos actuales: abrir la app web y usar Más opciones › Importar
-   datos con el archivo exportado desde la app de escritorio.
+6. Subir los datos actuales (una sola vez). En la app web, Más opciones ›
+   Importar datos, y elegir el archivo de datos de la app de escritorio:
+   `~/Library/Application Support/ArtTracker/arttracker-data.json` (en
+   Finder: Ir › Ir a la carpeta…). Ese archivo, a diferencia de «Exportar
+   datos», conserva los enlaces del reporte del equipo y la dirección del
+   calendario, así que nada hay que volver a configurar. Antes de subirlo,
+   cerrar la app de escritorio para que no siga guardando en paralelo.
+   Mientras no haya datos subidos, la API abierta y el MCP no escriben (409),
+   para que un agente no cree una cartera vacía.
+
+## Lista para el día del despliegue
+
+- [ ] Cuenta de Cloudflare elegida (la del servicio del reporte sirve).
+- [ ] Bucket `arttracker-datos` creado; regla de ciclo de vida para
+      `respaldos/` (90 días) y `operaciones/` (180 días).
+- [ ] `npm run desplegar` sin errores; la app abre en `*.workers.dev`.
+- [ ] Access: aplicación con política por correo; `ACCESS_EQUIPO`,
+      `ACCESS_AUD` y `EDITORES` completos; `workers.dev` protegido.
+- [ ] `GET /api/yo` responde con tu correo y `editor: true`.
+- [ ] Datos subidos (paso 6) y revisados en la web: proyectos, cronograma,
+      bitácora y Ajustes.
+- [ ] Un guardado desde el iPhone y otro desde la Mac: el segundo, si
+      chocan, pide recargar en vez de pisar.
+- [ ] Si se usarán agentes: política «Bypass» para `/api/v1/*` y `/mcp`,
+      una clave creada y `tools/list` probado desde el cliente.
+- [ ] Decidir si la app de escritorio sigue: si sigue, solo como
+      consulta o apuntando a la nube (fase del Durable Object).
+
+Pendiente conocido: publicar las hojas del reporte del equipo usa la clave
+del servicio guardada en la app de escritorio; desde la web todavía no.
 
 ## Probar en local
 
