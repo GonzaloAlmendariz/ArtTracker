@@ -2,13 +2,15 @@
 // MCP). Cada módulo es un manejador `(request, contexto) => Response`:
 //
 //   contexto = {
-//     usuario: { correo, editor },
+//     env,
 //     leer: () => Promise<{ datos, etag } | null>,
 //     escribir: (datos, etag) => Promise<{ ok, etag?, estado?, error? }>,
 //   }
 //
-// Cuando C entregue app/src/lib/operaciones/http.js y mcp.js, se importan aquí
-// y se asignan. Mientras tanto las rutas responden 501.
+// Estas rutas NO pasan por el login de Access (los agentes no pueden): cada
+// módulo autentica con claves revocables. Cuando el PR del frente C
+// (operaciones/http.js y mcp.js) esté en main, se adapta `contexto` a su
+// `almacen` y se asignan aquí. Mientras tanto responden 501.
 export const modulos = {
   apiV1: null, // /api/v1/*
   mcp: null, // /mcp

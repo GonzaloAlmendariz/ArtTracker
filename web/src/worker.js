@@ -113,17 +113,16 @@ async function api(request, env, usuario, ruta) {
   return error('No existe esa ruta.', 404);
 }
 
-function contextoModulo(env, usuario) {
+// Lo que reciben los módulos: leer y escribir los datos con su etag. La
+// autorización (qué clave puede leer o escribir) la decide el módulo.
+function contextoModulo(env) {
   return {
-    usuario,
+    env,
     leer: async () => {
       const actual = await datosDe(env.DATOS);
       return actual ? { datos: actual.datos, etag: actual.etag } : null;
     },
-    escribir: async (datos, etag) => {
-      if (!usuario.editor) return { ok: false, estado: 403, error: 'Tu correo puede consultar, pero no editar.' };
-      return escribir(env.DATOS, JSON.stringify(datos), etag ? { etag } : { crear: true });
-    },
+    escribir: (datos, etag) => escribir(env.DATOS, JSON.stringify(datos), etag ? { etag } : { crear: true }),
   };
 }
 
@@ -138,13 +137,16 @@ export function crearWorker({ fetchImpl } = {}) {
         if (!env.ASSETS) return error('La app no está incluida en este despliegue.', 404);
         return env.ASSETS.fetch(request);
       }
-      const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {});
-      if (!usuario) return error('Necesitas iniciar sesión.', 401);
+      // API abierta y MCP: los usan agentes, que no pasan por el login de
+      // Access (en Access, esas rutas van con política «Bypass»). Se
+      // autentican con claves revocables dentro del módulo del frente C.
       if (esMcp || ruta.startsWith('/api/v1/') || ruta === '/api/v1') {
         const manejador = esMcp ? modulos.mcp : modulos.apiV1;
         if (!manejador) return error('Esta conexión todavía no está disponible.', 501);
-        return manejador(request, contextoModulo(env, usuario));
+        return manejador(request, contextoModulo(env));
       }
+      const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {});
+      if (!usuario) return error('Necesitas iniciar sesión.', 401);
       try {
         return await api(request, env, usuario, ruta);
       } catch (e) {

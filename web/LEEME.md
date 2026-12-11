@@ -40,7 +40,9 @@ vivan en una sola máquina.
 4. En Zero Trust › Access › Applications, crear una aplicación *self-hosted*
    para ese dominio con una política «Allow» por correo. Copiar el **AUD tag**
    y el nombre del equipo a `ACCESS_AUD` y `ACCESS_EQUIPO` en `wrangler.toml`,
-   poner los correos editores en `EDITORES` y volver a desplegar.
+   poner los correos editores en `EDITORES` y volver a desplegar. Si se usa
+   la API abierta o el MCP, añadir una política «Bypass» para `/api/v1/*` y
+   `/mcp`: los agentes no inician sesión y se autentican con claves propias.
 5. Subir los datos actuales: abrir la app web y usar Más opciones › Importar
    datos con el archivo exportado desde la app de escritorio.
 

@@ -174,7 +174,8 @@ test('las rutas del frente C responden 501 hasta que se monten', async () => {
   const env = entorno();
   assert.equal((await pedir(env, '/api/v1/proyectos')).status, 501);
   assert.equal((await pedir(env, '/mcp', { metodo: 'POST', cuerpo: {} })).status, 501);
-  assert.equal((await pedir(env, '/mcp', { correo: null })).status, 401);
+  // Sin login de Access también llegan al módulo: se autentican por clave.
+  assert.equal((await pedir(env, '/mcp', { correo: null })).status, 501);
 });
 
 test('modo local solo funciona en http://localhost', async () => {
