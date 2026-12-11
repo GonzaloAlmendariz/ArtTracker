@@ -18,6 +18,15 @@ export function guardadoPermitido({ cargado, cargaFallida }) {
 }
 
 export function avisoCargaFallida(error) {
+  // App web sin conexión: los datos están a salvo en el servidor; no hay
+  // nada que recuperar, solo volver a intentar.
+  if (error?.sinConexion) {
+    return errorConPaso(
+      'Sin conexión: no se pudieron traer tus datos.',
+      'Tus datos están a salvo en el servidor. Recarga cuando vuelva la conexión; mientras tanto no se guardará nada.',
+      error,
+    );
+  }
   return errorConPaso(
     'No se pudieron leer tus datos guardados.',
     'Para no perderlos, no se guardará nada hasta que los recuperes: usa Más opciones › Historial de recuperación o Importar datos.',
