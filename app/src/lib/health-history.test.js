@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pulsoReferenceData } from './pulso-reference.js';
+import { carteraFicticia } from './fixtures/cartera-ficticia.js';
 import { migrarDatos } from './domain.js';
 import { evaluarSaludCartera } from './project-health.js';
 import { proyectosOperativos } from './project-lifecycle.js';
@@ -8,7 +8,7 @@ import { evaluarGobernanzaCartera } from './responsibility-governance.js';
 import { analizarTendenciaSalud, crearCorteSalud } from './health-history.js';
 
 test('captura un corte compacto y reproducible de salud y gobernanza', () => {
-  const data = migrarDatos(pulsoReferenceData());
+  const data = migrarDatos(carteraFicticia());
   const corte = crearCorteSalud(data, '2026-07-18', new Date('2026-07-18T15:30:00-05:00'));
   const gobernanza = evaluarGobernanzaCartera(data);
   assert.equal(corte.version, 2);
@@ -22,7 +22,7 @@ test('captura un corte compacto y reproducible de salud y gobernanza', () => {
 });
 
 test('compara contra el último corte sin duplicar la fecha actual en la serie', () => {
-  const data = migrarDatos(pulsoReferenceData());
+  const data = migrarDatos(carteraFicticia());
   const salud = evaluarSaludCartera(data, '2026-07-18');
   data.cortesSalud = [{
     fecha: '2026-07-11', puntaje: salud.puntaje - 3, estado: 'vigilado',

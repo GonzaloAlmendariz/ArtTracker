@@ -359,7 +359,6 @@ export const CATALOGOS_DEFAULT = {
 };
 
 import { migrarIcono } from './iconos-proyecto.js';
-import { pulsoReferenceData } from './pulso-reference.js';
 import { normalizarDisponibilidadesSemanales } from './availability.js';
 import { migrarHistorialCierreProyecto } from './project-closure.js';
 import {
@@ -503,15 +502,12 @@ const normalizarProyecto = (p, i = 0) => {
   });
 };
 
+// Antes, un dataset sin versión o anterior a la 3 se reemplazaba entero por una
+// cartera de referencia empaquetada con la app. Ese dataset tenía datos reales
+// y salió del código: ahora la migración conserva lo que trae el usuario (sus
+// proyectos ya vienen normalizados en `base`) y solo sube la versión.
 function reemplazarPorReferenciasCanonicas(base) {
-  const referencia = pulsoReferenceData();
-  return {
-    ...base,
-    ...referencia,
-    proyectos: lista(referencia.proyectos).map(normalizarProyecto),
-    catalogos: base.catalogos,
-    version: 3,
-  };
+  return { ...base, version: 3 };
 }
 
 const gruposEquipoUnicos = (grupos) => {
