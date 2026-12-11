@@ -100,42 +100,38 @@ test('solo la macro-hoja acepta entregables; con micros exige reasignar a una mi
   assert.equal(entregableRequiereReasignacion(data, { microId: 'mi-1' }), false);
 });
 
-test('la migración vigente elimina datos ficticios y clasifica la fuente cuantitativa', () => {
+test('un dataset anterior a v3 conserva lo del usuario y no reinyecta una cartera empaquetada', () => {
   const origen = {
     version: 2,
-    responsables: [{ id: 'r-inventada', nombre: 'Valeria Núñez', rol: 'practicante', iniciales: 'VN' }],
+    responsables: [{ id: 'r-propia', nombre: 'Persona Ficticia', rol: 'practicante', iniciales: 'PF' }],
     proyectos: [{
-      id: 'p-demo', codigo: 'EPC-2026', nombre: 'Encuesta de Percepción Ciudadana',
-      cliente: 'Municipalidad de Lima', estado: 'activo', deadline: '2026-09-15',
+      id: 'p-propio', codigo: 'FIC-2026', nombre: 'Estudio ficticio',
+      cliente: 'Cliente ficticio', estado: 'activo', deadline: '2026-09-15',
       etapas: [], insumos: [], entregables: [], riesgos: [], asignaciones: [], responsableIds: [],
     }],
-    macros: [{ id: 'm-demo', proyectoId: 'p-demo', nombre: 'Actividad inventada' }],
-    micros: [{ id: 'mi-demo', proyectoId: 'p-demo', macroId: 'm-demo', nombre: 'Tarea inventada' }],
-    bitacora: [{ id: 'b-demo', proyectoId: 'p-demo', texto: 'Historia inventada' }],
-    eventos: [{ id: 'ev-demo', titulo: 'Reunión inventada', fecha: '2026-07-20' }],
-    oportunidades: [{ id: 'op-demo', nombre: 'Oportunidad inventada' }],
+    macros: [{ id: 'm-propia', proyectoId: 'p-propio', nombre: 'Actividad propia' }],
+    bitacora: [{ id: 'b-propia', proyectoId: 'p-propio', texto: 'Nota propia' }],
   };
 
   const migrado = migrarDatos(origen);
-  const pdm = migrado.proyectos.find((p) => p.codigo === '11_2026');
 
   assert.equal(migrado.version, 8);
-  assert.equal(migrado.proyectos.length, 9);
-  assert.equal(migrado.macros.length, 223);
-  assert.deepEqual(migrado.responsables.map((r) => r.nombre), [
-    'Gonzalo', 'Renzo', 'Kamila', 'Ulises', 'Saby', 'Gabriela', 'Ramiro', 'Alexis',
-  ]);
-  assert.ok(migrado.responsables.every((r) => r.rol === 'sin_definir'));
+  assert.deepEqual(migrado.proyectos.map((p) => p.id), ['p-propio']);
+  assert.deepEqual(migrado.macros.map((m) => m.id), ['m-propia']);
+  assert.deepEqual(migrado.bitacora.map((b) => b.id), ['b-propia']);
+  assert.deepEqual(migrado.responsables.map((r) => r.nombre), ['Persona Ficticia']);
   assert.deepEqual(migrado.gruposEquipo.map((grupo) => grupo.nombre), ['Equipo Pulso', 'Equipo cuantitativo']);
-  assert.ok(migrado.responsables.every((r) => r.grupoId === GRUPO_EQUIPO_CUANTITATIVO_ID));
-  assert.equal(migrado.proyectos.some((p) => p.id === 'p-demo' || p.codigo === 'EPC-2026'), false);
-  assert.equal(migrado.macros.some((m) => m.id === 'm-demo'), false);
-  assert.equal(migrado.micros.length, 0);
-  assert.equal(migrado.eventos.length, 0);
-  assert.equal(migrado.oportunidades.length, 0);
-  assert.equal(migrado.bitacora.length, 2);
-  assert.equal(pdm.deadline, '2026-07-24');
-  assert.equal(pdm.fuente.formato, 'imagen_cronograma');
+});
+
+test('un dataset sin versión ni datos queda vacío: la app no trae cartera propia', () => {
+  for (const origen of [undefined, {}, { version: 1 }]) {
+    const migrado = migrarDatos(origen);
+    assert.equal(migrado.version, 8);
+    assert.equal(migrado.proyectos.length, 0);
+    assert.equal(migrado.macros.length, 0);
+    assert.equal(migrado.responsables.length, 0);
+    assert.equal(migrado.bitacora.length, 0);
+  }
 });
 
 test('la migración es idempotente y mantiene identificadores únicos', () => {

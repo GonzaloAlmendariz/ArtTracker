@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pulsoReferenceData } from './pulso-reference.js';
+import { carteraFicticia } from './fixtures/cartera-ficticia.js';
 import { addDays, migrarDatos } from './domain.js';
 import { generarCorteEjecutivo, nombreCorteEjecutivo } from './portfolio-report.js';
 import { evaluarSaludCartera } from './project-health.js';
 import { capturarLineaBaseCronograma } from './schedule-baseline.js';
 
 test('genera un corte ejecutivo autocontenido y trazable', () => {
-  const data = pulsoReferenceData();
+  const data = carteraFicticia();
   const html = generarCorteEjecutivo(data, {
     hoy: '2026-07-18',
     generadoEn: new Date('2026-07-18T15:30:00-05:00'),
@@ -32,7 +32,7 @@ test('genera un corte ejecutivo autocontenido y trazable', () => {
 });
 
 test('compara la salud contra el último corte previo y muestra cambios por estudio', () => {
-  const data = migrarDatos(pulsoReferenceData());
+  const data = migrarDatos(carteraFicticia());
   const actual = evaluarSaludCartera(data, '2026-07-18');
   data.cortesSalud = [{
     fecha: '2026-07-11', puntaje: actual.puntaje - 3, estado: 'vigilado',
@@ -47,7 +47,7 @@ test('compara la salud contra el último corte previo y muestra cambios por estu
 });
 
 test('escapa datos de proyecto y produce un nombre de archivo estable', () => {
-  const data = pulsoReferenceData();
+  const data = carteraFicticia();
   data.proyectos[0].nombre = '<img src=x onerror=alert(1)>';
   const html = generarCorteEjecutivo(data, { hoy: '2026-07-18' });
 
@@ -57,7 +57,7 @@ test('escapa datos de proyecto y produce un nombre de archivo estable', () => {
 });
 
 test('incluye compromisos derivados del cronograma y excluye reuniones inventadas', () => {
-  const html = generarCorteEjecutivo(migrarDatos(pulsoReferenceData()), { hoy: '2026-07-18' });
+  const html = generarCorteEjecutivo(migrarDatos(carteraFicticia()), { hoy: '2026-07-18' });
   assert.doesNotMatch(html, /Monitoreo semanal de proyectos/);
   assert.doesNotMatch(html, /Transferencia · FG Arte y Diseño/);
   assert.doesNotMatch(html, /Seguimiento con ACNUR/);
@@ -69,7 +69,7 @@ test('incluye compromisos derivados del cronograma y excluye reuniones inventada
 });
 
 test('lleva las desviaciones de línea base al portafolio y a las decisiones', () => {
-  const data = migrarDatos(pulsoReferenceData());
+  const data = migrarDatos(carteraFicticia());
   const proyecto = data.proyectos.find((actual) => actual.codigo === '07_2026');
   data.proyectos = [proyecto];
   data.macros = data.macros.filter((actual) => actual.proyectoId === proyecto.id).slice(-1);
@@ -85,7 +85,7 @@ test('lleva las desviaciones de línea base al portafolio y a las decisiones', (
 });
 
 test('explica una reconvocatoria y excluye la sesión cancelada de la agenda vigente', () => {
-  const data = migrarDatos(pulsoReferenceData());
+  const data = migrarDatos(carteraFicticia());
   data.eventos.push({
     id: 'ev-cancelado-qa', titulo: 'Sesión cancelada QA', tipo: 'reunion', fecha: '2026-07-20',
     horaInicio: '11:00', horaFin: '12:00', estado: 'cancelado', responsableIds: ['r-qa'],

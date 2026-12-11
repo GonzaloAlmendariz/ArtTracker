@@ -28,7 +28,7 @@
     "qa:carga": "node scripts/qa-carga.mjs",
     "respaldar": "node scripts/respaldar-datos.mjs",
     "build": "vite build && node scripts/check-production-bundle.mjs",
-    "build:web": "vite build --config vite.config.web.js",
+    "build:web": "vite build --config vite.config.web.js && node scripts/check-production-bundle.mjs dist-web",
     "publicar:web": "node scripts/publicar-web.mjs",
     "app": "electron .",
     "app:dev": "ARTTRACKER_DEV=1 electron .",
