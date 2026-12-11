@@ -36,6 +36,7 @@ const param = (name, descripcion, extra = {}) => ({ name, in: 'query', required:
 export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
   const operaciones = listarOperaciones();
   const paths = {
+    '/manana': lectura('Resumen de la mañana', 'Agenda de hoy, atrasos, esperas vencidas, entregas de la semana y acuerdos de los últimos días, con el texto ya armado en Markdown (campo «texto») para mostrarlo tal cual.'),
     '/hoy': lectura('Resumen de hoy', 'Atrasos, lo que vence en los próximos días, entregables, esperas, agenda y acuerdos abiertos.', [param('dias', 'Días hacia adelante (1–31, por omisión 7).')]),
     '/proyectos': lectura('Proyectos en curso', 'Lista de proyectos con avance, atrasos y próximo entregable.', [param('cerrados', '1 para incluir los cerrados.')]),
     '/proyectos/{id}': {

@@ -61,6 +61,7 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 
 | Método y ruta | Qué hace |
 |---|---|
+| `GET /manana` | Resumen de la mañana: agenda de hoy, atrasos, esperas vencidas, entregas de la semana y acuerdos recientes, con `texto` en Markdown listo para mostrar |
 | `GET /hoy?dias=7` | Atrasos, lo que vence, entregables, esperas, agenda y acuerdos abiertos |
 | `GET /proyectos` | Proyectos en curso con avance y próximo entregable |
 | `GET /proyectos/{id}` | Fases, macros con micros, entregables, insumos, notas recientes |
@@ -98,7 +99,7 @@ Streamable HTTP sin estado, respuestas JSON. Habla la versión `2026-07-28`
 (`server/discover`, sin handshake) y las anteriores (`initialize`) para los
 clientes que aún no se actualizan. Misma clave en `Authorization`.
 
-Herramientas: `resumen_hoy`, `listar_proyectos`, `ver_proyecto`, `agenda`,
+Herramientas: `resumen_manana` (el brief del día en texto), `resumen_hoy`, `listar_proyectos`, `ver_proyecto`, `agenda`,
 `notas`, `buscar`, `equipo`, una por cada operación pública
 (`nota_registrar`, `actividad_mover`, … con `vista_previa: true` opcional),
 `aplicar_lote` y `anotar`. Recursos: `arttracker://proyecto/<id>` en Markdown.

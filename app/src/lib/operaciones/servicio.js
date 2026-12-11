@@ -35,6 +35,7 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
       switch (nombre) {
         case 'proyectos': return consultas.listarProyectos(datos, { hoy, incluirCerrados: params.incluirCerrados === true });
         case 'proyecto': return consultas.verProyecto(datos, params.id, { hoy });
+        case 'manana': return consultas.resumenManana(datos, { hoy });
         case 'hoy': return consultas.resumenHoy(datos, { hoy, dias: Math.min(31, Math.max(1, Number(params.dias) || 7)) });
         case 'agenda': {
           const desde = params.desde ?? hoy;
