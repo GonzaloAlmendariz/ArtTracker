@@ -10,6 +10,7 @@
 // público; lo destructivo existe aquí solo para la interfaz.
 import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
 import * as mut from '../mutators.js';
+import { proyectoOperativo } from '../project-lifecycle.js';
 
 export class ErrorOperacion extends Error {
   constructor(mensaje, codigo = 'invalida') {
@@ -36,7 +37,11 @@ const ORIGEN = {
 const objeto = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 
 // ── Búsquedas con error claro ──────────────────────────────────────────────
-const proyecto = (d, id) => (d.proyectos ?? []).find((p) => p.id === id) ?? falla(`No existe el proyecto ${id}`, 'no_encontrado');
+const proyecto = (d, id, { enCurso = true } = {}) => {
+  const hallado = (d.proyectos ?? []).find((p) => p.id === id) ?? falla(`No existe el proyecto ${id}`, 'no_encontrado');
+  if (enCurso && !proyectoOperativo(hallado)) falla(`El proyecto «${hallado.nombre}» está cerrado: no admite cambios`, 'conflicto');
+  return hallado;
+};
 const actividad = (d, tipo, id) => (d[tipo === 'macro' ? 'macros' : 'micros'] ?? []).find((a) => a.id === id)
   ?? falla(`No existe la ${tipo} ${id}`, 'no_encontrado');
 const entregable = (d, proyectoId, id) => (proyecto(d, proyectoId).entregables ?? []).find((e) => e.id === id)
@@ -54,7 +59,12 @@ const origenValido = (d, origen) => {
   const nota = (d.bitacora ?? []).find((n) => n.id === origen.entradaId) ?? falla(`No existe la nota ${origen.entradaId}`, 'no_encontrado');
   return { origen: { reunionId: nota.reunionId ?? null, entradaId: nota.id, linea: origen.linea ?? null } };
 };
-const yo = (d, ctx) => ctx.autorId ?? d.ajustes?.miResponsableId ?? null;
+// Quien registra: la persona del contexto o «Mi perfil», solo si está activa
+// en el equipo. Sin perfil (o con uno vacío), la nota queda sin autor.
+const yo = (d, ctx) => {
+  const activos = new Set((d.responsables ?? []).filter((r) => r.estado !== 'retirado').map((r) => r.id));
+  return [ctx.autorId, d.ajustes?.miResponsableId].find((id) => id && activos.has(id)) ?? null;
+};
 const faseDe = (p, fecha) => {
   const fases = [...(p.etapas ?? [])].filter((e) => e.inicio && e.fin).sort((a, b) => a.inicio.localeCompare(b.inicio));
   return fases.find((e) => e.inicio <= fecha && fecha <= e.fin) ?? fases.find((e) => fecha < e.inicio) ?? fases.at(-1) ?? null;

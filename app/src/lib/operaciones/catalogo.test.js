@@ -177,3 +177,19 @@ test('reloj: el día de Lima, no el del servidor', () => {
   assert.equal(diaEnZona(new Date('2026-07-23T03:30:00Z')), '2026-07-22');
   assert.equal(diaEnZona(new Date('2026-07-23T05:30:00Z')), '2026-07-23');
 });
+
+test('cartera mínima sin «Mi perfil»: la nota se registra sin autor', async () => {
+  const { migrarDatos } = await import('../domain.js');
+  const d = migrarDatos({ version: 8, responsables: [], proyectos: [{ id: 'p1', nombre: 'Prueba' }], macros: [], micros: [], bitacora: [] });
+  const r = aplicar(d, { op: 'nota.registrar', args: { proyectoId: 'p1', texto: 'hola' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r.errores));
+  assert.equal(r.datos.bitacora.at(-1).autorId, null);
+});
+
+test('un proyecto cerrado responde conflicto con mensaje claro', () => {
+  const d = datos();
+  const cerrado = { ...d, proyectos: d.proyectos.map((p, i) => (i === 0 ? { ...p, estado: 'finalizado' } : p)) };
+  const r = previsualizar(cerrado, { op: 'nota.registrar', args: { proyectoId: d.proyectos[0].id, texto: 'x' } }, ctx);
+  assert.equal(r.codigo, 'conflicto');
+  assert.match(r.errores[0], /está cerrado/);
+});
