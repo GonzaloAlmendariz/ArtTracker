@@ -50,6 +50,10 @@ const avisoGuardado = (e) => (e?.soloConsulta
 export function StoreProvider({ children }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  // true cuando quien abre la app web no está entre los editores: los datos
+  // vienen de la consulta recortada y nada se guarda. La interfaz lo usa para
+  // esconder los controles de edición.
+  const [soloLectura, setSoloLectura] = useState(false);
   const saveTimer = useRef(null);
   const loaded = useRef(false);
   const latestData = useRef(null);
@@ -64,6 +68,7 @@ export function StoreProvider({ children }) {
       .then(({ data: inicial, cargaFallida: fallo, error: errorCarga }) => {
         cargaFallida.current = fallo;
         if (fallo) setError(avisoCargaFallida(errorCarga));
+        setSoloLectura(Boolean(backend.soloConsulta?.()));
         setData(inicial);
         loaded.current = true;
       });
@@ -252,8 +257,9 @@ export function StoreProvider({ children }) {
       guardarAhora: flushPending,
       error,
       setError,
+      soloLectura,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura]
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
@@ -287,6 +293,7 @@ export function ViewerStoreProvider({ data, children }) {
     recuperacionDisponible: false,
     error: null,
     setError: noop,
+    soloLectura: true,
   }), [data]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
