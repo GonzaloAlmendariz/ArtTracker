@@ -135,6 +135,14 @@ IA. Además:
 - **Conformidad del cliente** → la línea pasa a decisión y se propone el
   entregable nombrado como entregado.
 - **«Quedamos en esperar X del cliente»** sin actividad → insumo por recibir.
+- **Avance de campo por cuotas** («Lima Sur: 320 de 400 encuestas», «NSE C
+  vamos 85 %», «cuota de mujeres cubierta») → señal `avance_campo` con
+  segmento, lo hecho, la meta y el porcentaje. No cambia el plan.
+- **Rondas**: «arrancó la ronda 2» pasa a en curso la macro de esa ronda;
+  «terminó la ronda 2» la propone como hecha (desmarcada). Sin una macro para
+  la ronda, queda la señal `ronda`.
+- **Cierre de campo** («cerramos el campo») → propone como hecha la macro de
+  campo abierta (desmarcada).
 - Cada acuerdo que va al plan nace ligado a su nota (`origen`), así deja de
   contarse como acuerdo abierto, y con su entregable, como en «Revisar lo
   acordado».
