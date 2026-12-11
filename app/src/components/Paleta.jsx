@@ -7,7 +7,7 @@ import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
-import { seccionEnMenu } from '../lib/modulos.js';
+import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
 import './paleta.css';
 
@@ -110,7 +110,8 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           },
         })),
       ]),
-      ...(data.oportunidades ?? []).map((o) => ({
+      // Oportunidades: solo con el módulo de indicadores encendido.
+      ...(moduloActivo(data?.ajustes, 'indicadores') ? (data.oportunidades ?? []) : []).map((o) => ({
         id: `opp:${o.id}`,
         label: `${o.nombre} (${o.cliente || 'cliente por definir'})`,
         auxiliaryData: {
@@ -119,7 +120,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           aliases: [o.estado ?? '', o.tipoCliente ?? '', o.enfoque ?? ''],
         },
       })),
-      // Personas: llevan a su fila en Carga actual, con lo que tienen abierto.
+      // Personas: llevan a su fila en Carga actual (o a Integrantes sin el módulo de equipo).
       ...responsablesActivos(data).map((persona) => ({
         id: `per:${persona.id}`,
         label: persona.nombre,
@@ -131,7 +132,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     return createStaticSource(items, {
       keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
     });
-  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.responsables]);
+  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
@@ -140,7 +141,10 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (tipo === 'nav') acciones.abrirSeccion(valor, detalle);
     else if (tipo === 'proy') acciones.abrirProyecto(valor);
     else if (tipo === 'opp') acciones.abrirPuerto('oportunidades', valor);
-    else if (tipo === 'per') acciones.navegar(`/equipo/carga-actual?persona=${encodeURIComponent(valor)}`);
+    // Sin el módulo de equipo, la persona se abre en Integrantes (siempre disponible).
+    else if (tipo === 'per') acciones.navegar(moduloActivo(data?.ajustes, 'equipo')
+      ? `/equipo/carga-actual?persona=${encodeURIComponent(valor)}`
+      : '/equipo/integrantes');
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
