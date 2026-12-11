@@ -59,6 +59,10 @@ Desde la nube no se llega a la API de Cloudflare: esto se corre en la Mac de
 Gonzalo, en la carpeta del repositorio actualizado (`git pull`). Los valores
 entre `<>` se completan en el camino. Nada de esto toca los datos locales.
 
+**Atajo:** `bash web/publicar.sh` hace los pasos 0 a 6 en orden, reutiliza lo
+que ya exista y solo se detiene para lo manual (login, Access, valores de los
+secretos, cloudflared). Lo de abajo es el detalle de lo que corre.
+
 ```bash
 # 0. Dependencias y build de la app para la nube
 cd app && npm ci && npm run build:nube && cd ../web
