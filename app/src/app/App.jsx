@@ -8,7 +8,7 @@ import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import MenuLateral from '../components/MenuLateral.jsx';
-import PestanasDestino from '../components/PestanasDestino.jsx';
+import PestanasDestino, { PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, destinosVisibles, pestanasDeDestino } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
@@ -560,6 +560,9 @@ function Shell({ tema, onCambiarTema }) {
   const contextoActualRuta = contextoDePathname(pathnameCanonico);
   const destinoActual = contextoActualRuta ? destinoDeSeccion(contextoActualRuta.moduleId, contextoActualRuta.sectionId) : null;
   const pestanasActuales = useMemo(() => pestanasDeDestino(destinoActual, ajustes), [destinoActual, ajustes]);
+  const pestanasElemento = useMemo(() => (pestanasActuales.length > 1
+    ? <PestanasDestino destino={destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
+    : null), [destinoActual, pestanasActuales, proyectoActivoId]);
   const destinosMenu = useMemo(() => destinosVisibles(ajustes).map((d) => {
     const pestanas = pestanasDeDestino(d, ajustes);
     const recordada = pestanas.find((p) => contextoNavegacion.secciones[p.moduleId] === p.sectionId) ?? pestanas[0];
@@ -733,10 +736,8 @@ function Shell({ tema, onCambiarTema }) {
             <IconButton className="btn-ghost" label="Cerrar aviso" Icon={IconCerrar} onClick={() => setError(null)} />
           </div>
         )}
+        <PestanasContext.Provider value={pestanasElemento}>
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
-          {!moduloApagado && (
-            <PestanasDestino destino={destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
-          )}
           {moduloApagado ? (
             <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
           ) : (
@@ -757,6 +758,7 @@ function Shell({ tema, onCambiarTema }) {
           </Routes>
           )}
         </Suspense>
+        </PestanasContext.Provider>
       </main>
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}

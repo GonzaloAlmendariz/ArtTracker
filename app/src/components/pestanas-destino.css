@@ -1,27 +1,24 @@
-/* Pestañas del destino: una fila discreta sobre la vista. */
+/* Pestañas del destino: en la línea del antetítulo de la vista, compactas. */
+.page-header-eyebrow.con-pestanas { text-transform: none; letter-spacing: 0; font-weight: var(--control-weight); overflow: visible; }
 .pestanas-destino {
-  display: flex; flex-wrap: wrap; gap: var(--space-1);
-  margin: 0 0 var(--space-2);
-  padding: var(--space-1);
-  align-self: flex-start;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface-2);
+  display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1);
+  /* Del alto del antetítulo: las pestañas no empujan la vista hacia abajo. */
+  margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-2));
 }
+.page-header--objeto .pestanas-destino { margin-left: var(--space-2); padding-left: var(--space-2); border-left: 1px solid var(--border); }
 .pestanas-destino-item {
   display: inline-flex; align-items: center;
-  min-height: var(--h-control);
-  padding: 0 var(--space-3);
-  border-radius: calc(var(--radius-control) - var(--space-1));
+  padding: calc(var(--space-1) / 4) var(--space-2);
+  line-height: 1.2;
+  border-radius: var(--radius-pill);
   color: var(--text-soft);
-  font-size: var(--text-note); font-weight: var(--control-weight);
-  text-decoration: none;
+  font-size: var(--text-caption); font-weight: 600;
+  text-decoration: none; white-space: nowrap;
   transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 .pestanas-destino-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
 .pestanas-destino-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
 .pestanas-destino-item.active {
-  background: var(--surface-paper);
+  background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
   color: var(--brand-primary);
-  box-shadow: 0 0 0 1px var(--border);
 }

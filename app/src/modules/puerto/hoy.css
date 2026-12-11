@@ -22,3 +22,5 @@
 .hoy-fila small { font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-fila[data-tono="atraso"] small { color: var(--danger-fg); }
 .hoy-fila .proyecto-identidad { font-size: var(--text-caption); }
+/* El pie «Abrir…» no toca los bordes de la tarjeta. */
+.hoy-lista > .btn-quiet { margin: var(--space-1) var(--space-4) var(--space-3); }
