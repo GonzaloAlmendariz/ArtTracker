@@ -8,6 +8,7 @@ import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import MenuLateral from '../components/MenuLateral.jsx';
+import BarraInferior from '../components/BarraInferior.jsx';
 import PestanasDestino, { PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, destinosVisibles, pestanasDeDestino } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
@@ -760,6 +761,7 @@ function Shell({ tema, onCambiarTema }) {
         </Suspense>
         </PestanasContext.Provider>
       </main>
+      <BarraInferior destinos={destinosMenu} proyecto={objetoProyectos.proyecto} onBuscar={abrirPaleta} onAjustes={() => setAjustesAbierto(true)} />
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />
