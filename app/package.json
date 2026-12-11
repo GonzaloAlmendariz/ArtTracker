@@ -29,6 +29,7 @@
     "respaldar": "node scripts/respaldar-datos.mjs",
     "build": "vite build && node scripts/check-production-bundle.mjs",
     "build:web": "vite build --config vite.config.web.js && node scripts/check-production-bundle.mjs dist-web",
+    "build:nube": "VITE_BACKEND=nube vite build --outDir dist-nube && node scripts/check-production-bundle.mjs dist-nube",
     "publicar:web": "node scripts/publicar-web.mjs",
     "app": "electron .",
     "app:dev": "ARTTRACKER_DEV=1 electron .",

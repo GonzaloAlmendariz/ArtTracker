@@ -75,8 +75,13 @@ adaptadores.
 cd app && npm run build
 node --test app/src/lib/*.test.js
 node --test app/electron/*.test.cjs
+node --test web/test/*.test.mjs
 node agentic/sync-agentic-os.mjs --check
 ```
+
+ArtTracker en la web: `web/` es el Worker de Cloudflare (app + datos en R2 +
+Access); `cd app && npm run build:nube` genera la app que sirve. Ver
+`web/LEEME.md`. CI corre estos gates en cada PR (`.github/workflows/gates.yml`).
 
 Con el servidor de desarrollo en marcha (`?demo`), además de `qa:choques`,
 `qa:estetica`, `qa:dialogos` y `qa:jerga`: `npm run qa:recorte` (nada queda fuera

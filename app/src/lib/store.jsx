@@ -1,6 +1,8 @@
 // Store de ArtTracker: estado global + persistencia.
-// En Electron persiste vía IPC (archivo JSON en userData); en navegador
-// (QA/desarrollo) cae a localStorage con la misma forma de datos.
+// En Electron persiste vía IPC (archivo JSON en userData). En el build para la
+// nube (VITE_BACKEND=nube, npm run build:nube) habla con el Worker de web/
+// (lib/backend-nube.js). En el navegador de QA/desarrollo cae a localStorage
+// con la misma forma de datos.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
@@ -8,11 +10,12 @@ import { construirRecordatorios } from './reminders.js';
 import { errorConPaso } from './mensaje-error.js';
 import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
 import { conservarSecretos, quitarSecretos } from './secretos.js';
+import { crearBackendNube } from './backend-nube.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
 
-const backend = {
+const backendLocal = {
   async load() {
     // Dataset de demo auditable (solo dev, solo navegador): con `?demo` en la
     // URL carga una cartera ficticia rica para QA visual. La guarda `!window.arttracker`
@@ -35,6 +38,12 @@ const backend = {
     return true;
   },
 };
+
+const backend = import.meta.env.VITE_BACKEND === 'nube' ? crearBackendNube() : backendLocal;
+
+const avisoGuardado = (e) => (e?.conflicto
+  ? errorConPaso('Otro dispositivo guardó cambios mientras editabas aquí.', 'Para no pisarlos, este cambio no se guardó. Recarga la página para ver la versión más reciente.', e)
+  : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
 
 export function StoreProvider({ children }) {
   const [data, setData] = useState(null);
@@ -75,7 +84,7 @@ export function StoreProvider({ children }) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      backend.save(data).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
+      backend.save(data).catch((e) => setError(avisoGuardado(e)));
     }, 400);
   }, [data]);
 
@@ -115,7 +124,7 @@ export function StoreProvider({ children }) {
       if (!puedeGuardar() || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      backend.save(latestData.current).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
+      backend.save(latestData.current).catch((e) => setError(avisoGuardado(e)));
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
