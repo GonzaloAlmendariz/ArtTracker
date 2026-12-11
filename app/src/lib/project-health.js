@@ -1,3 +1,4 @@
+import { moduloActivo } from './modulos.js';
 import {
   addDays, diffDays, hoyISO, lunesDe, progresoProyecto, rangoMicro,
 } from './domain.js';
@@ -93,10 +94,15 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   });
   // En tu revisión no hay atraso del equipo (revision.js, plazoVigente).
   const entregablesVencidos = (proyecto.entregables ?? []).filter((item) => entregableVencido(item, hoy));
-  const bloqueos = (proyecto.controles ?? []).filter((item) => item.estado === 'bloqueado');
-  const controlesFueraDeFecha = (proyecto.controles ?? []).filter((item) =>
+  // Lo opcional apagado (Ajustes › Módulos) no pesa en la salud: sin el
+  // módulo de riesgos no cuentan controles ni riesgos; sin el de equipo, la
+  // sobrecarga de las personas.
+  const conRiesgos = moduloActivo(data.ajustes, 'riesgos');
+  const controles = conRiesgos ? (proyecto.controles ?? []) : [];
+  const bloqueos = controles.filter((item) => item.estado === 'bloqueado');
+  const controlesFueraDeFecha = controles.filter((item) =>
     !CONTROL_TERMINAL.has(item.estado) && item.estado !== 'bloqueado' && item.fechaObjetivo && item.fechaObjetivo < hoy);
-  const riesgosAltos = (proyecto.riesgos ?? []).filter((riesgo) => {
+  const riesgosAltos = (conRiesgos ? (proyecto.riesgos ?? []) : []).filter((riesgo) => {
     if (riesgo.estado === 'cerrado') return false;
     const exposicion = Number(riesgo.probabilidad ?? (riesgo.nivel === 'alto' ? 3 : riesgo.nivel === 'bajo' ? 1 : 2))
       * Number(riesgo.impacto ?? 2);
@@ -108,7 +114,9 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
     ...data, proyectos: data.proyectos ?? [], macros: data.macros ?? [], micros: data.micros ?? [],
   }, proyectoId);
   const planCapacidad = opciones.planCapacidad ?? contextoCapacidad(data, hoy);
-  const capacidad = presionProyecto(planCapacidad, proyectoId);
+  const capacidad = moduloActivo(data.ajustes, 'equipo')
+    ? presionProyecto(planCapacidad, proyectoId)
+    : { celdas: 0, personas: 0, maxExceso: 0, primeraSemana: null, pico: null };
 
   agregarFactor(factores, {
     id: 'bloqueos', label: 'Controles bloqueados', valor: bloqueos.length,

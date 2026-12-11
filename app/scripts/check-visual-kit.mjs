@@ -480,10 +480,12 @@ for (const compactDateHeaderContract of [
 if (projectsGanttCssSource.includes('.gantt-dia:not(.is-marca-panorama) strong')) {
   failures.push('Cronograma vuelve a ocultar números diarios en escala panorámica');
 }
-// «Editar plan» es la acción principal del encabezado de Cronograma.
-for (const creationContract of ['Editar plan', 'Las fases, macros, micros y responsables se gestionan en Plan de trabajo']) {
-  if (!projectsSource.includes(creationContract)) {
-    failures.push(`Cronograma no conserva la acción contextual ${creationContract}`);
+// Núcleo simple (dic 2026): el plan del proyecto es un destino con dos
+// pestañas, Lista y Gantt; ya no hay «Editar plan» en el encabezado del Gantt.
+{
+  const destinosSource = fs.readFileSync(path.join(process.cwd(), 'src', 'app', 'destinos.js'), 'utf8');
+  for (const pestana of ["['proyectos:plan-trabajo', 'Lista']", "['proyectos:cronograma', 'Gantt']"]) {
+    if (!destinosSource.includes(pestana)) failures.push(`Plan no conserva la pestaña ${pestana}`);
   }
 }
 for (const contextualDetailContract of [

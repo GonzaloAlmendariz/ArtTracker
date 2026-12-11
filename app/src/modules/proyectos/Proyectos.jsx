@@ -470,12 +470,6 @@ export default function Proyectos({
         meta={estadoProyecto}
         action={proyecto ? (
           <>
-            {seccionVisible === 'cronograma' && !estaFinalizado && (
-              <button className="btn-ghost" onClick={() => irA(`/proyectos/${proyecto.id}/plan-trabajo`)}
-                title="Las fases, macros, micros y responsables se gestionan en Plan de trabajo">
-                <IconEditar aria-hidden="true" /> Editar plan
-              </button>
-            )}
             <button type="button" className="btn-ghost" onClick={() => exportarMarkdown(proyecto)}
               title="Descarga el proyecto como Markdown para pegarlo en Notion u Obsidian: ficha, plan, entregables y bitácora reciente">
               <IconExportar aria-hidden="true" /> Markdown
@@ -1081,15 +1075,20 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   // Las tarjetas de estado se leen como descripción: un clic propone el
   // cambio y solo se guarda al confirmarlo. Finalizar va al acta de cierre.
   const [estadoPropuesto, setEstadoPropuesto] = useState(null);
+  // Sin el módulo de cierre formal, finalizar es un cambio de estado más
+  // (sin acta) y reabrir se hace desde la ficha.
+  const conCierre = moduloActivo(data.ajustes, 'cierre');
+  const reabrir = () => mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: 'ejecucion', fecha: hoyISO() }));
   const cambiarEstadoCiclo = (estado) => {
-    if (estado === 'finalizado' || esLectura) {
+    if ((estado === 'finalizado' && conCierre) || (esLectura && conCierre)) {
       onNavegar('cierre');
       return;
     }
+    if (esLectura) return;
     setEstadoPropuesto(estado);
   };
   const confirmarEstado = () => {
-    mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: estadoPropuesto, fecha: hoyISO() }));
+    mutate(mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado: estadoPropuesto, fecha: hoyISO(), sinActa: !conCierre }));
     setEstadoPropuesto(null);
   };
   // La pausa es una condición ortogonal: no compite con el ciclo de cuatro
@@ -1108,8 +1107,10 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     <div className={`ficha ${esLectura ? 'tiene-aviso' : ''}`}>
       {esLectura && (
         <aside className="panel proyecto-finalizado-aviso" role="status">
-          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.</p></span>
-          <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
+          <span><span className="micro-label">Histórico protegido</span><strong>Proyecto finalizado: datos en solo lectura</strong><p>{conCierre ? 'Puedes consultarlo cuando quieras. Para volver a editarlo, reabre el proyecto desde su acta de cierre.' : 'Puedes consultarlo cuando quieras. Para volver a editarlo, reábrelo.'}</p></span>
+          {conCierre
+            ? <button className="btn-cta" onClick={() => onNavegar('cierre')}>Revisar cierre y reabrir</button>
+            : <button className="btn-cta" onClick={reabrir}>Reabrir proyecto</button>}
         </aside>
       )}
       {/* Identidad: primera región de la ficha, no un segundo encabezado. El
@@ -1226,7 +1227,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               </ConfirmActionDialog>
             )}
             {/* Lo demás de finalizar ya lo dice la tarjeta «Finalizado» (dueño, 3 oct: sin oraciones con punto). */}
-            <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre</small>
+            {conCierre && <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre</small>}
           </section>
 
 
@@ -1504,6 +1505,8 @@ function VincularEntregableMini({ nombre, onAbrir }) {
 }
 
 function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
+  // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
+  const conEquipo = moduloActivo(data.ajustes, 'equipo');
   const [inspeccion, setInspeccion] = useState(null);
   // Quien abrió el detalle recibe el foco al cerrarlo.
   const disparadorInspeccionRef = useRef(null);
@@ -2212,7 +2215,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   {!esInternaEn(data, proyecto, m, 'macro') && <MarcaFueraDeFase macro={m} fase={e} />}
                 </button>
 ))}
-                {esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
+                {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
                 {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
@@ -2286,7 +2289,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                       <MarcaFueraDeMacro micro={mi} macro={m} />
                     </button>
 ))}
-                    <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
+                    {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
                     {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
                     {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
                   </div>
@@ -2432,7 +2435,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   <MarcaVencida espera={mi.espera} momento={mi.momento} estado={mi.estado} fin={rangoMicro(mi).fin} />
                 </button>
 ))}
-                <EsfuerzoNivel {...esfuerzoParaFila(mi)} />
+                {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
                 {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
                 {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
               </div>
@@ -2564,12 +2567,12 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   ? `${entregablesInspeccion.length} ${entregablesInspeccion.length === 1 ? 'entregable' : 'entregables'}, ${pendientesInspeccion.length ? `${pendientesInspeccion.length} por entregar` : 'todos entregados'}`
                   : 'Finaliza sin entregable asociado'}
               </dd></div>}
-              {inspeccion.kind !== 'etapa' && <div><dt>{responsablesInspeccion.length === 1 ? 'Responsable' : 'Responsables'}</dt><dd>
+              {inspeccion.kind !== 'etapa' && <div><dt>Quién</dt><dd>
                 {responsablesInspeccion.length
                   ? responsablesInspeccion.map((persona) => `${persona.nombre} (${ROL_LABEL[persona.rol]})`).join(', ')
-                  : 'Sin responsable asignado'}
+                  : 'Nadie en particular'}
               </dd></div>}
-              {inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
+              {conEquipo && inspeccion.kind !== 'etapa' && <div><dt>Esfuerzo</dt><dd>
                 {macroInspeccionConMicros > 0
                   ? `Se define en ${macroInspeccionConMicros === 1 ? 'su micro' : `sus ${macroInspeccionConMicros} micros`}`
                   : esfuerzoResumenActividad(itemInspeccion).mixto

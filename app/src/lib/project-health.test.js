@@ -11,6 +11,8 @@ const base = () => ({
   }],
   responsables: [{ id: 'r-1', nombre: 'Ana', rol: 'analista' }],
   macros: [], micros: [], bitacora: [], eventos: [], oportunidades: [],
+  // Con riesgos y equipo encendidos: estas pruebas miden todos los factores.
+  ajustes: { modulos: { riesgos: true, equipo: true } },
 });
 
 test('mantiene estable un proyecto futuro sin señales materiales', () => {
@@ -111,4 +113,14 @@ test('incluye los tres estados operativos y sus equivalentes legacy, pero no los
   );
   assert.equal(cartera.nivelSalud, cartera.estado);
   assert.equal(Object.values(cartera.conteo).reduce((total, cantidad) => total + cantidad, 0), 6);
+});
+
+test('con riesgos y equipo apagados, ni los controles ni la sobrecarga pesan en la salud', () => {
+  const data = { ...base(), ajustes: {} };
+  data.proyectos[0].controles = [{ id: 'campo', estado: 'bloqueado', fechaObjetivo: '2026-07-01' }];
+  data.proyectos[0].riesgos = [{ id: 'r', nivel: 'alto', estado: 'abierto' }];
+  const salud = evaluarSaludProyecto(data, 'p-1', '2026-07-18');
+  assert.equal(salud.factores.some((f) => f.id === 'bloqueos'), false);
+  const encendido = evaluarSaludProyecto({ ...data, ajustes: { modulos: { riesgos: true } } }, 'p-1', '2026-07-18');
+  assert.equal(encendido.factores.some((f) => f.id === 'bloqueos'), true);
 });

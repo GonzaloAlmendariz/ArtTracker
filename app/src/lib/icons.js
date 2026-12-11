@@ -147,4 +147,5 @@ export {
   MoveDiagonal2 as IconTirador,
   AppWindow as IconVentana,
   Settings as IconAjustes,
+  Sun as IconDestinoHoy,
 } from 'lucide-react';

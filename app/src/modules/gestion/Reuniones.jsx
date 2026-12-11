@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { contar, fmtCorto, fmtLargo, hoyISO, ROL_LABEL } from '../../lib/domain.js';
 import {
   actaComoTexto, haySesionEnLaSemana, nombreDeSesion, proyectosSinCubrir, resumenReuniones,
@@ -66,15 +67,14 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   const [revisandoSesion, setRevisandoSesion] = useState(null);
   const lapizRef = useRef(null);
   const registrarRef = useRef(null);
-  const programarRef = useRef(null);
+  // Las otras reuniones salen de un menú: sus diálogos devuelven el foco ahí.
+  const otrasRef = useRef(null);
   const [programando, setProgramando] = useState(false);
   // Reunión particular (F4c): un tema concreto, desde una transcripción.
   const [particular, setParticular] = useState(false);
-  const particularRef = useRef(null);
   // Reuniones agendadas: `true` agenda una nueva; un evento la edita.
   const [agendando, setAgendando] = useState(null);
   const [enCurso, setEnCurso] = useState(null);
-  const agendarRef = useRef(null);
   const agendadas = useMemo(() => reunionesAgendadas(data), [data]);
   const hoy = hoyISO();
   const pasadas = agendadas.filter((evento) => evento.fecha < hoy).length;
@@ -127,7 +127,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           <>
             {/* La serie semanal se programa una vez; después se lee aquí y se
                 ajusta en el Calendario, nunca se duplica. */}
-            {serie ? (
+            {serie && (
               <span className="reuniones-serie" role="status">
                 <IconCalendario aria-hidden="true" />
                 <span>{etiquetaProgramacion(serie)}</span>
@@ -139,22 +139,22 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   Abrir en el calendario
                 </button>
               </span>
-            ) : (
-              <button ref={programarRef} type="button" className="btn-ghost" onClick={() => setProgramando(true)}>
-                <IconCalendario aria-hidden="true" /> Programar reunión de estatus semanal
-              </button>
             )}
-            <button ref={agendarRef} type="button" className="btn-ghost" onClick={() => setAgendando(true)}>
-              <IconNuevoEvento aria-hidden="true" /> Agendar reunión
-            </button>
-            <button ref={particularRef} type="button" className="btn-ghost" onClick={() => (enVentana.has('particular') ? abrirEnVentana({ tipo: 'particular' }) : flotante?.tipo === 'particular' && !flotante.props?.agendada ? desplegar() : setParticular(true))}>
-              <IconVideollamada aria-hidden="true" /> Registrar reunión particular
-            </button>
-            {/* Antes de registrarla: qué decir de cada proyecto. */}
-            <button type="button" className="btn-ghost" onClick={() => irA('/panorama/resumen-operativo')}
-              aria-label="Preparar la reunión con el Resumen operativo">
-              <IconSecResumenOperativo aria-hidden="true" /> Preparar la reunión
-            </button>
+            {/* Una sola puerta para las demás reuniones (núcleo simple): antes
+                eran cinco botones en la cabecera. */}
+            <span ref={otrasRef} className="reuniones-otras">
+              <DropdownMenu
+                className="app-dropdown-menu"
+                button={{ label: 'Otra reunión', variant: 'ghost', size: 'sm', icon: <IconNuevoEvento aria-hidden="true" /> }}
+                menuWidth="var(--popover-menu-width)"
+                items={[
+                  { label: 'Registrar reunión particular', icon: <IconVideollamada aria-hidden="true" />, onClick: () => (enVentana.has('particular') ? abrirEnVentana({ tipo: 'particular' }) : flotante?.tipo === 'particular' && !flotante.props?.agendada ? desplegar() : setParticular(true)) },
+                  { label: 'Agendar reunión', icon: <IconNuevoEvento aria-hidden="true" />, onClick: () => setAgendando(true) },
+                  ...(serie ? [] : [{ label: 'Programar reunión de estatus semanal', icon: <IconCalendario aria-hidden="true" />, onClick: () => setProgramando(true) }]),
+                  { label: 'Preparar la reunión con el Resumen operativo', icon: <IconSecResumenOperativo aria-hidden="true" />, onClick: () => irA('/panorama/resumen-operativo') },
+                ]}
+              />
+            </span>
             <button ref={registrarRef} className="btn-cta" onClick={() => (enVentana.has('semanal') ? abrirEnVentana({ tipo: 'semanal' }) : flotante?.tipo === 'semanal' ? desplegar() : setRegistrando(true))}>
               <IconAgregar aria-hidden="true" /> Registrar reunión de estatus
             </button>
@@ -526,7 +526,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
           data={data}
           mutate={mutate}
           evento={agendando === true ? null : agendando}
-          restoreFocusRef={agendarRef}
+          restoreFocusRef={otrasRef}
           onCerrar={() => setAgendando(null)}
         />
       )}
@@ -542,7 +542,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
         <ReunionParticular
           data={data}
           mutate={mutate}
-          restoreFocusRef={particularRef}
+          restoreFocusRef={otrasRef}
           onCerrar={() => setParticular(false)}
         />
       )}

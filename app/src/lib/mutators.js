@@ -274,12 +274,14 @@ export const actualizarMiPerfil = ({ responsableId, grupoId } = {}) => (d) => {
   return { ...d, ajustes: siguiente };
 };
 
-export const cambiarEstadoProyecto = ({ proyectoId, estado, condicionOperativa, fecha }) => (d) => {
+// `sinActa`: con el módulo de cierre formal apagado (Ajustes › Módulos) se
+// finaliza sin acta; el resto del ciclo no cambia.
+export const cambiarEstadoProyecto = ({ proyectoId, estado, condicionOperativa, fecha, sinActa = false }) => (d) => {
   const proyecto = d.proyectos.find((item) => item.id === proyectoId);
   if (!proyecto || !fechaIsoValida(fecha)) return d;
   const estadoCanonico = normalizarEstadoProyecto(estado);
   if (!ESTADOS_PROYECTO.includes(estadoCanonico)) return d;
-  if (estadoCanonico === 'finalizado' && !leerCierreFormalizadoProyecto(proyecto)) return d;
+  if (estadoCanonico === 'finalizado' && !sinActa && !leerCierreFormalizadoProyecto(proyecto)) return d;
   if (proyectoFinalizado(proyecto) && estadoCanonico !== 'ejecucion') return d;
   const condicion = condicionOperativa === 'pausado' ? 'pausado' : 'operativo';
   if (proyecto.estado === estadoCanonico && proyecto.condicionOperativa === condicion) return d;

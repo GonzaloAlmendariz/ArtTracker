@@ -1,3 +1,4 @@
+import { usePestanasDestino } from './PestanasDestino.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
@@ -84,21 +85,26 @@ export function Cifras({ items }) {
 // `modes`: el modo de vista de la página (un ViewSwitch) vive en la cabecera
 // cuando no hay filtros que lo acompañen; así no ocupa una barra entera.
 export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, className = '' }) {
+  // Las pestañas del destino (Plan › Lista | Gantt…) ocupan la línea del
+  // antetítulo: en vistas generales lo reemplazan; en un proyecto van después
+  // de su identidad.
+  const pestanas = usePestanasDestino();
   return (
     <header
       className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
       style={objeto?.color ? { '--p-color': objeto.color } : undefined}
     >
       <div className="page-header-copy">
-        <span className="page-header-eyebrow">
+        <span className={`page-header-eyebrow ${pestanas ? 'con-pestanas' : ''}`.trim()}>
           {objeto ? (
             <>
               <IconoProyecto proyecto={objeto} size="micro" />
               <span className="page-header-objeto">
                 <span className="page-header-codigo tnum">{objeto.codigo}</span> {objeto.nombre}
               </span>
+              {pestanas}
             </>
-          ) : eyebrow}
+          ) : (pestanas ?? eyebrow)}
         </span>
         <h1>{title}</h1>
       </div>

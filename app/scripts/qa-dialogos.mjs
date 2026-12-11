@@ -35,8 +35,8 @@ const CASOS = [
   ['/equipo/integrantes', 'Nuevo grupo', 'campo'],
   ['/panorama/indicadores?panel=oportunidades', 'Nueva oportunidad', 'campo', ['Límite de propuesta']],
   ['/gestion-area/reuniones', 'Registrar reunión de estatus', 'campo'],
-  ['/gestion-area/reuniones', 'Programar reunión de estatus semanal', 'campo'],
-  ['/gestion-area/reuniones', 'Registrar reunión particular', 'campo'],
+  ['/gestion-area/reuniones', ['Otra reunión', 'Programar reunión de estatus semanal'], 'campo'],
+  ['/gestion-area/reuniones', ['Otra reunión', 'Registrar reunión particular'], 'campo'],
   ['/proyectos?nuevo=1', null, 'campo', ['Fecha final']],
   // Plan de trabajo (`:plan` = plan del primer proyecto del ?demo).
   [':plan', 'Nueva fase', 'campo', ['Fin']],
@@ -76,7 +76,12 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
   const ruta = rutaCaso === ':plan' ? `/proyectos/${proyectoDemo}/plan-trabajo` : rutaCaso;
   await pagina.evaluate((h) => { location.hash = h; }, ruta);
   await pagina.waitForTimeout(900);
-  if (abrir) {
+  if (Array.isArray(abrir)) {
+    // [botón del menú, opción del menú]
+    await pagina.getByRole('button', { name: abrir[0], exact: true }).first().click({ force: true });
+    await pagina.waitForTimeout(300);
+    await pagina.getByRole('menuitem', { name: abrir[1] }).first().click({ force: true });
+  } else if (abrir) {
     const boton = typeof abrir === 'string'
       ? pagina.getByRole('button', { name: abrir, exact: true }).first()
       : pagina.getByRole('button', { name: abrir }).first();

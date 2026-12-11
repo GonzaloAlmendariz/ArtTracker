@@ -39,7 +39,7 @@
   padding: var(--space-1);
 }
 .menu-lateral-grupo { display: flex; flex-direction: column; }
-.menu-lateral-lista { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: 1px; }
+.menu-lateral-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 
 /* Fila del menú: icono + nombre (+ cuenta). */
 .menu-lateral-item {
@@ -65,36 +65,33 @@
 .menu-lateral-icono svg { width: var(--icon-standard); height: var(--icon-standard); stroke-width: 1.75; }
 .menu-lateral-texto { flex: 1; min-width: 0; line-height: 1.25; padding: var(--space-1) 0; }
 
-/* Cabecera de grupo: el nombre del módulo, con más peso. */
-.menu-lateral-modulo { color: var(--text); font-weight: 600; }
-.menu-lateral-flecha {
-  flex: none; width: var(--icon-compact); height: var(--icon-compact);
-  color: var(--text-faint);
-  transform: rotate(-90deg);
-  transition: transform var(--dur-fast) var(--ease-std);
-}
-.menu-lateral-modulo[aria-expanded="true"] .menu-lateral-flecha { transform: none; }
-
-/* Sección: sangría bajo el nombre del módulo. */
-.menu-lateral-seccion { padding-left: var(--space-4); }
-.menu-lateral-seccion.active {
+/* Destino activo: píldora clara con la barra del canto. */
+.menu-lateral-destino.is-activo {
   background: var(--surface-paper);
   color: var(--brand-primary);
   box-shadow: 0 0 0 1px var(--border);
 }
-.menu-lateral-seccion.active::before {
+.menu-lateral-destino.is-activo::before {
   content: "";
   position: absolute; left: 0; top: var(--space-2); bottom: var(--space-2);
   width: var(--active-rail-w);
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   background: var(--brand-primary);
 }
-.menu-lateral-seccion.is-desactivada { opacity: .5; cursor: default; }
-.menu-lateral-seccion.is-desactivada:hover { background: transparent; color: var(--text-soft); }
+.menu-lateral-destino.is-desactivada { opacity: .5; cursor: default; }
+.menu-lateral-destino.is-desactivada:hover { background: transparent; color: var(--text-soft); }
+
+/* Bloque del proyecto: rótulo, selector y sus destinos. */
+.menu-lateral-grupo { margin: var(--space-2) 0; padding: var(--space-2) 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.menu-lateral-rotulo {
+  padding: 0 var(--space-2) var(--space-1);
+  font-size: var(--text-micro); font-weight: 650; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-faint);
+}
+.menu-lateral-grupo .menu-lateral-lista { margin: 0; }
 
 .menu-lateral-fila-objeto { margin: 0 0 var(--space-1); }
 .menu-lateral-objeto {
-  padding-left: var(--space-4);
   background: var(--surface-paper);
   box-shadow: 0 0 0 1px var(--border);
   color: var(--text);
@@ -125,7 +122,6 @@
 .menu-lateral.is-plegado .menu-lateral-cabeza { flex-direction: column; padding: 0 0 var(--space-2); }
 .menu-lateral.is-plegado .menu-lateral-item { justify-content: center; padding: 0; width: var(--h-nav-item); }
 .menu-lateral.is-plegado .menu-lateral-nav { align-items: center; margin: 0; }
-.menu-lateral.is-plegado .menu-lateral-modulo.is-activo { background: var(--surface-paper); color: var(--brand-primary); box-shadow: 0 0 0 1px var(--border); }
 .menu-lateral.is-plegado .menu-lateral-pie { flex-direction: column; }
 .menu-lateral.is-plegado .menu-lateral-icono svg { width: var(--icon-prominent); height: var(--icon-prominent); }
 
