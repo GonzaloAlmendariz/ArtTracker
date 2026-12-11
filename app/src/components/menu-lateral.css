@@ -1,0 +1,141 @@
+/* Menú lateral con nombres (núcleo simple, dic 2026). Una sola columna: el
+   nombre de cada módulo y, debajo, sus secciones. Plegado queda en iconos. */
+.app-shell.has-menu-lateral { grid-template-columns: var(--menu-lateral-w) minmax(0, 1fr); }
+.app-shell.has-menu-lateral.is-menu-plegado { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
+
+.menu-lateral {
+  --menu-fila: var(--h-nav-item);
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  background: var(--surface-2);
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  z-index: 20;
+}
+
+.menu-lateral-cabeza {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--h-cta);
+  padding: 0 var(--space-1) var(--space-2);
+}
+.menu-lateral-marca { display: grid; place-items: center; width: var(--h-control); flex: none; }
+.menu-lateral-marca img, .menu-lateral-marca svg { width: var(--icon-large); height: var(--icon-large); border-radius: 24%; display: block; overflow: visible; }
+.menu-lateral-nombre { flex: 1; min-width: 0; font-size: var(--text-body); font-weight: 650; color: var(--text); letter-spacing: -.01em; }
+.menu-lateral-plegar {
+  display: grid; place-items: center; flex: none;
+  width: var(--h-control); height: var(--h-control);
+  border: 0; border-radius: var(--radius-control);
+  background: transparent; color: var(--text-faint); cursor: pointer;
+}
+.menu-lateral-plegar svg { width: var(--icon-standard); height: var(--icon-standard); }
+.menu-lateral-plegar:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.menu-lateral-plegar:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+
+.menu-lateral-nav {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; gap: var(--space-1);
+  overflow-y: auto; overflow-x: hidden;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-1);
+}
+.menu-lateral-grupo { display: flex; flex-direction: column; }
+.menu-lateral-lista { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: 1px; }
+
+/* Fila del menú: icono + nombre (+ cuenta). */
+.menu-lateral-item {
+  position: relative;
+  display: flex; align-items: center; gap: var(--space-2);
+  width: 100%; min-height: var(--menu-fila);
+  padding: 0 var(--space-2);
+  border: 0; border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit; font-size: var(--text-note); font-weight: var(--control-weight);
+  text-align: left; text-decoration: none;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.menu-lateral-item:hover { background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--text); }
+.menu-lateral-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.menu-lateral-icono {
+  position: relative;
+  display: grid; place-items: center; flex: none;
+  width: var(--icon-prominent); height: var(--icon-prominent);
+}
+.menu-lateral-icono svg { width: var(--icon-standard); height: var(--icon-standard); stroke-width: 1.75; }
+.menu-lateral-texto { flex: 1; min-width: 0; line-height: 1.25; padding: var(--space-1) 0; }
+
+/* Cabecera de grupo: el nombre del módulo, con más peso. */
+.menu-lateral-modulo { color: var(--text); font-weight: 600; }
+.menu-lateral-flecha {
+  flex: none; width: var(--icon-compact); height: var(--icon-compact);
+  color: var(--text-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--dur-fast) var(--ease-std);
+}
+.menu-lateral-modulo[aria-expanded="true"] .menu-lateral-flecha { transform: none; }
+
+/* Sección: sangría bajo el nombre del módulo. */
+.menu-lateral-seccion { padding-left: var(--space-4); }
+.menu-lateral-seccion.active {
+  background: var(--surface-paper);
+  color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.menu-lateral-seccion.active::before {
+  content: "";
+  position: absolute; left: 0; top: var(--space-2); bottom: var(--space-2);
+  width: var(--active-rail-w);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--brand-primary);
+}
+.menu-lateral-seccion.is-desactivada { opacity: .5; cursor: default; }
+.menu-lateral-seccion.is-desactivada:hover { background: transparent; color: var(--text-soft); }
+
+.menu-lateral-fila-objeto { margin: 0 0 var(--space-1); }
+.menu-lateral-objeto {
+  padding-left: var(--space-4);
+  background: var(--surface-paper);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--text);
+}
+
+.menu-lateral-cuenta, .menu-lateral-aviso {
+  display: inline-grid; place-items: center;
+  min-width: var(--space-5); height: var(--space-5);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--danger); color: var(--surface-paper);
+  font-size: var(--text-micro); font-weight: 700;
+}
+.menu-lateral-aviso { position: absolute; top: calc(-1 * var(--space-2)); right: calc(-1 * var(--space-2)); min-width: var(--space-4); height: var(--space-4); }
+
+.menu-lateral-buscar { color: var(--text-soft); margin-bottom: var(--space-2); box-shadow: 0 0 0 1px var(--border); background: var(--surface-paper); }
+.menu-lateral-atajo { font-family: var(--font-ui); font-size: var(--text-micro); color: var(--text-faint); }
+
+.menu-lateral-pie {
+  display: flex; align-items: center; gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.menu-lateral-pie > .menu-lateral-item { flex: 1; }
+
+/* Plegado: solo iconos, centrados. */
+.menu-lateral.is-plegado { padding-left: var(--space-1); padding-right: var(--space-1); align-items: center; }
+.menu-lateral.is-plegado .menu-lateral-cabeza { flex-direction: column; padding: 0 0 var(--space-2); }
+.menu-lateral.is-plegado .menu-lateral-item { justify-content: center; padding: 0; width: var(--h-nav-item); }
+.menu-lateral.is-plegado .menu-lateral-nav { align-items: center; margin: 0; }
+.menu-lateral.is-plegado .menu-lateral-modulo.is-activo { background: var(--surface-paper); color: var(--brand-primary); box-shadow: 0 0 0 1px var(--border); }
+.menu-lateral.is-plegado .menu-lateral-pie { flex-direction: column; }
+.menu-lateral.is-plegado .menu-lateral-icono svg { width: var(--icon-prominent); height: var(--icon-prominent); }
+
+/* Sección de un módulo apagado (enlace viejo o ruta recordada). */
+.modulo-apagado {
+  align-self: center; margin: var(--space-9) auto;
+  max-width: calc(var(--space-9) * 10);
+  display: grid; gap: var(--space-3); justify-items: start;
+  padding: var(--space-6);
+}
+.modulo-apagado-titulo { margin: 0; font-size: var(--text-title); font-weight: 650; color: var(--text); }
+.modulo-apagado-texto { margin: 0; font-size: var(--text-body); color: var(--text-soft); line-height: 1.5; }
+.menu-lateral-fila-objeto > *, .menu-lateral-fila-objeto .menu-lateral-objeto { width: 100%; }

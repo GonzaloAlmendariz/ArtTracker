@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calcularAtenciones } from './attention.js';
 import { capturarLineaBaseCronograma } from './schedule-baseline.js';
+import { MODULOS_OPCIONALES } from './modulos.js';
 
+// Estas pruebas miden las alertas de todos los módulos: los encienden todos.
+const TODOS = Object.fromEntries(MODULOS_OPCIONALES.map((modulo) => [modulo.id, true]));
 const base = () => ({
   proyectos: [], responsables: [], macros: [], micros: [], bitacora: [], oportunidades: [], eventos: [],
+  ajustes: { modulos: TODOS },
 });
 
 test('proyecta compromisos recurrentes próximos sin alertar ocurrencias pasadas', () => {

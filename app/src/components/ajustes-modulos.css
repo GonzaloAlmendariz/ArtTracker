@@ -1,0 +1,12 @@
+.ajustes-modulos-intro { margin: 0; font-size: var(--text-note); color: var(--text-soft); line-height: 1.45; }
+.ajustes-modulos-lista {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface-paper);
+}
+.ajustes-modulos-fila {
+  display: grid; gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+}
+.ajustes-modulos-fila + .ajustes-modulos-fila { border-top: 1px solid var(--border); }
+.ajustes-modulos-detalle { font-size: var(--text-caption); color: var(--text-faint); line-height: 1.4; }

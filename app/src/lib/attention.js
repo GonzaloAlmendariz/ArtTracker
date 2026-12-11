@@ -1,3 +1,4 @@
+import { filtrarAlertasPorModulos } from './modulos.js';
 import { addDays, diffDays, fechasDeEvento, fmtCorto, hoyISO, lunesDe, rangoMicro } from './domain.js';
 import { analizarPlanCapacidad } from './capacity-planning.js';
 import { analizarLineaBaseCronograma } from './schedule-baseline.js';
@@ -469,7 +470,8 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     });
   }
 
-  return items.sort((a, b) =>
+  // Los módulos opcionales apagados (Ajustes › Módulos) no alertan.
+  return filtrarAlertasPorModulos(items, data.ajustes).sort((a, b) =>
     (ORDEN_PRIORIDAD[a.prioridad] ?? 9) - (ORDEN_PRIORIDAD[b.prioridad] ?? 9)
     || (a.fecha ?? '9999-12-31').localeCompare(b.fecha ?? '9999-12-31')
     || a.titulo.localeCompare(b.titulo)

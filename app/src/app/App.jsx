@@ -7,7 +7,8 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
-import { AppSidebar } from '../components/AppSidebar.jsx';
+import MenuLateral from '../components/MenuLateral.jsx';
+import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
@@ -54,6 +55,7 @@ const Catalogos = lazy(cargarCatalogos);
 const AtajosTeclado = lazy(() => import('../components/AtajosTeclado.jsx'));
 const Paleta = lazy(cargarPaleta);
 const Respaldos = lazy(cargarRespaldos);
+const AjustesModulos = lazy(() => import('../components/AjustesModulos.jsx'));
 
 const ICONO_MODULO = {
   panorama: IconPuerto,
@@ -141,6 +143,21 @@ function ModuleFallback({ titulo }) {
         <div className="module-loading-line is-title" aria-hidden="true" />
         <div className="module-loading-line" aria-hidden="true" />
         <div className="module-loading-grid" aria-hidden="true"><i /><i /><i /></div>
+      </div>
+    </div>
+  );
+}
+
+// Sección de un módulo opcional apagado: se dice qué es y se puede encender
+// desde aquí mismo, sin buscar Ajustes.
+function ModuloApagado({ modulo, onEncender }) {
+  return (
+    <div className="page-frame">
+      <div className="panel modulo-apagado" role="status">
+        <span className="micro-label">Módulo apagado</span>
+        <h1 className="modulo-apagado-titulo">{modulo.titulo}</h1>
+        <p className="modulo-apagado-texto">{modulo.descripcion} Está apagado en Ajustes; sus datos se conservan.</p>
+        <button type="button" className="btn-cta" onClick={onEncender}>Encender {modulo.titulo.toLowerCase()}</button>
       </div>
     </div>
   );
@@ -334,14 +351,14 @@ function RedirectLegacy() {
 const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
 const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
 const VISTAS_KEY = 'arttracker:vistas-recordadas';
-const RIEL_SECCIONES_KEY = 'arttracker:riel-secciones';
+const MENU_PLEGADO_KEY = 'arttracker:menu-plegado';
 
-// El riel en C (D23) queda visible salvo que la persona lo haya ocultado.
-function leerRielVisible() {
+// El menú lateral muestra los nombres salvo que la persona lo haya plegado.
+function leerMenuPlegado() {
   try {
-    return localStorage.getItem(RIEL_SECCIONES_KEY) !== 'oculto';
+    return localStorage.getItem(MENU_PLEGADO_KEY) === 'plegado';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -403,11 +420,12 @@ function Shell({ tema, onCambiarTema }) {
   const [atajosAbierto, setAtajosAbierto] = useState(false);
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
-  const [rielVisible, setRielVisible] = useState(leerRielVisible);
+  const [ajustesAbierto, setAjustesAbierto] = useState(false);
+  const [menuPlegado, setMenuPlegado] = useState(leerMenuPlegado);
   const paletaReturnFocusRef = useRef(null);
-  const cambiarRielVisible = useCallback((visible) => {
-    setRielVisible(visible);
-    try { localStorage.setItem(RIEL_SECCIONES_KEY, visible ? 'visible' : 'oculto'); } catch { /* almacenamiento no disponible */ }
+  const cambiarMenuPlegado = useCallback((plegado) => {
+    setMenuPlegado(plegado);
+    try { localStorage.setItem(MENU_PLEGADO_KEY, plegado ? 'plegado' : 'visible'); } catch { /* almacenamiento no disponible */ }
   }, []);
 
   const traffic = window.arttracker?.platform === 'darwin';
@@ -481,19 +499,25 @@ function Shell({ tema, onCambiarTema }) {
     });
   }, [proyectoActivoId]);
 
-  const modulosContextuales = useMemo(() => MODULOS.map((modulo) => {
+  // Las secciones de los módulos opcionales apagados no entran al menú.
+  const ajustes = data?.ajustes;
+  const modulosContextuales = useMemo(() => MODULOS.map((modulo) => ({
+    ...modulo,
+    secciones: modulo.secciones.filter((seccion) => seccionEnMenu(ajustes, modulo.id, seccion.id)),
+  })).filter((modulo) => modulo.secciones.length > 0).map((modulo) => {
     const contrato = findNavigationModule(modulo.id);
     const recordada = contextoNavegacion.secciones[modulo.id];
-    const sectionId = findNavigationSection(modulo.id, recordada)
+    const disponible = (id) => modulo.secciones.some((seccion) => seccion.id === id);
+    const sectionId = disponible(recordada)
       ? recordada
-      : contrato.defaultSectionId;
+      : disponible(contrato.defaultSectionId) ? contrato.defaultSectionId : modulo.secciones[0].id;
     const path = modulo.id === 'proyectos'
       ? (proyectoContextoId
         ? navigationPath('proyectos', sectionId, { projectId: proyectoContextoId })
         : '/proyectos')
       : navigationPath(modulo.id, sectionId);
     return { ...modulo, path };
-  }), [contextoNavegacion.secciones, proyectoContextoId]);
+  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
 
   const abrirPaleta = useCallback(() => {
     const activeElement = document.activeElement;
@@ -557,6 +581,7 @@ function Shell({ tema, onCambiarTema }) {
   // Nivel 2 del contrato: el objeto de Proyectos. Cambiar de proyecto conserva
   // la sección; «Nuevo proyecto» abre el diálogo del módulo con ?nuevo=1.
   const seccionProyectos = findNavigationSection('proyectos', contextoNavegacion.secciones.proyectos)
+    && seccionEnMenu(data?.ajustes, 'proyectos', contextoNavegacion.secciones.proyectos)
     ? contextoNavegacion.secciones.proyectos
     : 'ficha';
   const objetoProyectos = useMemo(() => ({
@@ -606,23 +631,31 @@ function Shell({ tema, onCambiarTema }) {
 
   if (!data) return <Splash />;
 
-  const rielConSecciones = rielVisible && MODULOS.some((m) => m.id === moduloActivo);
+  // Una sección de un módulo apagado (enlace viejo, ruta recordada) no se
+  // abre: se explica y se ofrece encenderlo.
+  const contextoActual = contextoDePathname(pathnameCanonico);
+  const moduloApagado = contextoActual && !seccionDisponible(data.ajustes, contextoActual.moduleId, contextoActual.sectionId)
+    ? moduloOpcional(moduloDeSeccion(contextoActual.moduleId, contextoActual.sectionId))
+    : null;
 
   return (
     <div
-      className={`app-shell scope-${moduloActivo} is-collapsed ${rielConSecciones ? 'has-riel-c' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} has-menu-lateral ${menuPlegado ? 'is-menu-plegado' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
           riel y el contenido empiezan debajo. Arrastra la ventana. */}
       {traffic && <div className="app-titlebar" aria-hidden="true"><span>ArtTracker</span></div>}
-      <AppSidebar
+      <MenuLateral
         modulos={modulosContextuales}
         moduloActivo={moduloActivo}
         proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
         urgentes={urgentes}
         onBuscar={abrirPaleta}
+        onAjustes={() => setAjustesAbierto(true)}
+        plegado={menuPlegado}
+        onPlegar={cambiarMenuPlegado}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onCatalogos={() => setCatalogosAbierto(true)}
         onAtajos={() => setAtajosAbierto(true)}
@@ -631,8 +664,6 @@ function Shell({ tema, onCambiarTema }) {
         onImport={hacerImport}
         onExport={hacerExport}
         tema={tema}
-        rielVisible={rielVisible}
-        onRielVisible={cambiarRielVisible}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
       />
       {/* Los <select> abren el menú de la app, no el del sistema. */}
@@ -646,6 +677,9 @@ function Shell({ tema, onCambiarTema }) {
           </div>
         )}
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
+          {moduloApagado ? (
+            <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
+          ) : (
           <Routes>
             <Route path="/" element={<Navigate to="/panorama/vista-general" replace />} />
             <Route path="/panorama" element={<RedirectConContexto to="/panorama/vista-general" />} />
@@ -661,6 +695,7 @@ function Shell({ tema, onCambiarTema }) {
             {IS_DEVELOPMENT && PrototipoBloques && <Route path="/prototipo-bloques" element={<PrototipoBloques />} />}
             <Route path="*" element={<RedirectLegacy />} />
           </Routes>
+          )}
         </Suspense>
       </main>
 
@@ -668,6 +703,9 @@ function Shell({ tema, onCambiarTema }) {
       <PanelFlotante data={data} mutate={mutate} />
       {catalogosAbierto && (
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
+      )}
+      {ajustesAbierto && (
+        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>

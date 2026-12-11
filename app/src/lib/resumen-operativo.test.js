@@ -338,7 +338,8 @@ test('las alertas con el plan de capacidad compartido son las mismas que sin él
   const { contextoCapacidad } = await import('./project-health.js');
   const { demoDataset } = await import('./demo-dataset.js');
   for (const hoy of ['2026-09-28', '2026-10-01', '2026-10-04']) {
-    const data = demoDataset({ hoy });
+    const demo = demoDataset({ hoy });
+    const data = { ...demo, ajustes: { ...demo.ajustes, modulos: { equipo: true } } };
     const propio = calcularAtenciones(data, hoy);
     assert.ok(propio.some((item) => item.tipo === 'carga' || item.tipo === 'capacidad-futura'), 'la demo debe tener alertas de capacidad');
     assert.deepEqual(calcularAtenciones(data, hoy, { planCapacidad: contextoCapacidad(data, hoy) }), propio);

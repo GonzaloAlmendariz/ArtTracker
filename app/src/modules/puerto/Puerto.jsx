@@ -18,6 +18,7 @@ import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
 import { proyectosOperativos } from '../../lib/project-lifecycle.js';
 import { resumirPresupuestoCartera } from '../../lib/project-budget.js';
+import { moduloActivo } from '../../lib/modulos.js';
 import { lecturaDeProyecto } from '../../lib/reuniones.js';
 import * as mut from '../../lib/mutators.js';
 import {
@@ -212,7 +213,7 @@ export default function Puerto({
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         meta={<Cifras items={[
           { valor: stats.activos, etiqueta: stats.activos === 1 ? 'activo' : 'activos' },
-          { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
+          moduloActivo(data.ajustes, 'equipo') && { valor: stats.sobrecargados, etiqueta: 'con sobrecarga', tono: 'critica' },
           stats.proximo
             ? { etiqueta: 'próximo hito', valor: fmtCorto(stats.proximo.deadline), etiquetaPrimero: true }
             : { etiqueta: 'sin hitos próximos' },
@@ -301,6 +302,9 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
     [data]
   );
   const salud = useMemo(() => evaluarSaludCartera(data, hoy), [data, hoy]);
+  // Módulos opcionales (Ajustes › Módulos): apagados no ocupan lugar aquí.
+  const conEquipo = moduloActivo(data.ajustes, 'equipo');
+  const conPresupuesto = moduloActivo(data.ajustes, 'presupuesto');
   const tendenciaSalud = useMemo(() => analizarTendenciaSalud(data, salud, hoy), [data, salud, hoy]);
   const serieSalud = tendenciaSalud.serie.map((corte) => ({ etiqueta: corte.fecha, valor: corte.puntaje }));
   const tonoSalud = salud.nivelSalud === 'critico' || salud.nivelSalud === 'comprometido'
@@ -326,10 +330,14 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
     // el avance de su equipo; debajo, el avance de cada proyecto, la salud y
     // cuatro cifras. Cinco bloques; el reparto por etapa vive en «Por etapa».
     <ViewGrid template="rows-split" className="puerto-resumen">
-      <ViewGrid template="cols-main-aside-wide" className="puerto-hoy">
+      {conEquipo ? (
+        <ViewGrid template="cols-main-aside-wide" className="puerto-hoy">
+          <FechasClaveInicio data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
+          <AvanceEquipoInicio data={data} hoy={hoy} navegar={navegar} />
+        </ViewGrid>
+      ) : (
         <FechasClaveInicio data={data} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
-        <AvanceEquipoInicio data={data} hoy={hoy} navegar={navegar} />
-      </ViewGrid>
+      )}
       <ViewGrid template="cols-main-aside-wide" className="puerto-overview">
         <ViewRegion
           eyebrow="Cartera"
@@ -414,7 +422,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
                 formato={(valor) => `${valor > 0 ? '+' : ''}${valor} puntos`}
                 sinBaseTexto="Sin registro anterior"
               />
-              <span>{salud.factoresActivos} factores en contra · {salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga</span>
+              <span>{salud.factoresActivos} factores en contra{conEquipo ? ` · ${salud.planCapacidad.celdasSobrecargadas} semanas con sobrecarga` : ''}</span>
             </footer>
           </section>
           <dl className="puerto-cifras" aria-label="Cifras de la cartera">
@@ -423,8 +431,8 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
               <dd className="tnum">{stats.enCurso}</dd>
             </div>
             <div><dt>Entregables en 30 días</dt><dd className="tnum">{stats.entregables30}</dd></div>
-            <div data-tono={stats.sobrecargados > 0 ? 'danger' : undefined}><dt>Sobrecarga esta semana</dt><dd className="tnum">{stats.sobrecargados}</dd></div>
-            <div><dt>Presupuesto ejecutado · {stats.presupuesto.moneda}</dt><dd className="tnum">{FORMATO_MONEDA.format(stats.presupuesto.ejecutado)}</dd></div>
+            {conEquipo && <div data-tono={stats.sobrecargados > 0 ? 'danger' : undefined}><dt>Sobrecarga esta semana</dt><dd className="tnum">{stats.sobrecargados}</dd></div>}
+            {conPresupuesto && <div><dt>Presupuesto ejecutado · {stats.presupuesto.moneda}</dt><dd className="tnum">{FORMATO_MONEDA.format(stats.presupuesto.ejecutado)}</dd></div>}
           </dl>
         </aside>
       </ViewGrid>

@@ -239,7 +239,7 @@ test('permanenciaPorFase agrega tramos cerrados y el tramo vigente hasta hoy', (
 });
 
 test('compromisosHorizonte suma la fecha final y los controles Pulso como fechas clave', () => {
-  const data = baseData();
+  const data = { ...baseData(), ajustes: { modulos: { riesgos: true } } };
   const alfa = data.proyectos[0];
   alfa.deadline = '2026-08-10'; // 21 días desde HOY
   alfa.asignaciones = [

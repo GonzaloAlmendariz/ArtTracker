@@ -1,6 +1,7 @@
 // Agregaciones puras para el tablero de Coordinación del Panorama.
 // Solo lee datos persistidos (plan de trabajo, entregables, realización
 // confirmada, historial de etapas); nunca fabrica historia ni estima fechas.
+import { moduloActivo } from './modulos.js';
 import {
   ETAPAS_ESTUDIO, diffDays, hoyISO, lunesDe, rangoMicro,
   responsablesDeActividad, responsablesMedibles,
@@ -112,7 +113,7 @@ export function compromisosHorizonte(data, hoy = hoyISO(), horizonteDias = 30) {
     });
   }
   for (const proyecto of activos.values()) {
-    for (const item of fechasClaveAbiertas(proyecto, hoy)) {
+    for (const item of fechasClaveAbiertas(proyecto, hoy, { conControles: moduloActivo(data?.ajustes, 'riesgos') })) {
       registrar({
         tipo: item.tipo, kind: item.tipo, clave: true, id: item.id, nombre: item.titulo,
         proyectoId: proyecto.id, responsableId: item.responsableIds[0] ?? null,

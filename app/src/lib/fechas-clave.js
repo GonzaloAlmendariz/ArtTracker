@@ -3,6 +3,7 @@
 // cliente y controles Pulso con fecha límite; macros y micros son operativas
 // y quedan fuera. Solo lee datos persistidos: no estima fechas ni inventa
 // responsables. Coordinación («Qué se viene») reutiliza la misma lectura.
+import { moduloActivo } from './modulos.js';
 import { diffDays, hoyISO, responsablesDeEntregable } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 
@@ -36,7 +37,8 @@ const estadoPorPlazo = (dias) => (dias < 0 ? 'vencida' : 'proxima');
 // (fecha final, entregables, controles). Es la lectura que Coordinación
 // agrega para toda la cartera: sin entregables entregados ni controles
 // cumplidos, sin la fecha de aprobación.
-export function fechasClaveAbiertas(proyecto, hoy = hoyISO()) {
+// `conControles`: los controles Pulso son del módulo opcional de riesgos.
+export function fechasClaveAbiertas(proyecto, hoy = hoyISO(), { conControles = true } = {}) {
   const items = [];
   if (!proyecto) return items;
   if (tieneFecha(proyecto.deadline)) {
@@ -58,7 +60,7 @@ export function fechasClaveAbiertas(proyecto, hoy = hoyISO()) {
       responsableIds: responsablesDeEntregable(entregable),
     });
   }
-  for (const control of lista(proyecto.controles)) {
+  for (const control of conControles ? lista(proyecto.controles) : []) {
     if (!tieneFecha(control?.fechaObjetivo) || CONTROLES_CUMPLIDOS.has(control.estado)) continue;
     const dias = diffDays(hoy, control.fechaObjetivo);
     items.push({
@@ -93,7 +95,7 @@ export function fechasClaveDeProyecto(data, proyecto, hoy = hoyISO()) {
     : proyecto;
   if (!objetivo) return [];
   const finalizado = proyectoFinalizado(objetivo);
-  const items = fechasClaveAbiertas(objetivo, hoy).map((item) => (
+  const items = fechasClaveAbiertas(objetivo, hoy, { conControles: moduloActivo(data?.ajustes, 'riesgos') }).map((item) => (
     // Proyecto finalizado: su fecha final ya no está pendiente.
     item.tipo === 'fecha-final' && finalizado ? { ...item, estado: 'cumplida' } : item
   ));
