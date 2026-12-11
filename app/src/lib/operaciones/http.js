@@ -99,8 +99,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
             : { ok: true, ...r.resultados[0], version: r.version }, 200, conVersion(r.version));
         }
         if (ruta === '/lote') {
-          const pedidos = Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones.slice(0, 50) : [];
-          if (!pedidos.length) return error(422, 'invalida', 'operaciones: lista vacía (máximo 50)');
+          const pedidos = Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones : [];
           const r = await servicio.ejecutar(pedidos.map((p) => ({ op: p?.op, args: p?.args ?? {}, motivo: p?.motivo })), opciones);
           if (!r.ok) return error(ESTADO_POR_CODIGO[r.codigo] ?? 400, r.codigo, r.indice != null ? r.errores.map((e) => `operación ${r.indice} (${r.op}): ${e}`) : r.errores);
           return json({ ok: true, vista_previa: vistaPrevia, resultados: r.resultados, lineas: r.lineas, version: r.version }, 200, conVersion(r.version));

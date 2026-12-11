@@ -196,3 +196,14 @@ test('agenda: una serie que empezó antes aparece en su fecha dentro del rango',
   assert.deepEqual(eventos.map((e) => e.fecha), ['2026-07-22']);
   assert.equal(eventos[0].serieDesde, '2026-07-15');
 });
+
+test('un lote de más de 50 operaciones se rechaza entero', async () => {
+  const { api, mcp, claves, estado } = await montar();
+  const proyectoId = estado().datos.proyectos[0].id;
+  const operaciones = Array.from({ length: 51 }, (_, i) => ({ op: 'nota.registrar', args: { proyectoId, texto: `n${i}` } }));
+  const r = await pedir(api, '/api/v1/lote', { clave: claves.escritura, metodo: 'POST', cuerpo: { operaciones } });
+  assert.equal(r.status, 422);
+  const m = await (await rpc(mcp, claves.escritura, { id: 1, method: 'tools/call', params: { name: 'aplicar_lote', arguments: { operaciones } } })).json();
+  assert.equal(m.result.isError, true);
+  assert.equal(estado().version, 1);
+});

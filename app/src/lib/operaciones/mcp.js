@@ -110,7 +110,7 @@ export function crearManejadorMcp({ almacen, autenticar, reloj, anotador: anotad
     if (!puede('escribir') && !(vistaPrevia && puede('leer'))) return errorDeHerramienta('La clave es de solo lectura');
     const pedidos = escritura
       ? [(({ vista_previa: _v, motivo_registro: motivo, ...resto }) => ({ op: escritura.op, args: resto, motivo }))(args)]
-      : (Array.isArray(args.operaciones) ? args.operaciones.slice(0, 50) : []);
+      : (Array.isArray(args.operaciones) ? args.operaciones : []);
     const r = await servicio.ejecutar(pedidos, { vistaPrevia, autor: quien.nombre ?? quien.id, canal: 'mcp' });
     if (!r.ok) return errorDeHerramienta(`${r.codigo}: ${r.errores.join('; ')}${r.indice != null ? ` (operación ${r.indice})` : ''}`);
     return texto({ vista_previa: vistaPrevia, lineas: r.lineas, resultados: r.resultados, version: r.version ?? null });

@@ -14,6 +14,7 @@ import { contextoCompleto } from './reloj.js';
 import * as consultas from './consultas.js';
 
 const REINTENTOS = 3;
+export const MAXIMO_LOTE = 50;
 
 export class ErrorServicio extends Error {
   constructor(mensaje, codigo, extra = {}) {
@@ -53,6 +54,10 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
   // pedidos: [{ op, args, motivo }]. vistaPrevia: no guarda.
   // versionEsperada (If-Match): si no coincide, no se reintenta.
   async function ejecutar(pedidos, { vistaPrevia = false, autor = null, canal = 'api', versionEsperada = null } = {}) {
+    // Todo o nada: un lote demasiado grande se rechaza entero, nunca se recorta.
+    if (!Array.isArray(pedidos) || !pedidos.length || pedidos.length > MAXIMO_LOTE) {
+      throw new ErrorServicio(`operaciones: entre 1 y ${MAXIMO_LOTE}`, 'invalida');
+    }
     for (let intento = 0; intento < REINTENTOS; intento += 1) {
       const { datos, version } = await almacen.leer();
       if (versionEsperada != null && String(versionEsperada) !== String(version)) {
