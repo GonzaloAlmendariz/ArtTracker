@@ -702,8 +702,15 @@ export const categoriaDe = (data, proyecto) =>
 export const estadoCatalogo = (data, estadoId) =>
   data.catalogos?.estadosProyecto.find((e) => e.id === estadoId) ?? null;
 
+// Ids: prefijo, instante (para que ordenen por creación) y una parte aleatoria.
+// Con un solo contador por proceso, dos dispositivos (Mac, iPhone, servidor)
+// podían crear el mismo id en el mismo milisegundo; con la parte aleatoria no.
 let seq = 0;
-export const uid = (p = 'id') => `${p}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
+const parteAleatoria = () => {
+  const aleatorio = globalThis.crypto?.randomUUID?.();
+  return aleatorio ? aleatorio.replaceAll('-', '').slice(0, 10) : (seq++).toString(36);
+};
+export const uid = (p = 'id') => `${p}-${Date.now().toString(36)}-${parteAleatoria()}`;
 
 // ---- fechas (ISO 'YYYY-MM-DD' como representación canónica) ----
 export const parseISO = (s) => {
@@ -712,7 +719,13 @@ export const parseISO = (s) => {
 };
 export const toISO = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-export const hoyISO = () => toISO(new Date());
+// «Hoy» es el día en Lima, donde trabaja el equipo, sin importar la zona del
+// equipo que ejecuta el código: un servidor en UTC daba mañana desde las 19:00.
+export const ZONA_HORARIA = 'America/Lima';
+const formatoDiaZona = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA_HORARIA, year: 'numeric', month: '2-digit', day: '2-digit',
+});
+export const hoyISO = (ahora = new Date()) => formatoDiaZona.format(ahora);
 export const addDays = (iso, n) => {
   const d = parseISO(iso);
   d.setDate(d.getDate() + n);
