@@ -20,11 +20,17 @@ run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
 binding = "DATOS"
 bucket_name = "arttracker-datos"
 
-[vars]
-# Nombre del equipo de Access (<equipo>.cloudflareaccess.com) y AUD de la
-# aplicación. Se completan al crear la aplicación de Access (LEEME, paso 4).
-ACCESS_EQUIPO = ""
-ACCESS_AUD = ""
-# Correos que pueden editar, separados por comas. El resto de correos que
-# Access deje entrar solo consulta.
-EDITORES = ""
+# Configuración sin valores en el repositorio (van como secretos del Worker,
+# ver el guion de web/LEEME.md):
+#   ACCESS_EQUIPO  nombre del equipo de Access (<equipo>.cloudflareaccess.com)
+#   ACCESS_AUD     «Application Audience (AUD) Tag» de la aplicación de Access
+#   EDITORES       correos que pueden editar, separados por comas; el resto de
+#                  correos que Access deje entrar solo consulta
+#   REPORTE_CLAVE  clave del dueño del servicio del reporte del equipo
+
+# Reporte del equipo desde la web: el Worker habla con el servicio del
+# reporte (servicio-reporte/, «arttracker-reporte») por service binding;
+# entre Workers de la misma cuenta, un fetch directo a workers.dev falla (1042).
+[[services]]
+binding = "REPORTE"
+service = "arttracker-reporte"

@@ -311,3 +311,35 @@ test('sin datos subidos, la API no escribe (409) y la primera subida de la app s
   const subida = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
   assert.equal(subida.status, 200);
 });
+
+test('el reporte del equipo pasa por el Worker con su clave, nunca la del navegador', async () => {
+  const pedidos = [];
+  const REPORTE = { fetch: async (req) => {
+    pedidos.push({ url: req.url, metodo: req.method, auth: req.headers.get('authorization'), cuerpo: req.method === 'PUT' ? await req.json() : null });
+    if (req.url.endsWith('/api/dueno/estado')) return new Response('{"ok":true,"avisoTelefono":true}');
+    return new Response('{"ok":true,"reportes":[]}');
+  } };
+  const env = { ...entorno(), REPORTE, REPORTE_URL: 'https://reporte.ejemplo.com', REPORTE_CLAVE: 'clave-del-dueno-larga-123' };
+  const estado = await (await pedir(env, '/api/reporte/estado')).json();
+  assert.equal(estado.configurado, true);
+  assert.equal(JSON.stringify(estado).includes('clave-del-dueno'), false);
+  const publicado = await pedir(env, '/api/reporte/hojas', { metodo: 'PUT', cuerpo: { hojas: Array(20).fill({ fecha: '2026-12-11' }), quitar: ['2026-12-01', 'no-es-fecha'] } });
+  assert.equal(publicado.status, 200);
+  const put = pedidos.find((p) => p.metodo === 'PUT');
+  assert.equal(put.auth, 'Bearer clave-del-dueno-larga-123');
+  assert.equal(put.cuerpo.hojas.length, 14);
+  assert.deepEqual(put.cuerpo.quitar, ['2026-12-01']);
+  await pedir(env, '/api/reporte/reportes?desde=2026-12-01');
+  assert.ok(pedidos.some((p) => p.url === 'https://reporte.ejemplo.com/api/dueno/reportes?desde=2026-12-01'));
+  assert.equal((await pedir(env, '/api/reporte/estado', { correo: LECTOR })).status, 403);
+  const ajeno = await pedir(env, '/api/reporte/hojas', { metodo: 'PUT', cuerpo: {}, cabeceras: { 'sec-fetch-site': 'cross-site' } });
+  assert.equal(ajeno.status, 403);
+});
+
+test('sin configurar, el reporte responde que falta configurarlo en el servidor', async () => {
+  const env = entorno();
+  assert.deepEqual(await (await pedir(env, '/api/reporte/estado')).json(), { ok: true, configurado: false, url: '' });
+  const leer = await (await pedir(env, '/api/reporte/reportes')).json();
+  assert.equal(leer.ok, false);
+  assert.match(leer.error, /REPORTE_URL/);
+});
