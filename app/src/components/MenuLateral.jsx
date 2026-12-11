@@ -55,8 +55,8 @@ export default function MenuLateral({
           type="button"
           className="menu-lateral-plegar"
           onClick={() => onPlegar?.(!plegado)}
-          aria-label={plegado ? 'Mostrar los nombres del menú' : 'Plegar el menú'}
-          title={plegado ? 'Mostrar los nombres del menú' : 'Plegar el menú'}
+          aria-label={plegado ? 'Expandir el menú' : 'Contraer el menú'}
+          title={plegado ? 'Expandir el menú' : 'Contraer el menú'}
           aria-pressed={plegado}
         >
           <IconAcoplarIzquierda aria-hidden="true" />

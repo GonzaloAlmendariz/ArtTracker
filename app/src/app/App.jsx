@@ -354,12 +354,28 @@ const VISTAS_KEY = 'arttracker:vistas-recordadas';
 const MENU_PLEGADO_KEY = 'arttracker:menu-plegado';
 
 // El menú lateral muestra los nombres salvo que la persona lo haya plegado.
+// Sin preferencia guardada (null), se pliega solo en ventanas angostas, donde
+// el contenido necesita el ancho.
 function leerMenuPlegado() {
   try {
-    return localStorage.getItem(MENU_PLEGADO_KEY) === 'plegado';
+    const valor = localStorage.getItem(MENU_PLEGADO_KEY);
+    return valor === 'plegado' ? true : valor === 'visible' ? false : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+const CONSULTA_ANGOSTA = '(max-width: 1279px)';
+function useVentanaAngosta() {
+  const [angosta, setAngosta] = useState(() => window.matchMedia?.(CONSULTA_ANGOSTA).matches ?? false);
+  useEffect(() => {
+    const consulta = window.matchMedia?.(CONSULTA_ANGOSTA);
+    if (!consulta) return undefined;
+    const alCambiar = () => setAngosta(consulta.matches);
+    consulta.addEventListener('change', alCambiar);
+    return () => consulta.removeEventListener('change', alCambiar);
+  }, []);
+  return angosta;
 }
 
 function leerVistas() {
@@ -421,7 +437,9 @@ function Shell({ tema, onCambiarTema }) {
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const [ajustesAbierto, setAjustesAbierto] = useState(false);
-  const [menuPlegado, setMenuPlegado] = useState(leerMenuPlegado);
+  const [menuPlegadoElegido, setMenuPlegado] = useState(leerMenuPlegado);
+  const ventanaAngosta = useVentanaAngosta();
+  const menuPlegado = menuPlegadoElegido ?? ventanaAngosta;
   const paletaReturnFocusRef = useRef(null);
   const cambiarMenuPlegado = useCallback((plegado) => {
     setMenuPlegado(plegado);

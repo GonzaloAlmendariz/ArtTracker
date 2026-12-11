@@ -1,6 +1,6 @@
 /* Menú lateral con nombres (núcleo simple, dic 2026). Una sola columna: el
    nombre de cada módulo y, debajo, sus secciones. Plegado queda en iconos. */
-.app-shell.has-menu-lateral { grid-template-columns: var(--menu-lateral-w) minmax(0, 1fr); }
+.app-shell.has-menu-lateral { --menu-lateral-w: calc(var(--sidebar-w) + var(--space-6)); grid-template-columns: var(--menu-lateral-w) minmax(0, 1fr); }
 .app-shell.has-menu-lateral.is-menu-plegado { grid-template-columns: var(--sidebar-w-collapsed) minmax(0, 1fr); }
 
 .menu-lateral {
