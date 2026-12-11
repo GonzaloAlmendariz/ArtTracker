@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ConflictoDeGuardado, crearBackendNube } from './backend-nube.js';
+import { ConflictoDeGuardado, SoloConsulta, crearBackendNube } from './backend-nube.js';
 
 // Servidor falso con la misma regla que web/: etag obligatorio y 412 si no coincide.
 function servidorFalso({ inicial = null } = {}) {
@@ -57,4 +57,19 @@ test('si otro dispositivo guardó en medio, avisa con un conflicto y no pisa', a
 test('un error del servidor llega con su mensaje', async () => {
   const backend = crearBackendNube({ fetchImpl: async () => new Response('{"ok":false,"error":"Necesitas iniciar sesión."}', { status: 401 }) });
   await assert.rejects(backend.load(), /Necesitas iniciar sesión/);
+});
+
+test('un correo que solo consulta carga la vista recortada y no intenta guardar', async () => {
+  const pedidas = [];
+  const fetchImpl = async (url, { method = 'GET' } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/datos') return new Response('{"ok":false,"error":"Tu correo puede consultar, pero no editar."}', { status: 403 });
+    if (url === '/api/consulta') return new Response(JSON.stringify({ ok: true, datos: { proyectos: [{ id: 'p1' }] } }));
+    throw new Error(`inesperada: ${url}`);
+  };
+  const backend = crearBackendNube({ fetchImpl });
+  assert.deepEqual(await backend.load(), { proyectos: [{ id: 'p1' }] });
+  assert.equal(backend.soloConsulta(), true);
+  await assert.rejects(backend.save({ proyectos: [] }), (e) => e instanceof SoloConsulta && e.soloConsulta);
+  assert.deepEqual(pedidas, ['GET /api/datos', 'GET /api/consulta']);
 });

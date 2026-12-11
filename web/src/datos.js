@@ -35,13 +35,20 @@ export async function leer(bucket) {
   return { texto: await objeto.text(), etag: objeto.httpEtag };
 }
 
-async function respaldarSiToca(bucket, ahora) {
+// El respaldo guarda lo que este guardado va a reemplazar, y solo si de
+// verdad lo va a reemplazar (su etag es el que se leyó). Se crea con
+// If-None-Match: * para que dos guardados simultáneos no se pisen el
+// respaldo de la hora.
+async function respaldarSiToca(bucket, etagLeido, ahora) {
   const clave = `${PREFIJO_RESPALDOS}${horaLima(ahora)}.json`;
   if (await bucket.head(clave)) return null;
   const vigente = await bucket.get(CLAVE_DATOS);
-  if (!vigente) return null;
-  await bucket.put(clave, await vigente.text(), { httpMetadata: { contentType: 'application/json' } });
-  return clave;
+  if (!vigente || vigente.httpEtag !== etagLeido) return null;
+  const soloSiNoExiste = new Headers({ 'if-none-match': '*' });
+  const creado = await bucket.put(clave, await vigente.text(), {
+    onlyIf: soloSiNoExiste, httpMetadata: { contentType: 'application/json' },
+  });
+  return creado ? clave : null;
 }
 
 // condicion: { etag } para reemplazar lo leído, o { crear: true } si no había datos.
@@ -52,7 +59,7 @@ export async function escribir(bucket, texto, condicion, { ahora = Date.now() } 
   if (condicion?.crear) onlyIf.set('if-none-match', '*');
   else if (condicion?.etag) onlyIf.set('if-match', condicion.etag);
   else return { ok: false, estado: 428, error: 'Falta el etag de lo que se leyó (If-Match).' };
-  if (!condicion.crear) await respaldarSiToca(bucket, ahora);
+  if (!condicion.crear) await respaldarSiToca(bucket, condicion.etag, ahora);
   const resultado = await bucket.put(CLAVE_DATOS, texto, {
     onlyIf,
     httpMetadata: { contentType: 'application/json' },

@@ -41,7 +41,9 @@ const backendLocal = {
 
 const backend = import.meta.env.VITE_BACKEND === 'nube' ? crearBackendNube() : backendLocal;
 
-const avisoGuardado = (e) => (e?.conflicto
+const avisoGuardado = (e) => (e?.soloConsulta
+  ? errorConPaso('Tu correo puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide que agreguen tu correo a los editores.', e)
+  : e?.conflicto
   ? errorConPaso('Otro dispositivo guardó cambios mientras editabas aquí.', 'Para no pisarlos, este cambio no se guardó. Recarga la página para ver la versión más reciente.', e)
   : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
 

@@ -185,3 +185,35 @@ test('modo local solo funciona en http://localhost', async () => {
   const publico = await worker.fetch(new Request('https://arttracker.ejemplo.com/api/yo'), env);
   assert.equal(publico.status, 401);
 });
+
+test('un guardado con etag viejo no reemplaza el respaldo de la hora', async () => {
+  const { escribir } = await import('../src/datos.js');
+  const bucket = r2Falso();
+  const creado = await escribir(bucket, JSON.stringify(datosMinimos('Original')), { crear: true });
+  const ganador = await escribir(bucket, JSON.stringify(datosMinimos('Ganador')), { etag: creado.etag });
+  assert.equal(ganador.ok, true);
+  // Respaldo de la hora = Original. Lo borramos para simular que el perdedor
+  // pasa el head antes de que exista y llega tarde con el etag viejo.
+  const claveRespaldo = [...bucket.objetos.keys()].find((k) => k.startsWith('respaldos/'));
+  assert.equal(JSON.parse(bucket.objetos.get(claveRespaldo).texto).proyectos[0].nombre, 'Original');
+  bucket.objetos.delete(claveRespaldo);
+  const perdedor = await escribir(bucket, JSON.stringify(datosMinimos('Perdedor')), { etag: creado.etag });
+  assert.equal(perdedor.estado, 412);
+  assert.equal(bucket.objetos.has(claveRespaldo), false, 'el perdedor no respalda un estado que no iba a reemplazar');
+});
+
+test('el respaldo de la hora se crea solo si no existe', async () => {
+  const { escribir } = await import('../src/datos.js');
+  const bucket = r2Falso();
+  const putOriginal = bucket.put.bind(bucket);
+  const creado = await escribir(bucket, JSON.stringify(datosMinimos('Uno')), { crear: true });
+  // Otro guardado crea el respaldo justo entre el head y el put de este.
+  bucket.head = async () => null;
+  bucket.put = async (clave, texto, opciones) => {
+    if (clave.startsWith('respaldos/') && !bucket.objetos.has(clave)) await putOriginal(clave, 'respaldo de otro', {});
+    return putOriginal(clave, texto, opciones);
+  };
+  await escribir(bucket, JSON.stringify(datosMinimos('Dos')), { etag: creado.etag });
+  const claveRespaldo = [...bucket.objetos.keys()].find((k) => k.startsWith('respaldos/'));
+  assert.equal(bucket.objetos.get(claveRespaldo).texto, 'respaldo de otro');
+});

@@ -6,6 +6,16 @@
 // Los guardados se encadenan: uno nuevo espera al anterior (que trae el etag
 // siguiente) y, si llegan varios mientras tanto, solo se envía el último.
 
+// Un correo que Access deja entrar pero que no está entre los editores: ve la
+// consulta recortada (/api/consulta) y no puede guardar.
+export class SoloConsulta extends Error {
+  constructor() {
+    super('Tu correo puede consultar, pero no editar: este cambio no se guardó.');
+    this.name = 'SoloConsulta';
+    this.soloConsulta = true;
+  }
+}
+
 export class ConflictoDeGuardado extends Error {
   constructor() {
     super('Otro dispositivo guardó cambios antes que este.');
@@ -25,6 +35,7 @@ async function mensajeDe(respuesta) {
 
 export function crearBackendNube({ base = '', fetchImpl = (...args) => globalThis.fetch(...args) } = {}) {
   let etag = null;
+  let soloConsulta = false;
   let enCurso = Promise.resolve();
   let pendiente = null;
 
@@ -50,11 +61,19 @@ export function crearBackendNube({ base = '', fetchImpl = (...args) => globalThi
         etag = null;
         return null;
       }
+      if (respuesta.status === 403) {
+        const consulta = await fetchImpl(url('/api/consulta'), { credentials: 'same-origin', cache: 'no-store' });
+        if (!consulta.ok) throw new Error(await mensajeDe(consulta));
+        soloConsulta = true;
+        etag = null;
+        return (await consulta.json()).datos ?? null;
+      }
       if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
       etag = respuesta.headers.get('etag');
       return respuesta.json();
     },
     save(data) {
+      if (soloConsulta) return Promise.reject(new SoloConsulta());
       const esperaba = pendiente;
       pendiente = data;
       if (esperaba !== null) return enCurso; // ya hay uno esperando: se envía el último
@@ -66,5 +85,6 @@ export function crearBackendNube({ base = '', fetchImpl = (...args) => globalThi
       return enCurso;
     },
     etagActual: () => etag,
+    soloConsulta: () => soloConsulta,
   };
 }
