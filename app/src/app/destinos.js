@@ -18,6 +18,7 @@ function destino(id, titulo, secciones, opciones = {}) {
 
 export const DESTINOS = Object.freeze([
   destino('hoy', 'Hoy', [
+    ['panorama:hoy', 'Hoy'],
     ['panorama:revisiones', 'Por revisar'],
     ['panorama:esperas', 'Esperas'],
     ['panorama:cierre-dia', 'Cierre del día'],

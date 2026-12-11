@@ -69,6 +69,7 @@ const ICONO_MODULO = {
 
 // Un icono por sección para el riel en C (D23), por «módulo:sección».
 const ICONO_SECCION = {
+  'panorama:hoy': IconDestinoHoy,
   'panorama:vista-general': IconSecVistaGeneral,
   'panorama:linea-tiempo': IconSecLineaTiempo,
   'panorama:resumen-operativo': IconSecResumenOperativo,
@@ -194,7 +195,7 @@ function useAbrir() {
   const navigate = useNavigate();
   return useMemo(() => ({
     navigate,
-    irAModulo: (id) => navigate(MODULOS.find((modulo) => modulo.id === id)?.path ?? '/panorama/vista-general'),
+    irAModulo: (id) => navigate(MODULOS.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
     abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
     abrirCronograma: (id) => navigate(`/proyectos/${encodeURIComponent(id)}/cronograma`),
     abrirBitacora: (pid, modo = 'diario') => navigate(`/gestion-area/bitacora?modo=${modo}${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
@@ -245,7 +246,7 @@ function PanoramaRoute() {
   const cambiarParametro = useParametroDeVista();
   return (
     <Puerto
-      panoramaSeccion={seccion ?? 'vista-general'}
+      panoramaSeccion={seccion ?? 'hoy'}
       setPanoramaSeccion={(s) => A.abrirPuerto(s)}
       panoramaOportunidadId={sp.get('oportunidad')}
       panoramaModo={sp.get('modo')}
@@ -361,7 +362,7 @@ function RedirectLegacy() {
   const cambio = canonica.pathname !== location.pathname;
   const destino = cambio
     ? `${canonica.pathname}${canonica.search ?? ''}${canonica.hash ?? ''}`
-    : '/panorama/vista-general';
+    : '/panorama/hoy';
   return <Navigate to={destino} replace state={location.state} />;
 }
 
@@ -740,8 +741,8 @@ function Shell({ tema, onCambiarTema }) {
             <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
           ) : (
           <Routes>
-            <Route path="/" element={<Navigate to="/panorama/vista-general" replace />} />
-            <Route path="/panorama" element={<RedirectConContexto to="/panorama/vista-general" />} />
+            <Route path="/" element={<Navigate to="/panorama/hoy" replace />} />
+            <Route path="/panorama" element={<RedirectConContexto to="/panorama/hoy" />} />
             <Route path="/panorama/:seccion" element={<PanoramaRoute />} />
             <Route path="/proyectos/:proyectoId?/:seccion?" element={<ProyectosRoute />} />
             <Route path="/equipo" element={<RedirectConContexto to="/equipo/integrantes" />} />
@@ -787,7 +788,7 @@ function Shell({ tema, onCambiarTema }) {
             onOpenChange={cambiarPaleta}
             data={data}
             acciones={{
-              irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/vista-general'),
+              irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
               abrirSeccion: (moduleId, sectionId) => {
                 if (moduleId === 'proyectos') {
                   navigate(proyectoContextoId
@@ -795,7 +796,7 @@ function Shell({ tema, onCambiarTema }) {
                     : '/proyectos');
                   return;
                 }
-                navigate(navigationPath(moduleId, sectionId) ?? '/panorama/vista-general');
+                navigate(navigationPath(moduleId, sectionId) ?? '/panorama/hoy');
               },
               abrirPuerto: (seccion = 'resumen', opId = null) => navigate(`/panorama/${seccion === 'alertas' ? 'estado-alertas' : seccion}${opId ? `?oportunidad=${encodeURIComponent(opId)}` : ''}`),
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),

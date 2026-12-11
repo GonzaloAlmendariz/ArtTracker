@@ -39,12 +39,17 @@ function module(id, label, basePath, defaultSectionId, items, aliases = []) {
   });
 }
 
-// Inicio del dueño (U18): Panorama abre en Vista general.
-const panorama = module('panorama', 'Panorama', '/panorama', 'vista-general', [
+// Inicio (núcleo simple, dic 2026): la app abre en Hoy, lo que hay que
+// atender en el día. Antes (U18) abría en Vista general.
+const panorama = module('panorama', 'Panorama', '/panorama', 'hoy', [
+  section('hoy', 'Hoy', '/panorama/hoy', {
+    aliases: ['Inicio', 'Mi día', 'Qué atiendo hoy', 'Bandeja', 'Pendientes de hoy'],
+    legacyPaths: ['/', '/hoy', '/inicio'],
+  }),
   section('vista-general', 'Vista general', '/panorama/vista-general', {
-    aliases: ['Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa'],
+    aliases: ['Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
     legacyPaths: [
-      '/', '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
+      '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
       '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
       '/cartera/proyectos-por-etapa',
     ],

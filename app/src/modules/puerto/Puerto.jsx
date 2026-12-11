@@ -36,6 +36,7 @@ import CentroAtencion from './CentroAtencion.jsx';
 import CierreDia from './CierreDia.jsx';
 import RevisionProductos from './RevisionProductos.jsx';
 import EsperasDeOtros from './EsperasDeOtros.jsx';
+import Hoy from './Hoy.jsx';
 import ResumenOperativo from './ResumenOperativo.jsx';
 import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
@@ -46,6 +47,7 @@ import Gantt from '../proyectos/Gantt.jsx';
 import './puerto.css';
 
 const SECCIONES_CARTERA = new Set([
+  'hoy',
   'linea-tiempo',
   'vista-general',
   'resumen-operativo',
@@ -66,6 +68,7 @@ const ALIASES_SECCION = {
 };
 
 const TITULO_SECCION = {
+  hoy: 'Hoy',
   'linea-tiempo': 'Línea de tiempo',
   'vista-general': 'Vista general',
   'resumen-operativo': 'Resumen operativo',
@@ -265,6 +268,7 @@ export default function Puerto({
         {seccion === 'cierre-dia' && (
           <CierreDia data={data} mutate={mutate} hoy={hoy} abrirProyecto={abrirProyecto} navegar={navegar} />
         )}
+        {seccion === 'hoy' && <Hoy data={data} hoy={hoy} navegar={navegar} />}
         {seccion === 'revisiones' && (
           <RevisionProductos data={data} mutate={mutate} hoy={hoy} navegar={navegar} />
         )}
