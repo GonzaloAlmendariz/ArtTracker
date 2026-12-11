@@ -16,7 +16,7 @@ import {
 } from '../../lib/reuniones.js';
 import {
   contar, hoyISO, fmtCorto, fmtLargo, progresoProyecto, macrosDe, microsDe, diffDays, rangoMicro,
-  ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL,
+  ESTADO_LABEL, ROL_LABEL, ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO,
   ESTADO_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, entregableCerrado,
   entregablesDeMacro,
   RESPONSABILIDADES_PROYECTO, RESPONSABILIDAD_LABEL,
@@ -40,12 +40,12 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { Selector } from '@astryxdesign/core/Selector';
 import { MultiSelector } from '@astryxdesign/core/MultiSelector';
 import { Switch } from '@astryxdesign/core/Switch';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
 import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
-import { piezasDeNota } from '../../lib/texto-corto.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
 import {
@@ -448,7 +448,9 @@ export default function Proyectos({
   const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
   const estadoProyecto = proyecto
     ? <Cifras items={[
-      { etiqueta: estadoCicloProyecto(proyecto.estado).label },
+      // Un solo ciclo a la vista: la etapa del estudio; el estado solo
+      // cuando el proyecto ya terminó o está en pausa.
+      { etiqueta: proyectoFinalizado(proyecto) ? 'Finalizado' : (ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio') },
       proyectoEnPausa(proyecto) && { etiqueta: 'En pausa' },
       proyecto.fechaAprobacion
         ? { etiqueta: 'aprobado el', valor: fmtCorto(proyecto.fechaAprobacion), etiquetaPrimero: true }
@@ -1016,7 +1018,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     setEdicionDatos(null);
   }, [proyecto.id]);
   const deteccion = detectarProyecto(data, proyecto);
-  const hayDeteccion = Boolean(deteccion.estado);
   // Resúmenes con datos reales del expediente; los ceros se muestran, no se
   // rellenan (QA §4).
   const entregablesPor = proyecto.entregables.reduce(
@@ -1070,7 +1071,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
     proyectoId: proyecto.id, entregableId: envio.entregableId, entradaId: envio.entradaId,
   }));
   const estadoCiclo = estadoCicloProyecto(proyecto.estado);
-  const indiceCiclo = ESTADOS_CICLO_PROYECTO.findIndex((estado) => estado.id === estadoCiclo.id);
+  const etapaActual = ETAPAS_ESTUDIO.includes(proyecto.etapaEstudio) ? proyecto.etapaEstudio : 'inicio';
+  const indiceEtapa = ETAPAS_ESTUDIO.indexOf(etapaActual);
+  const estadoRef = useRef(null);
   const enPausa = proyectoEnPausa(proyecto);
   // Las tarjetas de estado se leen como descripción: un clic propone el
   // cambio y solo se guarda al confirmarlo. Finalizar va al acta de cierre.
@@ -1127,7 +1130,6 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         </div>
         <div className="ficha-cabecera-chips">
           <ChipCategoria proyecto={proyecto} data={data} />
-          <button type="button" className="chip chip--accent" onClick={() => onNavegar('fase-estudio')} title="Abrir Etapa del estudio">{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</button>
           <ChipDeadline proyecto={proyecto} />
           {enPausa && <span className="chip chip--warn" title="Pausar no cambia el estado del proyecto">En pausa</span>}
         </div>
@@ -1157,59 +1159,54 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
+          {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
+              es lo principal; el estado del proyecto queda como una píldora
+              que se cambia desde su menú, con la sugerencia del plan dentro. */}
           <section className="panel ficha-ciclo" aria-labelledby="ficha-ciclo-titulo">
             <header className="ficha-ciclo-head">
               <div className="ficha-ciclo-copy">
-                <span className="micro-label">Estado del proyecto</span>
-                <h2 id="ficha-ciclo-titulo" className="section-title">{estadoCiclo.label}</h2>
+                <span className="micro-label">Etapa del estudio</span>
+                <h2 id="ficha-ciclo-titulo" className="section-title">{ETAPA_ESTUDIO_LABEL[etapaActual]}</h2>
+                <small className="ficha-ciclo-nota">
+                  {`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}`}
+                  {proyecto.etapaEstudioRevisionPendiente ? ', revisión pendiente' : ''}
+                </small>
               </div>
               <div className="ficha-ciclo-condicion">
                 {esLectura ? (
                   <span className="chip chip--success">Finalizado, solo lectura</span>
                 ) : (
-                  <button type="button" className={`chip ${enPausa ? 'chip--warn' : ''}`}
-                    aria-pressed={enPausa}
-                    title="Pausar no cambia el estado del proyecto"
-                    onClick={alternarPausa}>
-                    {enPausa ? 'Reanudar proyecto' : 'Pausar proyecto'}
-                  </button>
+                  <span ref={estadoRef} className="ficha-ciclo-estado">
+                    <DropdownMenu
+                      button={{
+                        label: `Estado: ${estadoCiclo.label}${enPausa ? ', en pausa' : ''}`,
+                        variant: 'ghost',
+                        size: 'sm',
+                        tooltip: 'Estado del proyecto',
+                      }}
+                      menuWidth="var(--popover-menu-width)"
+                      items={[
+                        ...ESTADOS_CICLO_PROYECTO.filter((estado) => estado.id !== estadoCiclo.id).map((estado) => ({
+                          label: `Pasar a ${estado.label}${deteccion.estado === estado.id ? ' (sugerido)' : ''}`,
+                          onClick: () => cambiarEstadoCiclo(estado.id),
+                        })),
+                        { label: enPausa ? 'Reanudar proyecto' : 'Pausar proyecto', onClick: alternarPausa },
+                      ]}
+                    />
+                  </span>
+                )}
+                {!esLectura && (
+                  <button type="button" className="btn-ghost" onClick={() => onNavegar('fase-estudio')}>Cambiar etapa</button>
                 )}
               </div>
             </header>
-            <ol className="ficha-ciclo-steps" aria-label="Estados del proyecto">
-              {ESTADOS_CICLO_PROYECTO.map((estado, indice) => {
-                const activo = estado.id === estadoCiclo.id;
-                return (
-                  <li key={estado.id} data-activo={activo || undefined} data-recorrido={indice < indiceCiclo || undefined}>
-                    <button type="button" disabled={esLectura}
-                      aria-current={activo ? 'step' : undefined}
-                      aria-label={activo ? `${estado.label}, estado actual` : `Pasar a ${estado.label}: ${estado.description}`}
-                      title={activo ? undefined : estado.description}
-                      onClick={() => { if (!activo) cambiarEstadoCiclo(estado.id); }}>
-                      <span className="tnum">{String(indice + 1).padStart(2, '0')}</span>
-                      <strong>{estado.label}</strong>
-                      {/* Solo el estado actual se explica a la vista; los demás, al
-                          pasar el cursor (cuatro párrafos a la vez era mucho texto). */}
-                      {activo && <small>{piezasDeNota(estado.description).join(', ')}</small>}
-                    </button>
-                  </li>
-                );
-              })}
+            <ol className="ficha-etapas" aria-label={`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}: ${ETAPA_ESTUDIO_LABEL[etapaActual]}`}>
+              {ETAPAS_ESTUDIO.map((etapa, indice) => (
+                <li key={etapa} title={ETAPA_ESTUDIO_LABEL[etapa]}
+                  data-activo={indice === indiceEtapa || undefined}
+                  data-recorrido={indice < indiceEtapa || undefined} />
+              ))}
             </ol>
-            {!esLectura && hayDeteccion && (
-              <div className="ficha-deteccion" role="status">
-                <span>
-                  <strong>Sugerido: {estadoCicloProyecto(deteccion.estado).label}</strong>
-                  <small>Según las fechas y el avance del plan</small>
-                </span>
-                {/* Una acción, una interacción (U29): aplicar la sugerencia pasa
-                    por la misma confirmación que elegir el estado a mano. */}
-                <button type="button" className="btn-cta" aria-haspopup="dialog"
-                  onClick={() => cambiarEstadoCiclo(deteccion.estado)}>
-                  Aplicar
-                </button>
-              </div>
-            )}
             {estadoPropuesto && (
               <ConfirmActionDialog
                 title={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
@@ -1217,17 +1214,18 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 confirmLabel={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
                 onClose={() => setEstadoPropuesto(null)}
                 onConfirm={confirmarEstado}
+                restoreFocusRef={estadoRef}
                 details={[
                   { label: 'Estado actual', value: estadoCiclo.label },
                   { label: 'Nuevo estado', value: estadoCicloProyecto(estadoPropuesto).label },
                 ]}
-                note="Puedes volver al estado anterior desde estas mismas tarjetas."
+                note={estadoPropuesto === 'finalizado' && !conCierre
+                  ? 'Los datos quedan en solo lectura; puedes reabrirlo desde esta ficha.'
+                  : 'Puedes volver al estado anterior desde este mismo menú.'}
               >
                 {estadoCicloProyecto(estadoPropuesto).description}
               </ConfirmActionDialog>
             )}
-            {/* Lo demás de finalizar ya lo dice la tarjeta «Finalizado» (dueño, 3 oct: sin oraciones con punto). */}
-            {conCierre && <small className="ficha-ciclo-nota">Finalizar abre el acta de cierre</small>}
           </section>
 
 

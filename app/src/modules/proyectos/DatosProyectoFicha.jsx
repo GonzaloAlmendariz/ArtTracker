@@ -2,7 +2,7 @@
 // «Editar datos». La edición trabaja sobre un borrador y guarda todo junto;
 // «Cancelar» lo descarta. Antes cada campo guardaba al teclear.
 import { useEffect, useState } from 'react';
-import { ETAPA_ESTUDIO_LABEL, fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
+import { fmtCorto, TIPO_CRONOGRAMA_DETALLE, TIPO_CRONOGRAMA_LABEL } from '../../lib/domain.js';
 import { validarIdentidadProyecto } from '../../lib/project-identity.js';
 import * as mut from '../../lib/mutators.js';
 import { ViewRegion } from '../../components/ui.jsx';
@@ -44,6 +44,7 @@ function Dato({ etiqueta, children, ancho = false, doble = false }) {
 // un campo (por ejemplo, «Aprobado el»).
 export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, onNavegar, edicion, setEdicion }) {
   const [borrador, setBorrador] = useState(() => borradorDe(proyecto));
+  const [verTodo, setVerTodo] = useState(false);
   const abierta = Boolean(edicion) && !esLectura;
 
   useEffect(() => {
@@ -76,32 +77,42 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
   };
   const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
   const categoria = data.catalogos.categorias.find((item) => item.id === proyecto.categoriaId);
-  const etapa = (
-    <button type="button" className="ficha-stage-link" disabled={esLectura} onClick={() => onNavegar('fase-estudio')}>
-      <strong>{ETAPA_ESTUDIO_LABEL[proyecto.etapaEstudio] ?? 'Inicio'}</strong>
-      <small>{proyecto.etapaEstudioRevisionPendiente ? 'Revisión pendiente' : 'Cambiar en Etapa del estudio'}</small>
-    </button>
-  );
+  // Plegada por defecto: tres datos a la vista y el resto a un clic (frente B).
+  const plegada = !abierta && !verTodo;
 
   return (
     <ViewRegion
       eyebrow="Ficha"
       title="Datos del proyecto"
       className="ficha-region-datos"
-      actions={!esLectura && !abierta && (
-        <button type="button" className="btn-ghost" onClick={() => setEdicion({ foco: null })}>
-          <IconEditar aria-hidden="true" />Editar datos
-        </button>
+      actions={!abierta && (
+        <>
+          <button type="button" className="btn-quiet" aria-expanded={!plegada} onClick={() => setVerTodo((valor) => !valor)}>
+            {plegada ? 'Ver todos los datos' : 'Ver menos'}
+          </button>
+          {!esLectura && (
+            <button type="button" className="btn-ghost" onClick={() => setEdicion({ foco: null })}>
+              <IconEditar aria-hidden="true" />Editar datos
+            </button>
+          )}
+        </>
       )}
     >
-      {!abierta ? (
+      {plegada ? (
+        <dl className="ficha-grid ficha-datos-lectura">
+          <Dato etiqueta="Código">{proyecto.codigo}</Dato>
+          <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
+          <Dato etiqueta="Fecha final">
+            {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
+          </Dato>
+        </dl>
+      ) : !abierta ? (
         <dl className="ficha-grid ficha-datos-lectura">
           <Dato etiqueta="Nombre" doble>{proyecto.nombre}</Dato>
           <Dato etiqueta="Código">{proyecto.codigo}</Dato>
           <Dato etiqueta="Cliente">{proyecto.cliente}</Dato>
           <Dato etiqueta="Tipo">{proyecto.tipoProyecto === 'interno' ? 'Interno' : 'Externo'}</Dato>
           <Dato etiqueta="Categoría">{categoria?.nombre ?? null}</Dato>
-          <div className="ficha-dato"><dt>Etapa del estudio</dt><dd>{etapa}</dd></div>
           <Dato etiqueta="Fecha final">
             {proyecto.deadline ? `${fmtCorto(proyecto.deadline)} (${proyecto.confianzaFin === 'confirmada' ? 'confirmada' : 'estimada'})` : null}
           </Dato>

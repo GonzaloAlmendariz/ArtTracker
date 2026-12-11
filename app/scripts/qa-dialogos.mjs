@@ -44,14 +44,16 @@ const CASOS = [
   [':plan', /^Micro$/, 'campo', ['Fecha']],
   // Confirmación sin campos: se abre y se cancela con Escape.
   ['/equipo/integrantes', /^Eliminar Equipo/, 'titulo'],
-  // Cambiar el estado desde la ficha pide confirmación (F8).
-  ['/proyectos', /^Pasar a Planificación/, 'titulo'],
+  // Cambiar el estado desde la ficha pide confirmación (F8); el estado vive
+  // en el menú de su píldora, junto a la etapa del estudio.
+  ['/proyectos', [/^Estado:/, /^Pasar a Planificación/], 'titulo'],
   // Registrar una entrada de bitácora: su botón dice qué falta (U30).
   ['/gestion-area/bitacora?modo=diario', 'Registrar entrada', 'campo'],
   // Cierre del día: tareas diarias fijas de cada persona.
   ['/panorama/cierre-dia', 'Tareas diarias', 'campo'],
-  // Aplicar el estado sugerido pasa por la misma confirmación (U29).
-  ['/proyectos', 'Aplicar', 'titulo'],
+  // Aplicar el estado sugerido (marcado en el mismo menú) pasa por la misma
+  // confirmación (U29).
+  ['/proyectos', [/^Estado:/, /\(sugerido\)$/], 'titulo'],
 ];
 
 const navegador = await chromium.launch(process.env.ARTTRACKER_QA_CHROME
@@ -78,7 +80,7 @@ for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
   await pagina.waitForTimeout(900);
   if (Array.isArray(abrir)) {
     // [botón del menú, opción del menú]
-    await pagina.getByRole('button', { name: abrir[0], exact: true }).first().click({ force: true });
+    await pagina.getByRole('button', typeof abrir[0] === 'string' ? { name: abrir[0], exact: true } : { name: abrir[0] }).first().click({ force: true });
     await pagina.waitForTimeout(300);
     await pagina.getByRole('menuitem', { name: abrir[1] }).first().click({ force: true });
   } else if (abrir) {

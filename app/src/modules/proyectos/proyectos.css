@@ -131,45 +131,27 @@
   line-height: 1.45;
 }
 .ficha-ciclo-nota { font-size: var(--text-caption); }
-.ficha-ciclo-condicion { flex: 0 0 auto; }
 .ficha-ciclo-condicion button.chip { cursor: pointer; }
 .ficha-ciclo-condicion button.chip:hover { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
-.ficha-ciclo-steps {
+.ficha-ciclo-condicion { display: flex; align-items: center; gap: var(--space-2); }
+/* Las diez etapas del estudio como una franja: la recorrida en color, la
+   actual marcada; el nombre de cada una al pasar el puntero. */
+.ficha-etapas {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ficha-ciclo-steps li { min-width: 0; display: grid; }
-.ficha-ciclo-steps button {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-  align-content: start;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-control);
+.ficha-etapas li {
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
   background: var(--surface-subtle);
-  text-align: left;
-  transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
-.ficha-ciclo-steps button:hover:not(:disabled) { border-color: var(--primary-border); background: var(--primary-soft); }
-.ficha-ciclo-steps button:disabled { opacity: .6; }
-.ficha-ciclo-steps li[data-activo] button {
-  border-color: var(--primary-border);
-  background: var(--primary-soft);
-  box-shadow: inset 0 0 0 1px var(--primary-border);
-  opacity: 1;
-}
-.ficha-ciclo-steps button > span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; }
-.ficha-ciclo-steps li[data-recorrido] button > span { color: var(--primary); }
-.ficha-ciclo-steps li[data-activo] button > span,
-.ficha-ciclo-steps li[data-activo] button strong { color: var(--primary); }
-.ficha-ciclo-steps li[data-activo] button small { color: var(--text-soft); }
-.ficha-ciclo-steps button strong { font-size: var(--text-note); font-weight: 650; }
-.ficha-ciclo-steps button small { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.35; }
+.ficha-etapas li[data-recorrido] { background: color-mix(in srgb, var(--primary) 40%, var(--surface-paper)); box-shadow: none; }
+.ficha-etapas li[data-activo] { background: var(--primary); box-shadow: none; }
 .ficha-deteccion {
   display: flex;
   align-items: center;
@@ -1858,7 +1840,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 }
 
 @container proyecto (max-width: 720px) {
-  .ficha-ciclo-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ficha-ciclo-head { flex-direction: column; align-items: stretch; }
   .entregables-rows > li { grid-template-columns: minmax(0, 1fr) auto auto; }
   .lista-edicion-entregable { grid-column: 1 / 3; }
