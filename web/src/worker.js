@@ -14,10 +14,14 @@
 //   GET  /api/claves             claves de API (sin hash)          (editores)
 //   POST /api/claves             crea una; la clave se ve una vez  (editores)
 //   POST /api/claves/<id>/revocar                                  (editores)
+//   GET  /api/reporte/estado     servicio del reporte del equipo    (editores)
+//   PUT  /api/reporte/hojas      publica las hojas de la semana     (editores)
+//   GET  /api/reporte/reportes|avisos?desde=AAAA-MM-DD             (editores)
 //   *    /api/v1/*, /mcp         API abierta y MCP, con clave (ver modulos.js)
 import { quienLlama } from './acceso.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
 import { crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
+import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
 import { quitarSecretos } from '../../app/src/lib/secretos.js';
 import { redactarSnapshot } from '../../app/src/lib/web-snapshot.js';
 
@@ -111,6 +115,22 @@ async function api(request, env, usuario, ruta) {
     const texto = await leerRespaldo(env.DATOS, decodeURIComponent(respaldo[1]));
     if (!texto) return error('Ese respaldo no existe.', 404);
     return new Response(texto, { headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8' } });
+  }
+
+  if (ruta.startsWith('/api/reporte/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    const desde = new URL(request.url).searchParams.get('desde');
+    if (ruta === '/api/reporte/estado' && metodo === 'GET') return json(await estadoReporte(env));
+    if (ruta === '/api/reporte/hojas' && metodo === 'PUT') {
+      if (!mismoOrigen(request)) return error('Solo la propia app puede publicar.', 403);
+      let paquete = {};
+      try { paquete = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
+      return json(await publicarHojas(env, paquete));
+    }
+    if (ruta === '/api/reporte/reportes' && metodo === 'GET') return json(await leerDelReporte(env, 'reportes', desde));
+    if (ruta === '/api/reporte/avisos' && metodo === 'GET') return json(await leerDelReporte(env, 'avisos', desde));
+    return error('No existe esa ruta.', 404);
   }
 
   if (ruta === '/api/claves' || ruta.startsWith('/api/claves/')) {

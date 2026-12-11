@@ -53,34 +53,62 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 3. Cada escritura queda registrada en R2 (`operaciones/<fecha>/…`): quién
    (la clave), qué operación y cuándo.
 
-## Desplegar (cuando exista la cuenta; no se ha hecho)
+## Desplegar: guion paso a paso (desde la Mac; no se ha hecho)
 
-1. `npx wrangler login` con la cuenta de Cloudflare que ya usa el servicio del
-   reporte.
-2. `npx wrangler r2 bucket create arttracker-datos`.
-3. `npm run desplegar` desde esta carpeta. Queda en
-   `arttracker.<cuenta>.workers.dev`.
-4. En Zero Trust › Access › Applications, crear una aplicación *self-hosted*
-   para ese dominio con una política «Allow» por correo. Copiar el **AUD tag**
-   y el nombre del equipo a `ACCESS_AUD` y `ACCESS_EQUIPO` en `wrangler.toml`,
-   poner los correos editores en `EDITORES` y volver a desplegar. Si se usa
-   la API abierta o el MCP, añadir una política «Bypass» para `/api/v1/*` y
-   `/mcp`: los agentes no inician sesión y se autentican con claves propias.
-5. Cerrar la puerta lateral: en el Worker › Settings › Domains & Routes,
-   activar Cloudflare Access también para `*.workers.dev`, o apagar
-   `workers_dev` en `wrangler.toml` si se usa un dominio propio. Sin eso, la
-   app (sin datos) se ve sin login; la API igual exige el JWT de Access.
-   `ACCESO_LOCAL` es solo para `npm run local`: nunca va en `[vars]` ni en
-   los secretos de producción (y aun así solo actúa en `http://localhost`).
-6. Subir los datos actuales (una sola vez). En la app web, Más opciones ›
-   Importar datos, y elegir el archivo de datos de la app de escritorio:
+Desde la nube no se llega a la API de Cloudflare: esto se corre en la Mac de
+Gonzalo, en la carpeta del repositorio actualizado (`git pull`). Los valores
+entre `<>` se completan en el camino. Nada de esto toca los datos locales.
+
+```bash
+# 0. Dependencias y build de la app para la nube
+cd app && npm ci && npm run build:nube && cd ../web
+
+# 1. Entrar a Cloudflare con la cuenta del servicio del reporte (abre el navegador)
+npx wrangler@4 login
+npx wrangler@4 whoami                       # confirma la cuenta
+
+# 2. Lugar de los datos y sus respaldos
+npx wrangler@4 r2 bucket create arttracker-datos
+npx wrangler@4 r2 bucket lifecycle add arttracker-datos respaldos-90d respaldos/ --expire-days 90 --force
+npx wrangler@4 r2 bucket lifecycle add arttracker-datos operaciones-180d operaciones/ --expire-days 180 --force
+
+# 3. Primer despliegue (queda en https://arttracker.<cuenta>.workers.dev)
+npx wrangler@4 deploy
+```
+
+4. **Access (en el navegador, una vez):** dash.cloudflare.com › Zero Trust
+   (si pide nombre de equipo, elegir uno corto, p. ej. `arttracker`; es el
+   `<equipo>`) › Access › Applications › Add an application › Self-hosted:
+   - Application name: `ArtTracker`; Session duration: 1 month.
+   - Public hostname: `arttracker.<cuenta>.workers.dev` (el del paso 3).
+   - Policy «Editores»: Action **Allow**, Include › Emails › tu correo (y los
+     de quien deba entrar).
+   - Si se usarán agentes, agregar una segunda aplicación igual para las
+     rutas `/api/v1` y `/mcp` con política **Bypass** (Include › Everyone).
+   - Guardar y copiar el **Application Audience (AUD) Tag** (en Overview).
+   - Además, en Workers & Pages › arttracker › Settings › Domains & Routes,
+     en `workers.dev`, activar «Cloudflare Access» si se ofrece.
+
+```bash
+# 5. Configuración como secretos (cada comando pide el valor)
+npx wrangler@4 secret put ACCESS_EQUIPO     # <equipo>, sin .cloudflareaccess.com
+npx wrangler@4 secret put ACCESS_AUD        # el AUD Tag del paso 4
+npx wrangler@4 secret put EDITORES          # tu correo (varios: separados por comas)
+npx wrangler@4 secret put REPORTE_CLAVE     # la misma clave que usa hoy la app de escritorio para el reporte
+
+# 6. Comprobar (en el navegador, ya con login de Access):
+#    https://arttracker.<cuenta>.workers.dev/api/yo  →  {"ok":true,"correo":"…","editor":true}
+```
+
+7. **Subir los datos (una sola vez).** Cerrar la app de escritorio. En la app
+   web, Más opciones › Importar datos, y elegir
    `~/Library/Application Support/ArtTracker/arttracker-data.json` (en
    Finder: Ir › Ir a la carpeta…). Ese archivo, a diferencia de «Exportar
    datos», conserva los enlaces del reporte del equipo y la dirección del
-   calendario, así que nada hay que volver a configurar. Antes de subirlo,
-   cerrar la app de escritorio para que no siga guardando en paralelo.
-   Mientras no haya datos subidos, la API abierta y el MCP no escriben (409),
-   para que un agente no cree una cartera vacía.
+   calendario. Mientras no haya datos subidos, la API abierta y el MCP no
+   escriben (409), para que un agente no cree una cartera vacía.
+
+8. **Actualizar después:** `cd app && npm run build:nube && cd ../web && npx wrangler@4 deploy`.
 
 ## Lista para el día del despliegue
 
@@ -88,8 +116,9 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 - [ ] Bucket `arttracker-datos` creado; regla de ciclo de vida para
       `respaldos/` (90 días) y `operaciones/` (180 días).
 - [ ] `npm run desplegar` sin errores; la app abre en `*.workers.dev`.
-- [ ] Access: aplicación con política por correo; `ACCESS_EQUIPO`,
-      `ACCESS_AUD` y `EDITORES` completos; `workers.dev` protegido.
+- [ ] Access: aplicación con política por correo; secretos `ACCESS_EQUIPO`,
+      `ACCESS_AUD`, `EDITORES` y `REPORTE_CLAVE` cargados; `workers.dev`
+      protegido.
 - [ ] `GET /api/yo` responde con tu correo y `editor: true`.
 - [ ] Datos subidos (paso 6) y revisados en la web: proyectos, cronograma,
       bitácora y Ajustes.
@@ -100,8 +129,14 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 - [ ] Decidir si la app de escritorio sigue: si sigue, solo como
       consulta o apuntando a la nube (fase del Durable Object).
 
-Pendiente conocido: publicar las hojas del reporte del equipo usa la clave
-del servicio guardada en la app de escritorio; desde la web todavía no.
+- [ ] Cierre del día en la web: el reporte del equipo aparece conectado y
+      trae los envíos de hoy.
+
+Reporte del equipo: en la web, el Worker publica las hojas y trae los
+reportes con `REPORTE_CLAVE` por el binding `REPORTE`; el navegador nunca ve
+la clave. Conectar u olvidar el servicio se hace con los secretos, no desde
+la app. Si la app web y la de escritorio quedan abiertas a la vez, las dos
+publican las mismas hojas: no se pisan reportes, pero conviene usar una.
 
 ## Probar en local
 

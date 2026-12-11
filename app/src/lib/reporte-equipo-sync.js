@@ -1,8 +1,10 @@
 // Reloj del reporte del equipo: mientras ArtTracker está abierto publica las
 // hojas de la semana, trae los reportes cada pocos minutos y, a la hora
 // límite, avisa quién envió y quién no. La conexión la hace Electron
-// (window.arttracker.reporteEquipo); en el navegador de desarrollo se usa un
-// puente al servicio local (npm run local en servicio-reporte/).
+// (window.arttracker.reporteEquipo); en la app web (build:nube) la hace el
+// Worker con su propia clave (/api/reporte/*, ver web/src/reporte.js); en el
+// navegador de desarrollo se usa un puente al servicio local (npm run local en
+// servicio-reporte/).
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { addDays, hoyISO } from './domain.js';
 import { ajustesCierreDia, esDiaDeCierre } from './cierre-dia.js';
@@ -49,12 +51,47 @@ function puenteDesarrollo() {
     publicar: async (paquete) => (leer() ? pedir(leer(), 'PUT', '/api/dueno/hojas', paquete) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
     leer: async (desde) => (leer() ? pedir(leer(), 'GET', `/api/dueno/reportes?desde=${desde}`) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
     avisos: async (desde) => (leer() ? pedir(leer(), 'GET', `/api/dueno/avisos?desde=${desde}`) : { ok: false, error: 'Falta conectar el servicio del reporte.' }),
-    avisar: async ({ title, body }) => {
-      if (typeof Notification === 'undefined') return false;
-      if (Notification.permission === 'default') await Notification.requestPermission();
-      if (Notification.permission === 'granted') new Notification(title, { body });
-      return true;
+    avisar: avisarEnNavegador,
+  };
+}
+
+// Notificación del navegador para el aviso de la hora límite.
+async function avisarEnNavegador({ title, body }) {
+  if (typeof Notification === 'undefined') return false;
+  if (Notification.permission === 'default') await Notification.requestPermission();
+  if (Notification.permission === 'granted') new Notification(title, { body });
+  return true;
+}
+
+// App web: la clave del servicio vive como secreto del Worker; el navegador
+// nunca la ve. Conectar y olvidar se hacen en Cloudflare, no desde la app.
+export function canalNube(fetchImpl = (...args) => globalThis.fetch(...args)) {
+  const pedir = async (metodo, ruta, cuerpo) => {
+    try {
+      const respuesta = await fetchImpl(`/api/reporte${ruta}`, {
+        method: metodo,
+        credentials: 'same-origin',
+        headers: cuerpo ? { 'content-type': 'application/json' } : {},
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      });
+      const datos = await respuesta.json().catch(() => null);
+      return datos?.ok ? datos : { ok: false, error: datos?.error || `El servidor respondió ${respuesta.status}.` };
+    } catch {
+      return { ok: false, error: 'Sin conexión con el servidor de ArtTracker.' };
+    }
+  };
+  const enServidor = { ok: false, error: 'En la app web, el servicio del reporte se conecta en Cloudflare (REPORTE_URL y REPORTE_CLAVE). Ver web/LEEME.md.' };
+  return {
+    estado: async () => {
+      const r = await pedir('GET', '/estado');
+      return { configurado: Boolean(r.ok && r.configurado), url: r.url ?? '' };
     },
+    conectar: async () => enServidor,
+    olvidar: async () => enServidor,
+    publicar: (paquete) => pedir('PUT', '/hojas', paquete),
+    leer: (desde) => pedir('GET', `/reportes?desde=${encodeURIComponent(desde ?? '')}`),
+    avisos: (desde) => pedir('GET', `/avisos?desde=${encodeURIComponent(desde ?? '')}`),
+    avisar: avisarEnNavegador,
   };
 }
 
@@ -62,7 +99,9 @@ let canalCache;
 export function canalReporte() {
   if (canalCache !== undefined) return canalCache;
   if (typeof window === 'undefined') return null;
-  canalCache = window.arttracker?.reporteEquipo ?? (import.meta.env?.DEV ? puenteDesarrollo() : null);
+  canalCache = window.arttracker?.reporteEquipo
+    ?? (import.meta.env?.VITE_BACKEND === 'nube' ? canalNube() : null)
+    ?? (import.meta.env?.DEV ? puenteDesarrollo() : null);
   return canalCache;
 }
 

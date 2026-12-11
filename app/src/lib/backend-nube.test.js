@@ -81,3 +81,18 @@ test('sin red, la carga falla marcada como sin conexión', async () => {
   const aviso = avisoCargaFallida(Object.assign(new Error('x'), { sinConexion: true }));
   assert.match(JSON.stringify(aviso), /Sin conexión/);
 });
+
+test('el canal del reporte en la nube habla con /api/reporte y no maneja claves', async () => {
+  const { canalNube } = await import('./reporte-equipo-sync.js');
+  const pedidas = [];
+  const canal = canalNube(async (url, { method = 'GET', body } = {}) => {
+    pedidas.push(`${method} ${url}`);
+    if (url.endsWith('/estado')) return new Response('{"ok":true,"configurado":true,"url":"https://reporte.ejemplo.com"}');
+    return new Response(JSON.stringify({ ok: true, recibido: body ? JSON.parse(body) : null }));
+  });
+  assert.deepEqual(await canal.estado(), { configurado: true, url: 'https://reporte.ejemplo.com' });
+  assert.equal((await canal.publicar({ hojas: [] })).ok, true);
+  assert.equal((await canal.leer('2026-12-01')).ok, true);
+  assert.equal((await canal.conectar({ url: 'x', clave: 'y' })).ok, false);
+  assert.deepEqual(pedidas, ['GET /api/reporte/estado', 'PUT /api/reporte/hojas', 'GET /api/reporte/reportes?desde=2026-12-01']);
+});
