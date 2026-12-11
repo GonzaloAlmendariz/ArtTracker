@@ -238,7 +238,12 @@ export function operacionesMarcadas(propuestas, ids = null) {
     if (Number.isInteger(v.$creado)) return nuevoIndice.has(v.$creado) ? { ...v, $creado: nuevoIndice.get(v.$creado) } : undefined;
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, renumerar(x)]).filter(([, x]) => x !== undefined));
   };
-  return usadas.map((p) => ({ op: p.op, args: renumerar(p.args) }));
+  return usadas.map((p) => {
+    const args = renumerar(p.args);
+    // Si la nota de origen no se aplica, el acuerdo va al plan sin origen.
+    if (args.origen && args.origen.entradaId === undefined) delete args.origen;
+    return { op: p.op, args };
+  });
 }
 
 // entrada: { texto, tipo: 'reunion'|'reporte'|'correo', proyectoId?, fecha?, titulo? }

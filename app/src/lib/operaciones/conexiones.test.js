@@ -188,3 +188,11 @@ test('MCP: herramientas, lectura, vista previa y escritura', async () => {
   const desconocida = await (await rpc(mcp, claves.lectura, { id: 8, method: 'tools/call', params: { name: 'actividad_eliminar', arguments: {} } })).json();
   assert.equal(desconocida.error.code, -32602);
 });
+
+test('agenda: una serie que empezó antes aparece en su fecha dentro del rango', async () => {
+  const { agenda } = await import('./consultas.js');
+  const d = { ...demoDataset({ hoy: HOY }), eventos: [{ id: 'ev-serie', titulo: 'Estatus', tipo: 'reunion', fecha: '2026-07-15', recurrencia: 'semanal', recurrenciaHasta: '2026-08-31', estado: 'pendiente', responsableIds: [] }] };
+  const eventos = agenda(d, { desde: HOY, hasta: '2026-07-28' }).filter((e) => e.id === 'ev-serie');
+  assert.deepEqual(eventos.map((e) => e.fecha), ['2026-07-22']);
+  assert.equal(eventos[0].serieDesde, '2026-07-15');
+});

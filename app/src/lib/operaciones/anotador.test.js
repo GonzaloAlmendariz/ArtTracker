@@ -100,3 +100,12 @@ test('proveedor de IA opcional: se valida y nunca se aplica solo', async () => {
   const caida = await anotarConProveedor(d, { texto: 'x y z w' }, { proveedor: async () => { throw new Error('sin red'); }, ctx });
   assert.equal(caida.proveedor.ok, false);
 });
+
+test('sin la nota, lo acordado se aplica igual, sin origen', () => {
+  const d = datos();
+  const r = anotar(d, { texto: 'Encuesta de satisfacción ciudadana:\n- Renzo envía la base limpia el viernes.', tipo: 'reporte' }, ctx);
+  const sinNota = operacionesMarcadas(r.propuestas, r.propuestas.filter((p) => p.op !== 'nota.registrar').map((p) => p.id));
+  assert.ok(sinNota.some((o) => o.op === 'micro.crear' && !o.args.origen));
+  const lote = aplicarLote(d, sinNota, ctx);
+  assert.equal(lote.ok, true, JSON.stringify(lote.errores));
+});

@@ -5,7 +5,7 @@
 // interno de importación (fuente, preimage, importSource).
 import { textoPlano } from '../bitacora-format.js';
 import { compromisosDeCartera } from '../compromisos.js';
-import { addDays, rangoMicro } from '../domain.js';
+import { addDays, fechasDeEvento, rangoMicro } from '../domain.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
 import { proyectoFinalizado } from '../project-lifecycle.js';
 
@@ -137,7 +137,12 @@ export function resumenHoy(d, { hoy, dias = 7 } = {}) {
 
 export function agenda(d, { desde, hasta }) {
   const enRango = (f) => f && f >= desde && f <= hasta;
-  const eventos = lista(d.eventos).filter((e) => enRango(e.fecha) && e.estado !== 'cancelado').map((e) => eventoPublico(d, e));
+  // Una serie (semanal, quincenal, mensual) aparece en cada fecha que cae en
+  // el rango, aunque haya empezado antes.
+  const eventos = lista(d.eventos).filter((e) => e.estado !== 'cancelado')
+    .flatMap((e) => fechasDeEvento(e).filter(enRango).map((fecha) => ({
+      ...eventoPublico(d, e), fecha, ...(fecha !== e.fecha ? { serieDesde: e.fecha } : {}),
+    })));
   const hitos = lista(d.macros).filter((m) => m.evento && enRango(m.inicio))
     .map((m) => quitarVacios({ id: m.id, titulo: m.nombre, tipo: 'hito', fecha: m.inicio, horaInicio: m.horaInicio || undefined, horaFin: m.horaFin || undefined, proyectoId: m.proyectoId }));
   return [...eventos, ...hitos].sort((a, b) => `${a.fecha}${a.horaInicio ?? ''}`.localeCompare(`${b.fecha}${b.horaInicio ?? ''}`));
