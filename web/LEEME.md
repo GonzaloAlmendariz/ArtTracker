@@ -18,6 +18,15 @@ vivan en una sola máquina.
 - **Secretos**: los tokens del reporte del equipo y la dirección privada de
   Google Calendar nunca salen en `/api/exportar` ni en `/api/consulta`.
 
+## Instalarla como app
+
+El build para la nube es una PWA: en el iPhone o el iPad, Safari › Compartir
+› Agregar a inicio; en el Mac, Safari › Archivo › Agregar al Dock (o Chrome ›
+Instalar). Abre a pantalla completa, con su icono. El service worker
+(`app/pwa/plugin.js`) solo guarda la app (HTML, JS, CSS, iconos) para que abra
+rápido; nunca guarda `/api` ni `/mcp`, así que los datos siempre son los del
+servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
+
 ## API
 
 | Ruta | Quién | Qué hace |

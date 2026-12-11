@@ -73,3 +73,11 @@ test('un correo que solo consulta carga la vista recortada y no intenta guardar'
   await assert.rejects(backend.save({ proyectos: [] }), (e) => e instanceof SoloConsulta && e.soloConsulta);
   assert.deepEqual(pedidas, ['GET /api/datos', 'GET /api/consulta']);
 });
+
+test('sin red, la carga falla marcada como sin conexión', async () => {
+  const backend = crearBackendNube({ fetchImpl: async () => { throw new TypeError('Failed to fetch'); } });
+  await assert.rejects(backend.load(), (e) => e.sinConexion === true);
+  const { avisoCargaFallida } = await import('./carga-datos.js');
+  const aviso = avisoCargaFallida(Object.assign(new Error('x'), { sinConexion: true }));
+  assert.match(JSON.stringify(aviso), /Sin conexión/);
+});

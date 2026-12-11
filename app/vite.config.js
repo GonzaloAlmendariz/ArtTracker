@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { pwaNube } from './pwa/plugin.js';
 
 export default defineConfig({
-  plugins: [react()],
+  // pwaNube solo actúa en build:nube (VITE_BACKEND=nube).
+  plugins: [react(), pwaNube()],
   base: './',
   server: {
     port: 5199,

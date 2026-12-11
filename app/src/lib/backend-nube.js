@@ -33,7 +33,21 @@ async function mensajeDe(respuesta) {
   }
 }
 
-export function crearBackendNube({ base = '', fetchImpl = (...args) => globalThis.fetch(...args) } = {}) {
+// fetch rechaza (TypeError) cuando no hay red: se marca para que el aviso
+// diga «sin conexión» y no hable de recuperar datos.
+const conRed = (fetchImpl) => async (...args) => {
+  try {
+    return await fetchImpl(...args);
+  } catch (e) {
+    const error = new Error('Sin conexión con el servidor de ArtTracker.');
+    error.sinConexion = true;
+    error.cause = e;
+    throw error;
+  }
+};
+
+export function crearBackendNube({ base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args) } = {}) {
+  const fetchImpl = conRed(fetchCrudo);
   let etag = null;
   let soloConsulta = false;
   let enCurso = Promise.resolve();
