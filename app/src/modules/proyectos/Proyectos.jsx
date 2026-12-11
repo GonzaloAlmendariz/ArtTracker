@@ -445,7 +445,7 @@ export default function Proyectos({
     formEtapaCronograma.inicio && formEtapaCronograma.fin && formEtapaCronograma.inicio > formEtapaCronograma.fin && 'que la fecha de fin sea posterior al inicio',
   ] : [];
 
-  const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Ficha del proyecto';
+  const tituloSeccion = SECCIONES.find((item) => item.id === seccionVisible)?.titulo ?? 'Resumen';
   const estadoProyecto = proyecto
     ? <Cifras items={[
       // Un solo ciclo a la vista: la etapa del estudio; el estado solo
@@ -1074,6 +1074,19 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const etapaActual = ETAPAS_ESTUDIO.includes(proyecto.etapaEstudio) ? proyecto.etapaEstudio : 'inicio';
   const indiceEtapa = ETAPAS_ESTUDIO.indexOf(etapaActual);
   const estadoRef = useRef(null);
+  const etapaRef = useRef(null);
+  const toastEtapa = useToast();
+  // Cambiar la etapa se deshace desde el aviso, como en su vista propia.
+  const cambiarEtapa = (etapaEstudio) => {
+    if (esLectura || etapaEstudio === etapaActual) return;
+    aplicarConDeshacer({
+      toast: toastEtapa, mutate,
+      cambio: mut.cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha: hoyISO() }),
+      mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}`,
+      uniqueID: 'etapa-estudio',
+      colecciones: ['proyectos'],
+    });
+  };
   const enPausa = proyectoEnPausa(proyecto);
   // Las tarjetas de estado se leen como descripción: un clic propone el
   // cambio y solo se guarda al confirmarlo. Finalizar va al acta de cierre.
@@ -1195,9 +1208,25 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                     />
                   </span>
                 )}
-                {!esLectura && (
-                  <button type="button" className="btn-ghost" onClick={() => onNavegar('fase-estudio')}>Cambiar etapa</button>
-                )}
+                <span ref={etapaRef} className="ficha-ciclo-estado">
+                  <DropdownMenu
+                    button={{ label: esLectura ? 'Etapas' : 'Cambiar etapa', variant: 'ghost', size: 'sm' }}
+                    menuWidth="var(--popover-menu-width)"
+                    items={[
+                      ...(esLectura ? [] : [
+                        ...(proyecto.etapaEstudioRevisionPendiente
+                          ? [{ label: `Confirmar ${ETAPA_ESTUDIO_LABEL[etapaActual]}`, onClick: () => mutate(mut.confirmarEtapaImportada({ proyectoId: proyecto.id })) }]
+                          : []),
+                        ...ETAPAS_ESTUDIO.filter((etapa) => etapa !== etapaActual).map((etapa) => ({
+                          label: `Pasar a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+                          onClick: () => cambiarEtapa(etapa),
+                        })),
+                        { type: 'divider' },
+                      ]),
+                      { label: 'Ver el historial de etapas', onClick: () => onNavegar('fase-estudio') },
+                    ]}
+                  />
+                </span>
               </div>
             </header>
             <ol className="ficha-etapas" aria-label={`Etapa ${indiceEtapa + 1} de ${ETAPAS_ESTUDIO.length}: ${ETAPA_ESTUDIO_LABEL[etapaActual]}`}>

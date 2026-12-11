@@ -90,8 +90,8 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'hoy', [
 ], ['Cartera', 'Puerto']);
 
 const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
-  section('ficha', 'Ficha del proyecto', '/proyectos/:projectId/ficha', {
-    aliases: ['Ficha', 'Datos y alcance'],
+  section('ficha', 'Resumen', '/proyectos/:projectId/ficha', {
+    aliases: ['Ficha del proyecto', 'Ficha', 'Datos y alcance'],
     legacySectionIds: ['datos-alcance'],
   }),
   section('fase-estudio', 'Etapa del estudio', '/proyectos/:projectId/fase-estudio', {
