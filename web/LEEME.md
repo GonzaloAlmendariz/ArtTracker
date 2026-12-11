@@ -96,8 +96,14 @@ npx wrangler@4 secret put ACCESS_AUD        # el AUD Tag del paso 4
 npx wrangler@4 secret put EDITORES          # tu correo (varios: separados por comas)
 npx wrangler@4 secret put REPORTE_CLAVE     # la misma clave que usa hoy la app de escritorio para el reporte
 
-# 6. Comprobar (en el navegador, ya con login de Access):
-#    https://arttracker.<cuenta>.workers.dev/api/yo  →  {"ok":true,"correo":"…","editor":true}
+# 6. Comprobar: en el navegador, https://arttracker.<cuenta>.workers.dev/api/yo
+#    debe responder {"ok":true,"correo":"…","editor":true}. Y la prueba de humo
+#    (solo lee; con cloudflared para el token de tu sesión de Access):
+brew install cloudflared                  # si no está
+cloudflared access login https://arttracker.<cuenta>.workers.dev
+node scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
+  --token "$(cloudflared access token -app=https://arttracker.<cuenta>.workers.dev)"
+#    Repetirla después del paso 7 y, si se usan agentes, con --clave at_…
 ```
 
 7. **Subir los datos (una sola vez).** Cerrar la app de escritorio. En la app
