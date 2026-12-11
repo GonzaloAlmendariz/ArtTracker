@@ -49,7 +49,7 @@ test('el snapshot conserva lo que el Gantt necesita para dibujar', () => {
   for (const campo of ['id', 'nombre', 'codigo', 'cliente', 'color', 'deadline', 'etapas', 'entregables', 'asignaciones']) {
     assert.ok(campo in p, campo);
   }
-  assert.deepEqual(Object.keys(snapshot.macros[0]).sort(), ['estado', 'etapaId', 'fin', 'id', 'inicio', 'nombre', 'proyectoId', 'responsableId'].sort());
+  assert.deepEqual(Object.keys(snapshot.macros[0]).sort(), ['estado', 'etapaId', 'fin', 'id', 'inicio', 'nombre', 'oficial', 'proyectoId', 'responsableId'].sort());
   // Redactar y volver a migrar no rompe el modelo (así lo carga el visor).
   const migrado = migrarDatos(snapshot);
   assert.equal(migrado.proyectos.length, data.proyectos.length);
@@ -61,4 +61,36 @@ test('la demo redactada conserva rondas sin comentarios y micros sin esperas', (
   assert.ok(rondas.length > 0);
   assert.ok(rondas.every((r) => !('comentarios' in r) && !('observaciones' in r)));
   assert.ok(snapshot.micros.every((m) => !('espera' in m)));
+});
+
+test('el visor conserva lo oficial, la anticipación de revisión y la línea base sin metadatos de importación', async () => {
+  const { tieneCronogramaOficial, esOficial } = await import('./cronograma-oficial.js');
+  const { anticipacionDe } = await import('./revision.js');
+  const data = migrarDatos(carteraFicticia());
+  const proyecto = data.proyectos[0];
+  const macro = data.macros.find((m) => m.proyectoId === proyecto.id);
+  macro.importSource = { importId: 'imp-1', archivo: 'cronograma-secreto.xlsx', fila: 8 };
+  proyecto.cronogramaImportaciones = [{ id: 'imp-1', fileName: 'cronograma-secreto.xlsx', preimage: { macros: [] } }];
+  proyecto.entregables[0].anticipacionDias = 10;
+  proyecto.entregables[0].importSource = { importId: 'imp-1' };
+  const otro = data.proyectos[1];
+  const { capturarLineaBaseCronograma } = await import('./schedule-baseline.js');
+  otro.cronogramaBaseline = capturarLineaBaseCronograma(data, otro.id, '2026-07-01T12:00:00.000Z');
+
+  const snapshot = redactarSnapshot(data);
+  const texto = JSON.stringify(snapshot);
+  assert.equal(texto.includes('cronograma-secreto'), false);
+  assert.equal(texto.includes('importSource'), false);
+  assert.equal(texto.includes('preimage'), false);
+
+  const visor = migrarDatos(snapshot);
+  for (const p of [proyecto, otro]) {
+    assert.equal(tieneCronogramaOficial(visor, p.id), tieneCronogramaOficial(data, p.id), p.id);
+  }
+  const macroVisor = visor.macros.find((m) => m.id === macro.id);
+  assert.equal(esOficial(macroVisor), true);
+  const entregableVisor = visor.proyectos[0].entregables[0];
+  assert.equal(esOficial(entregableVisor), true);
+  assert.equal(anticipacionDe(entregableVisor), 10);
+  assert.ok(visor.proyectos[1].cronogramaBaseline.items.length > 0);
 });

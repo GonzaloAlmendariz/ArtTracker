@@ -43,7 +43,13 @@ vivan en una sola máquina.
    poner los correos editores en `EDITORES` y volver a desplegar. Si se usa
    la API abierta o el MCP, añadir una política «Bypass» para `/api/v1/*` y
    `/mcp`: los agentes no inician sesión y se autentican con claves propias.
-5. Subir los datos actuales: abrir la app web y usar Más opciones › Importar
+5. Cerrar la puerta lateral: en el Worker › Settings › Domains & Routes,
+   activar Cloudflare Access también para `*.workers.dev`, o apagar
+   `workers_dev` en `wrangler.toml` si se usa un dominio propio. Sin eso, la
+   app (sin datos) se ve sin login; la API igual exige el JWT de Access.
+   `ACCESO_LOCAL` es solo para `npm run local`: nunca va en `[vars]` ni en
+   los secretos de producción (y aun así solo actúa en `http://localhost`).
+6. Subir los datos actuales: abrir la app web y usar Más opciones › Importar
    datos con el archivo exportado desde la app de escritorio.
 
 ## Probar en local
