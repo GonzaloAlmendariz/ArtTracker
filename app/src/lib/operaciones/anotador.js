@@ -49,6 +49,50 @@ const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad
 const RENEGOCIA = /\b(?:termina|terminara|cierra|cerrara|se mueve|se movera|se pasa|pasa al|pasa para|se reprograma|reprogramad[oa]|se posterga|postergad[oa]|se extiende|extendemos|nueva fecha|nuevo plazo|se amplia|ampliamos|plazo hasta|se adelanta|adelantamos|queda para|quedo para)\b/;
 const ESPERA_LIBRE = /(?<![\p{L}])\b(?:esperar|esperamos|esperando|a la espera de|estamos esperando|falta que nos (?:env[ií]en|manden|pasen))\s+(?:la |el |los |las |una |un )?(.+?)(?:\s+(?:de|del|de la)\s+([^,.;]+?))?(?:\s+hasta\b.*)?$/iu;
 
+// Avance de campo por cuotas: «Lima Sur: 320 de 400 encuestas», «NSE C 85 %»,
+// «cuota de mujeres cubierta». Se informa como señal (no cambia el plan).
+const UNIDADES_CAMPO = '(?:encuestas?|entrevistas?|casos|cuestionarios|efectivas?|completad[oa]s|aplicad[oa]s|hogares|grupos? focales|focus|sesiones)';
+const CUOTA_N_DE_M = new RegExp(`(\\d[\\d.,]*)\\s*(?:de|/)\\s*(\\d[\\d.,]*)\\s*${UNIDADES_CAMPO}?`, 'i');
+const CUOTA_PORCENTAJE = /(\d{1,3}(?:[.,]\d+)?)\s*%/;
+const PALABRAS_CAMPO = new RegExp(`${UNIDADES_CAMPO}|\\bcuotas?\\b|\\bcampo\\b|\\bmuestra\\b|\\bavance\\b`, 'i');
+const CUOTA_CUBIERTA = /\bcuotas?\b[^.;]*\b(?:cubierta|completa|cerrada|lograda|cumplida)s?\b|\b(?:cubrimos|completamos|cerramos) (?:la |las )?cuotas?\b/i;
+const numero = (t) => Number(String(t).replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.'));
+
+export function avanceDeCampo(texto = '') {
+  const t = String(texto);
+  if (!PALABRAS_CAMPO.test(t)) return null;
+  const segmento = t.match(/^\s*(?:[-*]\s+)?([^:]{2,60}):/)?.[1]?.trim()
+    ?? t.match(/\b[Ee]n (\p{Lu}[\p{L}\d ]{1,40}?)(?=[,:;.]|\s+(?:van|vamos|llevamos|hay|se)\b|$)/u)?.[1]?.trim()
+    ?? t.match(/^\s*(?:[-*]\s+)?(\p{Lu}[\p{L}\d ]{0,30}?)\s+(?:vamos|llevamos|van|va|est[aá]|tiene|tenemos)\b/u)?.[1]?.trim()
+    ?? t.match(/\bcuotas? de ([\p{L} ]{2,40}?)\s+(?:cubierta|completa|cerrada|lograda|cumplida)/iu)?.[1]?.trim() ?? null;
+  const nDeM = t.match(CUOTA_N_DE_M);
+  if (nDeM) {
+    const hechas = numero(nDeM[1]);
+    const meta = numero(nDeM[2]);
+    if (meta > 0 && hechas <= meta * 1.5) return { segmento, hechas, meta, porcentaje: Math.round((hechas * 100) / meta) };
+  }
+  const pct = t.match(CUOTA_PORCENTAJE);
+  if (pct) return { segmento, porcentaje: Math.round(numero(pct[1])) };
+  if (CUOTA_CUBIERTA.test(t)) return { segmento, porcentaje: 100, cubierta: true };
+  return null;
+}
+
+// Rondas y cierre de campo: «terminó la ronda 2», «arrancó la ronda 3»,
+// «cerramos el campo».
+const RONDA = /\b(termin\p{L}*|cerr\p{L}*|conclu\p{L}*|finaliz\p{L}*|complet\p{L}*|arranc\p{L}*|inici\p{L}*|empez\p{L}*|comenz\p{L}*|abri\p{L}*)\s+(?:la |el )?(?:ronda|ola|medici[oó]n|oleada)\s*(?:n[°º.]?\s*)?(\d{1,2})\b|\b(?:ronda|ola|oleada)\s*(\d{1,2})\s+(?:se\s+)?(termin\p{L}*|cerr\p{L}*|conclu\p{L}*|finaliz\p{L}*|complet\p{L}*|arranc\p{L}*|inici\p{L}*|empez\p{L}*|comenz\p{L}*)/iu;
+const CAMPO_CERRADO = /\b(?:(?:termin|cerr|conclu|finaliz)\p{L}*\s+(?:el\s+)?(?:trabajo de\s+)?campo|(?:el\s+)?(?:trabajo de\s+)?campo\s+(?:ya\s+)?(?:termin|cerr|conclu|finaliz)\p{L}*)/iu;
+const esCierre = (verbo) => /^(?:termin|cerr|conclu|finaliz|complet)/i.test(verbo);
+
+function macroDeRonda(datos, proyectoId, n) {
+  return (datos.macros ?? []).find((m) => m.proyectoId === proyectoId && m.estado !== 'hecha'
+    && (m.ronda?.numero === n || new RegExp(`\\b(?:ronda|ola|oleada)\\s*${n}\\b`, 'i').test(m.nombre)));
+}
+function macroDeCampo(datos, proyectoId, fecha) {
+  const abiertas = (datos.macros ?? []).filter((m) => m.proyectoId === proyectoId && m.estado !== 'hecha'
+    && /\bcampo\b/i.test(m.nombre) && !/supervis|informe|reporte/i.test(m.nombre));
+  return abiertas.find((m) => m.inicio <= fecha && fecha <= m.fin) ?? (abiertas.length === 1 ? abiertas[0] : null);
+}
+
 const referencias = (linea) => fragmentosInline(linea).filter((f) => f.tipo === 'referencia');
 const plano = (linea) => fragmentosInline(String(linea).replace(/^\s*(?:[-*]\s+(?:\[[ xX]\]\s+)?|\*\*[^*]+:\*\*\s*)/, ''))
   .map((f) => f.texto).join('').replace(/\s+/g, ' ').trim();
@@ -78,6 +122,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
 
   const propuestas = [];
   const senales = [];
+  const filasDelTexto = String(texto).split('\n');
   const porLinea = new Map(); // `${proyectoId}:${indiceEnNota}` → candidata
   const lineasDe = new Map();
   const motivo = `${origenTitulo} del ${fecha}`.slice(0, 180);
@@ -98,6 +143,28 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
           razon: `El cliente dio conformidad a «${e.nombre}»: se da por entregado`,
         });
       }
+    }
+    // Avance de campo por cuotas: señal para mostrar, sin tocar el plan.
+    // La línea tal como se escribió: las reglas quitan «Lima Sur:» como tema.
+    const cruda = filasDelTexto.find((f) => f.includes(c.original)) ?? c.original;
+    const avance = avanceDeCampo(cruda);
+    if (avance) senales.push({ tipo: 'avance_campo', proyectoId: c.proyectoId, texto: cruda.replace(/^\s*[-*]\s+/, '').trim(), ...avance });
+    // Rondas: arranca → en curso; termina → hecha.
+    const ronda = c.original.match(RONDA);
+    if (ronda) {
+      const n = Number(ronda[2] ?? ronda[3]);
+      const verbo = ronda[1] ?? ronda[4];
+      const macro = macroDeRonda(datos, c.proyectoId, n);
+      if (macro && esCierre(verbo)) {
+        propuestas.push({ op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: macro.id }, linea: c.original, proyectoId: c.proyectoId, confianza: 'media', razon: `La ronda ${n} terminó` });
+      } else if (macro && macro.estado === 'pendiente') {
+        propuestas.push({ op: 'actividad.cambiar_estado', args: { tipo: 'macro', id: macro.id, estado: 'en_curso' }, linea: c.original, proyectoId: c.proyectoId, confianza: 'alta', razon: `Arrancó la ronda ${n}` });
+      }
+      if (!macro) senales.push({ tipo: 'ronda', proyectoId: c.proyectoId, texto: c.original, numero: n, cierre: esCierre(verbo) });
+    }
+    if (CAMPO_CERRADO.test(c.original)) {
+      const campo = macroDeCampo(datos, c.proyectoId, fecha);
+      if (campo) propuestas.push({ op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: campo.id }, linea: c.original, proyectoId: c.proyectoId, confianza: 'media', razon: `Se cerró el campo: «${campo.nombre}»` });
     }
     const refs = referencias(linea);
     const actividades = refs.filter((r) => r.clase === 'macro' || r.clase === 'micro');
@@ -138,7 +205,9 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
       });
     }
     if (!lineasDe.has(c.proyectoId)) lineasDe.set(c.proyectoId, []);
-    lineasDe.get(c.proyectoId).push({ linea, c, sinPlan: Boolean(espera && c.tipo !== 'insumo') || c.tipo === 'insumo' });
+    // Lo que ya se tradujo en una señal o propuesta propia no se vuelve micro.
+    const propia = Boolean(espera && c.tipo !== 'insumo') || c.tipo === 'insumo' || Boolean(ronda) || CAMPO_CERRADO.test(c.original) || Boolean(avance);
+    lineasDe.get(c.proyectoId).push({ linea, c, sinPlan: propia });
   }
 
   // La nota de cada proyecto, como la arma la app.

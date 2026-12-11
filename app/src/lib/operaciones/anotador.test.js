@@ -109,3 +109,36 @@ test('sin la nota, lo acordado se aplica igual, sin origen', () => {
   const lote = aplicarLote(d, sinNota, ctx);
   assert.equal(lote.ok, true, JSON.stringify(lote.errores));
 });
+
+test('avance de campo por cuotas: señales con segmento, meta y porcentaje', async () => {
+  const { avanceDeCampo } = await import('./anotador.js');
+  assert.deepEqual(avanceDeCampo('Lima Sur: 320 de 400 encuestas'), { segmento: 'Lima Sur', hechas: 320, meta: 400, porcentaje: 80 });
+  assert.deepEqual(avanceDeCampo('En Arequipa llevamos 1.200/1.500 casos'), { segmento: 'Arequipa', hechas: 1200, meta: 1500, porcentaje: 80 });
+  assert.deepEqual(avanceDeCampo('NSE C vamos 85% de la cuota'), { segmento: 'NSE C', porcentaje: 85 });
+  assert.deepEqual(avanceDeCampo('Cuota de mujeres cubierta'), { segmento: 'mujeres', porcentaje: 100, cubierta: true });
+  assert.equal(avanceDeCampo('Se envió el informe final al cliente'), null);
+  const d = datos();
+  const p = d.proyectos[0];
+  const r = anotar(d, { texto: `${p.nombre}:\n- Lima Sur: 320 de 400 encuestas.\n- Lima Norte: 410 de 400 encuestas.`, tipo: 'reporte' }, ctx);
+  const avances = r.senales.filter((s) => s.tipo === 'avance_campo');
+  assert.deepEqual(avances.map((s) => [s.segmento, s.porcentaje]), [['Lima Sur', 80], ['Lima Norte', 103]]);
+  assert.ok(avances.every((s) => s.proyectoId === p.id));
+});
+
+test('rondas: arranca → en curso; termina → hecha (sin marcar)', () => {
+  const d0 = datos();
+  const p = d0.proyectos[0];
+  const fase = p.etapas.at(-1);
+  const creada = aplicarLote(d0, [{ op: 'macro.crear', args: { proyectoId: p.id, nombre: 'Ronda 2 de seguimiento', inicio: fase.inicio, fin: fase.fin } }], ctx);
+  assert.equal(creada.ok, true, JSON.stringify(creada.errores));
+  const d = creada.datos;
+  const arranca = anotar(d, { texto: `${p.nombre}:\n- Arrancó la ronda 2 con el equipo completo.`, tipo: 'reporte' }, ctx);
+  const enCurso = arranca.propuestas.find((x) => x.op === 'actividad.cambiar_estado');
+  assert.equal(enCurso.args.estado, 'en_curso');
+  const termina = anotar(d, { texto: `${p.nombre}:\n- Terminó la ronda 2 sin rechazos.`, tipo: 'reporte' }, ctx);
+  const hecha = termina.propuestas.find((x) => x.op === 'actividad.marcar_hecha');
+  assert.equal(hecha.confianza, 'media');
+  assert.equal(hecha.marcada, false);
+  const sinMacro = anotar(d, { texto: `${p.nombre}:\n- Terminó la ronda 5 en todas las zonas.`, tipo: 'reporte' }, ctx);
+  assert.ok(sinMacro.senales.some((s) => s.tipo === 'ronda' && s.numero === 5 && s.cierre));
+});
