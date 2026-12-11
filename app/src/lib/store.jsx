@@ -7,6 +7,7 @@ import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
 import { errorConPaso } from './mensaje-error.js';
 import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
+import { conservarSecretos, quitarSecretos } from './secretos.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -133,8 +134,10 @@ export function StoreProvider({ children }) {
 
   const exportar = useCallback(async () => {
     try {
-      if (window.arttracker) return await window.arttracker.export(data);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      // La exportación es un archivo que puede viajar: sin tokens ni calendario privado.
+      const exportable = quitarSecretos(data);
+      if (window.arttracker) return await window.arttracker.export(exportable);
+      const blob = new Blob([JSON.stringify(exportable, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'arttracker-export.json';
@@ -155,7 +158,7 @@ export function StoreProvider({ children }) {
           // Importar es una recuperación elegida: vuelve a guardar normalmente.
           cargaFallida.current = false;
           setError(null);
-          setData(migrarDatos(d));
+          setData((actuales) => conservarSecretos(migrarDatos(d), actuales));
         }
         return !!d;
       } catch (e) {
@@ -174,7 +177,7 @@ export function StoreProvider({ children }) {
           const importados = migrarDatos(JSON.parse(await file.text()));
           cargaFallida.current = false;
           setError(null);
-          setData(importados);
+          setData((actuales) => conservarSecretos(importados, actuales));
           resolve(true);
         } catch {
           setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
