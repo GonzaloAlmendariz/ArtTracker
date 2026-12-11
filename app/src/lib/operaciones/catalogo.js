@@ -28,6 +28,11 @@ const TEXTO = (max, descripcion) => ({ type: 'string', minLength: 1, maxLength: 
 const IDS = { type: 'array', items: ID, maxItems: 20, description: 'Ids de personas del equipo (opcional).' };
 const TIPO_ACTIVIDAD = { type: 'string', enum: ['macro', 'micro'], description: 'macro: actividad del cronograma; micro: paso de 1 a 4 días dentro de una macro.' };
 const MOTIVO = { type: 'string', maxLength: 200, description: 'Por qué cambia (queda en el historial), p. ej. «Acordado por correo con el cliente».' };
+const ORIGEN = {
+  type: 'object', additionalProperties: false, required: ['entradaId'],
+  properties: { entradaId: ID, linea: { type: 'integer', minimum: 0 } },
+  description: 'Nota (y línea) de la que sale el acuerdo; así deja de contarse como acuerdo abierto.',
+};
 const objeto = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, required });
 
 // ── Búsquedas con error claro ──────────────────────────────────────────────
@@ -43,6 +48,11 @@ const personasValidas = (d, ids = []) => {
   const malos = ids.filter((id) => !activos.has(id));
   if (malos.length) falla(`Personas desconocidas o retiradas: ${malos.join(', ')}`, 'no_encontrado');
   return ids;
+};
+const origenValido = (d, origen) => {
+  if (!origen) return {};
+  const nota = (d.bitacora ?? []).find((n) => n.id === origen.entradaId) ?? falla(`No existe la nota ${origen.entradaId}`, 'no_encontrado');
+  return { origen: { reunionId: nota.reunionId ?? null, entradaId: nota.id, linea: origen.linea ?? null } };
 };
 const yo = (d, ctx) => ctx.autorId ?? d.ajustes?.miResponsableId ?? null;
 const faseDe = (p, fecha) => {
@@ -135,6 +145,7 @@ const definiciones = [
       evento: { type: 'boolean', description: 'Hito o reunión de un solo día (inicio = fin).' },
       horaInicio: HORA,
       horaFin: HORA,
+      origen: ORIGEN,
     }, ['proyectoId', 'nombre', 'inicio', 'fin']),
     construir: (a, d) => {
       const p = proyecto(d, a.proyectoId);
@@ -145,6 +156,7 @@ const definiciones = [
         proyectoId: a.proyectoId, etapaId, nombre: a.nombre.trim(), inicio: a.inicio, fin: a.fin,
         responsableIds: personasValidas(d, a.responsableIds ?? []),
         evento: a.evento, horaInicio: a.horaInicio, horaFin: a.horaFin,
+        ...origenValido(d, a.origen),
       });
     },
     resumen: (a) => `Macro «${a.nombre}» del ${a.inicio} al ${a.fin}`,
@@ -160,12 +172,14 @@ const definiciones = [
       fecha: DIA,
       dias: { type: 'integer', enum: [1, 2, 3, 4], default: 1 },
       responsableIds: IDS,
+      origen: ORIGEN,
     }, ['macroId', 'nombre', 'fecha']),
     construir: (a, d) => {
       const macro = actividad(d, 'macro', a.macroId);
       return mut.addMicro({
         proyectoId: macro.proyectoId, macroId: macro.id, nombre: a.nombre.trim(), fecha: a.fecha, dias: a.dias,
         responsableIds: personasValidas(d, a.responsableIds ?? []),
+        ...origenValido(d, a.origen),
       });
     },
     resumen: (a, d) => `Micro «${a.nombre}» el ${a.fecha} en «${nombreDe(actividad(d, 'macro', a.macroId))}»`,

@@ -112,5 +112,8 @@ export function lineasDeCambios(diff) {
 // Lo creado, para devolver ids a quien llamó (los mutadores no los devuelven).
 export function creadosDe(diff) {
   return Object.entries(diff?.colecciones ?? {}).flatMap(([coleccion, cambios]) =>
-    cambios.creados.map((item) => ({ coleccion, id: item.id, ...(item.proyectoId ? { proyectoId: item.proyectoId } : {}) })));
+    cambios.creados.map((item) => {
+      const proyectoId = item.proyectoId ?? item.valor?.proyectoId ?? null;
+      return { coleccion, id: item.id, ...(proyectoId ? { proyectoId } : {}) };
+    }));
 }

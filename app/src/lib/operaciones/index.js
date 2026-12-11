@@ -114,13 +114,37 @@ export function aplicar(datos, pedido, ctx = {}) {
   };
 }
 
+// Referencia a lo creado por una operación anterior del mismo lote:
+// { "$creado": 0 } es el primer id creado por la operación 0; con
+// "coleccion" y "proyectoId" se elige entre varios (una reunión crea una nota
+// por proyecto). Así un agente crea una micro y su entregable en un solo lote.
+function resolverReferencias(valor, resultados) {
+  if (Array.isArray(valor)) return valor.map((v) => resolverReferencias(v, resultados));
+  if (!valor || typeof valor !== 'object') return valor;
+  if (Number.isInteger(valor.$creado)) {
+    const previo = resultados[valor.$creado];
+    const hallado = previo?.creados?.find((c) => (!valor.coleccion || c.coleccion === valor.coleccion)
+      && (!valor.proyectoId || c.proyectoId === valor.proyectoId));
+    if (!hallado) throw new ErrorOperacion(`La referencia a la operación ${valor.$creado} no creó lo pedido`, 'referencia');
+    return hallado.id;
+  }
+  return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, resolverReferencias(v, resultados)]));
+}
+
 // Varias operaciones en una sola transición (todo o nada): la vista previa
 // del anotador y «aplicar lo marcado». Cada una ve el resultado de la anterior.
 export function aplicarLote(datos, pedidos = [], ctx = {}) {
   let actual = datos;
   const resultados = [];
   for (const [indice, pedido] of pedidos.entries()) {
-    const r = aplicar(actual, pedido, ctx);
+    let resuelto;
+    try {
+      resuelto = { ...pedido, args: resolverReferencias(pedido?.args ?? {}, resultados) };
+    } catch (error) {
+      if (!(error instanceof ErrorOperacion)) throw error;
+      return { ...respuestaError(error.codigo, error.message), indice, op: pedido?.op };
+    }
+    const r = aplicar(actual, resuelto, ctx);
     if (!r.ok) return { ...r, indice, op: pedido?.op };
     resultados.push(r);
     actual = r.datos;
