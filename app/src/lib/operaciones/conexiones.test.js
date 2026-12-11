@@ -207,3 +207,22 @@ test('un lote de más de 50 operaciones se rechaza entero', async () => {
   assert.equal(m.result.isError, true);
   assert.equal(estado().version, 1);
 });
+
+test('resumen de la mañana por API y MCP, con el texto armado', async () => {
+  const { api, mcp, claves } = await montar();
+  const r = await (await pedir(api, '/api/v1/manana', { clave: claves.lectura })).json();
+  assert.match(r.texto, /^# Resumen de la mañana · 22 jul/);
+  assert.match(r.texto, /\*\*Atrasado\*\*/);
+  assert.match(r.texto, /\*\*Esperas vencidas\*\*/);
+  assert.equal(r.esperasVencidas.length, r.totales.esperasVencidas > 5 ? 5 : r.totales.esperasVencidas);
+  assert.ok(!/presupuesto|enlaces|calendarioExternoUrl/.test(JSON.stringify(r)));
+  const m = await (await rpc(mcp, claves.lectura, { id: 1, method: 'tools/call', params: { name: 'resumen_manana', arguments: {} } })).json();
+  assert.equal(m.result.content[0].text, r.texto);
+  assert.equal(m.result.structuredContent.hoy, HOY);
+});
+
+test('resumen de la mañana sin nada pendiente lo dice', async () => {
+  const { resumenManana } = await import('./consultas.js');
+  const vacio = { proyectos: [], macros: [], micros: [], bitacora: [], eventos: [], responsables: [] };
+  assert.match(resumenManana(vacio, { hoy: HOY }).texto, /Nada atrasado/);
+});

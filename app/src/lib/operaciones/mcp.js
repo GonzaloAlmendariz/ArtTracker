@@ -20,13 +20,14 @@ export const VERSIONES_MCP = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03
 const SERVIDOR = { name: 'arttracker', title: 'ArtTracker', version: '1.0.0' };
 const INSTRUCCIONES = [
   'ArtTracker es la cartera de proyectos de investigación de su dueño: proyectos con fases, macros (actividades del cronograma), micros (pasos de 1 a 4 días), entregables, esperas de terceros, notas y agenda.',
-  'Empieza por resumen_hoy o listar_proyectos para obtener ids. Las fechas son AAAA-MM-DD en hora de Lima.',
+  'Para un brief del día usa resumen_manana. Empieza por resumen_hoy o listar_proyectos para obtener ids. Las fechas son AAAA-MM-DD en hora de Lima.',
   'Antes de cambiar algo, llama la herramienta con vista_previa: true, muestra las líneas al usuario y aplica solo con su visto bueno.',
   'Para fechas renegociadas con el cliente usa actividad_mover o entregable_mover_fecha con un motivo. Para texto pegado (correo, acta, reporte del día) usa anotar: devuelve operaciones propuestas que luego se aplican con aplicar_lote.',
 ].join(' ');
 
 const objeto = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const LECTURAS = [
+  { name: 'resumen_manana', title: 'Resumen de la mañana', description: 'El brief del día en texto corto (Markdown) y en datos: agenda de hoy, atrasos, esperas vencidas, entregas de la semana y acuerdos recientes. Muéstralo tal cual.', inputSchema: objeto(), consulta: 'manana' },
   { name: 'resumen_hoy', title: 'Resumen de hoy', description: 'Atrasos, lo que vence en los próximos días, entregables, esperas, agenda y acuerdos abiertos.', inputSchema: objeto({ dias: { type: 'integer', minimum: 1, maximum: 31 } }), consulta: 'hoy' },
   { name: 'listar_proyectos', title: 'Proyectos', description: 'Proyectos en curso con avance, atrasos y próximo entregable.', inputSchema: objeto({ incluirCerrados: { type: 'boolean' } }), consulta: 'proyectos' },
   { name: 'ver_proyecto', title: 'Ver un proyecto', description: 'Fases, macros con micros, entregables, insumos y notas recientes de un proyecto.', inputSchema: objeto({ id: { type: 'string' } }, ['id']), consulta: 'proyecto' },
@@ -97,6 +98,8 @@ export function crearManejadorMcp({ almacen, autenticar, reloj, anotador: anotad
     if (lectura) {
       if (!puede('leer')) return errorDeHerramienta('La clave no permite leer');
       const { resultado } = await servicio.consultar(lectura.consulta, args);
+      // El brief va como texto legible; los datos, como contenido estructurado.
+      if (lectura.consulta === 'manana') return { content: [{ type: 'text', text: resultado.texto }], structuredContent: resultado };
       return texto(Array.isArray(resultado) ? { resultados: resultado } : resultado);
     }
     if (nombre === 'anotar' && anotador) {

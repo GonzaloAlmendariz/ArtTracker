@@ -5,7 +5,7 @@
 // interno de importación (fuente, preimage, importSource).
 import { textoPlano } from '../bitacora-format.js';
 import { compromisosDeCartera } from '../compromisos.js';
-import { addDays, fechasDeEvento, rangoMicro } from '../domain.js';
+import { addDays, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro } from '../domain.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
 import { proyectoFinalizado } from '../project-lifecycle.js';
 
@@ -175,4 +175,50 @@ export function buscar(d, q, { limite = 30 } = {}) {
     if (mira(plano)) hallazgos.push({ tipo: 'nota', id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, extracto: plano.slice(0, 200) });
   }
   return hallazgos.slice(0, limite);
+}
+
+// Resumen de la mañana: lo mismo que resumenHoy, recortado a lo que se lee en
+// un minuto y con el texto ya armado, para que cualquier agente (o un atajo)
+// lo muestre sin lógica propia.
+const fechaCorta = (iso) => {
+  const [, m, d] = String(iso ?? '').split('-');
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return iso ? `${Number(d)} ${meses[Number(m) - 1]}` : '';
+};
+
+export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
+  const r = resumenHoy(d, { hoy, dias });
+  const desde = addDays(hoy, -3);
+  const acuerdosRecientes = notas(d, { desde, limite: 200 })
+    .filter((n) => ['decision', 'reunion'].includes(n.tipo))
+    .slice(0, maximo)
+    .map((n) => ({ id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, tipo: n.tipo, extracto: n.texto.split('\n').find((l) => l.trim())?.slice(0, 160) ?? '' }));
+  const proyecto = new Map(lista(d.proyectos).map((p) => [p.id, p.codigo || p.nombre]));
+  const datos = {
+    hoy,
+    agendaDeHoy: r.agenda.filter((e) => e.fecha === hoy),
+    atrasadas: r.atrasadas.slice(0, maximo),
+    esperasVencidas: r.esperas.filter((e) => e.vencida).slice(0, maximo),
+    entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).slice(0, maximo),
+    acuerdosRecientes,
+    totales: {
+      atrasadas: r.atrasadas.length,
+      esperasVencidas: r.esperas.filter((e) => e.vencida).length,
+      entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).length,
+      acuerdosAbiertos: r.acuerdosAbiertos.length,
+    },
+  };
+  const seccion = (titulo, items, linea, total) => (items.length
+    ? [[`**${titulo}**${total > items.length ? ` (${items.length} de ${total})` : ''}`, ...items.map((x) => `- ${linea(x)}`)].join('\n')]
+    : []);
+  const lineas = [
+    `# Resumen de la mañana · ${fechaCorta(hoy)}`,
+    ...seccion('Hoy en la agenda', datos.agendaDeHoy, (e) => `${e.horaInicio ? `${e.horaInicio} ` : ''}${e.titulo}${e.proyectoId ? ` (${proyecto.get(e.proyectoId) ?? ''})` : ''}`, datos.agendaDeHoy.length),
+    ...seccion('Atrasado', datos.atrasadas, (a) => `${a.nombre} (${proyecto.get(a.proyectoId) ?? ''}), vencía el ${fechaCorta(a.fin)}`, datos.totales.atrasadas),
+    ...seccion('Esperas vencidas', datos.esperasVencidas, (e) => `${e.que ?? 'Respuesta'}${e.de ? ` de ${e.de}` : ''} (${proyecto.get(e.proyectoId) ?? ''}), debía llegar el ${fechaCorta(e.hasta)}`, datos.totales.esperasVencidas),
+    ...seccion('Entregas de la semana', datos.entregasDeLaSemana, (e) => `${fechaCorta(e.fecha)}: ${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}, ${(ESTADO_ENTREGABLE_LABEL[e.estado] ?? e.estado).toLowerCase()})`, datos.totales.entregasDeLaSemana),
+    ...seccion('Acuerdos recientes', acuerdosRecientes, (n) => `${fechaCorta(n.fecha)} · ${proyecto.get(n.proyectoId) ?? ''}: ${n.extracto}`, acuerdosRecientes.length),
+  ];
+  const texto = lineas.length > 1 ? lineas.join('\n\n') : `${lineas[0]}\n\nNada atrasado, nada vencido y sin entregas esta semana.`;
+  return { ...datos, texto };
 }
