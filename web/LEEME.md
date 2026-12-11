@@ -104,6 +104,7 @@ cloudflared access login https://arttracker.<cuenta>.workers.dev
 node scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
   --token "$(cloudflared access token -app=https://arttracker.<cuenta>.workers.dev)"
 #    Repetirla después del paso 7 y, si se usan agentes, con --clave at_…
+#    (o --agentes) para exigir también las políticas Bypass de /api/v1 y /mcp.
 ```
 
 7. **Subir los datos (una sola vez).** Cerrar la app de escritorio. En la app
