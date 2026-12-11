@@ -90,8 +90,19 @@ async function main() {
     }
 
     // Una escritura desde otro sitio debe rechazarse aunque haya sesión.
-    const ajena = await pedir('/api/datos', { method: 'PUT', headers: { ...conAccess, 'content-type': 'application/json', origin: 'https://otro-sitio.ejemplo' }, body: '{}' });
-    anotar(ajena.status === 403 || ajena.status === 401, 'un guardado desde otro sitio se rechaza', `HTTP ${ajena.status}`);
+    // Tres barreras para no pisar nunca la cartera real aunque el chequeo de
+    // origen regresione: cuerpo inválido ('{}'), etag imposible en If-Match
+    // (R2 respondería 412) y, recién entonces, el rechazo esperado por origen.
+    const ajena = await pedir('/api/datos', {
+      method: 'PUT',
+      headers: { ...conAccess, 'content-type': 'application/json', origin: 'https://otro-sitio.ejemplo', 'if-match': '"humo-nunca-coincide"' },
+      body: '{}',
+    });
+    const porOrigen = ajena.status === 403 || ajena.status === 401;
+    const detalle = porOrigen ? `HTTP ${ajena.status}`
+      : [400, 412, 428].includes(ajena.status) ? `HTTP ${ajena.status}: no se escribió nada, pero el chequeo de origen no frenó la petición`
+      : `HTTP ${ajena.status}`;
+    anotar(porOrigen, 'un guardado desde otro sitio se rechaza por origen', detalle);
   } else {
     saltar('comprobaciones con sesión de Access');
   }
