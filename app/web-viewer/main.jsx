@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
 import { LayerProvider } from '@astryxdesign/core/Layer';
 import { Theme } from '@astryxdesign/core/theme';
 // Mismo orden de cascade layers + identidad que la app (src/main.jsx).
@@ -56,6 +57,9 @@ function Visor() {
   if (!snapshot) return <Estado>Cargando la línea de tiempo…</Estado>;
 
   return (
+    // El Gantt lee y escribe su enfoque en la URL (useSearchParams): sin un
+    // router el visor se caía al cargar. En memoria, para no tocar la URL.
+    <MemoryRouter>
     <ViewerStoreProvider data={snapshot}>
       <div className="viewer-shell">
         <header className="viewer-topbar">
@@ -80,6 +84,7 @@ function Visor() {
         </div>
       </div>
     </ViewerStoreProvider>
+    </MemoryRouter>
   );
 }
 
