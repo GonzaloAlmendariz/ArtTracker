@@ -1,0 +1,47 @@
+# Gates de ArtTracker (CLAUDE.md › Verificación) en cada PR y en main.
+# Corre en UTC a propósito: así se nota si algo depende de la zona horaria
+# del equipo (el servidor web también estará en UTC).
+name: Gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Dependencias
+        working-directory: app
+        run: npm ci
+      - name: Build de la app (con gate de bundle sin datos reales)
+        working-directory: app
+        run: npm run build
+      - name: Build del visor web (con el mismo gate)
+        working-directory: app
+        run: npm run build:web
+      - name: Pruebas de dominio
+        run: node --test app/src/lib/*.test.js
+      - name: Pruebas de Electron
+        run: node --test app/electron/*.test.cjs
+      - name: Pruebas del agentic OS
+        run: node --test agentic/tests/*.test.mjs
+      - name: Sincronía del agentic OS
+        run: node agentic/sync-agentic-os.mjs --check
