@@ -1,17 +1,21 @@
 // Store de ArtTracker: estado global + persistencia.
-// En Electron persiste vía IPC (archivo JSON en userData); en navegador
-// (QA/desarrollo) cae a localStorage con la misma forma de datos.
+// En Electron persiste vía IPC (archivo JSON en userData). En el build para la
+// nube (VITE_BACKEND=nube, npm run build:nube) habla con el Worker de web/
+// (lib/backend-nube.js). En el navegador de QA/desarrollo cae a localStorage
+// con la misma forma de datos.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { seedData } from './seed.js';
 import { migrarDatos } from './domain.js';
 import { construirRecordatorios } from './reminders.js';
 import { errorConPaso } from './mensaje-error.js';
 import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
+import { conservarSecretos, quitarSecretos } from './secretos.js';
+import { crearBackendNube } from './backend-nube.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
 
-const backend = {
+const backendLocal = {
   async load() {
     // Dataset de demo auditable (solo dev, solo navegador): con `?demo` en la
     // URL carga una cartera ficticia rica para QA visual. La guarda `!window.arttracker`
@@ -35,9 +39,21 @@ const backend = {
   },
 };
 
+const backend = import.meta.env.VITE_BACKEND === 'nube' ? crearBackendNube() : backendLocal;
+
+const avisoGuardado = (e) => (e?.soloConsulta
+  ? errorConPaso('Tu correo puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide que agreguen tu correo a los editores.', e)
+  : e?.conflicto
+  ? errorConPaso('Otro dispositivo guardó cambios mientras editabas aquí.', 'Para no pisarlos, este cambio no se guardó. Recarga la página para ver la versión más reciente.', e)
+  : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
+
 export function StoreProvider({ children }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  // true cuando quien abre la app web no está entre los editores: los datos
+  // vienen de la consulta recortada y nada se guarda. La interfaz lo usa para
+  // esconder los controles de edición.
+  const [soloLectura, setSoloLectura] = useState(false);
   const saveTimer = useRef(null);
   const loaded = useRef(false);
   const latestData = useRef(null);
@@ -52,6 +68,7 @@ export function StoreProvider({ children }) {
       .then(({ data: inicial, cargaFallida: fallo, error: errorCarga }) => {
         cargaFallida.current = fallo;
         if (fallo) setError(avisoCargaFallida(errorCarga));
+        setSoloLectura(Boolean(backend.soloConsulta?.()));
         setData(inicial);
         loaded.current = true;
       });
@@ -74,7 +91,7 @@ export function StoreProvider({ children }) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      backend.save(data).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
+      backend.save(data).catch((e) => setError(avisoGuardado(e)));
     }, 400);
   }, [data]);
 
@@ -114,7 +131,7 @@ export function StoreProvider({ children }) {
       if (!puedeGuardar() || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      backend.save(latestData.current).catch((e) => setError(errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e)));
+      backend.save(latestData.current).catch((e) => setError(avisoGuardado(e)));
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
@@ -133,8 +150,10 @@ export function StoreProvider({ children }) {
 
   const exportar = useCallback(async () => {
     try {
-      if (window.arttracker) return await window.arttracker.export(data);
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      // La exportación es un archivo que puede viajar: sin tokens ni calendario privado.
+      const exportable = quitarSecretos(data);
+      if (window.arttracker) return await window.arttracker.export(exportable);
+      const blob = new Blob([JSON.stringify(exportable, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'arttracker-export.json';
@@ -155,7 +174,7 @@ export function StoreProvider({ children }) {
           // Importar es una recuperación elegida: vuelve a guardar normalmente.
           cargaFallida.current = false;
           setError(null);
-          setData(migrarDatos(d));
+          setData((actuales) => conservarSecretos(migrarDatos(d), actuales));
         }
         return !!d;
       } catch (e) {
@@ -174,7 +193,7 @@ export function StoreProvider({ children }) {
           const importados = migrarDatos(JSON.parse(await file.text()));
           cargaFallida.current = false;
           setError(null);
-          setData(importados);
+          setData((actuales) => conservarSecretos(importados, actuales));
           resolve(true);
         } catch {
           setError(errorConPaso('Ese archivo no es una exportación de ArtTracker.', 'Tus datos actuales no cambiaron. Elige el archivo que crea Más opciones › Exportar datos.'));
@@ -238,8 +257,9 @@ export function StoreProvider({ children }) {
       guardarAhora: flushPending,
       error,
       setError,
+      soloLectura,
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura]
   );
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }
@@ -273,6 +293,7 @@ export function ViewerStoreProvider({ data, children }) {
     recuperacionDisponible: false,
     error: null,
     setError: noop,
+    soloLectura: true,
   }), [data]);
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;
 }

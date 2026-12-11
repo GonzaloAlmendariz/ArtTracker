@@ -1,0 +1,219 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { crearWorker } from '../src/worker.js';
+import { _olvidarLlaves, verificarJwt } from '../src/acceso.js';
+import { CLAVE_DATOS, horaLima } from '../src/datos.js';
+import { r2Falso } from './r2-falso.mjs';
+
+const EQUIPO = 'equipo-prueba';
+const AUD = 'aud-prueba';
+const EDITOR = 'editor@ejemplo.com';
+const LECTOR = 'lector@ejemplo.com';
+
+const b64url = (bytes) => Buffer.from(bytes).toString('base64url');
+const { privateKey, publicKey } = await crypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true, ['sign', 'verify'],
+);
+const jwkPublica = { ...(await crypto.subtle.exportKey('jwk', publicKey)), kid: 'k1', alg: 'RS256' };
+const fetchLlaves = async (url) => {
+  assert.equal(url, `https://${EQUIPO}.cloudflareaccess.com/cdn-cgi/access/certs`);
+  return new Response(JSON.stringify({ keys: [jwkPublica] }));
+};
+
+async function firmar(carga, { kid = 'k1', llave = privateKey } = {}) {
+  const cabecera = b64url(JSON.stringify({ alg: 'RS256', kid, typ: 'JWT' }));
+  const cuerpo = b64url(JSON.stringify(carga));
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', llave, new TextEncoder().encode(`${cabecera}.${cuerpo}`));
+  return `${cabecera}.${cuerpo}.${b64url(new Uint8Array(firma))}`;
+}
+const cargaValida = (email) => ({
+  aud: [AUD], email, iss: `https://${EQUIPO}.cloudflareaccess.com`, exp: Math.floor(Date.now() / 1000) + 600,
+});
+
+const entorno = () => ({
+  ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, EDITORES: `${EDITOR}, otra@ejemplo.com`, DATOS: r2Falso(),
+  ASSETS: { fetch: async () => new Response('<!doctype html>app') },
+});
+const worker = crearWorker({ fetchImpl: fetchLlaves });
+
+async function pedir(env, ruta, { correo = EDITOR, metodo = 'GET', cuerpo, cabeceras = {} } = {}) {
+  const headers = new Headers(cabeceras);
+  if (correo) headers.set('cf-access-jwt-assertion', await firmar(cargaValida(correo)));
+  if (cuerpo !== undefined) headers.set('content-type', 'application/json');
+  return worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, {
+    method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  }), env);
+}
+
+const datosMinimos = (nombre = 'Estudio Alfa') => ({ version: 8, proyectos: [{ id: 'p1', nombre }], ajustes: {
+  calendarioExternoUrl: 'https://calendar.google.com/calendar/ical/privado/basic.ics',
+  reporteEquipo: { activo: true, enlaces: { r1: 'a'.repeat(32) }, equipo: 'b'.repeat(32) },
+} });
+
+test.beforeEach(() => _olvidarLlaves());
+
+test('sin login de Access no se llega a la API', async () => {
+  const env = entorno();
+  const sin = await pedir(env, '/api/yo', { correo: null });
+  assert.equal(sin.status, 401);
+  const vencido = await worker.fetch(new Request('https://arttracker.ejemplo.com/api/yo', {
+    headers: { 'cf-access-jwt-assertion': await firmar({ ...cargaValida(EDITOR), exp: 10 }) },
+  }), env);
+  assert.equal(vencido.status, 401);
+});
+
+test('un JWT con otra audiencia, otro emisor o firmado con otra llave no vale', async () => {
+  const otra = await crypto.subtle.generateKey(
+    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+    true, ['sign', 'verify'],
+  );
+  const opciones = { equipo: EQUIPO, aud: AUD, fetchImpl: fetchLlaves };
+  assert.equal(await verificarJwt(await firmar({ ...cargaValida(EDITOR), aud: ['otra'] }), opciones), null);
+  assert.equal(await verificarJwt(await firmar({ ...cargaValida(EDITOR), iss: 'https://otro.cloudflareaccess.com' }), opciones), null);
+  assert.equal(await verificarJwt(await firmar(cargaValida(EDITOR), { llave: otra.privateKey }), opciones), null);
+  assert.equal(await verificarJwt('no.es.jwt', opciones), null);
+  assert.equal((await verificarJwt(await firmar(cargaValida(EDITOR)), opciones)).email, EDITOR);
+});
+
+test('la app estática se sirve sin pasar por la API', async () => {
+  const respuesta = await pedir(entorno(), '/', { correo: null });
+  assert.equal(await respuesta.text(), '<!doctype html>app');
+});
+
+test('yo dice si el correo edita o solo consulta', async () => {
+  const env = entorno();
+  assert.deepEqual(await (await pedir(env, '/api/yo')).json(), { ok: true, correo: EDITOR, editor: true });
+  assert.equal((await (await pedir(env, '/api/yo', { correo: LECTOR })).json()).editor, false);
+});
+
+test('crear, leer y guardar con etag; un etag viejo da 412 y no pisa nada', async () => {
+  const env = entorno();
+  assert.equal((await pedir(env, '/api/datos')).status, 404);
+  const creado = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  assert.equal(creado.status, 200);
+  const etag1 = creado.headers.get('etag');
+  assert.ok(etag1);
+
+  const otraVezCrear = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('X'), cabeceras: { 'if-none-match': '*' } });
+  assert.equal(otraVezCrear.status, 412);
+
+  const leido = await pedir(env, '/api/datos');
+  assert.equal(leido.headers.get('etag'), etag1);
+  assert.equal((await leido.json()).proyectos[0].nombre, 'Estudio Alfa');
+
+  const guardado = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Beta'), cabeceras: { 'if-match': etag1 } });
+  assert.equal(guardado.status, 200);
+  const viejo = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Gamma'), cabeceras: { 'if-match': etag1 } });
+  assert.equal(viejo.status, 412);
+  assert.equal(JSON.parse(await (await env.DATOS.get(CLAVE_DATOS)).text()).proyectos[0].nombre, 'Beta');
+
+  const sinEtag = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Delta') });
+  assert.equal(sinEtag.status, 428);
+});
+
+test('guardar rechaza lo que no es un archivo de ArtTracker', async () => {
+  const env = entorno();
+  const malo = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: { hola: 1 }, cabeceras: { 'if-none-match': '*' } });
+  assert.equal(malo.status, 400);
+});
+
+test('un lector no puede leer los datos completos ni guardar', async () => {
+  const env = entorno();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  assert.equal((await pedir(env, '/api/datos', { correo: LECTOR })).status, 403);
+  assert.equal((await pedir(env, '/api/datos', { correo: LECTOR, metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } })).status, 403);
+  assert.equal((await pedir(env, '/api/exportar', { correo: LECTOR })).status, 403);
+  assert.equal((await pedir(env, '/api/respaldos', { correo: LECTOR })).status, 403);
+});
+
+test('la consulta del lector va recortada y sin secretos', async () => {
+  const env = entorno();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  const consulta = await (await pedir(env, '/api/consulta', { correo: LECTOR })).json();
+  assert.equal(consulta.datos.proyectos[0].nombre, 'Estudio Alfa');
+  const texto = JSON.stringify(consulta);
+  assert.equal(texto.includes('calendar.google.com'), false);
+  assert.equal(texto.includes('a'.repeat(32)), false);
+  assert.equal('ajustes' in consulta.datos, false);
+});
+
+test('exportar descarga los datos sin secretos', async () => {
+  const env = entorno();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  const respuesta = await pedir(env, '/api/exportar');
+  assert.match(respuesta.headers.get('content-disposition'), /attachment; filename="arttracker-export-\d{4}-\d{2}-\d{2}\.json"/);
+  const texto = await respuesta.text();
+  assert.equal(texto.includes('calendar.google.com'), false);
+  assert.equal(texto.includes('b'.repeat(32)), false);
+  assert.equal(JSON.parse(texto).ajustes.reporteEquipo.activo, true);
+});
+
+test('el primer guardado de cada hora deja un respaldo del estado anterior', async () => {
+  const env = entorno();
+  const creado = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Uno'), cabeceras: { 'if-none-match': '*' } });
+  const segundo = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Dos'), cabeceras: { 'if-match': creado.headers.get('etag') } });
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Tres'), cabeceras: { 'if-match': segundo.headers.get('etag') } });
+  const { respaldos } = await (await pedir(env, '/api/respaldos')).json();
+  assert.equal(respaldos.length, 1);
+  assert.equal(respaldos[0].id, horaLima());
+  const respaldo = await (await pedir(env, `/api/respaldos/${respaldos[0].id}`)).json();
+  assert.equal(respaldo.proyectos[0].nombre, 'Uno');
+  assert.equal((await pedir(env, '/api/respaldos/../datos/arttracker-data')).status, 404);
+});
+
+test('las escrituras desde otro sitio se rechazan aunque traigan la cookie de Access', async () => {
+  const env = entorno();
+  const ajeno = await pedir(env, '/api/datos', {
+    metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*', 'sec-fetch-site': 'cross-site' },
+  });
+  assert.equal(ajeno.status, 403);
+});
+
+test('las rutas del frente C responden 501 hasta que se monten', async () => {
+  const env = entorno();
+  assert.equal((await pedir(env, '/api/v1/proyectos')).status, 501);
+  assert.equal((await pedir(env, '/mcp', { metodo: 'POST', cuerpo: {} })).status, 501);
+  // Sin login de Access también llegan al módulo: se autentican por clave.
+  assert.equal((await pedir(env, '/mcp', { correo: null })).status, 501);
+});
+
+test('modo local solo funciona en http://localhost', async () => {
+  const env = { ...entorno(), ACCESS_EQUIPO: '', ACCESO_LOCAL: 'solo-localhost' };
+  const local = await worker.fetch(new Request('http://localhost:8787/api/yo'), env);
+  assert.equal((await local.json()).editor, true);
+  const publico = await worker.fetch(new Request('https://arttracker.ejemplo.com/api/yo'), env);
+  assert.equal(publico.status, 401);
+});
+
+test('un guardado con etag viejo no reemplaza el respaldo de la hora', async () => {
+  const { escribir } = await import('../src/datos.js');
+  const bucket = r2Falso();
+  const creado = await escribir(bucket, JSON.stringify(datosMinimos('Original')), { crear: true });
+  const ganador = await escribir(bucket, JSON.stringify(datosMinimos('Ganador')), { etag: creado.etag });
+  assert.equal(ganador.ok, true);
+  // Respaldo de la hora = Original. Lo borramos para simular que el perdedor
+  // pasa el head antes de que exista y llega tarde con el etag viejo.
+  const claveRespaldo = [...bucket.objetos.keys()].find((k) => k.startsWith('respaldos/'));
+  assert.equal(JSON.parse(bucket.objetos.get(claveRespaldo).texto).proyectos[0].nombre, 'Original');
+  bucket.objetos.delete(claveRespaldo);
+  const perdedor = await escribir(bucket, JSON.stringify(datosMinimos('Perdedor')), { etag: creado.etag });
+  assert.equal(perdedor.estado, 412);
+  assert.equal(bucket.objetos.has(claveRespaldo), false, 'el perdedor no respalda un estado que no iba a reemplazar');
+});
+
+test('el respaldo de la hora se crea solo si no existe', async () => {
+  const { escribir } = await import('../src/datos.js');
+  const bucket = r2Falso();
+  const putOriginal = bucket.put.bind(bucket);
+  const creado = await escribir(bucket, JSON.stringify(datosMinimos('Uno')), { crear: true });
+  // Otro guardado crea el respaldo justo entre el head y el put de este.
+  bucket.head = async () => null;
+  bucket.put = async (clave, texto, opciones) => {
+    if (clave.startsWith('respaldos/') && !bucket.objetos.has(clave)) await putOriginal(clave, 'respaldo de otro', {});
+    return putOriginal(clave, texto, opciones);
+  };
+  await escribir(bucket, JSON.stringify(datosMinimos('Dos')), { etag: creado.etag });
+  const claveRespaldo = [...bucket.objetos.keys()].find((k) => k.startsWith('respaldos/'));
+  assert.equal(bucket.objetos.get(claveRespaldo).texto, 'respaldo de otro');
+});

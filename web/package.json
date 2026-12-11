@@ -1,0 +1,11 @@
+{
+  "name": "arttracker-web",
+  "private": true,
+  "type": "module",
+  "description": "ArtTracker en la web: Worker de Cloudflare que sirve la app y guarda sus datos en R2 detrás de Access",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "local": "npm --prefix ../app run build:nube && npx wrangler dev --var ACCESO_LOCAL:solo-localhost",
+    "desplegar": "npm --prefix ../app run build:nube && npx wrangler deploy"
+  }
+}

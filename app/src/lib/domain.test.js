@@ -415,3 +415,20 @@ test('el equipo que se mide se reconoce por su nombre si no tiene el id fijo', (
   assert.equal(grupoMedidoId(conFijo), GRUPO_EQUIPO_CUANTITATIVO_ID, 'la demo sigue igual');
   assert.equal(responsablesMedibles({ gruposEquipo: [], responsables: personas }).length, 0);
 });
+
+test('hoyISO da el día de Lima aunque el reloj del equipo esté en otra zona', async () => {
+  const { hoyISO, ZONA_HORARIA } = await import('./domain.js');
+  assert.equal(ZONA_HORARIA, 'America/Lima');
+  // 23:30 en Lima del 11 dic = 04:30 UTC del 12 dic.
+  assert.equal(hoyISO(new Date('2026-12-12T04:30:00Z')), '2026-12-11');
+  // 00:30 en Lima del 12 dic = 05:30 UTC del 12 dic.
+  assert.equal(hoyISO(new Date('2026-12-12T05:30:00Z')), '2026-12-12');
+  assert.match(hoyISO(), /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('uid no repite ids aunque se pidan muchos en el mismo milisegundo', async () => {
+  const { uid } = await import('./domain.js');
+  const ids = Array.from({ length: 5000 }, () => uid('m'));
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.every((id) => /^m-[0-9a-z]+-[0-9a-z]+$/.test(id)));
+});

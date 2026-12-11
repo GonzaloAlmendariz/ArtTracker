@@ -2,6 +2,7 @@ node_modules/
 dist/
 app/dist/
 app/dist-web/
+app/dist-nube/
 app/release/
 .DS_Store
 *.log
@@ -11,3 +12,6 @@ rumbo-import.json
 # Insumos locales de investigación y cliente. Se analizan en el workspace,
 # pero no se versionan ni se incorporan a los artefactos distribuibles.
 referencias/
+
+# Estado local de wrangler dev
+.wrangler/
