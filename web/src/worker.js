@@ -11,10 +11,13 @@
 //   GET  /api/exportar           descarga sin secretos              (editores)
 //   GET  /api/respaldos          respaldos por hora                 (editores)
 //   GET  /api/respaldos/<id>     un respaldo                        (editores)
-//   *    /api/v1/*, /mcp         módulos del frente C (ver modulos.js)
+//   GET  /api/claves             claves de API (sin hash)          (editores)
+//   POST /api/claves             crea una; la clave se ve una vez  (editores)
+//   POST /api/claves/<id>/revocar                                  (editores)
+//   *    /api/v1/*, /mcp         API abierta y MCP, con clave (ver modulos.js)
 import { quienLlama } from './acceso.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
-import { modulos } from './modulos.js';
+import { crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
 import { quitarSecretos } from '../../app/src/lib/secretos.js';
 import { redactarSnapshot } from '../../app/src/lib/web-snapshot.js';
 
@@ -108,6 +111,25 @@ async function api(request, env, usuario, ruta) {
     const texto = await leerRespaldo(env.DATOS, decodeURIComponent(respaldo[1]));
     if (!texto) return error('Ese respaldo no existe.', 404);
     return new Response(texto, { headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8' } });
+  }
+
+  if (ruta === '/api/claves' || ruta.startsWith('/api/claves/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (metodo !== 'GET' && !mismoOrigen(request)) return error('Solo la propia app puede cambiar claves.', 403);
+    if (ruta === '/api/claves' && metodo === 'GET') return json({ ok: true, claves: await listarClaves(env.DATOS) });
+    if (ruta === '/api/claves' && metodo === 'POST') {
+      let cuerpo = {};
+      try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
+      const r = await crearClave(env.DATOS, { nombre: cuerpo.nombre, alcance: cuerpo.alcance, creadaPor: usuario.correo });
+      return r.ok ? json({ ok: true, clave: r.clave, datos: r.datos }, 201) : error(r.error, r.estado);
+    }
+    const revocar = ruta.match(/^\/api\/claves\/([^/]+)\/revocar$/);
+    if (revocar && metodo === 'POST') {
+      const r = await revocarClave(env.DATOS, decodeURIComponent(revocar[1]));
+      return r.ok ? json({ ok: true, datos: r.datos }) : error(r.error, r.estado);
+    }
+    return error('Método no permitido.', 405);
   }
 
   return error('No existe esa ruta.', 404);

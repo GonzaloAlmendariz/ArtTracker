@@ -28,7 +28,21 @@ vivan en una sola máquina.
 | `GET /api/consulta` | cualquier login | cronograma de solo lectura, sin secretos |
 | `GET /api/exportar` | editores | descarga sin secretos |
 | `GET /api/respaldos` y `/api/respaldos/<id>` | editores | respaldos por hora |
-| `/api/v1/*`, `/mcp` | según módulo | API abierta y MCP (frente C); hoy 501 |
+| `GET /api/claves` | editores | claves de API (sin el hash) |
+| `POST /api/claves` | editores | `{ "nombre", "alcance": ["leer"] \| ["leer","escribir"] }`; devuelve la clave `at_…` una sola vez |
+| `POST /api/claves/<id>/revocar` | editores | la clave deja de servir al instante |
+| `/api/v1/*` | clave de API | API abierta (ver `docs/api.md`); `openapi.json` es público |
+| `/mcp` | clave de API | servidor MCP (Streamable HTTP) con las mismas operaciones |
+
+## Conectar un agente
+
+1. Crear una clave desde la app web (o con `POST /api/claves` desde la
+   consola del navegador, logueado como editor). Se ve una sola vez.
+2. En Claude, Codex u otro cliente MCP: servidor `https://<dominio>/mcp` con
+   cabecera `Authorization: Bearer at_…`. Para REST, la misma cabecera contra
+   `https://<dominio>/api/v1`.
+3. Cada escritura queda registrada en R2 (`operaciones/<fecha>/…`): quién
+   (la clave), qué operación y cuándo.
 
 ## Desplegar (cuando exista la cuenta; no se ha hecho)
 

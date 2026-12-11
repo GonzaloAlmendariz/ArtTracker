@@ -4,6 +4,8 @@ import { crearWorker } from '../src/worker.js';
 import { _olvidarLlaves, verificarJwt } from '../src/acceso.js';
 import { CLAVE_DATOS, horaLima } from '../src/datos.js';
 import { r2Falso } from './r2-falso.mjs';
+import { carteraFicticia } from '../../app/src/lib/fixtures/cartera-ficticia.js';
+import { migrarDatos } from '../../app/src/lib/domain.js';
 
 const EQUIPO = 'equipo-prueba';
 const AUD = 'aud-prueba';
@@ -170,12 +172,86 @@ test('las escrituras desde otro sitio se rechazan aunque traigan la cookie de Ac
   assert.equal(ajeno.status, 403);
 });
 
-test('las rutas del frente C responden 501 hasta que se monten', async () => {
+test('la API abierta y el MCP exigen una clave de API, no el login de Access', async () => {
   const env = entorno();
-  assert.equal((await pedir(env, '/api/v1/proyectos')).status, 501);
-  assert.equal((await pedir(env, '/mcp', { metodo: 'POST', cuerpo: {} })).status, 501);
-  // Sin login de Access también llegan al módulo: se autentican por clave.
-  assert.equal((await pedir(env, '/mcp', { correo: null })).status, 501);
+  assert.equal((await pedir(env, '/api/v1/proyectos')).status, 401);
+  assert.equal((await pedir(env, '/api/v1/proyectos', { correo: null })).status, 401);
+  assert.equal((await pedir(env, '/mcp', { correo: null, metodo: 'POST', cuerpo: {} })).status, 401);
+  // El contrato es público y no revela datos.
+  assert.equal((await pedir(env, '/api/v1/openapi.json', { correo: null })).status, 200);
+});
+
+async function conClave(env, alcance) {
+  const creada = await pedir(env, '/api/claves', { metodo: 'POST', cuerpo: { nombre: 'Agente de prueba', alcance } });
+  assert.equal(creada.status, 201);
+  return creada.json();
+}
+const conAgente = (env, ruta, clave, { metodo = 'GET', cuerpo } = {}) => worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, {
+  method: metodo,
+  headers: { authorization: `Bearer ${clave}`, ...(cuerpo ? { 'content-type': 'application/json' } : {}) },
+  body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+}), env);
+
+test('una clave de editor lee, registra una nota con etag y deja la bitácora de operaciones', async () => {
+  const env = entorno();
+  const datos = { ...migrarDatos(carteraFicticia()), ajustes: datosMinimos().ajustes };
+  const proyectoId = datos.proyectos[0].id;
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos, cabeceras: { 'if-none-match': '*' } });
+  const { clave, datos: publica } = await conClave(env, ['leer', 'escribir']);
+  assert.match(clave, /^at_/);
+  assert.equal('hash' in publica, false);
+
+  const proyectos = await conAgente(env, '/api/v1/proyectos', clave);
+  assert.equal(proyectos.status, 200);
+  assert.match(JSON.stringify(await proyectos.json()), /Estudio Alfa/);
+
+  const nota = await conAgente(env, '/api/v1/operaciones/nota.registrar', clave, {
+    metodo: 'POST', cuerpo: { args: { proyectoId, texto: 'Nota desde un agente', tipo: 'avance', autorId: datos.responsables[0].id } },
+  });
+  assert.equal(nota.status, 200, JSON.stringify(await nota.clone().json()));
+  const guardado = JSON.parse(await (await env.DATOS.get(CLAVE_DATOS)).text());
+  assert.ok(guardado.bitacora.some((e) => e.texto === 'Nota desde un agente'));
+  // Los secretos del dueño siguen en el JSON del servidor (no se pierden al escribir).
+  assert.equal(guardado.ajustes.calendarioExternoUrl, datosMinimos().ajustes.calendarioExternoUrl);
+  const registros = [...env.DATOS.objetos.keys()].filter((k) => k.startsWith('operaciones/'));
+  assert.equal(registros.length, 1);
+});
+
+test('una clave de solo lectura no escribe y una revocada deja de servir', async () => {
+  const env = entorno();
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  const { clave, datos: { id } } = await conClave(env, ['leer']);
+  const nota = await conAgente(env, '/api/v1/operaciones/nota.registrar', clave, {
+    metodo: 'POST', cuerpo: { args: { proyectoId: 'p1', texto: 'No debería guardarse' } },
+  });
+  assert.equal(nota.status, 403);
+  assert.equal((await conAgente(env, '/api/v1/proyectos', clave)).status, 200);
+  const revocada = await pedir(env, `/api/claves/${id}/revocar`, { metodo: 'POST', cuerpo: {} });
+  assert.equal(revocada.status, 200);
+  assert.equal((await conAgente(env, '/api/v1/proyectos', clave)).status, 401);
+  const { claves } = await (await pedir(env, '/api/claves')).json();
+  assert.equal(claves[0].revocada, true);
+  assert.ok(claves.every((c) => !('hash' in c)));
+});
+
+test('solo un editor maneja claves, y nunca desde otro sitio', async () => {
+  const env = entorno();
+  assert.equal((await pedir(env, '/api/claves', { correo: LECTOR })).status, 403);
+  const ajeno = await pedir(env, '/api/claves', { metodo: 'POST', cuerpo: { nombre: 'x' }, cabeceras: { 'sec-fetch-site': 'cross-site' } });
+  assert.equal(ajeno.status, 403);
+  assert.equal((await pedir(env, '/api/claves', { metodo: 'POST', cuerpo: { nombre: '' } })).status, 400);
+});
+
+test('el MCP responde initialize con una clave válida', async () => {
+  const env = entorno();
+  const { clave } = await conClave(env, ['leer']);
+  const respuesta = await worker.fetch(new Request('https://arttracker.ejemplo.com/mcp', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${clave}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'prueba', version: '1' } } }),
+  }), env);
+  assert.equal(respuesta.status, 200, await respuesta.clone().text());
+  assert.match(await respuesta.text(), /serverInfo/);
 });
 
 test('modo local solo funciona en http://localhost', async () => {
