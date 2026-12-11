@@ -1279,3 +1279,15 @@ test('un evento guarda su hora y la pierde si deja de ser evento', () => {
   const apagada = updMacro(id, { evento: false })(conHora).macros[0];
   assert.deepEqual([apagada.horaInicio, apagada.horaFin], [null, null]);
 });
+
+test('sin el módulo de cierre formal se finaliza sin acta y se puede reabrir', () => {
+  const inicial = base();
+  inicial.proyectos[0].estado = 'ejecucion';
+  const pid = inicial.proyectos[0].id;
+  // Sin acta y sin pedirlo, finalizar no hace nada (regla de siempre).
+  assert.strictEqual(cambiarEstadoProyecto({ proyectoId: pid, estado: 'finalizado', fecha: '2026-07-20' })(inicial), inicial);
+  const finalizado = cambiarEstadoProyecto({ proyectoId: pid, estado: 'finalizado', fecha: '2026-07-20', sinActa: true })(inicial);
+  assert.equal(finalizado.proyectos[0].estado, 'finalizado');
+  const reabierto = cambiarEstadoProyecto({ proyectoId: pid, estado: 'ejecucion', fecha: '2026-07-21' })(finalizado);
+  assert.equal(reabierto.proyectos[0].estado, 'ejecucion');
+});

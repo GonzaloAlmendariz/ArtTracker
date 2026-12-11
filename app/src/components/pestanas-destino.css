@@ -1,0 +1,27 @@
+/* Pestañas del destino: una fila discreta sobre la vista. */
+.pestanas-destino {
+  display: flex; flex-wrap: wrap; gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-1);
+  align-self: flex-start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-2);
+}
+.pestanas-destino-item {
+  display: inline-flex; align-items: center;
+  min-height: var(--h-control);
+  padding: 0 var(--space-3);
+  border-radius: calc(var(--radius-control) - var(--space-1));
+  color: var(--text-soft);
+  font-size: var(--text-note); font-weight: var(--control-weight);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
+}
+.pestanas-destino-item:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.pestanas-destino-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+.pestanas-destino-item.active {
+  background: var(--surface-paper);
+  color: var(--brand-primary);
+  box-shadow: 0 0 0 1px var(--border);
+}

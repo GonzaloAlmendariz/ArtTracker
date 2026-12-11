@@ -8,7 +8,9 @@ import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import MenuLateral from '../components/MenuLateral.jsx';
-import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo } from '../lib/modulos.js';
+import PestanasDestino from '../components/PestanasDestino.jsx';
+import { destinoDeSeccion, destinosVisibles, pestanasDeDestino } from './destinos.js';
+import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
@@ -20,7 +22,7 @@ import {
   IconSecFicha, IconSecEtapa, IconSecFunciones, IconSecPlan, IconSecCronograma, IconSecEntregables,
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
-  IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos,
+  IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
 } from '../lib/icons.js';
 import {
   NAVIGATION_MODULES,
@@ -98,6 +100,21 @@ const ICONO_SECCION = {
   'gestion-area:decisiones': IconSecDecisiones,
   'gestion-area:cierres-anio': IconSecActas,
   'gestion-area:cobertura-datos': IconSecDatos,
+};
+
+// Icono de cada destino del menú (destinos.js).
+const ICONO_DESTINO = {
+  hoy: IconDestinoHoy,
+  proyectos: IconProyectos,
+  resumen: IconSecFicha,
+  plan: IconSecPlan,
+  entregables: IconSecEntregables,
+  presupuesto: IconSecPresupuesto,
+  riesgos: IconSecRiesgos,
+  cierre: IconSecCierre,
+  notas: IconBitacora,
+  calendario: IconCalendario,
+  equipo: IconEquipo,
 };
 
 const CARGADOR_MODULO = {
@@ -537,6 +554,29 @@ function Shell({ tema, onCambiarTema }) {
     return { ...modulo, path };
   }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
 
+  // Destinos del menú: cada uno abre su última pestaña visitada (o la
+  // primera). Los del proyecto necesitan un proyecto elegido.
+  const contextoActualRuta = contextoDePathname(pathnameCanonico);
+  const destinoActual = contextoActualRuta ? destinoDeSeccion(contextoActualRuta.moduleId, contextoActualRuta.sectionId) : null;
+  const pestanasActuales = useMemo(() => pestanasDeDestino(destinoActual, ajustes), [destinoActual, ajustes]);
+  const destinosMenu = useMemo(() => destinosVisibles(ajustes).map((d) => {
+    const pestanas = pestanasDeDestino(d, ajustes);
+    const recordada = pestanas.find((p) => contextoNavegacion.secciones[p.moduleId] === p.sectionId) ?? pestanas[0];
+    const to = d.deProyecto
+      ? (proyectoContextoId ? navigationPath(recordada.moduleId, recordada.sectionId, { projectId: proyectoContextoId }) : null)
+      : navigationPath(recordada.moduleId, recordada.sectionId);
+    return {
+      id: d.id,
+      titulo: d.titulo,
+      deProyecto: d.deProyecto,
+      Icon: ICONO_DESTINO[d.id],
+      to,
+      activo: destinoActual?.id === d.id,
+      aviso: d.id === 'hoy' && urgentes?.total > 0 ? urgentes : null,
+      cargar: CARGADOR_MODULO[recordada.moduleId],
+    };
+  }), [ajustes, contextoNavegacion.secciones, destinoActual, proyectoContextoId, urgentes]);
+
   const abrirPaleta = useCallback(() => {
     const activeElement = document.activeElement;
     paletaReturnFocusRef.current = activeElement instanceof HTMLElement && activeElement !== document.body
@@ -665,12 +705,10 @@ function Shell({ tema, onCambiarTema }) {
           riel y el contenido empiezan debajo. Arrastra la ventana. */}
       {traffic && <div className="app-titlebar" aria-hidden="true"><span>ArtTracker</span></div>}
       <MenuLateral
-        modulos={modulosContextuales}
-        moduloActivo={moduloActivo}
-        proyectoActivoId={proyectoContextoId}
+        destinos={destinosMenu}
         objeto={objetoProyectos}
-        urgentes={urgentes}
         onBuscar={abrirPaleta}
+        onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
         onAjustes={() => setAjustesAbierto(true)}
         plegado={menuPlegado}
         onPlegar={cambiarMenuPlegado}
@@ -695,6 +733,9 @@ function Shell({ tema, onCambiarTema }) {
           </div>
         )}
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
+          {!moduloApagado && (
+            <PestanasDestino destino={destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
+          )}
           {moduloApagado ? (
             <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
           ) : (
