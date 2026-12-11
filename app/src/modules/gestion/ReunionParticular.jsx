@@ -679,7 +679,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             rows={candidatas === null ? 9 : 4}
             value={texto}
             maxLength={LIMITE_FUENTE}
-            placeholder={'[00:03:40] Renzo: Se decidió ampliar la muestra a 1200 casos.'}
+            placeholder={'[00:03:40] Ana: Se decidió ampliar la muestra a 1200 casos.'}
             onChange={(evento) => setTexto(evento.target.value)}
           />
           <div className="particular-fuente-pie">

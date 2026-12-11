@@ -230,6 +230,7 @@ const ESCENARIOS = [
       yield '/panorama/linea-tiempo · con la ventana de revisión';
       await pagina.goto(`${origen}/?demo#/proyectos`);
       await pagina.waitForTimeout(1500);
+      await encenderModulos(pagina);
     },
   },
   {
@@ -250,6 +251,7 @@ const ESCENARIOS = [
       yield '/panorama/resumen-operativo · con reunión de estatus, todo abierto';
       await pagina.goto(`${origen}/?demo#/proyectos`);
       await pagina.waitForTimeout(1500);
+      await encenderModulos(pagina);
     },
   },
 ];
@@ -319,6 +321,23 @@ export function diaHabilDePrueba(ahora = new Date()) {
 }
 
 // Deja la página en ?demo, tema claro, y devuelve el id del primer proyecto.
+// Los barridos miden todas las vistas: encienden los módulos opcionales
+// (Ajustes › Módulos), que en una instalación nueva nacen apagados. Los datos
+// viven en memoria y se descartan al cerrar la página.
+export async function encenderModulos(pagina) {
+  await pagina.getByRole('button', { name: /^Ajustes/ }).first().click({ timeout: 5000 });
+  const dialogo = pagina.locator('dialog[open], [role=dialog]').last();
+  await dialogo.waitFor({ timeout: 5000 });
+  const interruptores = dialogo.getByRole('switch');
+  const total = await interruptores.count();
+  for (let i = 0; i < total; i += 1) {
+    const interruptor = interruptores.nth(i);
+    if (await interruptor.getAttribute('aria-checked') !== 'true') await interruptor.click();
+  }
+  await dialogo.getByRole('button', { name: 'Listo' }).click();
+  await pagina.waitForTimeout(300);
+}
+
 export async function prepararPagina(pagina, base) {
   const habil = diaHabilDePrueba();
   if (habil) {
@@ -329,5 +348,6 @@ export async function prepararPagina(pagina, base) {
   await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
   await pagina.goto(`${base}/?demo#/proyectos`);
   await pagina.waitForTimeout(1500);
+  await encenderModulos(pagina);
   return pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1]);
 }

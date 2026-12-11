@@ -11,7 +11,7 @@
 //   npm run qa:dialogos -- [--url http://localhost:5199]
 // Chromium: ARTTRACKER_QA_CHROME=/ruta/al/binario; si no, el canal «chrome».
 import process from 'node:process';
-import { diaHabilDePrueba } from './qa-rutas.mjs';
+import { diaHabilDePrueba, encenderModulos } from './qa-rutas.mjs';
 
 const args = process.argv.slice(2);
 const i = args.indexOf('--url');
@@ -70,6 +70,7 @@ await pagina.goto(`${BASE}/?demo`);
 await pagina.evaluate(() => localStorage.setItem('arttracker:tema', 'light'));
 await pagina.goto(`${BASE}/?demo#/proyectos`);
 await pagina.waitForTimeout(1300);
+await encenderModulos(pagina);
 const proyectoDemo = await pagina.evaluate(() => location.hash.match(/proyectos\/([^/?]+)/)?.[1]);
 for (const [rutaCaso, abrir, espera, conRegla = []] of CASOS) {
   const ruta = rutaCaso === ':plan' ? `/proyectos/${proyectoDemo}/plan-trabajo` : rutaCaso;

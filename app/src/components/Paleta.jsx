@@ -7,6 +7,7 @@ import { ESTADO_PROYECTO_LABEL, fmtCorto, ROL_LABEL } from '../lib/domain.js';
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
+import { seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
 import './paleta.css';
 
@@ -45,7 +46,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
       })),
       // Las secciones antes que los módulos: «decisiones» debe abrir el
       // Registro de decisiones y no el módulo que lo contiene.
-      ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).map((seccion) => ({
+      ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).filter((seccion) => seccionEnMenu(data?.ajustes, modulo.id, seccion.id)).map((seccion) => ({
         id: `nav:${modulo.id}:${seccion.id}`,
         label: `${seccion.label} en ${modulo.label}`,
         auxiliaryData: {

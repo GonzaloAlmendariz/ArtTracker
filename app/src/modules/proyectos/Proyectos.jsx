@@ -90,6 +90,7 @@ import ProjectStudyPhase from './ProjectStudyPhase.jsx';
 import ProjectBudget from './ProjectBudget.jsx';
 import FechasClaveFicha from './FechasClaveFicha.jsx';
 import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
+import { moduloActivo } from '../../lib/modulos.js';
 import DatosProyectoFicha from './DatosProyectoFicha.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
 import './proyectos.css';
@@ -346,8 +347,12 @@ export default function Proyectos({
     }
   }, [estaFinalizado, proyecto?.id, seccionActiva, seccionVisible, navegar]);
 
+  // «Quién» es opcional (núcleo simple): solo con el módulo de equipo
+  // encendido se propone a la primera persona para que cuente en su carga.
+  const conEquipo = moduloActivo(data.ajustes, 'equipo');
+  const personaPorDefecto = conEquipo && responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
   const abrirNuevaMacro = () => {
-    const idsIniciales = responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
+    const idsIniciales = personaPorDefecto;
     setFormMacro({
       proyectoId: proyecto.id,
       etapaId: proyecto.etapas[0]?.id ?? null,
@@ -362,9 +367,7 @@ export default function Proyectos({
   const abrirNuevaMicro = () => {
     const macroInicial = macrosDe(data, proyecto.id)[0];
     const heredados = macroInicial ? responsablesDeActividad(macroInicial) : [];
-    const idsIniciales = heredados.length
-      ? heredados
-      : responsablesActivos(data)[0] ? [responsablesActivos(data)[0].id] : [];
+    const idsIniciales = heredados.length ? heredados : personaPorDefecto;
     setFormMicro({
       proyectoId: proyecto.id,
       macroId: macroInicial?.id ?? null,
@@ -691,9 +694,9 @@ export default function Proyectos({
                   onChange={(v) => setFormMacro({ ...formMacro, momento: v === 'todo' ? null : v })} />}
               </>)}
               {formMacro.editor !== 'cronograma' && <div style={{ flex: 1, minWidth: 'var(--field-min-wide)' }}>
-                <MultiSelector label="Responsables" placeholder="Sin responsables"
+                <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
-                  description="Cada responsable declara abajo cuánto le pesa la actividad."
+                  description={conEquipo ? 'Cada persona declara abajo cuánto le pesa la actividad.' : undefined}
                   options={opcionesResponsables(data)}
                   renderOption={renderOpcionTarjeta}
                   value={formMacro.responsableIds ?? []}
@@ -730,7 +733,7 @@ export default function Proyectos({
                 )}
               </div>
             )}
-            {formMacro.editor !== 'cronograma' && (macroFormConMicros ? (
+            {conEquipo && formMacro.editor !== 'cronograma' && (macroFormConMicros ? (
               <p className="panel-hint">El esfuerzo se define en {microsDeMacroForm === 1 ? 'su micro' : `sus ${microsDeMacroForm} micros`}, para cada responsable.</p>
             ) : (
               <EditorEsfuerzoPersona
@@ -807,9 +810,9 @@ export default function Proyectos({
                 value={formMicro.momento ?? 'todo'}
                 onChange={(v) => setFormMicro({ ...formMicro, momento: v === 'todo' ? null : v })} />}
               {formMicro.editor !== 'cronograma' && <div style={{ flex: '1 1 100%', minWidth: 'var(--field-min-wide)' }}>
-                <MultiSelector label="Responsables" placeholder="Sin responsables"
+                <MultiSelector label="Quién (opcional)" placeholder="Nadie en particular"
                   triggerDisplay="badges"
-                  description="Cada responsable declara abajo cuánto le pesa la actividad."
+                  description={conEquipo ? 'Cada persona declara abajo cuánto le pesa la actividad.' : undefined}
                   options={opcionesResponsables(data)}
                   renderOption={renderOpcionTarjeta}
                   value={formMicro.responsableIds ?? []}
@@ -873,7 +876,7 @@ export default function Proyectos({
                 <p className="form-contexto-aviso">Esta micro ({fmtCorto(rangoMicroForm.inicio)}{rangoMicroForm.inicio !== rangoMicroForm.fin ? ` al ${fmtCorto(rangoMicroForm.fin)}` : ''}) se sale de las fechas de su macro.</p>
               </div>
             )}
-            {formMicro.editor !== 'cronograma' && (
+            {conEquipo && formMicro.editor !== 'cronograma' && (
               <EditorEsfuerzoPersona
                 nombres={nombresResponsables}
                 responsableIds={formMicro.responsableIds ?? []}
@@ -1253,7 +1256,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                   ))}
                 </ul>
               )}
-              {rolesDichos.length > 0 && (
+              {moduloActivo(data.ajustes, 'equipo') && rolesDichos.length > 0 && (
                 <ul className="ficha-conversado-envios ficha-conversado-roles" aria-label="Funciones dichas en reuniones, sin asignar en el proyecto">
                   {rolesDichos.map((rol) => (
                     <li key={rol.responsableId}>
@@ -1353,8 +1356,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
         <aside className="ficha-resumenes" aria-label="Resumen del proyecto">
           <FechasClaveFicha data={data} proyecto={proyecto} aprobado={proyectoAprobado(proyecto)} onNavegar={onNavegar}
             onEditarCampo={esLectura ? null : (campo) => setEdicionDatos({ foco: campo })} />
-          <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />
-          <ViewRegion
+          {moduloActivo(data.ajustes, 'presupuesto') && <PropuestaEconomicaFicha data={data} proyecto={proyecto} onNavegar={onNavegar} />}
+          {moduloActivo(data.ajustes, 'equipo') && <ViewRegion
             eyebrow="Equipo y funciones"
             title={`${personas} ${personas === 1 ? 'persona asignada' : 'personas asignadas'}`}
             meta={<span className="tnum">{funcionesCubiertas.size}/{RESPONSABILIDADES_PROYECTO.length} funciones</span>}
@@ -1378,7 +1381,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               <p>Las siete funciones tienen responsable.</p>
             )}
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
-          </ViewRegion>
+          </ViewRegion>}
           <ViewRegion
             eyebrow="Plan de trabajo"
             title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}

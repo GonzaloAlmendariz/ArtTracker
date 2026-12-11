@@ -30,7 +30,8 @@ function proyectoBase(extra = {}) {
   };
 }
 
-const dataCon = (proyecto) => ({ proyectos: [proyecto] });
+// Con el módulo de riesgos encendido: los controles Pulso cuentan.
+const dataCon = (proyecto) => ({ proyectos: [proyecto], ajustes: { modulos: { riesgos: true } } });
 
 test('ordena las fechas clave por fecha', () => {
   const proyecto = proyectoBase();
@@ -98,4 +99,11 @@ test('acepta el id del proyecto y devuelve vacío si no existe', () => {
   const proyecto = proyectoBase();
   assert.equal(fechasClaveDeProyecto(dataCon(proyecto), 'p1', HOY).length, 6);
   assert.deepEqual(fechasClaveDeProyecto(dataCon(proyecto), 'nada', HOY), []);
+});
+
+test('con el módulo de riesgos apagado los controles no son fechas clave', () => {
+  const proyecto = { id: 'p1', deadline: '2026-12-01', entregables: [], controles: [{ id: 'kickoff', estado: 'pendiente', fechaObjetivo: '2026-10-01' }] };
+  const items = fechasClaveDeProyecto({ proyectos: [proyecto] }, proyecto, HOY);
+  assert.equal(items.some((item) => item.tipo === 'control'), false);
+  assert.equal(items.some((item) => item.tipo === 'fecha-final'), true);
 });
