@@ -1,0 +1,173 @@
+// Lecturas para agentes y para la API: proyecciones con lista blanca de campos,
+// nunca el documento crudo. Quedan fuera los secretos (ajustes, enlaces del
+// equipo, calendario privado), los módulos opcionales (presupuesto, propuesta
+// económica, riesgos, controles, desempeño, oportunidades, carga) y el rastro
+// interno de importación (fuente, preimage, importSource).
+import { textoPlano } from '../bitacora-format.js';
+import { compromisosDeCartera } from '../compromisos.js';
+import { addDays, rangoMicro } from '../domain.js';
+import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
+import { proyectoFinalizado } from '../project-lifecycle.js';
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const quitarVacios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
+
+const nombresDe = (d, ids) => {
+  const mapa = new Map(lista(d.responsables).map((r) => [r.id, r.nombre]));
+  return lista(ids).map((id) => mapa.get(id)).filter(Boolean);
+};
+const finDe = (kind, a) => (kind === 'micro' ? rangoMicro(a).fin : a.fin);
+const inicioDe = (kind, a) => (kind === 'micro' ? a.fecha : a.inicio);
+
+const espera = (e) => (e ? quitarVacios({ de: e.de || null, que: e.que || null, desde: e.desde, hasta: e.hasta, llegoEn: e.llegoEn }) : null);
+
+function actividadPublica(d, kind, a) {
+  return quitarVacios({
+    tipo: kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre,
+    inicio: inicioDe(kind, a), fin: finDe(kind, a), estado: a.estado,
+    ...(kind === 'micro' ? { macroId: a.macroId, dias: a.dias } : { etapaId: a.etapaId, evento: a.evento || undefined }),
+    responsables: nombresDe(d, a.responsableIds?.length ? a.responsableIds : [a.responsableId]),
+    responsableIds: a.responsableIds,
+    espera: espera(a.espera),
+  });
+}
+
+const entregablePublico = (d, proyectoId, e) => quitarVacios({
+  id: e.id, proyectoId, nombre: e.nombre, fecha: e.fecha, estado: e.estado,
+  macroId: e.macroId, microId: e.microId, responsables: nombresDe(d, e.responsableIds),
+  rondas: lista(e.rondas).length || undefined,
+});
+
+const notaPublica = (d, n) => quitarVacios({
+  id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, tipo: n.tipo,
+  titulo: n.titulo, reunionId: n.reunionId,
+  autor: nombresDe(d, [n.autorId])[0],
+  texto: textoPlano(n.texto),
+  seguimiento: n.seguimientoEstado ? quitarVacios({ estado: n.seguimientoEstado, fecha: n.seguimientoFecha, responsable: nombresDe(d, [n.seguimientoResponsableId])[0] }) : undefined,
+});
+
+const eventoPublico = (d, e) => quitarVacios({
+  id: e.id, titulo: e.titulo, tipo: e.tipo, fecha: e.fecha, horaInicio: e.horaInicio || undefined, horaFin: e.horaFin || undefined,
+  proyectoId: e.proyectoId, ubicacion: e.ubicacion || undefined, enlace: e.enlace || undefined,
+  recurrencia: e.recurrencia && e.recurrencia !== 'ninguna' ? e.recurrencia : undefined,
+  personas: nombresDe(d, e.responsableIds), estado: e.estado,
+});
+
+const actividades = (d, proyectoId) => [
+  ...lista(d.macros).filter((a) => a.proyectoId === proyectoId).map((a) => ['macro', a]),
+  ...lista(d.micros).filter((a) => a.proyectoId === proyectoId).map((a) => ['micro', a]),
+];
+const atrasada = (kind, a, hoy) => a.estado !== 'hecha' && finDe(kind, a) < hoy && !esperaActiva(a);
+
+export function equipo(d) {
+  return lista(d.responsables).filter((r) => r.estado !== 'retirado').map((r) => ({ id: r.id, nombre: r.nombre, iniciales: r.iniciales }));
+}
+
+export function listarProyectos(d, { hoy, incluirCerrados = false } = {}) {
+  return lista(d.proyectos)
+    .filter((p) => incluirCerrados || !proyectoFinalizado(p))
+    .map((p) => {
+      const acts = actividades(d, p.id);
+      const abiertos = lista(p.entregables).filter((e) => !['entregado'].includes(e.estado) && e.fecha);
+      const proximo = abiertos.sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
+      return quitarVacios({
+        id: p.id, nombre: p.nombre, codigo: p.codigo || undefined, cliente: p.cliente || undefined,
+        estado: p.estado, etapa: p.etapaEstudio, fechaFinal: p.deadline,
+        actividades: { total: acts.length, hechas: acts.filter(([, a]) => a.estado === 'hecha').length, atrasadas: acts.filter(([k, a]) => atrasada(k, a, hoy)).length },
+        esperando: acts.filter(([, a]) => esperaActiva(a)).length,
+        proximoEntregable: proximo ? { id: proximo.id, nombre: proximo.nombre, fecha: proximo.fecha, estado: proximo.estado } : undefined,
+      });
+    });
+}
+
+export function verProyecto(d, proyectoId, { hoy, notas = 15 } = {}) {
+  const p = lista(d.proyectos).find((x) => x.id === proyectoId);
+  if (!p) return null;
+  const acts = actividades(d, p.id);
+  return quitarVacios({
+    id: p.id, nombre: p.nombre, codigo: p.codigo || undefined, cliente: p.cliente || undefined,
+    estado: p.estado, etapa: p.etapaEstudio, fechaFinal: p.deadline,
+    fases: lista(p.etapas).map((e) => quitarVacios({ id: e.id, nombre: e.nombre, inicio: e.inicio, fin: e.fin })),
+    macros: acts.filter(([k]) => k === 'macro').map(([k, a]) => ({
+      ...actividadPublica(d, k, a),
+      atrasada: atrasada(k, a, hoy) || undefined,
+      micros: lista(d.micros).filter((m) => m.macroId === a.id).map((m) => ({ ...actividadPublica(d, 'micro', m), atrasada: atrasada('micro', m, hoy) || undefined })),
+    })),
+    entregables: lista(p.entregables).map((e) => entregablePublico(d, p.id, e)),
+    insumos: lista(p.insumos).map((i) => quitarVacios({ id: i.id, nombre: i.nombre, de: i.de || undefined, estado: i.estado, esperadoPara: i.esperadoPara, llegoEn: i.llegoEn })),
+    notasRecientes: lista(d.bitacora).filter((n) => n.proyectoId === p.id)
+      .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, notas).map((n) => notaPublica(d, n)),
+  });
+}
+
+// Lo que importa hoy: atrasos, lo que vence en la semana, esperas, agenda y
+// acuerdos abiertos. Es lo que necesita un resumen matutino.
+export function resumenHoy(d, { hoy, dias = 7 } = {}) {
+  const limite = addDays(hoy, dias);
+  const operativos = new Set(lista(d.proyectos).filter((p) => !proyectoFinalizado(p)).map((p) => p.id));
+  const nombreProyecto = new Map(lista(d.proyectos).map((p) => [p.id, p.nombre]));
+  const conProyecto = (x) => ({ ...x, proyecto: nombreProyecto.get(x.proyectoId) });
+  const todas = [...lista(d.macros).map((a) => ['macro', a]), ...lista(d.micros).map((a) => ['micro', a])]
+    .filter(([, a]) => operativos.has(a.proyectoId) && a.estado !== 'hecha');
+  const atrasadas = todas.filter(([k, a]) => atrasada(k, a, hoy)).map(([k, a]) => conProyecto(actividadPublica(d, k, a)));
+  const vencen = todas.filter(([k, a]) => !esperaActiva(a) && finDe(k, a) >= hoy && finDe(k, a) <= limite)
+    .map(([k, a]) => conProyecto(actividadPublica(d, k, a)))
+    .sort((a, b) => a.fin.localeCompare(b.fin));
+  const entregables = lista(d.proyectos).filter((p) => operativos.has(p.id))
+    .flatMap((p) => lista(p.entregables).filter((e) => e.estado !== 'entregado' && e.fecha && e.fecha <= limite).map((e) => conProyecto(entregablePublico(d, p.id, e))))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const esperas = loQueEsperoDeOtros(d, hoy).map((e) => conProyecto(quitarVacios({
+    tipo: e.kind, id: e.actividadId ?? e.insumoId ?? e.compromisoId, proyectoId: e.proyectoId,
+    de: e.de, que: e.que, desde: e.desde, hasta: e.hasta, vencida: e.vencida || undefined,
+  })));
+  const acuerdos = compromisosDeCartera(d, { soloAbiertos: true })
+    .filter((c) => operativos.has(c.proyectoId) && c.estado !== 'en_espera')
+    .map((c) => conProyecto(quitarVacios({ entradaId: c.entradaId, linea: c.linea, proyectoId: c.proyectoId, texto: c.etiquetaSinEstado || c.etiqueta, fecha: c.fecha, responsables: nombresDe(d, c.responsableIds) })))
+    .slice(0, 40);
+  return {
+    hoy,
+    atrasadas,
+    vencenPronto: vencen,
+    entregables,
+    esperas,
+    agenda: agenda(d, { desde: hoy, hasta: limite }),
+    acuerdosAbiertos: acuerdos,
+  };
+}
+
+export function agenda(d, { desde, hasta }) {
+  const enRango = (f) => f && f >= desde && f <= hasta;
+  const eventos = lista(d.eventos).filter((e) => enRango(e.fecha) && e.estado !== 'cancelado').map((e) => eventoPublico(d, e));
+  const hitos = lista(d.macros).filter((m) => m.evento && enRango(m.inicio))
+    .map((m) => quitarVacios({ id: m.id, titulo: m.nombre, tipo: 'hito', fecha: m.inicio, horaInicio: m.horaInicio || undefined, horaFin: m.horaFin || undefined, proyectoId: m.proyectoId }));
+  return [...eventos, ...hitos].sort((a, b) => `${a.fecha}${a.horaInicio ?? ''}`.localeCompare(`${b.fecha}${b.horaInicio ?? ''}`));
+}
+
+export function notas(d, { proyectoId = null, desde = null, limite = 30 } = {}) {
+  return lista(d.bitacora)
+    .filter((n) => (!proyectoId || n.proyectoId === proyectoId) && (!desde || n.fecha >= desde))
+    .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
+    .slice(0, Math.min(200, limite))
+    .map((n) => notaPublica(d, n));
+}
+
+const sinTildes = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export function buscar(d, q, { limite = 30 } = {}) {
+  const t = sinTildes(q).trim();
+  if (t.length < 2) return [];
+  const hallazgos = [];
+  const mira = (texto) => sinTildes(texto).includes(t);
+  for (const p of lista(d.proyectos)) {
+    if (mira(p.nombre) || mira(p.codigo) || mira(p.cliente)) hallazgos.push({ tipo: 'proyecto', id: p.id, nombre: p.nombre });
+    for (const e of lista(p.entregables)) if (mira(e.nombre)) hallazgos.push({ tipo: 'entregable', id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha });
+  }
+  for (const [kind, col] of [['macro', d.macros], ['micro', d.micros]]) {
+    for (const a of lista(col)) if (mira(a.nombre)) hallazgos.push({ tipo: kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, fin: finDe(kind, a) });
+  }
+  for (const n of lista(d.bitacora)) {
+    const plano = textoPlano(n.texto);
+    if (mira(plano)) hallazgos.push({ tipo: 'nota', id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, extracto: plano.slice(0, 200) });
+  }
+  return hallazgos.slice(0, limite);
+}

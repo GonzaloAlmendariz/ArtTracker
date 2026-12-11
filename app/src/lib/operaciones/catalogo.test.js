@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { demoDataset } from '../demo-dataset.js';
+import { aplicar, aplicarLote, CATALOGO, listarOperaciones, previsualizar, previsualizarLote } from './index.js';
+import { validarEsquema } from './esquema.js';
+import { diaEnZona } from './reloj.js';
+
+const HOY = '2026-07-22';
+const ctx = { canal: 'api', autor: 'clave-prueba', hoy: HOY, ahora: '2026-07-22T15:00:00.000Z' };
+const datos = () => demoDataset({ hoy: HOY });
+const macroHoja = (d) => d.macros.find((m) => !m.evento && !d.micros.some((mi) => mi.macroId === m.id) && m.estado !== 'hecha');
+
+test('cada operación tiene esquema válido, título y descripción', () => {
+  for (const def of Object.values(CATALOGO)) {
+    assert.equal(def.esquema.type, 'object', def.nombre);
+    assert.equal(def.esquema.additionalProperties, false, def.nombre);
+    assert.ok(def.titulo && def.descripcion, def.nombre);
+    assert.match(def.nombre, /^[a-z]+\.[a-z_]+$/);
+  }
+});
+
+test('el catálogo público excluye lo destructivo', () => {
+  const publicas = listarOperaciones().map((o) => o.nombre);
+  assert.ok(publicas.includes('nota.registrar'));
+  assert.ok(publicas.length >= 20);
+  for (const nombre of publicas) assert.ok(!/eliminar|borrar|del/.test(nombre), nombre);
+  assert.ok(listarOperaciones({ soloPublicas: false }).some((o) => o.nombre === 'actividad.eliminar'));
+});
+
+test('un agente no puede pedir una operación destructiva; la interfaz sí', () => {
+  const d = datos();
+  const m = macroHoja(d);
+  const r = previsualizar(d, { op: 'actividad.eliminar', args: { tipo: 'macro', id: m.id } }, ctx);
+  assert.equal(r.ok, false);
+  assert.equal(r.codigo, 'no_permitida');
+  const ui = aplicar(d, { op: 'actividad.eliminar', args: { tipo: 'macro', id: m.id } }, { ...ctx, canal: 'interfaz' });
+  assert.equal(ui.ok, true);
+  assert.ok(!ui.datos.macros.some((x) => x.id === m.id));
+});
+
+test('valida la entrada con mensajes claros', () => {
+  const r = previsualizar(datos(), { op: 'macro.crear', args: { proyectoId: 'x', nombre: '', inicio: '2026-02-30', extra: 1 } }, ctx);
+  assert.equal(r.codigo, 'invalida');
+  assert.ok(r.errores.some((e) => e.startsWith('fin: es obligatorio')));
+  assert.ok(r.errores.some((e) => e.startsWith('inicio: fecha no válida')));
+  assert.ok(r.errores.some((e) => e.startsWith('nombre: no puede estar vacío')));
+  assert.ok(r.errores.some((e) => e.startsWith('extra: campo no permitido')));
+  assert.equal(previsualizar(datos(), { op: 'no.existe' }, ctx).codigo, 'desconocida');
+  assert.equal(previsualizar(datos(), { op: 'nota.registrar', args: { proyectoId: 'nada', texto: 'x' } }, ctx).codigo, 'no_encontrado');
+});
+
+test('nota.registrar: vista previa sin cambiar datos y aplicar con registro', () => {
+  const d = datos();
+  const p = d.proyectos[0];
+  const pedido = { op: 'nota.registrar', args: { proyectoId: p.id, texto: 'El cliente confirmó la muestra', tipo: 'decision' }, motivo: 'correo del 21 jul' };
+  const vista = previsualizar(d, pedido, ctx);
+  assert.equal(vista.ok, true);
+  assert.deepEqual(vista.lineas, ['Crea nota «El cliente confirmó la muestra»']);
+  assert.equal(vista.datos, undefined);
+  const r = aplicar(d, pedido, ctx);
+  assert.equal(r.ok, true);
+  const nota = r.datos.bitacora.find((n) => n.id === r.id);
+  assert.equal(nota.fecha, HOY);
+  assert.equal(nota.tipo, 'decision');
+  assert.equal(nota.autorId, d.ajustes.miResponsableId);
+  assert.deepEqual(r.registro, { op: 'nota.registrar', args: pedido.args, motivo: 'correo del 21 jul', autor: 'clave-prueba', canal: 'api', en: ctx.ahora });
+  assert.equal(d.bitacora.length + 1, r.datos.bitacora.length, 'no muta la entrada');
+});
+
+test('actividad.mover: fecha renegociada mueve el entregable y deja el motivo', () => {
+  const d = datos();
+  const m = d.macros.find((x) => d.proyectos.some((p) => (p.entregables ?? []).some((e) => e.macroId === x.id)) && !d.micros.some((mi) => mi.macroId === x.id));
+  const r = aplicar(d, { op: 'actividad.mover', args: { tipo: 'macro', id: m.id, fin: '2026-08-28', motivo: 'Acordado por correo' } }, ctx);
+  assert.equal(r.ok, true);
+  assert.ok(r.cambios.macros.modificados[0].campos.some((c) => c.campo === 'fin' && c.despues === '2026-08-28'));
+  assert.ok(r.cambios.entregables.modificados.length >= 1);
+  const movida = r.datos.macros.find((x) => x.id === m.id);
+  assert.equal(movida.historial.at(-1).motivo, 'Acordado por correo');
+});
+
+test('una operación que las reglas rechazan responde sin_efecto', () => {
+  const d = datos();
+  const conMicros = d.macros.find((m) => d.micros.some((mi) => mi.macroId === m.id));
+  const r = previsualizar(d, { op: 'entregable.crear', args: { proyectoId: conMicros.proyectoId, nombre: 'X', macroId: conMicros.id } }, ctx);
+  assert.equal(r.codigo, 'sin_efecto');
+});
+
+test('esperas: registrar y cerrar', () => {
+  const d = datos();
+  const m = macroHoja(d);
+  const r1 = aplicar(d, { op: 'espera.registrar', args: { tipo: 'macro', id: m.id, de: 'Cliente', que: 'Aprobación del cuestionario', hasta: '2026-07-25' } }, ctx);
+  assert.equal(r1.ok, true);
+  assert.deepEqual(r1.datos.macros.find((x) => x.id === m.id).espera, { de: 'Cliente', que: 'Aprobación del cuestionario', desde: HOY, hasta: '2026-07-25' });
+  const r2 = aplicar(r1.datos, { op: 'espera.cerrar', args: { tipo: 'macro', id: m.id } }, ctx);
+  assert.equal(r2.datos.macros.find((x) => x.id === m.id).espera.llegoEn, HOY);
+  assert.equal(aplicar(r2.datos, { op: 'espera.cerrar', args: { tipo: 'macro', id: m.id } }, ctx).codigo, 'conflicto');
+});
+
+test('crear macro y micro devuelve el id creado', () => {
+  const d = datos();
+  const p = d.proyectos[0];
+  const fase = p.etapas[0];
+  const r = aplicar(d, { op: 'macro.crear', args: { proyectoId: p.id, nombre: 'Reunión con el cliente', inicio: fase.inicio, fin: fase.inicio } }, ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.creados[0].coleccion, 'macros');
+  const macro = r.datos.macros.find((m) => m.id === r.id);
+  assert.equal(macro.etapaId, fase.id);
+  const r2 = aplicar(r.datos, { op: 'micro.crear', args: { macroId: r.id, nombre: 'Preparar agenda', fecha: fase.inicio } }, ctx);
+  assert.equal(r2.ok, true);
+  assert.equal(r2.datos.micros.find((m) => m.id === r2.id).dias, 1);
+});
+
+test('ciclo de revisión de un entregable', () => {
+  const d = datos();
+  const p = d.proyectos.find((x) => (x.entregables ?? []).some((e) => e.estado === 'pendiente'));
+  const e = p.entregables.find((x) => x.estado === 'pendiente');
+  const lote = aplicarLote(d, [
+    { op: 'entregable.recibir', args: { proyectoId: p.id, entregableId: e.id } },
+    { op: 'entregable.devolver', args: { proyectoId: p.id, entregableId: e.id, observaciones: ['Falta la ficha técnica', 'Revisar pesos'] } },
+    { op: 'entregable.recibir', args: { proyectoId: p.id, entregableId: e.id } },
+    { op: 'entregable.visto_bueno', args: { proyectoId: p.id, entregableId: e.id } },
+  ], ctx);
+  assert.equal(lote.ok, true, JSON.stringify(lote.errores));
+  const final = lote.datos.proyectos.find((x) => x.id === p.id).entregables.find((x) => x.id === e.id);
+  assert.equal(final.estado, 'aprobado');
+  assert.equal(final.rondas.length, 2);
+  assert.equal(lote.registros.length, 4);
+});
+
+test('un lote es todo o nada y dice cuál falló', () => {
+  const d = datos();
+  const r = aplicarLote(d, [
+    { op: 'nota.registrar', args: { proyectoId: d.proyectos[0].id, texto: 'uno' } },
+    { op: 'nota.registrar', args: { proyectoId: 'nada', texto: 'dos' } },
+  ], ctx);
+  assert.equal(r.ok, false);
+  assert.equal(r.indice, 1);
+  const vista = previsualizarLote(d, [
+    { op: 'nota.registrar', args: { proyectoId: d.proyectos[0].id, texto: 'uno' } },
+    { op: 'evento.crear', args: { titulo: 'Estatus', fecha: '2026-07-27', horaInicio: '09:15', horaFin: '10:00' } },
+  ], ctx);
+  assert.equal(vista.ok, true);
+  assert.equal(vista.lineas.length, 2);
+});
+
+test('ninguna operación pública toca colecciones privadas sobre la demo', () => {
+  const d = datos();
+  const p = d.proyectos[0];
+  const m = macroHoja(d);
+  const ev = d.eventos.find((e) => e.origenComite?.tipo !== 'cartera');
+  const pedidos = [
+    { op: 'reunion.registrar', args: { titulo: 'Con el cliente', notas: [{ proyectoId: p.id, texto: '- Se acordó la muestra' }] } },
+    { op: 'insumo.registrar', args: { proyectoId: p.id, nombre: 'Base de datos', de: 'Cliente', esperadoPara: '2026-07-30' } },
+    { op: 'actividad.cambiar_estado', args: { tipo: 'macro', id: m.id, estado: 'en_curso' } },
+    { op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: m.id, ejecutor: 'cliente' } },
+    { op: 'evento.crear', args: { titulo: 'Estatus', fecha: '2026-07-27' } },
+    ...(ev ? [{ op: 'evento.reprogramar', args: { id: ev.id, fecha: '2026-07-29' } }] : []),
+  ];
+  for (const pedido of pedidos) {
+    const r = previsualizar(d, pedido, ctx);
+    assert.equal(r.ok, true, `${pedido.op}: ${JSON.stringify(r.errores)}`);
+    for (const coleccion of Object.keys(r.cambios)) {
+      assert.ok(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos'].includes(coleccion), `${pedido.op} toca ${coleccion}`);
+    }
+  }
+});
+
+test('validador: tipos, enum y anidados', () => {
+  const esquema = { type: 'object', additionalProperties: false, required: ['a'], properties: { a: { type: 'array', minItems: 1, items: { type: 'object', required: ['x'], properties: { x: { type: 'integer', enum: [1, 2] } } } } } };
+  assert.deepEqual(validarEsquema(esquema, { a: [{ x: 1 }] }), []);
+  assert.deepEqual(validarEsquema(esquema, { a: [{ x: 3 }] }), ['a[0].x: debe ser uno de 1, 2']);
+  assert.deepEqual(validarEsquema(esquema, { a: [{}] }), ['a[0].x: es obligatorio']);
+  assert.deepEqual(validarEsquema(esquema, 'x'), ['entrada: se esperaba object']);
+});
+
+test('reloj: el día de Lima, no el del servidor', () => {
+  assert.equal(diaEnZona(new Date('2026-07-23T03:30:00Z')), '2026-07-22');
+  assert.equal(diaEnZona(new Date('2026-07-23T05:30:00Z')), '2026-07-23');
+});
