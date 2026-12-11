@@ -1,0 +1,158 @@
+// ArtTracker en la web (Cloudflare Worker).
+//
+// Sirve la app (build web en ../app/dist-nube, como assets estáticos) y una API
+// pequeña para sus datos, que viven como un JSON en R2. Delante va Cloudflare
+// Access: sin login por correo no se llega ni a la app ni a la API.
+//
+//   GET  /api/yo                 quién soy y si puedo editar
+//   GET  /api/datos              datos completos + ETag            (editores)
+//   PUT  /api/datos              guardar con If-Match / If-None-Match: *  (editores)
+//   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
+//   GET  /api/exportar           descarga sin secretos              (editores)
+//   GET  /api/respaldos          respaldos por hora                 (editores)
+//   GET  /api/respaldos/<id>     un respaldo                        (editores)
+//   *    /api/v1/*, /mcp         módulos del frente C (ver modulos.js)
+import { quienLlama } from './acceso.js';
+import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
+import { modulos } from './modulos.js';
+import { quitarSecretos } from '../../app/src/lib/secretos.js';
+import { redactarSnapshot } from '../../app/src/lib/web-snapshot.js';
+
+const CABECERAS = {
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+};
+
+const json = (cuerpo, estado = 200, extra = {}) => new Response(JSON.stringify(cuerpo), {
+  status: estado,
+  headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', ...extra },
+});
+const error = (mensaje, estado) => json({ ok: false, error: mensaje }, estado);
+
+// Access usa cookie: una página ajena podría disparar un PUT con ella. Las
+// escrituras solo se aceptan desde la propia app.
+function mismoOrigen(request) {
+  const sitio = request.headers.get('sec-fetch-site');
+  if (sitio) return sitio === 'same-origin';
+  const origen = request.headers.get('origin');
+  return !origen || origen === new URL(request.url).origin;
+}
+
+async function datosDe(bucket) {
+  const leido = await leer(bucket);
+  return leido ? { datos: JSON.parse(leido.texto), etag: leido.etag, texto: leido.texto } : null;
+}
+
+async function api(request, env, usuario, ruta) {
+  const metodo = request.method;
+  const soloEditor = () => (usuario.editor ? null : error('Tu correo puede consultar, pero no editar.', 403));
+
+  if (ruta === '/api/yo' && metodo === 'GET') return json({ ok: true, correo: usuario.correo, editor: usuario.editor });
+
+  if (ruta === '/api/datos') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (metodo === 'GET') {
+      const leido = await leer(env.DATOS);
+      if (!leido) return error('Todavía no hay datos guardados.', 404);
+      return new Response(leido.texto, {
+        headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', etag: leido.etag },
+      });
+    }
+    if (metodo === 'PUT') {
+      if (!mismoOrigen(request)) return error('Solo la propia app puede guardar.', 403);
+      if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
+        return error('Los datos deben enviarse como JSON.', 415);
+      }
+      const crear = request.headers.get('if-none-match') === '*';
+      const etag = request.headers.get('if-match');
+      const resultado = await escribir(env.DATOS, await request.text(), crear ? { crear } : { etag });
+      if (!resultado.ok) return error(resultado.error, resultado.estado);
+      return json({ ok: true }, 200, { etag: resultado.etag });
+    }
+    return error('Método no permitido.', 405);
+  }
+
+  if (ruta === '/api/consulta' && metodo === 'GET') {
+    const actual = await datosDe(env.DATOS);
+    return json({ ok: true, datos: actual ? redactarSnapshot(quitarSecretos(actual.datos)) : null });
+  }
+
+  if (ruta === '/api/exportar' && metodo === 'GET') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    const actual = await datosDe(env.DATOS);
+    if (!actual) return error('Todavía no hay datos guardados.', 404);
+    const fecha = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    return new Response(JSON.stringify(quitarSecretos(actual.datos), null, 2), {
+      headers: {
+        ...CABECERAS,
+        'content-type': 'application/json; charset=utf-8',
+        'content-disposition': `attachment; filename="arttracker-export-${fecha}.json"`,
+      },
+    });
+  }
+
+  if (ruta === '/api/respaldos' && metodo === 'GET') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    return json({ ok: true, respaldos: await listarRespaldos(env.DATOS) });
+  }
+
+  const respaldo = ruta.match(/^\/api\/respaldos\/([^/]+)$/);
+  if (respaldo && metodo === 'GET') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    const texto = await leerRespaldo(env.DATOS, decodeURIComponent(respaldo[1]));
+    if (!texto) return error('Ese respaldo no existe.', 404);
+    return new Response(texto, { headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8' } });
+  }
+
+  return error('No existe esa ruta.', 404);
+}
+
+function contextoModulo(env, usuario) {
+  return {
+    usuario,
+    leer: async () => {
+      const actual = await datosDe(env.DATOS);
+      return actual ? { datos: actual.datos, etag: actual.etag } : null;
+    },
+    escribir: async (datos, etag) => {
+      if (!usuario.editor) return { ok: false, estado: 403, error: 'Tu correo puede consultar, pero no editar.' };
+      return escribir(env.DATOS, JSON.stringify(datos), etag ? { etag } : { crear: true });
+    },
+  };
+}
+
+export function crearWorker({ fetchImpl } = {}) {
+  return {
+    async fetch(request, env) {
+      const url = new URL(request.url);
+      const ruta = url.pathname;
+      const esApi = ruta === '/api' || ruta.startsWith('/api/');
+      const esMcp = ruta === '/mcp' || ruta.startsWith('/mcp/');
+      if (!esApi && !esMcp) {
+        if (!env.ASSETS) return error('La app no está incluida en este despliegue.', 404);
+        return env.ASSETS.fetch(request);
+      }
+      const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {});
+      if (!usuario) return error('Necesitas iniciar sesión.', 401);
+      if (esMcp || ruta.startsWith('/api/v1/') || ruta === '/api/v1') {
+        const manejador = esMcp ? modulos.mcp : modulos.apiV1;
+        if (!manejador) return error('Esta conexión todavía no está disponible.', 501);
+        return manejador(request, contextoModulo(env, usuario));
+      }
+      try {
+        return await api(request, env, usuario, ruta);
+      } catch (e) {
+        console.error(e);
+        return error('Algo falló en el servidor; tus datos no cambiaron.', 500);
+      }
+    },
+  };
+}
+
+export default crearWorker();
