@@ -1,0 +1,167 @@
+# API y conector para agentes (opcional)
+
+ArtTracker funciona igual sin esto. La API y el conector MCP existen para que
+**cualquier** agente o herramienta (Claude, Codex, ChatGPT, Cursor, n8n, Atajos
+de iOS, un script) pueda leer la cartera y proponer cambios, si su dueño lo
+quiere. Nada depende de un proveedor en particular.
+
+Todo vive en `app/src/lib/operaciones/` y es JavaScript puro (corre en la app,
+en Node y en un Worker de Cloudflare). El frente web lo monta en el Worker.
+
+## La idea: una sola puerta para cambiar datos
+
+Cada cambio es una **operación con nombre** del catálogo
+(`operaciones/catalogo.js`): `nota.registrar`, `actividad.mover`,
+`entregable.cambiar_estado`… Cada una tiene:
+
+- un **esquema de entrada** (JSON Schema) que se valida antes de tocar nada;
+- una **vista previa** («esto voy a hacer»): las líneas en lenguaje claro y el
+  cambio campo por campo, sin guardar;
+- un **registro** al aplicarse: qué operación, con qué datos, quién (la clave)
+  y por qué canal (`interfaz`, `api`, `mcp`, `anotador`).
+
+Las operaciones usan los mutadores de siempre (`mutators.js`): mismas reglas
+que la interfaz (fechas dentro de su fase, una macro con micros no recibe
+entregables directos, etc.). Si una regla rechaza el cambio, la respuesta es
+`sin_efecto`, nunca un cambio a medias.
+
+### Lo que un agente puede y no puede hacer
+
+| Puede (catálogo público) | No puede |
+|---|---|
+| Notas y reuniones, seguimiento de acuerdos | Eliminar nada |
+| Crear macros y micros, moverlas, empezarlas, marcarlas hechas | Presupuesto, propuesta económica, riesgos, controles, indicadores, oportunidades, carga del equipo |
+| Esperas de terceros e insumos por recibir | Ajustes, enlaces del equipo, calendario privado, respaldos |
+| Entregables: crear, cambiar estado, mover fecha, ronda de revisión | Proyectos (crear, cerrar, ficha) |
+| Agenda: crear y reprogramar eventos | |
+
+Hay dos barreras: la lista blanca del catálogo y, después de calcular el
+cambio, una revisión del diff que rechaza cualquier operación pública que toque
+otra colección o elimine algo.
+
+Las lecturas son **proyecciones** con lista blanca de campos: nunca el JSON
+crudo, nunca secretos ni módulos opcionales.
+
+## Claves
+
+Cada conexión usa una **clave personal revocable** (`at_…`) con alcance
+`leer` o `leer` + `escribir`. Se guarda solo su hash (SHA-256); la clave se
+muestra una vez. Una clave de solo lectura puede pedir vistas previas y usar el
+anotador, pero no guardar.
+
+```js
+import { generarClave } from './operaciones/servicio.js';
+const { clave, hash } = await generarClave(); // mostrar `clave` una vez, guardar `hash`
+```
+
+## API REST (`/api/v1`)
+
+`Authorization: Bearer at_…`. Respuestas JSON con `ETag` (versión del
+documento). Contrato completo en `GET /api/v1/openapi.json` (público).
+
+| Método y ruta | Qué hace |
+|---|---|
+| `GET /hoy?dias=7` | Atrasos, lo que vence, entregables, esperas, agenda y acuerdos abiertos |
+| `GET /proyectos` | Proyectos en curso con avance y próximo entregable |
+| `GET /proyectos/{id}` | Fases, macros con micros, entregables, insumos, notas recientes |
+| `GET /agenda?desde&hasta` | Eventos e hitos |
+| `GET /notas?proyecto&desde&limite` | Bitácora |
+| `GET /buscar?q=` | Proyectos, actividades, entregables y notas |
+| `GET /equipo` | Personas con su id |
+| `GET /operaciones` | Catálogo público con esquemas |
+| `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
+| `POST /lote` | `{ "operaciones": [{ "op", "args" }] }`: todo o nada |
+| `POST /anotador` | Texto pegado → operaciones propuestas (no guarda) |
+
+`If-Match: "<versión>"` opcional: si los datos cambiaron, responde 412. Sin
+él, el servidor reintenta solo sobre los datos nuevos (por eso se guardan
+operaciones, no documentos).
+
+Errores: `{ ok: false, codigo, errores: [...] }` con `invalida` (422),
+`sin_efecto` (422), `no_encontrado` (404), `no_permitida` (403), `conflicto`
+(409), `version_distinta` (412), `sin_clave` (401).
+
+En un lote, `{ "$creado": 0 }` es el id que creó la operación 0 (por ejemplo,
+crear una micro y su entregable en un solo paso).
+
+```bash
+curl -s https://<dominio>/api/v1/hoy -H "Authorization: Bearer $ARTTRACKER_CLAVE"
+
+curl -s "https://<dominio>/api/v1/operaciones/actividad.mover?vista_previa=1" \
+  -H "Authorization: Bearer $ARTTRACKER_CLAVE" -H 'content-type: application/json' \
+  -d '{"args":{"tipo":"macro","id":"m-…","fin":"2026-08-21","motivo":"Acordado por correo con el cliente"}}'
+```
+
+## Conector MCP (`/mcp`)
+
+Streamable HTTP sin estado, respuestas JSON. Habla la versión `2026-07-28`
+(`server/discover`, sin handshake) y las anteriores (`initialize`) para los
+clientes que aún no se actualizan. Misma clave en `Authorization`.
+
+Herramientas: `resumen_hoy`, `listar_proyectos`, `ver_proyecto`, `agenda`,
+`notas`, `buscar`, `equipo`, una por cada operación pública
+(`nota_registrar`, `actividad_mover`, … con `vista_previa: true` opcional),
+`aplicar_lote` y `anotar`. Recursos: `arttracker://proyecto/<id>` en Markdown.
+
+Conectar, según el cliente (todo opcional):
+
+- **Claude** (web, escritorio, Claude Code): agregar un conector personalizado
+  con la URL `https://<dominio>/mcp` y la cabecera `Authorization`. En Claude
+  Code: `claude mcp add --transport http arttracker https://<dominio>/mcp --header "Authorization: Bearer $ARTTRACKER_CLAVE"`.
+- **Codex** y otros clientes MCP: un servidor HTTP con esa URL y esa cabecera
+  en su archivo de configuración.
+- **Sin MCP**: cualquier agente que sepa usar OpenAPI lee
+  `/api/v1/openapi.json`.
+
+Las instrucciones del servidor piden al agente usar `vista_previa: true`,
+mostrar las líneas y aplicar solo con el visto bueno de la persona.
+
+## Anotador
+
+`anotar(datos, { texto, tipo, proyectoId?, fecha?, titulo? })` en
+`operaciones/anotador.js`. `tipo`: `reunion`, `reporte` o `correo`. Devuelve
+`propuestas` (cada una con `op`, `args`, `resumen`, `lineas`, `confianza`,
+`razon` y si viene `marcada`), `descartadas` (con el motivo), `senales` y las
+líneas `sinProyecto`. `operacionesMarcadas(propuestas, ids?)` las deja listas
+para `aplicarLote` o `POST /lote`.
+
+Por omisión usa las reglas de la app (`transcripcion.js` y `acordado.js`), sin
+IA. Además:
+
+- **Correo**: quita cabeceras, saludo, firma y lo citado; el asunto sugiere el
+  proyecto y titula la nota; el texto original queda como fuente.
+- **Fecha renegociada** de una actividad citada («el campo termina el 21 de
+  agosto») → `actividad.mover` con el motivo.
+- **Conformidad del cliente** → la línea pasa a decisión y se propone el
+  entregable nombrado como entregado.
+- **«Quedamos en esperar X del cliente»** sin actividad → insumo por recibir.
+- Cada acuerdo que va al plan nace ligado a su nota (`origen`), así deja de
+  contarse como acuerdo abierto, y con su entregable, como en «Revisar lo
+  acordado».
+
+Un **proveedor de IA** es opcional: `anotarConProveedor(datos, entrada, {
+proveedor })`, donde `proveedor({ texto, catalogo, contexto })` devuelve `{
+operaciones }`. Sus propuestas pasan por la misma validación y lista blanca,
+llegan desmarcadas y, si el proveedor falla, quedan las reglas.
+
+## Para el anfitrión (Worker)
+
+```js
+import { crearManejadorApi } from './lib/operaciones/http.js';
+import { crearManejadorMcp } from './lib/operaciones/mcp.js';
+import { autenticadorPorClaves } from './lib/operaciones/servicio.js';
+
+const almacen = {
+  leer: async () => ({ datos, version }),          // datos ya pasados por migrarDatos
+  escribir: async ({ datos, versionAnterior, registros }) => ({ version }),
+  // si versionAnterior no es la vigente: throw Object.assign(new Error(), { codigo: 'conflicto_version' })
+};
+const autenticar = autenticadorPorClaves(async () => clavesGuardadas);
+const api = crearManejadorApi({ almacen, autenticar });
+const mcp = crearManejadorMcp({ almacen, autenticar });
+```
+
+Empaquetado para Worker (`esbuild --platform=neutral`, `lucide-react`
+externo): ~155 KB, ~52 KB gzip. Los `registros` son la bitácora de operaciones
+(quién, cuándo, por qué canal); guardarlos permite revisar y deshacer lo que
+hizo cada agente.

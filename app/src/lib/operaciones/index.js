@@ -1,0 +1,165 @@
+// Puerta única para cambiar datos: validar → previsualizar (diff) → aplicar.
+// La usan la interfaz, la API (/api/v1), el MCP y el anotador. Funciones puras:
+// reciben el documento y devuelven otro; quien guarda es el anfitrión (store
+// de la app, Durable Object del Worker). Cada aplicación devuelve además un
+// registro {op, args, autor, canal, en} para la bitácora de operaciones.
+//
+// Pedido: { op: 'nota.registrar', args: {...}, motivo?: '...' }
+// Contexto: { canal: 'interfaz'|'api'|'mcp'|'anotador', autor, autorId, hoy, ahora }
+import { CATALOGO, ErrorOperacion, esPublica } from './catalogo.js';
+import { conDefectos, validarEsquema } from './esquema.js';
+import { creadosDe, diferencia, lineasDeCambios } from './diff.js';
+import { contextoCompleto } from './reloj.js';
+
+export { CATALOGO, ErrorOperacion, esPublica } from './catalogo.js';
+export { diferencia, lineasDeCambios } from './diff.js';
+export { diaEnZona, ZONA_NEGOCIO } from './reloj.js';
+
+// Canales que solo pueden pedir operaciones públicas.
+const CANALES_EXTERNOS = new Set(['api', 'mcp', 'anotador', 'agente']);
+// Lo que una operación pública puede tocar. Cualquier otra colección o campo
+// en el diff hace fallar la operación: segunda barrera, por si un mutador
+// hiciera algo más de lo que dice.
+const COLECCIONES_PUBLICAS = new Set(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos']);
+
+const respuestaError = (codigo, errores) => ({ ok: false, codigo, errores: [].concat(errores) });
+
+export function listarOperaciones({ soloPublicas = true } = {}) {
+  return Object.values(CATALOGO)
+    .filter((def) => !soloPublicas || esPublica(def))
+    .map(({ nombre, grupo, titulo, descripcion, esquema, publica, destructiva }) => ({
+      nombre, grupo, titulo, descripcion, esquema, publica: esPublica({ publica, destructiva }), destructiva,
+    }));
+}
+
+export const operacionPublica = (nombre) => esPublica(CATALOGO[nombre]);
+
+function invadeLoPrivado(diff) {
+  for (const [coleccion, cambios] of Object.entries(diff.colecciones)) {
+    if (!COLECCIONES_PUBLICAS.has(coleccion)) return `toca ${coleccion}`;
+    if (cambios.eliminados.length) return `elimina en ${coleccion}`;
+  }
+  if (diff.otros.length) return `toca ${diff.otros.join(', ')}`;
+  return null;
+}
+
+function ejecutar(datos, pedido, ctxEntrada) {
+  const ctx = contextoCompleto(ctxEntrada);
+  const def = CATALOGO[pedido?.op];
+  if (!def) return { error: respuestaError('desconocida', `No existe la operación «${pedido?.op}»`) };
+  if (CANALES_EXTERNOS.has(ctx.canal) && !esPublica(def)) {
+    return { error: respuestaError('no_permitida', `«${def.nombre}» solo se puede hacer desde la app`) };
+  }
+  const args = conDefectos(def.esquema, pedido.args ?? {});
+  const errores = validarEsquema(def.esquema, args);
+  if (errores.length) return { error: respuestaError('invalida', errores) };
+  let producer;
+  let resumen;
+  try {
+    producer = def.construir(args, datos, ctx);
+    resumen = def.resumen?.(args, datos) ?? def.titulo;
+  } catch (error) {
+    if (error instanceof ErrorOperacion) return { error: respuestaError(error.codigo, error.message) };
+    throw error;
+  }
+  const siguiente = producer(datos);
+  const diff = diferencia(datos, siguiente);
+  if (diff.vacio) {
+    return { error: respuestaError('sin_efecto', 'Las reglas del plan no permiten este cambio (fechas fuera de su fase, proyecto cerrado, actividad con micros u otra regla)') };
+  }
+  if (CANALES_EXTERNOS.has(ctx.canal)) {
+    const invasion = invadeLoPrivado(diff);
+    if (invasion) return { error: respuestaError('no_permitida', `La operación ${invasion}, fuera de lo permitido a agentes`) };
+  }
+  return { def, args, ctx, siguiente, diff, resumen };
+}
+
+// «Esto voy a hacer»: valida y calcula el cambio sin devolver datos nuevos.
+export function previsualizar(datos, pedido, ctx = {}) {
+  const r = ejecutar(datos, pedido, ctx);
+  if (r.error) return r.error;
+  return {
+    ok: true,
+    op: r.def.nombre,
+    args: r.args,
+    resumen: r.resumen,
+    lineas: lineasDeCambios(r.diff),
+    cambios: r.diff.colecciones,
+    creados: creadosDe(r.diff),
+  };
+}
+
+// Aplica: devuelve los datos nuevos, el diff y el registro de la operación.
+export function aplicar(datos, pedido, ctx = {}) {
+  const r = ejecutar(datos, pedido, ctx);
+  if (r.error) return r.error;
+  const creados = creadosDe(r.diff);
+  return {
+    ok: true,
+    datos: r.siguiente,
+    op: r.def.nombre,
+    resumen: r.resumen,
+    lineas: lineasDeCambios(r.diff),
+    cambios: r.diff.colecciones,
+    creados,
+    id: creados[0]?.id ?? null,
+    registro: {
+      op: r.def.nombre,
+      args: r.args,
+      ...(pedido.motivo ? { motivo: String(pedido.motivo).slice(0, 300) } : {}),
+      autor: r.ctx.autor ?? null,
+      canal: r.ctx.canal,
+      en: r.ctx.ahora,
+    },
+  };
+}
+
+// Referencia a lo creado por una operación anterior del mismo lote:
+// { "$creado": 0 } es el primer id creado por la operación 0; con
+// "coleccion" y "proyectoId" se elige entre varios (una reunión crea una nota
+// por proyecto). Así un agente crea una micro y su entregable en un solo lote.
+function resolverReferencias(valor, resultados) {
+  if (Array.isArray(valor)) return valor.map((v) => resolverReferencias(v, resultados));
+  if (!valor || typeof valor !== 'object') return valor;
+  if (Number.isInteger(valor.$creado)) {
+    const previo = resultados[valor.$creado];
+    const hallado = previo?.creados?.find((c) => (!valor.coleccion || c.coleccion === valor.coleccion)
+      && (!valor.proyectoId || c.proyectoId === valor.proyectoId));
+    if (!hallado) throw new ErrorOperacion(`La referencia a la operación ${valor.$creado} no creó lo pedido`, 'referencia');
+    return hallado.id;
+  }
+  return Object.fromEntries(Object.entries(valor).map(([k, v]) => [k, resolverReferencias(v, resultados)]));
+}
+
+// Varias operaciones en una sola transición (todo o nada): la vista previa
+// del anotador y «aplicar lo marcado». Cada una ve el resultado de la anterior.
+export function aplicarLote(datos, pedidos = [], ctx = {}) {
+  let actual = datos;
+  const resultados = [];
+  for (const [indice, pedido] of pedidos.entries()) {
+    let resuelto;
+    try {
+      resuelto = { ...pedido, args: resolverReferencias(pedido?.args ?? {}, resultados) };
+    } catch (error) {
+      if (!(error instanceof ErrorOperacion)) throw error;
+      return { ...respuestaError(error.codigo, error.message), indice, op: pedido?.op };
+    }
+    const r = aplicar(actual, resuelto, ctx);
+    if (!r.ok) return { ...r, indice, op: pedido?.op };
+    resultados.push(r);
+    actual = r.datos;
+  }
+  return {
+    ok: true,
+    datos: actual,
+    resultados: resultados.map(({ datos: _d, ...resto }) => resto),
+    registros: resultados.map((r) => r.registro),
+  };
+}
+
+export function previsualizarLote(datos, pedidos = [], ctx = {}) {
+  const r = aplicarLote(datos, pedidos, ctx);
+  if (!r.ok) return r;
+  const diff = diferencia(datos, r.datos);
+  return { ok: true, resultados: r.resultados, lineas: lineasDeCambios(diff), cambios: diff.colecciones };
+}
