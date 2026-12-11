@@ -293,3 +293,21 @@ test('el respaldo de la hora se crea solo si no existe', async () => {
   const claveRespaldo = [...bucket.objetos.keys()].find((k) => k.startsWith('respaldos/'));
   assert.equal(bucket.objetos.get(claveRespaldo).texto, 'respaldo de otro');
 });
+
+test('sin datos subidos, la API no escribe (409) y la primera subida de la app sigue funcionando', async () => {
+  const env = entorno();
+  const { clave } = await conClave(env, ['leer', 'escribir']);
+  const nota = await conAgente(env, '/api/v1/operaciones/nota.registrar', clave, {
+    metodo: 'POST', cuerpo: { args: { proyectoId: 'p1', texto: 'Antes de tiempo' } },
+  });
+  assert.ok(nota.status >= 400, String(nota.status));
+  assert.equal(await env.DATOS.get(CLAVE_DATOS), null, 'no se creó un documento');
+  const { almacenR2 } = await import('../src/modulos.js');
+  const almacen = almacenR2(env.DATOS);
+  const { datos, version } = await almacen.leer();
+  assert.equal(version, null);
+  await assert.rejects(almacen.escribir({ datos, versionAnterior: version }), (e) => e.codigo === 'conflicto');
+  assert.equal(await env.DATOS.get(CLAVE_DATOS), null);
+  const subida = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } });
+  assert.equal(subida.status, 200);
+});

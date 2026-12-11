@@ -35,7 +35,14 @@ export function almacenR2(bucket) {
       return { datos: migrarDatos(JSON.parse(leido.texto)), version: sinComillas(leido.etag) };
     },
     async escribir({ datos, versionAnterior, registros = [] }) {
-      const condicion = versionAnterior ? { etag: `"${versionAnterior}"` } : { crear: true };
+      // Un agente no crea la cartera: si el dueño todavía no subió sus datos,
+      // escribir crearía un documento vacío y su primera subida chocaría.
+      if (!versionAnterior) {
+        const error = new Error('Todavía no hay datos en la nube: sube tus datos desde la app antes de escribir por la API.');
+        error.codigo = 'conflicto';
+        throw error;
+      }
+      const condicion = { etag: `"${versionAnterior}"` };
       const resultado = await escribir(bucket, JSON.stringify(datos), condicion);
       if (!resultado.ok) {
         const error = new Error(resultado.error);
