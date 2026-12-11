@@ -3,20 +3,23 @@
 // Solo lee: no guarda, no crea claves, no cambia nada.
 //
 //   node web/scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
-//     [--token <JWT de Access>] [--clave at_…]
+//     [--token <JWT de Access>] [--clave at_…] [--agentes]
 //
 // El token de Access de tu sesión se obtiene en la Mac con cloudflared:
 //   cloudflared access login https://arttracker.<cuenta>.workers.dev
 //   cloudflared access token -app=https://arttracker.<cuenta>.workers.dev
 // La clave de API (opcional) prueba /api/v1 con permisos reales.
+// --agentes (implícito con --clave) exige las políticas Bypass de /api/v1 y
+// /mcp; sin él, solo se comprueba que esas rutas no entreguen datos sin clave.
 const args = process.argv.slice(2);
 const base = String(args.find((a) => !a.startsWith('--')) ?? '').replace(/\/+$/, '');
 const valor = (nombre) => { const i = args.indexOf(`--${nombre}`); return i >= 0 ? args[i + 1] : undefined; };
 const token = valor('token') ?? process.env.ARTTRACKER_ACCESS_TOKEN;
 const clave = valor('clave') ?? process.env.ARTTRACKER_CLAVE;
+const agentes = Boolean(clave) || args.includes('--agentes');
 
 if (!/^https?:\/\//.test(base)) {
-  console.error('Uso: node web/scripts/humo.mjs <url> [--token <JWT de Access>] [--clave at_…]');
+  console.error('Uso: node web/scripts/humo.mjs <url> [--token <JWT de Access>] [--clave at_…] [--agentes]');
   process.exit(2);
 }
 
@@ -107,13 +110,21 @@ async function main() {
     saltar('comprobaciones con sesión de Access');
   }
 
-  // 4. API abierta y MCP.
-  const openapi = await pedir('/api/v1/openapi.json');
-  anotar(openapi.status === 200, 'el contrato /api/v1/openapi.json es público', `HTTP ${openapi.status}${openapi.status === 302 || openapi.status === 403 ? '; falta la política Bypass de Access para /api/v1' : ''}`);
+  // 4. API abierta y MCP. Sin --agentes, Access puede tapar estas rutas
+  // (302/403) y eso es un despliegue válido: solo se exige que no den datos.
   const sinClave = await pedir('/api/v1/hoy');
-  anotar(sinClave.status === 401, 'sin clave, /api/v1 no entrega datos', `HTTP ${sinClave.status}`);
   const mcpSinClave = await pedir('/mcp', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' });
-  anotar(mcpSinClave.status === 401, 'sin clave, /mcp no responde herramientas', `HTTP ${mcpSinClave.status}`);
+  if (agentes) {
+    const openapi = await pedir('/api/v1/openapi.json');
+    anotar(openapi.status === 200, 'el contrato /api/v1/openapi.json es público', `HTTP ${openapi.status}${openapi.status === 302 || openapi.status === 403 ? '; falta la política Bypass de Access para /api/v1' : ''}`);
+    anotar(sinClave.status === 401, 'sin clave, /api/v1 no entrega datos', `HTTP ${sinClave.status}`);
+    anotar(mcpSinClave.status === 401, 'sin clave, /mcp no responde herramientas', `HTTP ${mcpSinClave.status}`);
+  } else {
+    const tapado = (r) => r.status === 401 || r.status === 403 || (r.status >= 300 && r.status < 400);
+    anotar(tapado(sinClave), 'sin clave, /api/v1 no entrega datos', `HTTP ${sinClave.status}`);
+    anotar(tapado(mcpSinClave), 'sin clave, /mcp no responde herramientas', `HTTP ${mcpSinClave.status}`);
+    console.log('  —   · contrato público y políticas Bypass de agentes (sin --agentes; se omite)');
+  }
   if (clave) {
     const hoy = await pedir('/api/v1/hoy', { headers: { authorization: `Bearer ${clave}` } });
     anotar(hoy.status === 200, 'con clave, /api/v1/hoy responde', `HTTP ${hoy.status}`);
