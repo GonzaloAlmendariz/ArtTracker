@@ -4,28 +4,9 @@
    ventana baja la grilla se desplaza en vez de aplastarla (900×560). */
 .bitacora-grid {
   min-width: 0;
+  grid-template-rows: auto minmax(calc(var(--space-9) * 4), 1fr);
   overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-1); margin: calc(-1 * var(--space-1));
-}
-/* Lista de lectura (H-3 enmendada, dic 2026): las entradas en la columna de
-   760 px y el pulso de 14 días en el carril; nada se estira para igualar. */
-.bitacora-grid.lista-lectura {
-  grid-template-rows: auto;
-  grid-template-areas: "diario pulso";
-}
-.bitacora-grid.lista-lectura > .bitacora-region { grid-area: diario; }
-.bitacora-grid.lista-lectura > .bitacora-pulso { grid-area: pulso; position: sticky; top: 0; }
-.bitacora-grid.lista-lectura .bitacora-pulso-visual { grid-template-columns: minmax(0, 1fr); }
-/* En el carril de 300 px cada día mide ~18 px: se rotulan el primero, el de
-   hace una semana y hoy, enteros; los demás se leen por su posición. */
-.bitacora-grid.lista-lectura .columnas-dia-etiqueta { overflow: visible; white-space: nowrap; justify-self: center; }
-.bitacora-grid.lista-lectura .columnas-dia-col:not(:first-child):not(:nth-last-child(8)):not(:last-child) .columnas-dia-etiqueta { visibility: hidden; }
-.bitacora-grid.lista-lectura .columnas-dia-col:first-child .columnas-dia-etiqueta { justify-self: start; }
-.bitacora-grid.lista-lectura .columnas-dia-col:last-child .columnas-dia-etiqueta { justify-self: end; }
-.bitacora-grid.lista-lectura .bitacora-pulso-visual > aside { padding-left: 0; padding-top: var(--space-3); border-left: 0; border-top: 1px solid var(--border); }
-@media (max-width: 1099px) {
-  .bitacora-grid.lista-lectura { grid-template-areas: "pulso" "diario"; }
-  .bitacora-grid.lista-lectura > .bitacora-pulso { position: static; }
 }
 .bitacora-region { min-width: 0; }
 .bitacora-pulso {

@@ -257,7 +257,7 @@ export default function Bitacora({
       />
       {seccion === 'registro' ? (
         <div className="page-frame-body es-workbench bitacora-body">
-          <ViewGrid className="bitacora-grid lista-lectura">
+          <ViewGrid template="rows-band-main" className="bitacora-grid">
             <section className="bitacora-pulso" aria-label="Entradas de los últimos 14 días">
               <div className="bitacora-pulso-head">
                 <div className="bitacora-pulso-copy">

@@ -913,19 +913,15 @@ svg.lucide { stroke-width: 1.5; }
    no se estiran para igualar a su vecino (H-3 enmendada). */
 .lista-lectura {
   display: grid;
-  grid-template-columns: minmax(0, var(--lectura-principal)) minmax(0, var(--lectura-carril));
+  /* La principal crece hasta el borde: un hueco a la
+     derecha se leía como un corte de la ventana (dueño, 12 dic). */
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--lectura-carril));
   gap: var(--space-4);
-  justify-content: start;
   align-items: start;
   align-content: start;
 }
 @media (max-width: 1099px) {
-  .lista-lectura { grid-template-columns: minmax(0, var(--lectura-principal)); }
-}
-/* La barra de la vista acompaña el ancho de la lectura: no se estira hasta el
-   borde derecho mientras la lista termina en 1076 px. */
-.page-frame:has(.lista-lectura) > .page-frame-toolbar {
-  max-width: calc(var(--lectura-principal) + var(--space-4) + var(--lectura-carril));
+  .lista-lectura { grid-template-columns: minmax(0, 1fr); }
 }
 .view-grid--rows-band-split { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
 .view-grid--rows-split { grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }

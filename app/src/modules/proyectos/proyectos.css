@@ -41,7 +41,6 @@
    grilla main+aside que reparte el alto restante; cada región es dueña de su
    propio scroll y los hermanos igualan altura (H-2/H-3). */
 .ficha {
-  max-width: calc(var(--lectura-principal) + var(--view-gap) + var(--lectura-carril));
   height: 100%;
   min-height: 0;
   display: grid;
@@ -172,8 +171,7 @@
   display: grid;
   /* Lista de lectura (H-3 enmendada): principal de 760 px y carril de
      300 px; cada columna mide su contenido y, si no cabe, se desplaza. */
-  grid-template-columns: minmax(0, var(--lectura-principal)) minmax(0, var(--lectura-carril));
-  justify-content: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--lectura-carril));
   align-items: start;
   gap: var(--view-gap);
 }
