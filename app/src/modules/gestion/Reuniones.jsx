@@ -124,6 +124,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
       <PageHeader
         eyebrow="Notas"
         title="Reuniones"
+        descripcion="El estatus de los lunes o una reunión puntual. Se escribe mientras ocurre y deja una nota en la bitácora de cada proyecto conversado."
         action={(
           <>
             {/* La serie semanal se programa una vez; después se lee aquí y se

@@ -1233,3 +1233,14 @@ svg.lucide { stroke-width: 1.5; }
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+
+/* Para qué sirve el lugar, en una línea bajo el título (dueño, 12 dic). Ocupa
+   toda la fila del encabezado para no ensanchar la columna del título. */
+.page-header-descripcion {
+  grid-column: 1 / -1;
+  margin: 0;
+  max-width: 72ch;
+  color: var(--text-soft);
+  font-size: var(--text-note);
+  line-height: 1.45;
+}

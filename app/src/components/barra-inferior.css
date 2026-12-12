@@ -387,3 +387,8 @@
   .app-shell .page-header-eyebrow.con-pestanas { margin-inline: 0; padding-inline: 0; overflow: visible; }
   .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino { margin-inline: 0; padding-inline-start: 0; }
 }
+/* La línea de para qué sirve va bajo el título, antes de los botones. */
+@media (max-width: 767px) {
+  .app-shell .page-header > .page-header-descripcion { order: 1; }
+  .app-shell .page-header > .page-header-end { order: 2; }
+}
