@@ -1,6 +1,8 @@
 # Lector de correo programado (diseño, 12 dic 2026)
 
-Estado: **diseño para revisar**. No hay nada implementado todavía.
+Estado: **diseño**. La pista de proyecto y `idExterno` ya están en PR 44.
+Lo demás (el alcance `proponer` y los lectores de ejemplo) espera el visto
+bueno.
 
 ## Qué resuelve
 
@@ -49,8 +51,10 @@ Outlook, otro buzón, reenvíos      ─┼─▶ lector externo (cada 1–2 h)
      pista y siempre da `nuevo_proyecto`.
 2. **Sin duplicados.** Cada correo lleva un `idExterno` (el id del mensaje en
    su buzón), que viaja en `evidencia.idExterno`.
-   - `propuestas.crear` rechaza con `sin_efecto` una propuesta cuyo
-     `idExterno` ya esté en la bandeja, aunque esté aceptada o descartada.
+   - `propuestas.crear` rechaza con `sin_efecto` la misma propuesta (mismo
+     tipo y mismas operaciones) con el mismo `idExterno`, aunque ya se haya
+     aceptado o descartado. Si un correo da otra propuesta distinta (una
+     entrega y un parte de campo), esa sí entra.
    - Así, si el lector se cae y relee, no se duplica nada.
    - El cursor queda del lado del lector. El núcleo no guarda estado del
      buzón.
