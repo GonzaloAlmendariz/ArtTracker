@@ -4,6 +4,7 @@ import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useStore } from '../lib/store.jsx';
 import AppDateField from './AppDateField.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
@@ -39,6 +40,7 @@ export function useCierreRapido({ data, hoy }) {
     aplicarConDeshacer({
       toast,
       mutate,
+      colecciones: COLECCIONES_OPERACION,
       cambio: (d) => {
         const res = aplicarLote(d, pedidos, ctx);
         if (!res.ok) return d;

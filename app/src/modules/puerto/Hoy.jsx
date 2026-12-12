@@ -3,6 +3,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { COLECCIONES_OPERACION } from '../../lib/deshacer.js';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
@@ -79,6 +80,7 @@ export default function Hoy({ data, hoy, navegar }) {
     aplicarConDeshacer({
       toast,
       mutate,
+      colecciones: COLECCIONES_OPERACION,
       cambio: (d) => {
         const res = aplicarLote(d, pedidos, ctx);
         return res.ok ? res.datos : d;

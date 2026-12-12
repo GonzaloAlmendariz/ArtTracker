@@ -2,6 +2,10 @@
 // sin pisar lo que haya pasado después: solo se revierte lo que ese cambio
 // creó o modificó y sigue tal como lo dejó.
 const COLECCIONES = ['bitacora', 'macros', 'micros'];
+// Lo que puede tocar una operación del catálogo desde la interfaz: además
+// del plan y la bitácora, los proyectos (entregables, conformidad, campo) y
+// la bandeja de propuestas. Deshacer tras otro cambio revierte también eso.
+export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas'];
 
 export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES) {
   if (!actual || !antes || !despues) return actual;
