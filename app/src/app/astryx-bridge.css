@@ -138,3 +138,62 @@
 @media (prefers-reduced-motion: reduce) {
   [popover]:popover-open { animation-name: fondo-funde; }
 }
+
+/* iPhone (12 dic, captura del dueño): los globos se anclan al botón con
+   «anchor positioning», que Safari en iPhone no corrige al borde: el selector
+   de fecha se salía por la derecha. En pantallas angostas todo globo que se
+   abre con un toque (fecha, persona, proyecto, menús «···») es una hoja que
+   sube desde abajo a todo el ancho, como en iOS. Los avisos al pasar el
+   puntero (popover="manual") no cambian. */
+@keyframes hoja-sube { from { translate: 0 100%; } to { translate: 0 0; } }
+@media (max-width: 767px) {
+  [popover="auto"]:popover-open {
+    position: fixed !important;
+    position-area: none !important;
+    position-try-fallbacks: none !important;
+    inset: auto 0 0 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 88dvh !important;
+    margin: 0 !important;
+    overflow: auto !important;
+    border-radius: var(--radius-overlay) var(--radius-overlay) 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom) !important;
+    transform: none !important;
+    animation: hoja-sube var(--dur-panel, .24s) var(--ease-out);
+  }
+  [popover="auto"]::backdrop { background: rgb(0 0 0 / .32); }
+  /* El contenido del globo (menú, lista) llena la hoja. */
+  [popover="auto"]:popover-open > * { max-width: 100%; min-width: 0; }
+  [popover="auto"]:popover-open :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
+    width: 100% !important; max-width: 100% !important; max-height: none !important;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  [popover="auto"]:popover-open { animation: fondo-funde var(--dur-base) var(--ease-out); }
+}
+@media (max-width: 767px) {
+  /* La hoja lleva su propio fondo y aire (los menús no lo traían). */
+  [popover="auto"]:popover-open {
+    background: var(--surface-raised, var(--surface)) !important;
+    border: 1px solid var(--border) !important;
+    border-bottom: 0 !important;
+    box-shadow: 0 -8px 32px rgb(0 0 0 / .18) !important;
+    padding-top: var(--space-2) !important;
+  }
+  [popover="auto"]:popover-open :is([role="menu"], [role="listbox"], .app-dropdown-menu, .astryx-dropdown-menu) {
+    background: transparent !important; border: 0 !important; box-shadow: none !important; padding-inline: var(--space-2);
+  }
+  [popover="auto"]:popover-open :is([role="menuitem"], [role="option"]) { min-height: var(--toque-minimo, 44px); }
+  /* Diálogos en iPhone: hoja inferior a todo el ancho, como en iOS. */
+  dialog.astryx-dialog:modal:not(.fullscreen) {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: auto 0 0 0 !important;
+    max-height: 94dvh !important;
+    border-radius: var(--radius-overlay) var(--radius-overlay) 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

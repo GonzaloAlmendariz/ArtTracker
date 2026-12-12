@@ -93,6 +93,8 @@ vive dentro de una caja: tarjeta, fila, barra o etiqueta), `npm run qa:truncados
 (ningún texto cortado con «…» salvo las píldoras del calendario por mes; correrlo
 también con `--ancho 1180 --alto 720`) y `npm run qa:llegada` (los enlaces a otra
 sección dejan volver y señalan el elemento; ver `docs/producto/navegacion-ir-y-volver.md`).
+`npm run qa:capas-movil`: a 390 y 430 px abre selectores, menús y diálogos y falla si alguna capa
+se sale de la pantalla o si un globo no es hoja inferior (revisar también sobre un build, no solo dev).
 `npm run qa:franjas`: ningún bloque, tarjeta o fila lleva una franja lateral de
 acento (borde más grueso o de color a un lado); regla del dueño del 12 dic 2026:
 el estado se dice con tono de fondo, icono y palabra.
