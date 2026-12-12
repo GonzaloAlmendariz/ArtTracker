@@ -1,4 +1,4 @@
-// Esperas — Panorama (C1 de docs/plan-esperas-plazos-y-rondas.md). Lo que el
+// Esperas — Panorama (C1 de docs/producto/plan-esperas-plazos-y-rondas.md). Lo que el
 // equipo espera de alguien de fuera (el cliente, una contraparte): de quién,
 // qué, desde cuándo y qué destraba. Lo que no llegó a tiempo va primero; lo que
 // llegó en la semana queda a la vista con cuánto tardó (lib/esperas.js).

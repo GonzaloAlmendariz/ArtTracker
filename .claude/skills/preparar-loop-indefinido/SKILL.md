@@ -1,6 +1,6 @@
 ---
 name: preparar-loop-indefinido
-description: Arma, actualiza y rearma el encargo de un /loop indefinido de mejora en ArtTracker — el archivo que cada tick vuelve a abrir y que es la única memoria que sobrevive a la compactación — enlazado al tablero versionado docs/loop-<tema>.md. Usar cuando el usuario pida "déjalo en loop", "sigue sin detenerte", "sigue módulo por módulo sin parar", "prepara un loop indefinido", al armar el reloj del loop o al retomar un loop abierto en otra sesión.
+description: Arma, actualiza y rearma el encargo de un /loop indefinido de mejora en ArtTracker — el archivo que cada tick vuelve a abrir y que es la única memoria que sobrevive a la compactación — enlazado al tablero versionado docs/loops/loop-<tema>.md. Usar cuando el usuario pida "déjalo en loop", "sigue sin detenerte", "sigue módulo por módulo sin parar", "prepara un loop indefinido", al armar el reloj del loop o al retomar un loop abierto en otra sesión.
 ---
 
 # Loop indefinido — preparar el encargo (ArtTracker)
@@ -9,7 +9,7 @@ Adaptado del skill homónimo de FlowTracker y prosecnur-app (auditoría de
 loops, ago–sep 2026). Lo que sigue igual: el reloj de fondo, el rearme antes
 del cierre, el sello, la cadencia elegida por el usuario y la anatomía del
 encargo. Lo que cambia: el objeto real es la app con `?demo`, el estado que
-dura vive en `docs/loop-<tema>.md` y los gates llevan las cifras de este repo.
+dura vive en `docs/loops/loop-<tema>.md` y los gates llevan las cifras de este repo.
 
 Un `/loop` indefinido no se detiene hasta que el usuario lo diga. Entre tick y
 tick el contexto se compacta: **lo único que llega entero al turno siguiente es
@@ -25,11 +25,11 @@ viven acá.
 - **Encargo** — `<scratchpad>/ENCARGO_LOOP.md`: corto, reescrito cada turno,
   con la orden de rearme, la vara, el SIGUIENTE, el tablero y las cifras.
   Sobrevive a la compactación, no a la sesión.
-- **Tablero** — `docs/loop-<tema>.md` (como `loop-usabilidad.md` o
+- **Tablero** — `docs/loops/loop-<tema>.md` (como `loop-usabilidad.md` o
   `loop-pulido.md`): reglas de cada vuelta, límites de producto, tablero de
   unidades con prioridad, decisiones abiertas y registro. Se commitea con cada
   unidad y es lo que retoma un loop en otra sesión.
-- Si el loop es nuevo, crear `docs/loop-<tema>.md` con la plantilla de abajo y
+- Si el loop es nuevo, crear `docs/loops/loop-<tema>.md` con la plantilla de abajo y
   anotarlo en «Enrutamiento» de `CLAUDE.md`. Si ya existe, leerlo y seguir sus
   reglas: el encargo no las duplica, las apunta.
 
@@ -106,12 +106,12 @@ que más se parecen a un final y donde murieron los loops medidos.
    «Gates de ArtTracker»): un gate sin cifra previa no distingue «pasa» de
    «pasa menos que ayer».
 6. **Escribe el encargo completo** (bloques vacíos incluidos), crea o lee
-   `docs/loop-<tema>.md`, lanza el ticker con el `sleep <N>` elegido y avisa
+   `docs/loops/loop-<tema>.md`, lanza el ticker con el `sleep <N>` elegido y avisa
    los dos límites.
 
 ## Cada vuelta
 
-Una vuelta = una unidad del tablero (regla de `docs/loop-usabilidad.md`):
+Una vuelta = una unidad del tablero (regla de `docs/loops/loop-usabilidad.md`):
 leer el encargo y `git status --short` → elegir la primera unidad pendiente →
 `scope-lock` breve → **medir antes con un número** → corregir lo mínimo con
 tokens y componentes existentes → **mutante** (si el arreglo trae regla de
@@ -127,7 +127,7 @@ El hash de una unidad se anota en el «Registro» dentro del commit de la
 - `cd app && npm run build` → «PASS · bundle productivo sin Kit visual».
 - `node --test app/src/lib/*.test.js` → 501 pasan, 0 fallan.
 - `node --test app/electron/*.test.cjs` → 20 pasan.
-- `node agentic/sync-agentic-os.mjs --check` si se tocó infraestructura de
+- `node herramientas/agentic/sync-agentic-os.mjs --check` si se tocó infraestructura de
   agentes.
 - `cd app && npm run check:tokens` → todos definidos.
 - `cd app && npm run check:visual-kit` → **38 fallas preexistentes**; una
@@ -158,7 +158,7 @@ El hash de una unidad se anota en el «Registro» dentro del commit de la
 | # | Bloque | Qué lleva |
 |---|---|---|
 | 0 | **Cómo se mantiene vivo, en la PRIMERA línea** | `sleep <N>` con la frase textual del usuario, el `task-id` del ticker vigente, la orden de rearmar al cerrar CADA turno y la prohibición de `ScheduleWakeup`/`CronCreate` |
-| 1 | Encabezado | `/loop <modo> sobre ArtTracker ?demo — tablero docs/loop-<tema>.md — encargo de <quién>` |
+| 1 | Encabezado | `/loop <modo> sobre ArtTracker ?demo — tablero docs/loops/loop-<tema>.md — encargo de <quién>` |
 | 2 | Instrucciones acumuladas | Cada indicación vigente del usuario, **entre comillas y textual** |
 | 3 | Vara | La afirmación comprobable que decide si el trabajo está bien |
 | 4 | SIGUIENTE | **Una** unidad, con qué se mide (ruta, script, número) y qué contaría como hallazgo |
@@ -181,7 +181,7 @@ El hash de una unidad se anota en el «Registro» dentro del commit de la
 - MAYÚSCULAS solo para prohibiciones y lo que un turno apurado saltaría.
 - Lo decidido se enuncia como decisión cerrada.
 - No copies lo que el repo dice mejor (reglas del loop, historia de git): pon
-  el puntero a `docs/loop-<tema>.md`.
+  el puntero a `docs/loops/loop-<tema>.md`.
 
 ## Qué se poda y qué nunca
 
@@ -190,7 +190,7 @@ El hash de una unidad se anota en el «Registro» dentro del commit de la
 - **Nunca se poda**: la orden de rearme de la primera línea, la vara, las
   instrucciones textuales, las cifras que no guarda nadie más, las
   prohibiciones y las trampas. El tablero se dibuja siempre entero en el
-  encargo, aunque también viva en `docs/loop-<tema>.md`.
+  encargo, aunque también viva en `docs/loops/loop-<tema>.md`.
 
 ## Anti-patrones — cada uno costó un tick o mató un loop
 
@@ -219,7 +219,7 @@ ticker con ESE MISMO `sleep <N>` y el description «TICK DEL LOOP <tema> —
 retoma <esta ruta>». Un solo reloj: si el id vigente no notificó aún, no lances
 otro. NO montes el reloj en `ScheduleWakeup` ni `CronCreate`. Solo <quién>
 detiene el loop.
-/loop <modo> sobre ArtTracker ?demo — tablero docs/loop-<tema>.md — encargo de <quién>.
+/loop <modo> sobre ArtTracker ?demo — tablero docs/loops/loop-<tema>.md — encargo de <quién>.
 Instrucciones suyas acumuladas: «…»; «…»; **«<la vara, textual>»**.
 SIGUIENTE: U<n> — <qué medir, en qué ruta, con qué script o número>. Si <X> no
 existe como cifra, eso es el hallazgo.
@@ -238,7 +238,7 @@ Reescribe este archivo y relanza el ticker ANTES de redactar el cierre; el
 cierre termina con `⟳ reloj <task-id> corriendo — notifica ~HH:MM:SS`.
 ```
 
-## Plantilla de `docs/loop-<tema>.md` (loop nuevo)
+## Plantilla de `docs/loops/loop-<tema>.md` (loop nuevo)
 
 ```markdown
 # Loop de <tema>

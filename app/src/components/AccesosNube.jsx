@@ -7,12 +7,12 @@ import './accesos-nube.css';
 // vez (el servidor guarda solo la huella) y revocar.
 //   · Enlaces de acceso: el equipo entra a consultar sin cuenta.
 //     GET /api/enlaces · POST /api/enlaces {nombre, correo} → {enlace, url}
-//     POST /api/enlaces/<id>/revocar (web/src/enlaces.js)
+//     POST /api/enlaces/<id>/revocar (servicios/web/src/enlaces.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
-//     POST /api/claves/<id>/revocar (web/src/modulos.js)
+//     POST /api/claves/<id>/revocar (servicios/web/src/modulos.js)
 
-// Lo que puede una clave (web/src/modulos.js valida la lista). «Proponer»
+// Lo que puede una clave (servicios/web/src/modulos.js valida la lista). «Proponer»
 // solo deja propuestas en la bandeja (propuestas.crear); las acepta la persona.
 const ALCANCE_POR_PERMISO = {
   leer: ['leer'],
@@ -72,7 +72,7 @@ const CLAVES = {
   copiar: 'Copiar clave',
   vacio: 'Todavía no hay claves activas.',
   listaEtiqueta: 'Claves activas',
-  nota: 'Cómo conectar un agente: docs/api.md del repositorio.',
+  nota: 'Cómo conectar un agente: docs/tecnico/api.md del repositorio.',
   cuerpo: ({ nombre, permiso }) => ({ nombre, alcance: ALCANCE_POR_PERMISO[permiso] ?? ['leer'] }),
   leerLista: (r) => r.claves ?? [],
   leerNuevo: (r, nombre) => ({ valor: r.clave, nombre: r.datos?.nombre ?? nombre }),

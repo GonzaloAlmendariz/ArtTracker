@@ -1,4 +1,4 @@
-// Persistencia de ArtTracker contra el Worker de web/ (tercera opción junto a
+// Persistencia de ArtTracker contra el Worker de servicios/web/ (tercera opción junto a
 // Electron y localStorage). Lee /api/datos, recuerda su etag y guarda con
 // If-Match: si otro dispositivo guardó en medio, el servidor responde 412 y
 // aquí se lanza un ConflictoDeGuardado en vez de pisar sus cambios.

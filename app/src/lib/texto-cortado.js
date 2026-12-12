@@ -1,4 +1,4 @@
-// Texto cortado legible (U39 de docs/loop-usabilidad.md): cuando un texto se
+// Texto cortado legible (U39 de docs/loops/loop-usabilidad.md): cuando un texto se
 // ve con elipsis, al pasar el mouse muestra el texto completo en un `title`.
 // Se pone solo mientras de verdad se corta y nunca pisa una ayuda existente
 // (un `title` propio, un Tooltip de Astryx o un nombre accesible que ya lo

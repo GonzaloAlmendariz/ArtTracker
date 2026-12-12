@@ -4,7 +4,7 @@
 //
 // Cada regla puede estar exigida (falla) o en censo (solo informa). Una regla
 // pasa a exigida cuando su migración está hecha (unidades C3–C5 de
-// docs/loop-pulido.md); desde ahí, un valor fuera de escalera es un defecto.
+// docs/loops/loop-pulido.md); desde ahí, un valor fuera de escalera es un defecto.
 //
 // Uso: con el servidor de desarrollo en marcha (npm run dev),
 //   npm run qa:estetica -- [--ruta /panorama] [--tema dark] [--json informe.json]

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // E6.2: verifica que el SVG inline del splash (BrandBootMark.jsx) siga siendo copia
-// exacta de la geometría canónica (branding/identity/brand/isotipo.svg).
+// exacta de la geometría canónica (marca/identity/brand/isotipo.svg).
 // Falla con exit 1 ante cualquier divergencia (V2-04 de la re-auditoría).
 // Desde D24 el isotipo «Cascada» son rectángulos: squircle, tres barras y el hito.
 import { readFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const canon = readFileSync(join(raiz, 'branding/identity/brand/isotipo.svg'), 'utf8');
+const canon = readFileSync(join(raiz, 'marca/identity/brand/isotipo.svg'), 'utf8');
 const splash = readFileSync(join(raiz, 'app/src/components/BrandBootMark.jsx'), 'utf8');
 
 const atributo = (tag, nombre, porDefecto = null) => tag.match(new RegExp(`\\s${nombre}="([^"]+)"`))?.[1] ?? porDefecto;

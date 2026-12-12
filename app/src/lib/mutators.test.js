@@ -434,7 +434,7 @@ test('la reunión interna deja una entrada por proyecto y omite los que quedaron
     fecha: '2026-08-03',
     autorId: 'r-1',
     notas: [
-      { proyectoId: 'p-qa', texto: 'Hostigamiento' },
+      { proyectoId: 'p-qa', texto: 'Convivencia' },
       { proyectoId: 'p-qa-2', texto: 'Arte y diseño' },
       { proyectoId: 'p-qa-3', texto: 'Azlur' },
     ],

@@ -1,4 +1,4 @@
-// Banco del loop del reporte del día (U0 de docs/loop-reporte-dia.md): el
+// Banco del loop del reporte del día (U0 de docs/loops/loop-reporte-dia.md): el
 // reporte del dueño del lunes 5 oct 2026 con su forma real —un encabezado por
 // proyecto, casi siempre con «:», viñetas con «- » y un «Adicionales:» al
 // final— y nombres ficticios que reproducen cada trampa de los reales:

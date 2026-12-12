@@ -881,7 +881,7 @@ for (const createFieldLabelContract of [
 for (const priorityContract of [
   'data-prioritario={esSiguiente || undefined}',
   "'próximo entregable, '",
-  // Sin «·» desde F9 de docs/loop-flujos.md: piezas separadas, y «Próximo»
+  // Sin «·» desde F9 de docs/loops/loop-flujos.md: piezas separadas, y «Próximo»
   // solo mientras no venció (con atraso, el atraso lo dice).
   "const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);",
   // Lo que no cuelga de ninguna actividad tiene su propio grupo (1 oct).
@@ -1450,7 +1450,7 @@ for (const token of requiredTokens) {
   if (!tokensSource.includes(`${token}:`)) failures.push(`tokens.css no contiene ${token}`);
 }
 const tokensDigest = crypto.createHash('sha256').update(tokensSource).digest('hex');
-const harmonySource = fs.readFileSync(path.join(APP_ROOT, '..', 'branding', 'harmony-contract.md'), 'utf8');
+const harmonySource = fs.readFileSync(path.join(APP_ROOT, '..', 'marca', 'harmony-contract.md'), 'utf8');
 if (!harmonySource.includes(`sha256:${tokensDigest}`)) {
   failures.push(`Harmony Contract no fija el hash vigente de app/src/app/tokens.css: sha256:${tokensDigest}`);
 }

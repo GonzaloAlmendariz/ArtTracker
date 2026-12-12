@@ -138,7 +138,7 @@
 }
 :root[data-theme="dark"] img[src*="isotipo-mono"] { filter: invert(1) hue-rotate(145deg) brightness(1.35); }
 
-/* Contraste en oscuro (docs/loop-pulido.md, C6). Los textos que se tiñen con
+/* Contraste en oscuro (docs/loops/loop-pulido.md, C6). Los textos que se tiñen con
    el color de su proyecto, estado, evento o rol mezclan ese color con la
    tinta clara, no con la oscura: un azul de proyecto sobre fondo oscuro no
    se lee. Mínimo medido: 4,5:1 con qa:estetica --tema dark. */

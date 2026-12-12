@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ConflictoDeGuardado, SoloConsulta, crearBackendNube } from './backend-nube.js';
 
-// Servidor falso con la misma regla que web/: etag obligatorio y 412 si no coincide.
+// Servidor falso con la misma regla que servicios/web/: etag obligatorio y 412 si no coincide.
 function servidorFalso({ inicial = null } = {}) {
   let version = inicial ? 1 : 0;
   let guardado = inicial;

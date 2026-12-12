@@ -2,7 +2,7 @@
 // hermanas (misma clase, apiladas, mismo número de celdas) compara dónde
 // empieza y dónde termina cada celda. Una columna cuenta si varían a la vez
 // su borde izquierdo y el derecho en más de 2 px: así no se cuentan las
-// cifras alineadas a un lado a propósito (V13 de docs/loop-pulido.md).
+// cifras alineadas a un lado a propósito (V13 de docs/loops/loop-pulido.md).
 //   npm run qa:columnas -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 

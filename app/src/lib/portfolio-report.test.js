@@ -60,7 +60,7 @@ test('incluye compromisos derivados del cronograma y excluye reuniones inventada
   const html = generarCorteEjecutivo(migrarDatos(carteraFicticia()), { hoy: '2026-07-18' });
   assert.doesNotMatch(html, /Monitoreo semanal de proyectos/);
   assert.doesNotMatch(html, /Transferencia · FG Arte y Diseño/);
-  assert.doesNotMatch(html, /Seguimiento con ACNUR/);
+  assert.doesNotMatch(html, /Seguimiento con AGENCIA/);
   assert.match(html, /Datos recodificados .* Reporte descriptivo .* script R/);
   assert.match(html, /Procesamiento/);
   assert.match(html, /20 jul 2026/);

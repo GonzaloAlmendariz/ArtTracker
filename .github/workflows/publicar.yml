@@ -1,5 +1,5 @@
 # Publica ArtTracker en Cloudflare cada vez que algo entra a main y los
-# gates pasan (reemplaza correr `bash web/publicar.sh` en la Mac para las
+# gates pasan (reemplaza correr `bash servicios/web/publicar.sh` en la Mac para las
 # actualizaciones). También se puede lanzar a mano desde la pestaña Actions.
 #
 # Necesita dos secretos del repositorio (Settings › Secrets and variables ›
@@ -9,7 +9,7 @@
 # `wrangler deploy` no toca los secretos del Worker (ENLACE_DUENO_HASH,
 # SESION_FIRMA, EDITORES, REPORTE_CLAVE…) ni los datos del Durable Object:
 # solo sube código y archivos. El enlace del dueño se crea una única vez con
-# publicar.sh (ver web/LEEME.md › Publicación automática).
+# publicar.sh (ver servicios/web/LEEME.md › Publicación automática).
 name: Publicar
 
 on:
@@ -73,7 +73,7 @@ jobs:
       - name: Desplegar el Worker
         id: desplegar
         if: steps.token.outputs.listo == 'si'
-        working-directory: web
+        working-directory: servicios/web
         run: |
           set -euo pipefail
           W="npx --yes wrangler@4"
@@ -94,4 +94,4 @@ jobs:
         if: steps.token.outputs.listo == 'si' && steps.desplegar.outputs.url != ''
         run: |
           sleep 5
-          node web/scripts/humo.mjs "${{ steps.desplegar.outputs.url }}"
+          node servicios/web/scripts/humo.mjs "${{ steps.desplegar.outputs.url }}"

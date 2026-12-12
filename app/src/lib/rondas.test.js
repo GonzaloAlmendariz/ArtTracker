@@ -4,15 +4,15 @@ import { habilesEntre, nombreDeRonda, planDeRonda, rondaBase, sumarHabiles } fro
 import { abrirRonda, addInsumo, updSub } from './mutators.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 
-// ACNUR: la ronda de setiembre (lunes 28 al jueves 1) con sus pasos.
+// AGENCIA: la ronda de setiembre (lunes 28 al jueves 1) con sus pasos.
 const base = () => ({
-  proyectos: [{ id: 'p-acnur', nombre: 'ACNUR PDM CBI', estado: 'ejecucion', etapas: [{ id: 'e-1', nombre: 'Procesamiento', inicio: '2026-09-01', fin: '2026-12-31' }], insumos: [], entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
+  proyectos: [{ id: 'p-agencia', nombre: 'AGENCIA PDM CBI', estado: 'ejecucion', etapas: [{ id: 'e-1', nombre: 'Procesamiento', inicio: '2026-09-01', fin: '2026-12-31' }], insumos: [], entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
   responsables: [{ id: 'r-k', nombre: 'Kamila' }, { id: 'r-r', nombre: 'Renzo' }],
-  macros: [{ id: 'm-set', proyectoId: 'p-acnur', etapaId: 'e-1', nombre: 'Limpieza de datos, rondas 1 y 2', inicio: '2026-09-28', fin: '2026-10-01', estado: 'hecha', responsableIds: ['r-k'] }],
+  macros: [{ id: 'm-set', proyectoId: 'p-agencia', etapaId: 'e-1', nombre: 'Limpieza de datos, rondas 1 y 2', inicio: '2026-09-28', fin: '2026-10-01', estado: 'hecha', responsableIds: ['r-k'] }],
   micros: [
-    { id: 'mi-1', proyectoId: 'p-acnur', macroId: 'm-set', nombre: 'Limpieza con el script', fecha: '2026-09-28', dias: 2, estado: 'hecha', responsableIds: ['r-k'] },
-    { id: 'mi-2', proyectoId: 'p-acnur', macroId: 'm-set', nombre: 'Segunda pasada con el pulldata', fecha: '2026-09-30', dias: 1, estado: 'hecha', responsableIds: ['r-k'], momento: 'mediodia' },
-    { id: 'mi-3', proyectoId: 'p-acnur', macroId: 'm-set', nombre: 'Codificación', fecha: '2026-10-01', dias: 1, estado: 'hecha', responsableIds: ['r-k', 'r-r'] },
+    { id: 'mi-1', proyectoId: 'p-agencia', macroId: 'm-set', nombre: 'Limpieza con el script', fecha: '2026-09-28', dias: 2, estado: 'hecha', responsableIds: ['r-k'] },
+    { id: 'mi-2', proyectoId: 'p-agencia', macroId: 'm-set', nombre: 'Segunda pasada con el pulldata', fecha: '2026-09-30', dias: 1, estado: 'hecha', responsableIds: ['r-k'], momento: 'mediodia' },
+    { id: 'mi-3', proyectoId: 'p-agencia', macroId: 'm-set', nombre: 'Codificación', fecha: '2026-10-01', dias: 1, estado: 'hecha', responsableIds: ['r-k', 'r-r'] },
   ],
   bitacora: [], eventos: [], oportunidades: [],
 });
@@ -39,16 +39,16 @@ test('la ronda nueva copia pasos, duraciones, desfases y responsables desde el d
 });
 
 test('al llegar la base se abre la ronda en un solo cambio y el insumo queda recibido', () => {
-  let data = addInsumo('p-acnur', 'Base de octubre', { de: 'ACNUR' })(base());
+  let data = addInsumo('p-agencia', 'Base de octubre', { de: 'AGENCIA' })(base());
   const insumo = data.proyectos[0].insumos[0];
-  assert.equal(insumo.de, 'ACNUR');
+  assert.equal(insumo.de, 'AGENCIA');
   // Mientras no llega, se espera; sin fecha, no vence.
   const espera = loQueEsperoDeOtros(data, '2026-10-20').find((i) => i.kind === 'insumo');
-  assert.equal(espera.de, 'ACNUR');
+  assert.equal(espera.de, 'AGENCIA');
   assert.equal(espera.vencida, false);
 
-  assert.equal(rondaBase(data, 'p-acnur').id, 'm-set');
-  data = abrirRonda({ proyectoId: 'p-acnur', macroBaseId: 'm-set', nombre: 'Ronda 1, octubre', llegada: '2026-10-29', insumoId: insumo.id })(data);
+  assert.equal(rondaBase(data, 'p-agencia').id, 'm-set');
+  data = abrirRonda({ proyectoId: 'p-agencia', macroBaseId: 'm-set', nombre: 'Ronda 1, octubre', llegada: '2026-10-29', insumoId: insumo.id })(data);
   const ronda = data.macros.at(-1);
   assert.equal(ronda.nombre, 'Ronda 1, octubre');
   assert.deepEqual(ronda.ronda, { numero: 1, desdeId: 'm-set', insumoId: insumo.id });
@@ -61,16 +61,16 @@ test('al llegar la base se abre la ronda en un solo cambio y el insumo queda rec
   assert.equal(recibido.rondaMacroId, ronda.id);
   assert.ok(!loQueEsperoDeOtros(data, '2026-10-29').some((i) => i.kind === 'insumo'));
   // La siguiente copia esta ronda y es la 2.
-  assert.equal(rondaBase(data, 'p-acnur').id, ronda.id);
-  data = abrirRonda({ proyectoId: 'p-acnur', macroBaseId: ronda.id, nombre: 'Ronda 2, noviembre', llegada: '2026-11-26' })(data);
+  assert.equal(rondaBase(data, 'p-agencia').id, ronda.id);
+  data = abrirRonda({ proyectoId: 'p-agencia', macroBaseId: ronda.id, nombre: 'Ronda 2, noviembre', llegada: '2026-11-26' })(data);
   assert.equal(data.macros.at(-1).ronda.numero, 2);
 });
 
 test('un insumo que vuelve a pendiente olvida su llegada', () => {
-  let data = addInsumo('p-acnur', 'Base de octubre')(base());
+  let data = addInsumo('p-agencia', 'Base de octubre')(base());
   const id = data.proyectos[0].insumos[0].id;
-  data = updSub('p-acnur', 'insumos', id, { estado: 'recibido', llegoEn: '2026-10-29' })(data);
+  data = updSub('p-agencia', 'insumos', id, { estado: 'recibido', llegoEn: '2026-10-29' })(data);
   assert.equal(data.proyectos[0].insumos[0].llegoEn, '2026-10-29');
-  data = updSub('p-acnur', 'insumos', id, { estado: 'pendiente' })(data);
+  data = updSub('p-agencia', 'insumos', id, { estado: 'pendiente' })(data);
   assert.equal(data.proyectos[0].insumos[0].llegoEn, undefined);
 });

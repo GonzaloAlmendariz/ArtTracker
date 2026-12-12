@@ -419,7 +419,7 @@ function guionDemo() {
   d = addEvento({ titulo: 'Revisión de tablas', tipo: 'reunion', fecha: '2026-07-24', horaInicio: '15:30', horaFin: '16:30', proyectoId: pid['DIG-2026'], responsableIds: [kamila] })(d);
 
   // --- Entregables: cada uno dentro de la macro que lo produce, como en el
-  // modelo del dueño (docs/plan-trabajo-y-revision.md). ---
+  // modelo del dueño (docs/producto/plan-trabajo-y-revision.md). ---
   const etapaCampo = d.macros.find((m) => m.id === macroDe('SAT-2026', 'Trabajo de campo'))?.etapaId ?? null;
   d = addMacro({ proyectoId: pid['SAT-2026'], etapaId: etapaCampo, nombre: 'Redacción del informe de campo', inicio: '2026-08-17', fin: '2026-08-18', responsableId: renzo })(d);
   d = addEntregable(pid['SAT-2026'], { nombre: 'Informe de trabajo de campo', macroId: macroDe('SAT-2026', 'Redacción del informe de campo'), responsableIds: [renzo] })(d);

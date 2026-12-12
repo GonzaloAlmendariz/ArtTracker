@@ -1,6 +1,6 @@
 // Reporte del equipo: cada persona cuenta al final del día, desde su propio
 // enlace, qué hizo en cada proyecto y cómo le fue en cada tarea. ArtTracker
-// publica la «hoja» de cada día en el servicio web (servicio-reporte/) y trae
+// publica la «hoja» de cada día en el servicio web (servicios/reporte-equipo/) y trae
 // los reportes enviados a `data.reportesDia`, una fila por día y persona.
 //
 // La hora límite es la misma del aviso del Cierre del día: a esa hora se

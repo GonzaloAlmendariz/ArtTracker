@@ -10,7 +10,7 @@ export default defineConfig({
     port: 5199,
     strictPort: true,
     // Solo en desarrollo: el navegador habla con el servicio local del
-    // reporte del equipo (cd servicio-reporte && npm run local).
+    // reporte del equipo (cd servicios/reporte-equipo && npm run local).
     proxy: { '/__reporte': { target: 'http://localhost:8790', rewrite: (ruta) => ruta.replace(/^\/__reporte/, '') } },
   },
   // Una sola copia de React aunque los subpaths de @astryxdesign/core se

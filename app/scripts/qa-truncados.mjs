@@ -1,7 +1,7 @@
 // Censo de textos cortados (no falla): recorre las rutas de qa-rutas.mjs con
 // ?demo y cuenta los textos que se ven con elipsis o recortados, y los
 // selectores cuya opción elegida no cabe. Sirve para medir antes y después
-// de un ajuste de ancho (V14 de docs/loop-pulido.md).
+// de un ajuste de ancho (V14 de docs/loops/loop-pulido.md).
 // Con --exigir (D18 del loop de movimiento) falla si hay algún corte fuera de
 // los permitidos: las píldoras del calendario por mes (`.cal-event`), cuyo corte
 // es una decisión abierta del dueño (carriles de alto fijo).

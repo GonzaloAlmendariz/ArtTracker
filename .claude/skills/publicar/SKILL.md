@@ -13,7 +13,7 @@ description: Publica cambios de ArtTracker con preflight local, push autorizado,
    locales adicionales para "aprovechar el push".
 3. Ejecutar los mismos gates disponibles localmente:
    ```bash
-   node agentic/sync-agentic-os.mjs --check
+   node herramientas/agentic/sync-agentic-os.mjs --check
    cd app && npm run build
    node --test app/src/lib/*.test.js
    node --test app/electron/*.test.cjs

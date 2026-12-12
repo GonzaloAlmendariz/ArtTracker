@@ -65,7 +65,7 @@ function Conexion() {
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={clave}
           placeholder="Pega aquí la clave del servicio" onChange={(event) => setClave(event.target.value)} />
       </label>
-      <small>La clave es la línea CLAVE_DUENO del archivo servicio-reporte/.dev.vars. Se pide una sola vez y queda guardada en el llavero de tu Mac.</small>
+      <small>La clave es la línea CLAVE_DUENO del archivo servicios/reporte-equipo/.dev.vars. Se pide una sola vez y queda guardada en el llavero de tu Mac.</small>
       {estado.error && <small className="field-error" role="alert">{estado.error}</small>}
       <button type="submit" className="btn-ghost" disabled={!url.trim() || !clave.trim() || estado.enviando}>
         {estado.enviando ? 'Conectando…' : 'Conectar'}

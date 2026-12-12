@@ -1,4 +1,4 @@
-// Banco del loop de ingreso (U0 de docs/loop-ingreso.md): el reporte diario
+// Banco del loop de ingreso (U0 de docs/loops/loop-ingreso.md): el reporte diario
 // del dueño del 2 oct 2026, tal como lo escribió (con sus erratas de tipeo),
 // y lo que la app debería leer de cada parte. Los nombres de clientes,
 // proyectos y contrapartes son ficticios; el equipo y la forma del reporte son

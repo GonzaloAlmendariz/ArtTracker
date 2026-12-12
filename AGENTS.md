@@ -22,18 +22,18 @@ consume adaptadores generados en `.agents/skills/`; nunca se editan a mano.
 Antes de cambiar esta capa:
 
 ```bash
-node agentic/sync-agentic-os.mjs --check
+node herramientas/agentic/sync-agentic-os.mjs --check
 ```
 
-Después de editar un skill canónico o `agentic/manifest.json`:
+Después de editar un skill canónico o `herramientas/agentic/manifest.json`:
 
 ```bash
-node agentic/sync-agentic-os.mjs --write
-node agentic/sync-agentic-os.mjs --check
-node --test agentic/tests/*.test.mjs
+node herramientas/agentic/sync-agentic-os.mjs --write
+node herramientas/agentic/sync-agentic-os.mjs --check
+node --test herramientas/agentic/tests/*.test.mjs
 ```
 
-El contrato completo está en `docs/agentic-os.md`. Para trabajo no trivial con
+El contrato completo está en `docs/tecnico/agentic-os.md`. Para trabajo no trivial con
 dos o más líneas realmente independientes, `orquestar-trabajo` puede distribuir
 investigación, implementación o revisión con ownership disjunto. Mantener en
 serie tareas pequeñas, contratos abiertos, acciones destructivas, publicación,
@@ -44,7 +44,7 @@ credenciales y cualquier trabajo con archivos solapados.
 - Build: `cd app && npm run build`
 - Dominio: `node --test app/src/lib/*.test.js`
 - Electron: `node --test app/electron/*.test.cjs`
-- Agentic OS: `node agentic/sync-agentic-os.mjs --check`
+- Agentic OS: `node herramientas/agentic/sync-agentic-os.mjs --check`
 - UI: validar la ruta afectada con el navegador integrado y revisar consola.
 - Paquete macOS: `cd app && npm run empaquetar`; verificar el ZIP con
   `unzip -tq` y reportar SHA-256.

@@ -1,4 +1,4 @@
-// Carga percibida al navegar (docs/loop-usabilidad.md, U13).
+// Carga percibida al navegar (docs/loops/loop-usabilidad.md, U13).
 //
 // Mide tareas largas (> 50 ms, PerformanceObserver «longtask») al entrar a
 // cada ruta de qa-rutas, sobre el build de producción: en desarrollo React
