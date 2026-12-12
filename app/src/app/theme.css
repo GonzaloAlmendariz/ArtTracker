@@ -1167,7 +1167,7 @@ svg.lucide { stroke-width: 1.5; }
   border-radius: var(--radius-control);
   will-change: translate, box-shadow;
   backface-visibility: hidden;
-  animation: llegada-levita calc(var(--dur-slow) * 8) both;
+  animation: llegada-levita calc(var(--dur-slow) * 3) both;
 }
 [data-llegada]:focus,
 [data-llegada]:focus-visible { outline: none; }

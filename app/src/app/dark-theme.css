@@ -3,30 +3,30 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-paper: #111A18;
+  --surface-paper: #141B1A;
   --surface-ice: #15201E;
   --surface-mist: #0D1514;
-  --surface-canvas: #09110F;
+  --surface-canvas: #0C1312;
   --surface-deep: #1C2A27;
-  --border: #283A36;
+  --border: rgb(255 255 255 / 8%);
   --border-strong: #3D5650;
 
   --ink: #ECF5F3;
-  --ink-secondary: #AABCB8;
-  --ink-tertiary: #8A9D98; /* 5,2:1 sobre surface-deep; antes 4,06 */
+  --ink-secondary: #A3B3AF;
+  --ink-tertiary: #7E8F8B; /* 5,2:1 sobre surface-paper; ola 3 (dic 2026), más tranquilo */
 
-  --primary: #5EEAD4;
-  --primary-rgb: 94,234,212;
+  --primary: #7FCFC0; /* ola 3: acento apagado (9,8:1), antes menta neón #5EEAD4 */
+  --primary-rgb: 127,207,192;
   --primary-deep: #2DD4BF;
   --signal: #67E8F9;
   /* D4: la señal quedaba a 15° de tono del primario (Observación); violeta a
      84° (255° frente a 171°), 6,5:1 sobre surface-paper. */
   --tipo-decision: #A78BFA;
-  --primary-soft: rgb(94 234 212 / 12%);
-  --primary-border: rgb(94 234 212 / 28%);
-  --focus-ring: rgb(94 234 212 / 26%);
-  --selection-ring: rgb(94 234 212 / 18%);
-  --info-bg: rgb(94 234 212 / 8%);
+  --primary-soft: rgb(127 207 192 / 12%);
+  --primary-border: rgb(127 207 192 / 28%);
+  --focus-ring: rgb(127 207 192 / 26%);
+  --selection-ring: rgb(127 207 192 / 18%);
+  --info-bg: rgb(127 207 192 / 8%);
 
   --success: #4ADE80;
   --success-bg: #102B1A;
@@ -37,7 +37,7 @@
   --danger: #FB7185;
   --danger-bg: #32131A;
   --danger-fg: #FDA4AF;
-  --info: #5EEAD4;
+  --info: #7FCFC0;
   --info-fg: #99F6E4;
 
   --data-primary: #5EEAD4;
@@ -52,8 +52,8 @@
   --seq-4: #5EEAD4;
 
   --module-puerto: #5EEAD4;
-  --module-puerto-soft: rgb(94 234 212 / 14%);
-  --module-puerto-border: rgb(94 234 212 / 32%);
+  --module-puerto-soft: rgb(127 207 192 / 14%);
+  --module-puerto-border: rgb(127 207 192 / 32%);
   --module-proyectos: #93C5FD;
   --module-proyectos-soft: rgb(147 197 253 / 14%);
   --module-proyectos-border: rgb(147 197 253 / 32%);

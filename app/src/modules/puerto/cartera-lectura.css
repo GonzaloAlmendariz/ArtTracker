@@ -2,7 +2,7 @@
    fechas clave de 300 px; el alto sigue al contenido. */
 .cartera-lectura {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(37.5 * var(--space-2)));
   grid-template-areas: "frase frase" "tabla fechas";
   gap: var(--space-3) var(--space-4);
   align-items: start;
