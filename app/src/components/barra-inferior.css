@@ -455,3 +455,85 @@
   .app-shell .equipo-gestion-table .equipo-gestion-sin { min-height: 0; }
   .app-shell .equipo-gestion-table .equipo-gestion-metric { display: flex; align-items: baseline; gap: var(--space-1); }
 }
+
+/* Armonía en iPhone (tanda 5, 12 dic). Revisión pantalla por pantalla a 375,
+   390 y 430 px. Un solo margen de 16 px (el de iOS) para el encabezado, las
+   tarjetas, la barra inferior y el engranaje; todas las tarjetas arrancan en
+   ese mismo borde; la sombra vuelve a ser la corta de la identidad; y el pie
+   «Abrir…» de cada tarjeta es una fila entera, igual en todas las vistas. */
+@media (max-width: 767px) {
+  .app-shell > .app-main { padding-inline: var(--space-4); }
+  .barra-inferior { padding-inline: var(--space-4); }
+  .barra-superior-ajustes { right: var(--space-4); }
+
+  /* Mismo borde para todo: el contenido del proyecto sangraba 2 px y
+     Reuniones 16 px respecto del encabezado. */
+  .app-shell .proy-contenido { padding-inline: 0; }
+  .app-shell .gestion-body { padding-inline: 0; }
+
+  /* La sombra de Astryx (dos capas negras al 10 %) pisaba la de la
+     identidad y dejaba un labio gris bajo cada tarjeta. */
+  .app-shell { --contenedor-sombra: var(--shadow-e1); }
+
+  /* Pie «Abrir…»: fila completa, texto a la izquierda y flecha a la
+     derecha. En Resumen la línea de arriba arrancaba a media tarjeta. */
+  .app-shell .view-region-body > .btn-quiet:last-child { align-self: stretch; width: auto; justify-content: space-between; }
+
+  /* La cifra de cada región va bajo el título, alineada con él, en vez de
+     quedar suelta a la derecha en su propia línea. */
+  .app-shell .view-region-head-copy { flex-basis: 100%; }
+  .app-shell .view-region-head-meta { margin-left: 0; text-align: left; white-space: normal; }
+
+  /* Hoy: icono y texto de las esperas en el mismo riel que la casilla y el
+     texto de las tareas (estaban 4 px corridos). */
+  .app-shell .hoy-li:not(.hoy-li-marcable) > .hoy-fila,
+  .app-shell .hoy-grupo li:not(.hoy-li-marcable) > .hoy-fila {
+    padding-left: calc(var(--space-5) + var(--space-1) / 2);
+    column-gap: calc(var(--space-3) + var(--space-1) / 2);
+  }
+
+  /* Resumen › Etapa: los selectores sin borde llevan su texto al riel de la
+     tarjeta, no 12 px adentro. */
+  .app-shell .ficha-ciclo-condicion > :first-child .astryx-button.ghost,
+  .app-shell .ficha-ciclo-condicion > .astryx-button.ghost:first-child { margin-inline-start: calc(-1 * var(--space-3)); }
+
+  /* Gantt: la pista habla de clic, arrastrar y Alt con flechas; en el
+     teléfono no aplica. La ayuda completa sigue en el botón de ayuda. */
+  .app-shell .pista-primer-uso[data-pista="cronograma"] { display: none; }
+
+  /* Calendario › Agenda: la hora pasa arriba del título, en la misma
+     columna, y el evento usa todo el ancho (la columna «Todo el día» dejaba
+     al título en una tira angosta). */
+  .app-shell .cal-agenda-row {
+    grid-template-columns: var(--space-1) minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .app-shell .cal-agenda-row > i { grid-row: 1 / span 3; }
+  .app-shell .cal-agenda-time { grid-column: 2; grid-row: 1; display: flex; gap: var(--space-1); }
+  .app-shell .cal-agenda-copy { grid-column: 2; grid-row: 2; }
+  .app-shell .cal-agenda-avatars { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+  .app-shell .cal-agenda-state { grid-column: 2; grid-row: 3; }
+  .app-shell .cal-agenda-day > header { padding: var(--space-3) var(--space-2) 0; }
+
+  /* Coordinación: la banda de filtros en orden: rótulo, opciones y la fecha
+     de corte en una línea propia y a la izquierda. */
+  .app-shell .coordinacion-banda { padding: var(--space-3); gap: var(--space-2); }
+  .app-shell .coordinacion-banda-copy { flex: 1 1 100%; align-items: flex-start; }
+  .app-shell .coordinacion-corte { margin-left: 0; padding: var(--space-1) var(--space-2); }
+}
+@media (max-width: 767px) {
+  /* El icono de la banda le quitaba ancho a «Solo aprobados», que se partía
+     en dos líneas; el rótulo ya dice de qué se trata. */
+  .app-shell .coordinacion-banda-copy > svg { display: none; }
+  /* Los enlaces al pie de «Agenda de hoy» empezaban su texto 8 px más adentro
+     que el título y las horas; el relleno del botón ya hace de margen. */
+  .app-shell .hoy-agenda > .btn-quiet { margin-inline: var(--space-2); }
+  /* Funciones: la ayuda quedaba en una columna angosta de cinco líneas junto
+     al resumen; en el teléfono el resumen baja debajo, alineado a la izquierda. */
+  .app-shell .asignaciones-head { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+  .app-shell .asignaciones-resumen { justify-self: start; padding-left: 0; border-left: 0; }
+  /* Reporte del día: «Proyectos activos» se partía en dos líneas. */
+  .app-shell .reunion-proyectos-head { flex-wrap: wrap; row-gap: var(--space-1); }
+  .app-shell .reunion-proyectos-head .micro-label { white-space: nowrap; }
+  .app-shell .reporte-proyectos-acciones { gap: var(--space-2); }
+}
