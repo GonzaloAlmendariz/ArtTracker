@@ -98,6 +98,9 @@ se sale de la pantalla o si un globo no es hoja inferior (revisar también sobre
 `npm run qa:franjas`: ningún bloque, tarjeta o fila lleva una franja lateral de
 acento (borde más grueso o de color a un lado); regla del dueño del 12 dic 2026:
 el estado se dice con tono de fondo, icono y palabra.
+`npm run qa:brillos`: en claro y oscuro, ninguna caja lleva un brillo claro
+arriba (sombra interior `inset 0 1px` más clara que su fondo o borde superior
+más claro que el inferior); regla del dueño del 12 dic 2026.
 `?demo=reunion` carga la misma demo con una reunión de estatus reciente; los
 `qa:*` que recorren rutas la visitan en un escenario del Resumen operativo.
 

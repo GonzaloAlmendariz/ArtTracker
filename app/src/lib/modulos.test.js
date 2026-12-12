@@ -8,10 +8,20 @@ import { NAVIGATION_SECTIONS } from '../app/navigation.js';
 import { calcularAtenciones } from './attention.js';
 import { demoDataset } from './demo-dataset.js';
 
-test('una instalación nueva nace con todos los módulos opcionales apagados', () => {
-  assert.equal(modulosActivos({}).size, 0);
-  assert.equal(modulosActivos(undefined).size, 0);
-  for (const modulo of MODULOS_OPCIONALES) assert.equal(moduloActivo({}, modulo.id), false);
+test('una instalación nueva nace con los módulos opcionales apagados, salvo Equipo', () => {
+  assert.deepEqual([...modulosActivos({})], ['equipo']);
+  assert.deepEqual([...modulosActivos(undefined)], ['equipo']);
+  for (const modulo of MODULOS_OPCIONALES) assert.equal(moduloActivo({}, modulo.id), modulo.id === 'equipo');
+});
+
+test('Equipo nace encendido y se puede apagar y volver a encender', () => {
+  const data = { ajustes: {} };
+  const apagado = cambiarModulo('equipo', false)(data);
+  assert.deepEqual(apagado.ajustes.modulos, { equipo: false });
+  assert.equal(moduloActivo(apagado.ajustes, 'equipo'), false);
+  const encendido = cambiarModulo('equipo', true)(apagado);
+  assert.deepEqual(encendido.ajustes.modulos, {});
+  assert.equal(moduloActivo(encendido.ajustes, 'equipo'), true);
 });
 
 test('lo que no es un módulo opcional siempre está disponible', () => {
@@ -42,14 +52,15 @@ test('encender y apagar un módulo no toca nada más de los datos', () => {
 
 test('las alertas de un módulo apagado no aparecen; las del núcleo sí', () => {
   const items = [{ tipo: 'carga' }, { tipo: 'riesgo' }, { tipo: 'entregable' }, { tipo: 'espera' }];
-  assert.deepEqual(filtrarAlertasPorModulos(items, {}).map((i) => i.tipo), ['entregable', 'espera']);
+  assert.deepEqual(filtrarAlertasPorModulos(items, { modulos: { equipo: false } }).map((i) => i.tipo), ['entregable', 'espera']);
+  assert.deepEqual(filtrarAlertasPorModulos(items, {}).map((i) => i.tipo), ['carga', 'entregable', 'espera']);
   assert.equal(filtrarAlertasPorModulos(items, { modulos: { equipo: true, riesgos: true } }).length, 4);
 });
 
 test('con la demo y todo apagado no hay alertas de carga, riesgo ni funciones', () => {
   const hoy = '2026-09-28';
   const demo = demoDataset({ hoy });
-  const apagado = calcularAtenciones({ ...demo, ajustes: { ...demo.ajustes, modulos: {} } }, hoy);
+  const apagado = calcularAtenciones({ ...demo, ajustes: { ...demo.ajustes, modulos: { equipo: false } } }, hoy);
   const opcionales = new Set(MODULOS_OPCIONALES.flatMap((m) => m.alertas));
   assert.equal(apagado.some((item) => opcionales.has(item.tipo)), false);
 });

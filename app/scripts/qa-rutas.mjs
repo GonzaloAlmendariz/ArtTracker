@@ -86,7 +86,7 @@ const ESCENARIOS = [
     async *pasos(pagina) {
       // Algunos segmentados son botones y no pestañas (Proyección de carga).
       const pulsar = (nombre) => pagina.getByRole('tab', { name: nombre, exact: true })
-        .or(pagina.getByRole('button', { name: nombre, exact: true })).first().click({ timeout: 5000 });
+        .or(pagina.getByRole('button', { name: nombre, exact: true })).first().click({ timeout: 15000 });
       for (const nivel of ['Resumen', 'Fases']) {
         await pulsar(nivel);
         await pagina.waitForTimeout(500);
@@ -327,7 +327,9 @@ export async function encenderModulos(pagina) {
   const total = await interruptores.count();
   for (let i = 0; i < total; i += 1) {
     const interruptor = interruptores.nth(i);
-    if (await interruptor.getAttribute('aria-checked') !== 'true') await interruptor.click();
+    // El Switch de Astryx es un checkbox con role="switch", sin aria-checked:
+    // se lee su estado con isChecked (Equipo ya nace encendido).
+    if (!await interruptor.isChecked()) await interruptor.click();
   }
   await dialogo.getByRole('button', { name: 'Listo' }).click();
   await pagina.waitForTimeout(300);

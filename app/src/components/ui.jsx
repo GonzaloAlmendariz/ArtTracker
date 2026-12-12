@@ -91,6 +91,16 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
   // grandes las secciones están en la C del riel.
   const pestanas = usePestanasDestino();
   const modos = useModosDeTitulo();
+  // En el celular (dueño, 12 dic): antetítulo, pestañas y título decían lo
+  // mismo dos veces («Calendario · Calendario | Cruces · Cruces»). Lo que ya
+  // dice una pestaña no se repite: esas piezas se marcan y el CSS del celular
+  // las oculta a la vista (el h1 sigue para lectores de pantalla).
+  const etiquetas = new Set([
+    pestanas?.props?.destino?.titulo,
+    ...(pestanas?.props?.pestanas ?? []).map((p) => p.etiqueta),
+  ].filter(Boolean));
+  const tituloRepetido = Boolean(pestanas) && typeof title === 'string' && etiquetas.has(title);
+  const antetituloRepetido = Boolean(pestanas) && typeof eyebrow === 'string' && etiquetas.has(eyebrow);
   return (
     <header
       className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
@@ -108,12 +118,14 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
             </>
           ) : (
             <>
-              {eyebrow}
+              {antetituloRepetido ? <span className="page-header-antetitulo-repetido">{eyebrow}</span> : eyebrow}
               {pestanas}
             </>
           )}
         </span>
-        {modos ? <div className="page-header-titulo"><h1>{title}</h1>{modos}</div> : <h1>{title}</h1>}
+        {modos
+          ? <div className="page-header-titulo"><h1>{title}</h1>{modos}</div>
+          : <h1 className={tituloRepetido ? 'page-header-titulo-repetido' : undefined}>{title}</h1>}
       </div>
       {(meta || action || modes) && (
         <div className="page-header-end">

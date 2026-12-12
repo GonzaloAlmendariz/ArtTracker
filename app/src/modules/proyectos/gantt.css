@@ -749,7 +749,7 @@
   background: linear-gradient(180deg,
     color-mix(in srgb, var(--p-color) 88%, var(--surface-paper) 12%),
     var(--p-color));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), var(--shadow-low);
+  box-shadow: var(--shadow-low);
   transition: box-shadow var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-std);
 }
 .gantt-barra.is-macro:hover { filter: brightness(1.04); }

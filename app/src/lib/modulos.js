@@ -4,7 +4,10 @@
 // alertas propias. Apagar un módulo nunca toca sus datos: solo los oculta.
 //
 // La preferencia vive en `data.ajustes.modulos` como { [id]: true }. Lo que no
-// está en el mapa cuenta como apagado: así nace una instalación nueva.
+// está en el mapa cuenta como apagado: así nace una instalación nueva. La
+// excepción es un módulo con `porDefecto: true` (Equipo, pedido del dueño el
+// 12 dic 2026: «equipo sí es algo que hacemos todo el tiempo»): nace
+// encendido y apagarlo se guarda como { [id]: false }.
 
 export const MODULOS_OPCIONALES = Object.freeze([
   Object.freeze({
@@ -30,6 +33,7 @@ export const MODULOS_OPCIONALES = Object.freeze([
   }),
   Object.freeze({
     id: 'equipo',
+    porDefecto: true,
     titulo: 'Equipo y carga',
     descripcion: 'Carga de cada persona, disponibilidad, proyección, funciones por proyecto y coordinación del equipo.',
     secciones: Object.freeze([
@@ -83,7 +87,9 @@ export function moduloOpcional(id) {
 // ¿Está encendido el módulo? Un id que no es opcional siempre lo está.
 export function moduloActivo(ajustes, id) {
   if (!POR_ID.has(id)) return true;
-  return ajustes?.modulos?.[id] === true;
+  const valor = ajustes?.modulos?.[id];
+  if (POR_ID.get(id).porDefecto) return valor !== false;
+  return valor === true;
 }
 
 export function modulosActivos(ajustes) {
@@ -127,8 +133,9 @@ export function cambiarModulo(id, activo) {
   return (data) => {
     if (!POR_ID.has(id)) return data;
     const actuales = { ...(data.ajustes?.modulos ?? {}) };
-    if (activo) actuales[id] = true;
-    else delete actuales[id];
+    const porDefecto = POR_ID.get(id).porDefecto === true;
+    if (activo === porDefecto) delete actuales[id];
+    else actuales[id] = activo;
     return { ...data, ajustes: { ...(data.ajustes ?? {}), modulos: actuales } };
   };
 }
