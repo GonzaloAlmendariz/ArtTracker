@@ -69,6 +69,7 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 | `GET /notas?proyecto&desde&limite` | Bitácora |
 | `GET /buscar?q=` | Proyectos, actividades, entregables y notas |
 | `GET /equipo` | Personas con su id |
+| `GET /vencidos?proyecto=` | Macros y micros vencidas sin cerrar, lo más atrasado primero, con sus entregables pendientes |
 | `GET /operaciones` | Catálogo público con esquemas |
 | `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
 | `POST /lote` | `{ "operaciones": [{ "op", "args" }] }`: todo o nada |
@@ -92,6 +93,37 @@ curl -s "https://<dominio>/api/v1/operaciones/actividad.mover?vista_previa=1" \
   -H "Authorization: Bearer $ARTTRACKER_CLAVE" -H 'content-type: application/json' \
   -d '{"args":{"tipo":"macro","id":"m-…","fin":"2026-08-21","motivo":"Acordado por correo con el cliente"}}'
 ```
+
+### Poner el plan al día
+
+Cuando el plan queda viejo (decenas de actividades vencidas sin cerrar), se
+resuelve de una vez con `vencidos.resolver`:
+
+```json
+{ "args": { "items": [
+  { "tipo": "macro", "id": "m-…", "accion": "hecha" },
+  { "tipo": "macro", "id": "m-…", "accion": "mover", "dias": 14, "motivo": "Acordado por correo" },
+  { "tipo": "micro", "id": "mi-…", "accion": "mover", "desde": "2026-12-15" },
+  { "tipo": "micro", "id": "mi-…", "accion": "no_aplica", "motivo": "El cliente lo retiró" }
+], "cerrarEntregables": false } }
+```
+
+- `hecha`: se hizo; con quiénes, si se dan `responsableIds` (si no, sus responsables).
+- `mover`: corre la actividad `dias` días o la hace empezar en `desde`, con la
+  misma duración. Una macro arrastra sus micros abiertas.
+- `no_aplica`: ya no se hará. No se borra: queda cerrada con
+  `noAplica: { en, motivo }`, que la saca de vencidos, atención y avance
+  pendiente. `actividad.reabrir` la devuelve y quita la marca.
+- Con entregables sin entregar, `hecha` pide `cerrarEntregables: true` (los da
+  por entregados). `no_aplica` no se acepta: nunca se da por entregado lo que
+  no se entregó; esos entregables se resuelven aparte.
+- Todo o nada. La vista previa trae `detalle`: una línea por actividad.
+
+Solo desde la app (no desde agentes): `cronograma.reimportar` aplica una
+versión nueva del Excel sobre un proyecto sin duplicar, y
+`migrarRumbo(destino, rumbo)` suma la cartera de Rumbo (la app antes de
+cambiar de nombre). Ver `app/src/lib/operaciones/reimportar.js` y
+`migrar-rumbo.js`.
 
 ## Conector MCP (`/mcp`)
 

@@ -34,6 +34,7 @@ const LECTURAS = [
   { name: 'agenda', title: 'Agenda', description: 'Eventos e hitos entre dos fechas.', inputSchema: objeto({ desde: { type: 'string', format: 'date' }, hasta: { type: 'string', format: 'date' } }), consulta: 'agenda' },
   { name: 'notas', title: 'Notas', description: 'Bitácora (reuniones, decisiones, avances), la más reciente primero.', inputSchema: objeto({ proyectoId: { type: 'string' }, desde: { type: 'string', format: 'date' }, limite: { type: 'integer', minimum: 1, maximum: 200 } }), consulta: 'notas' },
   { name: 'buscar', title: 'Buscar', description: 'Busca en proyectos, actividades, entregables y notas.', inputSchema: objeto({ q: { type: 'string', minLength: 2 } }, ['q']), consulta: 'buscar' },
+  { name: 'vencidos', title: 'Vencido sin cerrar', description: 'Macros y micros vencidas sin cerrar, lo más atrasado primero. Para ponerlas al día usa vencidos_resolver (hecha, mover o no_aplica), primero con vista_previa.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'vencidos' },
   { name: 'equipo', title: 'Equipo', description: 'Personas activas con su id (para responsableIds).', inputSchema: objeto(), consulta: 'equipo' },
 ];
 

@@ -11,6 +11,8 @@
 import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { aplicarReimportacion, planReimportacion } from './reimportar.js';
+import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 
 export class ErrorOperacion extends Error {
   constructor(mensaje, codigo = 'invalida') {
@@ -260,13 +262,48 @@ const definiciones = [
     nombre: 'actividad.reabrir',
     grupo: 'plan',
     titulo: 'Reabrir una actividad hecha',
-    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha.',
+    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha (o cerrada como «ya no aplica»).',
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
     construir: (a, d) => {
       if (actividad(d, a.tipo, a.id).estado !== 'hecha') falla('La actividad no está hecha', 'conflicto');
-      return mut.reabrirActividadRealizada({ kind: a.tipo, id: a.id });
+      const reabrir = mut.reabrirActividadRealizada({ kind: a.tipo, id: a.id });
+      const sinMarca = quitarNoAplica(a.tipo, a.id);
+      return (datos) => sinMarca(reabrir(datos));
     },
     resumen: (a, d) => `Reabrir «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+
+  {
+    nombre: 'vencidos.resolver',
+    grupo: 'plan',
+    titulo: 'Poner al día lo vencido',
+    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables (solo con «hecha»): también da por entregados sus entregables pendientes. «no_aplica» no se acepta si la actividad tiene entregables sin entregar.',
+    esquema: objeto({
+      items: {
+        type: 'array', minItems: 1, maxItems: 300,
+        items: objeto({
+          tipo: TIPO_ACTIVIDAD,
+          id: ID,
+          accion: { type: 'string', enum: ACCIONES_VENCIDOS },
+          dias: { type: 'integer', minimum: -365, maximum: 365, description: 'Para «mover»: días a correr (positivo = más tarde).' },
+          desde: { ...DIA, description: 'Para «mover», en vez de «dias»: nuevo día de inicio (AAAA-MM-DD).' },
+          motivo: MOTIVO,
+          responsableIds: IDS,
+        }, ['tipo', 'id', 'accion']),
+      },
+      cerrarEntregables: { type: 'boolean', default: false },
+    }, ['items']),
+    construir: (a, d, ctx) => {
+      const { producir, problemas } = planResolucion(d, a, ctx);
+      if (problemas.length) falla(`No se puede poner al día: ${problemas.join('; ')}`, 'conflicto');
+      return producir;
+    },
+    resumen: (a, d, ctx) => {
+      const { lineas } = planResolucion(d, a, ctx);
+      return lineas.length === 1 ? lineas[0] : `Poner al día ${lineas.length} actividades vencidas`;
+    },
+    // Una línea por actividad, para la vista previa.
+    detalle: (a, d, ctx) => planResolucion(d, a, ctx).lineas,
   },
 
   // Esperas: lo que se espera de alguien de fuera
@@ -457,6 +494,41 @@ const definiciones = [
       return mut.updEvento(a.id, { fecha: a.fecha, ...(a.horaInicio ? { horaInicio: a.horaInicio, horaFin: a.horaFin } : {}) });
     },
     resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
+  },
+
+  // ── Solo interfaz: reimportar un cronograma ─────────────────────────────
+  {
+    nombre: 'cronograma.reimportar',
+    grupo: 'plan',
+    titulo: 'Reimportar el cronograma',
+    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como «ya no aplica» lo importado antes que ya no aparece (salvo lo que tiene entregables sin entregar, que queda abierto). Solo desde la app.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID,
+      plan: { type: 'object', description: 'El plan que devuelve analizarLibroCronograma (con activities).' },
+      desaparecidas: { type: 'string', enum: ['conservar', 'no_aplica'], default: 'conservar' },
+      updateDeadline: { type: 'boolean', default: true },
+      createDeliverables: { type: 'boolean', default: true },
+      feriados: { type: 'array', maxItems: 400 },
+    }, ['proyectoId', 'plan']),
+    construir: (a, d, ctx) => {
+      proyecto(d, a.proyectoId);
+      let r;
+      try {
+        r = aplicarReimportacion(d, { ...a, hoy: ctx.hoy, ahora: ctx.ahora });
+      } catch (error) {
+        if (error instanceof TypeError) falla(error.message, 'invalida');
+        throw error;
+      }
+      // Lo que tiene entregables sin entregar queda abierto; la vista previa
+      // lo dice en su línea.
+      return () => r.datos;
+    },
+    resumen: (a, d, ctx) => {
+      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy });
+      return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
+    },
+    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
   },
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────

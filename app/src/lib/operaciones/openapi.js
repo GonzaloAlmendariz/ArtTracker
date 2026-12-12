@@ -49,6 +49,7 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
     '/notas': lectura('Notas', 'Bitácora, la más reciente primero.', [param('proyecto', 'Id del proyecto.'), param('desde', 'AAAA-MM-DD', { format: 'date' }), param('limite', 'Máximo 200.')]),
     '/buscar': lectura('Buscar', 'Busca en proyectos, actividades, entregables y notas.', [param('q', 'Texto a buscar (mínimo 2 letras).')]),
     '/equipo': lectura('Equipo', 'Personas activas con su id (para responsableIds).'),
+    '/vencidos': lectura('Vencido sin cerrar', 'Macros y micros vencidas sin cerrar de los proyectos en curso, lo más atrasado primero, con sus entregables pendientes. Se resuelven con POST /operaciones/vencidos.resolver.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/operaciones': lectura('Catálogo de operaciones', 'Operaciones que se pueden pedir, con su esquema de entrada.'),
     '/lote': {
       post: {
