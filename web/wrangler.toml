@@ -15,10 +15,22 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
 
-# Datos y respaldos. Crear con «npx wrangler r2 bucket create arttracker-datos».
-[[r2_buckets]]
-binding = "DATOS"
-bucket_name = "arttracker-datos"
+# Datos, respaldos, claves y registro de operaciones: un Durable Object con
+# SQLite (plan gratuito, sin tarjeta). Ver src/almacen-do.js.
+[[durable_objects.bindings]]
+name = "ALMACEN"
+class_name = "AlmacenArtTracker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AlmacenArtTracker"]
+
+# Más adelante, para pasar a R2 (pide activar R2 en la cuenta): crear el
+# bucket, descomentar esto y volver a subir los datos desde la app. Si el
+# binding DATOS existe, el Worker lo usa en vez del Durable Object.
+# [[r2_buckets]]
+# binding = "DATOS"
+# bucket_name = "arttracker-datos"
 
 # Configuración sin valores en el repositorio (van como secretos del Worker,
 # ver el guion de web/LEEME.md):

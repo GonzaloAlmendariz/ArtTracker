@@ -1,7 +1,8 @@
 // ArtTracker en la web (Cloudflare Worker).
 //
 // Sirve la app (build web en ../app/dist-nube, como assets estáticos) y una API
-// pequeña para sus datos, que viven como un JSON en R2. Delante va Cloudflare
+// pequeña para sus datos, que viven como un JSON en un Durable Object con
+// SQLite (plan gratuito) o en R2 si se configura (ver almacen-do.js). Delante va Cloudflare
 // Access: sin login por correo no se llega ni a la app ni a la API.
 //
 //   GET  /api/yo                 quién soy y si puedo editar
@@ -19,6 +20,7 @@
 //   GET  /api/reporte/reportes|avisos?desde=AAAA-MM-DD             (editores)
 //   *    /api/v1/*, /mcp         API abierta y MCP, con clave (ver modulos.js)
 import { quienLlama } from './acceso.js';
+import { bucketDe } from './almacen-do.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
 import { crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
@@ -62,7 +64,7 @@ async function api(request, env, usuario, ruta) {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
     if (metodo === 'GET') {
-      const leido = await leer(env.DATOS);
+      const leido = await leer(bucketDe(env));
       if (!leido) return error('Todavía no hay datos guardados.', 404);
       return new Response(leido.texto, {
         headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', etag: leido.etag },
@@ -75,7 +77,7 @@ async function api(request, env, usuario, ruta) {
       }
       const crear = request.headers.get('if-none-match') === '*';
       const etag = request.headers.get('if-match');
-      const resultado = await escribir(env.DATOS, await request.text(), crear ? { crear } : { etag });
+      const resultado = await escribir(bucketDe(env), await request.text(), crear ? { crear } : { etag });
       if (!resultado.ok) return error(resultado.error, resultado.estado);
       return json({ ok: true }, 200, { etag: resultado.etag });
     }
@@ -83,14 +85,14 @@ async function api(request, env, usuario, ruta) {
   }
 
   if (ruta === '/api/consulta' && metodo === 'GET') {
-    const actual = await datosDe(env.DATOS);
+    const actual = await datosDe(bucketDe(env));
     return json({ ok: true, datos: actual ? redactarSnapshot(quitarSecretos(actual.datos)) : null });
   }
 
   if (ruta === '/api/exportar' && metodo === 'GET') {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
-    const actual = await datosDe(env.DATOS);
+    const actual = await datosDe(bucketDe(env));
     if (!actual) return error('Todavía no hay datos guardados.', 404);
     const fecha = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
     return new Response(JSON.stringify(quitarSecretos(actual.datos), null, 2), {
@@ -105,14 +107,14 @@ async function api(request, env, usuario, ruta) {
   if (ruta === '/api/respaldos' && metodo === 'GET') {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
-    return json({ ok: true, respaldos: await listarRespaldos(env.DATOS) });
+    return json({ ok: true, respaldos: await listarRespaldos(bucketDe(env)) });
   }
 
   const respaldo = ruta.match(/^\/api\/respaldos\/([^/]+)$/);
   if (respaldo && metodo === 'GET') {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
-    const texto = await leerRespaldo(env.DATOS, decodeURIComponent(respaldo[1]));
+    const texto = await leerRespaldo(bucketDe(env), decodeURIComponent(respaldo[1]));
     if (!texto) return error('Ese respaldo no existe.', 404);
     return new Response(texto, { headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8' } });
   }
@@ -137,16 +139,16 @@ async function api(request, env, usuario, ruta) {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
     if (metodo !== 'GET' && !mismoOrigen(request)) return error('Solo la propia app puede cambiar claves.', 403);
-    if (ruta === '/api/claves' && metodo === 'GET') return json({ ok: true, claves: await listarClaves(env.DATOS) });
+    if (ruta === '/api/claves' && metodo === 'GET') return json({ ok: true, claves: await listarClaves(bucketDe(env)) });
     if (ruta === '/api/claves' && metodo === 'POST') {
       let cuerpo = {};
       try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
-      const r = await crearClave(env.DATOS, { nombre: cuerpo.nombre, alcance: cuerpo.alcance, creadaPor: usuario.correo });
+      const r = await crearClave(bucketDe(env), { nombre: cuerpo.nombre, alcance: cuerpo.alcance, creadaPor: usuario.correo });
       return r.ok ? json({ ok: true, clave: r.clave, datos: r.datos }, 201) : error(r.error, r.estado);
     }
     const revocar = ruta.match(/^\/api\/claves\/([^/]+)\/revocar$/);
     if (revocar && metodo === 'POST') {
-      const r = await revocarClave(env.DATOS, decodeURIComponent(revocar[1]));
+      const r = await revocarClave(bucketDe(env), decodeURIComponent(revocar[1]));
       return r.ok ? json({ ok: true, datos: r.datos }) : error(r.error, r.estado);
     }
     return error('Método no permitido.', 405);
@@ -161,10 +163,10 @@ function contextoModulo(env) {
   return {
     env,
     leer: async () => {
-      const actual = await datosDe(env.DATOS);
+      const actual = await datosDe(bucketDe(env));
       return actual ? { datos: actual.datos, etag: actual.etag } : null;
     },
-    escribir: (datos, etag) => escribir(env.DATOS, JSON.stringify(datos), etag ? { etag } : { crear: true }),
+    escribir: (datos, etag) => escribir(bucketDe(env), JSON.stringify(datos), etag ? { etag } : { crear: true }),
   };
 }
 
@@ -200,3 +202,6 @@ export function crearWorker({ fetchImpl } = {}) {
 }
 
 export default crearWorker();
+
+// La clase del Durable Object tiene que exportarse desde el archivo principal.
+export { AlmacenArtTracker } from './almacen-do.js';

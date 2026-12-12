@@ -6,12 +6,15 @@ vivan en una sola máquina.
 
 - **La app**: el build web de `app/` (`npm run build:nube`), servido como
   archivos estáticos.
-- **Los datos**: un solo JSON en R2 (`datos/arttracker-data.json`). Guardar
+- **Los datos**: un solo JSON (`datos/arttracker-data.json`) en un Durable
+  Object con SQLite (`src/almacen-do.js`; plan gratuito, sin tarjeta), que
+  imita lo que se usaba de R2. Para pasar a R2 más adelante basta el binding
+  `DATOS` (comentado en `wrangler.toml`) y volver a subir los datos. Guardar
   exige el etag de lo que se leyó: si otro dispositivo guardó antes, el guardado
   se rechaza y la app pide recargar. Nada se pisa en silencio.
 - **Respaldos**: el primer guardado de cada hora (hora de Lima) deja una copia
-  del estado anterior en `respaldos/`. Conviene una regla de ciclo de vida en
-  R2 que borre los de más de 90 días.
+  del estado anterior en `respaldos/`. El propio almacén borra los respaldos de
+  más de 90 días (máximo 400) y los registros de operaciones de más de 180.
 - **Acceso**: Cloudflare Access delante de todo. Sin login por correo no se ve
   ni la app ni la API. Los correos de `EDITORES` editan; cualquier otro correo
   que Access deje pasar solo consulta (`/api/consulta`, versión recortada).
@@ -50,7 +53,7 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 2. En Claude, Codex u otro cliente MCP: servidor `https://<dominio>/mcp` con
    cabecera `Authorization: Bearer at_…`. Para REST, la misma cabecera contra
    `https://<dominio>/api/v1`.
-3. Cada escritura queda registrada en R2 (`operaciones/<fecha>/…`): quién
+3. Cada escritura queda registrada en el almacén (`operaciones/<fecha>/…`): quién
    (la clave), qué operación y cuándo.
 
 ## Desplegar: guion paso a paso (desde la Mac; no se ha hecho)
@@ -71,10 +74,8 @@ cd app && npm ci && npm run build:nube && cd ../web
 npx wrangler@4 login
 npx wrangler@4 whoami                       # confirma la cuenta
 
-# 2. Lugar de los datos y sus respaldos
-npx wrangler@4 r2 bucket create arttracker-datos
-npx wrangler@4 r2 bucket lifecycle add arttracker-datos respaldos-90d respaldos/ --expire-days 90 --force
-npx wrangler@4 r2 bucket lifecycle add arttracker-datos operaciones-180d operaciones/ --expire-days 180 --force
+# 2. Lugar de los datos: nada que hacer; el Durable Object se crea al desplegar.
+#    (Solo si se activa R2: crear el bucket arttracker-datos y descomentar DATOS.)
 
 # 3. Primer despliegue (queda en https://arttracker.<cuenta>.workers.dev)
 npx wrangler@4 deploy
@@ -124,8 +125,6 @@ node scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
 ## Lista para el día del despliegue
 
 - [ ] Cuenta de Cloudflare elegida (la del servicio del reporte sirve).
-- [ ] Bucket `arttracker-datos` creado; regla de ciclo de vida para
-      `respaldos/` (90 días) y `operaciones/` (180 días).
 - [ ] `npm run desplegar` sin errores; la app abre en `*.workers.dev`.
 - [ ] Access: aplicación con política por correo; secretos `ACCESS_EQUIPO`,
       `ACCESS_AUD`, `EDITORES` y `REPORTE_CLAVE` cargados; `workers.dev`
@@ -152,6 +151,6 @@ publican las mismas hojas: no se pisan reportes, pero conviene usar una.
 ## Probar en local
 
 ```bash
-npm test                 # pruebas con un R2 en memoria y JWT de prueba
+npm test                 # pruebas con R2 en memoria, el almacén sobre SQLite y JWT de prueba
 npm run local            # build + wrangler dev sin Access, solo en localhost
 ```
