@@ -735,8 +735,8 @@ function Shell({ tema, onCambiarTema }) {
       : '/proyectos'}?nuevo=1`),
   }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto]);
 
-  // Exportar, importar y el informe PDF corren de a uno: un segundo clic
-  // mientras el primero trabaja no abre otro diálogo ni otro PDF.
+  // Exportar e importar corren de a uno: un segundo clic mientras el primero
+  // trabaja no abre otro diálogo.
   const [, correrAccion] = useAccionEnCurso();
   const hacerExport = () => correrAccion('exportar', async () => {
     const ok = await exportar();
@@ -745,28 +745,6 @@ function Shell({ tema, onCambiarTema }) {
   const hacerImport = () => correrAccion('importar', async () => {
     const ok = await importar();
     if (ok) toast({ body: 'Datos importados', uniqueID: 'import' });
-  });
-  const hacerCorteEjecutivo = () => correrAccion('informe', async () => {
-    try {
-      const { generarCorteEjecutivo, nombreCorteEjecutivo } = await import('../lib/portfolio-report.js');
-      const contenido = generarCorteEjecutivo(data);
-      const nombre = nombreCorteEjecutivo();
-      let ok;
-      if (window.arttracker?.exportPortfolio) {
-        ok = await window.arttracker.exportPortfolio(contenido, nombre);
-      } else {
-        const blob = new Blob([contenido], { type: 'text/html;charset=utf-8' });
-        const enlace = document.createElement('a');
-        enlace.href = URL.createObjectURL(blob);
-        enlace.download = nombre.replace(/\.pdf$/i, '.html');
-        enlace.click();
-        setTimeout(() => URL.revokeObjectURL(enlace.href), 0);
-        ok = true;
-      }
-      if (ok) toast({ body: 'Informe de cartera exportado', uniqueID: 'portfolio-report' });
-    } catch (e) {
-      setError(errorConPaso('No se pudo exportar el informe de cartera.', 'Si el archivo está abierto en otro programa, ciérralo; o elige otra carpeta y vuelve a intentarlo.', e));
-    }
   });
 
   if (!data) return <Splash />;
@@ -799,7 +777,6 @@ function Shell({ tema, onCambiarTema }) {
         onCatalogos={() => setCatalogosAbierto(true)}
         onAtajos={() => setAtajosAbierto(true)}
         onRespaldos={() => setRespaldosAbierto(true)}
-        onCorte={hacerCorteEjecutivo}
         onImport={hacerImport}
         onExport={hacerExport}
         tema={tema}
@@ -903,7 +880,6 @@ function Shell({ tema, onCambiarTema }) {
               abrirRespaldos: () => setRespaldosAbierto(true),
               exportar: hacerExport,
               importar: hacerImport,
-              corteEjecutivo: hacerCorteEjecutivo,
             }}
           />
         </Suspense>

@@ -1388,3 +1388,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 
 /* El pie de la guía de reuniones en dos piezas, sin punto y coma. */
 .reuniones-onboarding-pie { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+
+/* Sin panel de contexto (reporte del día, Adicionales), la nota usa todo el
+   ancho: la columna vacía dejaba el campo a dos tercios (revisión 12 dic). */
+.reunion-proyecto-nota:not(:has(> .reunion-contexto-lateral)) { grid-template-columns: minmax(0, 1fr); }

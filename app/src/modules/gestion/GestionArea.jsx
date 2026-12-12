@@ -322,7 +322,9 @@ export default function GestionArea({
       <Bitacora
         bitacoraSeccion={modo === 'pendientes' ? 'seguimiento' : modo === 'lecciones' ? 'lecciones' : 'registro'}
         onCambiarSeccion={cambiarParametro
-          ? (valor) => cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario')
+          ? (valor) => (valor === 'decisiones'
+            ? navegar?.('/gestion-area/decisiones')
+            : cambiarParametro('modo', valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario'))
           : undefined}
         bitacoraProyectoId={proyectoId}
         bitacoraEntradaId={entradaId}
@@ -352,6 +354,7 @@ export default function GestionArea({
         eventoId={eventoId}
         quitarEvento={() => cambiarParametro?.('evento', null)}
         abrirNota={(item) => navegar?.(`/gestion-area/bitacora?modo=diario&proyecto=${encodeURIComponent(item.proyectoId)}&entrada=${encodeURIComponent(item.entradaId)}`)}
+        irABitacora={(valor) => navegar?.(`/gestion-area/bitacora?modo=${valor === 'seguimiento' ? 'pendientes' : valor === 'lecciones' ? 'lecciones' : 'diario'}`)}
       />
     );
   }

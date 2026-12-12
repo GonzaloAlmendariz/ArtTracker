@@ -7,7 +7,8 @@ import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrado
 const CLAVE_BORRADOR = 'arttracker:borrador-entrada';
 import { TIPO_LABEL, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
-import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
+import { autorDeRegistro } from '../../lib/enfoque.js';
+import BotonSoyYo from '../../components/BotonSoyYo.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { Selector } from '@astryxdesign/core/Selector';
@@ -149,12 +150,13 @@ export function FormularioEntrada({ data, mutate, proyectoInicial, entrada = nul
           {!autorFijo && (
             <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
               <Selector label="Autor"
-                description={AVISO_QUIEN_REGISTRA}
+                placeholder="Elige quién escribe"
                 options={opcionesAutor}
                 renderOption={renderOpcionTarjeta}
                 startIcon={marcaElegida(opcionesAutor, form.autorId)}
                 value={form.autorId}
                 onChange={(v) => setForm({ ...form, autorId: v })} />
+              <BotonSoyYo autorId={form.autorId} mutate={mutate} />
             </div>
           )}
           <AppDateField label="Fecha" value={form.fecha}
