@@ -38,7 +38,9 @@ export function proyectoNombradoEn(datos, texto) {
 
 const frases = (cuerpo) => String(cuerpo).split(/\n+|(?<=[.!?])\s+/).map((f) => f.replace(/^\s*[-*>•]\s*/, '').trim()).filter((f) => f.length > 3);
 
-// correo: { texto, asunto?, fecha?, de?, enlace? }. Devuelve argumentos de
+// correo: { texto, asunto?, fecha?, de?, enlace?, idExterno?, proyectoId?,
+// nuevo? }. proyectoId es la pista del lector (la etiqueta del proyecto);
+// nuevo: true (etiqueta «ArtTracker/nuevo») lo trata como posible proyecto. Devuelve argumentos de
 // propuestas.crear (origen «correo»), listos para la bandeja.
 export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
   const ctx = contextoCompleto({ canal: 'anotador', ...ctxEntrada });
@@ -50,12 +52,17 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
     ...(correo.de ? { de: String(correo.de).slice(0, 200) } : {}),
     ...(correo.enlace ? { enlace: String(correo.enlace).slice(0, 500) } : {}),
     ...(extracto ? { extracto: extracto.slice(0, 1000) } : {}),
+    ...(correo.idExterno ? { idExterno: String(correo.idExterno).slice(0, 200) } : {}),
   });
   const deDonde = `Correo del ${fecha}${asunto ? `: ${asunto}` : ''}`.slice(0, 300);
 
-  const proyecto = proyectoNombradoEn(datos, asunto) ?? proyectoNombradoEn(datos, cuerpo);
+  // Pista del lector (p. ej. la etiqueta «ArtTracker/FIC»): manda sobre lo
+  // que diga el asunto. Una pista que no existe o está cerrada no adivina.
+  const pista = correo.proyectoId ? lista(datos.proyectos).find((p) => p.id === correo.proyectoId) : null;
+  if (correo.proyectoId && !(pista && proyectoOperativo(pista))) return [];
+  const proyecto = pista ?? (correo.nuevo ? null : proyectoNombradoEn(datos, asunto) ?? proyectoNombradoEn(datos, cuerpo));
   if (!proyecto) {
-    if (asunto && NUEVO.test(normalizar(asunto))) {
+    if (correo.nuevo || (asunto && NUEVO.test(normalizar(asunto)))) {
       return [{ origen: 'correo', tipo: 'nuevo_proyecto', resumen: `Posible proyecto nuevo: «${asunto}»`.slice(0, 300), operaciones: [], evidencia: evidencia(frases(cuerpo)[0] ?? '') }];
     }
     return [];

@@ -12,7 +12,7 @@ import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.j
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
-import { agregarPropuesta, erroresDeOperaciones, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
+import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
@@ -554,6 +554,7 @@ const definiciones = [
         de: { type: 'string', maxLength: 200 },
         enlace: { type: 'string', maxLength: 500 },
         extracto: { type: 'string', maxLength: 1000 },
+        idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje en su buzón. Con él, la misma propuesta del mismo correo no entra dos veces (aunque ya se haya aceptado o descartado).' },
       }),
     }, ['resumen']),
     construir: (a, d, ctx) => {
@@ -562,6 +563,7 @@ const definiciones = [
       if (a.tipo === 'operaciones' && !operaciones.length) falla('Una propuesta de cambios necesita al menos una operación');
       const errores = erroresDeOperaciones(operaciones);
       if (errores.length) falla(errores.join('; '));
+      if (yaPropuesta(d, a)) falla('Esa propuesta de ese correo ya está en la bandeja (o ya se resolvió)', 'sin_efecto');
       return agregarPropuesta({
         id: uid('prop'), origen: a.origen, tipo: a.tipo, creadaEn: ctx.ahora, resumen: a.resumen.trim(),
         ...(a.proyectoId ? { proyectoId: a.proyectoId } : {}),

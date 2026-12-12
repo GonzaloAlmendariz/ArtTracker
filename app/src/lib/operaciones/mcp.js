@@ -78,6 +78,9 @@ const LEER_CORREO = {
     fecha: { type: 'string', format: 'date', description: 'Día del correo (por omisión, hoy).' },
     de: { type: 'string', maxLength: 200 },
     enlace: { type: 'string', maxLength: 500, description: 'Enlace al correo, para la evidencia.' },
+    idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje en su buzón (evita duplicados en la bandeja).' },
+    proyectoId: { type: 'string', description: 'Proyecto al que pertenece el correo (p. ej. por su etiqueta). Si se da, no se adivina por el asunto.' },
+    nuevo: { type: 'boolean', description: 'true = el correo trata de un posible proyecto nuevo (TDR, invitación).' },
   }, ['texto']),
   annotations: { readOnlyHint: true, openWorldHint: false },
 };

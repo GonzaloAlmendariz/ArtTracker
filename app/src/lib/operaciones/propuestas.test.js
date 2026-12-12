@@ -137,3 +137,31 @@ test('por la API: leer un correo y dejar la propuesta con una clave de escritura
   const lista = await (await api(new Request('https://x/api/v1/propuestas', { headers: { authorization: 'Bearer at_lee' } }))).json();
   assert.equal(lista.length, 1);
 });
+
+test('lector programado: pista de proyecto e idExterno sin duplicados', () => {
+  const d = datos();
+  // El asunto no nombra el proyecto: la pista (la etiqueta) manda.
+  const correo = { asunto: 'Re: envío', texto: 'Les hacemos llegar el informe preliminar.', fecha: '2026-12-10', idExterno: 'msg-001', proyectoId: 'p-1' };
+  const [p] = propuestasDeCorreo(d, correo, api);
+  assert.equal(p.proyectoId, 'p-1');
+  assert.equal(p.evidencia.idExterno, 'msg-001');
+  assert.deepEqual(propuestasDeCorreo(d, { ...correo, proyectoId: undefined }, api), [], 'sin pista no adivina');
+  assert.deepEqual(propuestasDeCorreo(d, { ...correo, proyectoId: 'no-existe' }, api), [], 'una pista mala no adivina');
+
+  const una = aplicar(d, crear(p), api);
+  assert.equal(una.ok, true, JSON.stringify(una));
+  // Releer el buzón no duplica, aunque ya se haya descartado.
+  assert.equal(aplicar(una.datos, crear(p), api).codigo, 'sin_efecto');
+  const id = una.datos.propuestas[0].id;
+  const descartada = aplicar(una.datos, { op: 'propuestas.descartar', args: { id } }, app).datos;
+  assert.equal(aplicar(descartada, crear(p), api).codigo, 'sin_efecto');
+  // Otra propuesta del mismo correo, o la misma de otro correo, sí entra.
+  const otra = { ...p, operaciones: [{ op: 'entregable.cambiar_estado', args: { proyectoId: 'p-1', entregableId: 'd-inf', estado: 'aprobado' } }] };
+  assert.equal(aplicar(una.datos, crear(otra), api).ok, true);
+  assert.equal(aplicar(una.datos, crear({ ...p, evidencia: { ...p.evidencia, idExterno: 'msg-002' } }), api).ok, true);
+
+  // Etiqueta «nuevo»: posible proyecto aunque el asunto no lo diga.
+  const [nuevo] = propuestasDeCorreo(d, { asunto: 'Consulta', texto: 'Quisiéramos conversar sobre un estudio.', nuevo: true, idExterno: 'msg-003' }, api);
+  assert.equal(nuevo.tipo, 'nuevo_proyecto');
+  assert.equal(nuevo.evidencia.idExterno, 'msg-003');
+});
