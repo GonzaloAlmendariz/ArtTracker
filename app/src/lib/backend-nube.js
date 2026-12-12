@@ -46,7 +46,12 @@ const conRed = (fetchImpl) => async (...args) => {
   }
 };
 
-export function crearBackendNube({ base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args) } = {}) {
+// Sin sesión (401): sin Access delante, se entra con el enlace personal en /entrar.
+const irAEntrar = () => globalThis.location?.assign?.('/entrar');
+
+export function crearBackendNube({
+  base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
+} = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
   let soloConsulta = false;
@@ -63,6 +68,7 @@ export function crearBackendNube({ base = '', fetchImpl: fetchCrudo = (...args) 
       method: 'PUT', headers, body: JSON.stringify(data), credentials: 'same-origin',
     });
     if (respuesta.status === 412) throw new ConflictoDeGuardado();
+    if (respuesta.status === 401) alSinSesion();
     if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
     etag = respuesta.headers.get('etag') ?? etag;
     return true;
@@ -71,6 +77,7 @@ export function crearBackendNube({ base = '', fetchImpl: fetchCrudo = (...args) 
   return {
     async load() {
       const respuesta = await fetchImpl(url('/api/datos'), { credentials: 'same-origin', cache: 'no-store' });
+      if (respuesta.status === 401) alSinSesion();
       if (respuesta.status === 404) {
         etag = null;
         return null;

@@ -13,7 +13,7 @@ preview_urls = false
 directory = "../app/dist-nube"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/mcp", "/mcp/*"]
+run_worker_first = ["/api/*", "/mcp", "/mcp/*", "/entrar"]
 
 # Datos, respaldos, claves y registro de operaciones: un Durable Object con
 # SQLite (plan gratuito, sin tarjeta). Ver src/almacen-do.js.

@@ -96,3 +96,13 @@ test('el canal del reporte en la nube habla con /api/reporte y no maneja claves'
   assert.equal((await canal.conectar({ url: 'x', clave: 'y' })).ok, false);
   assert.deepEqual(pedidas, ['GET /api/reporte/estado', 'PUT /api/reporte/hojas', 'GET /api/reporte/reportes?desde=2026-12-01']);
 });
+
+test('sin sesión (401) manda a la página de entrar con el enlace personal', async () => {
+  let enviado = 0;
+  const backend = crearBackendNube({
+    fetchImpl: async () => new Response('{"ok":false,"error":"Necesitas iniciar sesión."}', { status: 401 }),
+    alSinSesion: () => { enviado += 1; },
+  });
+  await assert.rejects(backend.load());
+  assert.equal(enviado, 1);
+});
