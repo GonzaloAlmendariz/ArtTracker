@@ -3,11 +3,14 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
-import { GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy } from '../../lib/hoy.js';
+import {
+  GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
+} from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
   IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
@@ -40,6 +43,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const [moviendo, setMoviendo] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
   const [error, setError] = useState('');
+  const rapida = useCierreRapido({ data, hoy });
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
@@ -133,8 +137,9 @@ export default function Hoy({ data, hoy, navegar }) {
                   const Icono = ICONO_TIPO[item.tipo] ?? IconPendiente;
                   const quien = responsable(item.responsableIds);
                   const marcable = enLote && item.lote;
+                  const rapido = !soloLectura && Boolean(item.lote);
                   return (
-                    <li key={item.clave} className={marcable ? 'hoy-li-marcable' : undefined} data-marcada={marcadas.has(item.clave) || undefined}>
+                    <li key={item.clave} className={[marcable && 'hoy-li-marcable', rapido && 'hoy-li-rapido'].filter(Boolean).join(' ') || undefined} data-marcada={marcadas.has(item.clave) || undefined}>
                       {marcable && (
                         <label className="hoy-marca">
                           <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
@@ -154,6 +159,8 @@ export default function Hoy({ data, hoy, navegar }) {
                           ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
                           : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
                       </button>
+                      {rapido && <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />}
+                      <FechaRapida item={item} ctl={rapida} hoy={hoy} />
                     </li>
                   );
                 })}

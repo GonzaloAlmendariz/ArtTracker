@@ -77,3 +77,4 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
 /* Lista de lectura: el alto sigue al contenido y la página se desplaza (la
    mesa de trabajo recorta por omisión). */
 .page-frame-body.es-workbench:has(> .hoy-lectura) { overflow-y: auto; overflow-x: clip; }
+

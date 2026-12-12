@@ -1,0 +1,27 @@
+/* Un toque por fila (dic 2026): «Entregado» o «Hecho» a la derecha de la
+   fila; lo demás en «⋯». La fecha, cuando hace falta, se abre debajo. */
+.hoy-li-rapido { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.hoy-li-rapido.hoy-li-marcable { grid-template-columns: auto minmax(0, 1fr) auto; }
+.hoy-rapido { display: flex; align-items: center; gap: var(--space-1); padding-inline-end: var(--space-2); }
+.hoy-rapido-boton { min-height: var(--size-control-compact); font-size: var(--text-caption); }
+.hoy-rapido-fecha,
+.hoy-rapido-error { grid-column: 1 / -1; }
+.hoy-rapido-fecha {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  background: var(--surface-subtle);
+}
+.hoy-rapido-error { margin: 0; padding: 0 var(--space-3) var(--space-2); }
+@media (max-width: 767px) {
+  .hoy-li-rapido { grid-template-columns: minmax(0, 1fr); }
+  .hoy-li-rapido.hoy-li-marcable { grid-template-columns: auto minmax(0, 1fr); }
+  .hoy-li-rapido .hoy-rapido { grid-column: -2; justify-self: end; padding-block-end: var(--space-2); }
+}
+
+/* «Poner al día» de un proyecto: las mismas filas, dentro de un diálogo. */
+.poner-al-dia-lista { list-style: none; margin: 0; padding: 0; display: grid; border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.poner-al-dia-fila + .poner-al-dia-fila { border-block-start: var(--border-width) solid var(--border); }
+.poner-al-dia-texto { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; padding: var(--space-2) var(--space-3); }
+.poner-al-dia-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
+.poner-al-dia-texto small { font-size: var(--text-caption); color: var(--text-soft); }
+.poner-al-dia { display: grid; gap: var(--space-3); }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entregasDeLaSemana, pedidosDeLote, resumenDeHoy, urgenciasDeHoy } from './hoy.js';
+import { entregasDeLaSemana, fecharCierre, pedidosDeLote, pedidosRapidos, resumenDeHoy, textoRapido, urgenciasDeHoy } from './hoy.js';
 import { demoDataset } from './demo-dataset.js';
 
 const proyecto = (entregables) => ({
@@ -67,4 +67,24 @@ test('urgenciasDeHoy: una micro vencida va a Atrasado con lote', () => {
   const piloto = r.grupos.atrasado.find((i) => i.titulo === 'Piloto');
   assert.ok(piloto);
   assert.deepEqual(piloto.lote, { tipo: 'micro', id: 'mi1', inicio: null, entregablesPendientes: 0 });
+});
+
+test('pedidosRapidos: un toque cierra la fila según lo que es', () => {
+  const entregable = { grupo: 'atrasado', lote: { tipo: 'entregable', proyectoId: 'p1', entregableId: 'e1' } };
+  assert.equal(textoRapido(entregable), 'Entregado');
+  assert.deepEqual(pedidosRapidos(entregable), [{ op: 'entregable.cambiar_estado', args: { proyectoId: 'p1', entregableId: 'e1', estado: 'entregado' } }]);
+  const vencida = { grupo: 'atrasado', lote: { tipo: 'micro', id: 'mi1', entregablesPendientes: 0 } };
+  assert.equal(textoRapido(vencida), 'Hecho');
+  assert.equal(pedidosRapidos(vencida)[0].op, 'vencidos.resolver');
+  const deHoy = { grupo: 'hoy', lote: { tipo: 'micro', id: 'mi2', entregablesPendientes: 0 } };
+  assert.deepEqual(pedidosRapidos(deHoy), [{ op: 'actividad.marcar_hecha', args: { tipo: 'micro', id: 'mi2' } }]);
+  assert.deepEqual(pedidosRapidos({}), []);
+});
+
+test('fecharCierre: «fue otro día» fecha la última transición del entregable', () => {
+  const data = { proyectos: [proyecto([{ id: 'e1', nombre: 'Informe', fecha: '2026-12-01', estado: 'entregado', transiciones: [{ de: 'pendiente', a: 'entregado', fecha: '2026-12-12T09:00:00.000Z' }] }])] };
+  const item = { lote: { tipo: 'entregable', proyectoId: 'p1', entregableId: 'e1' } };
+  const fechada = fecharCierre(data, item, '2026-11-30');
+  assert.equal(fechada.proyectos[0].entregables[0].transiciones[0].fecha, '2026-11-30T12:00:00.000Z');
+  assert.equal(fecharCierre(data, { lote: { tipo: 'micro', id: 'x' } }, '2026-11-30'), data);
 });
