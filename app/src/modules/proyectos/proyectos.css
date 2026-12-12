@@ -2001,7 +2001,9 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
    debajo y el detalle del entregable elegido en un inspector a la derecha.
    La vista toma el alto de su contenido; desplaza el contenedor del proyecto. */
 .insumos-workbench:has(> .insumos-command--linea) {
+  align-self: start;
   height: auto;
+  min-height: 0;
   max-height: none;
   grid-template-rows: auto auto;
 }
@@ -2043,6 +2045,10 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--column-inspector-max) + var(--space-8)));
   grid-template-areas: "lista inspector" "insumos inspector";
   grid-template-rows: auto 1fr;
+  align-self: start;
+  height: auto;
+  min-height: 0;
+  max-height: none;
   align-items: start;
   gap: var(--space-3);
   overflow: visible;
@@ -2052,10 +2058,13 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 }
 .insumos-workbench:has(> .insumos-command--linea) .insumos-lane {
   grid-template-rows: auto auto auto;
+  height: auto;
+  max-height: none;
+  min-height: auto;
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  overflow: hidden;
+  overflow: clip;
 }
 .insumos-workbench:has(> .insumos-command--linea) .insumos-lane--deliverables { grid-area: lista; }
 .insumos-workbench:has(> .insumos-command--linea) .insumos-lane--inputs { grid-area: insumos; }
@@ -2104,3 +2113,4 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .insumos-command--linea .insumos-next.insumos-next--linea { font-size: var(--text-caption); }
 /* El aviso de insumos pendientes ya lo dice la línea de arriba. */
 .insumos-workbench:has(> .insumos-command--linea) .insumos-dependency-note { display: none; }
+.es-workbench .proy-contenido:has(> .insumos-workbench > .insumos-command--linea) { grid-template-rows: auto; }

@@ -308,3 +308,6 @@
   color: color-mix(in srgb, var(--warn-fg) 82%, var(--text));
   font-size: var(--text-micro); font-weight: 600; line-height: 1.3;
 }
+/* Con el riel de 68 px (dic 2026) las cuatro etapas caben a 1180 si cada
+   carril cede un poco en vez de quedar cortado por el borde. */
+.kanban-board.pipeline { grid-auto-columns: minmax(calc(var(--column-context-wide) - var(--space-6)), 1fr); }
