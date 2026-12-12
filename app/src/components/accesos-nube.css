@@ -1,0 +1,35 @@
+/* Ajustes › Enlaces de acceso y claves para agentes (app web, solo editores). */
+.accesos { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.accesos-titulo { margin: 0; font-size: var(--text-body); font-weight: 650; color: var(--text); }
+.accesos-intro, .accesos-vacio, .accesos-nota { margin: 0; font-size: var(--text-note); color: var(--text-soft); line-height: 1.45; }
+.accesos-nota { font-size: var(--text-caption); color: var(--text-faint); }
+.accesos-form { display: grid; gap: var(--space-2); justify-items: start; }
+.accesos-form .field { width: 100%; }
+.accesos-error { margin: 0; color: var(--danger-fg); font-size: var(--text-note); }
+.accesos-nueva {
+  display: grid; gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-card);
+  background: var(--primary-soft);
+  font-size: var(--text-note);
+}
+.accesos-codigo {
+  display: block; padding: var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+  font-size: var(--text-caption);
+  overflow-wrap: anywhere; user-select: all;
+}
+.accesos-acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.accesos-lista {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface-paper);
+}
+.accesos-fila {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.accesos-fila + .accesos-fila { border-top: 1px solid var(--border); }
+.accesos-dato { display: grid; min-width: 0; font-size: var(--text-note); }
+.accesos-dato small { color: var(--text-faint); font-size: var(--text-caption); }

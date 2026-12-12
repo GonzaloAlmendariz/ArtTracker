@@ -3,17 +3,21 @@ import { Button } from '@astryxdesign/core/Button';
 import { Switch } from '@astryxdesign/core/Switch';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import { MODULOS_OPCIONALES, cambiarModulo, moduloActivo } from '../lib/modulos.js';
+import AccesosNube from './AccesosNube.jsx';
 import './ajustes-modulos.css';
+
+// Enlaces del equipo y claves de API viven en el Worker: solo en la app web.
+const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
 
 // Ajustes › Módulos (núcleo simple). El núcleo (proyectos, plan, entregables,
 // notas y calendario) siempre está; lo demás se enciende aquí. Apagar oculta
 // el módulo del menú y sus alertas, y no borra ni cambia sus datos.
-export default function AjustesModulos({ data, mutate, onCerrar }) {
+export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = false }) {
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
       <AppDialogHeader
         title="Ajustes"
-        subtitle="Módulos que usas"
+        subtitle={EN_LA_NUBE && !soloLectura ? "Módulos que usas y accesos a la app web" : "Módulos que usas"}
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo form-stack">
@@ -27,12 +31,14 @@ export default function AjustesModulos({ data, mutate, onCerrar }) {
               <Switch
                 label={modulo.titulo}
                 value={moduloActivo(data.ajustes, modulo.id)}
+                isDisabled={soloLectura}
                 onChange={(valor) => mutate(cambiarModulo(modulo.id, valor))}
               />
               <span className="ajustes-modulos-detalle">{modulo.descripcion}</span>
             </li>
           ))}
         </ul>
+        {EN_LA_NUBE && !soloLectura && <AccesosNube />}
         <div className="dialog-actions">
           <Button label="Listo" variant="primary" onClick={onCerrar} />
         </div>
