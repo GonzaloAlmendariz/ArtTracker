@@ -10,7 +10,7 @@
   padding-bottom: var(--space-5);
 }
 @media (max-width: 1099px) { .cartera-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas"; } }
-.cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .cartera-frase p { margin: 0; }
 .cartera-frase-titular { font-size: var(--text-section); font-weight: 600; color: var(--text); }
 .cartera-frase-detalle { font-size: var(--text-note); color: var(--text-soft); }
