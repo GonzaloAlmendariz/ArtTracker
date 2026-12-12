@@ -10,6 +10,7 @@ import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js'
 import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
 import { antetituloDe } from '../app/destinos.js';
+import { textoPlano } from '../lib/bitacora-format.js';
 import './paleta.css';
 
 const DESCRIPCION_MODULO = {
@@ -62,6 +63,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
       { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
       { id: 'act:reporte', label: 'Ingresar reporte del día', auxiliaryData: { group: 'Acciones', aliases: ['reporte', 'pegar reporte', 'reporte diario', 'lo de hoy', 'pendientes del día'] } },
+      { id: 'act:correo', label: 'Pegar un correo', auxiliaryData: { group: 'Acciones', aliases: ['correo', 'mail', 'email', 'bandeja', 'desde tu correo'] } },
       { id: 'act:registrar', label: 'Escribir nota', auxiliaryData: { group: 'Acciones', aliases: ['nota', 'bitácora', 'registrar entrada', 'apunte'] } },
       { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
       { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
@@ -121,6 +123,24 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
           },
         })),
       ]),
+      // Notas (dic 2026): las 300 más recientes se buscan por su texto.
+      ...[...(data.bitacora ?? [])]
+        .filter((n) => n?.id && n.texto)
+        .sort((a, b) => String(b.fecha ?? '').localeCompare(String(a.fecha ?? '')))
+        .slice(0, 300)
+        .map((n) => {
+          const p = data.proyectos.find((x) => x.id === n.proyectoId);
+          const texto = textoPlano(n.texto).replace(/\s+/g, ' ').trim();
+          const corto = texto.length > 90 ? `${texto.slice(0, 89).trimEnd()}…` : texto;
+          return {
+            id: `nota:${n.proyectoId ?? ''}:${n.id}`,
+            label: `${corto}, nota${p ? ` de ${p.codigo}` : ''}${n.fecha ? ` del ${fmtCorto(n.fecha)}` : ''}`,
+            auxiliaryData: {
+              tarjeta: { label: corto, detalle: `Nota${p ? ` de ${p.codigo}` : ''}${n.fecha ? `, ${fmtCorto(n.fecha)}` : ''}`, ...(p ? { marca: 'proyecto', proyecto: p } : {}) },
+              group: 'Notas', aliases: [texto.slice(0, 400), ...(p ? [p.nombre, p.codigo] : []), 'nota'],
+            },
+          };
+        }),
       // Oportunidades: solo con el módulo de indicadores encendido.
       ...(moduloActivo(data?.ajustes, 'indicadores') ? (data.oportunidades ?? []) : []).map((o) => ({
         id: `opp:${o.id}`,
@@ -143,7 +163,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     return createStaticSource(items, {
       keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
     });
-  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes]);
+  }, [data.proyectos, data.macros, data.micros, data.bitacora, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
@@ -157,6 +177,8 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       ? `/equipo/carga-actual?persona=${encodeURIComponent(valor)}`
       : '/equipo/integrantes');
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
+    else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
+    else if (valor === 'correo') acciones.navegar('/panorama/hoy?correo=1');
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?registrar=estatus');

@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
@@ -50,6 +51,15 @@ export default function Hoy({ data, hoy, navegar }) {
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(false);
   const [pegando, setPegando] = useState(false);
+  // ⌘K › «Pegar un correo» llega con ?correo=1.
+  const [parametros, setParametros] = useSearchParams();
+  useEffect(() => {
+    if (parametros.get('correo') !== '1') return;
+    setPegando(true);
+    const siguiente = new URLSearchParams(parametros);
+    siguiente.delete('correo');
+    setParametros(siguiente, { replace: true });
+  }, [parametros, setParametros]);
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
   // anota el avance en el Resumen del proyecto.
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
