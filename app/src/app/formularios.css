@@ -68,3 +68,26 @@
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand-primary) 24%, transparent);
   }
 }
+
+/* «Soy yo, no volver a preguntar» bajo «Quién registra» (components/BotonSoyYo.jsx). */
+.boton-soy-yo {
+  justify-self: start;
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-primary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  cursor: pointer;
+}
+.boton-soy-yo:hover { text-decoration: underline; text-underline-offset: 2px; }
+.boton-soy-yo:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: var(--radius-control); }
+
+/* Un solo estilo de rótulo (revisión del 12 dic): en «Escribir nota», «Nota» y
+   «Proyecto…» salían en 15 px normal junto a «FECHA» en versalitas. Un
+   <label class="field"> lleva su rótulo en el primer <span>. */
+label.field > span:first-child:not(:only-child) {
+  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-soft); line-height: 1.6;
+}

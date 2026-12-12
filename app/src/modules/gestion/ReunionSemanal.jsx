@@ -30,7 +30,8 @@ import { EmptyState, estiloAsignable } from '../../components/ui.jsx';
 import { PLACEHOLDER_COMPROMISO, sinCompromisoDeRelleno } from '../../lib/bitacora-format.js';
 import { compromisosSueltos } from '../../lib/compromisos.js';
 import { responsablesActivos } from '../../lib/team-management.js';
-import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
+import { autorDeRegistro } from '../../lib/enfoque.js';
+import BotonSoyYo from '../../components/BotonSoyYo.jsx';
 import { actividadesDeProyecto, arrastrarCompromisos, notasPreviasPorProyecto, pendientesDeNota } from '../../lib/reuniones.js';
 import { equipoDeLaReunion, fechasClaveDelRecorrido, proyectosDelRecorrido, anadirTemaANota, resumenDeEjemplos, temaEnNota, temasSugeridosPorProyecto } from '../../lib/reunion-estatus.js';
 import { iniciarMedicionOperativa, registrarMedicionOperativa } from '../../lib/operational-metrics.js';
@@ -79,12 +80,11 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
   // U36: quién está en la reunión según la estructura del equipo.
   const equipo = useMemo(() => equipoDeLaReunion(data), [data]);
   const autorFijo = autorDeRegistro(data);
-  const [autorId, setAutorId] = useState(
-    sesion?.autorId
-    ?? autorFijo
-    ?? autores.find((persona) => persona.rol === 'analista')?.id
-    ?? autores[0]?.id,
-  );
+  const [autorElegido, setAutorId] = useState(sesion?.autorId ?? null);
+  const autorId = autores.some((persona) => persona.id === autorElegido)
+    ? autorElegido
+    : autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id ?? null;
+  const faltaAutor = !autorId && autores.length > 0;
   const [previaAbierta, setPreviaAbierta] = useState(null);
 
   // Al completar, los proyectos ya cubiertos salen de la lista: el diálogo solo
@@ -362,7 +362,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               entregables={proyecto.entregables ?? []}
               actividades={actividadesDeProyecto(data, proyecto.id)}
               etiqueta={`Nota de la reunión para ${proyecto.nombre}`}
-              placeholder="Escribe libre o usa / sección, @ persona, $ fecha, # plan"
+              placeholder="Lo que se conversó de este proyecto. Escribe libre; las teclas de la derecha ayudan."
             />
             {vacio && (
               <p className="reunion-proyecto-aviso" role="note">
@@ -439,13 +439,14 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                 <div style={{ flex: 1, minWidth: 'var(--field-min-compact)' }}>
                   <Selector
                     label="Quién registra"
-                    description={AVISO_QUIEN_REGISTRA}
+                    placeholder="Elige quién registra"
                     options={autores.map((persona) => opcionPersona(persona))}
                     renderOption={renderOpcionTarjeta}
                     startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
-                    value={autorId}
+                    value={autorId ?? undefined}
                     onChange={setAutorId}
                   />
+                  <BotonSoyYo autorId={autorId} mutate={mutate} />
                 </div>
               )}
             </div>
@@ -558,7 +559,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               <IconParticipantes aria-hidden="true" />
               {notas.length === 0
                 ? 'Todavía no hay proyectos con nota: escribe al menos una para registrar'
-                : !autorId
+                : faltaAutor
                   ? 'Falta elegir quién registra la reunión'
                 : notas.length === 1
                   ? 'Se creará 1 entrada de tipo reunión'
@@ -571,8 +572,8 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
               <Button
                 label={`Revisar lo acordado (${acordado.porRevisar})`}
                 variant="primary"
-                isDisabled={notas.length === 0 || !autorId}
-                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
+                isDisabled={notas.length === 0 || faltaAutor}
+                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', faltaAutor && 'quién registra'])}
                 onClick={acordado.irARevisar}
               />
             ) : (
@@ -583,8 +584,8 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
                     ? (notas.length > 1 ? `Agregar ${notas.length} proyectos` : 'Agregar a la reunión')
                     : (notas.length > 1 ? `Registrar ${notas.length} entradas` : 'Registrar reunión')}
                 variant="primary"
-                isDisabled={notas.length === 0 || !autorId}
-                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', !autorId && 'quién registra'])}
+                isDisabled={notas.length === 0 || faltaAutor}
+                {...motivoFaltante('reunion-resumen', [notas.length === 0 && 'al menos una nota', faltaAutor && 'quién registra'])}
                 onClick={registrar}
               />
             )}

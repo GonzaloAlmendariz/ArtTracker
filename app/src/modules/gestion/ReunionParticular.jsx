@@ -35,7 +35,8 @@ import EditorRico from '../../components/EditorRico.jsx';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { estiloAsignable, IconButton, Progress, ViewRegion } from '../../components/ui.jsx';
 import { responsablesActivos } from '../../lib/team-management.js';
-import { autorDeRegistro, AVISO_QUIEN_REGISTRA } from '../../lib/enfoque.js';
+import { autorDeRegistro } from '../../lib/enfoque.js';
+import BotonSoyYo from '../../components/BotonSoyYo.jsx';
 import { actividadesDeProyecto } from '../../lib/reuniones.js';
 import { notaDeAgenda, puntosSinComentar, TITULO_OTROS_TEMAS } from '../../lib/reuniones-agendadas.js';
 import {
@@ -104,9 +105,12 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const [fecha, setFecha] = useState(() => recuperado?.fecha ?? agendada?.fecha ?? hoyISO());
   const [titulo, setTitulo] = useState(recuperado?.titulo ?? agendada?.titulo ?? (reporte ? `Reporte del ${fmtCorto(fecha)}` : ''));
   const autorFijo = autorDeRegistro(data);
-  const [autorId, setAutorId] = useState(
-    () => autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id,
-  );
+  // Quién registra se deriva en cada render: en la web los datos llegan después
+  // del primer dibujo y el valor inicial quedaba vacío («Select…», 12 dic).
+  const [autorElegido, setAutorId] = useState(null);
+  const autorId = autores.some((persona) => persona.id === autorElegido)
+    ? autorElegido
+    : autorFijo ?? autores.find((persona) => persona.rol === 'analista')?.id ?? autores[0]?.id ?? null;
   const inicioAgendado = agendada?.proyectoId && proyectos.some((proyecto) => proyecto.id === agendada.proyectoId)
     ? { proyectoIds: [agendada.proyectoId], textos: {} }
     : { proyectoIds: [], textos: {} };
@@ -153,9 +157,15 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   const [editando, setEditando] = useState(null);
 
   const nombreProyecto = useCallback((id) => proyectos.find((proyecto) => proyecto.id === id), [proyectos]);
-  const alternarProyecto = (id) => setProyectoIds((actual) => (
-    actual.includes(id) ? actual.filter((item) => item !== id) : [...actual, id]
-  ));
+  // Al marcar un proyecto, el cursor entra en su nota: se marca para escribir
+  // (revisión del 12 dic: había que hacer un segundo clic en el campo).
+  const [recienMarcado, setRecienMarcado] = useState(null);
+  const alternarProyecto = (id) => {
+    setRecienMarcado(proyectoIds.includes(id) ? null : id);
+    setProyectoIds((actual) => (
+      actual.includes(id) ? actual.filter((item) => item !== id) : [...actual, id]
+    ));
+  };
 
   const puedeBuscar = texto.trim().length > 0 && proyectoIds.length > 0;
   // En el reporte, mover o quitar secciones no deja la lectura vieja: solo el
@@ -279,7 +289,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
     .map((id) => ({ proyectoId: id, texto: id === proyectoAgenda ? textoDe(id) : notaConTitulo(titulo, textos[id]) }));
   const excedidas = notas.filter((nota) => nota.texto.length > LIMITE_NOTA);
   const tituloValido = titulo.trim().length > 0;
-  const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && Boolean(autorId) && pendientesSinProyecto.length === 0;
+  const valido = tituloValido && notas.length > 0 && excedidas.length === 0 && (Boolean(autorId) || autores.length === 0) && pendientesSinProyecto.length === 0;
 
   // Paso final, como en la reunión de estatus: lo acordado como propuestas
   // para el plan, nada marcado, y el registro se puede deshacer.
@@ -370,7 +380,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
   // final y pegar un reporte entero es una opción que lo reparte en las notas.
   const adicionalesActivo = sinProyecto.length > 0;
 
-  const alternarAdicionales = () => setSinProyecto((actual) => (actual.length
+  const alternarAdicionales = () => setRecienMarcado(sinProyecto.length ? null : 'adicionales') || setSinProyecto((actual) => (actual.length
     ? actual.filter((seccion) => seccion.texto.trim())
     : [{ id: `sin-${Date.now()}`, titulo: 'Adicionales', texto: '' }]));
   const cuerpoReporte = (
@@ -389,13 +399,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
         {!autorFijo && <div className="particular-autor">
           <Selector
             label="Quién registra"
-            description={AVISO_QUIEN_REGISTRA}
+            placeholder="Elige quién registra"
             options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
             renderOption={renderOpcionTarjeta}
             startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
-            value={autorId}
+            value={autorId ?? undefined}
             onChange={setAutorId}
           />
+          <BotonSoyYo autorId={autorId} mutate={mutate} />
         </div>}
       </div>
 
@@ -436,7 +447,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     </span>
                   )}
                   {activo ? (
-                    <span className="tnum reunion-proyecto-count">{textoNota.length} / {LIMITE_NOTA}</span>
+                    textoNota.length > LIMITE_NOTA * 0.8 && <span className="tnum reunion-proyecto-count">{textoNota.length} / {LIMITE_NOTA}</span>
                   ) : (
                     <span className="reunion-proyecto-vacio">Sin novedades</span>
                   )}
@@ -454,7 +465,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                         entregables={proyecto.entregables ?? SIN_ENTREGABLES}
                         actividades={actividadesPorProyecto[proyecto.id]}
                         etiqueta={`Nota del reporte para ${proyecto.nombre}`}
-                        placeholder="Escribe libre o usa / sección, @ persona, $ fecha, # plan"
+                        autoFocus={recienMarcado === proyecto.id}
+                        placeholder="Lo del día en este proyecto. Escribe libre; las teclas de la derecha ayudan."
                       />
                     </div>
                   </div>
@@ -485,7 +497,8 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
                     entregables={SIN_ENTREGABLES}
                     actividades={SIN_ENTREGABLES}
                     etiqueta={`Líneas sin proyecto: ${seccion.titulo}`}
-                    placeholder="Lo que no es de ningún proyecto; / sección, @ persona, $ fecha"
+                    autoFocus={recienMarcado === 'adicionales' && seccion.titulo === 'Adicionales'}
+                    placeholder="Lo que no es de ningún proyecto."
                   />
                 </div>
                 {seccion.texto.trim() && (
@@ -590,13 +603,14 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
           {!autorFijo && <div className="particular-autor">
             <Selector
               label="Quién registra"
-              description={AVISO_QUIEN_REGISTRA}
+              placeholder="Elige quién registra"
               options={autores.map((persona) => opcionPersona(persona, ROL_LABEL[persona.rol] ?? 'Equipo'))}
               renderOption={renderOpcionTarjeta}
               startIcon={marcaElegida(autores.map((persona) => opcionPersona(persona)), autorId)}
-              value={autorId}
+              value={autorId ?? undefined}
               onChange={setAutorId}
             />
+            <BotonSoyYo autorId={autorId} mutate={mutate} />
           </div>}
         </div>
 

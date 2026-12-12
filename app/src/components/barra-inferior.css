@@ -313,3 +313,30 @@
   color: var(--text-soft); font-size: var(--text-note);
 }
 .app-solo-consulta strong { color: var(--primary); }
+
+/* Revisión ventana por ventana (12 dic): en iPhone, el Plan partía el nombre
+   de la macro letra a letra («Trabaj / o de / campo») porque el nombre del
+   responsable y «+ Micro» se comían la fila; la barra partía «Nueva fase» en
+   dos líneas; el Reporte del día cortaba los proyectos («Estudio d…») por
+   «Sin novedades»; y la actividad de la Bitácora apretaba las 14 fechas en
+   124 px. Queda: avatar sin nombre, «+» sin palabra, botones en una línea,
+   proyecto entero y la leyenda debajo del gráfico. */
+@media (max-width: 767px) {
+  .app-shell .acts-quien-nombre { display: none; }
+  .app-shell .acts-quien { gap: 0; }
+  .app-shell .acts-mini { font-size: 0; gap: 0; padding-inline: var(--space-2); }
+  .app-shell .acts-mini svg { font-size: initial; }
+  .app-shell .acts-barra-grupo > button { white-space: nowrap; }
+  .app-shell .acts-barra-grupo > .btn-ghost:not(.acts-barra-ayuda) { display: none; }
+  .app-shell .reunion-proyecto-vacio { display: none; }
+  .app-shell .reunion-toggle { min-width: 0; flex: 1; }
+  .app-shell .reunion-proyecto-nombre { white-space: normal; overflow: visible; text-overflow: clip; }
+  .app-shell .bitacora-pulso-visual { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .bitacora-pulso-visual > aside { padding-left: 0; border-left: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
+}
+@media (max-width: 767px) {
+  /* 14 fechas no caben bajo 14 barras de 8 px: quedan la primera, la del
+     medio y Hoy; el resto se lee en la tabla accesible y al tocar. */
+  .app-shell .columnas-dia-col:not(:first-child):not(:nth-child(7)):not(.es-hoy) .columnas-dia-etiqueta { visibility: hidden; }
+  .app-shell .columnas-dia-etiqueta { overflow: visible; text-overflow: clip; }
+}

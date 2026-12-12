@@ -12,6 +12,7 @@ import { aplicarLote } from '../lib/operaciones/index.js';
 import { conNotasGuardadas, idsDeNotasGuardadas } from '../lib/nota-guardada.js';
 import { proyectoOperativo } from '../lib/project-lifecycle.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
+import { IconSugerencia as IconChispa } from '../lib/icons.js';
 import './pegar-y-anotar.css';
 
 // Notas › «Escribir nota» (dic 2026): una sola manera de escribir. Texto
@@ -129,9 +130,18 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                 rows={12}
                 spellCheck
                 autoFocus
+                aria-describedby="escribir-nota-ayuda"
+                placeholder={'Encuesta de satisfacción:\n- Kamila envía la base limpia el viernes.\n- Se movió la entrega del informe al 18 dic.\n\nO una sola línea, sin encabezados.'}
                 onChange={(event) => { setTexto(event.target.value); setFaltaProyecto(false); }}
               />
             </label>
+            <p id="escribir-nota-ayuda" className="escribir-nota-ayuda">
+              <IconChispa aria-hidden="true" />
+              <span>
+                Se guarda tal cual. Al guardar, ArtTracker lee proyectos, personas, fechas y tareas
+                y te propone pasarlas al plan; nada cambia sin tu visto bueno.
+              </span>
+            </p>
             <div className="escribir-nota-datos">
               <AppDateField label="Fecha" value={fecha} onChange={(v) => setFecha(v ?? hoyISO())} />
               <label className={`field ${faltaProyecto ? 'is-invalid' : ''}`.trim()}>
