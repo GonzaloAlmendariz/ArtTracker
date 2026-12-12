@@ -22,9 +22,10 @@ export const DESTINOS = Object.freeze([
   destino('hoy', 'Hoy', [
     ['panorama:hoy', 'Hoy'],
     ['panorama:revisiones', 'Por revisar'],
-    ['panorama:esperas', 'Esperas'],
+    // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
+    ['panorama:esperas', 'Esperas', { oculta: true }],
     ['panorama:cierre-dia', 'Cierre del día'],
-    ['panorama:estado-alertas', 'Alertas'],
+    ['panorama:estado-alertas', 'Alertas', { oculta: true }],
   ]),
   destino('proyectos', 'Proyectos', [
     ['panorama:vista-general', 'Todos los proyectos'],
@@ -62,7 +63,8 @@ export const DESTINOS = Object.freeze([
     ['gestion-area:bitacora', 'Bitácora'],
     ['gestion-area:reporte', 'Reporte del día'],
     ['gestion-area:reuniones', 'Reuniones'],
-    ['gestion-area:decisiones', 'Decisiones'],
+    // Decisiones es un modo de la Bitácora (dueño, 12 dic): sin pestaña propia.
+    ['gestion-area:decisiones', 'Decisiones', { oculta: true }],
     ['gestion-area:cierres-anio', 'Actas del año'],
     ['gestion-area:cobertura-datos', 'Datos de indicadores'],
   ]),

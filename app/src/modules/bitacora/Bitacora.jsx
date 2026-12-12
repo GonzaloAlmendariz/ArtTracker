@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
+import { MODOS_BITACORA } from '../../lib/modos-bitacora.js';
 import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
@@ -227,7 +228,7 @@ export default function Bitacora({
             label="Modo de la bitácora"
             value={seccion}
             onChange={(valor) => onCambiarSeccion?.(valor)}
-            options={[{ id: 'registro', label: 'Entradas' }, { id: 'seguimiento', label: 'Seguimiento' }, { id: 'lecciones', label: 'Lecciones aprendidas' }]}
+            options={MODOS_BITACORA}
           />
         )}
         filters={seccion === 'registro' ? (
