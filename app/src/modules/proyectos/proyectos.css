@@ -53,7 +53,7 @@
 .proyecto-finalizado-aviso strong { color: var(--success-fg); }
 .proyecto-finalizado-aviso p { color: var(--text-soft); font-size: var(--text-note); }
 .ficha-identidad-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.field-error { color: var(--danger-fg); font-size: var(--text-micro); font-weight: 650; }
+.field-error { color: var(--danger-fg); font-size: var(--text-micro); font-weight: 600; }
 .ficha-cabecera {
   position: relative;
   isolation: isolate;
@@ -65,8 +65,8 @@
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
   align-items: center;
   overflow: hidden;
-  /* M5: la identidad del proyecto tiñe su cabecera, apenas, desde la izquierda. */
-  background: linear-gradient(90deg, color-mix(in srgb, var(--p-color, var(--brand-primary)) 9%, var(--surface)), var(--surface) 42%);
+  /* Identidad 1.3 (D25): sin banda teñida; el proyecto se reconoce por su icono. */
+  background: var(--surface);
 }
 .ficha-cabecera-links .cat-paleta { align-self: center; max-width: calc(var(--column-context) + var(--space-2)); }
 .ficha-cabecera-titulo { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -104,9 +104,10 @@
 .ficha-link svg { width: var(--icon-compact); height: var(--icon-compact); color: var(--primary); }
 .ficha-link[data-vacio] svg { color: var(--text-faint); }
 .ficha-link > span { min-width: 0; display: grid; }
-.ficha-link strong { font-size: var(--text-caption); font-weight: 650; }
+.ficha-link strong { font-size: var(--text-caption); font-weight: 600; }
 .ficha-link small { color: var(--text-faint); font-size: var(--text-micro); }
-.ficha-link[data-vacio] small { color: var(--warn-fg); }
+/* Sin enlace no es un riesgo: va en gris, sin ámbar (D25). */
+.ficha-link[data-vacio] small { color: var(--text-faint); }
 
 /* Ciclo administrativo: cuatro estados con significado y transición explícita;
    la pausa acompaña como condición ortogonal y la detección como sugerencia. */
@@ -168,9 +169,14 @@
   min-height: 0;
   min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--column-context-wide);
+  /* Lista de lectura (H-3 enmendada): principal de 760 px y carril de
+     300 px; cada columna mide su contenido y, si no cabe, se desplaza. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--lectura-carril));
+  align-items: start;
   gap: var(--view-gap);
 }
+.ficha-columnas > .ficha-col-main,
+.ficha-columnas > .ficha-resumenes { max-height: 100%; }
 .ficha-col-main {
   min-height: 0;
   min-width: 0;
@@ -179,9 +185,10 @@
      alcance y, al final, los datos que se editan poco. Cada región mide lo
      que necesita y la columna se desplaza; así «Lo conversado» no queda
      recortado en una caja de pocos píxeles. */
-  /* La última región (Datos del proyecto) se estira hasta el pie: las dos
-     columnas terminan a la misma altura aunque la principal sea más corta. */
-  grid-template-rows: max-content max-content minmax(max-content, 1fr);
+  /* Cada región mide lo que dice: Datos del proyecto ya no se estira hasta
+     el pie para igualar al carril (H-3 enmendada, dic 2026). */
+  grid-auto-rows: max-content;
+  align-content: start;
   gap: var(--view-gap);
   overflow-y: auto;
 }
@@ -262,7 +269,7 @@
 /* El nombre del hito se lee entero: envuelve las líneas que necesite. */
 .ficha-resumen-hito strong {
   overflow-wrap: anywhere;
-  font-size: var(--text-note); font-weight: 650; line-height: 1.35;
+  font-size: var(--text-note); font-weight: 600; line-height: 1.35;
 }
 .ficha-resumen-card .ficha-resumen-hito small { color: var(--text-faint); font-size: var(--text-caption); }
 
@@ -279,7 +286,7 @@
 }
 .ficha-economica-linea li[data-vacio] { color: var(--text-faint); }
 .ficha-economica-paso { color: var(--text-soft); font-size: var(--text-note); }
-.ficha-economica-linea strong { color: var(--text); font-size: var(--text-note); font-weight: 700; white-space: nowrap; }
+.ficha-economica-linea strong { color: var(--text); font-size: var(--text-note); font-weight: 600; white-space: nowrap; }
 .ficha-economica-linea li[data-vacio] strong { color: var(--text-faint); font-weight: 600; }
 .ficha-economica-linea small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-caption); line-height: 1.3; }
 .ficha-economica-origen { color: var(--text-faint); font-size: var(--text-caption); }
@@ -287,7 +294,7 @@
 /* Fechas clave (solo lectura): filas de lista como «Qué se viene» de
    Coordinación. Fecha en su propia columna de ancho fijo para alinear. */
 .ficha-fechas-clave .view-region-body { align-items: stretch; }
-.ficha-fechas-meta-vencida { color: var(--danger-fg); font-weight: 700; }
+.ficha-fechas-meta-vencida { color: var(--danger-fg); font-weight: 600; }
 .ficha-resumen-card .ficha-fechas-sin-aprobacion { color: var(--text-soft); }
 .ficha-fechas-enlace {
   padding: 0; border: 0; background: transparent;
@@ -315,7 +322,7 @@
 /* El título se lee entero aunque la columna sea angosta: envuelve. */
 .ficha-fechas-detalle strong {
   overflow-wrap: anywhere; color: var(--text);
-  font-size: var(--text-note); font-weight: 650; line-height: 1.35;
+  font-size: var(--text-note); font-weight: 600; line-height: 1.35;
 }
 .ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-detalle strong { color: var(--text-soft); }
 /* Segunda línea: fecha (columna fija) y plazo; tercera: responsables. */
@@ -336,7 +343,7 @@
 .ficha-fechas-plazo {
   flex: none; padding: 1px var(--space-1); border-radius: var(--radius-pill);
   background: var(--surface-2); color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 750; white-space: nowrap;
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
 .ficha-fechas-lista li[data-estado="vencida"] .ficha-fechas-plazo { background: var(--danger-bg); color: var(--danger-fg); }
 .ficha-fechas-lista li[data-estado="cumplida"] .ficha-fechas-plazo { background: var(--success-bg); color: var(--success-fg); }
@@ -373,7 +380,7 @@
   padding: var(--space-1) 0;
   text-align: left;
 }
-.ficha-stage-link strong { font-size: var(--text-note); font-weight: 650; color: var(--text); }
+.ficha-stage-link strong { font-size: var(--text-note); font-weight: 600; color: var(--text); }
 .ficha-stage-link small { font-size: var(--text-micro); font-weight: 600; color: var(--primary); }
 .ficha-stage-link:hover:not(:disabled) small { text-decoration: underline; }
 .ficha-stage-link:disabled small { color: var(--text-faint); }
@@ -441,9 +448,7 @@
 .form-contexto-rol {
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 720;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .form-contexto-fila {
   display: flex;
@@ -477,8 +482,7 @@
 .ficha-datos-lectura { margin: 0; }
 .ficha-dato { min-width: 0; display: grid; gap: var(--space-1); align-content: start; }
 .ficha-dato dt {
-  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.06em; color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 600; color: var(--text-soft);
 }
 .ficha-dato dd { min-width: 0; margin: 0; color: var(--text); font-size: var(--text-note); overflow-wrap: anywhere; }
 .ficha-dato dd[data-vacio] { color: var(--text-faint); }
@@ -522,7 +526,7 @@
 .form-esfuerzo-persona-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
 .form-esfuerzo-persona-fila { display: grid; grid-template-columns: minmax(0, 1fr) var(--field-min-wide, 11rem); align-items: center; gap: var(--space-3); }
 .form-esfuerzo-persona-fila.is-todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
-.form-esfuerzo-persona-fila.is-todos .form-esfuerzo-persona-nombre { font-weight: 700; }
+.form-esfuerzo-persona-fila.is-todos .form-esfuerzo-persona-nombre { font-weight: 600; }
 .form-esfuerzo-persona-nombre { font-size: var(--text-note); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .celda-acciones { text-align: right; }
 .celda-vacia { color: var(--text-faint); font-size: var(--text-note); padding: var(--space-2) var(--space-2); }
@@ -774,10 +778,10 @@
   border-radius: var(--radius-compact);
   color: var(--warn-fg);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
 .acts-fila-copy { min-width: 0; display: grid; gap: 1px; }
-.acts-fila-copy > small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 720; letter-spacing: .025em; }
+.acts-fila-copy > small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; letter-spacing: .025em; }
 .acts-fila-copy > strong,
 .acts-fila-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* El indicador de esfuerzo (.esfuerzo-nivel) vive en el kit compartido
@@ -800,7 +804,7 @@
   color: var(--text-faint);
   font-size: var(--text-micro);
 }
-.acts-results-label { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+.acts-results-label { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-weight: 600; }
 .acts-results-label svg { width: var(--icon-compact); height: var(--icon-compact); }
 .acts-results-list { min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-1); }
 /* Serie (lo que se repite): una fila y sus fechas como botones; cada fecha
@@ -811,7 +815,7 @@
   min-height: var(--h-chip); padding: 0 var(--space-2);
   border: var(--border-width) solid var(--border); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 650; cursor: pointer;
+  font-size: var(--text-micro); font-weight: 600; cursor: pointer;
 }
 .acts-serie-fecha:hover { border-color: var(--primary-border); color: var(--text); }
 .acts-serie-fecha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -931,14 +935,14 @@
   color: var(--text-soft);
   background: var(--surface-subtle);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
 .acts-inspector-state i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: var(--radius-pill); background: var(--text-faint); }
 .acts-inspector-state.estado-en_curso i { background: var(--primary); }
 .acts-inspector-state.estado-hecha i { background: var(--success); }
 .acts-inspector > dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); margin: 0; }
 .acts-inspector > dl > div { display: grid; gap: var(--space-1); min-width: 0; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-subtle); }
-.acts-inspector dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.acts-inspector dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .acts-inspector dd { color: var(--text); font-size: var(--text-note); line-height: 1.4; }
 .acts-inspector-aviso { display: block; margin-top: 2px; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; }
 .acts-inspector-nota { display: block; margin-top: 2px; color: var(--text-soft); font-size: var(--text-caption); }
@@ -1022,8 +1026,7 @@
 .insumos-flow-stage > span {
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 720;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .insumos-flow-stage > strong { font-size: var(--text-section); }
 .insumos-flow-stage > small {
@@ -1072,7 +1075,7 @@
   font-size: var(--text-micro);
   line-height: 1.4;
 }
-.insumos-next[data-vencido] p { color: var(--danger-fg); font-weight: 650; }
+.insumos-next[data-vencido] p { color: var(--danger-fg); font-weight: 600; }
 .insumos-next-dias { margin-left: var(--space-1); }
 /* Vínculo, «Próximo» y el plazo como piezas, sin «·». */
 .entregable-meta > span { display: inline-block; white-space: nowrap; }
@@ -1126,7 +1129,7 @@
 .insumos-lane-header h2 span {
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
 .insumos-lane-header p {
   color: var(--text-soft);
@@ -1167,7 +1170,7 @@
   flex: 1 1 auto;
   display: block;
   font-size: var(--text-note);
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.3;
   /* El nombre se lee entero: los entregables largos pasan a otra línea. */
   overflow-wrap: anywhere;
@@ -1285,21 +1288,21 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   background: var(--surface-subtle);
 }
 .entregables-fase-copia { min-width: 0; flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
-.entregables-fase-copia strong { color: var(--text); font-size: var(--text-note); font-weight: 720; overflow-wrap: anywhere; }
+.entregables-fase-copia strong { color: var(--text); font-size: var(--text-note); font-weight: 600; overflow-wrap: anywhere; }
 .entregables-fase-cabeza > small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
-.entregables-fase-cantidad { color: var(--text-faint); font-size: var(--text-micro); font-weight: 650; }
+.entregables-fase-cantidad { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .entregables-actividad { min-width: 0; display: grid; }
 .entregables-actividad-cabeza {
   min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2);
   margin: 0; padding: var(--space-2) var(--space-3) var(--space-1);
   font-size: var(--text-caption); line-height: 1.3;
 }
-.entregables-actividad-cabeza strong { color: var(--text); font-weight: 680; overflow-wrap: anywhere; }
+.entregables-actividad-cabeza strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 .entregables-actividad-cabeza small { color: var(--text-faint); font-size: var(--text-micro); overflow-wrap: anywhere; }
 .entregables-actividad-tipo {
   align-self: center; padding: 0 var(--space-1); border-radius: var(--radius-small);
   background: var(--surface-2); color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 700;
+  font-size: var(--text-micro); font-weight: 600;
 }
 .entregables-actividad-tipo[data-tipo="macro"] { background: var(--primary-soft); color: var(--primary); }
 /* Editar es una acción explícita y visible: el lápiz de la esquina. Cada
@@ -1392,7 +1395,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-deadline time {
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
 }
 .entregable-deadline small {
   overflow: hidden;
@@ -1405,11 +1408,11 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 /* Un resultado abierto de una macro explica la compuerta que impone. */
 .entregable-deadline .entregable-bloqueo {
   color: var(--warn-fg);
-  font-weight: 650;
+  font-weight: 600;
 }
 .entregables-rows > li[data-estado="entregado"] .entregable-bloqueo { display: none; }
 .entregables-rows > li[data-vencido] .entregable-deadline small {
-  font-weight: 650;
+  font-weight: 600;
 }
 .entregables-rows > li[data-vencido][data-prioritario] .entregable-deadline small {
   color: var(--danger-fg);
@@ -1479,7 +1482,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-paso[data-actual] {
   z-index: 1;
   cursor: default;
-  font-weight: 700;
+  font-weight: 600;
 }
 .entregable-paso[data-actual][data-tono='pendiente'] {
   background: var(--surface-subtle);
@@ -1511,7 +1514,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   flex: 0 0 auto;
   color: var(--warn-fg);
   font-size: var(--text-micro);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .lista-nombre-editable[aria-expanded="true"] { color: var(--primary); }
@@ -1552,12 +1555,10 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-ficha dt {
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 700;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .entregable-ficha dd { min-width: 0; display: grid; gap: 2px; margin: 0; }
-.entregable-ficha dd strong { color: var(--text); font-size: var(--text-caption); font-weight: 680; line-height: 1.35; overflow-wrap: anywhere; }
+.entregable-ficha dd strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .entregable-ficha dd span { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .entregable-ficha > div[data-vencido] dd strong { color: var(--danger-fg); }
 .entregable-ficha > div[data-vencido] dd span { color: var(--danger-fg); }
@@ -1566,7 +1567,7 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-ficha-texto { min-width: 0; display: grid; gap: 2px; }
 .entregable-historial > .entregable-bloqueo {
   display: flex; align-items: center; gap: var(--space-2);
-  margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 650;
+  margin: 0; color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600;
 }
 .entregable-historial > .entregable-bloqueo svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .insumos-lane .astryx-empty-state {
@@ -1653,14 +1654,13 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregables-horizon-copy small {
   color: var(--text-soft);
   font-size: var(--text-kpi-label);
-  font-weight: 720;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .entregables-horizon-copy strong,
 .entregables-horizon > time {
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 680;
+  font-weight: 600;
 }
 .entregables-horizon-copy strong {
   overflow: hidden;
@@ -1985,10 +1985,10 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   border-radius: var(--radius-small);
   background: var(--primary-soft);
   color: var(--primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 .entregable-clase[data-clase="interna"] { background: var(--surface-2); color: var(--text-soft); }
-.entregable-deadline small.entregable-ciclo-texto { color: var(--primary); font-weight: 650; }
+.entregable-deadline small.entregable-ciclo-texto { color: var(--primary); font-weight: 600; }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="comentarios"] { color: var(--warn-fg); }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="visto_bueno"],
 .entregable-deadline small.entregable-ciclo-texto[data-fase="entregado"] { color: var(--success-fg); }

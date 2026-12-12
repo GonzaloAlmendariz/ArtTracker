@@ -47,6 +47,7 @@ import './calendario.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -259,7 +260,7 @@ function EventoPill({ evento, activo, compacto = false, conflicto = false, onSel
   return (
     <button
       className={`cal-event is-kind-${evento.sourceKind} ${activo ? 'is-selected' : ''} ${compacto ? 'is-compact' : ''} ${conflicto ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`}
-      style={{ '--event-color': evento.color }}
+      style={{ '--event-color': colorPintado(evento.color) }}
       data-destacable={evento.id}
       onClick={(e) => { e.stopPropagation(); onSelect(evento); }}
       title={tituloDeEvento(evento, fuente, estadoLabel)}
@@ -285,7 +286,7 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
     <button
       className={`cal-timed-block is-kind-${evento.sourceKind} ${activo ? 'is-selected' : ''} ${conflicto ? 'has-conflict' : ''} ${evento.estado === 'cancelado' ? 'is-cancelado' : ''}`}
       style={{
-        '--event-color': evento.color,
+        '--event-color': colorPintado(evento.color),
         '--block-start': bloque.inicio - eje.inicio,
         '--block-length': bloque.fin - bloque.inicio,
         '--block-left': `${(bloque.columna / bloque.columnas) * 100}%`,
@@ -717,7 +718,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
             {eventosDelDia.length ? eventosDelDia.map((item) => {
               const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
               return (
-                <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': item.color }} data-destacable={item.id}
+                <button key={item.id} type="button" className="cal-day-item" style={{ '--event-color': colorPintado(item.color) }} data-destacable={item.id}
                   onClick={() => onSelect(item)} aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
                   <i aria-hidden="true" />
                   <span>
@@ -756,7 +757,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           <header><span id="cal-pulse-next-title">Próximos eventos</span>{!proximos.length && <small>Sin pendientes</small>}</header>
           {proximos.length ? <div>{proximos.map((item) => {
             const proyecto = data.proyectos.find((p) => p.id === item.proyectoId);
-            return <button key={item.id} style={{ '--event-color': item.color }} onClick={() => onSelect(item)}
+            return <button key={item.id} style={{ '--event-color': colorPintado(item.color) }} onClick={() => onSelect(item)}
               aria-label={`Ver ${item.titulo}, ${rangoTexto(item)}`}>
               <i aria-hidden="true" />
               {/* En la fecha final lo que importa es qué proyecto termina (como en
@@ -798,7 +799,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
   return (
     <DetailPanel
       className="cal-inspector"
-      eyebrow={<span className="cal-kind" style={{ '--event-color': evento.color }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
+      eyebrow={<span className="cal-kind" style={{ '--event-color': colorPintado(evento.color) }}><i aria-hidden="true" />{tipoEventoLabel(evento)}</span>}
       title={esFechaFinal ? proyecto.nombre : evento.titulo}
       onClose={onClose}
     >
@@ -967,7 +968,7 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
                 const hogar = hogarEdicionLabel(evento);
                 const Glifo = iconoFuenteEvento(evento);
                 return (
-                  <div className="cal-conflict-side" key={bloque.occurrenceId} style={{ '--event-color': evento.color }}>
+                  <div className="cal-conflict-side" key={bloque.occurrenceId} style={{ '--event-color': colorPintado(evento.color) }}>
                     <button
                       type="button"
                       className={`cal-conflict-open ${evento.id === seleccionId ? 'is-selected' : ''}`.trim()}
@@ -1868,7 +1869,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                   const p = data.proyectos.find((x) => x.id === e.proyectoId);
                   const estado = estadoVisual(e);
                   const Glifo = iconoFuenteEvento(e);
-                  return <button key={e.id} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': e.color }} data-destacable={e.id} onClick={() => seleccionar(e)}
+                  return <button key={e.id} className={`cal-agenda-row ${e.id === seleccionId ? 'is-selected' : ''} ${conflictosPorEvento.has(e.id) ? 'has-conflict' : ''} ${estado ? `is-${estado.id}` : ''}`} style={{ '--event-color': colorPintado(e.color) }} data-destacable={e.id} onClick={() => seleccionar(e)}
                     aria-label={`${e.titulo}, ${rangoTexto(e)}. Fuente ${fuenteEventoLabel(e)}. Estado ${estadoEventoLabel(e)}. Se edita en ${hogarEdicionLabel(e)}.${conflictosPorEvento.has(e.id) ? ' Tiene un cruce de horario.' : ''}`}>
                     <i aria-hidden="true" />
                     <span className="cal-agenda-time tnum">{e.horaInicio

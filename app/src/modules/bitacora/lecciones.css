@@ -27,13 +27,13 @@
   border-color: var(--primary); background: var(--primary-soft); color: var(--primary);
 }
 .lecciones-proceso button[data-vacia] { color: var(--text-faint); }
-.lecciones-proceso button b { color: var(--text); font-weight: 750; }
+.lecciones-proceso button b { color: var(--text); font-weight: 600; }
 .lecciones-proceso button[data-vacia] b { color: var(--text-faint); font-weight: 600; }
 .lecciones-proceso-num {
   display: inline-grid; place-items: center;
   width: var(--space-4); height: var(--space-4); border-radius: 50%;
   background: var(--surface-deep); color: var(--text-soft);
-  font-size: var(--text-kpi-label); font-weight: 750;
+  font-size: var(--text-kpi-label); font-weight: 600;
 }
 .lecciones-proceso button[aria-pressed="true"] .lecciones-proceso-num { background: var(--primary); color: var(--surface); }
 
@@ -42,13 +42,13 @@
 .lecciones-grupo-titulo {
   display: flex; align-items: center; gap: var(--space-2);
   margin: 0; padding-bottom: var(--space-2); border-bottom: 1px solid var(--border);
-  color: var(--text); font-size: var(--text-section); font-weight: 720;
+  color: var(--text); font-size: var(--text-section); font-weight: 600;
 }
 .lecciones-grupo-num {
   display: inline-grid; place-items: center;
   width: var(--space-6); height: var(--space-6); border-radius: 50%;
   border: 1px solid var(--primary-border); color: var(--primary);
-  font-size: var(--text-caption); font-weight: 780;
+  font-size: var(--text-caption); font-weight: 600;
 }
 .lecciones-grupo-n { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
 
@@ -68,26 +68,26 @@
 .leccion-card-cabeza { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .leccion-tipo {
   display: inline-flex; align-items: center; gap: var(--space-1);
-  color: var(--warn-fg); font-size: var(--text-caption); font-weight: 720;
+  color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600;
 }
 .leccion-card[data-tipo="repetir"] .leccion-tipo { color: var(--success-fg); }
 .leccion-tipo svg { width: var(--icon-micro); height: var(--icon-micro); }
 .leccion-proyecto {
   display: inline-flex; align-items: center; height: var(--h-chip); padding: 0 var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--p-color, var(--primary)) 30%, var(--border));
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--p-color, var(--primary)) 9%, var(--surface));
-  color: color-mix(in srgb, var(--p-color, var(--primary)) 70%, var(--text));
-  font-size: var(--text-micro); font-weight: 750;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 500;
 }
 /* Sobre el fondo teñido, el azul puro queda en 4,37:1: en claro se oscurece un
    poco la tinta para llegar a 4,5 (en oscuro manda la del tema). */
 :root:not([data-theme="dark"]) .leccion-proyecto { --asignable-tinta: 80%; }
 .leccion-fecha { margin-left: auto; color: var(--text-faint); font-size: var(--text-caption); }
-.leccion-titulo { margin: 0; color: var(--text); font-size: var(--text-body); font-weight: 720; line-height: 1.35; overflow-wrap: anywhere; }
+.leccion-titulo { margin: 0; color: var(--text); font-size: var(--text-body); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .leccion-cuerpo { display: grid; gap: var(--space-2); margin: 0; }
 .leccion-cuerpo > div { display: grid; gap: 2px; }
-.leccion-cuerpo dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 720; text-transform: uppercase; letter-spacing: .04em; }
+.leccion-cuerpo dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .leccion-cuerpo dd { margin: 0; color: var(--text-soft); font-size: var(--text-note); line-height: 1.5; overflow-wrap: anywhere; }
 .leccion-aprendizaje {
   padding: var(--space-2) var(--space-3);

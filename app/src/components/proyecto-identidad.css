@@ -18,7 +18,7 @@
   white-space: nowrap;
   color: var(--text-body);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   /* Con overflow oculto (elipsis), 1,15 cortaba la tilde de las mayúsculas
      («DIAGNÓSTICO»). qa:choques lo mide con la regla «tilde». */
   line-height: 1.3;

@@ -46,9 +46,7 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-color: color-mix(in srgb, var(--health-color) 28%, var(--border));
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--health-color) 9%, var(--surface-paper)), transparent 68%),
-    var(--surface-paper);
+  background: var(--surface-paper);
 }
 .puerto-health[data-estado="vigilado"] { --health-color: var(--warn-fg); }
 .puerto-health[data-estado="comprometido"],
@@ -63,12 +61,12 @@
   color: var(--health-color);
   font-size: var(--text-micro);
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
 }
 .puerto-health-reading { min-width: 0; display: grid; grid-template-columns: auto minmax(var(--column-label), 1fr); align-items: end; gap: var(--space-3); }
 .puerto-health-score { display: flex; align-items: baseline; }
 .puerto-health-score strong { color: var(--health-color); font-size: var(--text-display); line-height: .95; letter-spacing: -.04em; }
-.puerto-health-score small { color: var(--text-faint); font-size: var(--text-caption); font-weight: 700; }
+.puerto-health-score small { color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
 .puerto-health .mini-sparkline { --spark-color: var(--health-color); height: var(--space-8); }
 /* Primera observación de salud: punto enfatizado + guía sutil + etiqueta.
    Deliberado y elegante en lugar de una línea punteada que aparenta serie. */
@@ -92,8 +90,7 @@
   justify-self: end;
   overflow: hidden;
   color: var(--text-faint);
-  font-size: var(--text-micro); font-weight: 700;
-  letter-spacing: .04em; text-transform: uppercase;
+  font-size: var(--text-micro); font-weight: 600;
   text-overflow: ellipsis; white-space: nowrap;
 }
 .puerto-health > footer { min-width: 0; display: grid; gap: 1px; }
@@ -107,8 +104,8 @@
   .puerto-cifras > div { padding-block: calc(var(--space-2) - var(--space-1) / 2); }
 }
 .puerto-cifras dt { min-width: 0; color: var(--text-soft); font-size: var(--text-micro); }
-.puerto-cifras dt small { display: block; color: var(--warn-fg); font-weight: 700; }
-.puerto-cifras dd { margin: 0; font-size: var(--text-note); font-weight: 700; white-space: nowrap; }
+.puerto-cifras dt small { display: block; color: var(--warn-fg); font-weight: 600; }
+.puerto-cifras dd { margin: 0; font-size: var(--text-note); font-weight: 600; white-space: nowrap; }
 .puerto-cifras [data-tono="danger"] dd { color: var(--danger-fg); }
 /* Avance de mi equipo: una fila por integrante (nombre, reparto, hechas/total
    y vencidas); toda la fila abre la carga del equipo. */
@@ -134,12 +131,12 @@
 .puerto-equipo-vencidas { grid-area: vencidas; }
 .puerto-equipo-lista button:hover { background: var(--surface-2); }
 .puerto-equipo-lista button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.puerto-equipo-nombre { overflow: hidden; font-size: var(--text-micro); font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
+.puerto-equipo-nombre { overflow: hidden; font-size: var(--text-micro); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .puerto-equipo-sin { color: var(--text-faint); font-size: var(--text-micro); }
 .puerto-equipo-lista b { font-size: var(--text-micro); }
 .puerto-equipo-vencidas {
   justify-self: end; padding: 1px var(--space-1); border-radius: var(--radius-pill);
-  background: var(--surface-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
 .puerto-equipo-vencidas.is-vencida { background: var(--danger-bg); color: var(--danger-fg); }
 /* Región dominante: la tabla de proyectos scrollea dentro del view-region-body
@@ -164,7 +161,7 @@
 .puerto-table-head {
   min-height: var(--h-nav-item); padding: 0 var(--space-3);
   border-bottom: 1px solid var(--border); background: var(--surface-2);
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 800;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600;
   text-transform: uppercase; letter-spacing: .05em;
 }
 .puerto-project-row {
@@ -173,7 +170,7 @@
   transition: background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
 .puerto-project-row:last-child { border-bottom: 0; }
-.puerto-project-row:hover { background: color-mix(in srgb, var(--p-color) 3%, var(--surface)); }
+.puerto-project-row:hover { background: var(--surface-2); }
 .puerto-project-row:active { transform: scale(var(--press-fila)); }
 .puerto-project-row:focus-visible { z-index: 1; outline: 2px solid var(--primary); outline-offset: calc(-1 * var(--active-rail-w)); }
 .puerto-project-row[data-estado="pausado"], .puerto-project-row[data-estado="cerrado"] { opacity: .68; }
@@ -199,7 +196,7 @@
   color: var(--text-soft); font-size: var(--text-caption);
   text-overflow: ellipsis; white-space: nowrap; text-align: left;
 }
-.puerto-row-estado b { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; letter-spacing: .04em; text-transform: uppercase; margin-right: var(--space-1); }
+.puerto-row-estado b { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; margin-right: var(--space-1); }
 .puerto-row-estado .tnum { color: var(--text-faint); }
 .puerto-row-stage {
   min-width: 0;
@@ -283,7 +280,7 @@
 .proyecto-card-progress span { color: var(--text-soft); font-size: var(--text-micro); }
 .pipeline-card .progress > i { background: var(--p-color); }
 .pipeline-vacia { display: grid; grid-template-columns: var(--h-control) minmax(0, 1fr); align-items: center; gap: var(--space-3); min-height: var(--grid-module); margin: 0; padding: var(--space-3); border: 1px dashed var(--primary-border); border-radius: var(--radius-card); background: color-mix(in srgb, var(--primary-soft) 24%, var(--surface)); color: var(--text-faint); text-align: left; }
-.pipeline-vacia-icon { width: var(--h-control); height: var(--h-control); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-border); font-size: var(--text-body); font-weight: 800; }
+.pipeline-vacia-icon { width: var(--h-control); height: var(--h-control); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary-border); font-size: var(--text-body); font-weight: 600; }
 .pipeline-vacia > span:last-child { min-width: 0; display: grid; gap: var(--space-1); }
 .pipeline-vacia strong { color: var(--text); font-size: var(--text-note); line-height: 1.25; }
 .pipeline-vacia small { color: var(--text-soft); font-size: var(--text-micro); line-height: 1.45; }

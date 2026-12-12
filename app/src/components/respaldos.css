@@ -14,7 +14,7 @@
 }
 .rec-assurance > svg { width: calc(var(--space-4) + 1px); color: var(--primary); }
 .rec-assurance strong { color: var(--ink); }
-.rec-retention { color: var(--primary); font-size: var(--text-micro); font-weight: 700; white-space: nowrap; }
+.rec-retention { color: var(--primary); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .rec-layout {
   display: grid;
   grid-template-columns: minmax(calc(var(--column-context-wide) + var(--space-2) + 2px), .95fr) minmax(var(--column-inspector-wide), 1.05fr);
@@ -69,8 +69,8 @@
 .rec-snapshot-copy .micro-label { color: var(--primary); font-size: var(--text-micro); }
 .rec-snapshot-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); }
 .rec-snapshot-copy small { color: var(--text-faint); font-size: var(--text-micro); }
-.rec-snapshot-count { display: grid; justify-items: end; color: var(--ink); font-size: var(--text-caption); font-weight: 750; }
-.rec-snapshot-count small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.rec-snapshot-count { display: grid; justify-items: end; color: var(--ink); font-size: var(--text-caption); font-weight: 600; }
+.rec-snapshot-count small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .rec-detail { display: flex; flex-direction: column; align-items: flex-start; padding: var(--space-4); }
 .rec-detail > .micro-label { color: var(--primary); }
 .rec-detail h3 { margin: var(--space-1) 0 2px; font-size: var(--text-section); letter-spacing: -.02em; }
@@ -87,11 +87,11 @@
 }
 .rec-metric svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--primary); }
 .rec-metric strong { color: var(--ink); font-size: var(--text-note); }
-.rec-metric span { font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .04em; }
+.rec-metric span { font-size: var(--text-micro); }
 .rec-metadata { display: grid; width: 100%; margin: var(--space-3) 0 0; }
 .rec-metadata div { display: flex; justify-content: space-between; padding: var(--space-2) 0; border-bottom: 1px dashed var(--border); font-size: var(--text-kpi-label); }
 .rec-metadata dt { color: var(--text-faint); }
-.rec-metadata dd { margin: 0; color: var(--ink-secondary); font-weight: 650; }
+.rec-metadata dd { margin: 0; color: var(--ink-secondary); font-weight: 600; }
 .rec-restore-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: auto 0 var(--space-2); padding-top: var(--space-3); color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.4; }
 .rec-restore-note svg { flex: 0 0 auto; width: calc(var(--space-4) - 2px); color: var(--primary); }
 .rec-empty {

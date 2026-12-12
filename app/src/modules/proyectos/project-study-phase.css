@@ -45,7 +45,7 @@
   color: var(--primary);
   font: inherit;
   font-size: var(--text-caption);
-  font-weight: 620;
+  font-weight: 600;
   cursor: pointer;
 }
 .study-phase-confirm:hover { background: var(--primary); color: var(--on-primary); }
@@ -59,7 +59,7 @@
 .study-phase-position strong {
   color: var(--primary);
   font-size: var(--text-kpi);
-  font-weight: 760;
+  font-weight: 600;
   line-height: 1.05;
 }
 .study-phase-position small { color: var(--text-soft); font-size: var(--text-caption); }
@@ -73,7 +73,7 @@
   padding: var(--space-3) var(--space-4);
 }
 .study-phase-dwell-copy { display: grid; gap: 2px; }
-.study-phase-dwell-copy strong { font-size: var(--text-kpi); font-weight: 760; line-height: 1.1; }
+.study-phase-dwell-copy strong { font-size: var(--text-kpi); font-weight: 600; line-height: 1.1; }
 .study-phase-dwell-copy small { color: var(--text-soft); font-size: var(--text-caption); }
 .study-phase-dwell-compare { min-width: 0; display: grid; gap: var(--space-1); }
 .study-phase-dwell-compare small { color: var(--text-soft); font-size: var(--text-caption); }
@@ -81,7 +81,7 @@
   color: var(--warn-fg);
   font-size: var(--text-caption);
   font-style: normal;
-  font-weight: 650;
+  font-weight: 600;
 }
 .study-phase-dwell[data-stalled] .study-phase-dwell-copy strong,
 .study-phase-dwell[data-stalled] .study-phase-dwell-compare em { color: var(--danger-fg); }
@@ -157,7 +157,7 @@
   flex-shrink: 0;
   color: var(--primary);
   font-size: var(--text-note);
-  font-weight: 700;
+  font-weight: 600;
 }
 .study-phase-steps {
   min-height: 0;
@@ -214,7 +214,7 @@
   color: var(--text-faint);
 }
 .study-phase-step-dot svg { width: var(--icon-compact); height: var(--icon-compact); }
-.study-phase-step-dot b { font-size: var(--text-caption); font-style: normal; font-weight: 700; }
+.study-phase-step-dot b { font-size: var(--text-caption); font-style: normal; font-weight: 600; }
 
 .study-phase-step-copy { min-width: 0; display: grid; gap: 1px; }
 .study-phase-step-title { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
@@ -223,7 +223,7 @@
   color: var(--text-faint);
   font-size: var(--text-micro);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
 }
 .study-phase-step-title strong {
   min-width: 0;
@@ -237,14 +237,12 @@
   white-space: nowrap;
   color: var(--text-faint);
   font-size: var(--text-micro);
-  letter-spacing: .03em;
-  text-transform: uppercase;
 }
 .study-phase-step-dwell {
   flex-shrink: 0;
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .study-phase-step-dwell[data-en-curso] { color: var(--primary); }
@@ -325,7 +323,7 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
   color: var(--text);
   font-size: var(--text-note);
-  font-weight: 650;
+  font-weight: 600;
 }
 .study-phase-marker-copy small { color: var(--text-soft); font-size: var(--text-micro); }
 
@@ -409,14 +407,14 @@
   overflow: hidden;
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 650;
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .study-phase-segment[data-en-curso] small { color: var(--on-primary); }
 .study-phase-segment b {
   font-size: var(--text-micro);
-  font-weight: 750;
+  font-weight: 600;
   white-space: nowrap;
 }
 @container (max-width: 90px) {
@@ -445,7 +443,7 @@
 .study-phase-history-dias {
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .study-phase-history-dias[data-en-curso] { color: var(--primary); }

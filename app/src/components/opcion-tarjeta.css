@@ -10,7 +10,7 @@
 .opcion-tarjeta-marca { display: grid; place-items: center; }
 .opcion-tarjeta-texto { min-width: 0; display: grid; gap: 1px; line-height: 1.25; }
 .opcion-tarjeta-nombre { overflow: hidden; color: var(--text); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.opcion-tarjeta-detalle { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.opcion-tarjeta-detalle { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Macro y micro: la misma barra que las distingue en el cronograma. */
 .opcion-marca-actividad {
@@ -28,7 +28,7 @@
   display: grid; place-items: center;
   border-radius: 50%;
   background: var(--primary-soft); color: var(--primary);
-  font-size: var(--text-micro); font-weight: 800;
+  font-size: var(--text-micro); font-weight: 600;
 }
 .opcion-marca-nivel[data-nivel="3"] { background: var(--warn-bg); color: var(--warn-fg); }
 .opcion-marca-nivel[data-nivel="4"],

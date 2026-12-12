@@ -12,6 +12,7 @@ import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import { IconAnterior, IconArrastrar, IconDesplegar, IconOrdenAsc, IconOrdenDesc, IconPasaA, IconProyectos, IconSiguiente } from '../../lib/icons.js';
 import './resumen-operativo.css';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const NIVELES = [
   { id: 'estable', label: 'Van bien' },
@@ -203,7 +204,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
         data-nivel={proyecto.salud.nivel}
         data-abierto={abierto || undefined}
         data-arrastrando={arrastrado === proyecto.proyectoId || undefined}
-        style={proyecto.color ? { '--p-color': proyecto.color } : undefined}
+        style={proyecto.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
         draggable={miOrden}
         onDragStart={miOrden ? (event) => {
           arrastradoRef.current = proyecto.proyectoId;

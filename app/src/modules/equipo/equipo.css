@@ -71,7 +71,7 @@
   white-space: nowrap;
   color: var(--primary);
   font-size: var(--text-caption);
-  font-weight: 620;
+  font-weight: 600;
 }
 .equipo-gestion-grupo.is-empty { color: var(--text-faint); font-weight: 500; }
 /* Badge discreto de medición: el grupo Equipo cuantitativo sí se mide. */
@@ -85,7 +85,7 @@
   border-radius: var(--radius-compact);
   font-size: var(--text-micro);
   font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
   max-width: 100%;
 }
 .equipo-badge-compromiso { background: var(--module-soft); color: var(--module-accent); }
@@ -95,10 +95,10 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--primary); font-size: var(--text-micro); font-style: normal; font-weight: 640;
+  color: var(--primary); font-size: var(--text-micro); font-style: normal; font-weight: 600;
 }
 .equipo-gestion-metric { display: grid; justify-items: start; gap: 1px; line-height: 1.15; }
-.equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 680; }
+.equipo-gestion-metric strong { font-size: var(--text-body); font-weight: 600; }
 .equipo-gestion-metric small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Affordance profesional: las acciones de fila emergen al pasar el puntero o
    al enfocar con teclado; en dispositivos sin hover permanecen visibles. */
@@ -162,7 +162,7 @@
   background: var(--surface-deep);
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 720;
+  font-weight: 600;
 }
 .equipo-grupo-actions { grid-area: acciones; display: flex; gap: var(--space-1); }
 .equipo-grupo-actions .icon-btn { width: var(--space-7); height: var(--space-7); }
@@ -196,7 +196,7 @@
 .equipo-work-person { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .equipo-work-person .avatar { width: var(--size-control-standard); height: var(--size-control-standard); flex: none; font-size: var(--text-note); }
 .equipo-work-name { min-width: 0; display: grid; line-height: 1.3; }
-.equipo-work-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); font-weight: 640; }
+.equipo-work-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); font-weight: 600; }
 .equipo-work-name span { color: var(--text-faint); font-size: var(--text-caption); }
 /* Badge de conteo: tareas abiertas de la persona, escaneable sin leer la lista. */
 .equipo-work-count {
@@ -211,7 +211,7 @@
   background: var(--primary-soft);
   color: var(--primary);
   font-size: var(--text-micro);
-  font-weight: 780;
+  font-weight: 600;
 }
 .equipo-work-count.is-zero {
   border-color: var(--border);
@@ -232,11 +232,9 @@
 .equipo-carga-label {
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 720;
-  letter-spacing: .09em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
-.equipo-carga strong { color: var(--text); font-size: var(--text-caption); font-weight: 690; }
+.equipo-carga strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; }
 .equipo-carga small { color: var(--text-faint); font-size: var(--text-micro); }
 .equipo-carga.is-full {
   border-color: color-mix(in srgb, var(--warning) 52%, var(--border));
@@ -296,7 +294,7 @@
   background: var(--surface-2);
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
 .equipo-tarea-estado.is-callado { padding: 0; border: 0; background: none; }
 .equipo-tarea-estado.estado-en_curso { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
@@ -376,7 +374,7 @@
   border-radius: var(--radius-pill);
   background: var(--brand-primary-soft);
   color: var(--brand-primary);
-  font-size: var(--text-micro); font-style: normal; font-weight: 720;
+  font-size: var(--text-micro); font-style: normal; font-weight: 600;
   line-height: 1.6;
 }
 .equipo-marca-retirado {
@@ -385,7 +383,7 @@
   border-radius: var(--radius-pill);
   background: var(--surface-subtle);
   color: var(--text-soft);
-  font-size: var(--text-micro); font-style: normal; font-weight: 720;
+  font-size: var(--text-micro); font-style: normal; font-weight: 600;
   line-height: 1.6;
 }
 .equipo-perfil-btn {
@@ -394,7 +392,7 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-control);
   color: var(--text-soft);
-  font-size: var(--text-caption); font-weight: 640;
+  font-size: var(--text-caption); font-weight: 600;
   white-space: nowrap;
 }
 .equipo-perfil-btn:hover { background: var(--brand-primary-soft); color: var(--brand-primary); }
@@ -409,7 +407,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 720;
+  font-size: var(--text-micro); font-weight: 600;
   line-height: 1.6;
 }
 .equipo-mi-equipo:not(.equipo-marca-tu) { border-color: var(--border); }
@@ -438,7 +436,7 @@
      con su esquina. */
   border: 1px solid var(--border); border-radius: var(--radius-control);
   background: var(--surface);
-  color: var(--text-soft); font-size: var(--text-micro); font-weight: 650;
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 600;
   /* El código no se parte en el guion («SAT-/2026»): el chip tiene alto fijo. */
   white-space: nowrap;
 }

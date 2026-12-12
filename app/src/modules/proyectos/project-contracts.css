@@ -85,9 +85,9 @@
 .project-budget-legend b { background: var(--primary); }
 .project-budget-bullet { min-width: 0; display: grid; gap: var(--space-1); }
 .project-budget-bullet > span { min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
-.project-budget-bullet strong { font-size: var(--text-note); font-weight: 620; }
+.project-budget-bullet strong { font-size: var(--text-note); font-weight: 600; }
 .project-budget-bullet small { overflow: hidden; color: var(--text-faint); font-size: var(--text-micro); text-overflow: ellipsis; white-space: nowrap; }
-.project-budget-bullet small[data-tone='danger'] { color: var(--danger-fg); font-weight: 650; }
+.project-budget-bullet small[data-tone='danger'] { color: var(--danger-fg); font-weight: 600; }
 .project-budget-bullet.is-total { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
 .project-budget-bullet.is-horas { padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .project-budget-bullet-grupo { display: grid; gap: var(--space-2); }

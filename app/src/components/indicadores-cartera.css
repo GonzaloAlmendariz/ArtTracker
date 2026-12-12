@@ -13,9 +13,9 @@
 .indicadores-anillo { --pct: 0; width: var(--space-9); height: var(--space-9); flex: none; display: grid; place-content: center; text-align: center; border-radius: var(--radius-pill); background: radial-gradient(circle at center, var(--surface) 59%, transparent 60%), conic-gradient(var(--primary) calc(var(--pct) * 1%), var(--surface-deep) 0); box-shadow: inset 0 0 0 1px var(--border); }
 .indicadores-anillo strong { font-size: var(--text-note); line-height: 1; }
 /* El signo va al tamaño de rótulo: así «100%» cabe en el hueco con aire. */
-.indicadores-anillo strong small { font-size: var(--text-micro); font-weight: 700; }
+.indicadores-anillo strong small { font-size: var(--text-micro); font-weight: 600; }
 .indicadores-preparacion > div { display: grid; grid-template-columns: repeat(3, max-content); gap: var(--space-1) var(--space-3); }
-.indicadores-preparacion > div > small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.indicadores-preparacion > div > small { grid-column: 1 / -1; color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .indicadores-preparacion > div span { display: flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); }
 .indicadores-preparacion i,
 .indicador-familia-leyenda i,
@@ -84,12 +84,12 @@
   align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
 }
 .indicadores-vacio { display: grid; place-content: center; justify-items: center; padding: var(--space-6) var(--space-4); }
-.indicadores-filtros button { font-size: var(--text-micro); font-weight: 700; }
+.indicadores-filtros button { font-size: var(--text-micro); font-weight: 600; }
 .indicadores-buscar { height: var(--h-control-standard); display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); }
 .indicadores-buscar:focus-within { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
 .indicadores-buscar svg { width: var(--icon-micro); height: var(--icon-micro); color: var(--text-faint); }
 .indicadores-buscar input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font-size: var(--text-micro); }
-.indicadores-vista { min-height: var(--h-control-standard); padding: 0 var(--space-3); border: 1px solid var(--primary-border); border-radius: var(--radius-small); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.indicadores-vista { min-height: var(--h-control-standard); padding: 0 var(--space-3); border: 1px solid var(--primary-border); border-radius: var(--radius-small); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .indicadores-vista:hover { background: var(--primary-soft); }
 .indicadores-vista.is-active { border-color: var(--primary); background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-low); }
 .indicadores-vista.is-active:hover { background: color-mix(in srgb, var(--primary) 88%, var(--text)); }
@@ -107,7 +107,7 @@
 .indicador-row:hover > :is(th, td) { background: color-mix(in srgb, var(--primary) 2.5%, var(--surface-paper)); }
 .indicador-row[data-estado="medido"] { --estado-color: var(--success); }
 .indicador-row[data-estado="parcial"] { --estado-color: var(--warn); }
-.indicador-id { width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-small); background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 40%, var(--text)); font-size: var(--text-micro); font-weight: 800; }
+.indicador-id { width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-small); background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 40%, var(--text)); font-size: var(--text-micro); font-weight: 600; }
 /* El nombre es la cabecera de fila: voz de celda, no micro en mayúsculas. */
 .indicadores-tabla .indicador-nombre {
   padding-right: var(--space-4);
@@ -133,7 +133,7 @@
 /* Nota de segmentación: cierre plano de la matriz, dentro de su región. */
 .indicadores-nota { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); }
 .indicadores-nota strong { font-size: var(--text-micro); }
-.indicadores-nota span { color: var(--primary); font-size: var(--text-micro); font-weight: 700; }
+.indicadores-nota span { color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
 .indicadores-nota p { color: var(--text-faint); font-size: var(--text-micro); }
 
 /* Región hermana en lectura esencial: brechas por grupo. */

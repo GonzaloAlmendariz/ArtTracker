@@ -2,7 +2,7 @@
 .pasar-al-plan {
   justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1);
   padding: 0; border: 0; background: none;
-  color: var(--primary); font-size: var(--text-micro); font-weight: 650; cursor: pointer;
+  color: var(--primary); font-size: var(--text-micro); font-weight: 600; cursor: pointer;
 }
 .pasar-al-plan > svg { width: var(--icon-compact); height: var(--icon-compact); }
 .pasar-al-plan:hover { text-decoration: underline; text-underline-offset: 2px; }

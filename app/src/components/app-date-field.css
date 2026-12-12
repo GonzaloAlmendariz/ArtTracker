@@ -8,8 +8,6 @@
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   /* El mismo interlineado que la etiqueta de un campo de texto de Astryx:
      así la fecha y el campo de al lado empiezan a la misma altura (U25f). */
   line-height: 1.6;

@@ -16,6 +16,7 @@ import { entregableEntregado } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 import { piezasDeNota } from '../lib/texto-corto.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 const COMPUERTAS = [
   {
@@ -143,7 +144,7 @@ export default function ControlProyecto({ data, proyecto, mutate }) {
   };
 
   return (
-    <div className="control-proyecto" style={{ '--p-color': proyecto.color }}>
+    <div className="control-proyecto" style={{ '--p-color': colorPintado(proyecto.color) }}>
       <header className="panel control-hero">
         {/* Cabecera en una barra (U38, como la del Plan): la descripción y las
             cifras en línea, sin recuadros por número. */}

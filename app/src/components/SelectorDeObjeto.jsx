@@ -5,6 +5,7 @@ import { IconActual, IconAgregar, IconBuscar, IconCambiarObjeto } from '../lib/i
 import { estadoCicloProyecto } from '../lib/project-lifecycle.js';
 import { gruposDelSelector, opcionesEnOrden } from '../lib/selector-objeto.js';
 import './selector-objeto.css';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 // Nivel 2 del contrato de interfaz: el objeto que se está mirando. Vive en el
 // sidebar, encima de las secciones del proyecto. Abre un buscador (combobox +
@@ -134,7 +135,7 @@ export default function SelectorDeObjeto({
                   aria-selected={item.id === proyecto?.id}
                   data-activo={item.id === activoId || undefined}
                   className="selector-objeto-opcion"
-                  style={{ '--p-color': item.color ?? 'var(--brand-primary)' }}
+                  style={{ '--p-color': colorPintado(item.color ?? 'var(--brand-primary)') }}
                   onPointerMove={() => setActivoId(item.id)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => elegir(item.id)}
@@ -176,7 +177,7 @@ export default function SelectorDeObjeto({
       ref={disparadorRef}
       type="button"
       className={disparadorClase ?? undefined}
-      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
       aria-label={etiquetaDisparador}
     >
       {contenidoDisparador(proyecto)}
@@ -186,7 +187,7 @@ export default function SelectorDeObjeto({
       ref={disparadorRef}
       type="button"
       className={`selector-objeto ${compacto ? 'is-compacto' : ''} ${proyecto ? '' : 'is-vacio'}`.trim()}
-      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
       aria-label={etiquetaDisparador}
       title={compacto && proyecto ? `${proyecto.codigo} · ${proyecto.nombre}` : undefined}
     >

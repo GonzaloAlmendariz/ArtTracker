@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cargarCatalogoIconos } from '../lib/iconos-proyecto.js';
 import { ICONOS_PROYECTO_BASE } from '../lib/iconos-proyecto-base.js';
 import './icono-proyecto.css';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 const TAMANOS = new Set(['micro', 'compacto', 'estandar', 'proyecto', 'grande', 'hero']);
 const CHICOS = new Set(['micro', 'compacto', 'estandar']);
@@ -31,7 +32,7 @@ export default function IconoProyecto({ proyecto, size = 'grande', sinFondo = fa
     return (
       <span
         className={`icono-proyecto es-punto ${claseTamano}`}
-        style={{ '--p-color': color }}
+        style={{ '--p-color': colorPintado(color) }}
         aria-hidden="true"
       />
     );
@@ -42,7 +43,7 @@ export default function IconoProyecto({ proyecto, size = 'grande', sinFondo = fa
   return (
     <span
       className={`icono-proyecto ${claseTamano}`}
-      style={{ '--p-color': color }}
+      style={{ '--p-color': colorPintado(color) }}
       aria-hidden="true"
     >
       {/* En tamaños chicos el trazo engrosa para no verse tenue. */}

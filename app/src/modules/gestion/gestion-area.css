@@ -167,7 +167,7 @@
 .reuniones-chip-proyecto {
   flex: none;
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .02em;
 }
 button.reuniones-chip-proyecto { cursor: pointer; }
@@ -212,7 +212,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border-radius: var(--radius-control);
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   opacity: 0;
   transition: opacity var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
@@ -239,7 +239,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--module-accent);
   opacity: .8;
 }
-.reuniones-onboarding h3 { margin: 0; font-size: var(--text-title); font-weight: 700; }
+.reuniones-onboarding h3 { margin: 0; font-size: var(--text-title); font-weight: 600; }
 .reuniones-pasos {
   display: grid;
   gap: var(--space-2);
@@ -267,7 +267,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--module-soft);
   color: var(--module-accent);
   font-size: var(--text-caption);
-  font-weight: 800;
+  font-weight: 600;
 }
 .reuniones-pasos li > span:last-child {
   display: grid;
@@ -307,7 +307,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--module-soft);
   color: var(--module-accent);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-std);
 }
@@ -325,7 +325,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--module-accent);
 }
 .reuniones-sesion-fecha { display: grid; gap: var(--space-1); min-width: 0; flex: none; }
-.reuniones-sesion-fecha strong { font-size: var(--text-note); font-weight: 700; }
+.reuniones-sesion-fecha strong { font-size: var(--text-note); font-weight: 600; }
 .reuniones-sesion-fecha small { color: var(--text-faint); font-size: var(--text-micro); }
 /* Clase de la sesión: estatus en tono neutro; la particular, con el acento
    del módulo y su título (recortado: el completo va en el title). */
@@ -370,7 +370,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   min-width: 0;
   flex: 1;
 }
-.reuniones-sesion-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 700; }
+.reuniones-sesion-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
 .reuniones-sesion-cuerpo {
   display: grid;
   gap: var(--space-3);
@@ -437,7 +437,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   font-size: var(--text-caption);
   line-height: 1.4;
 }
-.reunion-proyectos-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 700; }
+.reunion-proyectos-n { flex: none; color: var(--text-faint); font-size: var(--text-caption); font-weight: 600; }
 .reunion-lista { min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; }
 
 /* El acta se lee de corrido y cada proyecto es una banda. El riel de color a la
@@ -469,7 +469,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: color-mix(in srgb, var(--proyecto-color, var(--module-accent)) 10%, var(--surface));
   backdrop-filter: blur(var(--space-1));
 }
-.reunion-proyecto.is-activo .reunion-proyecto-nombre { font-size: var(--text-body); font-weight: 750; }
+.reunion-proyecto.is-activo .reunion-proyecto-nombre { font-size: var(--text-body); font-weight: 600; }
 .reunion-toggle {
   flex: 1;
   display: flex;
@@ -505,7 +505,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 650;
+  font-weight: 600;
 }
 .reunion-proyecto-codigo { flex: none; --asignable-tinta: 78%; }
 .reunion-proyecto-vacio,
@@ -524,7 +524,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border-radius: var(--radius-control);
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
@@ -547,7 +547,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border-radius: var(--radius-chip);
   color: var(--warn);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--h-control-standard);
 }
 .reunion-arrastrar {
@@ -563,7 +563,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--surface);
   color: var(--module-accent);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-std);
 }
@@ -644,7 +644,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 }
 .reunion-fecha-cuando { margin-left: var(--space-1); }
 .reunion-fecha-plazo { flex: none; color: var(--text-faint); font-size: var(--text-micro); }
-.reunion-fechas li[data-estado='vencida'] .reunion-fecha-plazo { color: var(--danger-fg); font-weight: 700; }
+.reunion-fechas li[data-estado='vencida'] .reunion-fecha-plazo { color: var(--danger-fg); font-weight: 600; }
 /* Una fila por tema: texto (y cuáles son) a la izquierda, «+» a la derecha. */
 .reunion-temas li {
   display: grid;
@@ -720,7 +720,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--text-soft);
   font: inherit;
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
@@ -745,14 +745,14 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   min-width: 0;
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
 }
 .reuniones-serie > svg { flex: none; width: var(--icon-standard); height: var(--icon-standard); color: var(--module-accent); }
 .reuniones-serie-abrir {
   color: var(--module-accent);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -786,8 +786,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
 }
 .estatus-participantes > div {
   display: grid;
@@ -839,7 +837,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border-radius: var(--radius-compact);
   background: var(--warn-bg);
 }
-.reunion-sueltos-titulo { margin: 0; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 700; }
+.reunion-sueltos-titulo { margin: 0; color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; }
 .reunion-sueltos ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .reunion-sueltos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .reunion-suelto-texto { color: var(--text); font-size: var(--text-caption); }
@@ -848,7 +846,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   padding: 0 var(--space-2);
   border: 1px solid color-mix(in srgb, var(--warn-fg) 28%, transparent);
   border-radius: var(--radius-pill);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 /* ---------- Revisar lo acordado: de la nota al plan ---------- */
@@ -882,7 +880,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .acordado-seguir-texto { min-width: 0; color: var(--text); font-size: var(--text-caption); line-height: 1.5; overflow-wrap: anywhere; }
 .acordado-seguir-plan { margin: 0; }
 .acordado-seguir-texto { display: grid; gap: var(--space-1); }
-.acordado-seguir-efecto { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-caption); font-weight: 650; }
+.acordado-seguir-efecto { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-caption); font-weight: 600; }
 .acordado-tarjeta {
   display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-4) var(--space-3);
@@ -913,12 +911,12 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface-ice); cursor: default;
 }
 .acordado-mover-titulo { margin: 0; display: grid; gap: 2px; min-width: 0; }
-.acordado-mover-titulo b { color: var(--text); font-size: var(--text-body); font-weight: 650; overflow-wrap: anywhere; }
+.acordado-mover-titulo b { color: var(--text); font-size: var(--text-body); font-weight: 600; overflow-wrap: anywhere; }
 .acordado-mover-titulo span { color: var(--text-soft); font-size: var(--text-note); }
 .acordado-nombre {
   width: 100%; min-width: 0; padding: 2px 0;
   border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: transparent;
-  color: var(--text); font: inherit; font-size: var(--text-body); font-weight: 650;
+  color: var(--text); font: inherit; font-size: var(--text-body); font-weight: 600;
 }
 .acordado-nombre:hover { border-bottom-color: var(--border-strong); }
 .acordado-nombre:focus-visible { outline: none; border-bottom-color: var(--primary); }
@@ -979,7 +977,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   max-width: 100%;
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .particular-transcripcion[open] > summary { color: var(--text); }
@@ -1016,7 +1014,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-linea[data-estado="descartada"] .particular-linea-texto,
 .particular-linea[data-estado="descartada"] .particular-linea-meta { opacity: .5; }
 .particular-linea-meta { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
-.particular-tipo { font-size: var(--text-micro); font-weight: 700; }
+.particular-tipo { font-size: var(--text-micro); font-weight: 600; }
 .particular-tipo[data-tipo="decision"] { border-color: color-mix(in srgb, var(--tipo-decision, var(--signal)) 40%, var(--border)); color: var(--tipo-decision, var(--signal)); }
 .particular-tipo[data-tipo="pendiente"] { border-color: var(--primary-border); color: var(--primary); }
 .particular-tipo[data-tipo="enviado"] { border-color: color-mix(in srgb, var(--success) 40%, var(--border)); color: var(--success-fg); }
@@ -1027,9 +1025,9 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--warn-bg);
   color: var(--warn-fg);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
-.particular-corregida { color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; }
+.particular-corregida { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 .particular-destino { width: 100%; min-width: 0; height: var(--h-control-compact, var(--h-control-standard)); font-size: var(--text-micro); }
 .particular-destino[data-revisar],
 .particular-destino[aria-invalid="true"] { border-color: var(--warn); }
@@ -1087,7 +1085,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .particular-nota header { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .particular-nota header strong { font-size: var(--text-note); }
 .particular-nota header small { margin-left: auto; color: var(--text-faint); font-size: var(--text-micro); }
-.particular-nota header small[data-excede] { color: var(--danger-fg); font-weight: 700; }
+.particular-nota header small[data-excede] { color: var(--danger-fg); font-weight: 600; }
 .particular-vista-pie { margin: 0; color: var(--text-faint); font-size: var(--text-micro); }
 /* Reporte del día: a dónde irá cada sección mientras se escribe (U9). */
 /* Reporte del día como la reunión semanal (U40). */
@@ -1209,7 +1207,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
 .reuniones-atajos > span { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-caption); }
 .reuniones-atajos kbd {
   min-width: var(--space-5); padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-compact);
-  background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--text-micro); font-weight: 700; text-align: center;
+  background: var(--surface); color: var(--text); font-family: inherit; font-size: var(--text-micro); font-weight: 600; text-align: center;
   box-shadow: 0 1px 0 var(--border);
 }
 /* D17: el proyecto de cada decisión envuelve en vez de cortarse con «…». */
@@ -1245,8 +1243,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
 }
 .agendar-agenda ol { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .agendar-agenda li {
@@ -1265,7 +1261,7 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   background: var(--module-soft, var(--surface-2));
   color: var(--module-accent);
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
 }
 .agendar-punto-acciones { display: inline-flex; gap: var(--space-1); }
 .particular-btn.is-icono { justify-content: center; width: var(--h-control-standard); padding: 0; }
@@ -1308,8 +1304,6 @@ button.reuniones-chip-proyecto:hover { border-color: var(--module-accent); color
   color: var(--text-soft);
   font-size: var(--text-micro);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .06em;
 }
 .reuniones-agendada-cuando strong { font-size: var(--text-body); line-height: 1.2; }
 .reuniones-agendada-cuando small:last-child:not(:first-child) { color: var(--text-soft); font-size: var(--text-caption); }

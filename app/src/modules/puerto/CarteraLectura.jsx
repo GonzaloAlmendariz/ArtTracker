@@ -31,7 +31,7 @@ export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
 
   return (
-    <div className="cartera-lectura">
+    <div className="cartera-lectura lista-lectura">
       <header className="cartera-frase">
         <p className="cartera-frase-titular">{resumen.apertura}.</p>
         {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}.</p>}

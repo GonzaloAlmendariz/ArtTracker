@@ -13,7 +13,7 @@
 .carga-tabla { border-collapse: collapse; width: 100%; }
 .carga-tabla th {
   padding: var(--space-2) var(--space-1) var(--space-2);
-  font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
   color: var(--text-soft);
   text-align: center;
   border-bottom: 1px solid var(--border-strong);
@@ -49,14 +49,14 @@
   display: grid; place-content: center; gap: 1px;
   border-radius: var(--radius-small);
   border: 1px solid var(--border);
-  font-size: var(--text-caption); font-weight: 700;
+  font-size: var(--text-caption); font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--text-soft);
   background: var(--surface);
   transition: transform var(--dur-press) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 .carga-celda strong { font: inherit; line-height: 1; }
-.carga-celda small { font-size: var(--text-kpi-label); font-weight: 800; line-height: 1; white-space: nowrap; }
+.carga-celda small { font-size: var(--text-kpi-label); font-weight: 600; line-height: 1; white-space: nowrap; }
 .carga-celda.nivel-4 { width: calc(var(--size-mark-medium) + var(--space-2)); }
 .carga-celda:not(:disabled):hover { transform: translateY(-1px); box-shadow: var(--shadow-low); }
 .carga-celda:disabled { cursor: default; }
@@ -70,7 +70,7 @@
   background: color-mix(in srgb, var(--danger-bg) 82%, var(--surface-paper));
   border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
   color: var(--danger-fg);
-  font-weight: 800;
+  font-weight: 600;
 }
 .carga-celda.nivel-4::after {
   content: "";
@@ -114,8 +114,8 @@
   border-color: color-mix(in srgb, var(--danger) 36%, var(--border));
   background: color-mix(in srgb, var(--danger-bg) 72%, var(--surface));
 }
-.carga-cell-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 760; text-transform: uppercase; letter-spacing: .045em; }
-.carga-cell-summary dd { color: var(--text); font-size: var(--text-section); font-weight: 760; }
+.carga-cell-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.carga-cell-summary dd { color: var(--text); font-size: var(--text-section); font-weight: 600; }
 .carga-cell-summary .is-over dd { color: var(--danger-fg); }
 .carga-cell-projects { display: grid; gap: var(--space-1); }
 .carga-cell-project {

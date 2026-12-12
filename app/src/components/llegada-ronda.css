@@ -13,7 +13,7 @@
   color: var(--text);
   font: inherit;
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
@@ -36,7 +36,7 @@
   background: var(--surface-paper);
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .llegada-ronda-hora:focus-within { border-color: color-mix(in srgb, var(--primary) 45%, var(--border-strong)); }
 .llegada-ronda-hora input { padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; outline: 0; }

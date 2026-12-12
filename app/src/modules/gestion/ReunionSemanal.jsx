@@ -39,6 +39,7 @@ import { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import { IconAgregar, IconBitacora, IconDesplegar, IconHecha, IconHistorial, IconParticipantes } from '../../lib/icons.js';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const LIMITE_TEXTO = 3000;
 
@@ -249,7 +250,7 @@ export default function ReunionSemanal({ data, mutate, onCerrar, sesion = null, 
         // El color del proyecto tiñe la banda entera, no solo su
         // chip: es lo que hace que al recorrer el acta se vea de un
         // vistazo dónde termina un proyecto y empieza el siguiente.
-        style={proyecto.color ? { '--proyecto-color': proyecto.color } : undefined}
+        style={proyecto.color ? { '--proyecto-color': colorPintado(proyecto.color) } : undefined}
       >
         <div className="reunion-proyecto-head">
           <button

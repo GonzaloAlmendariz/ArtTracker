@@ -53,6 +53,7 @@ import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
 import Gantt from '../proyectos/Gantt.jsx';
 import CarteraLectura from './CarteraLectura.jsx';
 import './puerto.css';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const SECCIONES_CARTERA = new Set([
   'hoy',
@@ -342,7 +343,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
         const estadoDicho = lecturaDeProyecto(data, p.id).estado;
         return (
           <button key={p.id} className="puerto-project-row" data-estado={p.estado}
-            style={{ '--p-color': p.color }} onClick={() => abrirProyecto(p.id)}>
+            style={{ '--p-color': colorPintado(p.color) }} onClick={() => abrirProyecto(p.id)}>
             <span className="puerto-row-project">
               <IconoProyecto proyecto={p} size="grande" />
                 {/* El estado va en el renglón del código: al lado del nombre le
@@ -634,7 +635,7 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
                 key={p.id}
                 className="pipeline-card"
                 data-estado={p.estado}
-                style={{ '--p-color': p.color }}
+                style={{ '--p-color': colorPintado(p.color) }}
                 draggable={!readOnly}
                 ariaLabel={readOnly ? `${p.nombre} — abrir etapa del estudio` : `${p.nombre} — arrastra a otra etapa`}
                 onDragStart={(e) => {

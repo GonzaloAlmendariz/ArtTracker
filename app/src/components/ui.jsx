@@ -14,6 +14,7 @@ import {
 } from '../lib/domain.js';
 import { normalizarEstadoProyecto } from '../lib/project-lifecycle.js';
 import { ISOTIPO } from '../lib/marca.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 // Abre un enlace externo (Drive, cronograma) en el navegador del sistema.
 export function abrirEnlace(url) {
@@ -93,7 +94,7 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
   return (
     <header
       className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
-      style={objeto?.color ? { '--p-color': objeto.color } : undefined}
+      style={objeto?.color ? { '--p-color': colorPintado(objeto.color) } : undefined}
     >
       <div className="page-header-copy">
         <span className={`page-header-eyebrow ${pestanas ? 'con-pestanas' : ''}`.trim()}>
@@ -643,7 +644,7 @@ export function LogEntry({ entrada, resp, proyecto, onToggleTarea = null }) {
           </span>
         </span>
         {proyecto && (
-          <span className="log-entry-proyecto" style={{ '--p-color': proyecto.color ?? 'var(--primary)' }}>
+          <span className="log-entry-proyecto" style={{ '--p-color': colorPintado(proyecto.color ?? 'var(--primary)') }}>
             <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} />
           </span>
         )}

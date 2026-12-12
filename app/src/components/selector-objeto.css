@@ -11,21 +11,21 @@
   width: 100%;
   min-height: calc(var(--h-control-standard) + var(--space-3));
   padding: var(--space-1) var(--space-2);
-  border: 1px solid color-mix(in srgb, var(--p-color) 34%, var(--border));
+  border: 1px solid var(--border);
   border-radius: var(--radius-medium);
-  background: color-mix(in srgb, var(--p-color) 7%, var(--surface));
+  background: var(--surface);
   color: var(--text);
   text-align: left;
   transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
-.selector-objeto:hover { border-color: color-mix(in srgb, var(--p-color) 60%, var(--border)); background: color-mix(in srgb, var(--p-color) 11%, var(--surface)); }
-.selector-objeto:focus-visible { outline: 2px solid var(--p-color); outline-offset: 1px; }
+.selector-objeto:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.selector-objeto:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
 .selector-objeto.is-vacio { border-style: dashed; background: var(--surface); color: var(--text-soft); }
 .selector-objeto > svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-faint); }
 .selector-objeto-copy { min-width: 0; display: grid; gap: 1px; }
 .selector-objeto-copy strong,
 .selector-objeto-copy small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.selector-objeto-copy strong { font-size: var(--text-caption); font-weight: 700; line-height: 1.2; }
+.selector-objeto-copy strong { font-size: var(--text-caption); font-weight: 600; line-height: 1.2; }
 .selector-objeto-copy small { font-size: var(--text-micro); color: var(--text-soft); font-weight: 600; }
 .selector-objeto .selector-objeto-chevron { width: var(--icon-compact); height: var(--icon-compact); }
 
@@ -79,7 +79,7 @@
   display: block;
   padding: var(--space-2) var(--space-2) var(--space-1);
   color: var(--text-faint);
-  font-size: var(--text-micro); font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  font-size: var(--text-micro); font-weight: 600;
 }
 .selector-objeto-opcion {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
@@ -92,9 +92,9 @@
 /* Recorrido (puntero o flechas): fondo neutro suave. El proyecto abierto:
    tinte de su color y un ✓ al final, sin barra que choque con el radio. */
 .selector-objeto-opcion[data-activo] { background: color-mix(in srgb, var(--text) 5%, transparent); }
-.selector-objeto-opcion[aria-selected="true"] { background: color-mix(in srgb, var(--p-color) 9%, transparent); }
-.selector-objeto-opcion[aria-selected="true"][data-activo] { background: color-mix(in srgb, var(--p-color) 14%, transparent); }
-.selector-objeto-actual { width: var(--icon-compact); height: var(--icon-compact); color: color-mix(in srgb, var(--p-color) 80%, var(--text)); stroke-width: 2.25; }
+.selector-objeto-opcion[aria-selected="true"] { background: var(--primary-soft); }
+.selector-objeto-opcion[aria-selected="true"][data-activo] { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.selector-objeto-actual { width: var(--icon-compact); height: var(--icon-compact); color: var(--brand-primary); stroke-width: 2.25; }
 .selector-objeto-opcion-copy { min-width: 0; display: grid; gap: 1px; }
 .selector-objeto-opcion-copy strong,
 .selector-objeto-opcion-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

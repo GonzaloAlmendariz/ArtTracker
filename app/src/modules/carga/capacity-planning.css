@@ -8,7 +8,7 @@
   overflow: hidden;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(122deg, color-mix(in srgb, var(--plan-color) 5%, var(--surface)), var(--surface) 58%);
+  background: var(--surface);
 }
 .carga-plan.is-tension { --plan-color: var(--warn); }
 .carga-plan-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
@@ -28,7 +28,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--plan-color) 7%, var(--surface));
   color: color-mix(in srgb, var(--plan-color) 62%, var(--text));
-  font-size: var(--text-micro); font-weight: 760;
+  font-size: var(--text-micro); font-weight: 600;
 }
 /* Ajustes en filas de borde a borde del panel, separadas por 1px (datos
    densos = filas). Subgrid: las cifras y la acción se alinean en columnas
@@ -57,9 +57,9 @@
 }
 .carga-plan-fila:hover { background: color-mix(in srgb, var(--plan-color) 5%, transparent); }
 .carga-plan-fila-copy { min-width: 0; display: grid; gap: 2px; }
-.carga-plan-fila-copy > header { min-width: 0; display: flex; align-items: center; gap: var(--space-1) var(--space-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; }
+.carga-plan-fila-copy > header { min-width: 0; display: flex; align-items: center; gap: var(--space-1) var(--space-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .carga-plan-fila-copy > header > * { flex: none; }
-.carga-plan-fila-copy > header > span:not(.proyecto-identidad) { text-transform: uppercase; letter-spacing: .035em; }
+.carga-plan-fila-copy > header > span:not(.proyecto-identidad) { }
 .carga-plan-fila-copy > header > .proyecto-identidad { flex: 0 1 auto; min-width: 0; color: var(--text-soft); font-size: var(--text-caption); }
 .carga-plan-codigo { color: var(--primary); }
 .carga-plan-baseline { display: inline-flex; align-items: center; gap: var(--space-1); padding-left: var(--space-2); border-left: 1px solid var(--border); color: var(--warn-fg); }
@@ -69,8 +69,8 @@
 .carga-plan-fila p strong { color: var(--text-soft); }
 .carga-plan-cifras { grid-column: 2 / 5; display: grid; grid-template-columns: subgrid; align-items: center; }
 .carga-plan-cifras > div { display: grid; justify-items: end; gap: 1px; text-align: right; }
-.carga-plan-cifras dt { color: var(--text-faint); font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
-.carga-plan-cifras dd { color: var(--text); font-size: var(--text-caption); font-weight: 760; white-space: nowrap; }
+.carga-plan-cifras dt { color: var(--text-faint); font-size: var(--text-micro); white-space: nowrap; }
+.carga-plan-cifras dd { color: var(--text); font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
 .carga-plan-fila > button { justify-self: end; white-space: nowrap; }
 /* Panel angosto: la identidad de la tarea toma la línea completa y las cifras
    con la acción bajan a una segunda franja alineada. */
@@ -111,7 +111,7 @@
 }
 .carga-review-change strong { font-size: var(--text-body); }
 .carga-review-change p { color: var(--text-soft); font-size: var(--text-caption); }
-.carga-review-arrow { align-self: center; color: var(--primary); font-size: var(--text-kpi); font-weight: 700; }
+.carga-review-arrow { align-self: center; color: var(--primary); font-size: var(--text-kpi); font-weight: 600; }
 .carga-review-impact {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -125,8 +125,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
 }
-.carga-review-impact dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .045em; }
-.carga-review-impact dd { color: var(--text); font-size: var(--text-note); font-weight: 720; }
+.carga-review-impact dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.carga-review-impact dd { color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .carga-review-warning {
   display: flex;
   align-items: flex-start;
