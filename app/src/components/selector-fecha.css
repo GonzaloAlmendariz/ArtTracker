@@ -196,3 +196,21 @@
 @media (prefers-reduced-motion: reduce) {
   .sf-dia > span { transition: none; }
 }
+/* En la hoja de iPhone el panel ocupa todo el ancho y nada se sale. */
+@media (max-width: 767px) {
+  .sf-popover.sf-popover { max-width: 100%; max-height: none; }
+  .sf-panel { width: 100%; }
+  .sf-meses { padding-inline: var(--space-3); }
+  .sf-panel { --sf-celda: calc((100vw - var(--space-6)) / 7); }
+  .sf-atajo b { white-space: nowrap; }
+}
+@media (max-width: 767px) {
+  /* Días de 44 px de alto (toque mínimo) aunque la columna sea más ancha, y el
+     pie con «Usar esta fecha» siempre a la vista al fondo de la hoja. */
+  .sf-mes { width: 100%; }
+  .sf-rejilla { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .sf-vacio, .sf-dia { height: var(--toque-minimo, 44px); }
+  .sf-pie { position: sticky; bottom: 0; z-index: 1; background: var(--surface-raised, var(--surface)); }
+  .sf-fichas { display: none; }
+  .sf-botones { width: 100%; }
+}

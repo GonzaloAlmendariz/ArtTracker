@@ -124,7 +124,7 @@
    Aquí cada vista se lee como un documento: un solo scroll, regiones apiladas
    a su alto natural y el encabezado sin las cifras (siguen en cada región). */
 @media (max-width: 767px) {
-  .app-shell .page-frame { height: auto; min-height: 100%; grid-template-rows: auto auto; }
+  .app-shell .page-frame { height: auto; min-height: 100%; grid-template-rows: auto auto; align-content: start; }
   .app-shell .page-frame.has-toolbar { grid-template-rows: auto auto auto; }
   .app-shell .app-main > .page-frame { flex: none; }
   .app-shell .app-main { overflow-x: hidden; overflow-y: auto; }
@@ -339,4 +339,34 @@
      medio y Hoy; el resto se lee en la tabla accesible y al tocar. */
   .app-shell .columnas-dia-col:not(:first-child):not(:nth-child(7)):not(.es-hoy) .columnas-dia-etiqueta { visibility: hidden; }
   .app-shell .columnas-dia-etiqueta { overflow: visible; text-overflow: clip; }
+}
+
+/* Decisiones en iPhone (12 dic): la tabla de seis columnas se leía en tiras
+   de 75 px. Cada decisión pasa a ser una tarjeta: el texto arriba, y
+   proyecto, fecha y responsable debajo en una línea. */
+@media (max-width: 767px) {
+  .app-shell .decisiones-tabla { display: block; width: 100%; }
+  .app-shell .decisiones-tabla thead { display: none; }
+  .app-shell .decisiones-tabla tbody { display: grid; gap: var(--space-2); }
+  .app-shell .decisiones-tabla tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2);
+    padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); background: var(--surface);
+  }
+  .app-shell .decisiones-tabla td { display: block; height: auto !important; min-height: 0; padding: 0; border: 0; min-width: 0; }
+  .app-shell .page-header-end:not(:has(> :not(.page-header-meta))) { display: none; }
+  .app-shell .decisiones-tabla tr { grid-template-areas: "texto accion" "proyecto accion" "meta accion"; }
+  .app-shell .decisiones-tabla td:nth-child(3) { grid-area: texto; font-weight: 500; }
+  .app-shell .decisiones-tabla td:nth-child(2) { grid-area: proyecto; }
+  .app-shell .decisiones-tabla td.decisiones-cell-fecha { grid-area: meta; color: var(--text-soft); font-size: var(--text-caption); }
+  .app-shell .decisiones-tabla td:nth-child(4) { grid-area: meta; justify-self: end; }
+  .app-shell .decisiones-tabla td.decisiones-cell-origen { display: none; }
+  .app-shell .decisiones-tabla td.gestion-cell-action { grid-area: accion; align-self: center; }
+  .app-shell .decisiones-tabla .decisiones-cell-texto { white-space: normal; }
+}
+@media (max-width: 767px) {
+  /* Cuatro modos (Entradas · Seguimiento · Decisiones · Lecciones) no caben
+     en 390 px: la barra de modos se desliza de lado, como las pestañas. */
+  .app-shell .view-bar-modes { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .app-shell .view-bar-modes::-webkit-scrollbar { display: none; }
+  .app-shell .view-bar-modes .seg-switch { flex: none; }
 }

@@ -974,3 +974,8 @@
 .cal-toolbar .cal-search { flex: 0 0 auto; min-width: 7rem; width: 7rem; transition: width var(--dur-base) var(--ease-out); }
 .cal-toolbar .cal-search:focus-within { width: calc(var(--column-label) + var(--space-8)); }
 .cal-nav .cal-periodo { min-width: 0; white-space: nowrap; }
+/* iPhone: los campos del evento uno debajo del otro; en dos columnas los
+   valores se cortaban («15 minutos ante», «Sala o direcció»). */
+@media (max-width: 767px) {
+  .cal-form-grid, .cal-reschedule-form .cal-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
