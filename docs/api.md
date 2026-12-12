@@ -185,6 +185,42 @@ proveedor })`, donde `proveedor({ texto, catalogo, contexto })` devuelve `{
 operaciones }`. Sus propuestas pasan por la misma validación y lista blanca,
 llegan desmarcadas y, si el proveedor falla, quedan las reglas.
 
+### Al guardar una nota
+
+`anotarAlGuardar(datos, { texto, fecha?, proyectoId?, tipo? })` en
+`operaciones/nota-al-guardar.js`. Corre una sola vez, cuando se guarda la nota.
+Es tolerante: no pide sintaxis y nunca reescribe el texto.
+
+- **Varios proyectos en una nota**: la nota se parte por los encabezados que
+  nombran un proyecto por código, nombre o alias («## SAT-2026»,
+  «**Encuesta ciudadana**», «Proyecto SAT:», «SAT: …»). Sale una nota por
+  proyecto, cada una con sus líneas tal cual. Lo que va antes del primer
+  encabezado es del `proyectoId` dado; si no se da ninguno, queda en
+  `sinProyecto`.
+- **Tareas**: casillas «[ ]», con o sin viñeta, y frases que juntan una
+  persona del equipo, un compromiso («va a», «tiene que», «revisará») y una
+  fecha. Se proponen como una micro con la persona y la fecha. Las fechas
+  relativas («el viernes», «15/10», «la próxima semana») se calculan desde el
+  día de la nota, en hora de Lima.
+  - La casilla se propone marcada; la frase, sin marcar.
+  - Sin fecha no se inventa una: queda como compromiso de la nota, con la señal
+    `tarea_sin_fecha`.
+  - Un nombre de pila repetido en el equipo no asigna a nadie.
+  - Una macro que tiene su propio entregable no recibe micros.
+- **«Decisión:», «Acordado:», «Acuerdo:», «Quedamos en…»** se devuelven en
+  `lecturas`. Solo generan una operación si nombran una actividad con una
+  fecha nueva (`actividad.mover`) o dan conformidad a un entregable.
+- Las notas van primero en `propuestas` y siempre marcadas. Cada tarea apunta
+  a su nota y a su línea (`origen`), así la casilla deja de contarse como
+  acuerdo abierto.
+
+### Historial aparte de lo automático
+
+`bitacora.separar_automaticas` (solo desde la app) saca de la bitácora lo que
+la app escribió sola: la importación del cronograma y las funciones del equipo.
+Lo guarda en `historialSistema`, sin borrar nada, con `separadaEn`. La vista
+previa cuenta por origen. Con `{ devolver: true }` vuelve a la bitácora.
+
 ## Para el anfitrión (Worker)
 
 ```js
