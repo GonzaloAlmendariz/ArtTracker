@@ -449,7 +449,7 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError } = useStore();
+  const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
   useSincronizarReporte(data, mutate);
   const aviso = avisoDeError(error);
   const navigate = useNavigate();
@@ -746,7 +746,7 @@ function Shell({ tema, onCambiarTema }) {
 
   return (
     <div
-      className={`app-shell scope-${moduloActivo} is-collapsed ${rielVisible && grupoActual ? 'has-riel-c' : ''} ${cFija && grupoActual ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${rielVisible && grupoActual ? 'has-riel-c' : ''} ${cFija && grupoActual ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
@@ -778,6 +778,14 @@ function Shell({ tema, onCambiarTema }) {
       <MenuDeSeleccion />
       <VolverA />
       <main className="app-main">
+        {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
+            principio: ve todo y nada de lo que toque se guarda. */}
+        {soloLectura && (
+          <div className="app-solo-consulta" role="status">
+            <strong>Solo consulta</strong>
+            <span>Puedes ver los proyectos, el plan y el calendario; los cambios no se guardan.</span>
+          </div>
+        )}
         {aviso && (
           <div className="app-error-banner" role="alert">
             <span><strong>{aviso.mensaje}</strong> {aviso.paso}{aviso.detalle && <> <code>{aviso.detalle}</code></>}</span>
@@ -816,7 +824,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>

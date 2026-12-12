@@ -253,3 +253,14 @@
     gap: 0; height: auto; margin-top: calc(-1 * var(--space-1) / 2);
   }
 }
+
+/* Solo consulta (equipo en la app web): un aviso discreto sobre la vista. */
+.app-solo-consulta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-control);
+  background: var(--primary-soft);
+  color: var(--text-soft); font-size: var(--text-note);
+}
+.app-solo-consulta strong { color: var(--primary); }
