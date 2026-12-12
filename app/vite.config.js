@@ -1,12 +1,15 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { execSync } from 'node:child_process';
 import { pwaNube } from './pwa/plugin.js';
 
 // Sello de la publicación (solo se muestra en build:nube): fecha en hora de
 // Lima y commit, para confirmar desde la app qué versión está en la web.
 const PUBLICACION = {
   fecha: new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date()),
-  commit: (process.env.GITHUB_SHA ?? '').slice(0, 7),
+  // El commit que se compila de verdad (en workflow_run, GITHUB_SHA es la
+  // punta de main, no lo desplegado).
+  commit: (() => { try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return ''; } })(),
 };
 
 export default defineConfig({

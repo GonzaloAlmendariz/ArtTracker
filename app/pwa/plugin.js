@@ -80,7 +80,7 @@ export function pwaNube() {
     transformIndexHtml() {
       if (!activo) return [];
       return [
-        { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' }, injectTo: 'head' },
+        { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest', crossorigin: 'use-credentials' }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './apple-touch-icon.png' }, injectTo: 'head' },
         // Safari toma el color de la barra del fondo de la app: claro y oscuro.
         { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#F1F6F5' }, injectTo: 'head' },

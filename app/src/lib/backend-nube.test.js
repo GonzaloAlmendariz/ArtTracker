@@ -106,3 +106,15 @@ test('sin sesión (401) manda a la página de entrar con el enlace personal', as
   await assert.rejects(backend.load());
   assert.equal(enviado, 1);
 });
+
+test('con Access, una sesión vencida (redirección al login) se trata como sin sesión', async () => {
+  let salio = 0;
+  const opciones = [];
+  const backend = crearBackendNube({
+    fetchImpl: async (_url, o) => { opciones.push(o); return new Response(null, { status: 302, headers: { location: 'https://equipo.cloudflareaccess.com/cdn-cgi/access/login' } }); },
+    alSinSesion: () => { salio += 1; },
+  });
+  await assert.rejects(backend.load(), /sesión venció/);
+  assert.equal(salio, 1);
+  assert.equal(opciones[0].redirect, 'manual');
+});

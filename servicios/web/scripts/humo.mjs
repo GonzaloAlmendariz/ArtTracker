@@ -64,9 +64,13 @@ async function main() {
     if (cookie) { conAccess.cookie = cookie; sesion = true; }
   }
 
-  // 2. La app y la PWA.
+  // 2. La app y la PWA. Sin sesión y con Access delante, todo redirige al
+  // login de Access: eso también es correcto (la app no se sirve a nadie).
   const sw = await pedir('/sw.js', { headers: conAccess });
-  if (sw.status === 200) {
+  const alLoginDeAccess = (r) => r.status >= 300 && r.status < 400 && /cloudflareaccess\.com/.test(r.headers.get('location') ?? '');
+  if (!sesion && alLoginDeAccess(sw)) {
+    anotar(true, 'sin sesión, Access pide el login antes de servir la app', `HTTP ${sw.status}`);
+  } else if (sw.status === 200) {
     const codigo = await sw.text();
     anotar(codigo.includes("startsWith('/api')") && codigo.includes("startsWith('/mcp')"), 'el service worker excluye /api y /mcp');
     anotar(!/\/api\//.test(codigo.match(/const APP = (\[.*\]);/)?.[1] ?? ''), 'el service worker no guarda rutas de la API');
@@ -74,7 +78,8 @@ async function main() {
     anotar(false, 'el service worker se sirve', `HTTP ${sw.status}${sesion ? '' : '; sin sesión, Access puede bloquearlo'}`);
   }
   const manifest = await pedir('/manifest.webmanifest', { headers: conAccess });
-  anotar(manifest.status === 200, 'el manifest de la app se sirve', `HTTP ${manifest.status}`);
+  if (!sesion && alLoginDeAccess(manifest)) anotar(true, 'sin sesión, el manifest también pasa por Access', `HTTP ${manifest.status}`);
+  else anotar(manifest.status === 200, 'el manifest de la app se sirve', `HTTP ${manifest.status}`);
 
   // 3. Con login de Access.
   if (sesion) {

@@ -222,6 +222,12 @@ export function crearWorker({ fetchImpl } = {}) {
       const esApi = ruta === '/api' || ruta.startsWith('/api/');
       const esMcp = ruta === '/mcp' || ruta.startsWith('/mcp/');
       if (ruta === '/entrar') {
+        // Con Access delante (la petición trae su JWT) no hay enlace que
+        // canjear: Access ya pidió el correo. Sin el JWT se sigue sirviendo la
+        // página, para no entrar en un bucle «/» ↔ «/entrar» a medio configurar.
+        if (env.ACCESS_EQUIPO && env.ACCESS_AUD && request.headers.get('cf-access-jwt-assertion')) {
+          return Response.redirect(new URL('/', url).href, 302);
+        }
         return new Response(PAGINA_ENTRAR, {
           headers: {
             ...CABECERAS,
