@@ -65,8 +65,10 @@ manda la identidad y la guía se corrige.
   palabra.
 - Ningún bloque lleva una franja de color a un lado (regla del 12 de diciembre
   de 2026).
-- Ninguna caja lleva un brillo claro arriba (regla del 12 de diciembre de 2026
-  en ArtTracker; en FlowTracker, ver "Preguntas abiertas").
+- Ninguna caja lleva un brillo claro arriba (regla del 12 de diciembre de 2026).
+- El vidrio va solo donde vale la pena: en lo que flota sobre el contenido,
+  como la barra de navegación, los menús, las hojas y los avisos. Hoy solo
+  FlowTracker lo usa. Un botón nunca es de vidrio.
 - Los colores de éxito, alerta y peligro no se cambian por el color de la marca
   o de la sección.
 - El texto cumple contraste AA en modo claro y oscuro.
@@ -158,5 +160,5 @@ detalle está en `CLAUDE.md`, sección "Verificación".
 
 ## Preguntas abiertas
 
-Ninguna propia de ArtTracker. La pregunta sobre los botones con vidrio es de
-FlowTracker y está en su copia de esta guía.
+Ninguna. La de los botones con vidrio de FlowTracker se decidió el 12 de
+diciembre de 2026: se aplanan, y el vidrio queda para lo que flota.
