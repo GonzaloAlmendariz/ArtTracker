@@ -7,8 +7,9 @@
 //   - «mover»: se corre N días (o a partir de un día), con la misma duración;
 //   - «no_aplica»: ya no se hará. No se borra: queda cerrada con la marca
 //     `noAplica: { en, motivo }`, que la distingue de lo realizado y se
-//     quita al reabrirla. Si tiene entregables sin entregar, no se cierra así:
-//     nunca se da por entregado lo que no se entregó.
+//     quita al reabrirla. Sus entregables pendientes (con cerrarEntregables)
+//     llevan la misma marca y conservan su estado: nunca se dan por
+//     entregados.
 // Funciones puras sobre los datos; los cambios usan los mutadores de siempre.
 import { addDays, bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
 import { esperaActiva } from '../esperas.js';
@@ -27,8 +28,8 @@ const quienesDe = (a) => (a.responsableIds?.length ? a.responsableIds : [a.respo
 export const esVencida = (tipo, a, hoy) => a.estado !== 'hecha' && finDe(tipo, a) < hoy && !esperaActiva(a);
 
 // Lo vencido sin cerrar de los proyectos en curso, lo más atrasado primero.
-// `entregablesPendientes` avisa que «hecha» necesita cerrar también esos
-// entregables (opción cerrarEntregables) y que «no_aplica» no se puede.
+// `entregablesPendientes` avisa que «hecha» y «no_aplica» necesitan cerrar
+// también esos entregables (opción cerrarEntregables).
 export function listarVencidos(d, { hoy, proyectoId = null } = {}) {
   const proyectos = new Map(lista(d.proyectos).filter((p) => proyectoOperativo(p)).map((p) => [p.id, p]));
   const macrosConMicros = new Set(lista(d.micros).map((m) => m.macroId).filter(Boolean));
@@ -117,19 +118,15 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
 
     const { pendientes } = bloqueoFinalizacionActividad(d, item.tipo, a.id);
     const lista_ = pendientes.map((e) => `«${e.nombre}»`).join(', ');
-    // «Ya no aplica» nunca da por entregado un entregable: sería una entrega
-    // falsa en Hoy, indicadores y reportes. Sus entregables se resuelven
-    // aparte (o la actividad se marca hecha).
-    if (pendientes.length && item.accion === 'no_aplica') {
-      problemas.push(`«${nombre}» tiene entregables sin entregar (${lista_}): resuélvelos antes de cerrarla como «ya no aplica»`);
-      continue;
-    }
     if (pendientes.length && !cerrarEntregables) {
       problemas.push(`«${nombre}» tiene entregables sin entregar (${lista_}): ciérralos o usa cerrarEntregables`);
       continue;
     }
+    // Con «hecha», sus entregables se dan por entregados. Con «ya no aplica»,
+    // nunca: llevan la misma marca y conservan su estado, así no cuentan como
+    // pendientes ni como entregas hechas.
     const noAplica = item.accion === 'no_aplica' ? { en: hoy, motivo } : null;
-    for (const e of pendientes) pasos.push(mut.updSub(a.proyectoId, 'entregables', e.id, { estado: 'entregado' }));
+    for (const e of pendientes) pasos.push(mut.updSub(a.proyectoId, 'entregables', e.id, noAplica ? { noAplica } : { estado: 'entregado' }));
     const conEntregables = pendientes.length ? ` y ${pendientes.length === 1 ? 'su entregable' : `sus ${pendientes.length} entregables`}` : '';
 
     if (item.accion === 'no_aplica') {
@@ -161,9 +158,16 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
   return { producir, lineas, problemas };
 }
 
-// Al reabrir una actividad cerrada como «ya no aplica», la marca se va.
+// Al reabrir una actividad cerrada como «ya no aplica», la marca se va de
+// ella y de los entregables que se cerraron con ella (los del mismo día).
 export const quitarNoAplica = (tipo, id) => (d) => {
   const a = lista(d[coleccion(tipo)]).find((x) => x.id === id);
   if (!a?.noAplica) return d;
-  return tipo === 'micro' ? mut.updMicro(id, { noAplica: null })(d) : mut.updMacro(id, { noAplica: null })(d);
+  let siguiente = tipo === 'micro' ? mut.updMicro(id, { noAplica: null })(d) : mut.updMacro(id, { noAplica: null })(d);
+  const proyecto = lista(siguiente.proyectos).find((p) => p.id === a.proyectoId);
+  for (const e of lista(proyecto?.entregables)) {
+    const suyo = tipo === 'micro' ? e.microId === id : e.macroId === id;
+    if (suyo && e.noAplica?.en === a.noAplica.en) siguiente = mut.updSub(a.proyectoId, 'entregables', e.id, { noAplica: null })(siguiente);
+  }
+  return siguiente;
 };

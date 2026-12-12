@@ -41,7 +41,7 @@ export function efectosAlRegistrar(linea, data) {
     }
     if (cita.clase === 'entregable') {
       const item = entregable(data, linea.proyectoId, cita.valor);
-      if (!item || ['entregado', 'aprobado'].includes(item.estado)) continue;
+      if (!item || item.noAplica || ['entregado', 'aprobado'].includes(item.estado)) continue;
       if (efecto === 'iniciar' && item.estado === 'pendiente') {
         salida.push({ id, texto: `Pasar «${item.nombre}» a En curso`, aplicar: mut.updSub(linea.proyectoId, 'entregables', item.id, { estado: 'en_curso' }) });
       }
@@ -76,7 +76,7 @@ export function efectoAlCumplir(compromiso, data, { hoy, ahora = new Date().toIS
       }
       if (cita.clase === 'entregable') {
         const item = entregable(data, compromiso.proyectoId, cita.valor);
-        if (!item || item.estado === 'entregado') continue;
+        if (!item || item.noAplica || item.estado === 'entregado') continue;
         return { tipo: 'aplicar', etiqueta: `Marcar «${item.nombre}» como entregado`, aplicar: mut.updSub(compromiso.proyectoId, 'entregables', item.id, { estado: 'entregado' }) };
       }
     }

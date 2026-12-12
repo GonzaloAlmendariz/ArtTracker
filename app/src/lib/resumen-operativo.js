@@ -4,6 +4,7 @@
 // estatus, qué viene en dos semanas y qué necesita. Todo sale de los datos
 // ya registrados; con los mismos datos, dice siempre lo mismo.
 import {
+  entregableCerrado,
   addDays, diffDays, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, fmtCorto, rangoMicro,
 } from './domain.js';
 import { contextoCapacidad, evaluarSaludProyecto } from './project-health.js';
@@ -242,7 +243,7 @@ function queViene(data, proyecto, hoy) {
     if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: `Se hace ${nombre(micro.nombre)}${dias > 1 ? ` (${dias} días)` : ''}` });
   }
   for (const entregable of lista(proyecto.entregables)) {
-    if (entregable.estado === 'entregado') continue;
+    if (entregableCerrado(entregable)) continue;
     if (dentro(entregable.fecha, hoy, hasta)) proximos.push({ fecha: entregable.fecha, texto: `Entrega de ${nombre(entregable.nombre)}` });
   }
   if (dentro(proyecto.deadline, hoy, hasta)) proximos.push({ fecha: proyecto.deadline, texto: 'Fecha final del proyecto' });

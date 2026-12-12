@@ -141,7 +141,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
         ?? lista(c.entregables).map((id) => datos.proyectos.find((p) => p.id === c.proyectoId)?.entregables?.find((x) => x.id === id)).find(Boolean);
       linea = `**Decisión:** ${capitalizar(plano(linea))}${e ? ` ${referenciaComoTexto('entregable', e.id, e.nombre)}` : ''}`;
       senales.push({ tipo: 'conformidad', proyectoId: c.proyectoId, texto: c.original, entregableId: e?.id ?? null });
-      if (e && e.estado !== 'entregado') {
+      if (e && e.estado !== 'entregado' && !e.noAplica) {
         propuestas.push({
           op: 'entregable.cambiar_estado', args: { proyectoId: c.proyectoId, entregableId: e.id, estado: 'entregado' },
           linea: c.original, proyectoId: c.proyectoId, confianza: 'media',

@@ -1,4 +1,5 @@
 import {
+  entregableCerrado,
   asignacionesDe,
   derivarEventosCalendario,
   diffDays,
@@ -57,7 +58,7 @@ function estadoProyecto(proyecto) {
 function filaProyecto(data, proyecto, hoy, salud, gobernanza, tendencia) {
   const lineaBase = analizarLineaBaseCronograma(data, proyecto.id);
   const entregables = (proyecto.entregables ?? [])
-    .filter((entregable) => entregable.estado !== 'entregado' && entregable.fecha)
+    .filter((entregable) => !entregableCerrado(entregable) && entregable.fecha)
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const proximo = entregables.find((entregable) => entregable.fecha >= hoy) ?? entregables[0];
   const plazo = proyecto.deadline ? diffDays(hoy, proyecto.deadline) : null;

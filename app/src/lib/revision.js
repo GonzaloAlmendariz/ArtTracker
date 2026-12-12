@@ -63,7 +63,7 @@ export function ventanasDeRevision(proyectos, { feriados = null } = {}) {
   const ventanas = [];
   for (const proyecto of proyectos ?? []) {
     for (const entregable of proyecto?.entregables ?? []) {
-      if (claseDe(entregable) !== 'cliente' || !ISO.test(entregable.fecha ?? '') || entregable.estado === 'entregado') continue;
+      if (claseDe(entregable) !== 'cliente' || !ISO.test(entregable.fecha ?? '') || entregableCerrado(entregable)) continue;
       const desde = fechaRevision(entregable, feriados);
       if (!desde || desde >= entregable.fecha) continue;
       ventanas.push({

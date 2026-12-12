@@ -926,6 +926,14 @@ const normalizarSub = (key, item) => {
     // Avance de un entregable formal (dueño, 1 oct): el id del entregable que
     // adelanta. Opcional; el llamador valida que exista en el proyecto.
     ...(typeof item.avanceDe === 'string' && item.avanceDe && item.avanceDe !== item.id ? { avanceDe: item.avanceDe } : {}),
+    // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
+    // Conserva su estado; no cuenta como pendiente ni como entregado.
+    ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
+      noAplica: {
+        en: item.noAplica.en,
+        ...(typeof item.noAplica.motivo === 'string' && item.noAplica.motivo.trim() ? { motivo: item.noAplica.motivo.trim().slice(0, 200) } : {}),
+      },
+    } : {}),
   };
 };
 // ¿Es un entregable de este proyecto, distinto del propio? (para `avanceDe`)
@@ -1107,6 +1115,8 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ...limpio, macroId: limpio.macroId ?? null, microId: limpio.microId ?? null,
       // Quitar el vínculo de avance también tiene que sobreescribir el anterior.
       ...(Object.hasOwn(patch, 'avanceDe') ? { avanceDe: limpio.avanceDe ?? null } : {}),
+      // Igual con «ya no aplica»: al reabrir, la marca se quita de verdad.
+      ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
     }
     : limpio;
   return {

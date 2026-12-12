@@ -277,7 +277,7 @@ const definiciones = [
     nombre: 'vencidos.resolver',
     grupo: 'plan',
     titulo: 'Poner al día lo vencido',
-    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables (solo con «hecha»): también da por entregados sus entregables pendientes. «no_aplica» no se acepta si la actividad tiene entregables sin entregar.',
+    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables: con «hecha» da por entregados sus entregables pendientes; con «no_aplica» les pone la misma marca (no cuentan como pendientes ni como entregados).',
     esquema: objeto({
       items: {
         type: 'array', minItems: 1, maxItems: 300,
