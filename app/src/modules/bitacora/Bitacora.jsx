@@ -21,6 +21,10 @@ import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
 import RevisarEntrada from './RevisarEntrada.jsx';
 import PegarYAnotar from '../../components/PegarYAnotar.jsx';
+import EscribirNota from '../../components/EscribirNota.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { aplicarLote } from '../../lib/operaciones/index.js';
+import { automaticasEnBitacora } from '../../lib/operaciones/historial-sistema.js';
 import './bitacora.css';
 
 export { FormularioEntrada } from './FormularioEntrada.jsx';
@@ -37,6 +41,24 @@ export default function Bitacora({
   abrirProyecto, bitacoraProyectoId, bitacoraEntradaId = null, bitacoraSeccion = 'registro', onCambiarSeccion,
 }) {
   const { data, mutate } = useStore();
+  // Lo que la app escribió sola (importaciones, funciones) sale a un
+  // historial aparte; la bitácora queda con lo que escribe la persona.
+  const automaticas = useMemo(() => automaticasEnBitacora(data).total, [data]);
+  const separarAutomaticas = () => {
+    const pedidos = [{ op: 'bitacora.separar_automaticas', args: {} }];
+    const ctx = { canal: 'interfaz' };
+    if (!aplicarLote(data, pedidos, ctx).ok) return;
+    aplicarConDeshacer({
+      toast: toastBitacora,
+      mutate,
+      cambio: (d) => {
+        const r = aplicarLote(d, pedidos, ctx);
+        return r.ok ? r.datos : d;
+      },
+      mensaje: automaticas === 1 ? 'Se pasó 1 entrada automática al historial aparte' : `Se pasaron ${automaticas} entradas automáticas al historial aparte`,
+      uniqueID: 'separar-automaticas',
+    });
+  };
   const toastBitacora = useToast();
   // Marcar un compromiso desde la tarjeta es un cambio de un clic, como en el
   // acta de Reuniones: no hace falta abrir la entrada para cerrarlo.
@@ -59,6 +81,7 @@ export default function Bitacora({
   const [eliminando, setEliminando] = useState(null);
   const registrarRef = useRef(null);
   const pegarRef = useRef(null);
+  const [escribiendo, setEscribiendo] = useState(false);
   const [pegando, setPegando] = useState(false);
   const accionesRef = useRef(new Map());
 
@@ -162,11 +185,17 @@ export default function Bitacora({
           : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
           <>
+            {automaticas > 0 && (
+              <button className="btn-ghost" onClick={separarAutomaticas}
+                title="Las entradas que escribió la app (importación del cronograma, funciones del equipo) pasan a un historial aparte. No se borran y se puede deshacer.">
+                Sacar {automaticas} {automaticas === 1 ? 'entrada automática' : 'entradas automáticas'}
+              </button>
+            )}
             <button ref={pegarRef} className="btn-ghost" onClick={() => setPegando(true)}>
-              <IconPegarReporte aria-hidden="true" /> Pegar correo o notas
+              <IconPegarReporte aria-hidden="true" /> Pegar un correo
             </button>
-            <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
-              <IconAgregar aria-hidden="true" /> Registrar entrada
+            <button ref={registrarRef} className="btn-cta" onClick={() => setEscribiendo(true)}>
+              <IconAgregar aria-hidden="true" /> Escribir nota
             </button>
           </>
         ) : seccion === 'lecciones' ? (
@@ -349,6 +378,15 @@ export default function Bitacora({
           mutate={mutate}
           proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : undefined}
           onCerrar={() => setRegistrando(false)}
+        />
+      )}
+      {seccion === 'registro' && escribiendo && (
+        <EscribirNota
+          data={data}
+          mutate={mutate}
+          proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : ''}
+          restoreFocusRef={registrarRef}
+          onCerrar={() => setEscribiendo(false)}
         />
       )}
       {seccion === 'registro' && pegando && (
