@@ -17,6 +17,7 @@ const DIA = 86400000;
 export const RETENCION = [
   { prefijo: 'respaldos/', dias: 90, maximo: 400 },
   { prefijo: 'operaciones/', dias: 180, maximo: 20000 },
+  { prefijo: 'accesos/intentos/', dias: 2, maximo: 100 },
 ];
 
 const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '');

@@ -4,8 +4,8 @@
 #   cd ~/repos/Art_app && git pull && bash web/publicar.sh
 #
 # Se puede correr de nuevo sin miedo: lo que ya existe se reutiliza.
-# Solo pide la mano para: entrar a Cloudflare (navegador), configurar Access
-# (panel), los valores de los secretos y entrar con cloudflared.
+# Solo pide la mano para entrar a Cloudflare (navegador). Sin Access ni
+# tarjeta: crea tu enlace personal de editor y te lo deja copiado.
 # No toca los datos locales de ArtTracker ni borra nada en Cloudflare.
 set -euo pipefail
 
@@ -79,59 +79,95 @@ URL="$(grep -oE 'https://arttracker\.[a-z0-9-]+\.workers\.dev' <<<"$SALIDA" | he
 [[ -n "$URL" ]] || read -r -p "No vi la dirección en la salida. Pégala (https://arttracker.….workers.dev): " URL
 echo "La app quedó en: $URL"
 
-paso "5/7 · Access (en el navegador, una sola vez)"
-cat <<EOF
-Abre https://one.dash.cloudflare.com › Access › Applications › Add an application › Self-hosted
-  - Nombre: ArtTracker · Duración de sesión: 1 month
-  - Hostname: ${URL#https://}
-  - Política «Editores»: Allow › Include › Emails › tu correo (y los del equipo que deban entrar)
-  - Guarda y copia el «Application Audience (AUD) Tag» (pestaña Overview)
-  - Anota el nombre del equipo de Zero Trust (lo que va antes de .cloudflareaccess.com)
-Agentes (opcional, puede ser después): otra aplicación para ${URL#https://}/api/v1 y /mcp con política Bypass › Everyone.
-En Workers & Pages › arttracker › Settings › Domains & Routes › workers.dev, activa «Cloudflare Access» si aparece.
-EOF
-open "https://one.dash.cloudflare.com/" 2>/dev/null || true
-pausa "Cuando tengas el AUD y el nombre del equipo, Enter…"
-
-paso "6/7 · Secretos del Worker (cada uno pide su valor; no se muestra)"
 EXISTENTES="$($W secret list 2>/dev/null || true)"
+existe() { grep -q "\"$1\"" <<<"$EXISTENTES"; }
 poner() {
   local nombre="$1" ayuda="$2"
-  if grep -q "\"$nombre\"" <<<"$EXISTENTES" && ! pregunta "$nombre ya está puesto. ¿Reemplazarlo?"; then return; fi
+  if existe "$nombre" && ! pregunta "$nombre ya está puesto. ¿Reemplazarlo?"; then return; fi
   echo "$nombre: $ayuda"
   $W secret put "$nombre"
 }
-poner ACCESS_EQUIPO "el nombre del equipo, sin .cloudflareaccess.com"
-poner ACCESS_AUD "el Application Audience (AUD) Tag"
-poner EDITORES "tu correo (varios: separados por comas)"
+# Pone un secreto sin mostrarlo ni pedirlo (lo lee de la entrada).
+poner_valor() { printf '%s' "$2" | $W secret put "$1" >/dev/null; }
+
+paso "5/7 · Cómo se entra"
+MODO="enlaces"
+if existe ACCESS_AUD && pregunta "Ya hay Cloudflare Access configurado. ¿Seguir con Access?"; then MODO="access"; fi
+ENLACE=""
+if [[ "$MODO" == "enlaces" ]]; then
+  echo "Se entra con enlaces personales (sin Access ni tarjeta): tú tienes uno que edita;"
+  echo "los del equipo (solo consulta) se crean después desde la app y se pueden revocar."
+  if existe ENLACE_DUENO_HASH && ! pregunta "Ya tienes un enlace. ¿Crear uno nuevo? (el anterior deja de servir)"; then
+    echo "Se conserva tu enlace actual."
+  else
+    TOKEN="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
+    poner_valor ENLACE_DUENO_HASH "$(printf '%s' "$TOKEN" | shasum -a 256 | cut -d' ' -f1)"
+    poner_valor SESION_FIRMA "$(openssl rand -hex 32)"
+    ENLACE="$URL/entrar#$TOKEN"
+    unset TOKEN
+  fi
+  if ! existe EDITORES; then
+    read -r -p "Tu correo (solo para mostrarlo en la app; Enter para omitir): " CORREO
+    if [[ -n "$CORREO" ]]; then poner_valor EDITORES "$CORREO"; fi
+  fi
+else
+  echo "Access ya está; si cambiaste la aplicación, actualiza estos valores."
+  poner ACCESS_EQUIPO "el nombre del equipo, sin .cloudflareaccess.com"
+  poner ACCESS_AUD "el Application Audience (AUD) Tag"
+  poner EDITORES "tu correo (varios: separados por comas)"
+fi
+
+paso "6/7 · Reporte del equipo"
 if [[ "$CONFIG" == "wrangler.toml" ]]; then
-  if pregunta "¿Tienes a mano la clave del servicio del reporte (la que pegaste en la app de escritorio)?"; then
+  if existe REPORTE_CLAVE; then
+    echo "REPORTE_CLAVE ya está puesto."
+  elif pregunta "¿Tienes a mano la clave del servicio del reporte (la que pegaste en la app de escritorio)?"; then
     poner REPORTE_CLAVE "la clave del servicio del reporte"
   else
     echo "Se omite: el reporte del equipo quedará «sin configurar» en la web hasta poner REPORTE_CLAVE:"
     echo "  cd web && $W secret put REPORTE_CLAVE"
   fi
+else
+  echo "Sin servicio del reporte en esta cuenta; se omite."
 fi
 
 paso "7/7 · Prueba de humo"
-if ! command -v cloudflared >/dev/null; then
-  if command -v brew >/dev/null; then brew install cloudflared; else echo "Instala cloudflared (brew install cloudflared) y repite este paso."; fi
+if [[ "$MODO" == "enlaces" ]]; then
+  if [[ -n "$ENLACE" ]]; then
+    sleep 5 # los secretos tardan unos segundos en llegar al Worker
+    node scripts/humo.mjs "$URL" --enlace "$ENLACE" || echo "La prueba de humo tiene fallas: copia la salida al hilo (sin el enlace)."
+  else
+    echo "Para probar con tu enlace actual: node web/scripts/humo.mjs $URL --enlace '<tu enlace>'"
+  fi
+else
+  if ! command -v cloudflared >/dev/null; then
+    if command -v brew >/dev/null; then brew install cloudflared; else echo "Instala cloudflared (brew install cloudflared) y repite este paso."; fi
+  fi
+  if command -v cloudflared >/dev/null; then
+    cloudflared access login "$URL"
+    node scripts/humo.mjs "$URL" --token "$(cloudflared access token -app="$URL")" || echo "La prueba de humo tiene fallas: copia la salida al hilo."
+  fi
 fi
-if command -v cloudflared >/dev/null; then
-  cloudflared access login "$URL"
-  node scripts/humo.mjs "$URL" --token "$(cloudflared access token -app="$URL")" || echo "La prueba de humo tiene fallas: copia la salida al hilo."
+
+if [[ -n "$ENLACE" ]]; then
+  COPIADO=""
+  if printf '%s' "$ENLACE" | pbcopy 2>/dev/null; then COPIADO=" (ya está copiado: pégalo en Notas o en tu gestor de contraseñas)"; fi
+  echo
+  echo "────────────────────────────────────────────────────────────────────"
+  echo "TU ENLACE PERSONAL$COPIADO"
+  echo "  $ENLACE"
+  echo "Es tu llave: quien lo tenga entra como editor. No lo pegues en el hilo"
+  echo "ni lo compartas. Ábrelo una vez en cada aparato (Mac, iPhone, iPad);"
+  echo "la sesión dura 30 días y se renueva abriéndolo de nuevo."
+  echo "────────────────────────────────────────────────────────────────────"
 fi
 
-cat <<EOF
-
-Listo. Falta subir tus datos (una sola vez):
-  1. Cierra la app de escritorio.
-  2. Abre $URL › Más opciones › Importar datos.
-  3. Elige ~/Library/Application Support/ArtTracker/arttracker-data.json
-     (en Finder: Ir › Ir a la carpeta…).
-  4. Repite la prueba de humo:
-     node web/scripts/humo.mjs $URL --token "\$(cloudflared access token -app=$URL)"
-
-Para actualizar después: cd web && npm run desplegar
-EOF
-open "$URL" 2>/dev/null || true
+echo
+echo "Falta subir tus datos (una sola vez):"
+echo "  1. Cierra la app de escritorio."
+echo "  2. Abre tu enlace › Más opciones › Importar datos."
+echo "  3. Elige ~/Library/Application Support/ArtTracker/arttracker-data.json"
+echo "     (en Finder: Ir › Ir a la carpeta…)."
+echo
+echo "Para actualizar después: cd web && npm run desplegar"
+if [[ -n "$ENLACE" ]]; then open "$ENLACE" 2>/dev/null || true; fi

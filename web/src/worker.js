@@ -19,8 +19,16 @@
 //   PUT  /api/reporte/hojas      publica las hojas de la semana     (editores)
 //   GET  /api/reporte/reportes|avisos?desde=AAAA-MM-DD             (editores)
 //   *    /api/v1/*, /mcp         API abierta y MCP, con clave (ver modulos.js)
+//   GET  /entrar#<token>         canjea un enlace personal (sin Access; ver enlaces.js)
+//   POST /api/entrar | /api/salir                                   (sin sesión previa)
+//   GET  /api/enlaces            enlaces personales (sin hash)     (editores)
+//   POST /api/enlaces            crea uno; el enlace se ve una vez (editores)
+//   POST /api/enlaces/<id>/revocar                                 (editores)
 import { quienLlama } from './acceso.js';
 import { bucketDe } from './almacen-do.js';
+import {
+  abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, listarEnlaces, PAGINA_ENTRAR, quienPorSesion, revocarEnlace,
+} from './enlaces.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
 import { crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
@@ -154,7 +162,43 @@ async function api(request, env, usuario, ruta) {
     return error('Método no permitido.', 405);
   }
 
+  if (ruta === '/api/enlaces' || ruta.startsWith('/api/enlaces/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (!enlacesActivos(env)) return error('Los enlaces personales no están configurados.', 404);
+    if (metodo !== 'GET' && !mismoOrigen(request)) return error('Solo la propia app puede cambiar enlaces.', 403);
+    if (ruta === '/api/enlaces' && metodo === 'GET') return json({ ok: true, enlaces: await listarEnlaces(bucketDe(env)) });
+    if (ruta === '/api/enlaces' && metodo === 'POST') {
+      let cuerpo = {};
+      try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
+      const r = await crearEnlace(bucketDe(env), { ...cuerpo, creadoPor: usuario.correo });
+      if (!r.ok) return error(r.error, 400);
+      return json({ ok: true, enlace: r.enlace, url: `${new URL(request.url).origin}/entrar#${r.token}` }, 201);
+    }
+    const revocar = ruta.match(/^\/api\/enlaces\/([^/]+)\/revocar$/);
+    if (revocar && metodo === 'POST') {
+      const r = await revocarEnlace(bucketDe(env), decodeURIComponent(revocar[1]));
+      return r.ok ? json({ ok: true, enlace: r.enlace }) : error(r.error, 404);
+    }
+    return error('Método no permitido.', 405);
+  }
+
   return error('No existe esa ruta.', 404);
+}
+
+// Entrar y salir con enlace personal: antes de tener sesión.
+async function sesion(request, env, ruta) {
+  if (!enlacesActivos(env)) return error('Los enlaces personales no están configurados.', 404);
+  if (request.method !== 'POST') return error('Método no permitido.', 405);
+  if (!mismoOrigen(request)) return error('Solo la propia app puede abrir sesión.', 403);
+  if (ruta === '/api/salir') return json({ ok: true }, 200, { 'set-cookie': cerrarSesion() });
+  let token;
+  try { ({ token } = JSON.parse((await request.text()) || '{}')); } catch { return error('JSON no válido.', 400); }
+  const ip = request.headers.get('cf-connecting-ip') ?? 'desconocida';
+  const r = await abrirSesion(token, env, bucketDe(env), { ip });
+  if (r?.bloqueado) return error('Demasiados intentos. Espera una hora.', 429);
+  if (!r) return error('Ese enlace no sirve o fue revocado.', 401);
+  return json({ ok: true, correo: r.quien.correo, editor: r.quien.editor }, 200, { 'set-cookie': r.cookie });
 }
 
 // Lo que reciben los módulos: leer y escribir los datos con su etag. La
@@ -177,6 +221,15 @@ export function crearWorker({ fetchImpl } = {}) {
       const ruta = url.pathname;
       const esApi = ruta === '/api' || ruta.startsWith('/api/');
       const esMcp = ruta === '/mcp' || ruta.startsWith('/mcp/');
+      if (ruta === '/entrar') {
+        return new Response(PAGINA_ENTRAR, {
+          headers: {
+            ...CABECERAS,
+            'content-type': 'text/html; charset=utf-8',
+            'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+          },
+        });
+      }
       if (!esApi && !esMcp) {
         if (!env.ASSETS) return error('La app no está incluida en este despliegue.', 404);
         return env.ASSETS.fetch(request);
@@ -189,9 +242,11 @@ export function crearWorker({ fetchImpl } = {}) {
         if (!manejador) return error('Esta conexión todavía no está disponible.', 501);
         return manejador(request, contextoModulo(env));
       }
-      const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {});
-      if (!usuario) return error('Necesitas iniciar sesión.', 401);
       try {
+        if (ruta === '/api/entrar' || ruta === '/api/salir') return await sesion(request, env, ruta);
+        const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {})
+          ?? (enlacesActivos(env) ? await quienPorSesion(request, env, bucketDe(env)) : null);
+        if (!usuario) return error('Necesitas iniciar sesión.', 401);
         return await api(request, env, usuario, ruta);
       } catch (e) {
         console.error(e);

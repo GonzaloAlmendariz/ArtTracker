@@ -15,9 +15,20 @@ vivan en una sola máquina.
 - **Respaldos**: el primer guardado de cada hora (hora de Lima) deja una copia
   del estado anterior en `respaldos/`. El propio almacén borra los respaldos de
   más de 90 días (máximo 400) y los registros de operaciones de más de 180.
-- **Acceso**: Cloudflare Access delante de todo. Sin login por correo no se ve
-  ni la app ni la API. Los correos de `EDITORES` editan; cualquier otro correo
-  que Access deje pasar solo consulta (`/api/consulta`, versión recortada).
+- **Acceso (por defecto, sin tarjeta)**: enlaces personales
+  (`src/enlaces.js`). El dueño abre `https://<dominio>/entrar#<token>` y queda
+  una cookie de sesión firmada (HttpOnly, Secure, SameSite=Strict, 30 días).
+  Del token del dueño solo se guarda el hash (secreto `ENLACE_DUENO_HASH`);
+  `SESION_FIRMA` firma las cookies (cambiarlo cierra todas las sesiones). Los
+  enlaces del equipo los crea un editor con `POST /api/enlaces`
+  (`{ "nombre", "correo", "editor": false }`; la dirección se ve una sola vez),
+  se guardan como hash y se revocan con `POST /api/enlaces/<id>/revocar`.
+  Máximo 10 intentos fallidos por hora por IP. `publicar.sh` crea el enlace del
+  dueño y lo deja copiado. La app (sin datos) es pública; la API no.
+- **Acceso con Cloudflare Access (opcional)**: si están `ACCESS_EQUIPO` y
+  `ACCESS_AUD`, se acepta también el login de Access. Los correos de
+  `EDITORES` editan; cualquier otro correo solo consulta (`/api/consulta`).
+  Zero Trust puede pedir tarjeta aunque se elija el plan Free.
 - **Secretos**: los tokens del reporte del equipo y la dirección privada de
   Google Calendar nunca salen en `/api/exportar` ni en `/api/consulta`.
 

@@ -3,7 +3,10 @@
 // Solo lee: no guarda, no crea claves, no cambia nada.
 //
 //   node web/scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
-//     [--token <JWT de Access>] [--clave at_…] [--agentes]
+//     [--token <JWT de Access> | --enlace '<url>/entrar#<token>'] [--clave at_…] [--agentes]
+//
+// Sin Access (enlaces personales), --enlace canjea tu enlace por una sesión
+// (POST /api/entrar) y usa esa cookie. Va entre comillas simples por el «#».
 //
 // El token de Access de tu sesión se obtiene en la Mac con cloudflared:
 //   cloudflared access login https://arttracker.<cuenta>.workers.dev
@@ -15,11 +18,12 @@ const args = process.argv.slice(2);
 const base = String(args.find((a) => !a.startsWith('--')) ?? '').replace(/\/+$/, '');
 const valor = (nombre) => { const i = args.indexOf(`--${nombre}`); return i >= 0 ? args[i + 1] : undefined; };
 const token = valor('token') ?? process.env.ARTTRACKER_ACCESS_TOKEN;
+const enlace = valor('enlace') ?? process.env.ARTTRACKER_ENLACE;
 const clave = valor('clave') ?? process.env.ARTTRACKER_CLAVE;
 const agentes = Boolean(clave) || args.includes('--agentes');
 
 if (!/^https?:\/\//.test(base)) {
-  console.error('Uso: node web/scripts/humo.mjs <url> [--token <JWT de Access>] [--clave at_…] [--agentes]');
+  console.error('Uso: node web/scripts/humo.mjs <url> [--token <JWT de Access> | --enlace <url#token>] [--clave at_…] [--agentes]');
   process.exit(2);
 }
 
@@ -28,7 +32,8 @@ const anotar = (ok, texto, detalle = '') => {
   resultados.push(ok);
   console.log(`${ok ? 'PASA ' : 'FALLA'} · ${texto}${detalle ? ` (${detalle})` : ''}`);
 };
-const saltar = (texto) => console.log(`  —   · ${texto} (sin ${token ? 'clave' : 'token'}; se omite)`);
+let sesion = Boolean(token);
+const saltar = (texto) => console.log(`  —   · ${texto} (sin ${sesion ? 'clave' : 'sesión'}; se omite)`);
 
 const conAccess = token ? { 'cf-access-token': token } : {};
 const pedir = (ruta, { headers = {}, ...resto } = {}) => fetch(`${base}${ruta}`, { redirect: 'manual', ...resto, headers });
@@ -50,6 +55,15 @@ async function main() {
     }
   }
 
+  // Enlace personal → cookie de sesión.
+  if (!token && enlace) {
+    const secreto = decodeURIComponent(String(enlace).split('#')[1] ?? '');
+    const r = await pedir('/api/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: secreto }) });
+    const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0];
+    anotar(r.status === 200 && cookie.startsWith('at_sesion='), 'el enlace personal abre sesión', `HTTP ${r.status}`);
+    if (cookie) { conAccess.cookie = cookie; sesion = true; }
+  }
+
   // 2. La app y la PWA.
   const sw = await pedir('/sw.js', { headers: conAccess });
   if (sw.status === 200) {
@@ -57,13 +71,13 @@ async function main() {
     anotar(codigo.includes("startsWith('/api')") && codigo.includes("startsWith('/mcp')"), 'el service worker excluye /api y /mcp');
     anotar(!/\/api\//.test(codigo.match(/const APP = (\[.*\]);/)?.[1] ?? ''), 'el service worker no guarda rutas de la API');
   } else {
-    anotar(false, 'el service worker se sirve', `HTTP ${sw.status}${token ? '' : '; sin token, Access puede bloquearlo'}`);
+    anotar(false, 'el service worker se sirve', `HTTP ${sw.status}${sesion ? '' : '; sin sesión, Access puede bloquearlo'}`);
   }
   const manifest = await pedir('/manifest.webmanifest', { headers: conAccess });
   anotar(manifest.status === 200, 'el manifest de la app se sirve', `HTTP ${manifest.status}`);
 
   // 3. Con login de Access.
-  if (token) {
+  if (sesion) {
     const yo = await pedir('/api/yo', { headers: conAccess });
     const quien = await yo.json().catch(() => ({}));
     anotar(yo.status === 200 && quien.ok, '/api/yo reconoce la sesión', quien.correo ?? `HTTP ${yo.status}`);
