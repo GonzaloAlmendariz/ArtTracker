@@ -73,8 +73,8 @@ test('integra una nueva versión, conserva trabajo local y registra la decisión
   assert.equal(updated.importSource.sheet, 'Cronograma');
   assert.equal(updated.importSource.row, 8);
   assert.equal(updated.importSource.responsibleRaw, 'Pulso');
-  assert.match(next.bitacora[0].texto, /actualizó el cronograma/);
-  assert.equal(next.bitacora[0].importSource.importId, updated.importSource.importId);
+  assert.match(next.historialSistema[0].texto, /actualizó el cronograma/);
+  assert.equal(next.historialSistema[0].importSource.importId, updated.importSource.importId);
 });
 
 test('reemplaza únicamente el cronograma del proyecto confirmado', () => {
@@ -92,7 +92,7 @@ test('reemplaza únicamente el cronograma del proyecto confirmado', () => {
   assert.ok(next.macros.some((item) => item.id === 'm-other'));
   assert.equal(next.macros.filter((item) => item.proyectoId === 'p-1').length, 2);
   assert.equal(next.proyectos[0].etapas.length, 2);
-  assert.match(next.bitacora[0].texto, /reemplazó/);
+  assert.match(next.historialSistema[0].texto, /reemplazó/);
 });
 
 test('no acepta un plan sin macros ni micros confirmados', () => {
@@ -127,7 +127,7 @@ test('reimportar el mismo plan confirmado es idempotente y no duplica historia n
 
   assert.strictEqual(segunda, primera);
   assert.equal(segunda.proyectos[0].cronogramaImportaciones.length, 1);
-  assert.equal(segunda.bitacora.length, 1);
+  assert.equal(segunda.historialSistema.length, 1);
 });
 
 test('revierte únicamente la importación vigente y restaura la preimagen del cronograma', () => {
@@ -145,7 +145,7 @@ test('revierte únicamente la importación vigente y restaura la preimagen del c
   assert.deepEqual(revertido.proyectos.find((item) => item.id === 'p-2'), original.proyectos.find((item) => item.id === 'p-2'));
   assert.deepEqual(revertido.macros.filter((item) => item.proyectoId === 'p-1'), original.macros);
   assert.deepEqual(revertido.micros.filter((item) => item.proyectoId === 'p-1'), original.micros);
-  assert.match(revertido.bitacora.at(-1).texto, /revirtió la importación/);
+  assert.match(revertido.historialSistema.at(-1).texto, /revirtió la importación/);
   assert.throws(() => revertirImportacionCronograma(revertido, { projectId: 'p-1', importId }), /última importación/);
 });
 
@@ -174,7 +174,7 @@ test('propone los feriados nacionales del periodo, los registra y los retira al 
   });
   assert.deepEqual(next.feriados.map((item) => item.fecha), ['2026-07-23', '2026-07-28', '2026-07-29']);
   assert.deepEqual(next.proyectos[0].cronogramaImportaciones[0].feriadosAgregados, ['2026-07-23', '2026-07-29']);
-  assert.match(next.bitacora.at(-1).texto, /2 feriados nacionales/);
+  assert.match(next.historialSistema.at(-1).texto, /2 feriados nacionales/);
 
   const revertido = revertirImportacionCronograma(next, { projectId: 'p-1' });
   assert.deepEqual(revertido.feriados, [{ fecha: '2026-07-28', nombre: 'Fiestas Patrias' }]);
@@ -224,4 +224,19 @@ test('reimportar una serie mueve la entrega que cambió de fecha sin duplicarla'
   assert.equal(micros.at(-1).fecha, '2026-10-05');
   assert.equal(segunda.proyectos[0].entregables.length, 4);
   assert.equal(segunda.proyectos[0].entregables.find((e) => e.microId === micros.at(-1).id).fecha, '2026-10-05');
+});
+
+test('la importación no escribe en la bitácora: lo automático va al historial aparte', () => {
+  const data = base();
+  data.bitacora = [{ id: 'b-mia', proyectoId: 'p-1', tipo: 'avance', fecha: '2026-07-17', texto: 'Nota escrita a mano' }];
+  const next = aplicarImportacionCronograma(data, { projectId: 'p-1', plan: plan(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z' });
+  assert.deepEqual(next.bitacora, data.bitacora);
+  assert.equal(next.historialSistema.length, 1);
+  // Una importación de antes de este cambio, con su entrada aún en la
+  // bitácora, se revierte quitándola de ahí.
+  const importId = next.proyectos[0].cronogramaFuenteActual;
+  const antigua = { ...next, bitacora: [...next.bitacora, { ...next.historialSistema[0], id: 'b-vieja' }], historialSistema: [] };
+  const revertido = revertirImportacionCronograma(antigua, { projectId: 'p-1', importId, revertedAt: '2026-07-19T12:00:00.000Z' });
+  assert.deepEqual(revertido.bitacora.map((e) => e.id), ['b-mia']);
+  assert.match(revertido.historialSistema.at(-1).texto, /revirtió/);
 });
