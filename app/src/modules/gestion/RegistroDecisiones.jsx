@@ -74,6 +74,7 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
       <PageHeader
         eyebrow="Notas"
         title="Bitácora"
+        descripcion="Todas las notas de tus proyectos: las que escribes aquí y las que llegan del Reporte del día y de Reuniones. Para algo puntual, «Escribir nota»."
         meta={`${registro.length} ${registro.length === 1 ? 'decisión' : 'decisiones'}`}
       />
       <ViewToolbar
