@@ -11,6 +11,7 @@
 import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 
 export class ErrorOperacion extends Error {
   constructor(mensaje, codigo = 'invalida') {
@@ -260,13 +261,48 @@ const definiciones = [
     nombre: 'actividad.reabrir',
     grupo: 'plan',
     titulo: 'Reabrir una actividad hecha',
-    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha.',
+    descripcion: 'Devuelve a pendiente una macro o micro marcada como hecha (o cerrada como «ya no aplica»).',
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID }, ['tipo', 'id']),
     construir: (a, d) => {
       if (actividad(d, a.tipo, a.id).estado !== 'hecha') falla('La actividad no está hecha', 'conflicto');
-      return mut.reabrirActividadRealizada({ kind: a.tipo, id: a.id });
+      const reabrir = mut.reabrirActividadRealizada({ kind: a.tipo, id: a.id });
+      const sinMarca = quitarNoAplica(a.tipo, a.id);
+      return (datos) => sinMarca(reabrir(datos));
     },
     resumen: (a, d) => `Reabrir «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+
+  {
+    nombre: 'vencidos.resolver',
+    grupo: 'plan',
+    titulo: 'Poner al día lo vencido',
+    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables: también da por entregados (o «no aplica») sus entregables pendientes.',
+    esquema: objeto({
+      items: {
+        type: 'array', minItems: 1, maxItems: 300,
+        items: objeto({
+          tipo: TIPO_ACTIVIDAD,
+          id: ID,
+          accion: { type: 'string', enum: ACCIONES_VENCIDOS },
+          dias: { type: 'integer', minimum: -365, maximum: 365, description: 'Para «mover»: días a correr (positivo = más tarde).' },
+          desde: { ...DIA, description: 'Para «mover», en vez de «dias»: nuevo día de inicio (AAAA-MM-DD).' },
+          motivo: MOTIVO,
+          responsableIds: IDS,
+        }, ['tipo', 'id', 'accion']),
+      },
+      cerrarEntregables: { type: 'boolean', default: false },
+    }, ['items']),
+    construir: (a, d, ctx) => {
+      const { producir, problemas } = planResolucion(d, a, ctx);
+      if (problemas.length) falla(`No se puede poner al día: ${problemas.join('; ')}`, 'conflicto');
+      return producir;
+    },
+    resumen: (a, d, ctx) => {
+      const { lineas } = planResolucion(d, a, ctx);
+      return lineas.length === 1 ? lineas[0] : `Poner al día ${lineas.length} actividades vencidas`;
+    },
+    // Una línea por actividad, para la vista previa.
+    detalle: (a, d, ctx) => planResolucion(d, a, ctx).lineas,
   },
 
   // Esperas: lo que se espera de alguien de fuera

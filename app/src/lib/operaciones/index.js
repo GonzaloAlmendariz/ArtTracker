@@ -55,9 +55,11 @@ function ejecutar(datos, pedido, ctxEntrada) {
   if (errores.length) return { error: respuestaError('invalida', errores) };
   let producer;
   let resumen;
+  let detalle;
   try {
     producer = def.construir(args, datos, ctx);
-    resumen = def.resumen?.(args, datos) ?? def.titulo;
+    resumen = def.resumen?.(args, datos, ctx) ?? def.titulo;
+    detalle = def.detalle?.(args, datos, ctx);
   } catch (error) {
     if (error instanceof ErrorOperacion) return { error: respuestaError(error.codigo, error.message) };
     throw error;
@@ -71,7 +73,7 @@ function ejecutar(datos, pedido, ctxEntrada) {
     const invasion = invadeLoPrivado(diff);
     if (invasion) return { error: respuestaError('no_permitida', `La operación ${invasion}, fuera de lo permitido a agentes`) };
   }
-  return { def, args, ctx, siguiente, diff, resumen };
+  return { def, args, ctx, siguiente, diff, resumen, detalle };
 }
 
 // «Esto voy a hacer»: valida y calcula el cambio sin devolver datos nuevos.
@@ -83,6 +85,7 @@ export function previsualizar(datos, pedido, ctx = {}) {
     op: r.def.nombre,
     args: r.args,
     resumen: r.resumen,
+    ...(r.detalle ? { detalle: r.detalle } : {}),
     lineas: lineasDeCambios(r.diff),
     cambios: r.diff.colecciones,
     creados: creadosDe(r.diff),
@@ -99,6 +102,7 @@ export function aplicar(datos, pedido, ctx = {}) {
     datos: r.siguiente,
     op: r.def.nombre,
     resumen: r.resumen,
+    ...(r.detalle ? { detalle: r.detalle } : {}),
     lineas: lineasDeCambios(r.diff),
     cambios: r.diff.colecciones,
     creados,
