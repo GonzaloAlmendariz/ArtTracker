@@ -45,8 +45,8 @@ export function limpiarCorreo(texto = '') {
 }
 
 // ── Señales propias ───────────────────────────────────────────────────────
-const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad|conformidad (?:del|de la) cliente|(?:esta|estamos|quedo|quedamos|qued[oó]) conformes?|aprob[oó]|aprobaron|dio (?:el|su) (?:visto bueno|ok)|dieron (?:el|su) (?:visto bueno|ok))\b/;
-const RENEGOCIA = /\b(?:termina|terminara|cierra|cerrara|se mueve|se movera|se pasa|pasa al|pasa para|se reprograma|reprogramad[oa]|se posterga|postergad[oa]|se extiende|extendemos|nueva fecha|nuevo plazo|se amplia|ampliamos|plazo hasta|se adelanta|adelantamos|queda para|quedo para)\b/;
+export const CONFORMIDAD = /\b(?:dio (?:su |la )?conformidad|da (?:su |la )?conformidad|conformidad (?:del|de la) cliente|(?:esta|estamos|quedo|quedamos|qued[oó]) conformes?|aprob[oó]|aprobaron|dio (?:el|su) (?:visto bueno|ok)|dieron (?:el|su) (?:visto bueno|ok))\b/;
+export const RENEGOCIA = /\b(?:termina|terminara|cierra|cerrara|se mueve|se movera|se pasa|pasa al|pasa para|se reprograma|reprogramad[oa]|se posterga|postergad[oa]|se extiende|extendemos|nueva fecha|nuevo plazo|se amplia|ampliamos|plazo hasta|se adelanta|adelantamos|queda para|quedo para)\b/;
 const ESPERA_LIBRE = /(?<![\p{L}])\b(?:esperar|esperamos|esperando|a la espera de|estamos esperando|falta que nos (?:env[ií]en|manden|pasen))\s+(?:la |el |los |las |una |un )?(.+?)(?:\s+(?:de|del|de la)\s+([^,.;]+?))?(?:\s+hasta\b.*)?$/iu;
 
 // Avance de campo por cuotas: «Lima Sur: 320 de 400 encuestas», «NSE C 85 %»,
@@ -259,7 +259,7 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
 // Arma la lista final: la nota primero; luego cada propuesta con su vista
 // previa (sobre el estado que deja lo anterior). Lo que no pasa la validación
 // queda en «descartadas» con el motivo, sin bloquear lo demás.
-function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto = [] }, ctx) {
+export function armar(datos, { pedidoNota, propuestas, senales = [], sinProyecto = [] }, ctx) {
   const salida = [];
   const descartadas = [];
   let estado = datos;

@@ -11,6 +11,7 @@
 import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 
@@ -529,6 +530,31 @@ const definiciones = [
       return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
     },
     detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
+  },
+
+  // ── Solo interfaz: bitácora sin lo automático ────────────────────────────
+  {
+    nombre: 'bitacora.separar_automaticas',
+    grupo: 'notas',
+    titulo: 'Pasar lo automático a un historial aparte',
+    descripcion: 'Saca de la bitácora las entradas que la app escribió sola (importación del cronograma, funciones del equipo) y las guarda en un historial aparte, sin borrarlas. Con «devolver» vuelven a la bitácora. Solo desde la app.',
+    publica: false,
+    esquema: objeto({ proyectoId: ID, devolver: { type: 'boolean', default: false } }),
+    construir: (a, d, ctx) => {
+      if (a.proyectoId) proyecto(d, a.proyectoId, { enCurso: false });
+      if (a.devolver) {
+        if (!(d.historialSistema ?? []).some((e) => !a.proyectoId || e.proyectoId === a.proyectoId)) falla('No hay nada en el historial aparte', 'conflicto');
+        return devolverAutomaticas({ proyectoId: a.proyectoId ?? null });
+      }
+      if (!automaticasEnBitacora(d, { proyectoId: a.proyectoId ?? null }).total) falla('La bitácora no tiene entradas automáticas', 'conflicto');
+      return separarAutomaticas({ proyectoId: a.proyectoId ?? null, ahora: ctx.ahora });
+    },
+    resumen: (a, d) => {
+      if (a.devolver) return `Devolver ${(d.historialSistema ?? []).filter((e) => !a.proyectoId || e.proyectoId === a.proyectoId).length} entradas automáticas a la bitácora`;
+      return `Pasar ${automaticasEnBitacora(d, { proyectoId: a.proyectoId ?? null }).total} entradas automáticas a un historial aparte`;
+    },
+    detalle: (a, d) => (a.devolver ? [] : Object.entries(automaticasEnBitacora(d, { proyectoId: a.proyectoId ?? null }).porOrigen)
+      .map(([origen, n]) => `${n} de ${ETIQUETA_ORIGEN[origen] ?? origen}`)),
   },
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────
