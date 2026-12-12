@@ -142,3 +142,31 @@ test('rondas: arranca → en curso; termina → hecha (sin marcar)', () => {
   const sinMacro = anotar(d, { texto: `${p.nombre}:\n- Terminó la ronda 5 en todas las zonas.`, tipo: 'reporte' }, ctx);
   assert.ok(sinMacro.senales.some((s) => s.tipo === 'ronda' && s.numero === 5 && s.cierre));
 });
+
+test('cierre de campo y rondas solo con verbos en pasado, no con fechas futuras', () => {
+  const d = datos();
+  const p = d.proyectos[0];
+  const ops = (texto) => anotar(d, { texto: `${p.nombre}:\n- ${texto}`, tipo: 'reporte' }, ctx).propuestas.map((x) => x.op);
+  // Una fecha de término futura es una renegociación, no un cierre.
+  const futura = anotar(d, { texto: `${p.nombre}:\n- Se acordó que el trabajo de campo termina el 21 de agosto.`, tipo: 'reporte' }, ctx);
+  assert.ok(!futura.propuestas.some((x) => x.op === 'actividad.marcar_hecha'));
+  assert.ok(futura.propuestas.some((x) => x.op === 'actividad.mover'));
+  for (const texto of ['El campo terminará el viernes.', 'El campo cierra la próxima semana.', 'Termina el campo el 30 de julio.']) {
+    assert.ok(!ops(texto).includes('actividad.marcar_hecha'), texto);
+  }
+  for (const texto of ['Ya terminamos el campo en todas las zonas.', 'Se cerró el campo ayer.', 'El trabajo de campo terminó sin rechazos.', 'Hemos concluido el campo.']) {
+    assert.ok(ops(texto).includes('actividad.marcar_hecha'), texto);
+  }
+});
+
+test('rondas: «termina la ronda 2 el viernes» no la cierra', () => {
+  const d0 = datos();
+  const p = d0.proyectos[0];
+  const fase = p.etapas.at(-1);
+  const d = aplicarLote(d0, [{ op: 'macro.crear', args: { proyectoId: p.id, nombre: 'Ronda 2 de seguimiento', inicio: fase.inicio, fin: fase.fin } }], ctx).datos;
+  const ops = (texto) => anotar(d, { texto: `${p.nombre}:\n- ${texto}`, tipo: 'reporte' }, ctx).propuestas.map((x) => x.op);
+  assert.ok(!ops('La ronda 2 termina el viernes.').includes('actividad.marcar_hecha'));
+  assert.ok(!ops('Arranca la ronda 2 el lunes.').includes('actividad.cambiar_estado'));
+  assert.ok(ops('La ronda 2 ya se cerró.').includes('actividad.marcar_hecha'));
+  assert.ok(ops('Empezamos la ronda 2.').includes('actividad.cambiar_estado'));
+});

@@ -79,8 +79,13 @@ export function avanceDeCampo(texto = '') {
 
 // Rondas y cierre de campo: «terminó la ronda 2», «arrancó la ronda 3»,
 // «cerramos el campo».
-const RONDA = /\b(termin\p{L}*|cerr\p{L}*|conclu\p{L}*|finaliz\p{L}*|complet\p{L}*|arranc\p{L}*|inici\p{L}*|empez\p{L}*|comenz\p{L}*|abri\p{L}*)\s+(?:la |el )?(?:ronda|ola|medici[oó]n|oleada)\s*(?:n[°º.]?\s*)?(\d{1,2})\b|\b(?:ronda|ola|oleada)\s*(\d{1,2})\s+(?:se\s+)?(termin\p{L}*|cerr\p{L}*|conclu\p{L}*|finaliz\p{L}*|complet\p{L}*|arranc\p{L}*|inici\p{L}*|empez\p{L}*|comenz\p{L}*)/iu;
-const CAMPO_CERRADO = /\b(?:(?:termin|cerr|conclu|finaliz)\p{L}*\s+(?:el\s+)?(?:trabajo de\s+)?campo|(?:el\s+)?(?:trabajo de\s+)?campo\s+(?:ya\s+)?(?:termin|cerr|conclu|finaliz)\p{L}*)/iu;
+// Solo verbos en pasado o presente perfecto: «termina el 21 de agosto» es
+// una fecha del plan (o una renegociación), no un cierre.
+const CIERRE_HECHO = '(?:termin(?:[oó]|amos|aron|ad[oa])|cerr(?:[oó]|amos|aron|ad[oa])|conclu(?:y[oó]|imos|yeron|id[oa])|finaliz(?:[oó]|amos|aron|ad[oa])|complet(?:[oó]|amos|aron|ad[oa]))(?![\\p{L}])';
+const ARRANQUE_HECHO = '(?:arranc(?:[oó]|amos|aron|ad[oa])|inici(?:[oó]|amos|aron|ad[oa])|empez(?:[oó]|amos|aron|ad[oa])|comenz(?:[oó]|amos|aron|ad[oa])|abri(?:[oó]|mos|eron)|abiert[oa])(?![\\p{L}])';
+const VERBO_RONDA = `(${CIERRE_HECHO}|${ARRANQUE_HECHO})`;
+const RONDA = new RegExp(`\\b${VERBO_RONDA}\\s+(?:la |el )?(?:ronda|ola|medici[oó]n|oleada)\\s*(?:n[°º.]?\\s*)?(\\d{1,2})\\b|\\b(?:ronda|ola|oleada)\\s*(\\d{1,2})\\s+(?:ya\\s+)?(?:se\\s+)?(?:(?:ha|han|hemos)\\s+)?${VERBO_RONDA}`, 'iu');
+const CAMPO_CERRADO = new RegExp(`\\b(?:(?:ya\\s+)?(?:se\\s+)?(?:(?:ha|han|hemos)\\s+)?${CIERRE_HECHO}\\s+(?:el\\s+)?(?:trabajo de\\s+)?campo|(?:el\\s+)?(?:trabajo de\\s+)?campo\\s+(?:ya\\s+)?(?:se\\s+)?(?:(?:ha|han)\\s+)?(?:qued[oó]\\s+)?${CIERRE_HECHO})`, 'iu');
 const esCierre = (verbo) => /^(?:termin|cerr|conclu|finaliz|complet)/i.test(verbo);
 
 function macroDeRonda(datos, proyectoId, n) {
