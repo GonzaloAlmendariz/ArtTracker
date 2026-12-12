@@ -5,6 +5,7 @@
 // por persona (qué le espera a cada responsable y cuánto se espera que tome).
 // Sin dependencias externas: CSS inline con los tokens de marca embebidos.
 import {
+  entregableCerrado,
   ESTADO_ENTREGABLE_LABEL,
   ESTADO_LABEL,
   ROL_LABEL,
@@ -160,7 +161,7 @@ export function generarCronogramaPublicado(data, {
   const escala = `<div class="escala">${meses.map((mes) => `<span style="width:${mes.ancho.toFixed(2)}%">${mes.ancho > 4 ? escapar(mes.etiqueta) : ''}</span>`).join('')}</div>`;
 
   const visible = (actividad) => incluirHechas || actividad.estado !== 'hecha';
-  const entregableVisible = (entregable) => incluirHechas || entregable.estado !== 'entregado';
+  const entregableVisible = (entregable) => incluirHechas || !entregableCerrado(entregable);
 
   const bloqueProyecto = ({ proyecto, macros, micros, avance }) => {
     const filas = [];
@@ -216,7 +217,7 @@ export function generarCronogramaPublicado(data, {
         ${linea(compromisos.map((entregable) => rombo(
           entregable.fecha,
           entregable.estado,
-          entregable.estado !== 'entregado' && entregable.fecha < hoy,
+          !entregableCerrado(entregable) && entregable.fecha < hoy,
         )).join(''))}
       </div>`);
     }
@@ -235,7 +236,7 @@ export function generarCronogramaPublicado(data, {
       .sort((a, b) => String(a.inicioReal).localeCompare(String(b.inicioReal)));
     const entregables = porProyecto.flatMap(({ proyecto }) =>
       lista(proyecto.entregables)
-        .filter((item) => item.responsableId === persona.id && item.estado !== 'entregado')
+        .filter((item) => item.responsableId === persona.id && !entregableCerrado(item))
         .filter((item) => fechaValida(item.fecha))
         .map((item) => ({ ...item, proyectoCodigo: proyecto.codigo })))
       .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));

@@ -6,7 +6,7 @@
 // vuelve a leer como sesiones para que la subtab tenga su propia unidad de
 // trabajo. Lectura pura: no muta datos.
 import { bloquesBitacora, expandirSecciones, fragmentosInline, leerCierre, textoPlano } from './bitacora-format.js';
-import { diffDays, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
+import { diffDays, entregableCerrado, fmtLargo, lunesDe, rangoMicro, ROL_LABEL } from './domain.js';
 import { proyectoAprobado, proyectosOperativos } from './project-lifecycle.js';
 import { compromisosDeCartera, compromisosDeEntrada, faltasDeCompromiso, fechaEscrita, viernesDeLaSemana } from './compromisos.js';
 import { horaDeTexto } from './lineas-de-nota.js';
@@ -228,7 +228,7 @@ export function enviosPorConfirmar(data, proyectoId) {
   const proyecto = (data?.proyectos ?? []).find((item) => item.id === proyectoId);
   if (!proyecto) return [];
   const pendientes = new Map((proyecto.entregables ?? [])
-    .filter((entregable) => entregable.estado !== 'entregado')
+    .filter((entregable) => !entregableCerrado(entregable))
     .map((entregable) => [entregable.id, entregable]));
   const vistos = new Map();
   const notas = (data?.bitacora ?? [])

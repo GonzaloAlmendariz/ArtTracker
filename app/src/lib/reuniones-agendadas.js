@@ -7,7 +7,7 @@
 // Lectura pura, salvo los campos que se entregan a `addEvento`.
 import { referenciaComoTexto } from './bitacora-format.js';
 import { compromisosDeCartera } from './compromisos.js';
-import { fmtCorto } from './domain.js';
+import { entregableCerrado, fmtCorto } from './domain.js';
 import { proyectoOperativo } from './project-lifecycle.js';
 
 export const LIMITE_PUNTOS = 15;
@@ -37,7 +37,7 @@ export function vinculosDeProyecto(data, proyectoId) {
   if (!proyectoId) return [];
   const proyecto = lista(data?.proyectos).find((item) => item.id === proyectoId);
   const entregables = lista(proyecto?.entregables)
-    .filter((entregable) => entregable.estado !== 'entregado')
+    .filter((entregable) => !entregableCerrado(entregable))
     .map((entregable) => ({
       value: `entregable:${entregable.id}`,
       clase: 'entregable',

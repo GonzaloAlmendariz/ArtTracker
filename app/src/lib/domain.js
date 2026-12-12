@@ -48,7 +48,14 @@ export const ESTADO_ENTREGABLE_LABEL = {
   aprobado: 'Aprobado',
   entregado: 'Entregado',
 };
-export const entregableCerrado = (entregable) => entregable?.estado === 'entregado';
+// Un entregable que ya no aplica (su actividad se cerró como «ya no aplica»)
+// conserva su estado y lleva `noAplica: { en, motivo? }`: no cuenta como
+// pendiente ni como entregado.
+export const entregableNoAplica = (entregable) => Boolean(entregable?.noAplica);
+// Cerrado = ya no pide trabajo: entregado o «ya no aplica».
+export const entregableCerrado = (entregable) => entregable?.estado === 'entregado' || entregableNoAplica(entregable);
+// Entregado de verdad, para contar entregas hechas.
+export const entregableEntregado = (entregable) => entregable?.estado === 'entregado' && !entregableNoAplica(entregable);
 
 // Esfuerzo declarado de una actividad, del 1 al 10. La duración dice cuántos
 // días ocupa la ventana; el esfuerzo dice cuán pesada es cada jornada. El 5 es
@@ -948,7 +955,7 @@ export function bloqueoFinalizacionActividad(data, kind, id) {
   const entregables = kind === 'micro'
     ? entregablesDeMicro(proyecto, id)
     : entregablesDeMacro(proyecto, id);
-  const pendientes = entregables.filter((entregable) => entregable.estado !== 'entregado');
+  const pendientes = entregables.filter((entregable) => !entregableCerrado(entregable));
   return {
     bloqueada: pendientes.length > 0,
     entregables,

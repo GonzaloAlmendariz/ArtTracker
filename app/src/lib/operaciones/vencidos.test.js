@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { demoDataset } from '../demo-dataset.js';
 import { aplicar, previsualizar } from './index.js';
 import { esVencida, listarVencidos } from './vencidos.js';
+import { resumenHoy } from './consultas.js';
+import { entregableCerrado, entregableEntregado, migrarDatos } from '../domain.js';
 
 // Demo armada en julio y leída en septiembre: el plan quedó viejo.
 const HOY = '2026-09-15';
@@ -99,14 +101,27 @@ test('vencidos.resolver: con entregables pendientes pide cerrarEntregables y no 
   assert.equal(ok.datos[conEntregable.tipo === 'micro' ? 'micros' : 'macros'].find((a) => a.id === conEntregable.id).estado, 'hecha');
 });
 
-test('vencidos.resolver: «ya no aplica» nunca da por entregado un entregable', () => {
+test('vencidos.resolver: «ya no aplica» marca sus entregables sin darlos por entregados', () => {
   const d = datos();
   const conEntregable = listarVencidos(d, { hoy: HOY }).items.find((i) => i.entregablesPendientes.length);
-  for (const cerrarEntregables of [false, true]) {
-    const r = aplicar(d, resolver([{ tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica' }], { cerrarEntregables }), ctx);
-    assert.equal(r.codigo, 'conflicto');
-    assert.match(JSON.stringify(r), /resuélvelos antes de cerrarla como «ya no aplica»/);
+  const pedido = resolver([{ tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica', motivo: 'Lo retiró el cliente' }]);
+  assert.equal(aplicar(d, pedido, ctx).codigo, 'conflicto');
+  const r = aplicar(d, { ...pedido, args: { ...pedido.args, cerrarEntregables: true } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const p = r.datos.proyectos.find((x) => x.id === conEntregable.proyectoId);
+  for (const e of conEntregable.entregablesPendientes) {
+    const nuevo = p.entregables.find((x) => x.id === e.id);
+    assert.equal(nuevo.estado, e.estado, 'conserva su estado');
+    assert.deepEqual(nuevo.noAplica, { en: HOY, motivo: 'Lo retiró el cliente' });
+    assert.ok(entregableCerrado(nuevo) && !entregableEntregado(nuevo));
   }
+  // Ya no aparece entre lo que vence ni entre lo pendiente del proyecto.
+  const hoy = resumenHoy(r.datos, { hoy: HOY, dias: 120 });
+  assert.ok(!JSON.stringify(hoy).includes(conEntregable.entregablesPendientes[0].id));
+  // Reabrir la actividad devuelve también sus entregables.
+  const re = aplicar(r.datos, { op: 'actividad.reabrir', args: { tipo: conEntregable.tipo, id: conEntregable.id } }, ctx);
+  const devuelto = re.datos.proyectos.find((x) => x.id === conEntregable.proyectoId).entregables.find((x) => x.id === conEntregable.entregablesPendientes[0].id);
+  assert.equal(devuelto.noAplica ?? null, null);
 });
 
 test('vencidos.resolver: mover una macro arrastra sus micros abiertas; la lista explícita manda', () => {
@@ -133,4 +148,13 @@ test('vencidos.resolver: rechaza duplicados, lo ya cerrado y mover sin días', (
   const otra = aplicar(hecha.datos, resolver([{ tipo: i.tipo, id: i.id, accion: 'no_aplica' }]), ctx);
   assert.equal(otra.codigo, 'conflicto');
   assert.equal(aplicar(d, resolver([{ tipo: i.tipo, id: i.id, accion: 'borrar' }]), ctx).codigo, 'invalida');
+});
+
+test('noAplica del entregable sobrevive a guardar y abrir los datos', () => {
+  const d = datos();
+  const conEntregable = listarVencidos(d, { hoy: HOY }).items.find((i) => i.entregablesPendientes.length);
+  const r = aplicar(d, resolver([{ tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica' }], { cerrarEntregables: true }), ctx);
+  const leido = migrarDatos(JSON.parse(JSON.stringify(r.datos)));
+  const e = leido.proyectos.find((x) => x.id === conEntregable.proyectoId).entregables.find((x) => x.id === conEntregable.entregablesPendientes[0].id);
+  assert.deepEqual(e.noAplica, { en: HOY });
 });

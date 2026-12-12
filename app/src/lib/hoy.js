@@ -2,7 +2,7 @@
 // solo lugar. Reúne lo que antes repartían Revisión de productos, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, diffDays, fmtCorto, hoyISO } from './domain.js';
+import { addDays, diffDays, entregableCerrado, fmtCorto, hoyISO } from './domain.js';
 import { bandejaRevision } from './revision.js';
 import { loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
@@ -20,7 +20,7 @@ export function entregasDeLaSemana(data, hoy = hoyISO(), dias = 7) {
   const items = [];
   for (const proyecto of proyectosOperativos(lista(data?.proyectos))) {
     for (const entregable of lista(proyecto.entregables)) {
-      if (entregable?.estado === 'entregado' || !entregable?.fecha || entregable.fecha > limite) continue;
+      if (entregableCerrado(entregable) || !entregable?.fecha || entregable.fecha > limite) continue;
       items.push({
         id: `${proyecto.id}:${entregable.id}`,
         proyecto: { id: proyecto.id, nombre: proyecto.nombre, codigo: proyecto.codigo, color: proyecto.color ?? '', icono: proyecto.icono },

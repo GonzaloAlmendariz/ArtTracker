@@ -114,9 +114,10 @@ resuelve de una vez con `vencidos.resolver`:
 - `no_aplica`: ya no se hará. No se borra: queda cerrada con
   `noAplica: { en, motivo }`, que la saca de vencidos, atención y avance
   pendiente. `actividad.reabrir` la devuelve y quita la marca.
-- Con entregables sin entregar, `hecha` pide `cerrarEntregables: true` (los da
-  por entregados). `no_aplica` no se acepta: nunca se da por entregado lo que
-  no se entregó; esos entregables se resuelven aparte.
+- Con entregables sin entregar, ambas piden `cerrarEntregables: true`. Con
+  `hecha` se dan por entregados. Con `no_aplica` llevan la misma marca
+  `noAplica` y conservan su estado: no cuentan como pendientes ni como
+  entregas hechas (nunca se da por entregado lo que no se entregó).
 - Todo o nada. La vista previa trae `detalle`: una línea por actividad.
 
 Solo desde la app (no desde agentes): `cronograma.reimportar` aplica una

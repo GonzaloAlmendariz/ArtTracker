@@ -4,7 +4,7 @@
 // y quedan fuera. Solo lee datos persistidos: no estima fechas ni inventa
 // responsables. Coordinación («Qué se viene») reutiliza la misma lectura.
 import { moduloActivo } from './modulos.js';
-import { diffDays, hoyISO, responsablesDeEntregable } from './domain.js';
+import { diffDays, entregableCerrado, hoyISO, responsablesDeEntregable } from './domain.js';
 import { proyectoFinalizado } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -50,7 +50,7 @@ export function fechasClaveAbiertas(proyecto, hoy = hoyISO(), { conControles = t
     });
   }
   for (const entregable of lista(proyecto.entregables)) {
-    if (entregable?.estado === 'entregado' || !tieneFecha(entregable?.fecha)) continue;
+    if (entregableCerrado(entregable) || !tieneFecha(entregable?.fecha)) continue;
     const dias = diffDays(hoy, entregable.fecha);
     items.push({
       tipo: 'entregable', id: entregable.id, titulo: entregable.nombre,
