@@ -1074,6 +1074,8 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const etapaActual = ETAPAS_ESTUDIO.includes(proyecto.etapaEstudio) ? proyecto.etapaEstudio : 'inicio';
   const indiceEtapa = ETAPAS_ESTUDIO.indexOf(etapaActual);
   const estadoRef = useRef(null);
+  // El foco vuelve al botón de la píldora (no a su envoltura, que no recibe foco).
+  const focoEstadoRef = useMemo(() => ({ get current() { return estadoRef.current?.querySelector('button') ?? null; } }), []);
   const etapaRef = useRef(null);
   const toastEtapa = useToast();
   // Cambiar la etapa se deshace desde el aviso, como en su vista propia.
@@ -1243,7 +1245,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 confirmLabel={`Pasar a ${estadoCicloProyecto(estadoPropuesto).label}`}
                 onClose={() => setEstadoPropuesto(null)}
                 onConfirm={confirmarEstado}
-                restoreFocusRef={estadoRef}
+                restoreFocusRef={focoEstadoRef}
                 details={[
                   { label: 'Estado actual', value: estadoCiclo.label },
                   { label: 'Nuevo estado', value: estadoCicloProyecto(estadoPropuesto).label },

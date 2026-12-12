@@ -92,7 +92,7 @@ export function AppSidebar({
               <li key={m.id}>
                 <button
                   type="button"
-                  className={`rail-modulo ${activo ? 'is-active' : ''} ${mostrado ? 'is-mostrado' : ''}`}
+                  className={`rail-modulo ${m.corto ? 'con-etiqueta' : ''} ${activo ? 'is-active' : ''} ${mostrado ? 'is-mostrado' : ''}`}
                   data-module-id={m.id}
                   aria-label={m.conAviso && urgentes?.total ? `${m.titulo}: ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
@@ -115,6 +115,8 @@ export function AppSidebar({
                   onKeyDown={(event) => alTeclearModulo(event, m)}
                 >
                   <m.Icon aria-hidden="true" />
+                  {/* Nombre corto bajo el icono: el riel se lee sin adivinar. */}
+                  {m.corto && <span className="rail-etiqueta" aria-hidden="true">{m.corto}</span>}
                   {/* En Proyectos, un punto con el color del proyecto abierto
                       recuerda el objeto aunque la C esté oculta. */}
                   {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
