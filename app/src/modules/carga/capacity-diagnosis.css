@@ -462,3 +462,6 @@
 
 /* Notas en piezas: aire entre ellas en vez de punto y coma. */
 .capacity-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+/* Riel de 68 px (dic 2026): el nombre del proyecto pide su ancho y los días
+   bajan de línea antes que estrujarlo en tres. */
+.capacity-project-line .proyecto-identidad { flex-basis: calc(var(--space-9) * 4); }

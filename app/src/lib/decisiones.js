@@ -10,8 +10,9 @@ import { ESTADO_RESOLUCION_LABEL } from './committee-planning.js';
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
 // La línea puede escribirse suelta o como viñeta; lo que cuenta es la etiqueta
-// en negrita al inicio, igual que las demás líneas tipadas del acta.
-const LINEA_DECISION = /^\s*(?:[-*]\s+|\d+[.)]\s+)?\*\*Decisi[oó]n:\*\*(.*)$/;
+// al inicio, en negrita (acta) o en texto libre («Decisión: …», dic 2026:
+// «Escribir nota» guarda lo escrito tal cual, sin convertir nada).
+const LINEA_DECISION = /^\s*(?:[-*]\s+|\d+[.)]\s+)?(?:\*\*Decisi[oó]n:\*\*|Decisi[oó]n:)(.*)$/;
 
 // Lo que dice una línea sin su etiqueta ni separadores sueltos al borde.
 const limpiar = (texto) => textoPlano(texto, { unaLinea: true })

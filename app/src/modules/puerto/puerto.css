@@ -308,3 +308,7 @@
   color: color-mix(in srgb, var(--warn-fg) 82%, var(--text));
   font-size: var(--text-micro); font-weight: 600; line-height: 1.3;
 }
+/* Con el riel de 68 px (dic 2026): se ven cuatro etapas enteras y la quinta
+   empieza fuera, al desplazar; ningún carril queda partido por el borde. */
+.kanban-board.pipeline { grid-auto-columns: max(calc(var(--column-context-wide) - var(--space-6)), calc((100% - 3 * var(--space-2)) / 4)); }
+.kanban-board.pipeline .pipeline-card-titulo { padding-right: var(--space-6); }

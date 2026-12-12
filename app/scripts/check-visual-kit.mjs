@@ -676,12 +676,12 @@ for (const laneContract of [
   }
 }
 for (const workbenchLandmarkContract of [
-  'Lo que necesitas recibir y lo que debes entregar.',
-  ": 'Sin insumos'}</small>",
-  '<div className="insumos-flow" role="group" aria-label="De los insumos a la entrega">',
+  'className="insumos-command-meta tnum"',
+  "insumosPendientes === 1 ? 'insumo por recibir' : 'insumos por recibir'",
+  'id="entregables-inspector"',
   'aria-labelledby="proximo-compromiso-label"',
   'id="proximo-compromiso-label"',
-  '<time dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>',
+  '<time className="tnum" dateTime={siguienteEntregable.fecha}>{fmtLargo(siguienteEntregable.fecha)}</time>',
   'aria-label="Recorrido y acciones de entregables"',
 ]) {
   if (!insumosEntregablesSource.includes(workbenchLandmarkContract)) {
@@ -804,7 +804,7 @@ for (const deliverableCycleContract of [
   'className="entregable-rondas"',
   // Dueño, 1 oct: el nombre abre el detalle de lectura (antes lo hacía un
   // botón de historial aparte) y editar es el lápiz de la esquina.
-  'abierto={historialVisible}',
+  'abierto={seleccionado}',
 ]) {
   if (!insumosEntregablesSource.includes(deliverableCycleContract)) {
     failures.push(`Insumos y entregables no conserva el ciclo gobernado del entregable ${deliverableCycleContract}`);
@@ -901,9 +901,8 @@ for (const emptyActionContract of [
   "description={hayBorradorNuevoEntregable",
   "? 'El borrador sigue disponible.'",
   'const entregablesPorCerrar = proyecto.entregables.length - entregablesCerrados;',
-  "proyecto.entregables.length ? `${entregablesPorCerrar} por cerrar` : 'Sin entregables'",
-  "proyecto.entregables.length ? 'Sin entregables abiertos' : 'Sin entregables definidos'",
-  "proyecto.entregables.length ? 'Todos los entregables están cerrados.' : 'Registra el primer entregable para seguir su avance.'",
+  ": 'Sin entregables definidos',",
+  "proyecto.entregables.length && !entregablesPorCerrar ? 'Todos cerrados' : null",
 ]) {
   if (!insumosEntregablesSource.includes(emptyActionContract)) {
     failures.push(`Insumos y entregables no conserva una única acción contextual en vacío ${emptyActionContract}`);

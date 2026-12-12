@@ -28,7 +28,9 @@ export const DESTINOS = Object.freeze([
   ]),
   destino('proyectos', 'Proyectos', [
     ['panorama:vista-general', 'Todos los proyectos'],
-    ['panorama:resumen-operativo', 'Cómo van'],
+    // Cómo van se fundió en Todos los proyectos (ola 2); su vista detallada
+    // sigue en su ruta, enlazada desde ahí.
+    ['panorama:resumen-operativo', 'Cómo van', { oculta: true }],
     ['panorama:linea-tiempo', 'Cronograma general'],
     ['panorama:coordinacion', 'Coordinación'],
     ['panorama:indicadores', 'Indicadores'],

@@ -17,7 +17,11 @@ export default function NombreListaEditable({
   abierto = false,
   detalleId,
   tieneBorrador = false,
+  // 'seleccionar' (dic 2026): el detalle vive en el inspector de la derecha;
+  // el nombre lo selecciona en vez de desplegarlo bajo la fila.
+  modo = 'desplegar',
 }) {
+  const selecciona = Boolean(onAbrir) && modo === 'seleccionar';
   const anchorRef = useRef(null);
   const etiquetaRef = useRef(null);
   const [truncado, setTruncado] = useState(false);
@@ -44,12 +48,15 @@ export default function NombreListaEditable({
         }}
         type="button"
         className={`${Icon ? 'entregable-name' : 'insumo-name'} lista-nombre-editable`}
-        aria-label={onAbrir
+        aria-label={selecciona
+          ? `Ver el detalle de ${tipo} ${nombre}`
+          : onAbrir
           ? `${abierto ? 'Ocultar' : 'Ver'} el detalle de ${tipo} ${nombre}`
           : tieneBorrador
             ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar`
             : `Editar ${tipo} ${nombre}`}
-        aria-expanded={onAbrir ? abierto : undefined}
+        aria-expanded={onAbrir && !selecciona ? abierto : undefined}
+        aria-current={selecciona && abierto ? 'true' : undefined}
         aria-controls={onAbrir && abierto ? detalleId : undefined}
         onClick={onAbrir ?? onEdit}
       >
@@ -57,7 +64,7 @@ export default function NombreListaEditable({
         <span ref={etiquetaRef} className="lista-nombre-texto">{nombre}</span>
         {tieneBorrador && <Badge variant="neutral" label="Borrador" />}
         {/* El detalle se abre de a uno: la flecha dice cuál está abierto. */}
-        {onAbrir && <IconDesplegar className="lista-nombre-flecha" data-abierto={abierto || undefined} aria-hidden="true" />}
+        {onAbrir && !selecciona && <IconDesplegar className="lista-nombre-flecha" data-abierto={abierto || undefined} aria-hidden="true" />}
       </button>
       {onAbrir && (
         <IconButton

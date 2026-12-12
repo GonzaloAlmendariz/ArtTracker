@@ -31,10 +31,20 @@ const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
   item.kind === 'group' ? item.items : [item]
 ));
 
-export default function Paleta({ abierta, onOpenChange, data, acciones }) {
+export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [] }) {
   const source = useMemo(() => {
     const fijados = new Set(data.ajustes?.proyectosFijados ?? []);
+    // Recientes (ola 3, dic 2026): los últimos proyectos abiertos encabezan la
+    // paleta; luego las acciones, y después los lugares con su nombre público.
+    const porId = new Map(data.proyectos.map((p) => [p.id, p]));
+    const recientesIds = recientes.filter((id) => porId.has(id) && !fijados.has(id)).slice(0, 3);
+    const yaListados = new Set(recientesIds);
     const items = [
+      ...recientesIds.map((id) => porId.get(id)).map((p) => ({
+        id: `proy:${p.id}`,
+        label: `${p.nombre} (${p.codigo})`,
+        auxiliaryData: { tarjeta: opcionProyecto(p), group: 'Recientes', aliases: [p.codigo, p.cliente ?? ''] },
+      })),
       // Fijados (U23): su grupo encabeza la paleta; el resto va en «Proyectos».
       ...data.proyectos.filter((p) => fijados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
@@ -45,6 +55,19 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           aliases: [p.codigo, p.cliente ?? '', ESTADO_PROYECTO_LABEL[p.estado] ?? ''],
         },
       })),
+      // Las acciones van antes que proyectos y plan: si se escribe lo que se
+      // quiere hacer («reporte»), la acción sale primero (U17 del loop de
+      // ingreso).
+      { id: 'act:nuevo-proyecto', label: 'Nuevo proyecto', auxiliaryData: { group: 'Acciones', aliases: ['crear proyecto', 'agregar proyecto'] } },
+      { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
+      { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
+      { id: 'act:reporte', label: 'Ingresar reporte del día', auxiliaryData: { group: 'Acciones', aliases: ['reporte', 'pegar reporte', 'reporte diario', 'lo de hoy', 'pendientes del día'] } },
+      { id: 'act:registrar', label: 'Escribir nota', auxiliaryData: { group: 'Acciones', aliases: ['nota', 'bitácora', 'registrar entrada', 'apunte'] } },
+      { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
+      { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
+      { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
+      { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
+      { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
       // Las secciones antes que los módulos: «decisiones» debe abrir el
       // Decisiones y no el módulo que lo contiene.
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).filter((seccion) => seccionEnMenu(data?.ajustes, modulo.id, seccion.id)).map((seccion) => ({
@@ -61,20 +84,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         label: `${modulo.label}: ${DESCRIPCION_MODULO[modulo.id]}`,
         auxiliaryData: { tarjeta: { label: modulo.label, detalle: DESCRIPCION_MODULO[modulo.id] }, group: 'Módulos', aliases: navigationSearchTerms(modulo) },
       })),
-      // Las acciones van antes que proyectos y plan: si se escribe lo que se
-      // quiere hacer («reporte»), la acción sale primero (U17 del loop de
-      // ingreso).
-      { id: 'act:nuevo-proyecto', label: 'Nuevo proyecto', auxiliaryData: { group: 'Acciones', aliases: ['crear proyecto', 'agregar proyecto'] } },
-      { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
-      { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
-      { id: 'act:reporte', label: 'Ingresar reporte del día', auxiliaryData: { group: 'Acciones', aliases: ['reporte', 'pegar reporte', 'reporte diario', 'lo de hoy', 'pendientes del día'] } },
-      { id: 'act:registrar', label: 'Registrar entrada de bitácora', auxiliaryData: { group: 'Acciones' } },
-      { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
-      { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
-      { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
-      { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
-      { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
-      ...data.proyectos.filter((p) => !fijados.has(p.id)).map((p) => ({
+      ...data.proyectos.filter((p) => !fijados.has(p.id) && !yaListados.has(p.id)).map((p) => ({
         id: `proy:${p.id}`,
         label: `${p.nombre} (${p.codigo})`,
         auxiliaryData: {
@@ -133,7 +143,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     return createStaticSource(items, {
       keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
     });
-  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables]);
+  }, [data.proyectos, data.macros, data.micros, data.oportunidades, data.ajustes?.proyectosFijados, data.ajustes?.modulos, data.responsables, recientes]);
 
   const ejecutar = (id) => {
     onOpenChange(false);
@@ -153,7 +163,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');
-    else if (valor === 'registrar') acciones.abrirBitacora(null);
+    else if (valor === 'registrar') acciones.navegar('/gestion-area/bitacora?modo=diario&escribir=1');
     else if (valor === 'catalogos') acciones.abrirCatalogos();
     else if (valor === 'atajos') acciones.abrirAtajos?.();
     else if (valor === 'respaldos') acciones.abrirRespaldos();

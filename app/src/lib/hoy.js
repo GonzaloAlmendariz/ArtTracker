@@ -96,7 +96,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
   const poner = (grupo, item) => {
     if (!grupo || vistos.has(item.clave)) return;
     vistos.add(item.clave);
-    grupos[grupo].push(item);
+    grupos[grupo].push({ ...item, grupo });
   };
 
   // 1. Revisión: lo que te toca ver ahora es de hoy; una corrección con plazo
@@ -234,4 +234,45 @@ export function pedidosDeLote(items = [], accion, fecha = null) {
 // Cuántos entregables pendientes se cierran junto con las actividades.
 export function entregablesQueSeCierran(items = []) {
   return items.reduce((n, i) => n + (i?.lote && i.lote.tipo !== 'entregable' ? i.lote.entregablesPendientes ?? 0 : 0), 0);
+}
+
+// Un toque desde Hoy (dic 2026, pedido del dueño: la app se quedó atrás
+// porque decir «ya lo entregué» costaba tres pasos). Lo que cierra la fila:
+// un entregable pasa a entregado; una actividad vencida se resuelve como en
+// el lote (arrastra sus entregables); una del día se marca hecha.
+export function pedidosRapidos(item, accion = 'hecha', fecha = null) {
+  const l = item?.lote;
+  if (!l) return [];
+  if (accion === 'hecha' && l.tipo !== 'entregable' && item.grupo !== 'atrasado') {
+    return [{ op: 'actividad.marcar_hecha', args: { tipo: l.tipo, id: l.id } }];
+  }
+  return pedidosDeLote([item], accion, fecha);
+}
+
+export function textoRapido(item) {
+  return item?.lote?.tipo === 'entregable' ? 'Entregado' : 'Hecho';
+}
+
+// «Fue otro día»: la última transición del entregable se fecha el día que de verdad ocurrió. Igual que al registrar
+// una entrega desde una nota (mutators.js).
+export function fecharCierre(data, item, dia) {
+  const l = item?.lote;
+  if (!l || !dia) return data;
+  const sello = `${dia}T12:00:00.000Z`;
+  const fechar = (sub) => {
+    if (!Array.isArray(sub.transiciones) || !sub.transiciones.length) return sub;
+    const transiciones = [...sub.transiciones];
+    transiciones[transiciones.length - 1] = { ...transiciones.at(-1), fecha: sello };
+    return { ...sub, transiciones };
+  };
+  if (l.tipo === 'entregable') {
+    return {
+      ...data,
+      proyectos: data.proyectos.map((p) => (p.id !== l.proyectoId ? p : {
+        ...p, entregables: p.entregables.map((e) => (e.id === l.entregableId ? fechar(e) : e)),
+      })),
+    };
+  }
+  // Las actividades no guardan fecha de cierre propia: solo los entregables.
+  return data;
 }

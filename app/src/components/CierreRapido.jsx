@@ -1,0 +1,103 @@
+import { useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
+import { useStore } from '../lib/store.jsx';
+import AppDateField from './AppDateField.jsx';
+import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { aplicarLote } from '../lib/operaciones/index.js';
+import { fecharCierre, pedidosRapidos, textoRapido } from '../lib/hoy.js';
+import { addDays, fmtCorto } from '../lib/domain.js';
+import { IconMas } from '../lib/icons.js';
+import './cierre-rapido.css';
+
+// Cerrar de un toque (dic 2026, pedido del dueño: la app quedó atrás porque
+// decir «ya lo entregué» costaba tres pasos). «Entregado» o «Hecho» cierra la
+// fila al momento, con deshacer. «Lo entregué otro día» y «Mover fecha» abren
+// una fecha bajo la fila; nada pide confirmación. Lo usan Hoy y «Poner al día»
+// de cada proyecto, con las mismas filas de lib/hoy.js (urgenciasDeHoy).
+export function useCierreRapido({ data, hoy }) {
+  const { mutate, soloLectura } = useStore();
+  const toast = useToast();
+  const [enFila, setEnFila] = useState(null); // { clave, modo: 'otro_dia' | 'mover', fecha }
+  const [errorFila, setErrorFila] = useState(null);
+
+  const cerrar = (item, { accion = 'hecha', fecha = null, dia = null } = {}) => {
+    const pedidos = pedidosRapidos(item, accion, fecha);
+    if (!pedidos.length) return;
+    const ctx = { canal: 'interfaz' };
+    const prueba = aplicarLote(data, pedidos, ctx);
+    if (!prueba.ok) {
+      setErrorFila({ clave: item.clave, texto: `No se pudo: ${prueba.errores?.join('; ') || prueba.mensaje || 'inténtalo desde su proyecto'}.` });
+      return;
+    }
+    setErrorFila(null);
+    setEnFila(null);
+    const entregable = item.lote.tipo === 'entregable';
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: (d) => {
+        const res = aplicarLote(d, pedidos, ctx);
+        if (!res.ok) return d;
+        return dia && dia !== hoy ? fecharCierre(res.datos, item, dia) : res.datos;
+      },
+      mensaje: accion === 'mover'
+        ? `«${item.titulo}» pasó al ${fmtCorto(fecha)}`
+        : accion === 'no_aplica'
+          ? `«${item.titulo}» ya no aplica`
+          : `«${item.titulo}» ${entregable ? 'entregado' : 'hecho'}${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`,
+      uniqueID: `rapido-${item.clave}`,
+    });
+  };
+
+  return { cerrar, enFila, setEnFila, errorFila, soloLectura };
+}
+
+export function AccionesRapidas({ item, ctl, hoy }) {
+  if (ctl.soloLectura || !item?.lote) return null;
+  return (
+    <span className="hoy-rapido">
+      <button type="button" className="btn-ghost hoy-rapido-boton" onClick={() => ctl.cerrar(item)}
+        aria-label={`${textoRapido(item)}: ${item.titulo}`}>
+        {textoRapido(item)}
+      </button>
+      <DropdownMenu
+        placement="below"
+        hasChevron={false}
+        button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
+        items={[
+          ...(item.lote.tipo === 'entregable' ? [{ label: 'Lo entregué otro día…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }] : []),
+          { label: 'Mover fecha…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'mover', fecha: addDays(hoy, 7) }) },
+          ...(item.lote.tipo !== 'entregable' && item.grupo === 'atrasado' ? [{ label: 'Ya no aplica', onClick: () => ctl.cerrar(item, { accion: 'no_aplica' }) }] : []),
+        ]}
+      />
+    </span>
+  );
+}
+
+export function FechaRapida({ item, ctl, hoy }) {
+  const { enFila, setEnFila, errorFila } = ctl;
+  return (
+    <>
+      {enFila?.clave === item.clave && (
+        <div className="hoy-rapido-fecha" role="group" aria-label={enFila.modo === 'mover' ? `Mover ${item.titulo}` : `Cuándo se entregó ${item.titulo}`}>
+          <AppDateField
+            label={enFila.modo === 'mover' ? 'Nueva fecha' : 'Se entregó el'}
+            value={enFila.fecha}
+            {...(enFila.modo === 'mover' ? { min: hoy } : { max: hoy })}
+            onChange={(v) => setEnFila({ ...enFila, fecha: v ?? '' })}
+          />
+          <button type="button" className="btn-cta" disabled={!enFila.fecha}
+            title={enFila.fecha ? undefined : 'Elige una fecha'}
+            onClick={() => (enFila.modo === 'mover'
+              ? ctl.cerrar(item, { accion: 'mover', fecha: enFila.fecha })
+              : ctl.cerrar(item, { dia: enFila.fecha }))}>
+            {enFila.modo === 'mover' ? 'Mover' : 'Marcar entregado'}
+          </button>
+          <button type="button" className="btn-ghost" onClick={() => setEnFila(null)}>Cancelar</button>
+        </div>
+      )}
+      {errorFila?.clave === item.clave && <p className="hoy-lote-error hoy-rapido-error" role="alert">{errorFila.texto}</p>}
+    </>
+  );
+}

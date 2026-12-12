@@ -48,7 +48,7 @@ const CASOS = [
   // en el menú de su píldora, junto a la etapa del estudio.
   ['/proyectos', [/^Estado:/, /^Pasar a Planificación/], 'titulo'],
   // Registrar una entrada de bitácora: su botón dice qué falta (U30).
-  ['/gestion-area/bitacora?modo=diario', 'Registrar entrada', 'campo'],
+  ['/gestion-area/bitacora?modo=diario', 'Escribir nota', 'campo'],
   // Cierre del día: tareas diarias fijas de cada persona.
   ['/panorama/cierre-dia', 'Tareas diarias', 'campo'],
   // Aplicar el estado sugerido (marcado en el mismo menú) pasa por la misma

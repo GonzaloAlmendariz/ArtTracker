@@ -1,0 +1,100 @@
+import { useMemo } from 'react';
+import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { MarcaEstado } from '../../components/Estado.jsx';
+import { QuietAction } from '../../components/ui.jsx';
+import { ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto } from '../../lib/domain.js';
+import { resumenOperativo } from '../../lib/resumen-operativo.js';
+import { entregasDeLaSemana } from '../../lib/hoy.js';
+import './cartera-lectura.css';
+
+// Cartera (ola 2 de estética, dic 2026): «Cómo van» se funde aquí. Arriba la
+// frase de la cartera; debajo, una tabla de 4 columnas (proyecto con su
+// estado y lo principal, etapa, avance frente a lo esperado, cierre) y al
+// lado las fechas clave de 30 días como lista. Un solo estado por proyecto:
+// el de su salud, dicho con tono, ícono y palabra.
+const TONO_SALUD = { estable: 'hecho', vigilado: 'por-vencer', comprometido: 'vencido', critico: 'vencido', pausa: 'espera' };
+const TOPE_FECHAS = 6;
+
+function loPrincipal(p) {
+  const principal = p.piezasFrase?.find((pieza) => pieza.startsWith('Lo principal: '));
+  if (principal) {
+    const texto = principal.slice('Lo principal: '.length);
+    return texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1);
+  }
+  const siguiente = p.viene?.items?.[0] ?? p.viene?.[0];
+  return siguiente ? `${siguiente.texto} el ${fmtCorto(siguiente.fecha)}` : null;
+}
+
+export default function CarteraLectura({ data, hoy, abrirProyecto, navegar }) {
+  const resumen = useMemo(() => resumenOperativo(data, { hoy }), [data, hoy]);
+  const fechas = useMemo(() => entregasDeLaSemana(data, hoy, 30).filter((f) => f.fecha >= hoy), [data, hoy]);
+  const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
+
+  return (
+    <div className="cartera-lectura">
+      <header className="cartera-frase">
+        <p className="cartera-frase-titular">{resumen.apertura}.</p>
+        {resumen.avanceDesde && <p className="cartera-frase-detalle">{resumen.avanceDesde}.</p>}
+      </header>
+      <section className="panel cartera-tabla" aria-label="Proyectos a tu cargo">
+        <div className="cartera-fila cartera-cabeza" aria-hidden="true">
+          <span>Proyecto · lo principal</span><span>Etapa</span><span>Avance</span><span>Cierra</span>
+        </div>
+        <ul>
+          {resumen.proyectos.map((p) => {
+            const { real, esperado } = p.salud.avance;
+            const principal = loPrincipal(p);
+            const dias = p.deadline ? diffDays(hoy, p.deadline) : null;
+            return (
+              <li key={p.proyectoId}>
+                <button type="button" className="cartera-fila" onClick={() => abrirProyecto(p.proyectoId)}>
+                  <span className="cartera-proyecto">
+                    <span className="cartera-nombre">
+                      <ProyectoIdentidad proyecto={proyectoDe(p.proyectoId)} mostrarCodigo={false} />
+                      <MarcaEstado tono={TONO_SALUD[p.salud.nivel] ?? 'pendiente'}>{p.salud.label}</MarcaEstado>
+                    </span>
+                    {principal && <span className="cartera-principal">{principal}</span>}
+                  </span>
+                  <span className="cartera-etapa">{ETAPA_ESTUDIO_LABEL[p.etapaEstudio] ?? 'Sin etapa'}</span>
+                  <span className="cartera-avance">
+                    <span className="cartera-barra" aria-hidden="true">
+                      <span className="cartera-barra-real" style={{ width: `${Math.min(100, real)}%` }} />
+                      {esperado !== null && esperado > real && <span className="cartera-barra-esperado" style={{ left: `${Math.min(100, esperado)}%` }} />}
+                    </span>
+                    <span className="cartera-avance-texto tnum">{real} %{esperado !== null && esperado - real >= 5 ? ` · se esperaba ${esperado} %` : ''}</span>
+                  </span>
+                  <span className="cartera-cierre tnum">
+                    {p.deadline ? <>{fmtCorto(p.deadline)} <small>{dias >= 0 ? `en ${dias} d` : `hace ${-dias} d`}</small></> : 'Sin fecha'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {resumen.proyectos.length === 0 && <p className="cartera-vacio">Cuando un proyecto pase a ejecución, aparece aquí.</p>}
+        <div className="cartera-pie">
+          <QuietAction onClick={() => navegar?.('/panorama/resumen-operativo')}>Ver qué pasó y qué viene en cada proyecto</QuietAction>
+        </div>
+      </section>
+      <aside className="panel cartera-fechas" aria-labelledby="cartera-fechas-titulo">
+        <h2 id="cartera-fechas-titulo" className="cartera-fechas-titulo">Fechas clave · 30 días</h2>
+        {fechas.length === 0 ? <p className="cartera-vacio">Sin entregas en los próximos 30 días.</p> : (
+          <ul>
+            {fechas.slice(0, TOPE_FECHAS).map((f) => (
+              <li key={f.id}>
+                <button type="button" className="cartera-fecha"
+                  onClick={() => navegar?.(`/proyectos/${encodeURIComponent(f.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(f.entregableId)}`)}>
+                  <span className="cartera-fecha-dia tnum">{f.fecha === hoy ? 'Hoy' : fmtCorto(f.fecha)}</span>
+                  <span className="cartera-fecha-texto"><strong>{f.nombre}</strong><small>{f.proyecto.nombre}</small></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {fechas.length > TOPE_FECHAS && (
+          <QuietAction onClick={() => navegar?.('/panorama/linea-tiempo')}>{fechas.length - TOPE_FECHAS} más en el cronograma general</QuietAction>
+        )}
+      </aside>
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { senalar } from '../../app/llegada.js';
 import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
+import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
@@ -30,7 +31,7 @@ import {
   IconButton, PeopleGroup, Progress, QuietAction, ViewRegion, abrirEnlace, PageHeader, Cifras,
 } from '../../components/ui.jsx';
 import {
-  IconActividades, IconAgregar, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
+  IconActividades, IconAgregar, IconHecha, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
   IconAyuda, IconMas,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
@@ -227,7 +228,7 @@ export default function Proyectos({
   proyectoId, setProyectoId, abrirBitacora, entregableId = null, editarEntregable = false, seccion = 'ficha', navegar,
   nuevoSolicitado = false, onNuevoAtendido, actividadSolicitada = null, onActividadAtendida,
 }) {
-  const { data, mutate, setError } = useStore();
+  const { data, mutate, setError, soloLectura } = useStore();
   const toastProyecto = useToast();
   // M9: el proyecto como Markdown para Notion u Obsidian (lo guarda el dueño).
   const exportarMarkdown = async (proyecto) => {
@@ -252,6 +253,8 @@ export default function Proyectos({
   // `navegar` sigue para corregir la sección con replace (no es un salto).
   const irA = useIrA();
   const [dialogoNuevo, setDialogoNuevo] = useState(false);
+  const [poniendoAlDia, setPoniendoAlDia] = useState(false);
+  const ponerAlDiaRef = useRef(null);
   // Diálogos de macro/micro elevados: los abren Actividades Y Cronograma,
   // en modo crear (sin id) o editar (con id).
   const [formMacro, setFormMacro] = useState(null);
@@ -456,8 +459,13 @@ export default function Proyectos({
     ]} />
     : null;
 
+  const porPonerAlDia = proyecto ? pendientesParaPonerAlDia(data, proyecto.id, hoyISO()).length : 0;
+
   return (
     <div className="page-frame">
+      {poniendoAlDia && proyecto && (
+        <PonerAlDia data={data} proyecto={proyecto} hoy={hoyISO()} onCerrar={() => setPoniendoAlDia(false)} restoreFocusRef={ponerAlDiaRef} />
+      )}
       {/* Nivel 4 del contrato: el antetítulo es el objeto (código y nombre, con
           su color) y el título es la sección. El proyecto se elige en el
           sidebar; aquí no se repite el selector. */}
@@ -468,12 +476,27 @@ export default function Proyectos({
         meta={estadoProyecto}
         action={proyecto ? (
           <>
-            <button type="button" className="btn-ghost" onClick={() => exportarMarkdown(proyecto)}
-              title="Descarga el proyecto como Markdown para pegarlo en Notion u Obsidian: ficha, plan, entregables y bitácora reciente">
-              <IconExportar aria-hidden="true" /> Markdown
-            </button>
+            {!soloLectura && porPonerAlDia > 0 && (
+              <button ref={ponerAlDiaRef} type="button" className="btn-cta" onClick={() => setPoniendoAlDia(true)}
+                title="Marca de un toque lo que ya se hizo o se entregó">
+                <IconHecha aria-hidden="true" /> Poner al día <span className="tnum">{porPonerAlDia}</span>
+              </button>
+            )}
             <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
               onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
+            {/* Lo de cada tanto va en «⋯» (dic 2026): el encabezado cabe en una
+                línea también con «Poner al día». */}
+            <DropdownMenu
+              placement="below"
+              hasChevron={false}
+              button={{ label: `Más acciones de ${proyecto.nombre}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true }}
+              items={[{
+                label: 'Descargar como Markdown',
+                description: 'Para Notion u Obsidian: ficha, plan, entregables y bitácora reciente',
+                icon: <IconExportar aria-hidden="true" />,
+                onClick: () => exportarMarkdown(proyecto),
+              }]}
+            />
           </>
         ) : null}
       />

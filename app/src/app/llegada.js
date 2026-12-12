@@ -5,9 +5,10 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
-// Igual a la animación: calc(var(--dur-slow) * 8) = 3360 ms. La marca se
+// Igual a la animación: calc(var(--dur-slow) * 3) = 1260 ms (antes 3,36 s;
+// la investigación de detalle pidió ≤ 1,2–1,3 s). La marca se
 // quita al terminar la animación (sin corte), con este tope de respaldo.
-export const DURACION_LLEGADA_MS = 3360;
+export const DURACION_LLEGADA_MS = 1260;
 const ESPERA_MAXIMA_MS = 3000;
 
 export const selectorDestacable = ({ tipo, id }) => `[data-destacable="${CSS.escape(`${tipo}:${id}`)}"]`;

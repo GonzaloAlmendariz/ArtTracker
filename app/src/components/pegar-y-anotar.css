@@ -34,3 +34,6 @@
   .pegar-anotar .dialog-actions { flex-wrap: wrap; }
   .pegar-anotar .dialog-actions .dialog-actions-espacio { display: none; }
 }
+/* Escribir nota: fecha y proyecto en una fila bajo el texto. */
+.escribir-nota-datos { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); gap: var(--space-3); align-items: end; }
+@media (max-width: 767px) { .escribir-nota-datos { grid-template-columns: minmax(0, 1fr); } }
