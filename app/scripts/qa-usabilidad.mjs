@@ -292,7 +292,7 @@ sondas.paletaVacia = await (async () => {
   return { opciones: textos.length, grupos: [...new Set(grupos)], rotas: textos.filter((t) => /undefined|null|NaN/.test(t)) };
 })();
 // Control: una acción que la paleta ya ofrece debe aparecer, o la sonda no mide.
-sondas.paletaControl = await buscarEnPaleta('Registrar entrada');
+sondas.paletaControl = await buscarEnPaleta('Escribir nota');
 sondas.paletaMacro = await buscarEnPaleta(nombresPlan.macro);
 sondas.paletaMicro = await buscarEnPaleta(nombresPlan.micro);
 sondas.paletaEntregable = await buscarEnPaleta(nombresPlan.entregable);

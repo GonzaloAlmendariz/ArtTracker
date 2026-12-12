@@ -166,3 +166,9 @@ test('registroDeDecisiones: una entrada de decisión separa frase y puntos, sin 
   assert.deepEqual(item.responsableIds, ['r1']);
   assert.deepEqual(item.fechas, []);
 });
+
+test('lineasDeDecision: «Decisión:» en texto libre, sin negrita, también cuenta', () => {
+  const lineas = lineasDeDecision('Hablamos con el cliente.\nDecisión: el informe se entrega el 20 de diciembre');
+  assert.equal(lineas.length, 1);
+  assert.match(lineas[0].texto, /el informe se entrega/);
+});
