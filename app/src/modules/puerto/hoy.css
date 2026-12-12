@@ -1,26 +1,75 @@
-/* Hoy: frase del día y tres listas cortas. */
-.hoy-frase {
-  display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
+/* Hoy como lista de lectura: una columna principal de 760 px y la agenda del
+   día en un carril de 300 px; el alto sigue al contenido. */
+.hoy-lectura {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(0, 300px);
+  gap: var(--space-4);
+  align-items: start;
+  padding-bottom: var(--space-5);
 }
-.hoy-frase p { margin: 0; font-size: var(--text-section); font-weight: 600; color: var(--text); line-height: 1.4; }
-.hoy-frase .btn-ghost { flex: none; }
-
-.hoy-lista ul { list-style: none; margin: 0; padding: 0; }
-.hoy-lista li + li { border-top: 1px solid var(--border); }
+@media (max-width: 1099px) { .hoy-lectura { grid-template-columns: minmax(0, 760px); } }
+.hoy-principal, .hoy-agenda { padding: var(--space-4) 0 var(--space-2); }
+.hoy-cabeza {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4);
+  padding: 0 var(--space-5) var(--space-3);
+}
+.hoy-frase-texto { margin: 0; font-size: var(--text-section); font-weight: 600; color: var(--text); line-height: 1.4; }
+.hoy-cabeza .btn-ghost { flex: none; }
+.hoy-grupo + .hoy-grupo { margin-top: var(--space-2); }
+.hoy-grupo-titulo {
+  display: flex; align-items: center; gap: var(--space-2);
+  margin: 0; padding: var(--space-2) var(--space-5);
+  font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--text-soft);
+}
+.hoy-grupo-titulo .tnum { color: var(--text-faint); }
+.hoy-grupo[data-grupo="atrasado"] .hoy-grupo-titulo { color: var(--danger-fg); }
+.hoy-lectura ul { list-style: none; margin: 0; padding: 0; }
+.hoy-grupo li, .hoy-agenda li { border-top: 1px solid var(--border); }
 .hoy-fila {
-  display: grid; gap: var(--space-1);
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3);
+  width: 100%; min-height: var(--row-relaxed);
+  padding: var(--space-2) var(--space-5);
   border: 0; background: transparent;
   font: inherit; text-align: left; color: var(--text);
   cursor: pointer;
 }
 .hoy-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
 .hoy-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
-.hoy-fila strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
-.hoy-fila small { font-size: var(--text-caption); color: var(--text-soft); }
-.hoy-fila[data-tono="atraso"] small { color: var(--danger-fg); }
-.hoy-fila .proyecto-identidad { font-size: var(--text-caption); }
-/* El pie «Abrir…» no toca los bordes de la tarjeta. */
-.hoy-lista > .btn-quiet { margin: var(--space-1) var(--space-4) var(--space-3); }
+.hoy-fila-icono { width: var(--icon-standard); height: var(--icon-standard); color: var(--text-soft); }
+.hoy-fila-texto { display: grid; gap: 2px; min-width: 0; }
+.hoy-fila-texto strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
+.hoy-fila-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--text-soft); }
+.hoy-fila-linea .proyecto-identidad { font-size: var(--text-caption); }
+.hoy-fila-fecha { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
+.hoy-grupo-mas, .hoy-vacio { margin: 0; padding: var(--space-2) var(--space-5); font-size: var(--text-caption); color: var(--text-soft); }
+.hoy-agenda-fila { display: grid; grid-template-columns: var(--space-9) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+.hoy-agenda .hoy-grupo-titulo { padding-inline: var(--space-4); }
+.hoy-agenda-hora { font-size: var(--text-caption); color: var(--text-soft); }
+.hoy-agenda .hoy-fila-texto small { font-size: var(--text-caption); color: var(--text-soft); }
+.hoy-agenda > .btn-quiet { margin: var(--space-2) var(--space-4) var(--space-1); }
+/* Lote de lo atrasado: casilla a la izquierda de la fila, barra de acciones
+   bajo el título del grupo. La fila marcada se dice con tono de fondo. */
+.hoy-grupo-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-right: var(--space-4); }
+.hoy-grupo-accion { flex: none; }
+.hoy-li-marcable { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr) auto; padding-left: var(--space-1); }
+.hoy-li-marcable[data-marcada] { background: var(--primary-soft); }
+.hoy-marca { display: grid; place-items: center; min-width: var(--row-relaxed); min-height: var(--row-relaxed); padding-left: var(--space-3); cursor: pointer; }
+.hoy-marca input { width: var(--icon-standard); height: var(--icon-standard); margin: 0; accent-color: var(--brand-primary); cursor: pointer; }
+.hoy-lote {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-2); padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-medium); background: var(--surface-subtle);
+}
+.hoy-lote .btn-cta, .hoy-lote .btn-ghost { align-self: flex-end; }
+.hoy-lote-cuenta { align-self: center; margin-right: auto; font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.hoy-lote-error { flex-basis: 100%; margin: 0; font-size: var(--text-caption); color: var(--danger-fg); }
+button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
+@media (max-width: 767px) {
+  .hoy-cabeza { flex-direction: column; }
+  .hoy-fila { grid-template-columns: auto minmax(0, 1fr); }
+  .hoy-fila-plazo { grid-column: 2; justify-self: start; }
+  .hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr); }
+  .hoy-li-marcable .hoy-fila-plazo { grid-column: 1; }
+}

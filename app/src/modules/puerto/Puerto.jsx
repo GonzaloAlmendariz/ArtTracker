@@ -29,6 +29,13 @@ import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoar
 import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { antetituloDe } from '../../app/destinos.js';
+
+// En Hoy el antetítulo es la fecha («Viernes 11 de diciembre»): el título ya
+// dice dónde estás.
+const fechaConDia = (iso) => {
+  const texto = new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -212,7 +219,7 @@ export default function Puerto({
   return (
     <div className="page-frame puerto-frame">
       <PageHeader
-        eyebrow={antetituloDe('panorama', seccion) ?? 'Hoy'}
+        eyebrow={seccion === 'hoy' ? fechaConDia(hoy) : antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         meta={<Cifras items={[
