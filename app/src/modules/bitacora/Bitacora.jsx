@@ -12,7 +12,7 @@ import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
 import FiltroEnfoque, { useEnfoqueEnUrl } from '../../components/FiltroEnfoque.jsx';
 import { filtrarPorEnfoque } from '../../lib/enfoque.js';
 import { useToast } from '@astryxdesign/core/Toast';
-import { IconBitacora, IconAgregar, IconCronograma, IconEditar, IconEliminar } from '../../lib/icons.js';
+import { IconBitacora, IconAgregar, IconPegarReporte, IconCronograma, IconEditar, IconEliminar } from '../../lib/icons.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import { alternarCompromiso } from '../../lib/bitacora-format.js';
 import { compromisosDeEntrada } from '../../lib/compromisos.js';
@@ -20,6 +20,7 @@ import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import BitacoraEntryCard from './BitacoraEntryCard.jsx';
 import LeccionesAprendidas from './LeccionesAprendidas.jsx';
 import RevisarEntrada from './RevisarEntrada.jsx';
+import PegarYAnotar from '../../components/PegarYAnotar.jsx';
 import './bitacora.css';
 
 export { FormularioEntrada } from './FormularioEntrada.jsx';
@@ -57,6 +58,8 @@ export default function Bitacora({
   const [revisando, setRevisando] = useState(null);
   const [eliminando, setEliminando] = useState(null);
   const registrarRef = useRef(null);
+  const pegarRef = useRef(null);
+  const [pegando, setPegando] = useState(false);
   const accionesRef = useRef(new Map());
 
   useEffect(() => {
@@ -158,9 +161,14 @@ export default function Bitacora({
         meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`
           : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
-          <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
-            <IconAgregar aria-hidden="true" /> Registrar entrada
-          </button>
+          <>
+            <button ref={pegarRef} className="btn-ghost" onClick={() => setPegando(true)}>
+              <IconPegarReporte aria-hidden="true" /> Pegar correo o notas
+            </button>
+            <button ref={registrarRef} className="btn-cta" onClick={() => setRegistrando(true)}>
+              <IconAgregar aria-hidden="true" /> Registrar entrada
+            </button>
+          </>
         ) : seccion === 'lecciones' ? (
           <button className="btn-cta" onClick={() => setRegistrandoLeccion(true)}>
             <IconAgregar aria-hidden="true" /> Registrar lección
@@ -341,6 +349,15 @@ export default function Bitacora({
           mutate={mutate}
           proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : undefined}
           onCerrar={() => setRegistrando(false)}
+        />
+      )}
+      {seccion === 'registro' && pegando && (
+        <PegarYAnotar
+          data={data}
+          mutate={mutate}
+          proyectoInicial={filtroProyecto !== 'todos' ? filtroProyecto : ''}
+          restoreFocusRef={pegarRef}
+          onCerrar={() => setPegando(false)}
         />
       )}
       {seccion === 'registro' && editando && entradaEditable(editando) && (

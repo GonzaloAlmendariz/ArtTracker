@@ -1,0 +1,36 @@
+/* Notas › Pegar correo o notas: «esto voy a hacer» antes de aplicar. */
+.pegar-anotar { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.pegar-anotar .field { width: 100%; }
+.pegar-anotar-texto { min-height: calc(var(--space-8) * 5); resize: vertical; font: inherit; line-height: 1.5; }
+.dialog-actions .dialog-actions-espacio { flex: 1; }
+.pegar-anotar-vacio { margin: 0; font-size: var(--text-note); color: var(--text-soft); }
+.pegar-anotar-error { margin: 0; color: var(--danger-fg); font-size: var(--text-note); }
+.pegar-anotar-lista {
+  list-style: none; margin: 0; padding: 0;
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface-paper);
+}
+.pegar-anotar-fila { padding: var(--space-2) var(--space-3); }
+.pegar-anotar-fila + .pegar-anotar-fila { border-top: 1px solid var(--border); }
+.pegar-anotar-fila.es-acompana { padding-left: var(--space-6); }
+.pegar-anotar-marca { display: flex; align-items: flex-start; gap: var(--space-2); cursor: pointer; }
+.pegar-anotar-marca input { margin-top: var(--space-1); flex: none; }
+.pegar-anotar-dato { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-note); }
+.pegar-anotar-dato strong { color: var(--text); font-weight: 600; }
+.pegar-anotar-lineas { color: var(--text-soft); overflow-wrap: anywhere; }
+.pegar-anotar-dato small { color: var(--text-faint); font-size: var(--text-caption); }
+.pegar-anotar-fuente { color: var(--text-soft); font-size: var(--text-caption); font-style: italic; overflow-wrap: anywhere; }
+.pegar-anotar-aparte {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--surface-deep);
+  font-size: var(--text-note); color: var(--text-soft);
+}
+.pegar-anotar-aparte h3 { margin: 0 0 var(--space-1); font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.pegar-anotar-aparte ul { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); }
+.pegar-anotar > * { min-width: 0; }
+.pegar-anotar-dato strong { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .pegar-anotar .dialog-actions { flex-wrap: wrap; }
+  .pegar-anotar .dialog-actions .dialog-actions-espacio { display: none; }
+}
