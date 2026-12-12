@@ -1995,3 +1995,112 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 
 /* En filas angostas la marca se parte en dos líneas antes que tapar lo que sigue. */
 .acts-fila-info .estado { white-space: normal; min-width: 0; flex: 0 1 auto; }
+
+/* Entregables con inspector (dic 2026, arquetipo «Lista de lectura»): una
+   línea de metadatos arriba, la lista sin paginar a la izquierda, insumos
+   debajo y el detalle del entregable elegido en un inspector a la derecha.
+   La vista toma el alto de su contenido; desplaza el contenedor del proyecto. */
+.insumos-workbench:has(> .insumos-command--linea) {
+  height: auto;
+  max-height: none;
+  grid-template-rows: auto auto;
+}
+.insumos-command.insumos-command--linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  box-shadow: none;
+}
+.insumos-command-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  color: var(--text-soft);
+  font-size: var(--text-small);
+}
+.insumos-command-meta > span + span::before {
+  content: '·';
+  margin-inline-end: var(--space-3);
+  color: var(--text-muted);
+}
+.insumos-next.insumos-next--linea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-small);
+  color: var(--text-soft);
+}
+.insumos-workbench:has(> .insumos-command--linea) > .insumos-lanes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--column-inspector-max) + var(--space-8)));
+  grid-template-areas: "lista inspector" "insumos inspector";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  overflow: visible;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.insumos-workbench:has(> .insumos-command--linea) .insumos-lane {
+  grid-template-rows: auto auto auto;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+.insumos-workbench:has(> .insumos-command--linea) .insumos-lane--deliverables { grid-area: lista; }
+.insumos-workbench:has(> .insumos-command--linea) .insumos-lane--inputs { grid-area: insumos; }
+.insumos-workbench:has(> .insumos-command--linea) .entregables-plan {
+  overflow: visible;
+  scrollbar-gutter: auto;
+}
+.insumos-workbench:has(> .insumos-command--linea) .entregables-fase-cabeza { position: static; }
+.entregables-inspector {
+  grid-area: inspector;
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.entregables-inspector-cabeza { display: grid; gap: var(--space-1); min-width: 0; }
+.entregables-inspector-cabeza h3 { font-size: var(--text-section); line-height: 1.3; }
+.entregables-inspector-cabeza p { color: var(--text-soft); font-size: var(--text-small); }
+.entregables-inspector--vacio p { color: var(--text-soft); font-size: var(--text-small); }
+.entregables-inspector .entregable-ciclo { display: grid; gap: var(--space-2); }
+.entregables-inspector .entregable-stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-1); }
+.entregables-inspector .entregable-stepper > li .entregable-paso { margin-inline-start: 0; border-radius: var(--radius-pill); }
+/* Sin cajas dentro del inspector: el panel ya es la caja. */
+.entregables-inspector .revision-panel,
+.entregables-inspector .entregable-historial {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.insumos-command--linea .insumos-next.insumos-next--linea .insumos-next-action { width: auto; max-width: 100%; }
+.entregables-inspector .entregable-ficha { grid-template-columns: minmax(0, 1fr); }
+.entregables-rows > li[data-seleccionado] { background: var(--surface-subtle); }
+
+@container proyecto (max-width: 900px) {
+  .insumos-workbench:has(> .insumos-command--linea) > .insumos-lanes {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "lista" "inspector" "insumos";
+  }
+}
+.insumos-command--linea .insumos-command-meta,
+.insumos-command--linea .insumos-next.insumos-next--linea { font-size: var(--text-caption); }
+/* El aviso de insumos pendientes ya lo dice la línea de arriba. */
+.insumos-workbench:has(> .insumos-command--linea) .insumos-dependency-note { display: none; }
