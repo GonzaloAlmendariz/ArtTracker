@@ -8,4 +8,5 @@ import './operaciones/reimportar.test.js';
 import './operaciones/migrar-rumbo.test.js';
 import './operaciones/nota-al-guardar.test.js';
 import './operaciones/conformidad.test.js';
+import './operaciones/campo.test.js';
 import './operaciones/propuestas.test.js';

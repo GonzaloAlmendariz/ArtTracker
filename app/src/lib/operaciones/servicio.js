@@ -13,6 +13,7 @@ import { aplicarLote, listarOperaciones, previsualizarLote } from './index.js';
 import { contextoCompleto } from './reloj.js';
 import * as consultas from './consultas.js';
 import { listarVencidos } from './vencidos.js';
+import { campoEnCurso } from './campo.js';
 import { propuestasPendientes } from './propuestas.js';
 
 const REINTENTOS = 3;
@@ -48,6 +49,7 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
         case 'equipo': return consultas.equipo(datos);
         case 'propuestas': return propuestasPendientes(datos, { proyectoId: params.proyectoId ?? null });
         case 'conformidad': return consultas.esperandoConformidad(datos, { hoy, proyectoId: params.proyectoId ?? null });
+        case 'campo': return campoEnCurso(datos, { hoy, proyectoId: params.proyectoId ?? null });
         case 'vencidos': return listarVencidos(datos, { hoy, proyectoId: params.proyectoId ?? null });
         case 'operaciones': return listarOperaciones();
         default: throw new ErrorServicio(`Consulta desconocida: ${nombre}`, 'desconocida');

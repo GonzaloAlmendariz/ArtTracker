@@ -7,6 +7,7 @@ import { textoPlano } from '../bitacora-format.js';
 import { compromisosDeCartera } from '../compromisos.js';
 import { addDays, diffDays, entregableCerrado, entregableEsperandoConformidad, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro } from '../domain.js';
 import { diaEnZona } from './reloj.js';
+import { campoEnCurso, lineaDeCampo } from './campo.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
 import { proyectoFinalizado } from '../project-lifecycle.js';
 
@@ -155,6 +156,7 @@ export function resumenHoy(d, { hoy, dias = 7 } = {}) {
     agenda: agenda(d, { desde: hoy, hasta: limite }),
     acuerdosAbiertos: acuerdos,
     esperandoConformidad: esperandoConformidad(d, { hoy }),
+    campo: campoEnCurso(d, { hoy }),
   };
 }
 
@@ -224,6 +226,8 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     esperasVencidas: r.esperas.filter((e) => e.vencida).slice(0, maximo),
     entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).slice(0, maximo),
     esperandoConformidad: r.esperandoConformidad.slice(0, maximo),
+    // Campo que pide atención: detenido, atrasado o en marcha (no lo completo).
+    campo: r.campo.filter((c) => !['completo', 'sin_registros'].includes(c.estado)).slice(0, maximo),
     acuerdosRecientes,
     totales: {
       atrasadas: r.atrasadas.length,
@@ -231,6 +235,7 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
       entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).length,
       acuerdosAbiertos: r.acuerdosAbiertos.length,
       esperandoConformidad: r.esperandoConformidad.length,
+      campo: r.campo.filter((c) => !['completo', 'sin_registros'].includes(c.estado)).length,
     },
   };
   const seccion = (titulo, items, linea, total) => (items.length
@@ -243,6 +248,7 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     ...seccion('Esperas vencidas', datos.esperasVencidas, (e) => `${e.que ?? 'Respuesta'}${e.de ? ` de ${e.de}` : ''} (${proyecto.get(e.proyectoId) ?? ''}), debía llegar el ${fechaCorta(e.hasta)}`, datos.totales.esperasVencidas),
     ...seccion('Entregas de la semana', datos.entregasDeLaSemana, (e) => `${fechaCorta(e.fecha)}: ${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}, ${(ESTADO_ENTREGABLE_LABEL[e.estado] ?? e.estado).toLowerCase()})`, datos.totales.entregasDeLaSemana),
     ...seccion('Esperando conformidad del cliente', datos.esperandoConformidad, (e) => `${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}), entregado el ${fechaCorta(e.entregadoEl)}`, datos.totales.esperandoConformidad),
+    ...seccion('Campo', datos.campo, (c) => `${proyecto.get(c.proyectoId) ?? c.proyecto}: ${lineaDeCampo(c, fechaCorta)}`, datos.totales.campo),
     ...seccion('Acuerdos recientes', acuerdosRecientes, (n) => `${fechaCorta(n.fecha)} · ${proyecto.get(n.proyectoId) ?? ''}: ${n.extracto}`, acuerdosRecientes.length),
   ];
   const texto = lineas.length > 1 ? lineas.join('\n\n') : `${lineas[0]}\n\nNada atrasado, nada vencido y sin entregas esta semana.`;

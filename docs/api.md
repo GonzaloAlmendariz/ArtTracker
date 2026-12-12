@@ -61,7 +61,7 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 
 | Método y ruta | Qué hace |
 |---|---|
-| `GET /manana` | Resumen de la mañana: agenda de hoy, atrasos, esperas vencidas, entregas de la semana y acuerdos recientes, con `texto` en Markdown listo para mostrar |
+| `GET /manana` | Resumen de la mañana: agenda de hoy, atrasos, esperas vencidas, entregas de la semana, lo que espera conformidad, el campo que pide atención y acuerdos recientes, con `texto` en Markdown listo para mostrar |
 | `GET /hoy?dias=7` | Atrasos, lo que vence, entregables, esperas, agenda y acuerdos abiertos |
 | `GET /proyectos` | Proyectos en curso con avance y próximo entregable |
 | `GET /proyectos/{id}` | Fases, macros con micros, entregables, insumos, notas recientes |
@@ -71,6 +71,7 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 | `GET /equipo` | Personas con su id |
 | `GET /propuestas?proyecto=` | Bandeja: propuestas pendientes (de correos, agentes o notas) |
 | `GET /conformidad?proyecto=` | Entregables entregados que esperan la conformidad del cliente (`entregadoEl`, `diasEsperando`) |
+| `GET /campo?proyecto=` | Avance de campo: efectivas contra la meta, ritmo por día, días sin avance y proyección al cierre |
 | `GET /vencidos?proyecto=` | Macros y micros vencidas sin cerrar, lo más atrasado primero, con sus entregables pendientes |
 | `GET /operaciones` | Catálogo público con esquemas |
 | `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
@@ -133,6 +134,28 @@ mañana).
 - Nunca se registra sola: el anotador la propone sin marcar cuando una nota
   dice que el cliente dio conformidad.
 
+### Avance de campo
+
+Cada proyecto puede llevar su campo: una meta (`campo: { meta, unidad?, inicio?, fin? }`,
+solo desde la app con `campo.definir_meta`) y los partes del día
+(`campoRegistros`).
+
+- `campo.registrar_avance` `{ proyectoId, fecha?, efectivas? | acumulado?, segmento?, nota? }`
+  anota lo hecho ese día. Con `acumulado` (el total a la fecha, del segmento si
+  se indica) la app resta lo ya registrado; el acumulado no puede bajar. Es
+  pública: la pueden usar la API, el MCP y la bandeja.
+- `GET /campo` y la herramienta MCP `avance_campo` devuelven por proyecto:
+  `total`, `meta`, `porcentaje`, `porDia` (desde el inicio), `porDiaReciente`
+  (últimos 7 días), `diasSinAvance`, `proyeccion` (día en que se llegaría a la
+  meta a ese ritmo), `necesarioPorDia` para llegar al `fin`, `llegaAlFin` y
+  `estado`: `detenido` (3 días o más sin avance), `atrasado`, `a_tiempo`,
+  `sin_meta`, `sin_registros` o `completo`. Inicio y fin, si no se fijan, son
+  los de la macro de campo del plan.
+- Un correo o una nota con una cifra («Lima Sur: 320 de 400 encuestas») se
+  propone como registro, sin marcar, solo si el proyecto ya lleva su campo en
+  la app. Un porcentaje solo no se registra.
+- Quitar un registro (`campo.quitar_registro`) es solo desde la app.
+
 ### Poner el plan al día
 
 Cuando el plan queda viejo (decenas de actividades vencidas sin cerrar), se
@@ -172,7 +195,7 @@ Streamable HTTP sin estado, respuestas JSON. Habla la versión `2026-07-28`
 clientes que aún no se actualizan. Misma clave en `Authorization`.
 
 Herramientas: `resumen_manana` (el brief del día en texto), `resumen_hoy`, `listar_proyectos`, `ver_proyecto`, `agenda`,
-`notas`, `buscar`, `equipo`, una por cada operación pública
+`notas`, `buscar`, `equipo`, `avance_campo`, una por cada operación pública
 (`nota_registrar`, `actividad_mover`, … con `vista_previa: true` opcional),
 `aplicar_lote` y `anotar`. Recursos: `arttracker://proyecto/<id>` en Markdown.
 

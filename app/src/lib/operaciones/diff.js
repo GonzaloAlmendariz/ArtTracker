@@ -4,7 +4,7 @@
 // tratan como colecciones propias con su `proyectoId`.
 
 const COLECCIONES = ['proyectos', 'macros', 'micros', 'bitacora', 'eventos', 'responsables', 'feriados', 'lecciones', 'oportunidades', 'reportesDia', 'cierresDia', 'tareasFijas', 'disponibilidades', 'gruposEquipo', 'historialSistema', 'propuestas'];
-export const SUBLISTAS = ['etapas', 'entregables', 'insumos', 'riesgos', 'controles', 'controlHistorial', 'cronogramaImportaciones'];
+export const SUBLISTAS = ['etapas', 'entregables', 'insumos', 'riesgos', 'controles', 'controlHistorial', 'cronogramaImportaciones', 'campoRegistros'];
 // Registro que el dominio lleva solo; no se muestra como cambio de campo.
 const CAMPOS_DE_REGISTRO = new Set(['historial', 'transiciones', 'cambiosFecha']);
 
@@ -90,6 +90,7 @@ const NOMBRE_COLECCION = {
   proyectos: ['proyecto', 'proyectos'], macros: ['macro', 'macros'], micros: ['micro', 'micros'],
   bitacora: ['nota', 'notas'], eventos: ['evento', 'eventos'], entregables: ['entregable', 'entregables'],
   insumos: ['insumo', 'insumos'], etapas: ['fase', 'fases'],
+  campoRegistros: ['registro de campo', 'registros de campo'],
 };
 const nombreDe = (coleccion) => NOMBRE_COLECCION[coleccion]?.[0] ?? coleccion;
 const valorLegible = (v) => (v == null || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));

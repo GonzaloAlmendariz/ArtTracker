@@ -9,11 +9,14 @@
 //   - una entrega («adjunto el informe final», «les enviamos la base») de un
 //     entregable que la app aún no tiene como entregado;
 //   - la conformidad del cliente a un entregable;
+//   - el parte de campo («Lima Sur: 320 de 400 encuestas»), si el proyecto
+//     ya lleva su avance de campo en la app;
 //   - un posible proyecto nuevo (TDR, invitación, cotización…) cuando el
 //     asunto no nombra ningún proyecto de la app.
 import { normalizar, ENVIADO } from '../transcripcion.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { CONFORMIDAD, limpiarCorreo, propuestaDeConformidad } from './anotador.js';
+import { avanceDeCampo, CONFORMIDAD, limpiarCorreo, propuestaDeConformidad } from './anotador.js';
+import { propuestaDeAvance } from './campo.js';
 import { clavesDeProyectos, entregableNombrado } from './nota-al-guardar.js';
 import { contextoCompleto } from './reloj.js';
 
@@ -60,8 +63,16 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
 
   const salida = [];
   const vistos = new Set();
+  const segmentosVistos = new Set();
   for (const f of frases(cuerpo)) {
     const n = normalizar(f);
+    // Parte de campo: «Lima Sur: 320 de 400 encuestas».
+    const avance = propuestaDeAvance(datos, proyecto.id, avanceDeCampo(f), fecha);
+    if (avance && !segmentosVistos.has(avance.args.segmento ?? '')) {
+      segmentosVistos.add(avance.args.segmento ?? '');
+      salida.push({ origen: 'correo', tipo: 'operaciones', proyectoId: proyecto.id, resumen: `Avance de campo: ${avance.razon}`.slice(0, 300), operaciones: [{ op: avance.op, args: avance.args }], evidencia: evidencia(f) });
+      continue;
+    }
     const e = entregableNombrado(datos, proyecto.id, f);
     if (!e || vistos.has(e.id) || e.noAplica) continue;
     if (CONFORMIDAD.test(n)) {
