@@ -324,8 +324,8 @@
 @media (max-width: 767px) {
   .app-shell .acts-quien-nombre { display: none; }
   .app-shell .acts-quien { gap: 0; }
-  .app-shell .acts-mini { font-size: 0; gap: 0; padding-inline: var(--space-2); }
-  .app-shell .acts-mini svg { font-size: initial; }
+  .app-shell .acts-fila > .acts-mini:has(> svg) { font-size: 0; gap: 0; padding-inline: var(--space-2); }
+  .app-shell .acts-fila > .acts-mini:has(> svg) svg { font-size: initial; }
   .app-shell .acts-barra-grupo > button { white-space: nowrap; }
   .app-shell .acts-barra-grupo > .btn-ghost:not(.acts-barra-ayuda) { display: none; }
   .app-shell .reunion-proyecto-vacio { display: none; }
