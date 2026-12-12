@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { Switch } from '@astryxdesign/core/Switch';
 import './accesos-nube.css';
 
 // Ajustes › accesos de la app web (núcleo simple, dic 2026). Solo en la nube
@@ -12,6 +11,14 @@ import './accesos-nube.css';
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
 //     POST /api/claves/<id>/revocar (web/src/modulos.js)
+
+// Lo que puede una clave (web/src/modulos.js valida la lista). «Proponer»
+// solo deja propuestas en la bandeja (propuestas.crear); las acepta la persona.
+const ALCANCE_POR_PERMISO = {
+  leer: ['leer'],
+  proponer: ['leer', 'proponer'],
+  escribir: ['leer', 'escribir'],
+};
 
 async function pedir(ruta, opciones = {}) {
   const respuesta = await fetch(ruta, {
@@ -66,11 +73,15 @@ const CLAVES = {
   vacio: 'Todavía no hay claves activas.',
   listaEtiqueta: 'Claves activas',
   nota: 'Cómo conectar un agente: docs/api.md del repositorio.',
-  cuerpo: ({ nombre, escribir }) => ({ nombre, alcance: escribir ? ['leer', 'escribir'] : ['leer'] }),
+  cuerpo: ({ nombre, permiso }) => ({ nombre, alcance: ALCANCE_POR_PERMISO[permiso] ?? ['leer'] }),
   leerLista: (r) => r.claves ?? [],
   leerNuevo: (r, nombre) => ({ valor: r.clave, nombre: r.datos?.nombre ?? nombre }),
   activo: (c) => !c.revocada,
-  detalle: (c) => [(c.alcance ?? []).includes('escribir') ? 'Consulta y cambia' : 'Solo consulta', c.creadaEn && `creada el ${fecha(c.creadaEn)}`].filter(Boolean).join(', '),
+  detalle: (c) => [
+    (c.alcance ?? []).includes('escribir') ? 'Consulta y cambia'
+      : (c.alcance ?? []).includes('proponer') ? 'Consulta y deja propuestas' : 'Solo consulta',
+    c.creadaEn && `creada el ${fecha(c.creadaEn)}`,
+  ].filter(Boolean).join(', '),
 };
 
 function SeccionAcceso({ tipo }) {
@@ -79,7 +90,7 @@ function SeccionAcceso({ tipo }) {
   const [apagado, setApagado] = useState(false);
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
-  const [escribir, setEscribir] = useState(false);
+  const [permiso, setPermiso] = useState('leer');
   const [nuevo, setNuevo] = useState(null);
   const [copiado, setCopiado] = useState(false);
   const [porRevocar, setPorRevocar] = useState(null);
@@ -102,12 +113,12 @@ function SeccionAcceso({ tipo }) {
     if (!limpio || ocupado) return;
     setOcupado(true);
     try {
-      const r = await pedir(tipo.ruta, { method: 'POST', body: JSON.stringify(tipo.cuerpo({ nombre: limpio, correo: correo.trim(), escribir })) });
+      const r = await pedir(tipo.ruta, { method: 'POST', body: JSON.stringify(tipo.cuerpo({ nombre: limpio, correo: correo.trim(), permiso })) });
       setNuevo(tipo.leerNuevo(r, limpio));
       setCopiado(false);
       setNombre('');
       setCorreo('');
-      setEscribir(false);
+      setPermiso('leer');
       await cargar();
     } catch (e) {
       setError(e.message);
@@ -184,7 +195,16 @@ function SeccionAcceso({ tipo }) {
                 />
               </label>
             )}
-            {tipo.conEscritura && <Switch label="También puede hacer cambios" value={escribir} onChange={setEscribir} />}
+            {tipo.conEscritura && (
+              <label className="field">
+                <span>Qué puede hacer</span>
+                <select className="input" value={permiso} onChange={(event) => setPermiso(event.target.value)}>
+                  <option value="leer">Solo consultar</option>
+                  <option value="proponer">Consultar y dejar propuestas en la bandeja</option>
+                  <option value="escribir">Consultar y hacer cambios</option>
+                </select>
+              </label>
+            )}
             <Button label={tipo.crear} variant="secondary" size="sm" type="submit" isDisabled={!nombre.trim() || ocupado} />
           </form>
 

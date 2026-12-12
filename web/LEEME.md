@@ -62,7 +62,7 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 | `GET /api/exportar` | editores | descarga sin secretos |
 | `GET /api/respaldos` y `/api/respaldos/<id>` | editores | respaldos por hora |
 | `GET /api/claves` | editores | claves de API (sin el hash) |
-| `POST /api/claves` | editores | `{ "nombre", "alcance": ["leer"] \| ["leer","escribir"] }`; devuelve la clave `at_…` una sola vez |
+| `POST /api/claves` | editores | `{ "nombre", "alcance": ["leer"] \| ["leer","proponer"] \| ["leer","escribir"] }` («proponer»: solo `propuestas.crear`); devuelve la clave `at_…` una sola vez |
 | `POST /api/claves/<id>/revocar` | editores | la clave deja de servir al instante |
 | `/api/v1/*` | clave de API | API abierta (ver `docs/api.md`); `openapi.json` es público |
 | `/mcp` | clave de API | servidor MCP (Streamable HTTP) con las mismas operaciones |

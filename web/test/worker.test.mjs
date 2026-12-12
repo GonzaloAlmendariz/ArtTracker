@@ -234,6 +234,55 @@ test('una clave de solo lectura no escribe y una revocada deja de servir', async
   assert.ok(claves.every((c) => !('hash' in c)));
 });
 
+test('una clave «proponer» solo deja propuestas en la bandeja (API y MCP) y se revoca', async () => {
+  const env = entorno();
+  const datos = { ...migrarDatos(carteraFicticia()), ajustes: datosMinimos().ajustes };
+  const proyectoId = datos.proyectos[0].id;
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos, cabeceras: { 'if-none-match': '*' } });
+  const { clave, datos: { id, alcance } } = await conClave(env, ['leer', 'proponer']);
+  assert.deepEqual(alcance, ['leer', 'proponer']);
+  assert.equal((await conAgente(env, '/api/v1/proyectos', clave)).status, 200, 'lee');
+
+  const propuesta = { origen: 'correo', tipo: 'nuevo_proyecto', resumen: 'Posible estudio nuevo de Cliente Alfa', evidencia: { asunto: 'Cotización', fecha: '2026-12-11' } };
+  const creada = await conAgente(env, '/api/v1/operaciones/propuestas.crear', clave, { metodo: 'POST', cuerpo: { args: propuesta } });
+  assert.equal(creada.status, 200, await creada.clone().text());
+  const nota = await conAgente(env, '/api/v1/operaciones/nota.registrar', clave, {
+    metodo: 'POST', cuerpo: { args: { proyectoId, texto: 'No debería guardarse', autorId: datos.responsables[0].id } },
+  });
+  assert.equal(nota.status, 403, 'no cambia nada fuera de la bandeja');
+  assert.match((await nota.json()).errores.join(' '), /propuestas/);
+  const lote = await conAgente(env, '/api/v1/lote', clave, { metodo: 'POST', cuerpo: { operaciones: [
+    { op: 'propuestas.crear', args: propuesta },
+    { op: 'nota.registrar', args: { proyectoId, texto: 'Colada en un lote', autorId: datos.responsables[0].id } },
+  ] } });
+  assert.equal(lote.status, 403, 'un lote con algo más que propuestas se rechaza entero');
+  const soloPropuestas = await conAgente(env, '/api/v1/lote', clave, { metodo: 'POST', cuerpo: { operaciones: [{ op: 'propuestas.crear', args: propuesta }] } });
+  assert.equal(soloPropuestas.status, 200);
+
+  const mcp = (name, args) => worker.fetch(new Request('https://arttracker.ejemplo.com/mcp', {
+    method: 'POST',
+    headers: { authorization: `Bearer ${clave}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+  }), env).then((r) => r.json());
+  const porMcp = await mcp('propuestas_crear', propuesta);
+  assert.notEqual(porMcp.result?.isError, true, JSON.stringify(porMcp));
+  const notaMcp = await mcp('nota_registrar', { proyectoId, texto: 'Tampoco por MCP', autorId: datos.responsables[0].id });
+  assert.equal(notaMcp.result?.isError, true);
+
+  const guardado = JSON.parse(await (await env.DATOS.get(CLAVE_DATOS)).text());
+  assert.equal(guardado.propuestas.length, 3);
+  assert.ok(!guardado.bitacora.some((e) => /No debería|Colada|Tampoco/.test(e.texto)));
+
+  await pedir(env, `/api/claves/${id}/revocar`, { metodo: 'POST', cuerpo: {} });
+  assert.equal((await conAgente(env, '/api/v1/operaciones/propuestas.crear', clave, { metodo: 'POST', cuerpo: { args: propuesta } })).status, 401);
+});
+
+test('un alcance desconocido queda en solo lectura', async () => {
+  const env = entorno();
+  const { datos: { alcance } } = await conClave(env, ['leer', 'proponer', 'escribir']);
+  assert.deepEqual(alcance, ['leer']);
+});
+
 test('solo un editor maneja claves, y nunca desde otro sitio', async () => {
   const env = entorno();
   assert.equal((await pedir(env, '/api/claves', { correo: LECTOR })).status, 403);

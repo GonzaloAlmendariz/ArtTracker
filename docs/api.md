@@ -45,7 +45,9 @@ crudo, nunca secretos ni módulos opcionales.
 ## Claves
 
 Cada conexión usa una **clave personal revocable** (`at_…`) con alcance
-`leer` o `leer` + `escribir`. Se guarda solo su hash (SHA-256); la clave se
+`leer`, `leer` + `proponer` (solo `propuestas.crear`: deja propuestas en la
+bandeja, que acepta la persona; pensado para un lector de correo) o `leer` +
+`escribir`. Se guarda solo su hash (SHA-256); la clave se
 muestra una vez. Una clave de solo lectura puede pedir vistas previas y usar el
 anotador, pero no guardar.
 

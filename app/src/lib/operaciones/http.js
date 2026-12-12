@@ -6,7 +6,7 @@
 //   if (url.pathname.startsWith('/api/v1')) return api(request);
 //
 // Todo es opcional para la app: si nadie monta esto, la app sigue igual.
-import { crearServicio, ErrorServicio } from './servicio.js';
+import { alcancePermite, crearServicio, ErrorServicio } from './servicio.js';
 import { anotar } from './anotador.js';
 import { propuestasDeCorreo } from './correo.js';
 import { documentoOpenApi } from './openapi.js';
@@ -93,10 +93,16 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
       if (metodo === 'POST') {
         const cuerpo = await leerCuerpo(request);
         const vistaPrevia = url.searchParams.get('vista_previa') === '1' || cuerpo.vista_previa === true;
-        if (ruta !== '/anotador' && ruta !== '/correo' && !puede('escribir') && !(vistaPrevia && puede('leer'))) return error(403, 'no_permitida', 'La clave es de solo lectura');
+        const una = ruta.match(/^\/operaciones\/([a-z]+\.[a-z_]+)$/);
+        const pedidas = una ? [una[1]]
+          : ruta === '/lote' && Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones.map((p) => p?.op) : [];
+        if (ruta !== '/anotador' && ruta !== '/correo' && !alcancePermite(quien.alcance, pedidas) && !(vistaPrevia && puede('leer'))) {
+          return error(403, 'no_permitida', puede('proponer')
+            ? 'La clave solo permite dejar propuestas (propuestas.crear)'
+            : 'La clave es de solo lectura');
+        }
         const opciones = { vistaPrevia, autor: quien.nombre ?? quien.id, canal: 'api', versionEsperada: versionDeIfMatch(request) };
 
-        const una = ruta.match(/^\/operaciones\/([a-z]+\.[a-z_]+)$/);
         if (una) {
           const r = await servicio.ejecutar([{ op: una[1], args: cuerpo.args ?? {}, motivo: cuerpo.motivo }], opciones);
           if (!r.ok) return error(ESTADO_POR_CODIGO[r.codigo] ?? 400, r.codigo, r.errores);

@@ -13,7 +13,7 @@
 import { proyectoComoMarkdown } from '../proyecto-markdown.js';
 import { listarOperaciones } from './index.js';
 import { contextoCompleto } from './reloj.js';
-import { crearServicio, ErrorServicio } from './servicio.js';
+import { alcancePermite, crearServicio, ErrorServicio } from './servicio.js';
 import { anotar } from './anotador.js';
 import { propuestasDeCorreo } from './correo.js';
 
@@ -133,10 +133,14 @@ export function crearManejadorMcp({ almacen, autenticar, reloj, anotador: anotad
     const escritura = escrituras.find((h) => h.name === nombre);
     if (!escritura && nombre !== LOTE.name) return null;
     const vistaPrevia = args.vista_previa === true;
-    if (!puede('escribir') && !(vistaPrevia && puede('leer'))) return errorDeHerramienta('La clave es de solo lectura');
     const pedidos = escritura
       ? [(({ vista_previa: _v, motivo_registro: motivo, ...resto }) => ({ op: escritura.op, args: resto, motivo }))(args)]
       : (Array.isArray(args.operaciones) ? args.operaciones : []);
+    if (!alcancePermite(quien.alcance, pedidos.map((p) => p?.op)) && !(vistaPrevia && puede('leer'))) {
+      return errorDeHerramienta(puede('proponer')
+        ? 'La clave solo permite dejar propuestas (propuestas_crear)'
+        : 'La clave es de solo lectura');
+    }
     const r = await servicio.ejecutar(pedidos, { vistaPrevia, autor: quien.nombre ?? quien.id, canal: 'mcp' });
     if (!r.ok) return errorDeHerramienta(`${r.codigo}: ${r.errores.join('; ')}${r.indice != null ? ` (operación ${r.indice})` : ''}`);
     return texto({ vista_previa: vistaPrevia, lineas: r.lineas, resultados: r.resultados, version: r.version ?? null });
