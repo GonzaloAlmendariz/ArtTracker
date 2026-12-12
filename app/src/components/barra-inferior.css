@@ -334,9 +334,10 @@
   .app-shell .bitacora-pulso-visual { grid-template-columns: minmax(0, 1fr); }
   .app-shell .bitacora-pulso-visual > aside { padding-left: 0; border-left: 0; padding-top: var(--space-3); border-top: 1px solid var(--border); }
 }
-@media (max-width: 767px) {
-  /* 14 fechas no caben bajo 14 barras de 8 px: quedan la primera, la del
-     medio y Hoy; el resto se lee en la tabla accesible y al tocar. */
+@media (max-width: 1023px) {
+  /* 14 fechas no caben bajo 14 barras (iPhone y también iPad vertical, donde
+     se leían «2…», «3…»): quedan la primera, la del medio y Hoy; el resto se
+     lee en la tabla accesible y al tocar. */
   .app-shell .columnas-dia-col:not(:first-child):not(:nth-child(7)):not(.es-hoy) .columnas-dia-etiqueta { visibility: hidden; }
   .app-shell .columnas-dia-etiqueta { overflow: visible; text-overflow: clip; }
 }
