@@ -18,6 +18,7 @@ import {
   ESTADO_LABEL, ESTADO_ENTREGABLE_LABEL, entregablesDeMacro, entregablesDeMicro,
   cronogramaFlexible, TIPO_CRONOGRAMA_DETALLE, MAX_DIAS_MICRO,
 } from '../../lib/domain.js';
+import { entregableCerrado } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { esEvento, estadoCatalogo } from '../../lib/domain.js';
 import { entregableVencido, ventanasDeRevision } from '../../lib/revision.js';
@@ -486,7 +487,7 @@ export default function Gantt({
           // su resultado directo, no un compromiso al cierre de la macro.
           if (nivel === 'detalle') {
             for (const [rIndex, entregable] of entregablesDeMicro(p, mi.id).entries()) {
-              if (ocultarHechas && entregable.estado === 'entregado') continue;
+              if (ocultarHechas && entregableCerrado(entregable)) continue;
               filas.push({
                 kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
                 wbs: `${wbs}.R${rIndex + 1}`,
@@ -531,7 +532,7 @@ export default function Gantt({
         const entregablesFase = [
           ...macrosEtapa.flatMap((m) => entregablesDeMacro(p, m.id)),
           ...microsEtapa.flatMap((mi) => entregablesDeMicro(p, mi.id)),
-        ].filter((item) => item.fecha && !(ocultarHechas && item.estado === 'entregado'));
+        ].filter((item) => item.fecha && !(ocultarHechas && entregableCerrado(item)));
         filas.push({
           kind: 'etapa', id: e.id, nombre: e.nombre, inicio: e.inicio, fin: e.fin,
           pColor: pc, proyectoId: p.id, proyectoCodigo: p.codigo, wbs: `${eIndex + 1}`,
@@ -560,7 +561,7 @@ export default function Gantt({
           }
           if (nivel === 'detalle') {
             for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
-              if (ocultarHechas && entregable.estado === 'entregado') continue;
+              if (ocultarHechas && entregableCerrado(entregable)) continue;
               filas.push({
                 kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
                 wbs: `${eIndex + 1}.${mIndex + 1}.R${entregableIndex + 1}`,
@@ -594,7 +595,7 @@ export default function Gantt({
             filasDeMicros(m, `S.${mIndex + 1}`);
             if (nivel === 'detalle') {
               for (const [entregableIndex, entregable] of entregablesDeMacro(p, m.id).entries()) {
-                if (ocultarHechas && entregable.estado === 'entregado') continue;
+                if (ocultarHechas && entregableCerrado(entregable)) continue;
                 filas.push({
                   kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
                   wbs: `S.${mIndex + 1}.R${entregableIndex + 1}`,
@@ -620,7 +621,7 @@ export default function Gantt({
       }
       if (entregablesSueltos.length && !colapsadas.has(`e:${p.id}:_entregables-${p.id}`)) {
         for (const [entregableIndex, entregable] of entregablesSueltos.entries()) {
-          if (ocultarHechas && entregable.estado === 'entregado') continue;
+          if (ocultarHechas && entregableCerrado(entregable)) continue;
           filas.push({
             kind: 'entregable', ...entregable, proyectoId: p.id, pColor: pc,
             wbs: `R.${entregableIndex + 1}`,
@@ -1246,7 +1247,7 @@ export default function Gantt({
   for (const p of proyectosVisibles) {
     for (const entregable of p.entregables ?? []) {
       if (!entregable.fecha) continue;
-      if (ocultarHechas && entregable.estado === 'entregado') continue;
+      if (ocultarHechas && entregableCerrado(entregable)) continue;
       if (entregable.fecha < modelo.desdeReal || entregable.fecha > modelo.hastaReal) continue;
       const grupo = compromisosPorDia.get(entregable.fecha) ?? [];
       grupo.push({
@@ -1274,9 +1275,9 @@ export default function Gantt({
   });
   const liberarVinculo = () => setVinculo(null);
   const estadoGrupoCinta = (items) => {
-    if (items.every((item) => item.estado === 'entregado')) return 'entregado';
+    if (items.every((item) => entregableCerrado(item))) return 'entregado';
     if (items.some((item) => item.estado === 'en_revision')) return 'en_revision';
-    if (items.every((item) => item.estado === 'aprobado' || item.estado === 'entregado')) return 'aprobado';
+    if (items.every((item) => item.estado === 'aprobado' || entregableCerrado(item))) return 'aprobado';
     if (items.some((item) => item.estado === 'en_curso')) return 'en_curso';
     return 'pendiente';
   };
@@ -2048,7 +2049,7 @@ export default function Gantt({
                 {cintaCompromisos.map(({ fecha, items }) => {
                   const vencido = items.some((item) => entregableVencido(item, hoy));
                   const estadoCinta = estadoGrupoCinta(items);
-                  const principal = items.find((item) => item.estado !== 'entregado') ?? items[0];
+                  const principal = items.find((item) => !entregableCerrado(item)) ?? items[0];
                   const detalle = items.map((item) => `${item.nombre}. ${item.proyectoCodigo}. ${ESTADO_ENTREGABLE_LABEL[item.estado] ?? item.estado}${item.revisionDesde ? `. Entrega al cliente; revisión desde el ${fmtCorto(item.revisionDesde)}` : ''}`).join('. ');
                   const lectura = vencido ? 'Fuera de fecha' : ESTADO_ENTREGABLE_LABEL[estadoCinta] ?? estadoCinta;
                   const etiqueta = `${items.length === 1 ? 'Entregable' : `${items.length} entregables`} el ${fmtLargo(fecha)}: ${detalle}. ${lectura}`;

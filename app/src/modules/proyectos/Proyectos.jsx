@@ -31,6 +31,7 @@ import {
 } from '../../components/ui.jsx';
 import {
   IconActividades, IconAgregar, IconExportar, IconImportar, IconArrastrar, IconCronograma, IconEditar, IconDuplicar, IconSeleccionar, IconFijar, IconEliminar, IconEntregable, IconAbrir, IconAlerta, IconRepetir,
+  IconAyuda, IconMas,
 } from '../../lib/icons.js';
 import { LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
@@ -82,7 +83,7 @@ import EdicionEnFila from './EdicionEnFila.jsx';
 import { accionesRealizacion, aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
-import PistaPrimerUso from '../../components/PistaPrimerUso.jsx';
+import '../../components/pista-primer-uso.css';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import BarraLote from './BarraLote.jsx';
 import { aplicarLote, resumenLote } from '../../lib/lote.js';
@@ -569,7 +570,7 @@ export default function Proyectos({
                     const idsMacros = new Set(macrosDelProyecto.map((m) => m.id));
                     const microsDelProyecto = (data.micros ?? []).filter((m) => idsMacros.has(m.macroId));
                     return {
-                      entregables: (proyecto.entregables ?? []).filter((e) => e.estado !== 'entregado').length,
+                      entregables: (proyecto.entregables ?? []).filter((e) => !entregableCerrado(e)).length,
                       actividades: [...macrosDelProyecto, ...microsDelProyecto].filter((a) => a.estado !== 'hecha').length,
                     };
                   })()}
@@ -1439,7 +1440,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir plan de trabajo</QuietAction>}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
           </ViewRegion>
           <ViewRegion
             eyebrow="Entregables"
@@ -1482,7 +1483,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 )}
               </>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir insumos y entregables</QuietAction>}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir Entregables</QuietAction>}
           </ViewRegion>
         </aside>
       </div>
@@ -1529,6 +1530,7 @@ function VincularEntregableMini({ nombre, onAbrir }) {
 }
 
 function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onActividadAtendida, setFormMacro, setFormMicro, setFormEtapa, onAbrirEntregables, onAbrirCronograma, onImportarExcel }) {
+  const [verGlosario, setVerGlosario] = useState(false);
   // El esfuerzo por persona es del módulo de equipo (Ajustes › Módulos).
   const conEquipo = moduloActivo(data.ajustes, 'equipo');
   const [inspeccion, setInspeccion] = useState(null);
@@ -2116,34 +2118,42 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
           Cronograma: acciones agrupadas a la izquierda, cifras en línea a la
           derecha y la pista de primer uso como línea debajo, sin cajas anidadas. */}
       <header className="panel acts-overview">
+        {/* Barra 1+1+1 (ola 2 de estética, dic 2026): una acción principal
+            (Nueva fase), una secundaria (Actualizar desde Excel, porque el
+            plan real nace de un Excel que se vuelve a importar) y el resto en
+            «Más». El glosario pasa a «¿Qué es cada cosa?» bajo demanda. */}
         <div className="acts-barra" role="toolbar" aria-label="Acciones del plan">
           <span className="acts-barra-grupo">
-            <button className="btn-ghost" onClick={() => setFormEtapa({
+            <button className="btn-cta" onClick={() => setFormEtapa({
               id: null, proyectoId: proyecto.id, nombre: '', ...fechasParaNuevaFase(proyecto.etapas ?? [], hoyISO(), proyecto.deadline), editor: 'plan',
             })}>
               <IconAgregar aria-hidden="true" /> Nueva fase
             </button>
-          </span>
-          <span className="acts-barra-grupo">
-            {proyecto.etapas.length > 0 && <button className="btn-ghost" onClick={alternarTodo} aria-pressed={todoColapsado}>
-              <IconAbrir aria-hidden="true" /> {todoColapsado ? 'Expandir todo' : 'Contraer todo'}
-            </button>}
-            {(macros.length + micros.length) > 1 && (
-              <button className={`btn-ghost ${seleccionando ? 'is-active' : ''}`.trim()} aria-pressed={seleccionando}
-                title="Marca varias macros o micros para cambiar su responsable, su esfuerzo o sus fechas de una vez"
-                onClick={() => (seleccionando ? terminarSeleccion() : setSeleccionando(true))}>
-                <IconSeleccionar aria-hidden="true" /> {seleccionando ? 'Terminar selección' : 'Seleccionar'}
+            {onImportarExcel && (
+              <button className="btn-ghost" onClick={onImportarExcel}
+                title="Vuelve a leer el Excel del cronograma: actualiza lo que coincide, agrega lo nuevo y no duplica">
+                <IconImportar aria-hidden="true" /> {macros.length ? 'Actualizar desde Excel' : 'Importar desde Excel'}
               </button>
             )}
-            {fasesDesordenadas && (
-              <button className="btn-ghost" onClick={ordenarFasesPorFecha} title="Las fases no siguen el orden de sus fechas; se puede deshacer desde el aviso">
-                Ordenar fases por fecha
+            {seleccionando && (
+              <button className="btn-ghost is-active" aria-pressed onClick={terminarSeleccion}>
+                <IconSeleccionar aria-hidden="true" /> Terminar selección
               </button>
             )}
-          </span>
-          <span className="acts-barra-grupo">
-            <button className="btn-ghost" onClick={onAbrirCronograma}>
-              <IconCronograma aria-hidden="true" /> Programar fechas y dependencias
+            <DropdownMenu
+              hasChevron={false}
+              menuWidth="var(--popover-menu-width)"
+              button={{ label: 'Más acciones del plan', icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, className: 'acts-barra-mas' }}
+              items={[
+                ...(proyecto.etapas.length > 0 ? [{ label: todoColapsado ? 'Expandir todo' : 'Contraer todo', icon: <IconAbrir aria-hidden="true" />, onClick: alternarTodo }] : []),
+                ...((macros.length + micros.length) > 1 && !seleccionando ? [{ label: 'Seleccionar varias', icon: <IconSeleccionar aria-hidden="true" />, onClick: () => setSeleccionando(true) }] : []),
+                ...(fasesDesordenadas ? [{ label: 'Ordenar fases por fecha', onClick: ordenarFasesPorFecha }] : []),
+                { label: 'Programar fechas y dependencias', icon: <IconCronograma aria-hidden="true" />, onClick: onAbrirCronograma },
+              ]}
+            />
+            <button type="button" className={`btn-ghost acts-barra-ayuda ${verGlosario ? 'is-active' : ''}`.trim()}
+              aria-expanded={verGlosario} aria-controls="plan-glosario" onClick={() => setVerGlosario((v) => !v)}>
+              <IconAyuda aria-hidden="true" /> ¿Qué es cada cosa?
             </button>
           </span>
           <dl className="acts-cifras cifras-en-linea" aria-label="Contenido del plan">
@@ -2153,22 +2163,19 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
           </dl>
         </div>
-        {/* Qué es cada pieza del plan (docs/plan-trabajo-y-revision.md, §1). Id
-            nuevo: quien cerró la pista anterior la ve una vez con este texto. */}
-        <PistaPrimerUso id="plan-piezas">
-          {/* Una pieza por concepto, sin oraciones con punto (dueño, 3 oct). */}
-          <span className="pista-glosario">
+        {/* Qué es cada pieza del plan (docs/plan-trabajo-y-revision.md, §1). */}
+        {verGlosario && (
+          <p id="plan-glosario" className="pista-glosario acts-glosario">
             <span><b>Fase</b> agrupa macros</span>
             <span><b>Macro</b> proceso con inicio y fin</span>
             <span><b>Evento</b> macro de un día que habilita lo siguiente, como una capacitación</span>
             <span><b>Micro</b> de 1 a 4 días dentro de una macro</span>
             <span><b>Repetir</b> crea un reporte de cada semana</span>
             <span><b>Entregable</b> lo que se revisa o se entrega</span>
-            <span><b>Tareas diarias</b> se definen en Cierre del día</span>
             <span><b>⠿</b> arrastra para ordenar o mover</span>
             <span><b>F2 o doble clic</b> edita la fila en el lugar</span>
-          </span>
-        </PistaPrimerUso>
+          </p>
+        )}
       </header>
 
       <div className="acts-cuerpo">
@@ -2240,7 +2247,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 </button>
 ))}
                 {conEquipo && esHoja && <EsfuerzoNivel {...esfuerzoParaFila(m)} />}
-                {asignadosMacro.length > 0 && <PeopleGroup people={asignadosMacro} limit={3} className="acts-personas" />}
+                {asignadosMacro.length > 0 && <Quien people={asignadosMacro} />}
                 {esHoja && entregables.length === 0 && <VincularEntregableMini nombre={m.nombre} onAbrir={onAbrirEntregables} />}
                 {!esHoja && estaColapsada(m.id) && <span className="acts-colapso-count tnum">{micros.filter((mi) => mi.macroId === m.id).length} {micros.filter((mi) => mi.macroId === m.id).length === 1 ? 'micro' : 'micros'}</span>}
                 {!esHoja && estaColapsada(m.id) && <VencidasOcultas cantidad={vencidasOcultas(micros.filter((mi) => mi.macroId === m.id))} />}
@@ -2266,7 +2273,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                           <span className="acts-fila-copy"><span>{nombreDeSerie(serie)}</span></span>
                           <span className="tnum">{hechas} de {serie.micros.length} hechas</span>
                         </span>
-                        {asignadosDe(serie.micros[0]).length > 0 && <PeopleGroup people={asignadosDe(serie.micros[0])} limit={3} className="acts-personas" />}
+                        {asignadosDe(serie.micros[0]).length > 0 && <Quien people={asignadosDe(serie.micros[0])} />}
                       </div>
                       <div className="acts-results is-micro acts-serie-fechas">
                         <span className="acts-results-label"><IconEntregable aria-hidden="true" />Entregas</span>
@@ -2314,7 +2321,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                     </button>
 ))}
                     {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
-                    {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+                    {asignadosDe(mi).length > 0 && <Quien people={asignadosDe(mi)} />}
                     {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
                   </div>
                   {entregablesMicro.length > 0 ? (
@@ -2402,7 +2409,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                   <MarcaVencida espera={m.espera} momento={m.momento} estado={m.estado} fin={m.fin} />
                 </button>
 ))}
-                {asignadosDe(m).length > 0 && <PeopleGroup people={asignadosDe(m)} limit={3} className="acts-personas" />}
+                {asignadosDe(m).length > 0 && <Quien people={asignadosDe(m)} />}
               </div>
               {micros.filter((mi) => mi.macroId === m.id).map((mi) => (
                 <div key={mi.id} className="acts-micro-grupo">
@@ -2460,7 +2467,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
                 </button>
 ))}
                 {conEquipo && <EsfuerzoNivel {...esfuerzoParaFila(mi)} />}
-                {asignadosDe(mi).length > 0 && <PeopleGroup people={asignadosDe(mi)} limit={3} className="acts-personas" />}
+                {asignadosDe(mi).length > 0 && <Quien people={asignadosDe(mi)} />}
                 {entregablesMicro.length === 0 && <VincularEntregableMini nombre={mi.nombre} onAbrir={onAbrirEntregables} />}
               </div>
               {entregablesMicro.length > 0 && (
@@ -2721,6 +2728,19 @@ function DialogoNuevoProyecto({ data, onCrear, onCerrar }) {
 
 // Una macro o micro abierta cuyo último día ya pasó se ve igual que una al
 // día si nada lo dice; la marca lo dice en la fila, sin abrir el detalle.
+// Quién, a la vista (uso real: las micros llevaban responsable 24 de 24).
+// Con una persona se lee su nombre; con varias, sus avatares.
+function Quien({ people = [] }) {
+  const personas = people.filter(Boolean);
+  if (personas.length !== 1) return <PeopleGroup people={personas} limit={3} className="acts-personas" />;
+  return (
+    <span className="acts-quien">
+      <PeopleGroup people={personas} limit={1} className="acts-personas" />
+      <span className="acts-quien-nombre" aria-hidden="true">{String(personas[0].nombre ?? '').split(' ')[0]}</span>
+    </span>
+  );
+}
+
 function MarcaVencida({ estado, fin, espera = null, momento = null }) {
   const hoy = hoyISO();
   // Lo que espera a alguien de fuera no está vencido: dice a quién espera y,

@@ -217,6 +217,10 @@ const ESCENARIOS = [
       const origen = new URL(pagina.url()).origin;
       const reposo = async () => { await pagina.mouse.move(0, 0); await pagina.waitForTimeout(400); };
       await pagina.goto(`${origen}/?demo=reporte#/panorama/revisiones`);
+      await pagina.waitForTimeout(1500);
+      // Datos nuevos: los módulos opcionales (Cierre del día) vuelven a apagarse.
+      await encenderModulos(pagina);
+      await pagina.evaluate(() => { location.hash = '#/panorama/revisiones'; });
       await pagina.locator('.revision-fila').first().waitFor({ timeout: 8000 });
       await reposo();
       yield '/panorama/revisiones · con productos por revisar';

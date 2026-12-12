@@ -565,6 +565,7 @@
 .acts-barra-grupo + .acts-barra-grupo { padding-left: var(--space-2); border-left: 1px solid var(--border); }
 .acts-barra .btn-ghost { padding-inline: var(--space-2); font-size: var(--text-caption); }
 .acts-barra .btn-ghost.is-active { border-color: var(--primary-border); background: var(--primary-soft); color: var(--primary); }
+.acts-glosario { margin: var(--space-2) 0 0; padding-top: var(--space-2); border-top: 1px solid var(--border); font-size: var(--text-caption); color: var(--text-soft); }
 /* Cifras en línea: «2 fases · 3 macros · 6 micros · 1 entregable». */
 .acts-cifras { margin-left: auto; padding-right: var(--space-2); column-gap: var(--space-3); }
 /* La pista de primer uso, dentro de la barra: una línea bajo las acciones,
@@ -710,7 +711,7 @@
 .acts-fila-info {
   flex: 1; min-width: 0;
   display: grid;
-  grid-template-columns: minmax(0, calc(40 * var(--space-2))) calc(14 * var(--space-2)) calc(15 * var(--space-2));
+  grid-template-columns: minmax(0, calc(40 * var(--space-2))) calc(14 * var(--space-2)) calc(21 * var(--space-2));
   justify-content: start;
   align-items: center; column-gap: var(--space-3);
 }
@@ -783,6 +784,8 @@
    (theme.css), junto a EsfuerzoNivel de components/ui.jsx. */
 /* Responsables múltiples en la jerarquía: avatares compactos apilados. */
 .acts-personas { flex: none; }
+.acts-quien { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); min-width: calc(11 * var(--space-2)); }
+.acts-quien-nombre { font-size: var(--text-caption); color: var(--text-soft); white-space: nowrap; }
 .acts-personas .avatar { width: var(--size-control-compact); height: var(--size-control-compact); font-size: var(--text-micro); }
 .acts-personas .people-group-overflow { font-size: var(--text-micro); }
 .acts-mini { height: var(--h-control); padding: 0 var(--space-2); font-size: var(--text-caption); }

@@ -2,9 +2,9 @@
 // solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, diffDays, entregableCerrado, fmtCorto, hoyISO } from './domain.js';
+import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro } from './domain.js';
 import { bandejaRevision } from './revision.js';
-import { loQueEsperoDeOtros } from './esperas.js';
+import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -67,4 +67,171 @@ export function resumenDeHoy(data, hoy = hoyISO()) {
     entregas,
     total: porRevisar.length + correccionesVencidas.length + esperasVencidas.length + entregas.length,
   };
+}
+
+// Hoy por urgencia (oleada 2 de estética, dic 2026): una sola lista ordenada
+// por tiempo (Atrasado → Hoy → Esta semana → Sin fecha), sin duplicados. El
+// tipo pasa al icono y a la línea gris; el color queda solo para lo atrasado.
+// Suma lo que antes solo se veía en el Plan (micros vencidas o de hoy) y la
+// agenda del día, que antes solo estaba en el Calendario.
+export const GRUPOS_URGENCIA = Object.freeze([
+  { id: 'atrasado', titulo: 'Atrasado' },
+  { id: 'hoy', titulo: 'Hoy' },
+  { id: 'semana', titulo: 'Esta semana' },
+  { id: 'sinFecha', titulo: 'Sin fecha' },
+]);
+
+function grupoPorFecha(fecha, hoy, limite) {
+  if (!fecha) return 'sinFecha';
+  if (fecha < hoy) return 'atrasado';
+  if (fecha === hoy) return 'hoy';
+  return fecha <= limite ? 'semana' : null;
+}
+
+export function urgenciasDeHoy(data, hoy = hoyISO()) {
+  const limite = addDays(hoy, 6);
+  const operativos = new Map(proyectosOperativos(lista(data?.proyectos)).map((p) => [p.id, p]));
+  const grupos = Object.fromEntries(GRUPOS_URGENCIA.map((g) => [g.id, []]));
+  const vistos = new Set();
+  const poner = (grupo, item) => {
+    if (!grupo || vistos.has(item.clave)) return;
+    vistos.add(item.clave);
+    grupos[grupo].push(item);
+  };
+
+  // 1. Revisión: lo que te toca ver ahora es de hoy; una corrección con plazo
+  //    vencido, atrasada.
+  const bandeja = bandejaRevision(data, hoy);
+  for (const item of bandeja.vencidas) {
+    poner('atrasado', {
+      clave: `entregable:${item.id}`, tipo: 'revision', proyectoId: item.proyecto.id,
+      titulo: `Corregir: ${item.entregable.nombre}`, detalle: 'corrección con plazo vencido',
+      fecha: item.ciclo.plazo ?? null, aviso: 'Plazo vencido', tono: 'vencido', ruta: '/panorama/revisiones',
+    });
+  }
+  for (const item of [...bandeja.esperando, ...bandeja.revisando]) {
+    poner('hoy', {
+      clave: `entregable:${item.id}`, tipo: 'revision', proyectoId: item.proyecto.id,
+      titulo: `Revisar: ${item.entregable.nombre}`,
+      detalle: item.ciclo.fase === 'listo' ? 'espera tu revisión' : 'en tu revisión',
+      fecha: item.entregable.fecha ?? null, aviso: 'En tu revisión', tono: 'revision', ruta: '/panorama/revisiones',
+    });
+  }
+
+  // 2. Lo que esperas de otros, por la fecha en que debía llegar.
+  for (const item of loQueEsperoDeOtros(data, hoy)) {
+    const grupo = grupoPorFecha(item.hasta, hoy, limite);
+    poner(grupo, {
+      clave: `espera:${item.id}`, tipo: 'espera', proyectoId: item.proyectoId,
+      titulo: item.que ?? item.destraba ?? 'Respuesta pendiente',
+      detalle: item.de ? `la espera de ${item.de}` : 'sin indicar de quién',
+      fecha: item.hasta ?? null,
+      aviso: item.vencida ? 'Debía llegar' : null, tono: item.vencida ? 'vencido' : 'espera',
+      ruta: '/panorama/esperas',
+    });
+  }
+
+  // 3. Entregas al cliente (las que ya están en revisión salieron arriba).
+  for (const item of entregasDeLaSemana(data, hoy)) {
+    poner(grupoPorFecha(item.fecha, hoy, limite), {
+      clave: `entregable:${item.id}`, tipo: 'entregable', proyectoId: item.proyecto.id,
+      titulo: item.nombre, detalle: 'entregable', fecha: item.fecha,
+      aviso: item.vencida ? `Atrasada ${-item.dias} ${-item.dias === 1 ? 'día' : 'días'}` : null,
+      tono: item.vencida ? 'vencido' : null,
+      lote: { tipo: 'entregable', proyectoId: item.proyecto.id, entregableId: item.entregableId },
+      ruta: `/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregableId)}`,
+    });
+  }
+
+  // 4. Actividades del plan: micros vencidas, de hoy o que cierran esta
+  //    semana, y macros vencidas. Lo que espera a otro ya salió como espera.
+  const macros = new Map(lista(data?.macros).map((m) => [m.id, m]));
+  for (const [kind, coleccion] of [['micro', data?.micros], ['macro', data?.macros]]) {
+    for (const a of lista(coleccion)) {
+      if (!operativos.has(a.proyectoId) || a.estado === 'hecha' || esperaActiva(a)) continue;
+      const { inicio, fin } = kind === 'micro' && a.fecha ? rangoMicro(a) : { inicio: a.inicio, fin: a.fin };
+      if (!fin) continue;
+      let grupo = null;
+      if (fin < hoy) grupo = 'atrasado';
+      else if (kind === 'micro' && inicio <= hoy && hoy <= fin) grupo = 'hoy';
+      else if (kind === 'micro' && inicio <= limite) grupo = 'semana';
+      if (!grupo) continue;
+      const dias = fin < hoy ? diffDays(fin, hoy) : 0;
+      const madre = kind === 'micro' ? macros.get(a.macroId) : null;
+      poner(grupo, {
+        clave: `${kind}:${a.id}`, tipo: 'actividad', proyectoId: a.proyectoId,
+        titulo: a.nombre, detalle: madre ? `micro de ${madre.nombre}` : kind,
+        fecha: grupo === 'semana' ? inicio : fin,
+        aviso: dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
+        tono: dias ? 'vencido' : null,
+        lote: { tipo: kind, id: a.id, inicio: a.inicio ?? null, entregablesPendientes: bloqueoFinalizacionActividad(data, kind, a.id).pendientes.length },
+        responsableIds: lista(a.responsableIds).length ? a.responsableIds : [a.responsableId].filter(Boolean),
+        ruta: `/proyectos/${encodeURIComponent(a.proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${kind}:${a.id}`)}`,
+      });
+    }
+  }
+
+  const porFecha = (a, b) => String(a.fecha ?? '9999').localeCompare(String(b.fecha ?? '9999')) || a.titulo.localeCompare(b.titulo, 'es');
+  for (const g of Object.values(grupos)) g.sort(porFecha);
+
+  const n = (id) => grupos[id].length;
+  const partes = [];
+  if (n('atrasado')) partes.push(contar(n('atrasado'), 'cosa atrasada', 'cosas atrasadas'));
+  if (n('hoy')) partes.push(contar(n('hoy'), 'para hoy', 'para hoy'));
+  if (n('semana')) partes.push(contar(n('semana'), 'esta semana', 'esta semana'));
+  const frase = partes.length
+    ? `${partes.slice(0, -1).join(', ')}${partes.length > 1 ? ' y ' : ''}${partes.at(-1)}.`
+    : 'Nada atrasado ni para hoy. Buen momento para adelantar.';
+
+  return { hoy, frase, grupos, total: Object.values(grupos).reduce((suma, g) => suma + g.length, 0), agenda: agendaDelDia(data, hoy) };
+}
+
+// Agenda del día: eventos del calendario y actividades de un solo día.
+export function agendaDelDia(data, hoy = hoyISO()) {
+  if (!data?.proyectos) return [];
+  return derivarEventosCalendario(data)
+    .filter((e) => e.estado !== 'cancelado' && e.fechaInicio <= hoy && hoy <= e.fechaFin
+      && (e.sourceKind === 'evento' || e.fechaInicio === e.fechaFin))
+    .sort((a, b) => Number(b.todoElDia) - Number(a.todoElDia) || String(a.horaInicio).localeCompare(String(b.horaInicio)))
+    .map((e) => ({ id: e.id, titulo: e.titulo, hora: e.todoElDia ? null : e.horaInicio, proyectoId: e.proyectoId, tipo: e.tipo }));
+}
+
+// Salida rápida en lote desde Hoy (dic 2026): lo que mató el uso real fue el
+// plan desactualizado, así que lo vencido se cierra, se mueve o se da por
+// «ya no aplica» de a varios. Devuelve los pedidos para
+// operaciones/aplicarLote (todo o nada). Las actividades se cierran con
+// vencidos.resolver, que lleva con ellas sus entregables pendientes; un
+// entregable suelto solo se marca entregado o se mueve.
+export function pedidosDeLote(items = [], accion, fecha = null) {
+  const actividades = [];
+  const pedidos = [];
+  for (const item of items) {
+    const l = item?.lote;
+    if (!l) continue;
+    if (accion === 'hecha' || accion === 'no_aplica') {
+      if (l.tipo === 'entregable') {
+        if (accion === 'hecha') pedidos.push({ op: 'entregable.cambiar_estado', args: { proyectoId: l.proyectoId, entregableId: l.entregableId, estado: 'entregado' } });
+      } else {
+        actividades.push({ tipo: l.tipo, id: l.id, accion, ...(accion === 'no_aplica' ? { motivo: 'Ya no aplica (desde Hoy)' } : {}) });
+      }
+    } else if (accion === 'mover' && fecha) {
+      if (l.tipo === 'entregable') {
+        pedidos.push({ op: 'entregable.mover_fecha', args: { proyectoId: l.proyectoId, entregableId: l.entregableId, fecha, motivo: 'Movido desde Hoy' } });
+      } else if (l.tipo === 'micro') {
+        pedidos.push({ op: 'actividad.mover', args: { tipo: 'micro', id: l.id, fecha, motivo: 'Movido desde Hoy' } });
+      } else {
+        pedidos.push({ op: 'actividad.mover', args: { tipo: 'macro', id: l.id, fin: fecha, ...(l.inicio && l.inicio > fecha ? { inicio: fecha } : {}), motivo: 'Movido desde Hoy' } });
+      }
+    }
+  }
+  if (actividades.length) {
+    const cerrarEntregables = items.some((i) => i?.lote && i.lote.tipo !== 'entregable' && i.lote.entregablesPendientes > 0);
+    pedidos.unshift({ op: 'vencidos.resolver', args: { items: actividades, ...(cerrarEntregables ? { cerrarEntregables: true } : {}) } });
+  }
+  return pedidos;
+}
+
+// Cuántos entregables pendientes se cierran junto con las actividades.
+export function entregablesQueSeCierran(items = []) {
+  return items.reduce((n, i) => n + (i?.lote && i.lote.tipo !== 'entregable' ? i.lote.entregablesPendientes ?? 0 : 0), 0);
 }

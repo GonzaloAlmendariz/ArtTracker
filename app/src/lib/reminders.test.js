@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { construirRecordatorios } from './reminders.js';
+import { construirRecordatorios, recordatoriosCierreDia } from './reminders.js';
 
 const base = {
   proyectos: [{ id: 'p-1', codigo: 'PULSO-01' }],
@@ -59,7 +59,7 @@ test('avisa el cierre del día en días hábiles a la hora elegida y calla si ya
     proyectos: [{ id: 'p-1', nombre: 'Alfa', estado: 'ejecucion', condicionOperativa: 'operativo' }],
     macros: [{ id: 'm-1', proyectoId: 'p-1', nombre: 'Pasar fichas', inicio: '2026-09-28', fin: '2026-10-09', estado: 'en_curso', responsableIds: ['r-1'] }],
     micros: [], bitacora: [], eventos: [], feriados: [{ fecha: '2026-10-08', nombre: 'Combate de Angamos' }],
-    ajustes: { cierreDia: { hora: '18:00', aviso: true } },
+    ajustes: { modulos: { 'cierre-dia': true }, cierreDia: { hora: '18:00', aviso: true } },
     cierresDia: [],
   };
   const ahora = new Date('2026-09-29T15:00:00.000Z'); // martes 10:00 en Lima
@@ -75,4 +75,10 @@ test('avisa el cierre del día en días hábiles a la hora elegida y calla si ya
 
   const apagado = { ...data, ajustes: { cierreDia: { hora: '18:00', aviso: false } } };
   assert.equal(construirRecordatorios(apagado, { ahora }).length, 0);
+});
+
+test('sin el módulo «Cierre del día» encendido no avisa', () => {
+  const data = { proyectos: [], macros: [], micros: [], eventos: [], ajustes: { cierreDia: { hora: '18:00', aviso: true } } };
+  const ahoraMs = Date.parse('2026-12-10T12:00:00-05:00');
+  assert.deepEqual(recordatoriosCierreDia(data, { ahoraMs, limiteMs: ahoraMs + 7 * 86400000 }), []);
 });

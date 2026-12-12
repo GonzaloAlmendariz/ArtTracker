@@ -43,6 +43,14 @@ export const MODULOS_OPCIONALES = Object.freeze([
     alertas: Object.freeze(['carga', 'capacidad-futura', 'gobernanza']),
   }),
   Object.freeze({
+    // Uso real (dic 2026): se usó una sola vez. Sus registros quedan intactos.
+    id: 'cierre-dia',
+    titulo: 'Cierre del día del equipo',
+    descripcion: 'Al final del día, cada persona marca qué hizo de lo que tenía en curso.',
+    secciones: Object.freeze(['panorama:cierre-dia']),
+    alertas: Object.freeze([]),
+  }),
+  Object.freeze({
     id: 'cierre',
     titulo: 'Cierre formal y actas del año',
     descripcion: 'Acta de cierre con resultado y aprendizajes, y el libro de actas del año.',

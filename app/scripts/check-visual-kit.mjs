@@ -400,7 +400,7 @@ for (const inspectorContract of [
   // del pie; sin responsable, esta nota).
   'Asigna esta actividad desde Plan de trabajo',
   'gantt-inspector-margin',
-  'Abrir plan de trabajo',
+  'Abrir el Plan',
 ]) {
   if (!projectsGanttInspectorSource.includes(inspectorContract)) {
     failures.push(`Inspector del cronograma no conserva el contrato ${inspectorContract}`);

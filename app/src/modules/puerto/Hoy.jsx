@@ -1,94 +1,191 @@
-import { useMemo } from 'react';
-import { EmptyState, QuietAction, ViewGrid, ViewRegion } from '../../components/ui.jsx';
+import { useMemo, useState } from 'react';
+import { useToast } from '@astryxdesign/core/Toast';
+import { useStore } from '../../lib/store.jsx';
+import AppDateField from '../../components/AppDateField.jsx';
+import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
+import { aplicarLote } from '../../lib/operaciones/index.js';
+import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
-import { resumenDeHoy } from '../../lib/hoy.js';
-import { diaEnFrase } from '../../lib/revision.js';
-import { IconSecReporte } from '../../lib/icons.js';
+import { MarcaEstado } from '../../components/Estado.jsx';
+import { GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy } from '../../lib/hoy.js';
+import { addDays, fmtCorto } from '../../lib/domain.js';
+import {
+  IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
+} from '../../lib/icons.js';
 import './hoy.css';
 
-// Hoy (núcleo simple, dic 2026): el inicio de la app. Una frase con lo que
-// hay que atender y tres listas cortas: por revisar, esperas y entregas de la
-// semana. Cada fila lleva a su lugar, donde están los botones de siempre
-// (Devolver, Dar visto bueno, Llegó la respuesta…).
-const MAXIMO = 6;
-const conMayuscula = (texto) => (texto ? texto[0].toUpperCase() + texto.slice(1) : texto);
+// Hoy (oleada 2 de estética, dic 2026): el inicio de la app como lista de
+// lectura ordenada por urgencia (Atrasado → Hoy → Esta semana → Sin fecha),
+// sin duplicados, con la agenda del día al lado. Seleccionar una fila lleva a
+// su lugar, donde están los botones de siempre (Dar visto bueno, Llegó…).
+// Lo atrasado se puede marcar de a varios y cerrarse o moverse en un paso
+// (con deshacer): el plan desactualizado fue lo que hizo dejar la app.
+const ICONO_TIPO = {
+  actividad: IconPendiente,
+  espera: IconEstadoEspera,
+  revision: IconEstadoRevision,
+  entregable: IconEntregable,
+};
+const TOPE = 8;
 
 export default function Hoy({ data, hoy, navegar }) {
-  const r = useMemo(() => resumenDeHoy(data, hoy), [data, hoy]);
+  const r = useMemo(() => urgenciasDeHoy(data, hoy), [data, hoy]);
   const irA = (ruta) => navegar?.(ruta);
   const proyectoDe = (id) => data.proyectos.find((p) => p.id === id) ?? null;
+  const responsable = (ids = []) => data.responsables?.find((p) => p.id === ids[0])?.nombre ?? null;
+  const { mutate, soloLectura } = useStore();
+  const toast = useToast();
+  const [marcadas, setMarcadas] = useState(() => new Set());
+  const [verTodo, setVerTodo] = useState(false);
+  const [moviendo, setMoviendo] = useState(false);
+  const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
+  const [error, setError] = useState('');
+
+  const conLote = r.grupos.atrasado.filter((i) => i.lote);
+  const elegidos = conLote.filter((i) => marcadas.has(i.clave));
+  const puedeLote = !soloLectura && conLote.length > 0;
+  const alternar = (clave) => setMarcadas((prev) => {
+    const nuevo = new Set(prev);
+    if (nuevo.has(clave)) nuevo.delete(clave); else nuevo.add(clave);
+    return nuevo;
+  });
+  const soloActividades = elegidos.some((i) => i.lote.tipo !== 'entregable');
+  const arrastra = entregablesQueSeCierran(elegidos);
+  const todasMarcadas = conLote.length > 0 && elegidos.length === conLote.length;
+  const marcarTodas = () => setMarcadas(todasMarcadas ? new Set() : new Set(conLote.map((i) => i.clave)));
+
+  const aplicar = (accion) => {
+    const pedidos = pedidosDeLote(elegidos, accion, nuevaFecha);
+    if (!pedidos.length) return;
+    const ctx = { canal: 'interfaz' };
+    const prueba = aplicarLote(data, pedidos, ctx);
+    if (!prueba.ok) {
+      setError(`No se pudo: ${prueba.errores?.join('; ') || prueba.mensaje || 'revisa la selección'}.`);
+      return;
+    }
+    setError('');
+    aplicarConDeshacer({
+      toast,
+      mutate,
+      cambio: (d) => {
+        const res = aplicarLote(d, pedidos, ctx);
+        return res.ok ? res.datos : d;
+      },
+      mensaje: {
+        hecha: elegidos.length === 1 ? 'Se marcó como hecha' : `Se marcaron ${elegidos.length} como hechas`,
+        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como «ya no aplica»`,
+        mover: elegidos.length === 1 ? `Se movió al ${fmtCorto(nuevaFecha)}` : `Se movieron ${elegidos.length} al ${fmtCorto(nuevaFecha)}`,
+      }[accion],
+      uniqueID: 'hoy-lote',
+    });
+    setMarcadas(new Set());
+    setMoviendo(false);
+  };
 
   return (
-    <ViewGrid template="rows-band-main" className="hoy">
-      <section className="panel hoy-frase" aria-label="Resumen del día">
-        <p>{r.frase}</p>
-        <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
-          <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
-        </button>
+    <div className="hoy hoy-lectura">
+      <section className="panel hoy-principal" aria-labelledby="hoy-frase">
+        <header className="hoy-cabeza">
+          <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
+          <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
+            <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
+          </button>
+        </header>
+        {GRUPOS_URGENCIA.map((g) => {
+          const items = r.grupos[g.id];
+          if (!items.length) return null;
+          const enLote = g.id === 'atrasado' && puedeLote;
+          const tope = g.id === 'atrasado' && verTodo ? items.length : TOPE;
+          return (
+            <section key={g.id} className="hoy-grupo" data-grupo={g.id} aria-label={g.titulo}>
+              <div className="hoy-grupo-cabeza">
+                <h2 className="hoy-grupo-titulo">{g.titulo} <span className="tnum">{items.length}</span></h2>
+                {enLote && (
+                  <button type="button" className="btn-quiet hoy-grupo-accion" onClick={marcarTodas}>
+                    {todasMarcadas ? 'Quitar la selección' : 'Seleccionar todo'}
+                  </button>
+                )}
+              </div>
+              {enLote && elegidos.length > 0 && (
+                <div className="hoy-lote" role="group" aria-label="Acciones para lo seleccionado">
+                  <span className="hoy-lote-cuenta tnum">{elegidos.length === 1 ? '1 seleccionada' : `${elegidos.length} seleccionadas`}</span>
+                  {moviendo ? (
+                    <>
+                      <AppDateField label="Nueva fecha" value={nuevaFecha} min={hoy} onChange={(v) => setNuevaFecha(v ?? '')} />
+                      <button type="button" className="btn-cta" disabled={!nuevaFecha} onClick={() => aplicar('mover')}>Mover</button>
+                      <button type="button" className="btn-ghost" onClick={() => setMoviendo(false)}>Cancelar</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="btn-cta" onClick={() => aplicar('hecha')}>Marcar hecho</button>
+                      <button type="button" className="btn-ghost" onClick={() => setMoviendo(true)}>Mover fecha</button>
+                      <button type="button" className="btn-ghost" disabled={!soloActividades} title={soloActividades ? 'Queda cerrada con esa marca; no se borra y se puede reabrir' : 'Solo para actividades del plan'} onClick={() => aplicar('no_aplica')}>Ya no aplica</button>
+                    </>
+                  )}
+                  {!moviendo && arrastra > 0 && (
+                    <p className="hoy-lote-nota">{arrastra === 1 ? 'Incluye 1 entregable pendiente de esas actividades, que se cierra con ellas.' : `Incluye ${arrastra} entregables pendientes de esas actividades, que se cierran con ellas.`}</p>
+                  )}
+                  {error && <p className="hoy-lote-error" role="alert">{error}</p>}
+                </div>
+              )}
+              <ul>
+                {items.slice(0, tope).map((item) => {
+                  const Icono = ICONO_TIPO[item.tipo] ?? IconPendiente;
+                  const quien = responsable(item.responsableIds);
+                  const marcable = enLote && item.lote;
+                  return (
+                    <li key={item.clave} className={marcable ? 'hoy-li-marcable' : undefined} data-marcada={marcadas.has(item.clave) || undefined}>
+                      {marcable && (
+                        <label className="hoy-marca">
+                          <input type="checkbox" checked={marcadas.has(item.clave)} onChange={() => alternar(item.clave)} />
+                          <span className="sr-only">Seleccionar {item.titulo}</span>
+                        </label>
+                      )}
+                      <button type="button" className="hoy-fila" onClick={() => irA(item.ruta)}>
+                        {!marcable && <Icono className="hoy-fila-icono" aria-hidden="true" />}
+                        <span className="hoy-fila-texto">
+                          <strong>{item.titulo}</strong>
+                          <span className="hoy-fila-linea">
+                            <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
+                            <span>· {item.detalle}{quien ? ` · ${quien}` : ''}</span>
+                          </span>
+                        </span>
+                        {item.aviso
+                          ? <MarcaEstado tono={item.tono ?? 'pendiente'} className="hoy-fila-plazo">{item.aviso}</MarcaEstado>
+                          : item.fecha && <span className="hoy-fila-plazo hoy-fila-fecha tnum">{item.fecha === hoy ? 'Hoy' : fmtCorto(item.fecha)}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {items.length > tope && (g.id === 'atrasado'
+                ? <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerTodo(true)}>Ver las {items.length}</button>
+                : <p className="hoy-grupo-mas">y {items.length - tope} más</p>)}
+            </section>
+          );
+        })}
+        {r.total === 0 && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
-      <ViewGrid template="cols-thirds" className="hoy-columnas">
-        <ViewRegion eyebrow="Tu revisión" title="Por revisar" meta={`${r.porRevisar.length + r.correccionesVencidas.length}`} flush bodyClassName="hoy-lista">
-          {r.porRevisar.length + r.correccionesVencidas.length === 0 ? (
-            <EmptyState variant="compact" title="Nada por revisar" description="Cuando te envíen un producto aparece aquí." />
-          ) : (
-            <ul>
-              {[...r.porRevisar, ...r.correccionesVencidas].slice(0, MAXIMO).map((item) => (
-                <li key={item.id}>
-                  <button type="button" className="hoy-fila" onClick={() => irA('/panorama/revisiones')}>
-                    <ProyectoIdentidad proyecto={proyectoDe(item.proyecto.id) ?? item.proyecto} mostrarCodigo={false} />
-                    <strong>{item.entregable.nombre}</strong>
-                    <small>{item.ciclo.fase === 'comentarios' ? 'Corrección con plazo vencido' : item.ciclo.fase === 'listo' ? 'Espera tu revisión' : 'En tu revisión'}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <QuietAction onClick={() => irA('/panorama/revisiones')}>Abrir Por revisar</QuietAction>
-        </ViewRegion>
-
-        <ViewRegion eyebrow="De otros" title="Esperas" meta={r.esperasVencidas.length ? `${r.esperasVencidas.length} sin respuesta a tiempo` : `${r.esperas.length}`} flush bodyClassName="hoy-lista">
-          {r.esperas.length === 0 ? (
-            <EmptyState variant="compact" title="No esperas nada de nadie" description="Lo que pides a otros y aún no llega aparece aquí." />
-          ) : (
-            <ul>
-              {r.esperas.slice(0, MAXIMO).map((item) => (
-                <li key={item.id}>
-                  <button type="button" className="hoy-fila" data-tono={item.vencida ? 'atraso' : undefined} onClick={() => irA('/panorama/esperas')}>
-                    <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                    <strong>{item.que ?? item.destraba ?? 'Respuesta pendiente'}</strong>
-                    <small>
-                      {item.de ? `De ${item.de}` : 'Sin indicar de quién'}
-                      {item.hasta ? ` · ${item.vencida ? 'debía llegar' : 'hasta'} ${diaEnFrase(item.hasta, hoy)}` : ''}
-                    </small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <QuietAction onClick={() => irA('/panorama/esperas')}>Abrir Esperas</QuietAction>
-        </ViewRegion>
-
-        <ViewRegion eyebrow="Próximos 7 días" title="Entregas" meta={`${r.entregas.length}`} flush bodyClassName="hoy-lista">
-          {r.entregas.length === 0 ? (
-            <EmptyState variant="compact" title="Sin entregas esta semana" description="Los entregables al cliente con fecha cercana aparecen aquí." />
-          ) : (
-            <ul>
-              {r.entregas.slice(0, MAXIMO).map((item) => (
-                <li key={item.id}>
-                  <button type="button" className="hoy-fila" data-tono={item.vencida ? 'atraso' : undefined}
-                    onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregableId)}`)}>
-                    <ProyectoIdentidad proyecto={proyectoDe(item.proyecto.id) ?? item.proyecto} mostrarCodigo={false} />
-                    <strong>{item.nombre}</strong>
-                    <small>{item.vencida ? `Atrasada, era ${diaEnFrase(item.fecha, hoy)}` : conMayuscula(diaEnFrase(item.fecha, hoy))}</small>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <QuietAction onClick={() => irA('/panorama/vista-general')}>Ver la cartera</QuietAction>
-        </ViewRegion>
-      </ViewGrid>
-    </ViewGrid>
+      <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">
+        <h2 id="hoy-agenda-titulo" className="hoy-grupo-titulo">Agenda de hoy</h2>
+        {r.agenda.length === 0 ? (
+          <p className="hoy-vacio">Nada en el calendario hoy.</p>
+        ) : (
+          <ul>
+            {r.agenda.map((e) => (
+              <li key={e.id} className="hoy-agenda-fila">
+                <span className="hoy-agenda-hora tnum">{e.hora ?? 'Todo el día'}</span>
+                <span className="hoy-fila-texto">
+                  <strong>{e.titulo}</strong>
+                  {proyectoDe(e.proyectoId) && <small>{proyectoDe(e.proyectoId).nombre}</small>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <QuietAction onClick={() => irA('/calendario/calendario')}>Abrir el calendario</QuietAction>
+      </aside>
+    </div>
   );
 }

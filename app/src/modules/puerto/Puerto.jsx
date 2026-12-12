@@ -13,6 +13,7 @@ import {
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
+import { entregableCerrado } from '../../lib/domain.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
@@ -29,6 +30,13 @@ import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoar
 import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { antetituloDe } from '../../app/destinos.js';
+
+// En Hoy el antetítulo es la fecha («Viernes 11 de diciembre»): el título ya
+// dice dónde estás.
+const fechaConDia = (iso) => {
+  const texto = new Date(`${iso}T12:00:00`).toLocaleDateString('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+};
 import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -171,7 +179,7 @@ export default function Puerto({
     ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
-      .filter((e) => e.estado !== 'entregado' && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
+      .filter((e) => !entregableCerrado(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
     const semana = lunesDe(hoy);
     const carga = matrizCarga(data, [semana]).get(semana);
     const sobrecargados = [...(carga?.entries() ?? [])]
@@ -212,7 +220,7 @@ export default function Puerto({
   return (
     <div className="page-frame puerto-frame">
       <PageHeader
-        eyebrow={antetituloDe('panorama', seccion) ?? 'Hoy'}
+        eyebrow={seccion === 'hoy' ? fechaConDia(hoy) : antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         meta={<Cifras items={[
