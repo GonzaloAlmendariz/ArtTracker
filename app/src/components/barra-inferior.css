@@ -392,3 +392,50 @@
   .app-shell .page-header > .page-header-descripcion { order: 1; }
   .app-shell .page-header > .page-header-end { order: 2; }
 }
+
+/* Plan › Lista en iPhone (tanda de estética, 12 dic): el nombre de cada
+   actividad se leía en una columna de 90 px («Capacitación de / encuestadore
+   / s»). El nombre y su fecha ocupan la fila; responsable, esfuerzo y
+   acciones bajan a una segunda línea, alineados a la derecha. */
+@media (max-width: 767px) {
+  .app-shell .acts-fila { flex-wrap: wrap; row-gap: var(--space-1); justify-content: flex-end; }
+  .app-shell .acts-fila > .acts-fila-info { flex: 1 1 0; min-width: 62%; }
+  .app-shell .acts-quien { min-width: 0; }
+}
+
+/* Equipo › Personas en iPhone: la tabla de seis columnas cortaba el cargo
+   («Prac / tica / nte») y escondía el nombre. Cada persona pasa a ser una
+   tarjeta: nombre y acciones arriba, cargo y grupo, y sus proyectos. */
+@media (max-width: 767px) {
+  .app-shell .equipo-gestion-table { display: block; width: 100%; table-layout: auto; }
+  .app-shell .equipo-gestion-table caption,
+  .app-shell .equipo-gestion-table thead { display: none; }
+  .app-shell .equipo-gestion-table tbody { display: grid; gap: var(--space-2); padding: var(--space-2); }
+  .app-shell .equipo-gestion-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "persona persona acciones"
+      "rol grupo grupo"
+      "proyectos proyectos proyectos"
+      "trabajo trabajo trabajo";
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+  }
+  .app-shell .equipo-gestion-table tr > :is(th, td) {
+    display: block; height: auto !important; min-height: 0; width: auto;
+    padding: 0; border: 0; background: transparent; min-width: 0;
+  }
+  .app-shell .equipo-gestion-table .equipo-gestion-persona-cell { grid-area: persona; }
+  .app-shell .equipo-gestion-table .equipo-gestion-rol { grid-area: rol; white-space: nowrap; }
+  .app-shell .equipo-gestion-table .equipo-gestion-grupo { grid-area: grupo; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-shell .equipo-gestion-table .equipo-gestion-proyectos-cell { grid-area: proyectos; }
+  .app-shell .equipo-gestion-table .equipo-col-metrica { grid-area: trabajo; }
+  .app-shell .equipo-gestion-table .equipo-gestion-actions-cell { grid-area: acciones; align-self: start; }
+  .app-shell .equipo-gestion-table .equipo-gestion-proyectos { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; min-height: 0; }
+  .app-shell .equipo-gestion-table .equipo-gestion-sin { min-height: 0; }
+  .app-shell .equipo-gestion-table .equipo-gestion-metric { display: flex; align-items: baseline; gap: var(--space-1); }
+}

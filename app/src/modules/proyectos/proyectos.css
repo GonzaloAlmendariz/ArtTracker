@@ -2149,3 +2149,15 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   .acts-etapa-head:focus-within .acts-mini,
   .acts-mini:focus-visible { opacity: 1; }
 }
+
+/* Plan › Lista (tanda de estética, 12 dic): todas las filas leen en las mismas
+   columnas. Una macro sin micros no tiene flecha de colapso y su casilla, su
+   nombre y su fecha quedaban 28 px a la izquierda; la serie periódica, con un
+   icono más angosto que la casilla, 32 px. Se reserva el mismo hueco. */
+.acts-macro > .acts-fila:not(:has(> .acts-colapso)) > .activity-completion-trigger {
+  margin-inline-start: calc(var(--space-5) + var(--space-2));
+}
+.acts-fila.is-serie > .acts-serie-icono {
+  margin-inline-start: calc(var(--space-5) + var(--space-2));
+  width: calc(var(--space-7) + var(--space-1));
+}
