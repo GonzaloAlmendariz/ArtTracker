@@ -163,7 +163,7 @@ export default function Hoy({ data, hoy, navegar }) {
                           <strong>{item.titulo}</strong>
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                            <span>· {item.detalle}{quien ? ` · ${quien}` : ''}</span>
+                            <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{item.detalle}{quien ? ` · ${quien}` : ''}</span>
                           </span>
                         </span>
                         {item.aviso
