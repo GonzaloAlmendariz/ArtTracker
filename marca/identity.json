@@ -5,14 +5,14 @@
     "name": "ArtTracker",
     "mode": "evolution",
     "status": "frozen",
-    "version": "1.2.0",
-    "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
+    "version": "1.3.0",
+    "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76",
     "owners": [
       "Gonzalo Almendáriz"
     ]
   },
   "brief": {
-    "purpose": "Dar al analista una vista de mando única sobre múltiples proyectos de investigación cuantitativa en paralelo: estado por proyecto, tareas por responsable, carga presente y futura del equipo, y una bitácora viva que conserve avances, dificultades y observaciones.",
+    "purpose": "Permitir al analista o líder de cartera detectar desviaciones y decidir a tiempo sobre proyectos de investigación y consultoría en un sistema local y trazable: estado por proyecto, tareas por responsable, carga del equipo y una bitácora viva.",
     "audiences": [
       "Analista (Gonzalo): planifica, asigna, registra, reporta — usuario primario",
       "Equipo cuanti (practicantes y consultores): consultan sus tareas y avances"
@@ -50,7 +50,7 @@
   },
   "strategy": {
     "promise": "Todo el paralelismo del equipo, legible en una pantalla.",
-    "positioning": "No es un clon de Jira/Asana: modela el dominio real del equipo cuanti — etapas de estudio, macro/micro actividades, bitácora viva como ciudadana de primera clase y carga paralela como vista central.",
+    "positioning": "Centro operativo local-first para una cartera de investigación y consultoría; conserva la especialización de etapas, macros, micros, capacidad y memoria. No es un clon de Jira/Asana.",
     "personality": [
       "serena",
       "precisa",
@@ -153,6 +153,15 @@
       "findings": [
         "El dueño propuso centrar los módulos y abrir a su lado un riel en C animado con los iconos de las secciones, inspirado en la barra de otra app suya (pestaña que se ensancha, resorte, nombre que llega después, salto y presión del icono)",
         "En el prototipo interactivo eligió: empuja el contenido, se ensancha al pasar el puntero, curva con resorte y nombres en dos líneas; pidió una franja más angosta porque la primera versión ocupaba mucho ancho"
+      ]
+    },
+    {
+      "id": "investigacion-estetica-2026-12-12",
+      "type": "research",
+      "location": "marca/identity-evolution-v1.3.md#adenda-visual",
+      "confidence": "high",
+      "findings": [
+        "Cinco investigaciones paralelas (estética, navegación, distribución, nativo Apple, detalle y accesibilidad) con capturas y medición sobre ?demo: 23 pesos tipográficos, 115 reglas en MAYÚSCULAS, 7 a 9 radios por pantalla, 62 degradados, color de proyecto en la miga y la sección activa, acento oscuro de neón y 13 duraciones. Aprobada por el dueño el 12 dic 2026"
       ]
     }
   ],
@@ -503,6 +512,23 @@
         "El splash (BrandBootMark) reproduce la geometría canónica y verificar-marca lo comprueba",
         "El icono macOS (app/build/icon.png) se regenera desde el app icon"
       ]
+    },
+    {
+      "id": "d25-identidad-1-3-calma",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-12-12T07:49:36-05:00",
+      "rationale": "Refreeze 1.3 aprobado por el dueño tras la investigación de estética del 12 dic (cinco informes, «Mesa de cartas en calma»). La identidad se queda (Petróleo, isotipo Cascada, riel en C); cambia la ejecución acumulada: una voz tipográfica de tres pesos sin rótulos en MAYÚSCULAS sobre los títulos, tinta 2 separada de la 3, radios 6/8/12/16, dos sombras, botón primario plano sin degradado, oscuro tranquilo con acento #7FCFC0 y filetes por transparencia, y movimiento en tres duraciones. El color de proyecto se apaga al pintar (sin migrar datos) y vive solo en punto, icono o barra; miga, sección activa y enlaces siempre en Petróleo. También incorpora el propósito y el posicionamiento de la propuesta 1.3 de julio.",
+      "status": "approved",
+      "evidence_ids": [
+        "investigacion-estetica-2026-12-12"
+      ],
+      "conditions": [
+        "Pesos permitidos en CSS: 400, 500 y 600 (el wordmark usa 800); check-visual-kit lo vigila",
+        "El hex guardado de cada proyecto no cambia; el tono apagado se calcula al pintar (lib/colorProyecto.js)",
+        "La firma de la C (resorte, escalonado 28 ms, salto del icono 380 ms) se conserva como excepción gobernada",
+        "Nada de franjas laterales de color en bloques ni tarjetas (regla del dueño, qa:franjas)"
+      ]
     }
   ],
   "territories": [
@@ -603,7 +629,7 @@
         },
         {
           "name": "ink-secondary",
-          "value": "#5A6B67",
+          "value": "#4A5955",
           "role": "structural"
         },
         {
@@ -740,7 +766,8 @@
         "--module-accent resuelve a var(--primary) en todos los scopes mientras d14-chrome-monocromo esté vigente; nunca hex por regla",
         "Vecindad gobernada: success (#16A34A, verde brillante) convive con el primario teal oscuro; toda superficie que los mezcle exige verificación explícita de distinguibilidad en la auditoría",
         "Literales sancionados de los patrones maestros del ecosistema (material y estados activos): rgba(248,250,253,.84), rgba(246,248,252,.76), inset rgba(0,0,0,.08) del pill activo y color-mix(#000 14%) del CTA — cualquier otro hex/rgba fuera de tokens es deriva [v1.0.1]",
-        "Paleta asignable (extensions.arttracker.paleta_asignable): única fuente de color para categorías/estados editables Y el color característico de cada proyecto (editable en la Ficha; tiñe barras del Gantt, hairlines de tarjetas y puntos de lista); el color asignado es dato, no chrome, y nunca reemplaza semánticos [v1.0.4 D8, ampliado v1.0.6 D10]"
+        "Paleta asignable (extensions.arttracker.paleta_asignable): única fuente de color para categorías/estados editables y el color característico de cada proyecto (editable en la Ficha). El hex guardado es dato y no se migra; al pintar se mapea a su tono apagado (tonos_pintados). El color de proyecto vive solo en un punto, el icono o las barras del Gantt: nunca en texto de cabecera, miga, sección activa, fondos ni degradados [v1.3.0 D25]",
+        "Un solo color que actúa: Petróleo es el único color interactivo; miga, sección activa de la C y enlaces van siempre en Petróleo [v1.3.0 D25]"
       ]
     },
     "typography": {
@@ -751,11 +778,11 @@
       "scale": [
         {
           "name": "display",
-          "value": "28px/1.2/680"
+          "value": "28px/1.2/600"
         },
         {
           "name": "title",
-          "value": "22px/1.25/640"
+          "value": "22px/1.25/600"
         },
         {
           "name": "section",
@@ -779,7 +806,7 @@
         },
         {
           "name": "micro",
-          "value": "11px/1.2/600 MAYÚSCULAS +0.06em"
+          "value": "11px/1.3/500 en oración"
         }
       ]
     },
@@ -800,7 +827,7 @@
     "geometry": {
       "principle": "El radio comunica el tipo de contenedor; spacing y rails parten de 4px, mientras las recetas de componente fuera de escala se enumeran como pines gobernados",
       "rules": [
-        "Radio control 10 · tarjeta 14 · panel 16 · overlay grande 20 · chip/pill 999",
+        "Radio interior 6 · control 8 · hoja (tarjeta y panel) 12 · capa (diálogo, menú) 16 · círculo 999 solo para avatar, punto y conteo; los botones no son píldoras [v1.3.0]",
         "Altura control default 28 · toolbar/CTA 36 · checkbox 16",
         "Switch 44×24, knob 18, recorrido left 2→22 — geometría maestra única",
         "Shell de navegación: riel fijo de 56px (sidebar-w-collapsed); --sidebar-w (208px) queda como unidad de columnas; contenido fluid minmax(0,1fr); margen y gutter principales 12px",
@@ -810,14 +837,10 @@
       ]
     },
     "elevation": {
-      "principle": "Lo que empuja en flujo no flota; solo lo que se superpone usa niveles altos. Sombra fría del rgb del primario, jamás negro puro.",
+      "principle": "Dos niveles. Lo que empuja en flujo lleva e1 (filete + sombra de 1 px); solo lo que se superpone usa e2. Sombra fría, jamás negro puro. Ninguna superficie combina degradado y sombra.",
       "rules": [
-        "low: 0 1px 2px rgba(19,78,74,0.04) — reposo",
-        "soft: 0 6px 18px rgba(19,78,74,0.06) — tarjetas",
-        "med: 0 14px 30px rgba(19,78,74,0.08) — hover-lift",
-        "high: 0 24px 60px rgba(19,78,74,0.14) — diálogos",
-        "raised: 0 1px 1px rgba(15,23,42,0.04), 0 10px 28px rgba(15,23,42,0.07) — workbench",
-        "popover: 0 22px 60px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08) — flotantes"
+        "e1: 0 1px 2px rgba(19,78,74,0.05) — hoja, tarjeta, panel, barra (low, soft y raised son alias)",
+        "e2: 0 1px 3px rgba(15,23,42,0.06), 0 12px 32px rgba(15,23,42,0.12) — menú, popover, diálogo (med, high y popover son alias)"
       ]
     },
     "focus": {
@@ -874,12 +897,12 @@
       ]
     },
     "motion": {
-      "principle": "Rápido, con easing de salida dominante; nada supera 420ms salvo excepción gobernada; vía reducida obligatoria",
+      "principle": "Tres duraciones: rápido 120 (hover, presión, color, foco), medio 200 (menús, avisos, contenido de ruta) y lento 300 (paneles, diálogos, la C). Dos curvas: salida y estándar; el resorte solo en la firma de la C. Vía reducida obligatoria",
       "rules": [
-        "Duraciones: press 120 · fast 160 · base 220 · panel 280 · slow 420 (ms)",
-        "Easings: salida cubic-bezier(.23,1,.32,1) dominante · estándar cubic-bezier(.2,0,0,1) · drawer cubic-bezier(.32,.72,0,1) · productivo cubic-bezier(.16,1,.3,1) · in-out cubic-bezier(.77,0,.175,1)",
+        "Duraciones: rápido 120 · medio 200 · lento 300 (ms). press y fast son alias de rápido; base de medio; panel y slow de lento [v1.3.0]",
+        "Easings: salida cubic-bezier(.23,1,.32,1) dominante · estándar cubic-bezier(.2,0,0,1) · in-out solo para brillos y barras de carga; drawer y productivo son alias de salida [v1.3.0]",
         "Offsets de ruta: enter y+8 · forward x+12 · back x−12",
-        "Firma PageFrame en toda ruta: cuerpo 190ms / header 150ms / toolbar 160ms, easing de salida",
+        "Firma PageFrame en toda ruta: cuerpo 200ms / header 200ms / toolbar 200ms, easing de salida",
         "Firma de arranque del isotipo: stagger 60ms por elemento (slow + productivo)",
         "CSS puro tokenizado; sin librerías JS de animación",
         "Llegada con resorte [D23]: cubic-bezier(.32,1.2,.5,1), con un leve sobrepaso, solo para lo que llega en la navegación (riel en C, píldora de sección, salto del icono activo); al cerrar se usa la salida, sin rebote. Riel en C: stagger 28ms por sección, la C se estira 40ms después de ensancharse, el nombre llega 80ms después del espacio, salto del icono 82%→100% en 380ms y presión a 88%. La forma de la C se dibuja por cuadro en SVG con estos mismos tokens leídos del CSS"
@@ -1004,8 +1027,8 @@
           "path": "app/src/app/tokens.css",
           "ownership": "generated",
           "status": "verified",
-          "identity_version": "1.2.0",
-          "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+          "identity_version": "1.3.0",
+          "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
         }
       ]
     },
@@ -1097,8 +1120,8 @@
       "path": "marca/identity/tokens.css",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.2.0",
-      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+      "identity_version": "1.3.0",
+      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
     },
     {
       "id": "brand-svg-suite",
@@ -1106,8 +1129,8 @@
       "path": "marca/identity/brand/",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.2.0",
-      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+      "identity_version": "1.3.0",
+      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
     },
     {
       "id": "identity-reference",
@@ -1115,8 +1138,8 @@
       "path": "marca/identity/identity-reference.md",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.2.0",
-      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+      "identity_version": "1.3.0",
+      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
     },
     {
       "id": "logo-suite-produccion",
@@ -1124,8 +1147,8 @@
       "path": "marca/logo/",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.2.0",
-      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+      "identity_version": "1.3.0",
+      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
     },
     {
       "id": "tokens-espejo-externo",
@@ -1133,8 +1156,8 @@
       "path": "marca/tokens/tokens.css",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.2.0",
-      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+      "identity_version": "1.3.0",
+      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
     }
   ],
   "extensions": {
@@ -1156,10 +1179,26 @@
           "signal": "Marea"
         },
         "semantic_pairs": {
-          "success": ["status-success", "status-success-bg", "status-success-fg"],
-          "warn": ["status-warn", "status-warn-bg", "status-warn-fg"],
-          "danger": ["status-danger", "status-danger-bg", "status-danger-fg"],
-          "info": ["status-info", "status-info-bg", "status-info"]
+          "success": [
+            "status-success",
+            "status-success-bg",
+            "status-success-fg"
+          ],
+          "warn": [
+            "status-warn",
+            "status-warn-bg",
+            "status-warn-fg"
+          ],
+          "danger": [
+            "status-danger",
+            "status-danger-bg",
+            "status-danger-fg"
+          ],
+          "info": [
+            "status-info",
+            "status-info-bg",
+            "status-info"
+          ]
         },
         "data_sequence": [
           "data-sequential-1",
@@ -1182,11 +1221,13 @@
           "body-medium": "Énfasis sin bold",
           "note": "Texto secundario",
           "caption": "Metadatos y leyendas",
-          "micro": "Micro-etiquetas en mayúsculas"
+          "micro": "Rótulos y conteos en oración; MAYÚSCULAS solo en cabeceras de tabla y del Gantt"
         },
         "rules": [
+          "Tres pesos: 400 lectura, 500 controles y filas, 600 títulos y cifras. Nada sobre 600 salvo el wordmark (800)",
           "Peso de controles 500 en macOS y 600 en Windows",
-          "Jerarquía con tamaño, peso, color y espacio coherentes",
+          "Sin rótulo en MAYÚSCULAS sobre un título: un bloque lleva un solo título",
+          "Jerarquía con tamaño y tinta antes que con peso",
           "Sin webfonts; métricas y datos usan tabular-nums"
         ]
       },
@@ -1209,8 +1250,18 @@
         "content_gutter": 12,
         "control_height": 28,
         "cta_height": 36,
-        "switch": [44, 24, 18],
-        "radii": [10, 14, 16, 20, 999]
+        "switch": [
+          44,
+          24,
+          18
+        ],
+        "radii": [
+          6,
+          8,
+          12,
+          16,
+          999
+        ]
       },
       "exception_history": [
         {
@@ -1241,14 +1292,14 @@
       },
       "motion_tokens": {
         "press": 120,
-        "fast": 160,
-        "base": 220,
-        "panel": 280,
-        "slow": 420,
+        "fast": 120,
+        "base": 200,
+        "panel": 300,
+        "slow": 300,
         "easing_salida": "cubic-bezier(.23,1,.32,1)",
         "easing_estandar": "cubic-bezier(.2,0,0,1)",
-        "easing_drawer": "cubic-bezier(.32,.72,0,1)",
-        "easing_productivo": "cubic-bezier(.16,1,.3,1)",
+        "easing_drawer": "cubic-bezier(.23,1,.32,1)",
+        "easing_productivo": "cubic-bezier(.23,1,.32,1)",
         "easing_inout": "cubic-bezier(.77,0,.175,1)",
         "easing_llegada": "cubic-bezier(.32,1.2,.5,1)",
         "riel_stagger": 28,

@@ -40,7 +40,7 @@ function validarOportunidad(oportunidad, { requiereFecha = true } = {}) {
 
 function ErrorCampo({ id, children }) {
   if (!children) return null;
-  return <small id={id} role="alert" style={{ color: 'var(--danger-fg)', fontSize: 'var(--text-micro)', fontWeight: 650, letterSpacing: 0, textTransform: 'none' }}>{children}</small>;
+  return <small id={id} role="alert" style={{ color: 'var(--danger-fg)', fontSize: 'var(--text-micro)', fontWeight: 600, letterSpacing: 0, textTransform: 'none' }}>{children}</small>;
 }
 
 export default function OportunidadesCartera({ data, mutate, abrirProyecto, seleccionadaInicialId = null }) {

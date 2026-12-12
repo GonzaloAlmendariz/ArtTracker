@@ -22,7 +22,7 @@
 }
 .bitacora-pulso-copy { display: grid; gap: var(--space-1); }
 .bitacora-pulso-resumen { color: var(--text-faint); font-size: var(--text-caption); }
-.bitacora-pulso-resumen strong { color: var(--text); font-weight: 800; }
+.bitacora-pulso-resumen strong { color: var(--text); font-weight: 600; }
 .bitacora-pulso-visual { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(var(--column-context), .34fr); gap: var(--space-4); }
 .bitacora-pulso-visual > aside { min-width: 0; container: pulso-leyenda / inline-size; display: grid; align-content: center; gap: var(--space-2); padding-left: var(--space-4); border-left: 1px solid var(--border); }
 .bitacora-pulso-visual > aside > span { display: grid; }
@@ -48,7 +48,7 @@
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--ink-secondary);
-  font: inherit; font-size: var(--text-caption); font-weight: 650;
+  font: inherit; font-size: var(--text-caption); font-weight: 600;
   padding: var(--space-2) var(--space-1);
   cursor: pointer;
   transition: background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
@@ -132,7 +132,7 @@
   background: var(--module-soft);
   color: var(--module-accent);
   font-size: var(--text-caption);
-  font-weight: 700;
+  font-weight: 600;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-std);
 }
 .bitacora-template-btn:disabled { opacity: .55; cursor: default; }
@@ -189,19 +189,20 @@
   background: var(--surface-2);
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 780;
+  font-weight: 600;
 }
 .bitacora-dia-linea { flex: 1; height: 1px; background: var(--border-strong); }
-.bitacora-lista { display: grid; gap: var(--space-3); }
-/* Cada entrada dentro de la región: relleno suave sin segundo borde ni
-   sombra. El borde queda transparente para que la entrada señalada (a la que
-   se llega desde otra vista) se marque sin mover nada. */
+.bitacora-lista { display: grid; gap: 0; }
+/* Cada entrada es una fila de la hoja (identidad 1.3: sin cajas dentro de
+   cajas): sin relleno, separada por un filete. El borde transparente deja
+   marcar la entrada señalada (a la que se llega desde otra vista) sin mover
+   nada. */
 .bitacora-item {
   position: relative;
   overflow: hidden;
   border: 1px solid transparent;
-  border-radius: var(--radius-card);
-  background: var(--contenedor-interior);
+  border-radius: var(--radius-control);
+  background: transparent;
   transition: border-color var(--dur-fast) var(--ease-std), box-shadow var(--dur-fast) var(--ease-std);
 }
 /* Entrada a la que se llegó desde otra vista (Registro de decisiones). */
@@ -210,11 +211,7 @@
   box-shadow: 0 0 0 var(--active-rail-w) var(--primary-soft);
 }
 .bitacora-item[aria-current="true"]:focus { outline: none; }
-.bitacora-item[data-tipo="reunion"] {
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--module-accent) 6%, transparent), transparent 38%),
-    var(--contenedor-interior);
-}
+.bitacora-lista > .bitacora-item:not(:last-child):not([aria-current="true"]) { border-bottom-color: var(--border); border-radius: 0; }
 .bitacora-item .log-entry {
   border: 0;
   border-radius: 0;
@@ -274,7 +271,7 @@
   border-radius: var(--radius-control);
   color: var(--module-accent);
   font-size: var(--text-caption);
-  font-weight: 750;
+  font-weight: 600;
   transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
 }
 .bitacora-item-toggle svg {

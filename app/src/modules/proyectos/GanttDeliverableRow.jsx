@@ -6,6 +6,7 @@ import { ESTADO_ENTREGABLE_LABEL, fmtCorto } from '../../lib/domain.js';
 import { entregableVencido, textoDeProducto } from '../../lib/revision.js';
 import { tramosDeRevision } from '../../lib/recorrido-entregable.js';
 import { IconEntregable } from '../../lib/icons.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 // Elegir el entregable (su nombre o su rombo) abre su detalle de lectura,
 // como una macro o una micro (dueño, 1 oct): editar se pide desde ahí.
@@ -36,7 +37,7 @@ export default function GanttDeliverableRow({
   return (
     <div
       className={`gantt-row is-entregable ${ciclo.tramos.length ? 'con-ciclo' : ''} ${fila.esExterno ? 'is-external' : ''} ${fila.estado === 'entregado' ? 'is-entregado' : ''} ${vencido ? 'is-vencida' : ''} ${vinculada ? 'is-linked' : ''} ${seleccionada ? 'is-selected' : ''}`}
-      style={{ '--p-color': fila.pColor }}
+      style={{ '--p-color': colorPintado(fila.pColor) }}
       onMouseEnter={onResaltar}
       onMouseLeave={onLiberar}
       onFocus={onResaltar}

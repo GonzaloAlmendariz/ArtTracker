@@ -97,7 +97,7 @@ export default function Hoy({ data, hoy, navegar }) {
   };
 
   return (
-    <div className="hoy hoy-lectura">
+    <div className="hoy hoy-lectura lista-lectura">
       <section className="panel hoy-principal" aria-labelledby="hoy-frase">
         <header className="hoy-cabeza">
           <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
@@ -262,6 +262,9 @@ export default function Hoy({ data, hoy, navegar }) {
           </ul>
         )}
         <QuietAction onClick={() => irA('/calendario/calendario')}>Abrir el calendario</QuietAction>
+        {/* Esperas y Alertas viven en Hoy (dueño, 12 dic): sin pestaña propia; el
+            tablero completo de esperas sigue a un toque. */}
+        <QuietAction onClick={() => irA('/panorama/esperas')}>Ver todas las esperas</QuietAction>
       </aside>
     </div>
   );

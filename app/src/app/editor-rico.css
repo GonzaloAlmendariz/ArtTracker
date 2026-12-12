@@ -198,7 +198,7 @@
   padding: 0 var(--space-1);
   border-radius: var(--radius-compact);
   font-size: .94em;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -254,7 +254,7 @@
   border-radius: var(--radius-small);
   background: color-mix(in srgb, var(--primary) 10%, var(--surface-paper));
   color: var(--primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 .bitacora-ref--macro,
 .bitacora-ref--micro {
@@ -291,9 +291,7 @@
   padding: var(--space-1) var(--space-2) 0;
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
+  font-weight: 600;
 }
 .editor-ref-opcion {
   display: grid;
@@ -314,7 +312,7 @@
   height: var(--icon-standard);
   border-radius: var(--radius-compact);
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 600;
 }
 .editor-ref-marca--persona { background: var(--module-soft); color: var(--module-accent); }
 .editor-ref-marca--fecha,
@@ -331,7 +329,7 @@
      cuál de dos micros parecidas se estaba eligiendo. */
   overflow-wrap: anywhere;
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .editor-ref-texto small { color: var(--text-faint); font-size: var(--text-micro); }
 
@@ -357,4 +355,78 @@
 @media (prefers-reduced-motion: reduce) {
   .editor-rico,
   .editor-rico-btn { transition-duration: 0ms; }
+}
+
+/* --- Escritura inteligente a la vista (revisión del 12 dic) ---------------
+   Las teclas que el editor entiende («/», «@», «$», «#») viven como pastillas
+   a la derecha de la barra: se ven antes de escribir y siguen ahí después. */
+.editor-rico-herramientas {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.editor-rico-herramientas + .editor-rico-extra { margin-left: var(--space-2); }
+.editor-rico-herramienta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: calc(var(--h-control-standard) - var(--space-1));
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  color: var(--text-soft);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std), border-color var(--dur-fast) var(--ease-std);
+}
+.editor-rico-herramienta kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--space-4) + var(--space-1));
+  height: calc(var(--space-4) + var(--space-1));
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1;
+}
+.editor-rico-herramienta:hover { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
+.editor-rico-herramienta:hover kbd { background: var(--surface); }
+.editor-rico-herramienta:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 1px; }
+
+/* --- Nota del reporte y de la reunión: un solo marco --------------------
+   Antes, la barra flotaba suelta encima y el campo tenía su propio borde
+   (captura del dueño, 12 dic): parecían dos piezas. Ahora barra y lienzo son
+   una sola tarjeta, con el anillo de foco en el marco completo. */
+.reunion-proyecto-editor > .editor-rico.is-compacto {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow-xs, none);
+}
+.reunion-proyecto-editor > .editor-rico.is-compacto:focus-within {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-primary) 18%, transparent);
+}
+.reunion-proyecto-editor > .editor-rico.is-compacto .editor-rico-barra {
+  opacity: 1;
+  padding-inline: var(--space-2);
+  border-bottom-color: var(--border);
+  background: var(--surface-subtle);
+}
+.reunion-proyecto-editor > .editor-rico.is-compacto .editor-rico-superficie {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+@media (max-width: 767px) {
+  .editor-rico-herramienta { font-size: 0; gap: 0; padding: 0; }
+  .editor-rico-herramienta kbd { font-size: var(--text-caption); }
 }

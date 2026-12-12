@@ -5,7 +5,7 @@
 .oportunidades-context { display: flex; align-items: center; gap: var(--space-2); }
 .oportunidades-context > svg { width: var(--size-control-standard); height: var(--size-control-standard); padding: var(--space-1); border-radius: var(--radius-small); background: var(--primary-soft); color: var(--primary); }
 .oportunidades-context > span { display: grid; gap: 1px; }
-.oportunidades-context small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.oportunidades-context small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .oportunidades-context strong { font-size: var(--text-note); }
 .oportunidades-kpis { display: flex; align-items: stretch; gap: var(--space-1); }
 .oportunidades-kpis > span { min-width: calc(var(--grid-module) + 2px); display: grid; align-content: center; padding: var(--space-1) var(--space-2); border-left: 1px solid var(--border); }
@@ -14,7 +14,7 @@
 /* Fila implícita clampada: flujo e inspector igualan altura y cada región
    gestiona su propio desborde (H-3/H-4). */
 .oportunidades-workbench { grid-auto-rows: minmax(0, 1fr); }
-.oportunidades-vista-toggle { min-height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.oportunidades-vista-toggle { min-height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .oportunidades-vista-toggle:hover { border-color: var(--primary-border); background: var(--primary-soft); }
 /* Región dominante: el body de la región es el dueño del scroll horizontal;
    cada carril del flujo conserva su scroll vertical propio (como el tablero). */
@@ -48,7 +48,7 @@
 .oportunidad-notas p { color: var(--text-soft); font-size: var(--text-caption); line-height: 1.5; white-space: pre-wrap; }
 .oportunidad-inspector-grid, .oportunidad-form-nueva { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 /* Mismo rótulo que `.field > label` (V18). */
-.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; align-content: start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
+.oportunidad-inspector-grid label, .oportunidad-form-nueva label { min-width: 0; display: grid; align-content: start; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 .oportunidad-inspector-grid .ancho, .oportunidad-form-nueva .ancho { grid-column: 1 / -1; }
 .oportunidad-inspector-grid input, .oportunidad-inspector-grid select, .oportunidad-inspector-grid textarea,
 .oportunidad-form-nueva input, .oportunidad-form-nueva select { width: 100%; min-width: 0; height: var(--space-7); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-micro); text-transform: none; letter-spacing: 0; }
@@ -64,9 +64,7 @@
   position: relative; isolation: isolate; min-height: 0; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, .92fr) minmax(var(--column-inspector-roomy), .72fr);
   align-items: center; gap: var(--space-9); padding: var(--space-8) var(--space-9);
-  background:
-    radial-gradient(circle at 84% 46%, color-mix(in srgb, var(--primary-soft) 54%, transparent) 0%, transparent 36%),
-    linear-gradient(132deg, color-mix(in srgb, var(--primary-soft) 58%, var(--surface)) 0%, var(--surface) 54%);
+  background: var(--surface);
 }
 .oportunidades-empty::before {
   content: ""; position: absolute; z-index: -1; inset: var(--space-4);
@@ -82,7 +80,7 @@
 .oportunidades-empty-steps { display: grid; gap: 0; list-style: none; padding: 0; }
 .oportunidades-empty-steps li { position: relative; min-height: var(--h-nav-item); display: grid; grid-template-columns: var(--size-control-standard) minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: var(--space-2) 0; }
 .oportunidades-empty-steps li:not(:last-child)::after { content: ""; position: absolute; left: calc(var(--size-control-standard) / 2); top: calc(var(--size-control-standard) + var(--space-1)); bottom: calc(var(--space-1) * -1); width: 1px; background: linear-gradient(var(--primary-border), var(--border)); }
-.oportunidades-empty-steps li > span { position: relative; z-index: 1; width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border: 1px solid var(--primary-border); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--primary-soft) 74%, var(--surface)); color: var(--primary); font-size: var(--text-micro); font-weight: 850; box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 82%, transparent); }
+.oportunidades-empty-steps li > span { position: relative; z-index: 1; width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border: 1px solid var(--primary-border); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--primary-soft) 74%, var(--surface)); color: var(--primary); font-size: var(--text-micro); font-weight: 600; box-shadow: 0 0 0 2px color-mix(in srgb, var(--surface) 82%, transparent); }
 .oportunidades-empty-steps li > div { display: grid; gap: var(--space-1); }
 .oportunidades-empty-steps strong { font-size: var(--text-note); }
 .oportunidades-empty-steps p { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
@@ -102,9 +100,9 @@
 .oportunidades-radar-axis { position: absolute; z-index: 1; left: var(--space-5); right: var(--space-5); top: 50%; height: 1px; background: linear-gradient(90deg, transparent, var(--primary-border), transparent); }
 .oportunidades-radar-center { position: absolute; z-index: 2; inset: 50% auto auto 50%; transform: translate(-50%, -50%); width: calc(var(--grid-module) + var(--space-7)); height: calc(var(--grid-module) + var(--space-7)); display: grid; place-items: center; align-content: center; gap: 1px; border: 1px solid var(--primary-border); border-radius: var(--radius-pill); background: var(--surface); color: var(--primary); }
 .oportunidades-radar-center svg { width: var(--icon-standard); height: var(--icon-standard); }
-.oportunidades-radar-center small { color: var(--text-faint); font-size: var(--text-micro); text-transform: uppercase; letter-spacing: .08em; }
+.oportunidades-radar-center small { color: var(--text-faint); font-size: var(--text-micro); }
 .oportunidades-radar-center strong { font-size: var(--text-note); }
-.oportunidades-radar-node { position: absolute; z-index: 2; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-soft); font-size: var(--text-micro); font-weight: 750; box-shadow: var(--shadow-low); }
+.oportunidades-radar-node { position: absolute; z-index: 2; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; box-shadow: var(--shadow-low); }
 .radar-node-solicitud { top: var(--space-5); left: 50%; transform: translateX(-50%); }
 .radar-node-viabilidad { top: 34%; right: var(--space-3); }
 .radar-node-propuesta { right: 14%; bottom: 18%; }

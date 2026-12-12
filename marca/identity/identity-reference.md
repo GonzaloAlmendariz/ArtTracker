@@ -1,9 +1,9 @@
 <!-- GENERATED — no editar a mano. Fuente: marca/identity.json -->
 # ArtTracker — referencia de identidad compilada
 
-- identity: **ArtTracker** v1.2.0 (frozen)
-- manifest_hash: `sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366`
-- generator: arttracker-identity-compiler v1.2.1
+- identity: **ArtTracker** v1.3.0 (frozen)
+- manifest_hash: `sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76`
+- generator: arttracker-identity-compiler v1.3.0
 
 ## Paleta
 
@@ -17,7 +17,7 @@
 | border | `#DCE7E5` | Borde Salino |
 | border-strong | `#C3D4D1` | Borde Fuerte |
 | ink | `#162320` | Tinta de Bordo |
-| ink-secondary | `#5A6B67` | Sonda |
+| ink-secondary | `#4A5955` | Sonda |
 | ink-tertiary | `#637370` | Vaho |
 | primary | `#134E4A` | Petróleo |
 | primary-deep | `#0F766E` | Petróleo Vivo |
@@ -57,7 +57,7 @@
 
 ## Contratos clave
 
-- Motion: press 120 · fast 160 · base 220 · panel 280 · slow 420 (ms); PageFrame 150/160/190ms; stagger 60ms; tope 420ms; easing de salida dominante `cubic-bezier(.23,1,.32,1)`; reduced-motion obligatorio.
+- Motion: press 120 · fast 120 · base 200 · panel 300 · slow 300 (ms); PageFrame 200/200/200ms; stagger 60ms; tope 420ms; easing de salida dominante `cubic-bezier(.23,1,.32,1)`; reduced-motion obligatorio.
 - Geometría: radios 10/14/16/20/999; control 28, CTA 36; switch 44×24 knob 18; sidebar 208/56; margen y gutter 12.
 - Armonía: espacio canónico 4/8/12/16/20/24/32/40/48; tipografía 28/22/17/15/13/12/11 más pines KPI 21/9.5.
 - KPI discreto: 21px/900 tabular-nums, etiqueta 9.5px/900 MAYÚSCULAS, hairline 2px.

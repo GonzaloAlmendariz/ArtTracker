@@ -43,7 +43,7 @@
   background: var(--contenedor-interior);
   line-height: 1.15;
 }
-.availability-total strong { font-size: var(--text-kpi); font-weight: 740; }
+.availability-total strong { font-size: var(--text-kpi); font-weight: 600; }
 .availability-total span { color: var(--text-faint); font-size: var(--text-micro); }
 /* Átomo compartido meta-row (icono → etiqueta → valor) para el contexto
    de la semana; ver theme.css capa 5. */
@@ -66,7 +66,7 @@
 .availability-exception-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .availability-exception-copy strong { font-size: var(--text-note); }
 .availability-exception-copy small { color: var(--text-soft); font-size: var(--text-micro); }
-.availability-exception-dias { color: var(--warn-fg); font-size: var(--text-caption); font-weight: 700; white-space: nowrap; }
+.availability-exception-dias { color: var(--warn-fg); font-size: var(--text-caption); font-weight: 600; white-space: nowrap; }
 .availability-exception-empty { color: var(--text-faint); font-size: var(--text-caption); line-height: 1.45; }
 .availability-default-note { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.45; }
 

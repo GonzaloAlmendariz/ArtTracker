@@ -39,18 +39,16 @@
 }
 .grafico-segmento:hover { opacity: .82; }
 .grafico-total {
-  font-size: var(--text-caption); font-weight: 750;
+  font-size: var(--text-caption); font-weight: 600;
   fill: var(--ink-secondary);
   text-anchor: middle;
   font-variant-numeric: tabular-nums;
 }
 .grafico-total.es-exceso { fill: var(--danger-fg); }
 .grafico-eje {
-  font-size: var(--text-micro); font-weight: 650;
+  font-size: var(--text-micro); font-weight: 600;
   fill: var(--ink-tertiary);
   text-anchor: middle;
-  text-transform: uppercase;
-  letter-spacing: .04em;
 }
 .grafico-eje-y {
   font-size: var(--text-micro); font-weight: 600;
@@ -70,10 +68,8 @@
 .grafico-overflow-fill { stroke: color-mix(in srgb, var(--danger) 55%, transparent); stroke-width: 1; }
 .grafico-overflow-cruce { stroke: var(--danger); stroke-width: 1.5; }
 .grafico-capacidad-texto {
-  font-size: var(--text-micro); font-weight: 700;
+  font-size: var(--text-micro); font-weight: 600;
   fill: var(--warn-fg);
-  text-transform: uppercase;
-  letter-spacing: .05em;
 }
 
 .pill-apilada {
@@ -117,7 +113,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.columnas-dia-total { font-weight: 750; }
+.columnas-dia-total { font-weight: 600; }
 .columnas-dia-track {
   position: relative;
   display: flex;
@@ -161,7 +157,7 @@
 .columnas-dia-col.es-hoy .columnas-dia-total,
 .columnas-dia-col.es-hoy .columnas-dia-etiqueta {
   color: var(--primary);
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .fila-avance {
@@ -176,7 +172,7 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   min-width: 0;
 }
-.fila-avance-pct { font-size: var(--text-caption); font-weight: 700; color: var(--ink-secondary); min-width: calc(var(--space-7) + 2px); text-align: right; }
+.fila-avance-pct { font-size: var(--text-caption); font-weight: 600; color: var(--ink-secondary); min-width: calc(var(--space-7) + 2px); text-align: right; }
 
 /* Bullet chart (Contrato de Armonía v1 — plan vs. real sin fabricar datos) */
 .bullet-chart { margin: 0; min-width: 0; }
@@ -212,19 +208,19 @@
   text-align: center;
   pointer-events: none;
 }
-.anillo-centro strong { font-size: var(--text-kpi); font-weight: 900; line-height: 1; color: var(--text); }
+.anillo-centro strong { font-size: var(--text-kpi); font-weight: 600; line-height: 1; color: var(--text); }
 /* El rótulo vive dentro del hueco (76 px en la receta de 96/10): en
    minúsculas y sin espaciado cabe «indicadores» o «actividades» sin tocar
    el trazo. qa:choques lo mide con la regla «anillo». */
 .anillo-centro span {
-  font-size: var(--text-kpi-label); font-weight: 650; line-height: 1.15;
+  font-size: calc(var(--text-kpi-label) - .5px); font-weight: 500; line-height: 1.15;
   color: var(--text-soft);
 }
 
 /* Delta entre cortes persistidos */
 .delta-corte {
   display: inline-flex; align-items: baseline; gap: var(--space-1);
-  font-size: var(--text-caption); font-weight: 700;
+  font-size: var(--text-caption); font-weight: 600;
   color: var(--text-soft);
 }
 .delta-corte i { font-style: normal; font-size: var(--text-micro); }
@@ -238,4 +234,4 @@
 .leyenda { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: center; }
 .leyenda-item { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-caption); color: var(--ink-secondary); }
 .leyenda-muestra { width: var(--indicator-node); height: var(--indicator-node); border-radius: calc(var(--space-1) - 0.5px); flex-shrink: 0; }
-.leyenda-valor { margin-left: var(--space-1); font-weight: 750; color: var(--ink); }
+.leyenda-valor { margin-left: var(--space-1); font-weight: 600; color: var(--ink); }

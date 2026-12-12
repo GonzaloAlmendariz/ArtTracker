@@ -65,6 +65,7 @@ import GanttInicio from './GanttInicio.jsx';
 import { aplicarPlantilla, crearEnCronograma, moverFase, planDePlantilla } from '../../lib/constructor-cronograma.js';
 import { proyectoOperativo } from '../../lib/project-lifecycle.js';
 import { puntosDependencia, trazoRedondeado } from '../../lib/trazo-dependencias.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const MESES_LARGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Setiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 // Panorámica conserva cada número diario; 18 px separa incluso cifras de dos dígitos.
@@ -1748,7 +1749,7 @@ export default function Gantt({
                   : null;
                 const baseProyectoSpan = baseProyectoPos ? baseProyectoPos.fin - baseProyectoPos.ini + 1 : 0;
                 return (
-                  <div key={`p-${f.id}`} className="gantt-row is-proyecto" style={{ '--p-color': f.pColor }}>
+                  <div key={`p-${f.id}`} className="gantt-row is-proyecto" style={{ '--p-color': colorPintado(f.pColor) }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
                         label={`${plegado ? 'Expandir' : 'Contraer'} ${f.p.nombre}`} Icon={IconDesplegar}
@@ -1811,7 +1812,7 @@ export default function Gantt({
                   : [`${f.actividades ?? 0} ${f.actividades === 1 ? 'actividad' : 'actividades'}`])
                   .filter(Boolean).flatMap((parte, i) => [i ? ' ' : null, <span key={parte} className="gantt-dato">{parte}</span>]);
                 return (
-                  <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': f.pColor }}>
+                  <div key={`e-${f.proyectoId}-${f.id}`} className={`gantt-row is-etapa ${ejecutiva ? 'is-ejecutiva' : ''} ${mostrarRutaCritica && f.criticas ? 'has-critical-path' : ''} ${seleccion?.kind === 'etapa' && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`} style={{ '--p-color': colorPintado(f.pColor) }}>
                     <div className="gantt-label">
                       <IconButton className={`gantt-toggle ${plegado ? 'is-closed' : ''}`}
                         label={`${plegado ? 'Expandir' : 'Contraer'} ${f.agrupador ? 'el grupo' : 'fase'} ${f.nombre}`} Icon={IconDesplegar}
@@ -1917,7 +1918,7 @@ export default function Gantt({
               return (
                 <div key={`${f.kind}-${f.id}`}
                   className={`gantt-row is-${f.kind} ${dosLineas ? 'es-dos-lineas' : ''} ${fueraDeFecha ? 'is-atrasada' : ''} ${mostrarRutaCritica && criticidad?.critica ? 'is-critical' : ''} ${mostrarRutaCritica && criticidad?.ajustada ? 'is-tight' : ''} ${mostrarRutaCritica && criticidad?.conflicto ? 'has-dependency-conflict' : ''} ${f.kind === 'macro' && vinculo?.macros.includes(`${f.proyectoId}:${f.id}`) ? 'is-linked-producer' : ''} ${seleccion?.kind === f.kind && seleccion.id === f.id && seleccion.proyectoId === f.proyectoId ? 'is-selected' : ''}`}
-                  style={{ '--p-color': f.pColor }}>
+                  style={{ '--p-color': colorPintado(f.pColor) }}>
                   <div className="gantt-label">
                     <span className="gantt-indent" aria-hidden="true" />
                     <span className="gantt-wbs tnum">{f.wbs}</span>
@@ -2042,7 +2043,7 @@ export default function Gantt({
               <div className="gantt-track gantt-ribbon-track">
                 {ventanasRevision.map((v) => (
                   <span key={`revision-${v.proyectoId}-${v.entregableId}`} className="gantt-ventana-revision"
-                    style={{ '--col': v.ini, '--span': v.span, '--p-color': v.color ?? undefined }}
+                    style={{ '--col': v.ini, '--span': v.span, '--p-color': colorPintado(v.color ?? undefined) }}
                     title={`Revisión de «${v.nombre}» del ${fmtCorto(v.desde)} al ${fmtCorto(v.hasta)}, antes de la entrega al cliente`}
                     aria-hidden="true" />
                 ))}
@@ -2057,7 +2058,7 @@ export default function Gantt({
                   return (
                     <span key={fecha}
                       className={`gantt-ribbon-slot ${vinculo?.fecha === fecha ? 'is-linked' : ''}`}
-                      style={{ '--col': col(fecha), '--p-color': items.length === 1 ? principal.pColor : undefined }}
+                      style={{ '--col': col(fecha), '--p-color': colorPintado(items.length === 1 ? principal.pColor : undefined) }}
                       onMouseEnter={() => resaltarEntregables(fecha, items)}
                       onMouseLeave={liberarVinculo}
                       onFocus={() => resaltarEntregables(fecha, items)}

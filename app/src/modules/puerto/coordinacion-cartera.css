@@ -25,8 +25,8 @@
   padding-inline: var(--space-3); border-left: 1px solid var(--border);
 }
 .coordinacion-metricas dt { color: var(--text-faint); font-size: var(--text-micro); }
-.coordinacion-metricas dd { font-size: var(--text-note); font-weight: 700; }
-.coordinacion-metricas dd small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
+.coordinacion-metricas dd { font-size: var(--text-note); font-weight: 600; }
+.coordinacion-metricas dd small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .coordinacion-metricas [data-tono="danger"] dd { color: var(--danger-fg); }
 .coordinacion-corte {
   margin-left: auto; display: flex; align-items: center; gap: var(--space-2);
@@ -53,13 +53,13 @@
 /* D16b: nombre y dato envuelven en vez de cortarse con «…». */
 .coord-actividad-nombre {
   min-width: 0; overflow-wrap: anywhere; color: var(--text); font-size: var(--text-micro);
-  font-weight: 640; line-height: 1.3;
+  font-weight: 600; line-height: 1.3;
 }
 .coord-actividad-meta { min-width: 0; overflow-wrap: anywhere; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.3; }
 .coord-actividad-dias {
   justify-self: end; padding: 1px var(--space-1); border-radius: var(--radius-pill);
   background: var(--surface-2); color: var(--text-soft);
-  font-size: var(--text-micro); font-weight: 750; white-space: nowrap;
+  font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
 .coord-actividad-dias.is-vencida { background: var(--danger-bg); color: var(--danger-fg); }
 
@@ -103,8 +103,7 @@
 .coord-semana { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
 .coord-semana > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1); }
 .coord-semana > header h4 {
-  color: var(--text-soft); font-size: var(--text-micro); font-weight: 800;
-  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-soft); font-size: var(--text-micro); font-weight: 600;
 }
 .coord-semana > header b {
   min-width: var(--icon-large); height: var(--icon-large); display: grid; place-items: center;
@@ -159,7 +158,7 @@
   /* Entero, sin «…»: con dos líneas y corte, el nombre largo perdía su
      final y la tercera línea quedaba escondida bajo el borde. */
   min-width: 0; overflow-wrap: anywhere;
-  font-size: var(--text-micro); font-weight: 640; line-height: 1.3;
+  font-size: var(--text-micro); font-weight: 600; line-height: 1.3;
 }
 .coord-flujo-medida { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); }
 .coord-flujo-medida .pill-apilada { min-width: 0; }
@@ -185,7 +184,7 @@
 .coord-desempeno-detalle { min-width: 0; display: grid; gap: 1px; }
 .coord-desvio {
   padding: 1px var(--space-1); border-radius: var(--radius-pill);
-  background: var(--surface-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 750;
+  background: var(--surface-2); color: var(--text-soft); font-size: var(--text-micro); font-weight: 600;
 }
 .coord-desvio.is-atraso { background: var(--danger-bg); color: var(--danger-fg); }
 .coord-desvio.is-adelanto { background: var(--success-bg); color: var(--success-fg); }
@@ -212,7 +211,7 @@
   min-height: var(--h-nav-item); border-bottom: 1px solid var(--border);
 }
 .coord-fase:last-child { border-bottom: 0; }
-.coord-fase-nombre { overflow: hidden; color: var(--text-soft); font-size: var(--text-micro); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.coord-fase-nombre { overflow: hidden; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .coord-fase-barra { height: var(--space-1); overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-deep); }
 .coord-fase-barra i { display: block; width: calc(var(--fase-share) * 100%); height: 100%; border-radius: inherit; background: var(--primary); }
 .coord-fase-datos { display: grid; justify-items: end; }

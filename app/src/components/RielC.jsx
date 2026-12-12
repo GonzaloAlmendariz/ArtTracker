@@ -8,6 +8,7 @@ import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
   terminada, trazoC, trazoPestana, trazoRielC, ubicarC, valorEn,
 } from '../lib/riel-c.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 const CLAVES = ['ancho', 'arriba', 'alto', 'pestana'];
 
@@ -358,7 +359,10 @@ export default function RielC({
     const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
     const conteo = sub ? objeto?.conteos?.[s.id] ?? null : null;
     // Plan y Gantt son el mismo lugar: Plan queda marcado en los dos modos.
-    const tambien = s.sectionId === 'plan-trabajo' ? location.pathname.endsWith('/cronograma') : false;
+    // Lo mismo con los lugares que viven dentro de otro (dueño, 12 dic):
+    // Decisiones dentro de Bitácora; Esperas y Alertas dentro de Hoy.
+    const DENTRO_DE = { 'plan-trabajo': ['/cronograma'], bitacora: ['/gestion-area/decisiones'], hoy: ['/panorama/esperas', '/panorama/estado-alertas'] };
+    const tambien = (DENTRO_DE[s.sectionId] ?? []).some((ruta) => location.pathname.endsWith(ruta));
     const Icono = s.Icon;
     const contenido = (
       <>
@@ -399,7 +403,7 @@ export default function RielC({
   const filaProyecto = (p) => {
     const abiertoAqui = p.id === objeto.proyecto?.id;
     return [
-      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': p.color ?? undefined }}>
+      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': colorPintado(p.color ?? undefined) }}>
         <button
           type="button"
           className={`riel-c-item riel-c-proyecto ${abiertoAqui ? 'is-abierto' : ''}`}
@@ -436,7 +440,7 @@ export default function RielC({
           aria-label={`Secciones de ${m.titulo}`}
           data-modulo={m.id}
           inert={!abierto}
-          style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
+          style={colorProyecto ? { '--p-color': colorPintado(colorProyecto) } : undefined}
           onPointerEnter={() => setPuntero(true)}
           onPointerLeave={() => setPuntero(false)}
           onFocus={(event) => { if (event.target.matches?.(':focus-visible')) setFoco(true); }}

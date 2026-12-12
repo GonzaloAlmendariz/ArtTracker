@@ -3,9 +3,7 @@
   display: grid; grid-template-rows: auto auto minmax(0, 1fr);
   padding: var(--space-3);
   overflow: hidden;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--primary-soft) 48%, transparent), transparent 44%),
-    var(--surface);
+  background: var(--surface);
 }
 .page-frame:has(.seguimiento-panel) .bitacora-header { max-width: calc(var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-wide) + var(--column-inspector-roomy)); }
 /* H-6: el título del panel usa el rol canónico .section-title (sin tamaños locales). */
@@ -76,9 +74,7 @@
   background: var(--danger-bg);
   color: var(--danger-fg);
   font-size: var(--text-micro);
-  font-weight: 780;
-  text-transform: uppercase;
-  letter-spacing: .05em;
+  font-weight: 600;
 }
 .seguimiento-campo { min-width: 0; height: var(--h-control); display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--text-faint); }
 .seguimiento-campo:focus-within { border-color: var(--primary-border); }
@@ -88,7 +84,7 @@
 .sf-disparador.seguimiento-fecha { width: 100%; font-size: var(--text-micro); }
 .sf-disparador.seguimiento-fecha.is-vencida { border-color: color-mix(in srgb, var(--danger) 36%, var(--border)); color: var(--danger-fg); }
 .seguimiento-fila-accion { display: flex; justify-content: flex-end; }
-.seguimiento-abrir { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-micro); font-weight: 720; white-space: nowrap; }
+.seguimiento-abrir { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--primary); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .seguimiento-abrir svg { width: var(--space-3); height: var(--space-3); }
 /* Con el ancho actual del panel (≈920px) el asunto necesita la línea
    completa: los campos bajan a una segunda franja alineada de la misma fila,
@@ -107,9 +103,7 @@
   border-bottom: 1px solid var(--border);
   color: var(--text-faint);
   font-size: var(--text-kpi-label);
-  font-weight: 760;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .seguimiento-compromiso {
   --seguimiento-rail: transparent;

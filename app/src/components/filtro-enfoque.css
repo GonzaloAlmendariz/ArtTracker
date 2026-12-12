@@ -15,7 +15,7 @@
 .filtros-extra { width: calc(var(--column-project) * 2); display: grid; gap: var(--space-2); }
 .filtros-extra .view-filter, .filtros-extra .atencion-busqueda { display: grid; width: 100%; }
 .filtros-extra .view-filter select { max-width: none; }
-.filtros-extra-titulo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+.filtros-extra-titulo { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 /* El rótulo del interruptor es texto de lectura, no un rótulo de campo en
    versalitas (heredaba mayúsculas del contenedor). */
 .filtro-enfoque-aprobados label, .filtro-enfoque-aprobados label * { text-transform: none; letter-spacing: 0; font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }

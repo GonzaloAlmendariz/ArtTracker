@@ -100,6 +100,7 @@ import { MarcaEstado, TONO_ENTREGABLE } from '../../components/Estado.jsx';
 import './proyectos.css';
 import './project-contracts.css';
 import { DURACION_AVISO } from '../../lib/avisos.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 // Proyección del ciclo del entregable en el Plan: el estado pertenece a
 // Entregables, pero aquí se avanza con el MISMO mutador (updSub). El tono sale
@@ -1153,7 +1154,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
       )}
       {/* Identidad: primera región de la ficha, no un segundo encabezado. El
           nombre y el código ya están en el antetítulo; aquí se editan en Datos. */}
-      <section className="panel ficha-cabecera" style={{ '--p-color': proyecto.color }} aria-label="Encabezado del proyecto">
+      <section className="panel ficha-cabecera" style={{ '--p-color': colorPintado(proyecto.color) }} aria-label="Encabezado del proyecto">
         <div className="ficha-cabecera-titulo">
           <button className="ficha-identidad-btn" title={esLectura ? 'Reabre el proyecto para personalizarlo' : 'Personalizar icono y color del proyecto'}
             aria-label="Personalizar icono y color del proyecto" disabled={esLectura} onClick={() => setPersonalizando(true)}>

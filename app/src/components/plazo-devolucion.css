@@ -18,7 +18,7 @@
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
-.plazo-devolucion-atajo strong { font-size: var(--text-caption); font-weight: 650; }
+.plazo-devolucion-atajo strong { font-size: var(--text-caption); font-weight: 600; }
 .plazo-devolucion-atajo small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .plazo-devolucion-atajo:hover { border-color: var(--primary-border); }
 .plazo-devolucion-atajo:active { transform: scale(var(--press-control)); }

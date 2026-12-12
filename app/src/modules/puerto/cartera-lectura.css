@@ -1,15 +1,11 @@
 /* Cartera como lista de lectura: titular, tabla de 4 columnas y carril de
    fechas clave de 300 px; el alto sigue al contenido. */
 .cartera-lectura {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, calc(37.5 * var(--space-2)));
   grid-template-areas: "frase frase" "tabla fechas";
-  gap: var(--space-3) var(--space-4);
-  align-items: start;
-  align-content: start;
+  row-gap: var(--space-3);
   padding-bottom: var(--space-5);
 }
-@media (max-width: 1099px) { .cartera-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas"; } }
+@media (max-width: 1099px) { .cartera-lectura { grid-template-areas: "frase" "tabla" "fechas"; } }
 .cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
 .cartera-frase p { margin: 0; }
 .cartera-frase-titular { font-size: var(--text-section); font-weight: 600; color: var(--text); }
@@ -41,7 +37,7 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 .cartera-pie { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
 .cartera-vacio { margin: 0; padding: var(--space-3) var(--space-5); font-size: var(--text-note); color: var(--text-soft); }
 .cartera-fechas { grid-area: fechas; padding: var(--space-3) 0 var(--space-2); }
-.cartera-fechas-titulo { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+.cartera-fechas-titulo { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
 .cartera-fechas li { border-top: 1px solid var(--border); }
 .cartera-fecha {
   display: grid; grid-template-columns: calc(7 * var(--space-2)) minmax(0, 1fr); gap: var(--space-2);

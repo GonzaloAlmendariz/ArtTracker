@@ -63,7 +63,7 @@
 .compuerta-paso {
   position: relative; z-index: 1; align-self: start; width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center;
   border: 1px solid color-mix(in srgb, var(--estado-color) 45%, var(--border)); border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 800;
+  background: color-mix(in srgb, var(--estado-color) 8%, var(--surface-paper)); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 600;
 }
 .compuerta-cuerpo { min-width: 0; display: grid; gap: var(--space-2); }
 .compuerta-cuerpo > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
@@ -96,13 +96,13 @@
   background: transparent;
   color: var(--primary);
   font-size: var(--text-micro);
-  font-weight: 720;
+  font-weight: 600;
   line-height: 1.3;
   cursor: pointer;
 }
 .compuerta-responsable-sugerido:hover { text-decoration: underline; text-underline-offset: 2px; }
 .compuerta-responsable-sugerido:focus-visible { border-radius: var(--radius-compact); outline: 2px solid var(--primary-border); outline-offset: 2px; }
-.compuerta-fila label, .riesgo-matriz label { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; text-transform: uppercase; letter-spacing: .035em; }
+.compuerta-fila label, .riesgo-matriz label { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .compuerta-fila select, .compuerta-fila input, .compuerta-fila textarea,
 .riesgo-card input, .riesgo-card select, .riesgo-card textarea, .riesgo-nuevo input, .riesgo-nuevo select, .riesgo-nuevo textarea {
   width: 100%; min-width: 0; border: 1px solid var(--border); border-radius: var(--radius-compact); outline: 0; background-color: var(--surface); color: var(--text); font-size: var(--text-micro); font-weight: 400; text-transform: none; letter-spacing: 0;
@@ -113,11 +113,11 @@
 .riesgo-card input:focus, .riesgo-card select:focus, .riesgo-card textarea:focus,
 .riesgo-nuevo input:focus, .riesgo-nuevo select:focus, .riesgo-nuevo textarea:focus { border-color: var(--primary-border); box-shadow: 0 0 0 2px var(--primary-soft); }
 .compuerta-estado { flex: none; display: grid; justify-items: end; gap: 2px; }
-.compuerta-estado > strong { display: inline-flex; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.compuerta-estado > strong { display: inline-flex; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--estado-color) 65%, var(--text)); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .compuerta-estado > strong > i { width: var(--space-2); height: var(--space-2); border-radius: var(--radius-pill); background: var(--estado-color); box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--estado-color) 10%, transparent); }
 .compuerta-estado > small { color: var(--text-faint); font-size: var(--text-micro); font-style: italic; white-space: nowrap; }
 
-.riesgo-total { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--danger-bg); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 800; }
+.riesgo-total { min-width: var(--size-control-compact); height: var(--size-control-compact); display: grid; place-items: center; border-radius: var(--radius-pill); background: var(--danger-bg); color: var(--danger-fg); font-size: var(--text-micro); font-weight: 600; }
 .risk-heatmap {
   display: grid;
   grid-template-columns: max-content repeat(5, minmax(0, 1fr));
@@ -135,7 +135,7 @@
   background: color-mix(in srgb, var(--risk-cell-color) 8%, var(--surface-paper));
   color: color-mix(in srgb, var(--risk-cell-color) 78%, var(--text));
   font-size: var(--text-micro);
-  font-weight: 750;
+  font-weight: 600;
 }
 .risk-heatmap-cell[data-nivel="bajo"] { --risk-cell-color: var(--success); }
 .risk-heatmap-cell[data-nivel="medio"] { --risk-cell-color: var(--warn); }
@@ -150,10 +150,10 @@
 .riesgo-card[data-cerrado] { opacity: .56; }
 .riesgo-card > header, .riesgo-card > footer { display: flex; align-items: center; gap: var(--space-1); }
 .riesgo-card > header { justify-content: space-between; }
-.riesgo-nivel { display: inline-flex; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--nivel-color) 80%, var(--text)); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .04em; }
+.riesgo-nivel { display: inline-flex; align-items: center; gap: var(--space-1); color: color-mix(in srgb, var(--nivel-color) 80%, var(--text)); font-size: var(--text-micro); font-weight: 600; }
 .riesgo-nivel svg { width: var(--icon-micro); height: var(--icon-micro); }
 .riesgo-card .icon-btn { width: var(--icon-large); height: var(--icon-large); }
-.riesgo-card .riesgo-titulo { height: var(--h-control); padding: 0 var(--space-1); font-size: var(--text-micro); font-weight: 700; }
+.riesgo-card .riesgo-titulo { height: var(--h-control); padding: 0 var(--space-1); font-size: var(--text-micro); font-weight: 600; }
 .riesgo-matriz { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
 .riesgo-card select { height: var(--h-control); padding: 0 var(--space-1); }
 .riesgo-card textarea { min-height: var(--space-9); padding: var(--space-1); resize: vertical; line-height: 1.35; }
@@ -164,7 +164,7 @@
 .riesgo-nuevo > input { height: var(--h-control-standard); padding: 0 var(--space-2); }
 .riesgo-nuevo > div.riesgo-nuevo-criterios { display: grid; grid-template-columns: 1fr 1fr minmax(calc(var(--column-label) - 2px), 1.1fr); align-items: end; gap: var(--space-1); }
 .riesgo-nuevo > div.riesgo-nuevo-criterios label,
-.riesgo-nuevo-campo, .riesgo-revision { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; letter-spacing: .035em; }
+.riesgo-nuevo-campo, .riesgo-revision { display: grid; gap: var(--space-1); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .riesgo-nuevo select { height: var(--h-control); padding: 0 var(--space-1); }
 .riesgo-nuevo textarea { min-height: var(--row-relaxed); padding: var(--space-1); resize: vertical; }
 /* La flecha propia de las listas necesita su margen. */

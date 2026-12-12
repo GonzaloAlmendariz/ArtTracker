@@ -26,9 +26,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   border: 1px solid var(--contenedor-borde);
   border-radius: var(--radius-panel);
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--module-accent) 5%, transparent), transparent 48%),
-    var(--surface);
+  background: var(--surface);
   box-shadow: var(--contenedor-sombra);
   overflow: hidden;
 }
@@ -103,7 +101,7 @@
   .capacity-heatmap-scroll:focus-visible { outline-offset: -2px !important; }
 }
 .capacity-heatmap { min-width: max-content; width: 100%; border-collapse: separate; border-spacing: 0; }
-.capacity-heatmap th { color: var(--text-soft); font-weight: 700; }
+.capacity-heatmap th { color: var(--text-soft); font-weight: 600; }
 .capacity-heatmap thead th { position: sticky; top: 0; z-index: 3; background: var(--surface); }
 .capacity-heatmap thead tr + tr th { top: var(--space-7); }
 .capacity-person-head,
@@ -238,9 +236,9 @@
   background: var(--contenedor-interior);
 }
 .capacity-legend-scale li > span { min-width: 0; display: grid; line-height: 1.25; }
-.capacity-legend-scale li strong { color: var(--text); font-size: var(--text-caption); font-weight: 650; }
+.capacity-legend-scale li strong { color: var(--text); font-size: var(--text-caption); font-weight: 600; }
 .capacity-legend-scale li small { color: var(--text-faint); font-size: var(--text-micro); }
-.capacity-niveles-btn { padding: 0; border: 0; background: none; color: var(--module-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.capacity-niveles-btn { padding: 0; border: 0; background: none; color: var(--module-accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 .capacity-niveles-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-control); }
 
 .capacity-niveles-form { display: grid; gap: var(--space-3); }
@@ -258,7 +256,7 @@
 /* Secciones del diálogo: niveles por persona + capacidad del grupo por semana */
 .capacity-niveles-grupo { display: grid; gap: var(--space-3); }
 .capacity-niveles-grupo + .capacity-niveles-grupo { padding-top: var(--space-3); border-top: 1px solid var(--border); }
-.capacity-niveles-titulo { margin: 0; font-size: var(--text-note); font-weight: 720; }
+.capacity-niveles-titulo { margin: 0; font-size: var(--text-note); font-weight: 600; }
 .capacity-semana-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 40vh; overflow-y: auto; }
 .capacity-semana-item {
   display: flex; align-items: center; gap: var(--space-3);
@@ -271,7 +269,7 @@
 .capacity-semana-copy span { color: var(--text-faint); font-size: var(--text-caption); }
 .capacity-semana-reset {
   flex: none; padding: 0; border: 0; background: none; color: var(--module-accent);
-  font: inherit; font-size: var(--text-caption); font-weight: 700; cursor: pointer;
+  font: inherit; font-size: var(--text-caption); font-weight: 600; cursor: pointer;
   text-decoration: underline; text-underline-offset: 2px;
 }
 .capacity-semana-reset:disabled { color: var(--text-faint); text-decoration: none; cursor: default; opacity: .6; }
@@ -323,7 +321,7 @@
 .chz-nivel {
   flex: 0 0 auto; padding: 1px var(--space-2);
   border-radius: var(--radius-pill);
-  font-size: var(--text-micro); font-weight: 720;
+  font-size: var(--text-micro); font-weight: 600;
   color: var(--chz-color); background: var(--chz-soft);
   border: 1px solid color-mix(in srgb, var(--chz-color) 34%, transparent);
 }
@@ -370,21 +368,19 @@
   gap: 0;
   padding: 0;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--module-soft) 65%, transparent), transparent 30%),
-    var(--surface);
+  background: var(--surface);
 }
 .capacity-inspector .inspector-head { padding: var(--space-4) var(--space-4) var(--space-1); }
 .capacity-inspector .inspector-head .micro-label { display: block; margin-bottom: var(--space-2); }
 .capacity-inspector .inspector-body { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 0; }
 .capacity-inspector-dia { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--border); color: var(--text-faint); font-size: var(--text-note); }
-.capacity-load-signal { display: inline-flex; height: var(--h-chip); align-items: center; padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-soft); font-size: var(--text-caption); font-weight: 700; }
+.capacity-load-signal { display: inline-flex; height: var(--h-chip); align-items: center; padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-soft); font-size: var(--text-caption); font-weight: 600; }
 .capacity-load-signal.nivel-3 { border-color: color-mix(in srgb, var(--warn) 42%, var(--border)); background: var(--warn-bg); color: var(--warn-fg); }
 .capacity-load-signal.nivel-4 { border-color: color-mix(in srgb, var(--danger) 42%, var(--border)); background: var(--danger-bg); color: var(--danger-fg); }
 
 .capacity-day-summary { margin: 0; padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); border-bottom: 1px solid var(--border); }
 .capacity-day-summary span { display: grid; gap: var(--space-1); }
-.capacity-day-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
+.capacity-day-summary dt { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .capacity-day-summary dd { color: var(--text); font: 760 var(--text-section) var(--font-data); }
 
 .capacity-activity-section { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: var(--space-3) var(--space-2) var(--space-2); }
@@ -398,7 +394,7 @@
 .capacity-activity-list button:hover { background: var(--module-soft); }
 .capacity-activity-list button > strong { font-size: var(--text-note); line-height: 1.35; }
 .capacity-activity-topline, .capacity-project-line { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.capacity-kind, .capacity-effort-tag { display: inline-flex; align-items: center; min-height: var(--h-chip); padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 750; }
+.capacity-kind, .capacity-effort-tag { display: inline-flex; align-items: center; min-height: var(--h-chip); padding: 0 var(--space-2); border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; }
 .capacity-kind { background: var(--module-soft); color: var(--module-accent); }
 .capacity-kind.is-micro { background: var(--primary-soft); color: var(--primary); }
 .capacity-effort-tag { border: 1px solid var(--border); color: var(--text-soft); }

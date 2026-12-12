@@ -1,7 +1,7 @@
 # marca/ — identidad ArtTracker
 
-Identidad **ArtTracker v1.2.0 frozen** ·
-hash `sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366`.
+Identidad **ArtTracker v1.3.0 frozen** ·
+hash `sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76`.
 Gate humano aprobado el 2026-07-18; los derivados se recompilan desde esta
 fuente canónica.
 
@@ -35,7 +35,7 @@ marca/
 ├── README.md               ← este índice
 ├── direccion-creativa.md   ← EL CONTRATO (gemelo humano de identity.json)
 ├── manual-identidad.html   ← manual interactivo (espejo del Artifact)
-├── identity.json           ← manifiesto FROZEN (v1.2.0, decisiones d1–d19)
+├── identity.json           ← manifiesto FROZEN (v1.3.0, decisiones d1–d25)
 ├── harmony-contract.md     ← contrato de grid, spacing y composición
 ├── compile-identity.mjs    ← compilador determinista (v1.2.1)
 ├── validate-identity.mjs   ← validador de contrastes específico de ArtTracker

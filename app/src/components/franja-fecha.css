@@ -28,7 +28,7 @@
 .franja-fase[data-corte-der] { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: 0; }
 .franja-fase em {
   min-width: 0; padding: 0 var(--space-2); font-style: normal; white-space: nowrap; overflow: hidden;
-  font-size: var(--text-kpi-label); font-weight: 760; letter-spacing: .03em; text-transform: uppercase;
+  font-size: var(--text-kpi-label); font-weight: 600;
   color: color-mix(in srgb, var(--franja-color) 76%, var(--text-soft));
 }
 .franja-barra, .franja-nueva {
@@ -40,7 +40,7 @@
 .franja-barra { background: color-mix(in srgb, var(--franja-color) 12%, var(--surface)); border: 1px solid color-mix(in srgb, var(--franja-color) 34%, var(--border)); }
 .franja-barra em, .franja-nueva em {
   min-width: 0; padding: 0 var(--space-2); font-style: normal; white-space: nowrap; overflow: hidden;
-  font-size: var(--text-micro); font-weight: 650; color: var(--text-soft);
+  font-size: var(--text-micro); font-weight: 600; color: var(--text-soft);
 }
 .franja-nueva { z-index: 4; background: var(--primary); cursor: grab; touch-action: none; transition: left var(--dur-base) var(--ease-arrive); }
 .franja-nueva em { color: var(--on-primary); }
@@ -68,14 +68,14 @@
 .franja-marca-dia {
   position: absolute; bottom: calc(100% + var(--space-1)); left: 50%; transform: translateX(-50%);
   padding: 0 var(--radius-compact); border-radius: var(--radius-compact);
-  background: var(--text); color: var(--surface); font-size: var(--text-micro); font-weight: 700; white-space: nowrap;
+  background: var(--text); color: var(--surface); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
 .franja-eje { position: absolute; left: 0; right: 0; bottom: 0; height: var(--franja-eje); }
 .franja-eje span {
   position: absolute; left: var(--x); top: 0; padding-left: 2px;
   color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
-.franja-eje .eje-marca { padding: 0; transform: translateX(-50%); font-weight: 750; }
+.franja-eje .eje-marca { padding: 0; transform: translateX(-50%); font-weight: 600; }
 .franja-eje .eje-hoy { color: var(--primary); }
 .franja-eje .eje-final { color: var(--danger-fg); }
 @media (prefers-reduced-motion: reduce) {

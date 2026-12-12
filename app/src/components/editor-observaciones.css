@@ -31,7 +31,7 @@
   background: var(--primary-soft);
   color: var(--primary);
   font-size: var(--text-micro);
-  font-weight: 750;
+  font-weight: 600;
   transition: background var(--dur-fast) var(--ease-std), color var(--dur-fast) var(--ease-std);
 }
 .observaciones-editor li[data-vacia] .observaciones-n { background: var(--surface-subtle); color: var(--text-faint); }
@@ -96,7 +96,7 @@
   color: var(--primary);
   font: inherit;
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 .observaciones-agregar:hover { background: var(--primary-soft); }

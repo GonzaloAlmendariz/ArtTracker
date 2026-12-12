@@ -27,8 +27,8 @@
 }
 .sf-disparador-ico svg { width: var(--space-3); height: var(--space-3); }
 .sf-disparador-texto { min-width: 0; display: grid; line-height: 1.2; }
-.sf-disparador-texto b { font-weight: 650; white-space: normal; overflow-wrap: anywhere; }
-.sf-disparador[data-vacio] .sf-disparador-texto b { color: var(--text-faint); font-weight: 550; }
+.sf-disparador-texto b { font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
+.sf-disparador[data-vacio] .sf-disparador-texto b { color: var(--text-faint); font-weight: 500; }
 .sf-disparador-texto span { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .sf-disparador[data-aviso] .sf-disparador-texto span { color: var(--warn-fg); }
 .sf-disparador-chev { width: var(--space-3); height: var(--space-3); flex: none; margin-left: auto; color: var(--text-faint); }
@@ -51,7 +51,7 @@
 }
 .sf-atajos-grupo {
   padding: var(--space-2) var(--space-2) var(--space-1);
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 650;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600;
   white-space: normal; overflow-wrap: anywhere;
 }
 .sf-atajos-grupo:first-child { padding-top: 0; }
@@ -81,7 +81,7 @@
 .sf-panel[data-dos] .sf-meses { grid-template-columns: auto auto; }
 .sf-mes { width: calc(var(--sf-celda) * 7); display: grid; gap: var(--space-1); align-content: start; }
 .sf-mes-cab { display: flex; align-items: center; justify-content: space-between; }
-.sf-mes-cab b { font-size: var(--text-note); font-weight: 700; }
+.sf-mes-cab b { font-size: var(--text-note); font-weight: 600; }
 .sf-flecha, .sf-flecha-hueco { width: var(--h-control); height: var(--h-control); }
 .sf-flecha {
   display: grid; place-items: center; border: 0; border-radius: var(--radius-compact);
@@ -93,12 +93,12 @@
 .sf-rejilla { display: grid; grid-template-columns: repeat(7, var(--sf-celda)); }
 .sf-dsem {
   height: var(--space-6); display: grid; place-items: center;
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; text-transform: uppercase;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; text-transform: uppercase;
 }
 .sf-vacio { height: var(--sf-celda); }
 .sf-dia {
   position: relative; height: var(--sf-celda); padding: 0; border: 0; background: transparent;
-  display: grid; place-items: center; color: var(--text); font: inherit; font-size: var(--text-note); font-weight: 550;
+  display: grid; place-items: center; color: var(--text); font: inherit; font-size: var(--text-note); font-weight: 500;
   font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .sf-dia > span {
@@ -172,12 +172,12 @@
 }
 .sf-ficha[data-tenue] { background: transparent; border-style: dashed; }
 .sf-ficha[data-tenue] b, .sf-ficha[data-espera] b { color: var(--text-soft); font-weight: 600; }
-.sf-ficha-etq { display: flex; align-items: center; gap: var(--radius-compact); color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; }
-.sf-ficha b { font-size: var(--text-note); font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.sf-ficha-etq { display: flex; align-items: center; gap: var(--radius-compact); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.sf-ficha b { font-size: var(--text-note); font-weight: 600; white-space: normal; overflow-wrap: anywhere; }
 .sf-ficha-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--radius-compact); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .sf-pastilla {
   display: inline-flex; align-items: center; min-height: calc(var(--space-4) + 1px); padding: 0 var(--radius-compact);
-  border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 700; white-space: nowrap;
+  border-radius: var(--radius-pill); font-size: var(--text-micro); font-weight: 600; white-space: nowrap;
 }
 .sf-pastilla[data-tono="aviso"] { background: var(--warn-bg); color: var(--warn-fg); }
 .sf-pastilla[data-tono="critica"] { background: var(--danger-bg); color: var(--danger-fg); }

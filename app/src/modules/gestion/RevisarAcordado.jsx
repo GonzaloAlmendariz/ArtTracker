@@ -22,6 +22,7 @@ import { Cifras } from '../../components/ui.jsx';
 import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import { tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const SIN_RESPONSABLE = 'sin-responsable';
 
@@ -48,7 +49,7 @@ function TarjetaMover({ data, propuesta, marcada, hoy, onAlternar, onAjustar }) 
     <li
       className="acordado-tarjeta"
       data-marcada={marcada || undefined}
-      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
       onClick={(event) => { if (!event.target.closest('button, input, [role="slider"], .acordado-crea')) onAlternar(propuesta.id); }}
     >
       <button
@@ -93,7 +94,7 @@ function TarjetaHecha({ data, propuesta, marcada, onAlternar }) {
     <li
       className="acordado-tarjeta"
       data-marcada={marcada || undefined}
-      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}
       onClick={(event) => { if (!event.target.closest('button')) onAlternar(propuesta.id); }}
     >
       <button
@@ -164,7 +165,7 @@ function TarjetaNueva({ data, propuesta, propuestas, marcada, hoy, feriados, per
     <li
       className="acordado-tarjeta"
       data-marcada={marcada || undefined}
-      style={color ? { '--p-color': color } : undefined}
+      style={color ? { '--p-color': colorPintado(color) } : undefined}
       onClick={(event) => { if (!sinNombre && !event.target.closest('button, input, [role="slider"], .acordado-crea')) onAlternar(propuesta.id); }}
     >
       <button

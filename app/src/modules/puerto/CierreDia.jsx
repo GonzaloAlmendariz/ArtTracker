@@ -29,6 +29,7 @@ import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.jsx';
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import './cierre-dia.css';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
 const tipoDe = (tarea) => (tarea.evento ? ['Evento', tarea.horario].filter(Boolean).join(' ') : TIPO_LABEL[tarea.tipo]);
@@ -118,7 +119,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
   };
   return (
     <li className="cierre-tarea" data-estado={estado ?? undefined} data-proyecto={proyecto ? '' : undefined}
-      style={proyecto?.color ? { '--p-color': proyecto.color } : undefined}>
+      style={proyecto?.color ? { '--p-color': colorPintado(proyecto.color) } : undefined}>
       <div className="cierre-tarea-copia">
         {/* El proyecto primero y a la vista: su ícono, su color y su nombre. */}
         {/* Una tarea diaria sin proyecto ya lo dice su etiqueta «Diaria». */}
@@ -494,7 +495,7 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
                     <span className="micro-label">Próximas entregas</span>
                     <ul>
                       {proximas.map((entrega) => (
-                        <li key={entrega.id} style={entrega.proyecto.color ? { '--p-color': entrega.proyecto.color } : undefined}>
+                        <li key={entrega.id} style={entrega.proyecto.color ? { '--p-color': colorPintado(entrega.proyecto.color) } : undefined}>
                           <ProyectoIdentidad proyecto={entrega.proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
                           <span className="cierre-proximas-nombre">
                             <IconEntregable aria-hidden="true" />

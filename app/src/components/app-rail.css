@@ -176,7 +176,8 @@
   .riel-c-item:focus-visible { outline-offset: calc(-2px - var(--space-1)) !important; }
 }
 .riel-c-item.active { color: var(--brand-primary); }
-.riel-c--objeto .riel-c-item.active { color: color-mix(in srgb, var(--p-color) 72%, var(--text)); }
+/* Identidad 1.3 (D25): la sección activa va siempre en Petróleo, también
+   dentro de un proyecto; el proyecto se reconoce por su icono. */
 .riel-c-item.is-disabled { color: var(--text-faint); cursor: not-allowed; }
 
 .riel-c-icono { position: relative; flex: none; display: grid; place-items: center; width: var(--icon-prominent); height: var(--icon-prominent); }
@@ -193,7 +194,7 @@
   display: grid; place-items: center;
   border-radius: var(--radius-pill);
   background: var(--danger); color: var(--on-primary);
-  font-size: var(--text-micro); font-weight: 800; line-height: 1;
+  font-size: var(--text-micro); font-weight: 600; line-height: 1;
   box-shadow: 0 0 0 2px var(--riel-c-tinte);
 }
 
@@ -210,7 +211,7 @@
   transform: translateX(calc(-1 * var(--space-1)));
   transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-.riel-c-item.active .riel-c-texto { font-weight: 650; }
+.riel-c-item.active .riel-c-texto { font-weight: 600; }
 .riel-c.is-expandida .riel-c-texto {
   opacity: 1; transform: none;
   transition:
@@ -227,7 +228,7 @@
 }
 .riel-c-objeto .riel-c-icono { width: var(--icon-large); height: var(--icon-large); }
 .riel-c-objeto .riel-c-icono .icono-proyecto { flex: none; }
-.riel-c-objeto .riel-c-texto { font-weight: 650; color: var(--text); }
+.riel-c-objeto .riel-c-texto { font-weight: 600; color: var(--text); }
 /* D16: el nombre del proyecto abierto se lee entero (a 120 px, «Encuesta de
    satisfacción ciudadana» pide tres líneas y el tope de dos lo cortaba). */
 .riel-c-fila-objeto .riel-c-texto { display: block; -webkit-line-clamp: unset; overflow: visible; }
@@ -262,7 +263,7 @@
   display: grid; place-items: center;
   border-radius: var(--radius-pill);
   background: var(--danger); color: var(--on-primary);
-  font-size: var(--text-micro); font-weight: 800; line-height: 1;
+  font-size: var(--text-micro); font-weight: 600; line-height: 1;
   box-shadow: 0 0 0 2px var(--surface-2);
 }
 
@@ -299,14 +300,14 @@
 .riel-c-rotulo {
   padding: var(--space-2) var(--space-3) var(--space-1);
   color: var(--text-faint);
-  font-size: var(--text-micro); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  font-size: var(--text-micro); font-weight: 600;
   white-space: nowrap; overflow: hidden;
   transition: opacity var(--dur-fast) var(--ease-std);
 }
 .riel-c:not(.is-expandida) .riel-c-rotulo { opacity: 0; height: var(--space-2); padding: 0; }
 .riel-c-proyecto { height: auto; min-height: var(--riel-c-fila); padding-block: var(--space-1); }
 .riel-c-proyecto .riel-c-texto { color: var(--text); font-weight: 500; -webkit-line-clamp: 3; }
-.riel-c-proyecto.is-abierto .riel-c-texto { font-weight: 650; }
+.riel-c-proyecto.is-abierto .riel-c-texto { font-weight: 600; }
 .riel-c-proyecto .riel-c-icono .icono-proyecto { flex: none; }
 .riel-c.is-expandida .riel-c-sub .riel-c-item { padding-left: calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2 + var(--space-4)); }
 .riel-c-conteo {
@@ -324,4 +325,6 @@
    «Calendario» tocaba los bordes. 68 px deja aire a cada lado sin achicar la
    letra; todo lo que se mide desde el riel usa esta variable. */
 .app-shell { --sidebar-w-collapsed: calc(var(--space-9) + var(--space-5)); }
-.rail-modulo.con-etiqueta { width: calc(var(--sidebar-w-collapsed) - var(--space-3)); }
+/* La píldora deja 2 px por lado al riel: con 12 px, «Calendario» (57 px)
+   desbordaba su fondo de 56 px (captura del dueño, 12 dic). */
+.rail-modulo.con-etiqueta { width: calc(var(--sidebar-w-collapsed) - var(--space-1)); padding-inline: var(--space-1); }

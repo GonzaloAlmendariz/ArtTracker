@@ -49,7 +49,7 @@
 .salud-tendencia > span { display: grid; min-width: calc(var(--row-comfortable) + 2px); }
 .salud-tendencia small { color: var(--text-faint); font-size: var(--text-micro); }
 .salud-tendencia > span strong { color: var(--trend-color); font-size: var(--text-micro); }
-.salud-tendencia button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.salud-tendencia button { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control); padding: 0 var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .salud-tendencia button:hover { border-color: var(--primary-border); background: var(--primary-soft); }
 .salud-tendencia button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .salud-tendencia button svg { width: var(--icon-micro); height: var(--icon-micro); }
@@ -86,12 +86,12 @@
 .salud-proyecto-identidad strong { font-size: var(--text-micro); }
 .salud-proyecto-identidad small { color: var(--text-faint); font-size: var(--text-micro); }
 .salud-proyecto-senal { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--grid-module); align-items: center; gap: var(--space-2); }
-.salud-proyecto-senal b { font-size: var(--text-micro); font-weight: 700; }
+.salud-proyecto-senal b { font-size: var(--text-micro); font-weight: 600; }
 .salud-proyecto-senal small { min-width: 0; overflow-wrap: anywhere; color: var(--text-faint); font-size: var(--text-micro); line-height: 1.3; }
 .salud-proyecto-senal > i { height: var(--space-1); overflow: hidden; border-radius: var(--radius-compact); background: var(--surface-deep); }
 .salud-proyecto-senal > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
 .salud-proyecto-estado { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: var(--space-1); color: var(--salud-color); }
-.salud-proyecto-estado small { white-space: nowrap; color: inherit; font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-proyecto-estado small { white-space: nowrap; color: inherit; font-size: var(--text-micro); font-weight: 600; }
 /* El texto del estado en su tono legible (el de la señal es para la franja). */
 .salud-proyecto[data-estado="vigilado"] .salud-proyecto-estado { color: var(--warn-fg); }
 .salud-proyecto[data-estado="comprometido"] .salud-proyecto-estado, .salud-proyecto[data-estado="critico"] .salud-proyecto-estado { color: var(--danger-fg); }
@@ -105,7 +105,7 @@
 .salud-detalle-cuerpo[data-estado="critico"] { --salud-color: var(--danger); }
 .salud-detalle-puntaje { display: grid; gap: var(--space-1); }
 .salud-detalle-puntaje > span { display: flex; align-items: baseline; gap: var(--space-1); }
-.salud-detalle-puntaje small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-detalle-puntaje small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .salud-detalle-puntaje strong { color: var(--salud-color); font-size: var(--text-kpi); line-height: 1; }
 .salud-detalle-puntaje > i { display: block; height: var(--space-1); overflow: hidden; border-radius: var(--radius-compact); background: var(--surface-deep); }
 .salud-detalle-puntaje > i > span { display: block; height: 100%; border-radius: inherit; background: var(--salud-color); }
@@ -114,15 +114,15 @@
 .salud-factores { display: flex; flex-wrap: wrap; gap: var(--space-1); }
 .salud-factores > span { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-chip); padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--salud-color) 24%, var(--border)); border-radius: var(--radius-pill); background: var(--surface); }
 .salud-factores b { font-size: var(--text-micro); }
-.salud-factores small { color: var(--salud-color); font-size: var(--text-micro); font-weight: 800; }
+.salud-factores small { color: var(--salud-color); font-size: var(--text-micro); font-weight: 600; }
 .salud-factores .is-clean { border-color: var(--primary-border); }
 .salud-accion { display: grid; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .salud-accion > p { display: flex; align-items: flex-start; gap: var(--space-2); }
 .salud-accion > p svg { flex: 0 0 auto; width: var(--space-5); height: var(--space-5); color: var(--salud-color); }
 .salud-accion > p span { display: grid; gap: 1px; }
-.salud-accion > p small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; text-transform: uppercase; }
+.salud-accion > p small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .salud-accion > p strong { font-size: var(--text-micro); line-height: 1.4; }
-.salud-accion > button { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--salud-color) 32%, var(--border)); border-radius: var(--radius-small); background: var(--surface); color: var(--salud-color); font-size: var(--text-micro); font-weight: 750; white-space: nowrap; }
+.salud-accion > button { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--h-control-standard); padding: 0 var(--space-2); border: 1px solid color-mix(in srgb, var(--salud-color) 32%, var(--border)); border-radius: var(--radius-small); background: var(--surface); color: var(--salud-color); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .salud-accion > button:hover:not(:disabled) { background: color-mix(in srgb, var(--salud-color) 7%, var(--surface)); }
 .salud-accion > button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .salud-accion > button:disabled { border-color: var(--border); color: var(--text-faint); cursor: default; }
@@ -134,7 +134,7 @@
 .salud-cartera {
   overflow: hidden;
   display: grid;
-  background: linear-gradient(125deg, color-mix(in srgb, var(--primary-soft) 44%, var(--surface)) 0, var(--surface) 48%);
+  background: var(--surface);
 }
 .salud-cartera-header {
   display: grid;

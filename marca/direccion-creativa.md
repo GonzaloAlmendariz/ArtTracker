@@ -1,11 +1,14 @@
 # ArtTracker — Dirección creativa (EL CONTRATO)
 
 > **Identidad congelada.** Gemelo humano de `identity.json`
-> (**v1.2.0**, hash
-> `sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366`).
+> (**v1.3.0**, hash
+> `sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76`).
 > Conserva la tesis, marca, color y voz aprobados; reconcilia el schema,
 > d14–d19 y el `Harmony Contract 1.2.0`. Re-freeze aprobado explícitamente
-> por el dueño el 2026-07-18; habilita compilación determinista.
+> por el dueño el 2026-07-18; habilita compilación determinista. Refreeze 1.3
+> («calma», D25) aprobado por el dueño el 2026-12-12: tres pesos, radios
+> 6/8/12/16, dos sombras, primario plano, color de proyecto apagado al pintar
+> y movimiento en tres duraciones.
 
 ## Tesis
 

@@ -58,7 +58,7 @@
   font-size: var(--text-caption);
   line-height: 1.4;
 }
-.recorrido-titulo strong { font-weight: 680; overflow-wrap: anywhere; }
+.recorrido-titulo strong { font-weight: 600; overflow-wrap: anywhere; }
 .recorrido-chip {
   display: inline-flex;
   align-items: center;
@@ -68,7 +68,7 @@
   background: var(--surface-paper);
   color: var(--text-soft);
   font-size: var(--text-micro);
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.6;
   white-space: nowrap;
 }
@@ -108,7 +108,7 @@
 }
 .recorrido-observaciones li svg { width: var(--icon-micro); height: var(--icon-micro); margin-top: 2px; color: var(--text-faint); }
 .recorrido-observaciones li span { overflow-wrap: anywhere; }
-.recorrido-observaciones li small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 650; white-space: nowrap; }
+.recorrido-observaciones li small { color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; white-space: nowrap; }
 .recorrido-observaciones li[data-estado="resuelta"] svg,
 .recorrido-observaciones li[data-estado="resuelta"] small { color: var(--success-fg); }
 
@@ -137,9 +137,7 @@
 .recorrido-ahora {
   color: var(--tono);
   font-size: var(--text-micro);
-  font-weight: 750;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .recorrido-vacio { margin: 0; color: var(--text-faint); font-size: var(--text-caption); }
 
