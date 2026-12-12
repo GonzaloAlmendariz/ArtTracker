@@ -46,7 +46,7 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
     aliases: ['Inicio', 'Mi día', 'Qué atiendo hoy', 'Bandeja', 'Pendientes de hoy'],
     legacyPaths: ['/', '/hoy', '/inicio'],
   }),
-  section('vista-general', 'Cartera', '/panorama/vista-general', {
+  section('vista-general', 'Todos los proyectos', '/panorama/vista-general', {
     aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
     legacyPaths: [
       '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
@@ -54,7 +54,7 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
       '/cartera/proyectos-por-etapa',
     ],
   }),
-  section('linea-tiempo', 'Cronograma', '/panorama/linea-tiempo', {
+  section('linea-tiempo', 'Cronograma general', '/panorama/linea-tiempo', {
     aliases: ['Línea de tiempo', 'Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
     legacyPaths: [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',

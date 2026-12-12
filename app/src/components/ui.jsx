@@ -1,4 +1,4 @@
-import { usePestanasDestino } from './PestanasDestino.jsx';
+import { useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
@@ -89,6 +89,7 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
   // la identidad del proyecto. Solo se ven en el celular: en pantallas más
   // grandes las secciones están en la C del riel.
   const pestanas = usePestanasDestino();
+  const modos = useModosDeTitulo();
   return (
     <header
       className={`page-frame-header page-header ${objeto ? 'page-header--objeto' : ''} ${className}`.trim()}
@@ -111,7 +112,7 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
             </>
           )}
         </span>
-        <h1>{title}</h1>
+        {modos ? <div className="page-header-titulo"><h1>{title}</h1>{modos}</div> : <h1>{title}</h1>}
       </div>
       {(meta || action || modes) && (
         <div className="page-header-end">

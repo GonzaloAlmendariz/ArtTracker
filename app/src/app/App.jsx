@@ -9,7 +9,7 @@ import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../com
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
-import PestanasDestino, { PestanasContext } from '../components/PestanasDestino.jsx';
+import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, destinosVisibles, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
@@ -35,6 +35,8 @@ import {
 import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
+import { esperaActiva } from '../lib/esperas.js';
+import { hoyISO, rangoMicro } from '../lib/domain.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
@@ -385,8 +387,7 @@ function leerRielVisible() {
 // cartera, la carpeta para el proyecto) más el sol de Hoy.
 const ICONO_GRUPO = {
   hoy: IconDestinoHoy,
-  cartera: IconPuerto,
-  proyecto: IconProyectos,
+  proyectos: IconProyectos,
   notas: IconBitacora,
   calendario: IconCalendario,
   equipo: IconEquipo,
@@ -578,8 +579,14 @@ function Shell({ tema, onCambiarTema }) {
   // escritorio e iPad las muestra la C (el CSS las oculta); en el celular,
   // donde no hay C, son la forma de pasar de Resumen a Plan o Entregables.
   const pestanasActuales = useMemo(() => (grupoActual
-    ? seccionesDeGrupo(grupoActual, ajustes).map((s) => ({ ...s, etiqueta: s.titulo }))
+    ? seccionesDeGrupo(grupoActual, ajustes)
+      .filter((s) => !s.soloPestana && Boolean(s.deProyecto) === Boolean(destinoActual?.deProyecto))
+      .map((s) => ({ ...s, etiqueta: s.titulo }))
     : pestanasDeDestino(destinoActual, ajustes)), [grupoActual, destinoActual, ajustes]);
+  // Modos junto al título: Plan › Lista | Gantt.
+  const modosElemento = useMemo(() => (destinoActual?.id === 'plan'
+    ? <PestanasDestino destino={destinoActual} pestanas={pestanasDeDestino(destinoActual, ajustes)} proyectoId={proyectoActivoId} comoModo />
+    : null), [destinoActual, ajustes, proyectoActivoId]);
   const pestanasElemento = useMemo(() => (pestanasActuales.length > 1
     ? <PestanasDestino destino={grupoActual ?? destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
     : null), [grupoActual, destinoActual, pestanasActuales, proyectoActivoId]);
@@ -591,19 +598,24 @@ function Shell({ tema, onCambiarTema }) {
       titulo: s.titulo,
       Icon: ICONO_SECCION[s.clave],
       conAviso: s.clave === 'panorama:estado-alertas',
-      to: g.conObjeto
+      to: s.deProyecto
         ? (proyectoContextoId ? navigationPath(s.moduleId, s.sectionId, { projectId: proyectoContextoId }) : null)
         : navigationPath(s.moduleId, s.sectionId),
       moduleId: s.moduleId,
       sectionId: s.sectionId,
+      deProyecto: Boolean(s.deProyecto),
+      soloPestana: Boolean(s.soloPestana),
     }));
-    const recordada = secciones.find((s) => contextoNavegacion.secciones[s.moduleId] === s.sectionId) ?? secciones[0];
+    // El grupo abre su última sección visitada; en Proyectos, la del proyecto
+    // abierto (o «Todos los proyectos» si no hay uno).
+    const recordada = secciones.find((s) => s.to && !s.soloPestana && contextoNavegacion.secciones[s.moduleId] === s.sectionId)
+      ?? secciones.find((s) => s.to && !s.soloPestana);
     return {
       id: g.id,
       titulo: g.titulo,
       corto: g.corto,
       Icon: ICONO_GRUPO[g.id],
-      conObjeto: Boolean(g.conObjeto),
+      conProyectos: Boolean(g.conProyectos),
       conAviso: g.id === 'hoy',
       secciones,
       path: recordada?.to ?? null,
@@ -693,7 +705,26 @@ function Shell({ tema, onCambiarTema }) {
     && seccionEnMenu(data?.ajustes, 'proyectos', contextoNavegacion.secciones.proyectos)
     ? contextoNavegacion.secciones.proyectos
     : 'ficha';
+  // Números de la C para el proyecto abierto: lo que pide atención en cada
+  // lugar (actividades vencidas en el Plan, entregables en revisión).
+  const conteosProyecto = useMemo(() => {
+    if (!data || !proyectoContextoId) return {};
+    const hoy = hoyISO();
+    const abiertas = [...(data.macros ?? []), ...(data.micros ?? [])]
+      .filter((a) => a.proyectoId === proyectoContextoId && a.estado !== 'hecha' && !esperaActiva(a));
+    const vencidas = abiertas.filter((a) => {
+      const fin = a.macroId !== undefined && a.fecha ? rangoMicro(a).fin : a.fin;
+      return fin && fin < hoy;
+    }).length;
+    const proyecto = data.proyectos.find((p) => p.id === proyectoContextoId);
+    const enRevision = (proyecto?.entregables ?? []).filter((e) => e.estado === 'en_revision').length;
+    return {
+      'proyectos:plan-trabajo': vencidas ? { total: vencidas, tono: 'vencido', texto: `${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}` } : null,
+      'proyectos:insumos-entregables': enRevision ? { total: enRevision, tono: 'revision', texto: `${enRevision} en revisión` } : null,
+    };
+  }, [data, proyectoContextoId]);
   const objetoProyectos = useMemo(() => ({
+    conteos: conteosProyecto,
     proyecto: data?.proyectos.find((proyecto) => proyecto.id === proyectoContextoId) ?? null,
     proyectos: data?.proyectos ?? [],
     recientes,
@@ -702,7 +733,7 @@ function Shell({ tema, onCambiarTema }) {
     onNuevo: () => navigate(`${proyectoContextoId
       ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
       : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos]);
+  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto]);
 
   // Exportar, importar y el informe PDF corren de a uno: un segundo clic
   // mientras el primero trabaja no abre otro diálogo ni otro PDF.
@@ -796,6 +827,7 @@ function Shell({ tema, onCambiarTema }) {
           </div>
         )}
         <PestanasContext.Provider value={pestanasElemento}>
+        <ModosContext.Provider value={modosElemento}>
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
           {moduloApagado ? (
             <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
@@ -817,6 +849,7 @@ function Shell({ tema, onCambiarTema }) {
           </Routes>
           )}
         </Suspense>
+        </ModosContext.Provider>
         </PestanasContext.Provider>
       </main>
       <BarraInferior destinos={destinosMenu} proyecto={objetoProyectos.proyecto} onBuscar={abrirPaleta} onAjustes={() => setAjustesAbierto(true)} />
