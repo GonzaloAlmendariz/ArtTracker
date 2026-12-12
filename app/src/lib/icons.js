@@ -150,6 +150,7 @@ export {
   Sun as IconDestinoHoy,
   // Estados (oleada 1): cada estado con su icono, además de tono y palabra.
   CircleAlert as IconEstadoVencido,
+  CircleHelp as IconAyuda,
   Clock as IconEstadoPorVencer,
   Eye as IconEstadoRevision,
   Hourglass as IconEstadoEspera,

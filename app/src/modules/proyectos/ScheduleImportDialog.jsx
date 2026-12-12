@@ -3,7 +3,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog } from '../../components/DialogoFormulario.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
-import { fmtCorto, fmtLargo } from '../../lib/domain.js';
+import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
 import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
@@ -195,9 +196,31 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     return [...counts].sort((a, b) => b[1] - a[1]);
   }, [plan]);
 
+  // Reimportar (dic 2026): las macros que venían de un Excel anterior y ya
+  // no están en este se pueden cerrar como «ya no aplica» (no se borran).
+  const desaparecidas = useMemo(() => {
+    if (!reviewedPlan || !projectId || existingCount === 0) return [];
+    try {
+      return planReimportacion(data, projectId, reviewedPlan, { hoy: hoyISO() }).desaparecidas
+        .filter((item) => item.deImportacion && item.estado !== 'hecha');
+    } catch {
+      return [];
+    }
+  }, [data, projectId, reviewedPlan, existingCount]);
+  const [cerrarDesaparecidas, setCerrarDesaparecidas] = useState(false);
+
   const apply = () => {
     try {
-      const next = aplicarImportacionCronograma(data, {
+      const next = mode === 'integrate' && existingCount > 0 ? aplicarReimportacion(data, {
+        proyectoId: projectId,
+        plan: reviewedPlan,
+        desaparecidas: cerrarDesaparecidas ? 'no_aplica' : 'conservar',
+        hoy: hoyISO(),
+        updateDeadline,
+        preserveBaseline,
+        createDeliverables,
+        feriados: registrarFeriados ? feriadosPropuestos.nuevos : [],
+      }).datos : aplicarImportacionCronograma(data, {
         projectId,
         plan: reviewedPlan,
         mode,
@@ -330,6 +353,10 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
             label={feriadosPropuestos.nuevos.length === 1 ? 'Registrar el feriado nacional del periodo' : `Registrar los ${feriadosPropuestos.nuevos.length} feriados nacionales del periodo`}
             description={`Según el calendario de feriados del Perú: ${feriadosPropuestos.nuevos.map((item) => `${fmtCorto(item.fecha)} (${item.nombre})`).join(', ')}. Valen para todos los proyectos y se descuentan de la carga.`}
             value={registrarFeriados} onChange={(valor) => { setRegistrarFeriados(valor); setConfirmed(false); }} /></div>}
+          {mode === 'integrate' && desaparecidas.length > 0 && <div><Switch
+            label={desaparecidas.length === 1 ? 'Marcar «ya no aplica» la macro que ya no está en el Excel' : `Marcar «ya no aplica» las ${desaparecidas.length} macros que ya no están en el Excel`}
+            description={`${desaparecidas.slice(0, 4).map((item) => item.nombre).join(', ')}${desaparecidas.length > 4 ? '…' : ''}. No se borran: quedan cerradas con esa marca y se pueden reabrir.`}
+            value={cerrarDesaparecidas} onChange={(valor) => { setCerrarDesaparecidas(valor); setConfirmed(false); }} /></div>}
           <div><Switch label="Crear entregables identificados" description={`Se vincularán ${selectedActivities.reduce((n, item) => n + (item.serie ? item.serie.fechas.length : item.deliverableCandidate ? 1 : 0), 0)} entregables al final de sus macros o en cada entrega de una serie, sin duplicar los existentes.`} value={createDeliverables} onChange={(valor) => { setCreateDeliverables(valor); setConfirmed(false); }} /></div>
         </section>
         {feriadosPropuestos.excelNoOficiales.length > 0 && <div className="schedule-replace-warning is-info"><IconAlerta aria-hidden="true" /><span><strong>{feriadosPropuestos.excelNoOficiales.length === 1 ? 'El Excel marca un feriado que no es nacional' : `El Excel marca ${feriadosPropuestos.excelNoOficiales.length} feriados que no son nacionales`}</strong><small>{feriadosPropuestos.excelNoOficiales.map(fmtCorto).join(', ')} no {feriadosPropuestos.excelNoOficiales.length === 1 ? 'está' : 'están'} en el calendario de feriados del Perú, así que no se registra. Si es un feriado regional, agrégalo en Equipo.</small></span></div>}
