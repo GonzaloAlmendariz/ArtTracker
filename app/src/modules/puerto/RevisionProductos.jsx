@@ -1,4 +1,4 @@
-// Revisión de productos — Panorama. La bandeja del dueño: lo que el equipo
+// Por revisar — Panorama. La bandeja del dueño: lo que el equipo
 // marcó listo espera su revisión; lo que tomó queda en sus manos; lo que
 // devolvió con comentarios lo está corrigiendo el equipo (con los plazos
 // vencidos aparte); y las revisiones de los próximos días se ven antes de
@@ -92,7 +92,7 @@ function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, on
           </span>
         )}
       </div>
-      <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Insumos y entregables">
+      <button type="button" className="revision-fila-titulo" onClick={onAbrir} title="Abrir en Entregables">
         <IconEntregable aria-hidden="true" />
         {entregable.nombre}
       </button>
@@ -179,7 +179,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
         <div className="revision-banda-dia">
           <IconCalendario aria-hidden="true" />
           <span>
-            <span className="micro-label">Revisión de productos</span>
+            <span className="micro-label">Por revisar</span>
             <strong className="revision-banda-fecha">{fechaLarga(hoy)}</strong>
           </span>
         </div>

@@ -143,18 +143,18 @@ const fuenteEventoLabel = (evento) => {
   if (evento.sourceKind === 'externo') return 'Google Calendar';
   if (evento.sourceKind === 'evento') return 'Calendario';
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
-  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Insumos y entregables';
+  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Proyecto';
 };
 const hogarEdicionLabel = (evento) => {
   if (evento.sourceKind === 'externo') return 'Google Calendar';
-  if (evento.esComite) return 'Registro de decisiones';
+  if (evento.esComite) return 'Decisiones';
   if (evento.sourceKind === 'evento') return 'Calendario';
   // El compromiso se corrige donde se escribió: en su nota.
   if (evento.sourceKind === 'compromiso') return 'Bitácora';
-  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Insumos y entregables';
-  if (evento.esEntregable) return 'Cronograma e Insumos y entregables';
+  if (['entregable', 'revision'].includes(evento.sourceKind)) return 'Entregables';
+  if (evento.esEntregable) return 'Gantt y Entregables';
   if (['etapa', 'macro', 'micro'].includes(evento.sourceKind)) return 'Cronograma';
   return 'Ficha del proyecto';
 };
@@ -788,11 +788,11 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
   // editan aquí; la acción prominente abre el hogar que gobierna el dato.
   // `destino` sirve para no repetirla entre las acciones rápidas.
   const accionHogar = comite
-    ? { destino: 'decisiones', label: 'Abrir en Registro de decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Registro de decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
+    ? { destino: 'decisiones', label: 'Abrir en Decisiones', nota: 'Fecha, lugar y asistencia se ajustan aquí; lo que se decidió queda en el Decisiones.', onClick: () => abrirDecisiones?.(comite.eventoId) }
     : editableCronograma
       ? { destino: 'cronograma', label: 'Abrir en Cronograma', onClick: () => onEditarCronograma(evento) }
       : ['entregable', 'revision'].includes(evento.sourceKind)
-        ? { destino: 'insumos', label: 'Abrir en Insumos y entregables', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
+        ? { destino: 'insumos', label: 'Abrir en Entregables', onClick: () => abrirProyecto(evento.proyectoId, `insumos-entregables?entregable=${encodeURIComponent(evento.sourceId)}`) }
         : evento.sourceKind === 'deadline'
           ? { destino: 'ficha', label: 'Abrir ficha del proyecto', onClick: () => abrirProyecto(evento.proyectoId) }
           : null;
@@ -941,7 +941,7 @@ function ColaConflictos({ data, eventos, conflictos, seleccionId, onSelect, onAb
   }
 
   return (
-    <div className="cal-conflicts-list" role="list" aria-label="Cruces de agenda por persona y horario">
+    <div className="cal-conflicts-list" role="list" aria-label="Cruces por persona y horario">
       {conflictos.map((conflicto) => {
         const responsable = data.responsables.find((persona) => persona.id === conflicto.responsableId);
         return (
@@ -1522,7 +1522,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
       <PageHeader
         eyebrow="Calendario"
-        title={seccion === 'conflictos' ? 'Cruces de agenda' : 'Calendario'}
+        title={seccion === 'conflictos' ? 'Cruces' : 'Calendario'}
         meta={seccion === 'conflictos'
           ? <Cifras items={[
             { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
@@ -1683,7 +1683,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
           bodyClassName="cal-canvas"
           flush
           center={seccion === 'conflictos' && conflictos.length === 0}
-          label={seccion === 'conflictos' ? 'Cruces de agenda' : `Calendario, ${titulo}`}
+          label={seccion === 'conflictos' ? 'Cruces' : `Calendario, ${titulo}`}
           eyebrow={seccion === 'conflictos' ? 'Por persona y horario' : undefined}
           title={seccion === 'conflictos' ? 'Cruces detectados' : undefined}
           meta={seccion === 'conflictos' ? `${conflictos.length} ${conflictos.length === 1 ? 'cruce' : 'cruces'}` : undefined}

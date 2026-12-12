@@ -1,3 +1,4 @@
+import '../../components/estado.css';
 import { useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
@@ -99,7 +100,8 @@ export default function InsumosLane({
               >
                 <button
                   type="button"
-                  className={`chip ${insumo.estado === 'recibido' ? 'chip--success' : 'chip--warn'}`}
+                  className="estado"
+                  data-tono={insumo.estado === 'recibido' ? 'hecho' : 'espera'}
                   aria-label={`${insumo.nombre}: ${insumo.estado === 'recibido' ? 'recibido; marcar pendiente' : 'pendiente; marcar recibido'}`}
                   onClick={() => {
                     const estado = insumo.estado === 'recibido' ? 'pendiente' : 'recibido';

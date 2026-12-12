@@ -257,7 +257,7 @@ export function compromisosPorResponsable(data, { soloAbiertos = true } = {}) {
 // justifica interrumpir a alguien.
 // Los compromisos del área con un solo criterio: abiertos (sin cumplir ni
 // arrastrados) de toda la bitácora de los proyectos en curso, y entre ellos los
-// vencidos. Reuniones y Estado y alertas cuentan lo mismo.
+// vencidos. Reuniones y Alertas cuentan lo mismo.
 export function compromisosDelArea(data, hoyIso) {
   const finalizados = new Set(lista(data?.proyectos)
     .filter(proyectoFinalizado)

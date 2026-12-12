@@ -23,7 +23,7 @@ const TIPO_LABEL = {
 };
 
 const SECCION_LABEL = {
-  'insumos-entregables': 'Insumos y entregables',
+  'insumos-entregables': 'Entregables',
   'control-riesgos': 'Controles y riesgos',
 };
 

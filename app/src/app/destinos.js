@@ -45,7 +45,7 @@ export const DESTINOS = Object.freeze([
     ['proyectos:cronograma', 'Gantt'],
   ], { deProyecto: true }),
   destino('entregables', 'Entregables', [
-    ['proyectos:insumos-entregables', 'Insumos y entregables'],
+    ['proyectos:insumos-entregables', 'Entregables'],
   ], { deProyecto: true }),
   destino('presupuesto', 'Presupuesto', [
     ['proyectos:presupuesto', 'Presupuesto'],
@@ -54,7 +54,7 @@ export const DESTINOS = Object.freeze([
     ['proyectos:control-riesgos', 'Controles y riesgos'],
   ], { deProyecto: true, modulo: 'riesgos' }),
   destino('cierre', 'Cierre', [
-    ['proyectos:cierre', 'Acta de cierre'],
+    ['proyectos:cierre', 'Cierre'],
   ], { deProyecto: true, modulo: 'cierre' }),
   destino('notas', 'Notas', [
     ['gestion-area:bitacora', 'Bitácora'],
@@ -114,7 +114,7 @@ export const GRUPOS_RIEL = Object.freeze([
   Object.freeze({ id: 'cartera', titulo: 'Proyectos', corto: 'Cartera', destinos: ['proyectos'] }),
   Object.freeze({ id: 'proyecto', titulo: 'Proyecto', corto: 'Proyecto', destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre'], conObjeto: true }),
   Object.freeze({ id: 'notas', titulo: 'Notas', corto: 'Notas', destinos: ['notas'] }),
-  Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Agenda', destinos: ['calendario'] }),
+  Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Calendario', destinos: ['calendario'] }),
   Object.freeze({ id: 'equipo', titulo: 'Equipo', corto: 'Equipo', destinos: ['equipo'] }),
 ]);
 
@@ -124,6 +124,13 @@ const NOMBRE_EN_RIEL = Object.freeze({
   'proyectos:cronograma': 'Gantt',
   'proyectos:insumos-entregables': 'Entregables',
 });
+
+// Un nombre por lugar: el antetítulo de una página es el nombre de su grupo
+// del riel (Hoy, Proyectos, Notas, Calendario…), igual en la paleta.
+export function antetituloDe(moduleId, sectionId) {
+  const destino = destinoDeSeccion(moduleId, sectionId);
+  return destino ? grupoDeDestino(destino.id)?.titulo ?? null : null;
+}
 
 export function grupoDeDestino(destinoId) {
   return GRUPOS_RIEL.find((g) => g.destinos.includes(destinoId)) ?? null;

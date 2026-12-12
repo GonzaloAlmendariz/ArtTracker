@@ -86,7 +86,7 @@ export default function GanttInspector({
             <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
               <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
             </button>
-          ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Insumos y entregables.</p>}
+          ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Entregables.</p>}
         </section>
       )}
 
@@ -107,7 +107,7 @@ export default function GanttInspector({
             {responsable && <span className="gantt-inspector-person"><b>{responsable.iniciales}</b><span><strong>{responsable.nombre}</strong></span></span>}
             {!responsable && <strong>Sin responsable</strong>}
             {/* Sin responsable se asigna aquí mismo (dueño, 29 sep: «no me deja
-                asignar responsable»); es el mismo dato que en Plan de trabajo. */}
+                asignar responsable»); es el mismo dato que en el Plan. */}
             {!responsable && !readOnly && onAsignarResponsable && opcionesResponsables.length > 0 && (
               <Selector
                 label={`Responsable de ${detalle.nombre}`}
@@ -122,7 +122,7 @@ export default function GanttInspector({
             {!responsable && <span className="gantt-inspector-connection">
               {onAsignarResponsable && !readOnly
                 ? 'Sin responsable no cuenta en la carga de nadie.'
-                : 'Asigna esta actividad desde Plan de trabajo para incorporarla a la carga individual.'}
+                : 'Asigna esta actividad desde el Plan para incorporarla a la carga individual.'}
             </span>}
           </dd>
         </div>}

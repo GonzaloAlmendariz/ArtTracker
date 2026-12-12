@@ -1,4 +1,4 @@
-// Ir y volver (R1 del loop del Resumen operativo). Cuando un botón lleva a un
+// Ir y volver (R1 del loop del Cómo van). Cuando un botón lleva a un
 // lugar concreto de otra sección («Ir al cronograma», «Ver entregable»), se
 // guarda de dónde se vino para poder volver con un clic. Cambiar de sección
 // por cuenta propia (riel, menú, pestañas, selector de proyecto) no es un
@@ -27,7 +27,7 @@ export function lugarDeRuta(ruta = '') {
   return [seccion.moduleId, seccion.projectId, seccion.sectionId].filter(Boolean).join('/');
 }
 
-// Cómo se nombra el lugar al que se vuelve: «Resumen operativo»,
+// Cómo se nombra el lugar al que se vuelve: «Cómo van»,
 // «Cronograma de SAT-2026».
 export function etiquetaDeRuta(ruta, proyectos = []) {
   const seccion = seccionDeRuta(ruta);

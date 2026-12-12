@@ -1,5 +1,5 @@
 // Gestión del área — Contrato de Armonía v1.0.0: arquetipo Workbench en las
-// subtabs (Registro de decisiones, Cierres del año, Cobertura de datos). Banda
+// subtabs (Decisiones, Cierres del año, Cobertura de datos). Banda
 // de resumen en fila auto y región principal con scroll interno.
 import { useMemo, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
@@ -31,7 +31,7 @@ import './gestion-area.css';
 
 const TITULOS = {
   decisiones: {
-    title: 'Registro de decisiones',
+    title: 'Decisiones',
   },
   'cierres-anio': {
     title: 'Actas de cierre del año',
@@ -292,7 +292,7 @@ function ReporteDelDia() {
   const enPanel = flotante?.tipo === 'reporte' || enOtraVentana;
   return (
     <div className="page-frame gestion-frame">
-      <PageHeader eyebrow="Gestión del área" title="Reporte del día" />
+      <PageHeader eyebrow="Notas" title="Reporte del día" />
       {enPanel ? (
         <EmptyState
           title={enOtraVentana ? 'El reporte está abierto en su propia ventana' : 'El reporte está abierto en el panel aparte'}
@@ -358,7 +358,7 @@ export default function GestionArea({
   const titulo = TITULOS[destino];
   return (
     <div className="page-frame gestion-frame">
-      <PageHeader eyebrow="Gestión del área" title={titulo.title} />
+      <PageHeader eyebrow="Notas" title={titulo.title} />
       <section className="page-frame-body es-workbench gestion-body">
         {destino === 'cierres-anio' && <CierresAnio data={data} abrirProyecto={abrirProyecto} />}
         {destino === 'cobertura-datos' && <CoberturaDatos data={data} />}

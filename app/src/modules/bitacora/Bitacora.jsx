@@ -156,7 +156,7 @@ export default function Bitacora({
     <div className="page-frame has-toolbar bitacora-frame">
       {/* El título es la sección; Entradas y Seguimiento son modos de la barra. */}
       <PageHeader
-        eyebrow="Gestión del área"
+        eyebrow="Notas"
         title="Bitácora"
         meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`
           : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}

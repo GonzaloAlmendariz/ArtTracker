@@ -763,16 +763,9 @@
 .acts-fila-info > span:first-child { font-size: var(--text-note); }
 .acts-fila-info .tnum { font-size: var(--text-caption); color: var(--text-faint); white-space: nowrap; }
 .acts-fila-info .acts-vencida,
-.acts-colapso-vencidas {
-  flex: none;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-compact);
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-  font-size: var(--text-micro);
-  font-weight: 700;
-}
-.acts-fila-info .acts-vencida[data-espera="activa"] { background: var(--surface-subtle); color: var(--text-soft); }
+.acts-colapso-vencidas { flex: none; }
+/* Sin respuesta a tiempo: sigue siendo una espera, con la palabra en rojo. */
+.acts-vencida[data-espera="tarde"] .estado-texto { color: var(--danger-fg); }
 .acts-fila-info .acts-fuera-macro {
   flex: none;
   padding: 0 var(--space-1);
@@ -1996,3 +1989,6 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregable-deadline small.entregable-ciclo-texto[data-fase="comentarios"] { color: var(--warn-fg); }
 .entregable-deadline small.entregable-ciclo-texto[data-fase="visto_bueno"],
 .entregable-deadline small.entregable-ciclo-texto[data-fase="entregado"] { color: var(--success-fg); }
+
+/* En filas angostas la marca se parte en dos líneas antes que tapar lo que sigue. */
+.acts-fila-info .estado { white-space: normal; min-width: 0; flex: 0 1 auto; }

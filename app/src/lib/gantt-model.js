@@ -15,7 +15,7 @@ export function proyectosCronogramaVisibles(proyectos, {
     return seleccionado && proyectoOperativo(seleccionado) ? [seleccionado] : [];
   }
   return lista(proyectos)
-    // «Solo aprobados» (U10): el mismo filtro que Estado y alertas y Coordinación.
+    // «Solo aprobados» (U10): el mismo filtro que Alertas y Coordinación.
     .filter((proyecto) => !soloAprobados || proyectoAprobado(proyecto))
     .filter((proyecto) => incluirPlanificados
       ? proyectoOperativo(proyecto)

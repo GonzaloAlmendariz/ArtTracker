@@ -1,4 +1,4 @@
-// Panorama › Resumen operativo: qué decir cuando preguntan «¿cómo van
+// Panorama › Cómo van: qué decir cuando preguntan «¿cómo van
 // tus proyectos?». Arriba, la frase de apertura de la cartera y desde cuándo
 // se cuenta; luego un proyecto por fila con su frase, y al abrirla, cómo va,
 // qué pasó, qué viene y qué necesita. Solo lectura: nada se edita aquí.

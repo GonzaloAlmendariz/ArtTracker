@@ -28,6 +28,7 @@ import {
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
 import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
+import { antetituloDe } from '../../app/destinos.js';
 import { DeltaCorte, MiniSparkline, PillApilada } from '../../components/graficos.jsx';
 import IndicadoresCartera from '../../components/IndicadoresCartera.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -69,14 +70,14 @@ const ALIASES_SECCION = {
 
 const TITULO_SECCION = {
   hoy: 'Hoy',
-  'linea-tiempo': 'Línea de tiempo',
-  'vista-general': 'Vista general',
-  'resumen-operativo': 'Resumen operativo',
+  'linea-tiempo': 'Cronograma',
+  'vista-general': 'Cartera',
+  'resumen-operativo': 'Cómo van',
   coordinacion: 'Coordinación',
   'cierre-dia': 'Cierre del día',
-  revisiones: 'Revisión de productos',
+  revisiones: 'Por revisar',
   esperas: 'Esperas',
-  'estado-alertas': 'Estado y alertas',
+  'estado-alertas': 'Alertas',
   indicadores: 'Indicadores',
 };
 
@@ -187,7 +188,7 @@ export default function Puerto({
     : null;
   const barraDeVista = {
     'vista-general': {
-      label: 'Opciones de Vista general',
+      label: 'Opciones de la Cartera',
       value: enfoqueGeneral,
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
       options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
@@ -211,7 +212,7 @@ export default function Puerto({
   return (
     <div className="page-frame puerto-frame">
       <PageHeader
-        eyebrow="Panorama"
+        eyebrow={antetituloDe('panorama', seccion) ?? 'Hoy'}
         title={tituloSeccion}
         modes={barraDeVista ? <ViewSwitch {...barraDeVista} /> : null}
         meta={<Cifras items={[

@@ -9,6 +9,7 @@ import { proyectosOperativos } from '../lib/project-lifecycle.js';
 import { NAVIGATION_MODULES, navigationSearchTerms } from '../app/navigation.js';
 import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
+import { antetituloDe } from '../app/destinos.js';
 import './paleta.css';
 
 const DESCRIPCION_MODULO = {
@@ -45,12 +46,12 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
         },
       })),
       // Las secciones antes que los módulos: «decisiones» debe abrir el
-      // Registro de decisiones y no el módulo que lo contiene.
+      // Decisiones y no el módulo que lo contiene.
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).filter((seccion) => seccionEnMenu(data?.ajustes, modulo.id, seccion.id)).map((seccion) => ({
         id: `nav:${modulo.id}:${seccion.id}`,
-        label: `${seccion.label} en ${modulo.label}`,
+        label: `${seccion.label} en ${antetituloDe(modulo.id, seccion.id) ?? modulo.label}`,
         auxiliaryData: {
-          tarjeta: { label: seccion.label, detalle: `En ${modulo.label}` },
+          tarjeta: { label: seccion.label, detalle: `En ${antetituloDe(modulo.id, seccion.id) ?? modulo.label}` },
           group: 'Destinos',
           aliases: [...navigationSearchTerms(seccion), ...navigationSearchTerms(modulo)],
         },
@@ -90,7 +91,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           label: `${m.nombre}, macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`,
           auxiliaryData: {
             tarjeta: { label: m.nombre, detalle: `Macro de ${p.codigo}, del ${fmtCorto(m.inicio)} al ${fmtCorto(m.fin)}`, marca: 'macro' },
-            group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'macro'],
+            group: 'Plan', aliases: [p.nombre, p.codigo, 'macro'],
           },
         })),
         ...(data.micros ?? []).filter((mi) => mi.proyectoId === p.id).map((mi) => ({
@@ -98,7 +99,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones }) {
           label: `${mi.nombre}, micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`,
           auxiliaryData: {
             tarjeta: { label: mi.nombre, detalle: `Micro de ${p.codigo}, el ${fmtCorto(mi.fecha)}`, marca: 'micro' },
-            group: 'Plan de trabajo', aliases: [p.nombre, p.codigo, 'micro'],
+            group: 'Plan', aliases: [p.nombre, p.codigo, 'micro'],
           },
         })),
         ...(p.entregables ?? []).map((e) => ({

@@ -1,4 +1,4 @@
-// «Resumen operativo»: qué decir cuando preguntan «¿cómo van tus
+// «Cómo van»: qué decir cuando preguntan «¿cómo van tus
 // proyectos?». Por proyecto, una frase que se dice en diez segundos y, al
 // abrirla, cuatro bloques: cómo va, qué pasó desde la última reunión de
 // estatus, qué viene en dos semanas y qué necesita. Todo sale de los datos

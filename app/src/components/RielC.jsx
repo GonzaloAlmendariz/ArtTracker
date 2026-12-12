@@ -164,17 +164,19 @@ export default function RielC({
     const tope = Number.parseFloat(estiloTexto.maxWidth) || med.angosta;
     const lienzo = (lienzoRef.current ||= document.createElement('canvas').getContext('2d'));
     lienzo.font = `${estiloTexto.fontWeight} ${estiloTexto.fontSize} ${estiloTexto.fontFamily}`;
-    const anchos = textos.map((texto) => {
-      const ancho = Math.ceil(lienzo.measureText(texto.textContent ?? '').width) + 1;
+    textos.forEach((texto) => {
+      // Con margen para el peso del activo, que es más ancho que el de reposo.
+      const ancho = Math.ceil(lienzo.measureText(texto.textContent ?? '').width * 1.08) + 1;
       texto.style.setProperty('--riel-c-texto-ancho', `${Math.min(ancho, tope)}px`);
-      return ancho;
     });
     const icono = item.querySelector('.riel-c-icono');
     med.expandida = anchoExpandido({
       margen: Number.parseFloat(estiloItem.paddingLeft) || 0,
       icono: icono ? icono.getBoundingClientRect().width : 0,
       separacion: Number.parseFloat(estiloItem.columnGap) || 0,
-      textos: anchos,
+      // Ancho fijo (oleada 1): la C mide lo mismo en todos los grupos, así
+      // el contenido no salta al cambiar de lugar.
+      textos: [tope],
       tope,
     });
     // Con la C fija, la columna del riel mide lo que la C con nombres.
