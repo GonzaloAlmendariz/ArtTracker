@@ -13,8 +13,10 @@ export async function cargarDatosIniciales(cargar, { vacio, migrar }) {
   }
 }
 
-export function guardadoPermitido({ cargado, cargaFallida }) {
-  return Boolean(cargado) && !cargaFallida;
+// En modo consulta (app web sin permiso de edición) nunca se guarda: ni el
+// guardado diferido, ni el de pagehide, ni tras importar.
+export function guardadoPermitido({ cargado, cargaFallida, soloLectura = false }) {
+  return Boolean(cargado) && !cargaFallida && !soloLectura;
 }
 
 export function avisoCargaFallida(error) {

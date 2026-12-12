@@ -42,7 +42,7 @@ const backendLocal = {
 const backend = import.meta.env.VITE_BACKEND === 'nube' ? crearBackendNube() : backendLocal;
 
 const avisoGuardado = (e) => (e?.soloConsulta
-  ? errorConPaso('Tu correo puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide que agreguen tu correo a los editores.', e)
+  ? errorConPaso('Tu acceso puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide un enlace de editor.', e)
   : e?.conflicto
   ? errorConPaso('Otro dispositivo guardó cambios mientras editabas aquí.', 'Para no pisarlos, este cambio no se guardó. Recarga la página para ver la versión más reciente.', e)
   : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
@@ -61,14 +61,18 @@ export function StoreProvider({ children }) {
   // Si no se pudieron leer los datos, no se guarda nada hasta que el usuario
   // restaure un respaldo o importe datos (lib/carga-datos.js).
   const cargaFallida = useRef(false);
-  const puedeGuardar = () => guardadoPermitido({ cargado: loaded.current, cargaFallida: cargaFallida.current });
+  const soloLecturaRef = useRef(false);
+  const puedeGuardar = () => guardadoPermitido({
+    cargado: loaded.current, cargaFallida: cargaFallida.current, soloLectura: soloLecturaRef.current,
+  });
 
   useEffect(() => {
     cargarDatosIniciales(() => backend.load(), { vacio: seedData, migrar: migrarDatos })
       .then(({ data: inicial, cargaFallida: fallo, error: errorCarga }) => {
         cargaFallida.current = fallo;
         if (fallo) setError(avisoCargaFallida(errorCarga));
-        setSoloLectura(Boolean(backend.soloConsulta?.()));
+        soloLecturaRef.current = Boolean(backend.soloConsulta?.());
+        setSoloLectura(soloLecturaRef.current);
         setData(inicial);
         loaded.current = true;
       });
@@ -88,6 +92,7 @@ export function StoreProvider({ children }) {
       saveTimer.current = null;
       return;
     }
+    if (!puedeGuardar()) return; // modo consulta: nada que guardar
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
@@ -167,6 +172,10 @@ export function StoreProvider({ children }) {
   }, [data]);
 
   const importar = useCallback(async () => {
+    if (soloLecturaRef.current) {
+      setError(avisoGuardado({ soloConsulta: true }));
+      return false;
+    }
     if (window.arttracker) {
       try {
         const d = await window.arttracker.import();

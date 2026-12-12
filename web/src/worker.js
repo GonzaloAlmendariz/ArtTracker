@@ -64,7 +64,7 @@ async function datosDe(bucket) {
 
 async function api(request, env, usuario, ruta) {
   const metodo = request.method;
-  const soloEditor = () => (usuario.editor ? null : error('Tu correo puede consultar, pero no editar.', 403));
+  const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
 
   if (ruta === '/api/yo' && metodo === 'GET') return json({ ok: true, correo: usuario.correo, editor: usuario.editor });
 

@@ -10,7 +10,7 @@
 // consulta recortada (/api/consulta) y no puede guardar.
 export class SoloConsulta extends Error {
   constructor() {
-    super('Tu correo puede consultar, pero no editar: este cambio no se guardó.');
+    super('Tu acceso puede consultar, pero no editar: este cambio no se guardó.');
     this.name = 'SoloConsulta';
     this.soloConsulta = true;
   }
