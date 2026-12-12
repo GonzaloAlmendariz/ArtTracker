@@ -14,12 +14,12 @@
   font-size: var(--text-caption);
 }
 .gantt-construir-guia span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
-.gantt-construir-guia b { color: var(--text); font-weight: 650; }
+.gantt-construir-guia b { color: var(--text); font-weight: 600; }
 .gantt-construir-guia kbd {
   min-width: var(--space-5); padding: 0 var(--space-1);
   border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--radius-compact);
   background: var(--surface-paper); color: var(--text);
-  font-family: inherit; font-size: var(--text-micro); font-weight: 700; line-height: 1.5; text-align: center;
+  font-family: inherit; font-size: var(--text-micro); font-weight: 600; line-height: 1.5; text-align: center;
 }
 
 /* Fila creadora */
@@ -41,7 +41,7 @@
   transition: border-color var(--dur-fast) var(--ease-std), background var(--dur-fast) var(--ease-std);
 }
 .gantt-row.is-creador.es-micro .gantt-creador-input { font-size: var(--text-caption); }
-.gantt-row.is-creador.es-fase .gantt-creador-input { font-weight: 700; font-size: var(--text-caption); }
+.gantt-row.is-creador.es-fase .gantt-creador-input { font-weight: 600; font-size: var(--text-caption); }
 .gantt-creador-input::placeholder { color: var(--text-faint); }
 .gantt-creador-input:hover { background: color-mix(in srgb, var(--p-color) 5%, var(--surface)); }
 .gantt-creador-input:focus { outline: none; border-color: color-mix(in srgb, var(--p-color) 52%, var(--border)); background: var(--surface-paper); }
@@ -89,9 +89,9 @@
   color: var(--text-faint); font-size: var(--text-caption); font-style: italic;
   white-space: nowrap; pointer-events: none;
 }
-.gantt-fantasma-texto strong { color: var(--text); font-weight: 650; }
+.gantt-fantasma-texto strong { color: var(--text); font-weight: 600; }
 .gantt-fantasma-texto strong.is-vacio { color: var(--text-faint); font-weight: 500; font-style: italic; }
-.gantt-fantasma-texto em { font-style: normal; font-weight: 650; color: var(--warn-fg); }
+.gantt-fantasma-texto em { font-style: normal; font-weight: 600; color: var(--warn-fg); }
 
 /* Punto para unir: aparece al pasar sobre la fila. */
 .gantt-unir {
@@ -183,8 +183,7 @@
 .gantt-inicio-fecha > span,
 .gantt-inicio-campo > span {
   margin-bottom: var(--space-1); padding: 0;
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 800;
-  letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600;
 }
 .gantt-inicio-opcion {
   display: flex; gap: var(--space-2); align-items: flex-start;

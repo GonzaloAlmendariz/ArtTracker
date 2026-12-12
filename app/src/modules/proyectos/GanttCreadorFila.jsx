@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
 import { IconAgregar } from '../../lib/icons.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const TEXTOS = {
   fase: { placeholder: 'Nueva fase', etiqueta: (destino) => `Nueva fase del proyecto${destino.contexto ? ` ${destino.contexto}` : ''}` },
@@ -63,7 +64,7 @@ export default function GanttCreadorFila({
   };
 
   return (
-    <div className={`gantt-row is-creador es-${destino.tipo} ${activo ? 'is-activo' : ''}`.trim()} style={{ '--p-color': pColor }}>
+    <div className={`gantt-row is-creador es-${destino.tipo} ${activo ? 'is-activo' : ''}`.trim()} style={{ '--p-color': colorPintado(pColor) }}>
       <div className="gantt-label">
         {destino.tipo !== 'fase' && <span className="gantt-indent" aria-hidden="true" />}
         {destino.tipo === 'micro' && <span className="gantt-indent" aria-hidden="true" />}

@@ -1440,6 +1440,25 @@ if (!astryxGenerated.includes('--radius-chat: calc(var(--grid-module) - 2px)')) 
   failures.push('el tema Astryx generado no conserva --radius-chat semántico');
 }
 
+// Identidad 1.3 (D25): una voz tipográfica de tres pesos. Nada sobre 600
+// en la interfaz; el wordmark (800) vive en los SVG de marca, no en CSS.
+const PESOS_PERMITIDOS = new Set(['400', '500', '600', 'inherit', 'normal']);
+const recorrerCss = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const ruta = path.join(dir, e.name);
+  if (e.isDirectory()) return recorrerCss(ruta);
+  return e.name.endsWith('.css') ? [ruta] : [];
+});
+for (const archivo of recorrerCss(SRC_ROOT)) {
+  const texto = fs.readFileSync(archivo, 'utf8');
+  for (const m of texto.matchAll(/font-weight:\s*([^;}\s]+)/g)) {
+    if (m[1].startsWith('var(')) continue;
+    if (!PESOS_PERMITIDOS.has(m[1])) {
+      const linea = texto.slice(0, m.index).split('\n').length;
+      failures.push(`${path.relative(SRC_ROOT, archivo)}:${linea} peso ${m[1]} fuera de la voz 400/500/600 (identidad 1.3)`);
+    }
+  }
+}
+
 const requiredTokens = [
   '--grid-unit', '--space-1', '--space-9', '--text-body', '--text-section',
   '--sidebar-w', '--content-margin', '--radius-card', '--data-primary', '--seq-4',

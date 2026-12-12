@@ -8,6 +8,7 @@
 // diagnóstico de carga que solo carga esos campos).
 import IconoProyecto from './IconoProyecto.jsx';
 import './proyecto-identidad.css';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 export default function ProyectoIdentidad({
   proyecto,
@@ -22,7 +23,7 @@ export default function ProyectoIdentidad({
   return (
     <span
       className={`proyecto-identidad ${className}`.trim()}
-      style={{ '--p-color': proyecto.color ?? 'var(--primary)' }}
+      style={{ '--p-color': colorPintado(proyecto.color ?? 'var(--primary)') }}
     >
       <IconoProyecto proyecto={proyecto} size={size} sinFondo={sinFondo} />
       <span className="proyecto-identidad-texto">

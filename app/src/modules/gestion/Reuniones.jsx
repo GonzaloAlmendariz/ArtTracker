@@ -33,6 +33,7 @@ import AgendarReunion from './AgendarReunion.jsx';
 import { etiquetaDeVinculo, reunionesAgendadas } from '../../lib/reuniones-agendadas.js';
 import RevisarReunionRegistrada, { lineasDeSesion } from './RevisarReunionRegistrada.jsx';
 import { useAnotadorFlotante } from '../../components/AnotadorFlotante.jsx';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 // Cuándo cae una reunión agendada, dicho como se diría: hoy, mañana o el día.
 const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -225,7 +226,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                             className="chip reuniones-chip-proyecto"
                             onClick={() => abrirProyecto(item.id)}
                             title={`Abrir ${item.nombre}`}
-                            style={item.color ? { '--p-color': item.color } : undefined}
+                            style={item.color ? { '--p-color': colorPintado(item.color) } : undefined}
                           >
                             <IconoProyecto proyecto={item} size="micro" />
                             {item.codigo}
@@ -297,7 +298,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                           <strong>{evento.titulo}</strong>
                           <small>
                             {p && (
-                              <span className="chip reuniones-chip-proyecto" style={p.color ? { '--p-color': p.color } : undefined}>
+                              <span className="chip reuniones-chip-proyecto" style={p.color ? { '--p-color': colorPintado(p.color) } : undefined}>
                                 <IconoProyecto proyecto={p} size="micro" />
                                 {p.codigo}
                               </span>

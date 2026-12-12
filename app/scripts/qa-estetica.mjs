@@ -34,7 +34,7 @@ const exigida = (regla) => EXIGIR[regla];
 
 // Se ejecuta dentro de la página.
 function medir() {
-  const ESCALA_RADIO = [0, 6, 10, 14, 16, 20];
+  const ESCALA_RADIO = [0, 6, 8, 12, 16]; // identidad 1.3 (D25)
   const ESCALA_ALTO = [24, 28, 32, 36, 42];
   const TOL = 1;
   const describir = (n) => {

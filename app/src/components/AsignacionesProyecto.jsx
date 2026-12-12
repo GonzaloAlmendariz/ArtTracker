@@ -10,6 +10,7 @@ import { IconAgregar, IconCerrar, IconParticipantes } from '../lib/icons.js';
 import { Avatar, IconButton, PeopleGroup } from './ui.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import './asignaciones-proyecto.css';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 const DETALLE = {
   coordina: 'Plan, riesgos y decisiones',
@@ -90,7 +91,7 @@ export default function AsignacionesProyecto({ data, proyecto, mutate }) {
 
   return (
     <>
-    <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': proyecto.color }}>
+    <section className="panel ficha-panel asignaciones-panel" style={{ '--p-color': colorPintado(proyecto.color) }}>
       <header className="asignaciones-head">
         <div>
           {/* Dos piezas sin punto (dueño, 3 oct). */}

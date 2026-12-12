@@ -93,7 +93,7 @@
   color: var(--on-primary);
   font-size: var(--text-micro);
   font-style: normal;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .activity-completion-panel {
@@ -109,7 +109,7 @@
 .activity-completion-panel.is-done .activity-completion-panel-icon { color: var(--success-fg); }
 .activity-completion-panel-icon svg { width: var(--icon-standard); height: var(--icon-standard); }
 .activity-completion-panel > header > span:last-child { display: grid; gap: 1px; }
-.activity-completion-panel > header small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+.activity-completion-panel > header small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
 .activity-completion-panel > header strong { font-size: var(--text-caption); }
 .activity-completion-panel > p { margin: var(--space-2) 0; color: var(--text-soft); font-size: var(--text-micro); line-height: 1.45; }
 .activity-completion-panel .activity-completion-trigger { width: 100%; max-width: none; }
@@ -131,7 +131,7 @@
 }
 .activity-completion-blocked svg { flex: 0 0 auto; width: var(--icon-standard); height: var(--icon-standard); margin-top: 1px; }
 .activity-completion-options, .activity-completion-team { min-width: 0; border: 0; }
-.activity-completion-options > legend, .activity-completion-team > legend { margin-bottom: var(--space-2); color: var(--text); font-size: var(--text-note); font-weight: 780; }
+.activity-completion-options > legend, .activity-completion-team > legend { margin-bottom: var(--space-2); color: var(--text); font-size: var(--text-note); font-weight: 600; }
 .activity-completion-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .activity-completion-options > button {
   display: grid;
@@ -156,7 +156,7 @@
 .activity-completion-team label { display: grid; grid-template-columns: auto var(--size-control-standard) minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--row-standard); padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); cursor: pointer; }
 .activity-completion-team label:hover { background: var(--surface-paper); }
 .activity-completion-team input { width: var(--icon-standard); height: var(--icon-standard); accent-color: var(--primary); }
-.activity-completion-avatar { width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: var(--text-micro); font-weight: 850; }
+.activity-completion-avatar { width: var(--size-control-standard); height: var(--size-control-standard); display: grid; place-items: center; border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
 .activity-completion-team label > span:last-child { min-width: 0; display: grid; gap: 1px; }
 .activity-completion-team label strong { overflow: hidden; font-size: var(--text-note); text-overflow: ellipsis; white-space: nowrap; }
 .activity-completion-team label small { color: var(--text-faint); font-size: var(--text-micro); }

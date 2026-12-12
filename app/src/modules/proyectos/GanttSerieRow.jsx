@@ -4,12 +4,13 @@
 // estado. Elegir una marca abre esa entrega en el detalle.
 import { ESTADO_ENTREGABLE_LABEL, ESTADO_LABEL, fmtCorto } from '../../lib/domain.js';
 import { IconRepetir } from '../../lib/icons.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 export default function GanttSerieRow({ fila, col, hoy, seleccionadaId = null, onSeleccionar }) {
   const hechas = fila.entregas.filter(({ micro }) => micro.estado === 'hecha').length;
   const siguiente = fila.entregas.find(({ micro }) => micro.estado !== 'hecha') ?? fila.entregas.at(-1);
   return (
-    <div className={`gantt-row is-serie ${fila.entregas.some(({ micro }) => micro.id === seleccionadaId) ? 'is-selected' : ''}`} style={{ '--p-color': fila.pColor }}>
+    <div className={`gantt-row is-serie ${fila.entregas.some(({ micro }) => micro.id === seleccionadaId) ? 'is-selected' : ''}`} style={{ '--p-color': colorPintado(fila.pColor) }}>
       <div className="gantt-label">
         <span className="gantt-indent" aria-hidden="true" />
         <span className="gantt-wbs tnum">{fila.wbs}</span>

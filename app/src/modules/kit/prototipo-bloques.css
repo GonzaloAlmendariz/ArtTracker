@@ -16,7 +16,7 @@
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-compact);
   font-size: var(--text-caption);
-  font-weight: 650;
+  font-weight: 600;
 }
 .pb-idavuelta.is-identico { background: var(--success-bg); color: var(--success-fg); }
 .pb-idavuelta.is-difiere { background: var(--danger-bg); color: var(--danger-fg); }
@@ -62,9 +62,7 @@
   width: 140px;
   color: var(--text-faint);
   font-size: var(--text-micro);
-  font-weight: 750;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-weight: 600;
   pointer-events: none;
   user-select: none;
 }
@@ -100,7 +98,7 @@
   font-style: italic;
 }
 .pb-hueco.is-vacio:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
-.pb-hueco.is-lleno { font-weight: 650; }
+.pb-hueco.is-lleno { font-weight: 600; }
 .pb-ref--persona.is-lleno,
 .pb-ref--responsable { background: var(--module-soft); color: var(--module-accent); }
 .pb-ref--fecha,
@@ -128,9 +126,7 @@
 .pb-panel h2 {
   color: var(--text-soft);
   font-size: var(--text-caption);
-  font-weight: 750;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  font-weight: 600;
 }
 .pb-cifras { color: var(--text-soft); font-size: var(--text-caption); }
 .pb-cifras strong { color: var(--warn-fg); }
@@ -166,7 +162,7 @@
   border-radius: var(--radius-compact);
   background: var(--surface-subtle);
   font-family: inherit;
-  font-weight: 700;
+  font-weight: 600;
 }
 .pb-guardado pre {
   max-height: calc(var(--row-tall) * 8);

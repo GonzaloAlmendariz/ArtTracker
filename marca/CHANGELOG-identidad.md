@@ -6,6 +6,29 @@ humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
 
+## D25 — 2026-12-12 · Identidad 1.3 «calma»
+
+Refreeze aprobado por el dueño tras la investigación de estética del 12 dic
+(cinco informes, dirección «Mesa de cartas en calma»). Marca, Petróleo,
+isotipo Cascada y riel en C no cambian. Cambia la ejecución acumulada:
+
+- **Una voz tipográfica:** pesos 400/500/600 (el wordmark conserva 800), sin
+  rótulos en MAYÚSCULAS sobre los títulos; las MAYÚSCULAS quedan para las
+  cabeceras de tabla y del Gantt. Tinta 2 pasa a `#4A5955` para separarse de
+  la tinta 3 sin aclarar esta (D21).
+- **Forma:** radios 6/8/12/16 y círculo solo para avatar, punto y conteo; dos
+  sombras (`--shadow-e1`, `--shadow-e2`; los seis nombres viejos son alias);
+  botón primario plano, sin degradado.
+- **Color de proyecto al pintar:** el hex guardado no se migra; al pintar se
+  usa su tono apagado (`lib/colorProyecto.js`) y solo en punto, icono o barra.
+  Miga, sección activa de la C y enlaces siempre en Petróleo.
+- **Oscuro tranquilo:** acento `#7FCFC0` y filetes por transparencia.
+- **Movimiento:** rápido 120, medio 200 y lento 300 ms (`--mov-*`); las
+  duraciones viejas son alias. La firma de la C se conserva.
+- Incorpora el propósito y el posicionamiento de la propuesta 1.3 de julio.
+
+---
+
 ## D24 — 2026-09-27 · Isotipo «Cascada»
 
 Decisión del dueño tras revisar la maqueta

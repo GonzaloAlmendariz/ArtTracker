@@ -119,7 +119,7 @@
 }
 :root[data-theme="dark"] .control-hero,
 :root[data-theme="dark"] .indicadores-hero {
-  background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 9%, var(--surface-paper)), var(--surface-paper) 58%);
+  background: var(--surface-paper);
 }
 :root[data-theme="dark"] .input,
 :root[data-theme="dark"] .textarea,

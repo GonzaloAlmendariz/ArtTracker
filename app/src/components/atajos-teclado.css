@@ -9,5 +9,5 @@
   min-width: var(--space-6); padding: 1px var(--space-1);
   border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: var(--radius-inner);
   background: var(--surface-paper); color: var(--text); text-align: center;
-  font-family: inherit; font-size: var(--text-micro); font-weight: 700; line-height: 1.6;
+  font-family: inherit; font-size: var(--text-micro); font-weight: 600; line-height: 1.6;
 }

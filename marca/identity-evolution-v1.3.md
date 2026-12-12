@@ -3,7 +3,7 @@
 | Campo | Valor |
 | --- | --- |
 | Modo | `evolution` |
-| Estado | `proposed` — pendiente de aprobación humana del refreeze |
+| Estado | `frozen` — refreeze aprobado por el dueño el 12 de diciembre de 2026 (D25) |
 | Fecha | 19 de julio de 2026 |
 | Fuente de producto | `docs/producto/nucleo-producto.md` |
 | Identidad vigente | `marca/identity.json` 1.2.0 `frozen` |
@@ -88,3 +88,14 @@ aliases durante la migración, no como una segunda arquitectura.
 No se edita silenciosamente el JSON congelado ni se actualizan hashes de
 artefactos sin recompilarlos. Hasta el refreeze, el núcleo de producto gobierna
 la IA y la identidad 1.2.0 continúa gobernando el sistema visual.
+
+## Adenda visual
+
+El 12 de diciembre de 2026 el dueño aprobó el refreeze 1.3 junto con la
+investigación de estética de ese día (D25). Además del propósito y el
+posicionamiento de arriba, la 1.3 cambia la ejecución visual: tres pesos
+tipográficos, sin rótulos en MAYÚSCULAS sobre los títulos, tinta 2 separada
+de la 3, radios 6/8/12/16, dos sombras, primario plano, color de proyecto
+apagado al pintar, oscuro tranquilo y movimiento en tres duraciones. El detalle
+está en `CHANGELOG-identidad.md` › D25. La navegación de arriba quedó superada
+por las olas 1 y 2 (`app/src/app/navigation.js` manda).

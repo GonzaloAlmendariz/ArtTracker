@@ -11,10 +11,10 @@
 
 .se-lectura { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
 .se-lectura-num {
-  font-size: var(--text-display); font-weight: 750; line-height: 1; letter-spacing: -0.02em;
+  font-size: var(--text-display); font-weight: 600; line-height: 1; letter-spacing: -0.02em;
   color: var(--se-banda); transition: color var(--dur-base) var(--ease-out);
 }
-.se-lectura-nombre { font-size: var(--text-section); font-weight: 650; }
+.se-lectura-nombre { font-size: var(--text-section); font-weight: 600; }
 .se-lectura-factor { width: 100%; color: var(--text-soft); font-size: var(--text-note); }
 
 .se-regleta-bloque { display: grid; gap: var(--space-1); }
@@ -27,14 +27,14 @@
 .se-celda {
   height: var(--space-7); display: grid; place-items: center;
   border-radius: var(--radius-control); background: var(--surface);
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 700; font-variant-numeric: tabular-nums;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; font-variant-numeric: tabular-nums;
   transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), transform var(--dur-pop) var(--ease-arrive);
 }
 .se-celda[data-lleno] { background: var(--se-banda); color: var(--on-primary); }
 .se-celda[data-actual] { transform: scaleY(1.12); }
 .se-regleta-pie {
   display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: var(--space-1); padding: 0 var(--space-1);
-  color: var(--text-faint); font-size: var(--text-micro); font-weight: 650;
+  color: var(--text-faint); font-size: var(--text-micro); font-weight: 600;
 }
 .se-regleta-pie span:nth-child(1) { grid-column: 1 / span 3; }
 .se-regleta-pie span:nth-child(2) { grid-column: 5; justify-self: center; color: var(--primary); }
@@ -58,8 +58,8 @@
 .se-mini i:nth-child(4) { height: 60%; } .se-mini i:nth-child(5) { height: 66%; } .se-mini i:nth-child(6) { height: 73%; }
 .se-mini i:nth-child(7) { height: 80%; } .se-mini i:nth-child(8) { height: 86%; } .se-mini i:nth-child(9) { height: 93%; }
 .se-mini i[data-lleno] { background: var(--se-banda); }
-.se-chip-texto { white-space: nowrap; font-weight: 550; }
-.se-chip-texto b { font-weight: 700; }
+.se-chip-texto { white-space: nowrap; font-weight: 500; }
+.se-chip-texto b { font-weight: 600; }
 .se-chip-chev { width: var(--space-3); height: var(--space-3); color: var(--text-faint); }
 
 @media (prefers-reduced-motion: reduce) {

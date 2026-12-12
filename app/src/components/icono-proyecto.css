@@ -8,22 +8,15 @@
   height: var(--project-mark-size);
   flex-shrink: 0;
 }
-/* Chip del proyecto: un degradé mínimo de su color (más claro arriba), un
-   borde tenue y un brillo interior superior, para que se lea como pieza y no
-   como caja con contorno. El glifo va un punto más oscuro que el color. */
+/* Chip del proyecto (identidad 1.3, D25): el color del proyecto vive solo en
+   el glifo, con su tono apagado; el chip es neutro, con un filete tenue. */
 .icono-proyecto {
   display: inline-grid;
   place-items: center;
   border-radius: 30%;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--p-color) 11%, var(--surface-paper)),
-    color-mix(in srgb, var(--p-color) 17%, var(--surface-paper))
-  );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--p-color) 18%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--surface-paper) 70%, transparent);
-  color: color-mix(in srgb, var(--p-color) 86%, var(--ink));
+  background: color-mix(in srgb, var(--ink) 4%, var(--surface-paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  color: color-mix(in srgb, var(--p-color) 88%, var(--ink));
 }
 .icono-proyecto > svg { width: var(--project-glyph-size); height: var(--project-glyph-size); }
 .icono-proyecto--micro { --project-mark-size: var(--icon-standard); --project-glyph-size: var(--icon-micro); }

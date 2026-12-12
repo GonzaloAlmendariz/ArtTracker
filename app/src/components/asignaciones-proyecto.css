@@ -113,13 +113,13 @@
   width: var(--space-5); height: var(--space-5); flex: none;
   display: grid; place-items: center; border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--role-color) 14%, var(--surface-paper));
-  color: var(--role-color); font-size: var(--text-micro); font-weight: 700;
+  color: var(--role-color); font-size: var(--text-micro); font-weight: 600;
 }
 .asignacion-chip.is-resource { border-style: dashed; }
-.asignacion-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: var(--text-micro); font-weight: 650; }
+.asignacion-chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }
 .asignacion-chip button { width: var(--space-4); height: var(--space-4); flex: none; display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--text-faint); font-size: var(--text-body); line-height: 1; }
 .asignacion-chip button:hover { color: var(--danger-fg); background: var(--danger-bg); }
-.asignacion-vacia { align-self: center; color: var(--warn-fg); font-size: var(--text-micro); font-style: normal; font-weight: 700; }
+.asignacion-vacia { align-self: center; color: var(--warn-fg); font-size: var(--text-micro); font-style: normal; font-weight: 600; }
 .asignacion-add-group { min-width: 0; display: grid; gap: var(--space-1); }
 .asignacion-add {
   position: relative;

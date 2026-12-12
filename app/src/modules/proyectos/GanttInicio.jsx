@@ -7,6 +7,7 @@ import { DIAS_FASE_SUGERIDOS, PLANTILLAS_CRONOGRAMA, finHabil, planDePlantilla, 
 import { Switch } from '@astryxdesign/core/Switch';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
 import { IconCronograma, IconImportar } from '../../lib/icons.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const EN_BLANCO = 'blanco';
 
@@ -80,7 +81,7 @@ export default function GanttInicio({ proyecto, hoy, onCrear, onImportar }) {
               value={encajar} onChange={setEncajar} />
           )}
           {plan && (
-            <ol className="gantt-inicio-fases" style={{ '--p-color': proyecto.color }}>
+            <ol className="gantt-inicio-fases" style={{ '--p-color': colorPintado(proyecto.color) }}>
               {plan.fases.map((fase) => {
                 const desde = diffDays(plan.inicio, fase.inicio);
                 const largo = diffDays(fase.inicio, fase.fin) + 1;

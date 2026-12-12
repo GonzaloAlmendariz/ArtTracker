@@ -70,6 +70,7 @@ const quitarLinea = (cuerpo, linea) => String(cuerpo ?? '')
 import AvisoBorrador from '../../components/AvisoBorrador.jsx';
 import { BotonFlotar } from '../../components/AnotadorFlotante.jsx';
 import { borrarBorrador, guardarBorrador, leerBorrador } from '../../lib/borrador.js';
+import { colorPintado } from '../../lib/colorProyecto.js';
 
 const CLAVE_BORRADOR = 'arttracker:borrador-reunion-particular';
 const CAMPOS_BORRADOR = ['titulo', 'textos', 'texto', 'porPunto', 'sinProyecto'];
@@ -418,7 +419,7 @@ export default function ReunionParticular({ data, mutate, onCerrar, agendada = n
             const textoNota = textos[proyecto.id] ?? '';
             return (
               <li key={proyecto.id} className={`reunion-proyecto ${activo ? 'is-activo' : ''}`.trim()}
-                style={proyecto.color ? { '--proyecto-color': proyecto.color } : undefined}>
+                style={proyecto.color ? { '--proyecto-color': colorPintado(proyecto.color) } : undefined}>
                 <div className="reunion-proyecto-head">
                   <button type="button" role="switch" aria-checked={activo}
                     aria-label={`Incluir ${proyecto.nombre} en el reporte`} className="reunion-toggle"

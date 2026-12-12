@@ -102,8 +102,17 @@ page-frame [ has-toolbar ]
 - **H-1** `page-frame-body` sin `es-workbench` está prohibido en subtabs de
   datos (arquetipo Workbench).
 - **H-2** En cualquier viewport soportado (1280×800 y 1440×1000), la suma de
-  alturas de las filas del `view-grid` = alto disponible del body (±1 px).
-- **H-3** Paneles hermanos de una misma fila: misma altura computada.
+  alturas de las filas del `view-grid` = alto disponible del body (±1 px). En la Lista de lectura (ver H-3) el alto sigue al contenido.
+- **H-3** Paneles hermanos de una misma fila: misma altura computada, salvo
+  en el arquetipo **Lista de lectura** (enmienda del 12 dic 2026, aprobada por
+  el dueño): en Hoy, Todos los proyectos, el Resumen del proyecto y Notas ›
+  Bitácora la columna principal mide hasta 760 px (`--lectura-principal`) y el
+  carril 300 px (`--lectura-carril`), alineados a la izquierda junto al riel
+  y con `align-items: start`. Cada panel mide su contenido; un panel vacío o
+  corto no se estira para igualar a su vecino. Bajo 1100 px el carril baja
+  debajo de la principal. Receta: `.lista-lectura` en `app/src/app/theme.css`.
+  Plan, Gantt y Calendario siguen siendo «Mesa de trabajo» (ancho y alto
+  completos) y conservan la regla original.
 - **H-4** `overflow-y: auto` solo dentro de `view-region-body`, `inspector`,
   o regiones designadas (`heatmap-table-scroll`, workbench del Gantt). Nunca
   scroll horizontal de página.

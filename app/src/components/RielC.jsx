@@ -8,6 +8,7 @@ import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
   terminada, trazoC, trazoPestana, trazoRielC, ubicarC, valorEn,
 } from '../lib/riel-c.js';
+import { colorPintado } from '../lib/colorProyecto.js';
 
 const CLAVES = ['ancho', 'arriba', 'alto', 'pestana'];
 
@@ -399,7 +400,7 @@ export default function RielC({
   const filaProyecto = (p) => {
     const abiertoAqui = p.id === objeto.proyecto?.id;
     return [
-      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': p.color ?? undefined }}>
+      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': colorPintado(p.color ?? undefined) }}>
         <button
           type="button"
           className={`riel-c-item riel-c-proyecto ${abiertoAqui ? 'is-abierto' : ''}`}
@@ -436,7 +437,7 @@ export default function RielC({
           aria-label={`Secciones de ${m.titulo}`}
           data-modulo={m.id}
           inert={!abierto}
-          style={colorProyecto ? { '--p-color': colorProyecto } : undefined}
+          style={colorProyecto ? { '--p-color': colorPintado(colorProyecto) } : undefined}
           onPointerEnter={() => setPuntero(true)}
           onPointerLeave={() => setPuntero(false)}
           onFocus={(event) => { if (event.target.matches?.(':focus-visible')) setFoco(true); }}

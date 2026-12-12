@@ -4,7 +4,7 @@
 //   {base}/identity/  tokens.css, brand/*.svg, identity-reference.md, generation-manifest.json
 //   {base}/logo/      suite de producción (10 SVG) + contact-sheet.html
 //   {base}/tokens/    tokens.css espejo para piezas externas
-// Generator: arttracker-identity-compiler v1.2.1
+// Generator: arttracker-identity-compiler v1.3.0
 // Uso: node marca/compile-identity.mjs [baseOutputRoot]  (default: marca/)
 // Determinismo: sin timestamps, sin paths absolutos, precisión numérica fija,
 // orden de llaves estable. Doble corrida => bytes idénticos.
@@ -15,7 +15,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const GENERATOR = 'arttracker-identity-compiler';
-const GENERATOR_VERSION = '1.2.1';
+const GENERATOR_VERSION = '1.3.0';
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = dirname(here);
 const manifestPath = join(here, 'identity.json');
@@ -123,29 +123,33 @@ ${Object.entries(mods).map(([slug, v]) => {
   return `  --module-${slug}: ${v.accent};\n  --module-${slug}-soft: rgba(${r},${a.module_soft});\n  --module-${slug}-border: rgba(${r},${a.module_border});`;
 }).join('\n')}
 
-  /* Sombra fría — seis niveles */
-  --shadow-low: 0 1px 2px rgba(${primaryRgb},0.04);
-  --shadow-soft: 0 6px 18px rgba(${primaryRgb},0.06);
-  --shadow-med: 0 14px 30px rgba(${primaryRgb},0.08);
-  --shadow-high: 0 24px 60px rgba(${primaryRgb},0.14);
-  --shadow-raised: 0 1px 1px rgba(15,23,42,0.04), 0 10px 28px rgba(15,23,42,0.07);
-  --shadow-popover: 0 22px 60px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08);
+  /* Sombra fría — dos niveles (v1.3): e1 en flujo, e2 lo que se superpone.
+     Los seis nombres de v1.2 quedan como alias. */
+  --shadow-e1: 0 1px 2px rgba(${primaryRgb},0.05);
+  --shadow-e2: 0 1px 3px rgba(15,23,42,0.06), 0 12px 32px rgba(15,23,42,0.12);
+  --shadow-low: var(--shadow-e1);
+  --shadow-soft: var(--shadow-e1);
+  --shadow-raised: var(--shadow-e1);
+  --shadow-med: var(--shadow-e2);
+  --shadow-high: var(--shadow-e2);
+  --shadow-popover: var(--shadow-e2);
 
   /* Materiales (solo navegación y capas de comando) */
   --material-base: color-mix(in srgb, var(--surface-paper) 82%, transparent);
   --material-strong: color-mix(in srgb, var(--surface-paper) 92%, transparent);
   --material-chrome: color-mix(in srgb, #fff 74%, transparent);
   --material-border: color-mix(in srgb, var(--primary-border) 78%, var(--border));
-  --material-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 30px rgba(${primaryRgb},0.08);
+  --material-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 8px 24px rgba(${primaryRgb},0.07);
   --blur-1: 10px;
   --blur-2: 14px;
   --blur-3: 18px;
 
   /* Geometría */
-  --radius-control: 10px;
-  --radius-card: 14px;
-  --radius-panel: 16px;
-  --radius-overlay: 20px;
+  /* Radios (v1.3): interior 6 · control 8 · hoja 12 · capa 16 · círculo */
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 12px;
+  --radius-overlay: 16px;
   --radius-pill: 999px;
   --h-control: 28px;
   --h-cta: 36px;
@@ -179,10 +183,17 @@ ${Object.entries(mods).map(([slug, v]) => {
   --text-caption: 12px;
   --text-micro: 11px;
   --text-kpi: 21px;
-  --text-kpi-label: 9.5px;
+  --text-kpi-label: 11px;
+  /* Una voz (v1.3): tres pesos */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
   --control-weight: 500;
 
-  /* Motion */
+  /* Motion (v1.3): rápido · medio · lento; el resto son alias */
+  --mov-rapido: ${mo.fast}ms;
+  --mov-medio: ${mo.base}ms;
+  --mov-lento: ${mo.panel}ms;
   --dur-press: ${mo.press}ms;
   --dur-fast: ${mo.fast}ms;
   --dur-base: ${mo.base}ms;
@@ -336,9 +347,9 @@ const contactSheet = `<!-- GENERATED — no editar a mano. Fuente: marca/identit
 <html lang="es-PE"><head><meta charset="utf-8"><title>ArtTracker — contact sheet de marca</title>
 <style>
   body { font-family: ${fontStack}; margin: 0; padding: 32px; background: ${hex('surface-mist')}; color: ${hex('ink')}; }
-  h1 { font-size: 22px; font-weight: 640; } p.meta { color: ${hex('ink-secondary')}; font-size: 13px; }
+  h1 { font-size: 22px; font-weight: 600; } p.meta { color: ${hex('ink-secondary')}; font-size: 13px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
-  figure { margin: 0; border: 1px solid ${hex('border')}; border-radius: 14px; background: #fff; overflow: hidden; }
+  figure { margin: 0; border: 1px solid ${hex('border')}; border-radius: 12px; background: #fff; overflow: hidden; }
   .muestra { display: grid; grid-template-columns: 1fr 1fr; }
   .muestra > div { display: grid; place-items: center; padding: 24px; min-height: 120px; }
   .claro { background: #fff; } .oscuro { background: ${hex('primary')}; }

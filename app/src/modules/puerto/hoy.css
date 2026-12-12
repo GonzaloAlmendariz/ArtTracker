@@ -1,13 +1,6 @@
 /* Hoy como lista de lectura: una columna principal de 760 px y la agenda del
    día en un carril de 300 px; el alto sigue al contenido. */
-.hoy-lectura {
-  display: grid;
-  grid-template-columns: minmax(0, 760px) minmax(0, 300px);
-  gap: var(--space-4);
-  align-items: start;
-  padding-bottom: var(--space-5);
-}
-@media (max-width: 1099px) { .hoy-lectura { grid-template-columns: minmax(0, 760px); } }
+.hoy-lectura { padding-bottom: var(--space-5); }
 .hoy-principal, .hoy-agenda { padding: var(--space-4) 0 var(--space-2); }
 .hoy-cabeza {
   display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4);
@@ -19,7 +12,7 @@
 .hoy-grupo-titulo {
   display: flex; align-items: center; gap: var(--space-2);
   margin: 0; padding: var(--space-2) var(--space-5);
-  font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  font-size: var(--text-caption); font-weight: 600;
   color: var(--text-soft);
 }
 .hoy-grupo-titulo .tnum { color: var(--text-faint); }

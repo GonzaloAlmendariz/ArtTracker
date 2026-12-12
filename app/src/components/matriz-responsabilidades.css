@@ -10,7 +10,7 @@
 .matriz-responsabilidades table { width: 100%; min-width: calc(var(--column-inspector-roomy) + var(--column-inspector-roomy) + var(--column-inspector-roomy) + var(--column-inspector-roomy)); border-collapse: separate; border-spacing: 0; table-layout: fixed; }
 .matriz-responsabilidades th,
 .matriz-responsabilidades td { height: var(--row-comfortable); padding: var(--space-1); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); text-align: center; }
-.matriz-responsabilidades thead th { height: var(--row-relaxed); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+.matriz-responsabilidades thead th { height: var(--row-relaxed); background: var(--surface-2); color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .matriz-responsabilidades thead th:first-child { position: sticky; left: 0; z-index: 3; width: calc(var(--column-context) - var(--space-3) - 2px); padding-left: var(--space-4); text-align: left; }
 .matriz-responsabilidades thead th:last-child { position: sticky; right: 0; z-index: 3; width: calc(var(--column-label) + var(--space-2)); border-right: 0; }
 /* Encabezado de columna = identidad de proyecto (ícono + nombre + código).
@@ -26,7 +26,7 @@
    grilla va adentro. Con display: grid en el th, la celda quedaba más baja que
    la fila y dejaba un hueco bajo el integrante. */
 .matriz-integrante { display: grid; grid-template-columns: calc(var(--space-6) + var(--space-1) - 1px) minmax(0, 1fr); align-items: center; gap: var(--space-2); }
-.matriz-avatar { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border: 1px solid color-mix(in srgb, var(--matrix-color) 25%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--matrix-color) 7%, var(--surface)); color: var(--matrix-color); font-size: var(--text-micro); font-weight: 850; }
+.matriz-avatar { display: grid; place-items: center; width: var(--size-control-compact); height: var(--size-control-compact); border: 1px solid color-mix(in srgb, var(--matrix-color) 25%, var(--border)); border-radius: 50%; background: color-mix(in srgb, var(--matrix-color) 7%, var(--surface)); color: var(--matrix-color); font-size: var(--text-micro); font-weight: 600; }
 .matriz-integrante > span:last-child { min-width: 0; display: grid; gap: 1px; }
 /* D16c: nombre, cargo y proyectos del integrante, y el nombre del proyecto en
    la cabecera, envuelven en vez de cortarse con «…». */
@@ -38,15 +38,15 @@
 .matriz-responsabilidades td button { position: relative; width: 100%; min-height: var(--h-control-standard); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1); border: 1px solid var(--primary-border); border-radius: var(--radius-compact); background: color-mix(in srgb, var(--primary-soft) 42%, var(--surface)); }
 .matriz-responsabilidades td button:hover { border-color: var(--primary); background: var(--primary-soft); }
 .matriz-responsabilidades td button:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.matriz-responsabilidades td button > span:not(.matriz-historica) { display: grid; place-items: center; min-width: var(--space-5); height: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 850; }
+.matriz-responsabilidades td button > span:not(.matriz-historica) { display: grid; place-items: center; min-width: var(--space-5); height: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-compact); background: var(--surface); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
 .matriz-responsabilidades td button[data-tipo="historica"] { border-style: dashed; border-color: var(--border-strong); background: transparent; color: var(--text-faint); }
-.matriz-historica { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-micro); font-weight: 750; }
+.matriz-historica { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-micro); font-weight: 600; }
 .matriz-historica svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-abrir { position: absolute; top: 50%; right: var(--active-rail-w); width: var(--indicator-node); height: var(--indicator-node); color: var(--text-faint); transform: translateY(-50%); }
 .matriz-vacia { color: var(--border-strong); }
 .matriz-responsabilidades tbody th.matriz-sin-filas { display: block; white-space: normal; color: var(--text-faint); font-size: var(--text-caption); font-weight: 500; line-height: 1.4; }
 /* Sin funciones todavía: el camino a asignarlas, en cada proyecto. */
-.matriz-responsabilidades td button.matriz-asignar { gap: var(--space-1); padding-inline: var(--space-2); color: var(--primary); font-size: var(--text-micro); font-weight: 720; }
+.matriz-responsabilidades td button.matriz-asignar { gap: var(--space-1); padding-inline: var(--space-2); color: var(--primary); font-size: var(--text-micro); font-weight: 600; }
 .matriz-asignar svg { width: var(--icon-micro); height: var(--icon-micro); flex: none; }
 .matriz-responsabilidades tbody td:last-child { position: sticky; right: 0; z-index: 2; border-right: 0; background: var(--surface); }
 .matriz-estado { display: grid; grid-template-columns: calc(var(--space-2) - 2px) 1fr; align-items: center; gap: 1px var(--space-1); text-align: left; }
@@ -61,4 +61,4 @@
 .matriz-leyenda .is-historica { padding-left: var(--space-2); border-left: 1px solid var(--border); }
 /* Íconos de la leyenda y la celda histórica: el menor de la escala (12 px). */
 .matriz-leyenda svg { width: var(--icon-micro); height: var(--icon-micro); }
-.matriz-leyenda > strong { margin-left: auto; font-weight: 550; }
+.matriz-leyenda > strong { margin-left: auto; font-weight: 500; }

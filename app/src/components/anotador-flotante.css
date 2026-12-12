@@ -61,7 +61,7 @@
   border: 0; border-radius: var(--radius-pill);
   background: var(--surface-paper); color: var(--ink);
   box-shadow: var(--shadow-high), 0 0 0 1px var(--border);
-  font: inherit; font-size: var(--text-note); font-weight: 650; cursor: pointer;
+  font: inherit; font-size: var(--text-note); font-weight: 600; cursor: pointer;
 }
 .anotador-globo svg { width: var(--icon-standard); height: var(--icon-standard); color: var(--ink-secondary); }
 
