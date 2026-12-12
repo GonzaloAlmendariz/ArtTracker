@@ -24,7 +24,7 @@
 //   GET  /api/enlaces            enlaces personales (sin hash)     (editores)
 //   POST /api/enlaces            crea uno; el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
-import { quienLlama } from './acceso.js';
+import { accesoAbierto, quienLlama } from './acceso.js';
 import { bucketDe } from './almacen-do.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, listarEnlaces, PAGINA_ENTRAR, quienPorSesion, revocarEnlace,
@@ -66,7 +66,7 @@ async function api(request, env, usuario, ruta) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
 
-  if (ruta === '/api/yo' && metodo === 'GET') return json({ ok: true, correo: usuario.correo, editor: usuario.editor });
+  if (ruta === '/api/yo' && metodo === 'GET') return json({ ok: true, correo: usuario.correo, editor: usuario.editor, ...(usuario.abierto ? { abierto: true } : {}) });
 
   if (ruta === '/api/datos') {
     const bloqueo = soloEditor();
@@ -221,7 +221,15 @@ export function crearWorker({ fetchImpl } = {}) {
       const ruta = url.pathname;
       const esApi = ruta === '/api' || ruta.startsWith('/api/');
       const esMcp = ruta === '/mcp' || ruta.startsWith('/mcp/');
+      // Con acceso abierto no hay nada que canjear: directo a la app.
+      if (ruta === '/entrar' && accesoAbierto(env)) return Response.redirect(new URL('/', url).href, 302);
       if (ruta === '/entrar') {
+        // Con Access delante (la petición trae su JWT) no hay enlace que
+        // canjear: Access ya pidió el correo. Sin el JWT se sigue sirviendo la
+        // página, para no entrar en un bucle «/» ↔ «/entrar» a medio configurar.
+        if (env.ACCESS_EQUIPO && env.ACCESS_AUD && request.headers.get('cf-access-jwt-assertion')) {
+          return Response.redirect(new URL('/', url).href, 302);
+        }
         return new Response(PAGINA_ENTRAR, {
           headers: {
             ...CABECERAS,

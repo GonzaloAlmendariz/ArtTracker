@@ -35,10 +35,16 @@ vivan en una sola máquina.
     (cambia el enlace del dueño y la firma). Se cierran todas las sesiones,
     también las del equipo, cuyos enlaces siguen sirviendo para volver a entrar.
     Un enlace del equipo perdido se revoca con `POST /api/enlaces/<id>/revocar`.
-- **Acceso con Cloudflare Access (opcional)**: si están `ACCESS_EQUIPO` y
-  `ACCESS_AUD`, se acepta también el login de Access. Los correos de
-  `EDITORES` editan; cualquier otro correo solo consulta (`/api/consulta`).
-  Zero Trust puede pedir tarjeta aunque se elija el plan Free.
+- **Acceso con tu correo (Cloudflare Access, recomendado)**: si están
+  `ACCESS_EQUIPO` y `ACCESS_AUD`, se entra con el correo y un código que
+  llega a ese correo; la sesión dura lo que diga la aplicación de Access (1
+  mes). Los correos de `EDITORES` editan; cualquier otro correo que la
+  política deje entrar solo consulta (`/api/consulta`). Con Access delante,
+  `/entrar` lleva directo a la app y una sesión vencida recarga la página
+  para pedir el código otra vez. `/api/v1` y `/mcp` van con política
+  «Bypass» y se protegen con las claves de agente. Pasos en «Entrar con tu
+  correo» más abajo. Zero Trust puede pedir tarjeta aunque se elija el plan
+  Free.
 - **Secretos**: los tokens del reporte del equipo y la dirección privada de
   Google Calendar nunca salen en `/api/exportar` ni en `/api/consulta`.
 
@@ -76,6 +82,44 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
    `https://<dominio>/api/v1`.
 3. Cada escritura queda registrada en el almacén (`operaciones/<fecha>/…`): quién
    (la clave), qué operación y cuándo.
+
+## Acceso abierto (temporal)
+
+Encendido por defecto desde el 12 dic (pedido del dueño: usar la web ya, sin
+enlace ni Access): cualquiera que abra la dirección ve y edita, y la app
+muestra «Acceso abierto». Para cerrarlo: en GitHub › Settings › Secrets and
+variables › Actions › pestaña **Variables**, crear `ACCESO_ABIERTO` = `no` y
+volver a publicar (merge a main, o Actions › Publicar › Run workflow). `/api/v1` y `/mcp` siguen pidiendo clave. La dirección
+`*.workers.dev` aparece en registros públicos de certificados: cerrarlo antes
+de subir datos de clientes.
+
+## Entrar con tu correo (Cloudflare Access)
+
+Todo en el panel de Cloudflare (dash.cloudflare.com); sirve desde el
+teléfono. Orden importante: primero Access, al final los secretos.
+
+1. **Zero Trust** (menú izquierdo). La primera vez pide un nombre de equipo
+   (p. ej. `arttracker`; es `ACCESS_EQUIPO`) y un plan: elegir **Free**.
+2. **Access › Applications › Add an application › Self-hosted**:
+   - Nombre `ArtTracker`; Session duration **1 month**.
+   - Dominio: `arttracker.flowtracker-gonzalo.workers.dev`, sin ruta.
+   - Política: Action **Allow**, Include › **Emails** › tu correo (y los del
+     equipo que solo consultan).
+   - Login methods: **One-time PIN** (viene activado).
+   - Guardar y copiar el **Application Audience (AUD) Tag** (en la
+     aplicación › Overview / Basic information).
+3. **Segunda aplicación, para agentes** (solo si se usa la API o el MCP):
+   Self-hosted, mismo dominio con rutas `api/v1` y `mcp`; política Action
+   **Bypass**, Include › **Everyone**.
+4. **Workers & Pages › arttracker › Settings › Variables and Secrets** ›
+   Add, tipo **Secret**: `ACCESS_EQUIPO` (el nombre del paso 1, sin
+   `.cloudflareaccess.com`), `ACCESS_AUD` (el tag del paso 2) y `EDITORES`
+   (tu correo). Deploy.
+5. Abrir la dirección: pide el correo, llega un código, y entra.
+   Comprobar `https://<dominio>/api/yo` → `"editor": true`.
+
+En iPhone/iPad la app instalada en la pantalla de inicio guarda su propia
+sesión: si al abrirla pide el correo, se hace una vez dentro de ella.
 
 ## Publicación automática desde GitHub
 

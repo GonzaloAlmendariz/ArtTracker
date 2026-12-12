@@ -35,9 +35,17 @@ async function mensajeDe(respuesta) {
 
 // fetch rechaza (TypeError) cuando no hay red: se marca para que el aviso
 // diga «sin conexión» y no hable de recuperar datos.
-const conRed = (fetchImpl) => async (...args) => {
+// Con Access delante, una sesión vencida responde con una redirección al login
+// de Access (otro origen): fetch la seguiría y fallaría por CORS, como si no
+// hubiera red. Con redirect: 'manual' llega como «opaqueredirect» y se trata
+// como 401, que recarga la página y deja que Access pida el código de nuevo.
+const conRed = (fetchImpl) => async (recurso, opciones = {}) => {
   try {
-    return await fetchImpl(...args);
+    const respuesta = await fetchImpl(recurso, { redirect: 'manual', ...opciones });
+    if (respuesta?.type === 'opaqueredirect' || (respuesta?.status >= 300 && respuesta?.status < 400)) {
+      return new Response('{"ok":false,"error":"Tu sesión venció; vuelve a entrar."}', { status: 401, headers: { 'content-type': 'application/json' } });
+    }
+    return respuesta;
   } catch (e) {
     const error = new Error('Sin conexión con el servidor de ArtTracker.');
     error.sinConexion = true;
@@ -46,7 +54,8 @@ const conRed = (fetchImpl) => async (...args) => {
   }
 };
 
-// Sin sesión (401): sin Access delante, se entra con el enlace personal en /entrar.
+// Sin sesión (401): /entrar pide el enlace personal; con Access configurado,
+// el Worker manda /entrar a «/» y Access pide el correo y el código.
 const irAEntrar = () => globalThis.location?.assign?.('/entrar');
 
 export function crearBackendNube({

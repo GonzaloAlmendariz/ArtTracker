@@ -456,6 +456,15 @@ function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
   useSincronizarReporte(data, mutate);
   const aviso = avisoDeError(error);
+  // En la web con acceso abierto (temporal), un aviso discreto lo recuerda.
+  const [accesoAbierto, setAccesoAbierto] = useState(false);
+  useEffect(() => {
+    if (import.meta.env.VITE_BACKEND !== 'nube') return;
+    fetch('/api/yo', { credentials: 'same-origin', redirect: 'manual' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((yo) => setAccesoAbierto(Boolean(yo?.abierto)))
+      .catch(() => {});
+  }, []);
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -791,6 +800,12 @@ function Shell({ tema, onCambiarTema }) {
       <main className="app-main">
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. */}
+        {accesoAbierto && (
+          <div className="app-solo-consulta" role="status">
+            <strong>Acceso abierto</strong>
+            <span>Quien tenga esta dirección puede ver y editar. Es temporal: ciérralo antes de subir datos de clientes.</span>
+          </div>
+        )}
         {soloLectura && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>

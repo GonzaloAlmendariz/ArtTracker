@@ -167,6 +167,9 @@ export function AppSidebar({
             { type: 'divider' },
             { label: 'Importar datos…', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
             { label: 'Exportar datos…', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
+            ...(import.meta.env.VITE_BACKEND === 'nube'
+              ? [{ type: 'divider' }, { label: `Publicado ${__PUBLICACION__.fecha}${__PUBLICACION__.commit ? ` · ${__PUBLICACION__.commit}` : ''}`, isDisabled: true }]
+              : []),
           ]}
         />
       </div>

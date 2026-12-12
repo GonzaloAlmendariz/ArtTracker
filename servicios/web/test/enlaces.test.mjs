@@ -37,6 +37,15 @@ test('la página /entrar se sirve sin sesión y sin datos', async () => {
   assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
 });
 
+test('con Access configurado, /entrar no pide enlace y lleva a la app', async () => {
+  const env = { ...(await entorno()), ACCESS_EQUIPO: 'equipo', ACCESS_AUD: 'aud' };
+  const r = await pedir(env, '/entrar', { cabeceras: { 'cf-access-jwt-assertion': 'x.y.z' } });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), `${BASE}/`);
+  const sinAccessDelante = await pedir(env, '/entrar');
+  assert.equal(sinAccessDelante.status, 200, 'sin el JWT de Access se sigue pidiendo el enlace (sin bucles)');
+});
+
 test('el enlace del dueño abre una sesión de editor con cookie estricta', async () => {
   const env = await entorno();
   assert.equal((await pedir(env, '/api/yo')).status, 401);
@@ -109,4 +118,17 @@ test('sin los secretos de enlaces, entrar no existe', async () => {
   const env = await entorno();
   delete env.SESION_FIRMA;
   assert.equal((await entrar(env, TOKEN_DUENO)).r.status, 404);
+});
+
+test('acceso abierto (temporal): edita sin sesión y lo declara en /api/yo', async () => {
+  const env = { ...(await entorno()), ACCESO_ABIERTO: 'si' };
+  const yo = await pedir(env, '/api/yo');
+  assert.equal(yo.status, 200);
+  const cuerpo = await yo.json();
+  assert.equal(cuerpo.editor, true);
+  assert.equal(cuerpo.abierto, true);
+  const entrar = await pedir(env, '/entrar');
+  assert.equal(entrar.status, 302);
+  const cerrado = await pedir(await entorno(), '/api/yo');
+  assert.equal(cerrado.status, 401, 'sin la variable, vuelve a pedir sesión');
 });
