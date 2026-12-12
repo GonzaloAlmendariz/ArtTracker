@@ -343,7 +343,8 @@
 
 /* Decisiones en iPhone (12 dic): la tabla de seis columnas se leía en tiras
    de 75 px. Cada decisión pasa a ser una tarjeta: el texto arriba, y
-   proyecto, fecha y responsable debajo en una línea. */
+   proyecto, fecha y responsable debajo, cada uno en su fila para que
+   varios responsables no pisen la fecha. */
 @media (max-width: 767px) {
   .app-shell .decisiones-tabla { display: block; width: 100%; }
   .app-shell .decisiones-tabla thead { display: none; }
@@ -354,11 +355,11 @@
   }
   .app-shell .decisiones-tabla td { display: block; height: auto !important; min-height: 0; padding: 0; border: 0; min-width: 0; }
   .app-shell .page-header-end:not(:has(> :not(.page-header-meta))) { display: none; }
-  .app-shell .decisiones-tabla tr { grid-template-areas: "texto accion" "proyecto accion" "meta accion"; }
+  .app-shell .decisiones-tabla tr { grid-template-areas: "texto accion" "proyecto accion" "meta accion" "quien accion"; }
   .app-shell .decisiones-tabla td:nth-child(3) { grid-area: texto; font-weight: 500; }
   .app-shell .decisiones-tabla td:nth-child(2) { grid-area: proyecto; }
   .app-shell .decisiones-tabla td.decisiones-cell-fecha { grid-area: meta; color: var(--text-soft); font-size: var(--text-caption); }
-  .app-shell .decisiones-tabla td:nth-child(4) { grid-area: meta; justify-self: end; }
+  .app-shell .decisiones-tabla td:nth-child(4) { grid-area: quien; }
   .app-shell .decisiones-tabla td.decisiones-cell-origen { display: none; }
   .app-shell .decisiones-tabla td.gestion-cell-action { grid-area: accion; align-self: center; }
   .app-shell .decisiones-tabla .decisiones-cell-texto { white-space: normal; }
