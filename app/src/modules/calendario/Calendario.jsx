@@ -691,13 +691,12 @@ function FeriadoControl({ data, fecha, onMarcar, onQuitar }) {
   );
 }
 
-function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onNuevo, onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
+function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel, fechaElegida, eventosDelDia = [], onSelect, onClose, onEditar, onEditarCronograma, onAgendarEntregable, onEliminar, onMarcarFeriado, onQuitarFeriado, abrirProyecto, abrirCronograma, abrirBitacora, abrirDecisiones, onMarcarCompromiso, accionesComite }) {
   if (!evento) {
     const cap = (texto) => (texto ? texto.charAt(0).toLocaleUpperCase('es') + texto.slice(1) : texto);
     const feriadoFooter = fechaElegida
       ? <FeriadoControl data={data} fecha={fechaElegida} onMarcar={onMarcarFeriado} onQuitar={onQuitarFeriado} />
       : null;
-    const cta = <button className="btn-cta cal-pulse-cta" data-calendar-editor-trigger="new-event" onClick={onNuevo}><IconAgregar aria-hidden="true" />Programar evento</button>;
 
     // Día elegido con algo que mostrar (compromisos o feriado): el inspector
     // muestra ESE día, no el resumen genérico.
@@ -712,7 +711,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
           className="cal-inspector is-day"
           eyebrow={`${cap(diaSemana)}${feriadoDia ? ' feriado' : ''}`}
           title={fmtLargo(fechaElegida)}
-          footer={<>{feriadoFooter}{cta}</>}
+          footer={feriadoFooter}
         >
           <p className="cal-day-sub">{subtitulo}</p>
           <div className="cal-day-list" role="list" aria-label={`Eventos del ${fmtLargo(fechaElegida)}`}>
@@ -745,7 +744,7 @@ function Inspector({ data, evento, conflictos = [], resumenPeriodo, periodoLabel
         className="cal-inspector is-empty"
         eyebrow="Resumen del periodo"
         title={cap(periodoLabel)}
-        footer={<>{feriadoFooter}{cta}</>}
+        footer={feriadoFooter}
       >
         <p className="cal-pulse-intro">Selecciona un día o un evento para ver su detalle.</p>
         <dl className="cal-pulse-metrics">
@@ -1539,9 +1538,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               ]} />
             </output>
           )}
-        action={seccion === 'principal' ? (
-          <button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>
-        ) : null}
+        /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
+           el panel lateral ya no repite «Programar evento». */
+        action={<button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
       />
       {seccion === 'principal' ? (
       <ViewToolbar
@@ -1913,7 +1912,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         {logistica && <DialogoEditor titulo="Lugar y enlace de la reunión de estatus" subtitulo="Dónde se realiza la reunión" onCancelar={() => cancelarInspector(setLogistica)}>
           <FormularioLogisticaComite key={logistica.id} evento={logistica} onCancelar={() => cancelarInspector(setLogistica)} onGuardar={guardarLogistica} />
         </DialogoEditor>}
-        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onNuevo={(event) => nuevoEvento(undefined, event.currentTarget)} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
+        <Inspector data={data} evento={seleccionado} conflictos={seleccionado ? conflictosPorEvento.get(seleccionado.id) ?? [] : []} resumenPeriodo={resumenPeriodo} periodoLabel={periodoLabel} fechaElegida={fechaElegida} eventosDelDia={eventosDelDiaElegido} onSelect={seleccionar} onClose={cerrarInspectorLectura} onEditar={editarEvento} onEditarCronograma={editarCronograma} onAgendarEntregable={agendarEntregable} onEliminar={eliminar} onMarcarCompromiso={(item) => {
                       // `sourceId` es la entrada y `compromisoIndice` la casilla
                       // dentro de su texto, contada igual que en la bitácora.
                       const entrada = data.bitacora.find((registro) => registro.id === item.sourceId);

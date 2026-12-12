@@ -967,3 +967,10 @@
 .cal-externo-form button { justify-self: start; }
 
 .cal-piezas { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
+
+/* El buscador quedaba en 45 px con un campo de 3 px a 1440 (revisión del
+   12 dic): la barra lo aplastaba para que cupiera todo. Ahora no baja de
+   7 rem y el periodo mide lo que su texto. */
+.cal-toolbar .cal-search { flex: 0 0 auto; min-width: 7rem; width: 7rem; transition: width var(--dur-base) var(--ease-out); }
+.cal-toolbar .cal-search:focus-within { width: calc(var(--column-label) + var(--space-8)); }
+.cal-nav .cal-periodo { min-width: 0; white-space: nowrap; }

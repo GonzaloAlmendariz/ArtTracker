@@ -155,4 +155,5 @@ export {
   Eye as IconEstadoRevision,
   Hourglass as IconEstadoEspera,
   CircleDashed as IconEstadoPendiente,
+  Sparkles as IconSugerencia,
 } from 'lucide-react';

@@ -13,7 +13,6 @@ const TOKEN_SOURCE_CSS = new Set([
   path.join(SRC_ROOT, 'app', 'dark-theme.css'),
 ]);
 const REPORTS = [
-  'lib/portfolio-report.js',
   'lib/committee-report.js',
   'lib/schedule-report.js',
 ];

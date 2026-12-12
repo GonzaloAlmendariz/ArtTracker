@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
   IconBuscar, IconMas, IconCatalogos, IconHistorial, IconAjustes, IconEquipo,
-  IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
+  IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
 import './app-rail.css';
@@ -21,7 +21,7 @@ import { colorPintado } from '../lib/colorProyecto.js';
 // vuelven al grupo.
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
-  onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
+  onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
   onAjustes, onPersonas, cFija = false,
 }) {
@@ -165,7 +165,6 @@ export function AppSidebar({
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },
             { type: 'divider' },
-            { label: 'Informe de cartera PDF…', icon: <IconInforme aria-hidden="true" />, onClick: onCorte },
             { label: 'Importar datos…', icon: <IconImportar aria-hidden="true" />, onClick: onImport },
             { label: 'Exportar datos…', icon: <IconExportar aria-hidden="true" />, onClick: onExport },
           ]}

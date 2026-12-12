@@ -6,8 +6,9 @@ import { useMemo, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
 import { origenDeDecision, registroDeDecisiones } from '../../lib/decisiones.js';
 import {
-  AppDataTable, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup, ViewRegion, ViewToolbar,
+  AppDataTable, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup, ViewRegion, ViewSwitch, ViewToolbar,
 } from '../../components/ui.jsx';
+import { MODOS_BITACORA } from '../../lib/modos-bitacora.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
 import { IconAbrir, IconBuscar, IconCerrar, IconHistorial } from '../../lib/icons.js';
@@ -19,7 +20,7 @@ const normalizar = (texto) => String(texto ?? '')
 // empieza con mayúscula. Solo presentación: el texto guardado no cambia.
 const comoFrase = (texto) => String(texto ?? '').replace(/^\p{Ll}/u, (letra) => letra.toLocaleUpperCase('es'));
 
-export default function RegistroDecisiones({ data, eventoId = null, quitarEvento, abrirNota }) {
+export default function RegistroDecisiones({ data, eventoId = null, quitarEvento, abrirNota, irABitacora }) {
   const [proyectoId, setProyectoId] = useState('todos');
   const [responsableId, setResponsableId] = useState('todos');
   const [consulta, setConsulta] = useState('');
@@ -72,13 +73,21 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
     <div className="page-frame has-toolbar gestion-frame decisiones-frame">
       <PageHeader
         eyebrow="Notas"
-        title="Decisiones"
+        title="Bitácora"
         meta={`${registro.length} ${registro.length === 1 ? 'decisión' : 'decisiones'}`}
       />
       <ViewToolbar
         as="section"
         className="page-frame-toolbar"
         label="Filtros del registro de decisiones"
+        modes={irABitacora ? (
+          <ViewSwitch
+            label="Modo de la bitácora"
+            value="decisiones"
+            onChange={(valor) => valor !== 'decisiones' && irABitacora(valor)}
+            options={MODOS_BITACORA}
+          />
+        ) : undefined}
         filters={(
           <>
             {eventoId && (

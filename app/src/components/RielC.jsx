@@ -359,7 +359,10 @@ export default function RielC({
     const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
     const conteo = sub ? objeto?.conteos?.[s.id] ?? null : null;
     // Plan y Gantt son el mismo lugar: Plan queda marcado en los dos modos.
-    const tambien = s.sectionId === 'plan-trabajo' ? location.pathname.endsWith('/cronograma') : false;
+    // Lo mismo con los lugares que viven dentro de otro (dueño, 12 dic):
+    // Decisiones dentro de Bitácora; Esperas y Alertas dentro de Hoy.
+    const DENTRO_DE = { 'plan-trabajo': ['/cronograma'], bitacora: ['/gestion-area/decisiones'], hoy: ['/panorama/esperas', '/panorama/estado-alertas'] };
+    const tambien = (DENTRO_DE[s.sectionId] ?? []).some((ruta) => location.pathname.endsWith(ruta));
     const Icono = s.Icon;
     const contenido = (
       <>

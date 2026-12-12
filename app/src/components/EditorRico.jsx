@@ -459,6 +459,24 @@ function anotarCierre({ editor, range, props }) {
   ]).run();
 }
 
+// Lo que el editor sabe hacer al escribir, a la vista (revisión del 12 dic: el
+// dueño no veía que «/», «@», «$» y «#» existían salvo en el placeholder, que
+// desaparece a la primera tecla). Cada pastilla escribe su tecla donde está el
+// cursor y abre el mismo menú que abriría tecleándola.
+const HERRAMIENTAS_DE_ESCRITURA = Object.freeze([
+  { char: '/', nombre: 'Sección', ayuda: 'Estado, acuerdos, pendientes, decisiones…' },
+  { char: '@', nombre: 'Persona', ayuda: 'Quién lo hace o a quién se espera', requiere: 'personas' },
+  { char: '$', nombre: 'Fecha', ayuda: 'Para cuándo: «$ viernes», «$ 18 dic»' },
+  { char: '#', nombre: 'Plan', ayuda: 'Un entregable o una actividad del proyecto', requiere: 'plan' },
+]);
+
+function invocarHerramienta(editor, char) {
+  const { from } = editor.state.selection;
+  const antes = from > 1 ? editor.state.doc.textBetween(from - 1, from, '\n', '\n') : '';
+  const prefijo = antes && !/\s/.test(antes) ? ' ' : '';
+  editor.chain().focus().insertContent(`${prefijo}${char}`).run();
+}
+
 export default function EditorRico({
   value = '',
   onChange,
@@ -770,6 +788,21 @@ export default function EditorRico({
               })}
             </div>
           ))}
+          {captura && (
+            <div className="editor-rico-herramientas" role="group" aria-label="Escritura inteligente">
+              {HERRAMIENTAS_DE_ESCRITURA
+                .filter((h) => !h.requiere
+                  || (h.requiere === 'personas' ? personas.length > 0 : (entregables.length + (actividades?.length ?? 0)) > 0))
+                .map((h) => (
+                  <button key={h.char} type="button" className="editor-rico-herramienta"
+                    title={`${h.nombre}: ${h.ayuda}`} aria-label={`Insertar ${h.nombre.toLowerCase()} (${h.char})`}
+                    onMouseDown={(evento) => evento.preventDefault()}
+                    onClick={() => invocarHerramienta(editor, h.char)}>
+                    <kbd aria-hidden="true">{h.char}</kbd>{h.nombre}
+                  </button>
+                ))}
+            </div>
+          )}
           {acciones && <div className="editor-rico-extra">{acciones}</div>}
         </div>
       )}

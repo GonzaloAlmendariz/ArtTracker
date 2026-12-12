@@ -68,7 +68,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
-      { id: 'act:corte', label: 'Exportar informe de cartera a PDF', auxiliaryData: { group: 'Acciones', aliases: ['informe', 'reporte', 'dirección', 'corte ejecutivo'] } },
       // Las secciones antes que los módulos: «decisiones» debe abrir el
       // Decisiones y no el módulo que lo contiene.
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).filter((seccion) => seccionEnMenu(data?.ajustes, modulo.id, seccion.id)).map((seccion) => ({
@@ -187,7 +186,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (valor === 'catalogos') acciones.abrirCatalogos();
     else if (valor === 'atajos') acciones.abrirAtajos?.();
     else if (valor === 'respaldos') acciones.abrirRespaldos();
-    else if (valor === 'corte') acciones.corteEjecutivo();
     else if (valor === 'exportar') acciones.exportar();
     else if (valor === 'importar') acciones.importar();
   };

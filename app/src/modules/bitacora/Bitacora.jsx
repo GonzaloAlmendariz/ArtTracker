@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
+import { MODOS_BITACORA } from '../../lib/modos-bitacora.js';
 import { EmptyState, FiltroProyecto, IconButton, PageHeader, ViewGrid, ViewRegion, ViewSwitch, ViewToolbar } from '../../components/ui.jsx';
 import { ColumnasPorDia, LeyendaDistribucion, PillApilada } from '../../components/graficos.jsx';
 import SeguimientoBitacora from '../../components/SeguimientoBitacora.jsx';
@@ -227,7 +228,7 @@ export default function Bitacora({
             label="Modo de la bitácora"
             value={seccion}
             onChange={(valor) => onCambiarSeccion?.(valor)}
-            options={[{ id: 'registro', label: 'Entradas' }, { id: 'seguimiento', label: 'Seguimiento' }, { id: 'lecciones', label: 'Lecciones aprendidas' }]}
+            options={MODOS_BITACORA}
           />
         )}
         filters={seccion === 'registro' ? (
@@ -354,8 +355,8 @@ export default function Bitacora({
                   Icon={IconBitacora}
                   title={filtroTipo !== 'todos' || filtroProyecto !== 'todos' ? 'Nada por aquí con estos filtros' : 'Todavía no hay entradas'}
                   description={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
-                    ? 'Ajusta el proyecto o el tipo, quita los filtros o usa «Registrar entrada».'
-                    : 'Usa «Registrar entrada» para anotar la primera.'}
+                    ? 'Ajusta el proyecto o el tipo, quita los filtros o usa «Escribir nota».'
+                    : 'Usa «Escribir nota» para anotar la primera.'}
                   actions={filtroTipo !== 'todos' || filtroProyecto !== 'todos'
                     ? <button type="button" className="btn-ghost" onClick={() => { setFiltroTipo('todos'); setFiltroProyecto('todos'); }}>Quitar filtros</button>
                     : null}
