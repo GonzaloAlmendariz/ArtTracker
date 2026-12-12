@@ -110,7 +110,7 @@ const igualSeguro = (a, b) => {
   return diferencia === 0;
 };
 
-// claves: [{ id, nombre, hash, alcance: ['leer'] | ['leer','escribir'], revocada? }]
+// claves: [{ id, nombre, hash, alcance: ['leer'] | ['leer','proponer'] | ['leer','escribir'], revocada? }]
 // o una función async que las devuelve (para leerlas del almacén).
 export function autenticadorPorClaves(claves) {
   return async (request) => {
@@ -122,4 +122,15 @@ export function autenticadorPorClaves(claves) {
     const hallada = (lista ?? []).find((c) => !c.revocada && typeof c.hash === 'string' && igualSeguro(c.hash, hash));
     return hallada ? { id: hallada.id, nombre: hallada.nombre, alcance: hallada.alcance ?? ['leer'] } : null;
   };
+}
+
+// Operaciones que una clave con alcance «proponer» puede ejecutar: solo dejar
+// propuestas en la bandeja, que después acepta o descarta la persona.
+export const OPERACIONES_PROPONER = ['propuestas.crear'];
+
+// ¿El alcance permite ejecutar (no en vista previa) estas operaciones?
+export function alcancePermite(alcance = [], operaciones = []) {
+  if (alcance.includes('escribir')) return true;
+  return alcance.includes('proponer') && operaciones.length > 0
+    && operaciones.every((op) => OPERACIONES_PROPONER.includes(op));
 }

@@ -24,7 +24,8 @@ import { bucketDe } from './almacen-do.js';
 
 export const CLAVE_CLAVES = 'claves/api.json';
 export const PREFIJO_OPERACIONES = 'operaciones/';
-const ALCANCES = [['leer'], ['leer', 'escribir']];
+// «proponer»: además de leer, solo propuestas.crear (la persona las acepta).
+const ALCANCES = [['leer'], ['leer', 'proponer'], ['leer', 'escribir']];
 
 const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '') || null;
 
