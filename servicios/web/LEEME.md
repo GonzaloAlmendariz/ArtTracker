@@ -85,12 +85,11 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 
 ## Acceso abierto (temporal)
 
-Para usar la web ya, sin enlace ni Access: en GitHub › Settings › Secrets and
-variables › Actions › pestaña **Variables** › New repository variable,
-`ACCESO_ABIERTO` = `si`. La próxima publicación (merge a main, o Actions ›
-Publicar › Run workflow) lo enciende: cualquiera que abra la dirección ve y
-edita, y la app muestra «Acceso abierto». Para cerrarlo, borrar la variable y
-volver a publicar. `/api/v1` y `/mcp` siguen pidiendo clave. La dirección
+Encendido por defecto desde el 12 dic (pedido del dueño: usar la web ya, sin
+enlace ni Access): cualquiera que abra la dirección ve y edita, y la app
+muestra «Acceso abierto». Para cerrarlo: en GitHub › Settings › Secrets and
+variables › Actions › pestaña **Variables**, crear `ACCESO_ABIERTO` = `no` y
+volver a publicar (merge a main, o Actions › Publicar › Run workflow). `/api/v1` y `/mcp` siguen pidiendo clave. La dirección
 `*.workers.dev` aparece en registros públicos de certificados: cerrarlo antes
 de subir datos de clientes.
 
