@@ -42,8 +42,10 @@ function module(id, label, basePath, defaultSectionId, items, aliases = []) {
 // Inicio (núcleo simple, dic 2026): la app abre en Hoy, lo que hay que
 // atender en el día. Antes (U18) abría en Vista general.
 const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
-  section('hoy', 'Hoy', '/panorama/hoy', {
-    aliases: ['Inicio', 'Mi día', 'Qué atiendo hoy', 'Bandeja', 'Pendientes de hoy'],
+  // «Hoy › Hoy» confundía (dueño, 12 dic): el lugar es Hoy y su primera
+  // pestaña dice qué muestra.
+  section('hoy', 'Prioridades', '/panorama/hoy', {
+    aliases: ['Hoy', 'Inicio', 'Mi día', 'Qué atiendo hoy', 'Bandeja', 'Pendientes de hoy'],
     legacyPaths: ['/', '/hoy', '/inicio'],
   }),
   section('vista-general', 'Todos los proyectos', '/panorama/vista-general', {

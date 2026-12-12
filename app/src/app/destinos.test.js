@@ -14,8 +14,13 @@ test('cada sección de la navegación vive en exactamente un destino', () => {
 });
 
 test('con todo lo opcional apagado el menú tiene siete destinos', () => {
-  const visibles = destinosVisibles({}).map((d) => d.id);
+  const visibles = destinosVisibles({ modulos: { equipo: false } }).map((d) => d.id);
   assert.deepEqual(visibles, ['hoy', 'proyectos', 'resumen', 'plan', 'entregables', 'notas', 'calendario']);
+});
+
+test('una instalación nueva trae Equipo encendido (dueño, 12 dic)', () => {
+  assert.ok(destinosVisibles({}).some((d) => d.id === 'equipo'));
+  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario', 'equipo']);
 });
 
 test('con todo encendido aparecen los destinos opcionales y sus pestañas', () => {
@@ -33,9 +38,10 @@ test('el plan del proyecto es un solo destino con Lista y Gantt', () => {
 });
 
 test('el riel en C (variante B): cuatro grupos; Proyectos reúne las secciones del proyecto y las de todos', () => {
-  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario']);
-  const proyectos = gruposVisibles({}).find((g) => g.id === 'proyectos');
-  const secciones = seccionesDeGrupo(proyectos, {});
+  const nucleo = { modulos: { equipo: false } };
+  assert.deepEqual(gruposVisibles(nucleo).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario']);
+  const proyectos = gruposVisibles(nucleo).find((g) => g.id === 'proyectos');
+  const secciones = seccionesDeGrupo(proyectos, nucleo);
   assert.deepEqual(secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => s.titulo), ['Resumen', 'Plan', 'Entregables']);
   assert.deepEqual(secciones.filter((s) => s.soloPestana).map((s) => s.titulo), ['Gantt']);
   assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Cronograma general']);

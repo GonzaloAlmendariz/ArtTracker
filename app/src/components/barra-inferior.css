@@ -371,3 +371,19 @@
   .app-shell .view-bar-modes::-webkit-scrollbar { display: none; }
   .app-shell .view-bar-modes .seg-switch { flex: none; }
 }
+
+/* Encabezado con pestañas en el celular (dueño, 12 dic): antetítulo,
+   pestañas y título no se repiten y comparten un mismo borde izquierdo. El
+   antetítulo o el título que ya dice una pestaña se oculta a la vista (el h1
+   queda para lectores de pantalla), y la primera pestaña arranca en el mismo
+   borde que el antetítulo, el título y las tarjetas (su texto queda a la
+   altura del texto de las tarjetas). */
+@media (max-width: 767px) {
+  .app-shell .page-header-antetitulo-repetido { display: none; }
+  .app-shell .page-header-titulo-repetido {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+  .app-shell .page-header-eyebrow.con-pestanas { margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino { margin-inline: 0; padding-inline-start: 0; }
+}

@@ -56,15 +56,14 @@
   /* Iconos del riel: se hunden al presionar y «saltan» al activarse (D23). */
   --press-icono: .88;
   /* Contenedores (pasada de afinado): borde de pelo algo más claro que los
-     divisores, sombra corta y nítida en vez de un halo ancho, y un brillo
-     interior arriba que define el canto. Una receta para panel, región y
-     barra de vista. */
+     divisores y sombra corta y nítida en vez de un halo ancho. Una receta
+     para panel, región y barra de vista. Sin brillo interior arriba: el
+     dueño (12 dic 2026) lo vio como un reflejo blanco que no se ve bien;
+     qa:brillos lo vigila. */
   --contenedor-borde: color-mix(in srgb, var(--border) 78%, var(--surface-paper));
   /* La elevación sale de la escalera de la identidad (shadow-low, la más
-     corta); el brillo interior no eleva y define el canto. */
-  --contenedor-sombra:
-    inset 0 1px 0 color-mix(in srgb, var(--surface-paper) 85%, transparent),
-    var(--shadow-low);
+     corta). */
+  --contenedor-sombra: var(--shadow-low);
   /* Cajas dentro de un contenedor: relleno suave, sin segundo borde. */
   --contenedor-interior: color-mix(in srgb, var(--surface-2) 70%, var(--surface-3));
   --press-pop: .82;
@@ -405,7 +404,6 @@ button { cursor: pointer; background: none; border: none; padding: 0; }
   border: 1px solid var(--material-border);
   border-radius: var(--radius-control);
   background: var(--material-strong);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
 }
 .seg-switch button {
   height: var(--h-control-compact);
@@ -555,7 +553,7 @@ label.astryx-field-label {
   background: var(--surface-2);
   color: var(--text-faint);
   cursor: not-allowed;
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.56);
+  box-shadow: none;
 }
 
 /* ---------- Superficies ---------- */
@@ -1225,6 +1223,13 @@ svg.lucide { stroke-width: 1.5; }
   textarea,
   [contenteditable="true"] { font-size: max(16px, 1em); }
 }
-@media (display-mode: standalone) {
-  .app-shell { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+/* Siempre, no solo instalada (dueño, 12 dic: «la parte superior no se puede
+   observar»): con viewport-fit=cover, Safari de iOS también dibuja la página
+   bajo la barra de estado cuando se abre desde el navegador o como «web app»
+   sin display-mode standalone. Fuera de iOS env() vale 0 y no cambia nada. */
+.app-shell {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }

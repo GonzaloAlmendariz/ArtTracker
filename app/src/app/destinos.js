@@ -20,7 +20,8 @@ function destino(id, titulo, secciones, opciones = {}) {
 
 export const DESTINOS = Object.freeze([
   destino('hoy', 'Hoy', [
-    ['panorama:hoy', 'Hoy'],
+    // «Hoy › Hoy» confundía (dueño, 12 dic): la pestaña dice qué muestra.
+    ['panorama:hoy', 'Prioridades'],
     ['panorama:revisiones', 'Por revisar'],
     // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
     ['panorama:esperas', 'Esperas', { oculta: true }],
