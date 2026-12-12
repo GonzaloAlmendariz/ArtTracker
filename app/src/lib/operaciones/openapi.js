@@ -51,6 +51,7 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
     '/equipo': lectura('Equipo', 'Personas activas con su id (para responsableIds).'),
     '/propuestas': lectura('Bandeja de propuestas', 'Propuestas pendientes (origen, resumen, operaciones y evidencia). Se crean con POST /operaciones/propuestas.crear; solo se aceptan desde la app.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/conformidad': lectura('Esperando conformidad', 'Entregables entregados que esperan la conformidad del cliente, lo más antiguo primero (entregadoEl, diasEsperando). Se registra con POST /operaciones/entregable.registrar_conformidad.', [param('proyecto', 'Id del proyecto (opcional).')]),
+    '/campo': lectura('Avance de campo', 'Proyectos en curso con meta o registros de campo: total, meta, porcentaje, efectivas por día (general y de los últimos 7 días), días sin avance, proyección al cierre y si llega al fin del campo. Lo detenido o atrasado primero. Se registra con POST /operaciones/campo.registrar_avance.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/vencidos': lectura('Vencido sin cerrar', 'Macros y micros vencidas sin cerrar de los proyectos en curso, lo más atrasado primero, con sus entregables pendientes. Se resuelven con POST /operaciones/vencidos.resolver.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/operaciones': lectura('Catálogo de operaciones', 'Operaciones que se pueden pedir, con su esquema de entrada.'),
     '/lote': {

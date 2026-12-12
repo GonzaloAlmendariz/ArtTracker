@@ -20,7 +20,7 @@ const CANALES_EXTERNOS = new Set(['api', 'mcp', 'anotador', 'agente']);
 // Lo que una operación pública puede tocar. Cualquier otra colección o campo
 // en el diff hace fallar la operación: segunda barrera, por si un mutador
 // hiciera algo más de lo que dice.
-const COLECCIONES_PUBLICAS = new Set(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos', 'propuestas']);
+const COLECCIONES_PUBLICAS = new Set(['macros', 'micros', 'bitacora', 'eventos', 'entregables', 'insumos', 'propuestas', 'campoRegistros']);
 
 const respuestaError = (codigo, errores) => ({ ok: false, codigo, errores: [].concat(errores) });
 

@@ -16,6 +16,7 @@ import { agregarPropuesta, erroresDeOperaciones, MAXIMO_OPERACIONES_PROPUESTA, O
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
+import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
   constructor(mensaje, codigo = 'invalida') {
@@ -645,6 +646,89 @@ const definiciones = [
       return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
     },
     detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
+  },
+
+  // ── Avance de campo ──────────────────────────────────────────────────────
+  {
+    nombre: 'campo.registrar_avance',
+    grupo: 'campo',
+    titulo: 'Registrar avance de campo',
+    descripcion: 'Anota las efectivas (encuestas, entrevistas, casos) de un día. Da «efectivas» (lo hecho ese día) o «acumulado» (el total a la fecha; la app resta lo ya registrado). «segmento» es opcional (zona, estrato, cuota). Por omisión, el día es hoy en Lima. Se ve el ritmo con la consulta «campo».',
+    esquema: objeto({
+      proyectoId: ID,
+      fecha: DIA,
+      efectivas: { type: 'integer', minimum: 0, maximum: 100000, description: 'Lo hecho ese día.' },
+      acumulado: { type: 'integer', minimum: 0, maximum: 1000000, description: 'Total a la fecha (del segmento, si se indica). Usar en vez de «efectivas».' },
+      segmento: { type: 'string', maxLength: 80, description: 'Zona, estrato o cuota (opcional), p. ej. «Lima Sur».' },
+      nota: { type: 'string', maxLength: 300 },
+    }, ['proyectoId']),
+    construir: (a, d, ctx) => {
+      const p = proyecto(d, a.proyectoId);
+      if ((a.efectivas == null) === (a.acumulado == null)) falla('Indica «efectivas» o «acumulado», uno de los dos');
+      const fecha = a.fecha ?? ctx.hoy;
+      if (fecha > ctx.hoy) falla('El avance de campo no puede ser de un día futuro');
+      const segmento = a.segmento?.trim() || null;
+      let efectivas = a.efectivas;
+      if (a.acumulado != null) {
+        const previo = acumuladoHasta(p, fecha, segmento);
+        efectivas = a.acumulado - previo;
+        if (efectivas < 0) falla(`Ya hay ${previo} registradas a esa fecha${segmento ? ` en ${segmento}` : ''}: el acumulado no puede bajar`, 'conflicto');
+        if (efectivas === 0) falla(`El acumulado ya era ${previo}: no hay avance nuevo`, 'sin_efecto');
+      }
+      const nota = a.nota?.trim();
+      return agregarRegistroCampo(p.id, { fecha, efectivas, ...(segmento ? { segmento } : {}), ...(nota ? { nota } : {}), registradoEn: ctx.ahora });
+    },
+    resumen: (a, d, ctx) => {
+      const p = (d.proyectos ?? []).find((x) => x.id === a.proyectoId);
+      const fecha = a.fecha ?? ctx.hoy;
+      const n = a.acumulado != null ? a.acumulado - acumuladoHasta(p, fecha, a.segmento?.trim() || null) : a.efectivas;
+      return `Campo de «${nombreDe(p)}»: ${n} ${p?.campo?.unidad || 'efectivas'} el ${fecha}${a.segmento ? ` (${a.segmento.trim()})` : ''}`;
+    },
+  },
+  {
+    nombre: 'campo.definir_meta',
+    grupo: 'campo',
+    titulo: 'Definir la meta de campo',
+    descripcion: 'Fija cuántas efectivas se esperan en el campo y, si se quiere, la unidad y las fechas (por omisión, las de la actividad de campo del plan). meta 0 quita la meta. Solo desde la app.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID,
+      meta: { type: 'integer', minimum: 0, maximum: 1000000 },
+      unidad: { type: 'string', maxLength: 40 },
+      inicio: DIA,
+      fin: DIA,
+    }, ['proyectoId', 'meta']),
+    construir: (a, d) => {
+      const p = proyecto(d, a.proyectoId);
+      if (a.inicio && a.fin && a.fin < a.inicio) falla('El fin del campo es anterior a su inicio');
+      if (!a.meta) {
+        if (!p.campo) falla('El proyecto no tiene meta de campo', 'conflicto');
+        return definirCampo(p.id, null);
+      }
+      const unidad = a.unidad?.trim();
+      return definirCampo(p.id, { meta: a.meta, ...(unidad ? { unidad } : {}), ...(a.inicio ? { inicio: a.inicio } : {}), ...(a.fin ? { fin: a.fin } : {}) });
+    },
+    resumen: (a, d) => (a.meta
+      ? `Meta de campo de «${nombreDe(proyecto(d, a.proyectoId))}»: ${a.meta} ${a.unidad?.trim() || 'efectivas'}`
+      : `Quitar la meta de campo de «${nombreDe(proyecto(d, a.proyectoId))}»`),
+  },
+  {
+    nombre: 'campo.quitar_registro',
+    grupo: 'campo',
+    titulo: 'Quitar un registro de campo',
+    descripcion: 'Quita un registro de avance anotado por error. Solo desde la app.',
+    publica: false,
+    destructiva: true,
+    esquema: objeto({ proyectoId: ID, registroId: ID }, ['proyectoId', 'registroId']),
+    construir: (a, d) => {
+      const p = proyecto(d, a.proyectoId);
+      if (!registrosDeCampo(p).some((r) => r.id === a.registroId)) falla(`No existe el registro ${a.registroId}`, 'no_encontrado');
+      return quitarRegistroCampo(p.id, a.registroId);
+    },
+    resumen: (a, d) => {
+      const r = registrosDeCampo(proyecto(d, a.proyectoId)).find((x) => x.id === a.registroId);
+      return `Quitar ${r?.efectivas ?? ''} efectivas del ${r?.fecha ?? ''}`.replace(/\s+/g, ' ');
+    },
   },
 
   // ── Solo interfaz: bitácora sin lo automático ────────────────────────────

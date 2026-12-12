@@ -22,7 +22,8 @@
 //     cambian una fecha del plan o dan conformidad a un entregable.
 import { normalizar, fechasDeTexto, PENDIENTE, FUTURO } from '../transcripcion.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { armar, CONFORMIDAD, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
+import { armar, avanceDeCampo, CONFORMIDAD, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
+import { propuestaDeAvance } from './campo.js';
 import { contextoCompleto } from './reloj.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -275,6 +276,12 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
         const conformidad = propuestaDeConformidad(e, pid, fecha, `Nota del ${fecha}`);
         if (conformidad) propuestas.push({ ...base, ...conformidad });
         continue;
+      }
+
+      // Parte de campo con cifra, si el proyecto lleva su campo en la app.
+      if (leida.clase !== 'tarea') {
+        const avance = propuestaDeAvance(datos, pid, avanceDeCampo(lineas[n].replace(/^\s*[-*]\s+/, '')), fecha);
+        if (avance) { propuestas.push({ ...base, ...avance }); continue; }
       }
 
       // Tarea: casilla, o frase con persona + compromiso + fecha.
