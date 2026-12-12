@@ -31,7 +31,9 @@ const entrar = async (env, token, opciones = {}) => {
 test('la página /entrar se sirve sin sesión y sin datos', async () => {
   const r = await pedir(await entorno(), '/entrar');
   assert.equal(r.status, 200);
-  assert.match(await r.text(), /enlace personal/);
+  const html = await r.text();
+  assert.match(html, /enlace personal/);
+  assert.match(html, /<input id="enlace"/, 'se puede pegar el enlace (app instalada en iPhone)');
   assert.match(r.headers.get('content-security-policy'), /default-src 'none'/);
 });
 
@@ -95,6 +97,12 @@ test('tras 10 intentos fallidos por hora, esa IP queda bloqueada (aun con el enl
   for (let i = 0; i < 10; i += 1) assert.equal((await entrar(env, generarToken())).r.status, 401);
   assert.equal((await entrar(env, TOKEN_DUENO)).r.status, 429);
   assert.equal((await entrar(env, TOKEN_DUENO, { ip: '2.2.2.2' })).r.status, 200, 'otra IP sigue entrando');
+});
+
+test('muchos intentos desde muchas IP no bloquean la entrada del dueño', async () => {
+  const env = await entorno();
+  for (let i = 0; i < 150; i += 1) await entrar(env, generarToken(), { ip: `10.0.${Math.floor(i / 9)}.${i % 9}` });
+  assert.equal((await entrar(env, TOKEN_DUENO, { ip: '3.3.3.3' })).r.status, 200);
 });
 
 test('sin los secretos de enlaces, entrar no existe', async () => {
