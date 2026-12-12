@@ -2089,7 +2089,11 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 .entregables-inspector-cabeza p { color: var(--text-soft); font-size: var(--text-small); }
 .entregables-inspector--vacio p { color: var(--text-soft); font-size: var(--text-small); }
 .entregables-inspector .entregable-ciclo { display: grid; gap: var(--space-2); }
-.entregables-inspector .entregable-stepper { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-1); }
+/* Cinco estados en el inspector: tres arriba y dos abajo que llenan la fila
+   (antes quedaba un hueco al final de la segunda; tanda de estética, 12 dic). */
+.entregables-inspector .entregable-stepper { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1); }
+.entregables-inspector .entregable-stepper > li { grid-column: span 2; }
+.entregables-inspector .entregable-stepper > li:nth-child(n + 4) { grid-column: span 3; }
 .entregables-inspector .entregable-stepper > li .entregable-paso { margin-inline-start: 0; border-radius: var(--radius-pill); }
 /* Sin cajas dentro del inspector: el panel ya es la caja. */
 .entregables-inspector .revision-panel,

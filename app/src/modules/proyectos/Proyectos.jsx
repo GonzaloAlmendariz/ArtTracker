@@ -1174,23 +1174,25 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
               solo la barra, para leerlo de un vistazo. */}
           <Progress pct={progresoProyecto(data, proyecto.id)} />
         </div>
-        {/* Enlaces externos como acciones de primera clase del expediente. */}
-        <div className="ficha-cabecera-links">
-          <button type="button" className="ficha-link" disabled={!proyecto.driveUrl}
-            data-vacio={!proyecto.driveUrl || undefined}
-            title={proyecto.driveUrl ? 'Abrir la carpeta de Drive' : 'Pega el enlace en Datos del proyecto'}
-            onClick={() => abrirEnlace(proyecto.driveUrl)}>
-            <IconAbrir aria-hidden="true" />
-            <span><strong>Drive</strong><small>{proyecto.driveUrl ? 'Abrir carpeta' : 'Sin enlace'}</small></span>
-          </button>
-          <button type="button" className="ficha-link" disabled={!proyecto.cronogramaUrl}
-            data-vacio={!proyecto.cronogramaUrl || undefined}
-            title={proyecto.cronogramaUrl ? 'Abrir el cronograma externo' : 'Pega el enlace en Datos del proyecto'}
-            onClick={() => abrirEnlace(proyecto.cronogramaUrl)}>
-            <IconAbrir aria-hidden="true" />
-            <span><strong>Cronograma</strong><small>{proyecto.cronogramaUrl ? 'Enlace externo' : 'Sin enlace'}</small></span>
-          </button>
-        </div>
+        {/* Enlaces externos como acciones de primera clase del expediente.
+            Solo los que existen (tanda de estética, 12 dic): dos botones
+            apagados «Sin enlace» eran ruido; se pegan en Datos del proyecto. */}
+        {(proyecto.driveUrl || proyecto.cronogramaUrl) && (
+          <div className="ficha-cabecera-links">
+            {proyecto.driveUrl && (
+              <button type="button" className="ficha-link" title="Abrir la carpeta de Drive" onClick={() => abrirEnlace(proyecto.driveUrl)}>
+                <IconAbrir aria-hidden="true" />
+                <span><strong>Drive</strong><small>Abrir carpeta</small></span>
+              </button>
+            )}
+            {proyecto.cronogramaUrl && (
+              <button type="button" className="ficha-link" title="Abrir el cronograma externo" onClick={() => abrirEnlace(proyecto.cronogramaUrl)}>
+                <IconAbrir aria-hidden="true" />
+                <span><strong>Cronograma</strong><small>Enlace externo</small></span>
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       <div className="ficha-columnas">

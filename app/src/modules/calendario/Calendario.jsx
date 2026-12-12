@@ -57,9 +57,11 @@ const VISTAS = [
 ];
 const DIAS_LARGOS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+// «Agenda» era a la vez una vista (Mes · Semana · Día · Agenda) y este filtro,
+// uno al lado del otro (tanda de estética, 12 dic): el filtro dice qué muestra.
 const TIPOS_FILTRO = [
-  { id: 'operativo', label: 'Agenda' },
-  { id: 'todos', label: 'Agenda y cronograma' },
+  { id: 'operativo', label: 'Eventos y tareas' },
+  { id: 'todos', label: 'Eventos, tareas y cronograma' },
   { id: 'reuniones', label: 'Reuniones y recordatorios' },
   { id: 'cronograma', label: 'Fases, macros y micros' },
   { id: 'entregables', label: 'Entregables y fechas finales' },
@@ -1533,7 +1535,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             <output aria-live="polite">
               <Cifras items={[
                 { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
-                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en la agenda filtrada' },
+                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
                 conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
               ]} />
             </output>
@@ -1661,8 +1663,10 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 </div>
               )}
             >
-              <button type="button" className={`btn-ghost cal-export-btn ${urlExterna ? 'is-active' : ''}`.trim()} aria-label="Exportar o conectar con Google Calendar">
-                <IconExportar aria-hidden="true" /> Exportar
+              <button type="button" className={`btn-ghost cal-export-btn ${urlExterna ? 'is-active' : ''}`.trim()} aria-label="Exportar o conectar con Google Calendar" title="Exportar o conectar con Google Calendar">
+                {/* Solo el icono (tanda de estética, 12 dic): la palabra le
+                    quitaba al buscador el ancho que necesita. */}
+                <IconExportar aria-hidden="true" />
               </button>
             </Popover>
           </>
