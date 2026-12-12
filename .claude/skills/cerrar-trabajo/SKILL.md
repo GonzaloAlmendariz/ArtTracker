@@ -15,7 +15,7 @@ absorber archivos ajenos ni artefactos generados.
 2. Separar lo perteneciente a la unidad de trabajo de cambios previos o ajenos.
    Preservar todo lo que no pueda atribuirse con evidencia.
 3. Ejecutar el gate proporcional:
-   - `node agentic/sync-agentic-os.mjs --check` si cambió infraestructura de
+   - `node herramientas/agentic/sync-agentic-os.mjs --check` si cambió infraestructura de
      agentes;
    - `cd app && npm run build` para producto;
    - `node --test app/src/lib/*.test.js` para lógica de dominio;

@@ -1,0 +1,1327 @@
+{
+  "schema_version": "1.0.0",
+  "identity": {
+    "id": "arttracker",
+    "name": "ArtTracker",
+    "mode": "evolution",
+    "status": "frozen",
+    "version": "1.2.0",
+    "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
+    "owners": [
+      "Gonzalo Almendáriz"
+    ]
+  },
+  "brief": {
+    "purpose": "Dar al analista una vista de mando única sobre múltiples proyectos de investigación cuantitativa en paralelo: estado por proyecto, tareas por responsable, carga presente y futura del equipo, y una bitácora viva que conserve avances, dificultades y observaciones.",
+    "audiences": [
+      "Analista (Gonzalo): planifica, asigna, registra, reporta — usuario primario",
+      "Equipo cuanti (practicantes y consultores): consultan sus tareas y avances"
+    ],
+    "jobs": [
+      "Crear proyectos con etapas, deadline, responsables, insumos y propuesta técnica con entregables",
+      "Planificar macro actividades (varios días, dentro de etapas) y micro actividades (1–2 días, anidables en macros)",
+      "Ver el cronograma Gantt de cada proyecto",
+      "Seguir tareas por responsable, distinguiendo analista vs equipo cuanti",
+      "Registrar bitácora viva por proyecto: avances, dificultades, observaciones, decisiones",
+      "Ver la carga paralela entre proyectos y planificar la carga futura"
+    ],
+    "contexts": [
+      "Escritorio macOS (Electron), jornada de trabajo del analista, es-PE"
+    ],
+    "constraints": [
+      "Baseline de taste macOS-like del ecosistema: constantes no negociables",
+      "Desktop-first; Windows-safe (sin vibrancy real, peso 600 en Windows)",
+      "Sin webfonts ni librerías JS de animación",
+      "Accesibilidad AA; prefers-reduced-motion obligatorio",
+      "es-PE: miles con coma, decimales con punto, 24h",
+      "Datos locales en archivo JSON (Electron userData); export/import manual"
+    ],
+    "prohibited_directions": [
+      "No clonar la identidad de Prosecnur ni de ningún producto de referencia",
+      "No gamificación, no dashboard genérico tarjeta-gráfico-tarjeta",
+      "La metáfora náutica no invade labels operativos (deadline es deadline, etapa es etapa)"
+    ],
+    "success_criteria": [
+      "El estado de N proyectos paralelos se lee en <10s desde Puerto",
+      "Registrar una entrada de bitácora toma <30s",
+      "La carga por responsable de las próximas 2 semanas es visible sin cálculo mental",
+      "Auditoría de identidad PASS o PASS_WITH_EXCEPTIONS gobernado"
+    ]
+  },
+  "strategy": {
+    "promise": "Todo el paralelismo del equipo, legible en una pantalla.",
+    "positioning": "No es un clon de Jira/Asana: modela el dominio real del equipo cuanti — etapas de estudio, macro/micro actividades, bitácora viva como ciudadana de primera clase y carga paralela como vista central.",
+    "personality": [
+      "serena",
+      "precisa",
+      "instrumental",
+      "con memoria"
+    ],
+    "anti_attributes": [
+      "gamificada",
+      "corporativa genérica",
+      "ruidosa",
+      "decorativa"
+    ],
+    "principles": [
+      "Orden ante todo: retícula de 4, verificada ópticamente",
+      "El color señala, no decora",
+      "Nativo en serio: tipografía del sistema, geometría macOS-like, Windows-safe",
+      "Movimiento con propósito: ≤420ms, easing de salida, vía reducida siempre",
+      "El dato es el protagonista: números tabulares, chrome que desaparece"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "brief-usuario-2026-07-16",
+      "type": "brief",
+      "location": "marca/programa-identidad.md#brief",
+      "confidence": "high",
+      "findings": [
+        "Descripción directa del dueño del producto (2026-07-16): proyectos paralelos, etapas, macro/micro actividades, Gantt, insumos, propuesta técnica/entregables, responsables con distinción analista vs equipo, bitácora viva, carga paralela y planificación futura"
+      ]
+    },
+    {
+      "id": "baseline-taste-macos",
+      "type": "research",
+      "location": "app-identity-os://create-app-identity/references/macos-taste-baseline.md",
+      "confidence": "high",
+      "findings": [
+        "Constantes de taste del ecosistema: retícula 4px, escala tipográfica de 8 pasos con stack del sistema, sombra fría de 6 niveles, materiales 82/92/74 con blur 10/14/18, física de motion ≤420ms con easing de salida dominante, anatomía de cinco capas, KPI 21/900, alphas de interacción, iconografía lucide en dos capas"
+      ]
+    },
+    {
+      "id": "brief-usuario-2026-07-18",
+      "type": "stakeholder",
+      "location": "stakeholder-decision/2026-07-18",
+      "confidence": "canonical",
+      "findings": [
+        "El dueño aprobó chrome monocromo en Petróleo, navegación primaria mediante sidebar vertical 208px/56px, rutas anidadas con HashRouter y enriquecimiento de motion/primitivas sin cambiar la tesis de marca Rumbo"
+      ]
+    },
+    {
+      "id": "referencias-ideas-frontend-analisis",
+      "type": "research",
+      "location": "referencias/Ideas_Frontend/ANALISIS.md",
+      "confidence": "medium",
+      "findings": [
+        "Referencia secundaria para motion y primitivas; las decisiones canónicas permanecen en el manifiesto y en la aprobación del dueño"
+      ]
+    },
+    {
+      "id": "audit-harmony-baseline-2026-07-18",
+      "type": "audit",
+      "location": "marca/harmony-contract.md#baseline-de-partida",
+      "confidence": "high",
+      "findings": [
+        "El token source v1.1.0 no expone una escala --space-* ni --text-* detectable, conserva --rail-w:240px pese al sidebar aprobado 208px/56px y obliga a reabrir el contrato geométrico antes de compilar"
+      ]
+    },
+    {
+      "id": "identity-rumbo-v1-1-0",
+      "type": "existing_identity",
+      "location": "marca/identity.json@1.1.0",
+      "confidence": "canonical",
+      "findings": [
+        "Identidad Rumbo v1.1.0 frozen con tesis, paleta, suite de marca, voz y decisiones d14–d16 aprobadas; la evolución v1.2.0 conserva esa equity y corrige schema y geometría"
+      ]
+    },
+    {
+      "id": "approval-v1-2-0-2026-07-18",
+      "type": "stakeholder",
+      "location": "codex-task/approval-2026-07-18",
+      "confidence": "canonical",
+      "findings": [
+        "El dueño respondió «Sí» a la solicitud explícita de congelar Rumbo v1.2.0 y continuar con compilación, implementación, QA y auditorías"
+      ]
+    },
+    {
+      "id": "brief-usuario-2026-09-24",
+      "type": "stakeholder",
+      "location": "docs/historial/propuesta-estructura-ui.html",
+      "confidence": "canonical",
+      "findings": [
+        "El dueño eligió en la propuesta de estructura: selector de proyecto en el sidebar, indicadores fuera del encabezado, vistas de URL como pestañas, piloto en Proyectos y doble marca de alcance",
+        "El dueño pidió un sidebar no colapsable, siempre como riel, con iconos solo en los módulos; eligió riel fijo con panel de secciones"
+      ]
+    },
+    {
+      "id": "brief-usuario-2026-09-26",
+      "type": "stakeholder",
+      "location": "https://claude.ai/artifact/Vw4q3mXkNYJHha6MqQEZSu",
+      "confidence": "canonical",
+      "findings": [
+        "El dueño propuso centrar los módulos y abrir a su lado un riel en C animado con los iconos de las secciones, inspirado en la barra de otra app suya (pestaña que se ensancha, resorte, nombre que llega después, salto y presión del icono)",
+        "En el prototipo interactivo eligió: empuja el contenido, se ensancha al pasar el puntero, curva con resorte y nombres en dos líneas; pidió una franja más angosta porque la primera versión ocupaba mucho ancho"
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "d1-brief",
+      "gate": "brief",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Brief aprobado como baseline con supuestos reversibles marcados (persistencia local, catálogo pequeño de responsables, semana L–V).",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "Los supuestos reversibles A1–A3 permanecen sujetos a revisión cuando cambie el modelo operativo"
+      ]
+    },
+    {
+      "id": "d2-territorio",
+      "gate": "territory",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Selección de T2 «Rumbo» entre tres territorios (Telar, Rumbo, Cuaderno de Campo) evaluados con la misma rúbrica. Mejor fit con la bitácora viva como concepto central. Trade-off aceptado: la metáfora náutica es frecuente en PM tools; se mitiga confinándola a vocabulario de módulos y momentos de marca, nunca ilustración ni labels operativos.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "El teal encendido debe verificar AA sobre blanco antes del freeze (resuelto: signal #0E7490 ≈ 5.3:1)"
+      ]
+    },
+    {
+      "id": "d3-runtime-electron",
+      "gate": "brief",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Electron desde el inicio (no web local). Persistencia en archivo JSON en userData con export/import. Renderer React + Vite.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "La persistencia local y export/import manual siguen siendo invariantes mientras no exista un programa de backend"
+      ]
+    },
+    {
+      "id": "d4-freeze",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Freeze de Rumbo v1.0.0 aprobado tras vista previa visual de paleta, isotipo, espectro modular y semánticos, con 12 contrastes WCAG computados en verde y validación estructural local (EX1). manifest_hash = sha256 del archivo con identity.manifest_hash en 64 ceros.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16",
+        "baseline-taste-macos"
+      ],
+      "conditions": [
+        "Los outputs generados registran su estado real en marca/identity/generation-manifest.json; identity.json permanece inmutable tras el freeze"
+      ]
+    },
+    {
+      "id": "d5-refreeze-a11y",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Reapertura gobernada v1.0.0→v1.0.1 por la auditoría independiente (FAIL acotado): anillo de foco pasa a outline sólido 2px del acento del scope (A11Y-01 cascada, A11Y-02 contraste 1.29:1→≥4.9:1); reconciliación pillbar 28→32 (REC-01); rgba de carga 64→65 coherente con #C2410C (TOK-01); literales de material sancionados (OBS-01); suite de marca precisada (OBS-02/OBS-04). Reparaciones de build asociadas: MOT-01 (ease→ease-std), MOT-02 (firma de arranque), REC-02 (CTA 36).",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16",
+        "baseline-taste-macos"
+      ],
+      "conditions": [
+        "Ratificada por el dueño (2026-07-16): «Me gusta el diseño…» con pedido adicional de incorporar componentes Astryx (ver D6)"
+      ]
+    },
+    {
+      "id": "d6-astryx-componentes",
+      "gate": "brief",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "El dueño integró @astryxdesign/core v0.1.6 tematizado bajo la identidad Rumbo (commit d8e9964, layers reset<rumbo<astryx-base<astryx-theme) y pidió que la UI se inspire en Astryx y use sus componentes. Regla: Astryx es la librería sancionada para UI de contenido (diálogos, formularios, tablas, toasts); los patrones-firma del manifiesto (command bar, pillbar, KPI 21/900, Gantt, hairline de bitácora, matriz de carga, switch maestro) permanecen según receta propia. Astryx consume los tokens de Rumbo vía astryx-theme.js; Rumbo sigue siendo la fuente de verdad.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "La adopción no introduce hex fuera de tokens: los componentes Astryx deben verse tematizados por var(--primary) y familia"
+      ]
+    },
+    {
+      "id": "d7-branding-tree",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción explícita del dueño: completar marca/ al estándar del ecosistema (README por audiencia, direccion-creativa.md, manual-identidad.html espejo del Artifact, logo/ con 10 SVG de producción + contact sheet, tokens/ espejo para piezas externas, plan de evolución como handoff ejecutable). Se agregan outputs generados (suite logo de producción y espejo de tokens) y se amplía la suite de marca: los lockups pasan a generarse como SVG de producción (supersede la nota v1.0.1 de lockup-solo-HTML; la receta HTML del shell sigue vigente para la app). v1.0.1→v1.0.2.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "Los nuevos outputs cumplen doble corrida byte-idéntica y quedan en generation-manifest.json"
+      ]
+    },
+    {
+      "id": "d8-ia-catalogos",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: (1) la vista Pipeline (kanban por etapa del estudio) vive en Puerto como sección; (2) cada módulo y pestaña cumple un propósito único sin repeticiones — el registro es dueño único de Bitácora (Puerto pierde el feed, Proyectos pierde su pestaña y gana salto pre-filtrado), la sobrecarga agregada vive en Puerto/Carga (Equipo queda con KPIs de personas); (3) categorías y estados de proyecto editables con color de una paleta profesional asignable de 11 tonos.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "La unicidad de propósito por módulo se verifica en cada cambio de arquitectura de información"
+      ]
+    },
+    {
+      "id": "d9-gantt-dinamico",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: revamp del cronograma a Gantt profesional y dinámico. La receta congelada (fila 32, macro 16, micro 8, sin interacción) se sustituye por: barras con etiqueta y avatar del responsable dentro del recuadro (fuera si no entra, estilo Notion mejorado), drag & drop para mover fechas con hint en vivo, asas en los bordes para estirar inicio/fin (micros acotadas a 1–2 días por dominio), clic limpio = editar, y alcance Proyecto|Todos con filas agrupadas por proyecto ordenadas activos→planificados→pausados. v1.0.4→v1.0.5.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "Las interacciones de fecha respetan las restricciones de dominio y conservan una vía de edición accesible por teclado"
+      ]
+    },
+    {
+      "id": "d10-color-proyecto",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: sofisticación del cronograma. (1) Cada proyecto tiene un color característico editable (paleta asignable) que tiñe sus barras/bandas del Gantt, el hairline de sus tarjetas en Resumen/Pipeline/Ficha y su punto en la lista; el ciclo de asignación automática arranca en Azul Carta para no confundirse con el chrome. (2) Barras de macro con etiqueta de hasta 2 líneas (la fila crece 36→54). (3) Rail de proyectos compacto (64px) en Cronograma que expande empujando al hover/foco (patrón maestro), devolviendo el ancho al Gantt. (4) Cabeceras de meses/días sticky. (5) Entregables como hitos (mini rombo señal; entregado = éxito). (6) Detección de estado/pipeline sugerida desde fechas y actividades, aplicable con un clic en la Ficha. v1.0.5→v1.0.6.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "El color de proyecto es dato y nunca reemplaza semánticos de éxito, alerta o peligro"
+      ]
+    },
+    {
+      "id": "d11-iconos-y-freeze",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: (1) icono emoji por proyecto, editable en la Ficha (strip curado de 24) y extraído del nombre de archivo por el importador del vault; se muestra en lista, Gantt y tarjetas, con el punto de color como respaldo. El emoji de proyecto es DATO del usuario (como en el vault), no iconografía de UI — la capa lucide sigue siendo la única iconografía de interfaz. (2) Reparación del rail compacto (el texto envolvía a 64px) y del freeze del Gantt: el scroll vertical vive en gantt-scroll para que las cabeceras de meses/días queden congeladas al bajar. v1.0.6→v1.0.7.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "Decisión histórica supersedida por d12-iconos-lucide-y-chrome; se conserva para trazabilidad"
+      ]
+    },
+    {
+      "id": "d12-iconos-lucide-y-chrome",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: profesionalizar. (1) Los iconos de proyecto pasan de emoji a lucide — el MISMO pack de la capa 1, reforzando «un solo pack» (supersede la excepción de D11): chip de identidad (icono al 62% en contenedor radio 26% con fondo α0.12 y trazo del color del proyecto) en lista, Gantt, tarjetas y Ficha. (2) Picker profesional compacto: diálogo Personalizar con la paleta de 11 colores y búsqueda sobre el catálogo lucide completo (1,544) con sinónimos en español; vista inicial curada de ~48. (3) Economía del chrome en la command bar: Catálogos/Importar/Exportar se degradan a un menú overflow «···» (DropdownMenu Astryx) y entra el botón «Buscar ⌘K» como acceso visible a la paleta de comandos. Migración: emojis legados y del vault → nombre lucide equivalente (dict) o punto de color. v1.0.7→v1.0.8.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "Lucide permanece como pack único y los colores de proyecto se resuelven mediante claves semánticas, no hex arbitrario"
+      ]
+    },
+    {
+      "id": "d13-ambiente-y-graficos",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-16T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: más color entre secciones y más visualizaciones. (1) Ambiente por módulo: el canvas se tiñe con el acento del módulo al 4% (el acento tiñe el chrome) con transición suave — cambiar de módulo se siente. (2) Recetas de gráficos (SVG puro, sin librerías): columnas apiladas con línea de capacidad discontinua y total sobre columna (danger solo al exceder); pill apilada 100% para distribuciones; columnas por día para pulso temporal. Colores de serie: cuando la serie ES un proyecto usa su color característico; los estados usan semánticos; las distribuciones de etapas usan el secuencial del primario. Aplicado: Carga (carga semanal por proyecto + capacidad + leyenda clickeable), Puerto/Resumen (Panorama: avance por proyecto + pipeline apilado), Equipo (distribución de estados por responsable), Bitácora (pulso 14 días por tipo). Las barras de progreso de tarjetas usan el color del proyecto. v1.0.8→v1.0.9.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-16"
+      ],
+      "conditions": [
+        "La regla de ambiente cromático quedó supersedida por d14-chrome-monocromo; las recetas de gráficos permanecen vigentes"
+      ]
+    },
+    {
+      "id": "d14-chrome-monocromo",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Instrucción del dueño: el chrome de TODOS los módulos va monocromo en el primario Petróleo (#134E4A) — nav, activos, controles. El color vive en los DATOS (color por-proyecto de D10), no en el chrome. Supersede el \"ambiente por módulo al 4%\" de D13 (queda en reserva) y deja los tokens --module-* del module_spectrum sin consumir. Aplicado: theme.css fija --module-accent: var(--primary) en todos los scope-*.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-18"
+      ],
+      "conditions": [
+        "Los tokens de espectro modular permanecen en reserva y no se consumen en chrome mientras esta decisión esté vigente"
+      ]
+    },
+    {
+      "id": "d15-nav-sidebar-router",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Rebrand consciente de la navegación (decisión del owner): migrar del command bar superior + pillbar centrado al patrón de apps de productividad maduras (Linear/Notion/GitHub). Nav primaria = SIDEBAR vertical de altura completa a la izquierda (208px; colapsable a 56px con estado persistido en localStorage; marca arriba, módulos al centro con activo en tinte suave + barra de acento izquierda, utilidades globales abajo). Nav secundaria (secciones) JERARQUIZADA anidada bajo el módulo activo (árbol), con despliegue animado y flyout al colapsar; se elimina la barra de pestañas superior. Router: react-router-dom 6 (HashRouter) con rutas anidadas (/puerto/:seccion, /proyectos/:proyectoId/:seccion, …); los saltos cruzados navegan por rutas (linkable, atrás/adelante), reemplazando el useState + prop-drilling. Semántica de árbol (role=tree/treeitem/group) + navegación por teclado (flechas, Home/End, Enter/Espacio, izq/der). Componentes: AppSidebar.jsx, Pillbar.jsx. Reabre architecture.navigation/layouts/surfaces del freeze v1.0.9.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-18"
+      ],
+      "conditions": [
+        "Actualizar identity.json architecture al modelo sidebar (esta decisión)",
+        "Follow-up: header de objeto más rico en Proyectos; migrar Calendario a page-frame; limpiar CSS del command bar viejo"
+      ]
+    },
+    {
+      "id": "d16-motion-primitivas-marca",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Enriquecimiento no cromático dentro del contrato de motion (≤420ms). (1) Firma de motion completa: capa toolbar 160ms (.page-frame-toolbar), offsets de ruta forward x+12 / back x−12 con tracking de dirección, shimmer tokenizado del skeleton. (2) Indicador deslizante único del pillbar/tabs (el activo ya no se pinta sobre el botón; un indicador se desliza con dur-base + ease-out). (3) Primitivas de chrome compartidas: seg-switch (segmentado/tabs locales único; unificó cal-view-switch y carga-horizonte), inspector + meta-row (icono→etiqueta→valor). (4) Momentos de marca no cromáticos: empty states como momento de marca (isotipo 56px + display 28px) en Puerto/Carga/Equipo; trazo de iconos lucide 1.5 global (systems.iconography). Todo CSS puro tokenizado, sin librerías de animación; reduced-motion respetado.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-18",
+        "referencias-ideas-frontend-analisis"
+      ],
+      "conditions": [
+        "Toda animación conserva reduced-motion y ninguna firma supera 420ms sin excepción gobernada"
+      ]
+    },
+    {
+      "id": "d17-harmony-schema-reconciliation",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Propuesta de evolución v1.2.0: reconciliar identity.json con el schema canónico, retirar la excepción histórica del validador, conservar la dirección Rumbo aprobada y ratificar un Harmony Contract medible para sidebar, spacing, tipografía, superficies y composición.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-07-18",
+        "audit-harmony-baseline-2026-07-18"
+      ],
+      "conditions": [
+        "Aprobado explícitamente por el dueño el 2026-07-18; habilita el re-freeze y la compilación determinista"
+      ]
+    },
+    {
+      "id": "d18-freeze-v1-2-0",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Freeze de Rumbo v1.2.0 aprobado sobre schema canónico válido, dirección creativa reconciliada y Harmony Contract 1.0.0. La marca Rumbo se conserva; la evolución ratifica tokens auditables y geometría de sidebar/composición.",
+      "status": "approved",
+      "evidence_ids": [
+        "approval-v1-2-0-2026-07-18",
+        "audit-harmony-baseline-2026-07-18"
+      ],
+      "conditions": [
+        "Compilación doble byte-idéntica; implementación contra Harmony Contract 1.0.0; auditorías finales de identidad y armonía"
+      ]
+    },
+    {
+      "id": "d19-cierre-kit-visual-v1-2-0",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-07-18T00:00:00-05:00",
+      "rationale": "Cierre gobernado del kit visual e identitario 1.2.0, autorizado por la instrucción de ciclo completo y la aprobación explícita «Sí». Supersede únicamente las condiciones operativas pendientes de D18: Harmony Contract 1.2.0 queda vinculante, los outputs compilados pasan a verified, macOS queda verificado en runtime y Windows implementado a nivel de renderer/tokens con QA nativo pendiente. No cambia concepto, paleta, marca ni significado semántico.",
+      "status": "approved",
+      "evidence_ids": [
+        "approval-v1-2-0-2026-07-18",
+        "audit-harmony-baseline-2026-07-18"
+      ],
+      "conditions": [
+        "Mantener npm run check:visual-kit, build, pruebas, auditoría responsive 1710/1440/1366/1280/1024 y compilación determinista como gates del kit"
+      ]
+    },
+    {
+      "id": "d20-contrato-seis-niveles-riel",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-24T00:00:00-05:00",
+      "rationale": "Decisión del dueño sobre la propuesta «Estructura de Rumbo» (docs/historial/propuesta-estructura-ui.html): contrato de seis niveles con un componente por nivel (AppSidebar, SelectorDeObjeto, PageHeader, ViewToolbar + ViewSwitch, ViewGrid + ViewRegion + ReadInspector); selector de proyecto en el sidebar, encima de sus secciones; indicadores fuera del encabezado; vistas que solo vivían en la URL como pestañas visibles; piloto en Proyectos; marca de alcance por proyecto en el sidebar y en el antetítulo. Después, el dueño pidió que el sidebar no sea colapsable y quede siempre como riel, con iconos solo en los módulos y secciones en texto: se adopta el riel fijo con panel de secciones. Reabre architecture.navigation y component_recipes de D15.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-09-24"
+      ],
+      "conditions": [
+        "docs/tecnico/guia-general-ui-alto-sidebar-secciones-pestanas.md §5.5–5.7 y §8.1 son la referencia normativa del contrato",
+        "Pendiente: un solo inspector de lectura y una sola tabla compartida; las tarjetas que son listas pasan a filas"
+      ]
+    },
+    {
+      "id": "d21-vaho-legible",
+      "gate": "color",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-25T00:00:00-05:00",
+      "rationale": "Aprobación del dueño (loop de pulido, C5): Vaho (ink-tertiary) pasa de #879590 a #637370, mismo tono, para que el texto tenue sea legible. #879590 daba 3,12:1 sobre blanco (mínimo AA 4,5:1) y explicaba 326 de los 466 textos bajo contraste en tema claro. #637370 da 4,98:1 sobre blanco. data-neutral conserva #879590: es relleno de gráficos y cumple 3:1.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-09-25"
+      ],
+      "conditions": [
+        "validate-identity exige ink-tertiary sobre blanco ≥ 4,5:1",
+        "qa:estetica exige contraste de texto en tema claro"
+      ]
+    },
+    {
+      "id": "d22-renombre-producto-arttracker",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-25T00:00:00-05:00",
+      "rationale": "El dueño renombró el producto de «Rumbo» a «ArtTracker» (mismo nombre que el repositorio). Cambian identity.id, identity.name, el wordmark, la clave extensions.arttracker, el appId, la carpeta userData y los identificadores internos. Se conservan concepto, paleta, isotipo, tokens y geometría; los registros históricos (territorio T2 «Rumbo», freezes v1.0.0–v1.2.0, D20–D21) mantienen su nombre original por trazabilidad.",
+      "status": "approved",
+      "evidence_ids": [],
+      "conditions": [
+        "La carpeta de datos anterior (Application Support/Rumbo) no se migra: el dueño decidió empezar la cartera desde cero en ArtTracker"
+      ]
+    },
+    {
+      "id": "d23-riel-en-c",
+      "gate": "system",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-26T00:00:00-05:00",
+      "rationale": "Decisión del dueño tras comparar variantes en un prototipo interactivo: los módulos se centran en el riel y sus secciones pasan del panel flotante de texto a un riel en C soldado al riel, con un icono por sección. Variante elegida: empuja el contenido con su franja de iconos (48px), se ensancha al pasar el puntero y muestra los nombres en hasta dos líneas; llegada con resorte inspirada en la barra de otra app del dueño (sobrepaso leve, stagger 28ms, nombre 80ms después del espacio, salto del icono activo). Reemplaza la regla «solo texto» de D20; el contrato de seis niveles no cambia: la C es el nivel sección, no una segunda navegación.",
+      "status": "approved",
+      "evidence_ids": [
+        "brief-usuario-2026-09-26"
+      ],
+      "conditions": [
+        "Cada sección tiene un icono lucide semántico propio (alias IconSec* en lib/icons.js); el nombre completo siempre está disponible al ensancharse, sin abreviaturas",
+        "El resorte solo aplica a lo que llega en la navegación; cerrar usa la salida sin rebote y reduced-motion lo anula",
+        "La forma de la C se dibuja por cuadro en SVG leyendo los tokens del CSS: excepción gobernada a «CSS puro», sin librerías de animación"
+      ]
+    },
+    {
+      "id": "d24-isotipo-cascada",
+      "gate": "brand",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-09-27T00:00:00-05:00",
+      "rationale": "Decisión del dueño tras revisar una maqueta con tres figuras (Cascada, Hoy y la ruta vigente) a 64/32/24/16 px en claro y oscuro. La ruta con aguja venía de la etapa «Rumbo» y se leía como un gráfico de acciones al alza. Cascada toma el objeto central de la app —la barra del cronograma— con micro, macro, tramo en curso y el rombo del entregable. Se descartaron figuras con «A» por su parecido con el ícono de la App Store. No cambian paleta, squircle, wordmark, gradiente del app icon ni clearspace.",
+      "status": "approved",
+      "evidence_ids": [
+        "marca/propuestas/linea-identidad-2026-09.html"
+      ],
+      "conditions": [
+        "La firma de arranque hace crecer las barras de izquierda a derecha y el hito llega al final; reduced-motion la muestra quieta",
+        "El splash (BrandBootMark) reproduce la geometría canónica y verificar-marca lo comprueba",
+        "El icono macOS (app/build/icon.png) se regenera desde el app icon"
+      ]
+    }
+  ],
+  "territories": [
+    {
+      "id": "t1-telar",
+      "name": "Telar",
+      "thesis": "Los proyectos paralelos son hilos; la carga del equipo es la trama donde los hilos se cruzan con las semanas.",
+      "personality": [
+        "abstracto",
+        "silencioso",
+        "estructural"
+      ],
+      "visual_hypothesis": "Primario índigo profundo; Gantt y carga como telar; isotipo de hilos entrelazados.",
+      "status": "rejected"
+    },
+    {
+      "id": "t2-rumbo",
+      "name": "Rumbo",
+      "thesis": "Cada proyecto es una travesía con puerto (deadline), escalas (etapas) y cuaderno de a bordo (bitácora); el analista traza el rumbo de varias naves a la vez.",
+      "personality": [
+        "serena",
+        "precisa",
+        "instrumental",
+        "con memoria"
+      ],
+      "visual_hypothesis": "Primario petróleo profundo, acento teal encendido, superficies con frío verdoso; isotipo de ruta con escalas y aguja; la bitácora como corazón del producto.",
+      "status": "selected"
+    },
+    {
+      "id": "t3-cuaderno-campo",
+      "name": "Cuaderno de Campo",
+      "thesis": "Gestionar el proyecto es llevar el cuaderno de campo del estudio: medir, registrar, observar.",
+      "personality": [
+        "cálido",
+        "documental",
+        "artesanal"
+      ],
+      "visual_hypothesis": "Primario arcilla profunda, acento ámbar, superficies levemente cálidas; isotipo de cuaderno con regla de ticks.",
+      "status": "rejected"
+    }
+  ],
+  "direction": {
+    "selected_territory_id": "t2-rumbo",
+    "thesis": "Cada proyecto es una travesía: el deadline es el puerto, las etapas son escalas, la bitácora es el cuaderno de a bordo. La app es la mesa de cartas del analista: varios rumbos trazados a la vez, legibles de un vistazo.",
+    "signatures": [
+      "Bitácora con hairline de tipo (4px) y entradas fechadas: el registro es ciudadano de primera clase",
+      "Gantt de doble densidad: barras macro con micros anidadas como ticks, deadline como rombo-puerto",
+      "Carga paralela como matriz semana×responsable con intensidad secuencial del primario",
+      "Isotipo: ruta con una virada, dos escalas y aguja de compás, en squircle petróleo"
+    ],
+    "selection_conditions": [
+      "La metáfora vive en nombres de módulo (Puerto) y momentos de marca; los labels operativos son literales",
+      "Freeze requiere aprobación humana explícita de paleta e isotipo"
+    ]
+  },
+  "foundations": {
+    "color": {
+      "tokens": [
+        {
+          "name": "surface-paper",
+          "value": "#FFFFFF",
+          "role": "structural"
+        },
+        {
+          "name": "surface-ice",
+          "value": "#F9FCFB",
+          "role": "structural"
+        },
+        {
+          "name": "surface-mist",
+          "value": "#F1F6F5",
+          "role": "structural"
+        },
+        {
+          "name": "surface-canvas",
+          "value": "#EDF3F2",
+          "role": "structural"
+        },
+        {
+          "name": "surface-deep",
+          "value": "#E4EEEC",
+          "role": "structural"
+        },
+        {
+          "name": "border",
+          "value": "#DCE7E5",
+          "role": "structural"
+        },
+        {
+          "name": "border-strong",
+          "value": "#C3D4D1",
+          "role": "structural"
+        },
+        {
+          "name": "ink",
+          "value": "#162320",
+          "role": "structural"
+        },
+        {
+          "name": "ink-secondary",
+          "value": "#5A6B67",
+          "role": "structural"
+        },
+        {
+          "name": "ink-tertiary",
+          "value": "#637370",
+          "role": "structural"
+        },
+        {
+          "name": "primary",
+          "value": "#134E4A",
+          "role": "accent"
+        },
+        {
+          "name": "primary-deep",
+          "value": "#0F766E",
+          "role": "accent"
+        },
+        {
+          "name": "signal",
+          "value": "#0E7490",
+          "role": "accent"
+        },
+        {
+          "name": "status-success",
+          "value": "#16A34A",
+          "role": "semantic"
+        },
+        {
+          "name": "status-success-bg",
+          "value": "#DCFCE7",
+          "role": "semantic"
+        },
+        {
+          "name": "status-success-fg",
+          "value": "#166534",
+          "role": "semantic"
+        },
+        {
+          "name": "status-warn",
+          "value": "#D97706",
+          "role": "semantic"
+        },
+        {
+          "name": "status-warn-bg",
+          "value": "#FFF4E0",
+          "role": "semantic"
+        },
+        {
+          "name": "status-warn-fg",
+          "value": "#8A5000",
+          "role": "semantic"
+        },
+        {
+          "name": "status-danger",
+          "value": "#BE123C",
+          "role": "semantic"
+        },
+        {
+          "name": "status-danger-bg",
+          "value": "#FEF2F2",
+          "role": "semantic"
+        },
+        {
+          "name": "status-danger-fg",
+          "value": "#991B1B",
+          "role": "semantic"
+        },
+        {
+          "name": "status-info",
+          "value": "#134E4A",
+          "role": "semantic"
+        },
+        {
+          "name": "status-info-bg",
+          "value": "rgb(19 78 74 / 0.04)",
+          "role": "semantic"
+        },
+        {
+          "name": "data-primary",
+          "value": "#134E4A",
+          "role": "data"
+        },
+        {
+          "name": "data-bright",
+          "value": "#0E7490",
+          "role": "data"
+        },
+        {
+          "name": "data-success",
+          "value": "#16A34A",
+          "role": "data"
+        },
+        {
+          "name": "data-warn",
+          "value": "#D97706",
+          "role": "data"
+        },
+        {
+          "name": "data-danger",
+          "value": "#DC2626",
+          "role": "data"
+        },
+        {
+          "name": "data-neutral",
+          "value": "#879590",
+          "role": "data"
+        },
+        {
+          "name": "data-sequential-1",
+          "value": "#D9EDEA",
+          "role": "data"
+        },
+        {
+          "name": "data-sequential-2",
+          "value": "#7CC2B8",
+          "role": "data"
+        },
+        {
+          "name": "data-sequential-3",
+          "value": "#2F8D80",
+          "role": "data"
+        },
+        {
+          "name": "data-sequential-4",
+          "value": "#134E4A",
+          "role": "data"
+        }
+      ],
+      "usage_rules": [
+        "Proporción 60/30/10: superficies frías dominan, el primario estructura, el acento aparece puntual",
+        "El chrome de todos los módulos usa el primario Petróleo; el espectro modular queda en reserva y el color vive en datos de proyecto o semánticos",
+        "El semántico es significado: success/warn/danger jamás se sustituyen por acento de módulo",
+        "Superficies derivadas del primario al 2–4%; sombras del rgb del primario, jamás negro puro",
+        "--module-accent resuelve a var(--primary) en todos los scopes mientras d14-chrome-monocromo esté vigente; nunca hex por regla",
+        "Vecindad gobernada: success (#16A34A, verde brillante) convive con el primario teal oscuro; toda superficie que los mezcle exige verificación explícita de distinguibilidad en la auditoría",
+        "Literales sancionados de los patrones maestros del ecosistema (material y estados activos): rgba(248,250,253,.84), rgba(246,248,252,.76), inset rgba(0,0,0,.08) del pill activo y color-mix(#000 14%) del CTA — cualquier otro hex/rgba fuera de tokens es deriva [v1.0.1]",
+        "Paleta asignable (extensions.arttracker.paleta_asignable): única fuente de color para categorías/estados editables Y el color característico de cada proyecto (editable en la Ficha; tiñe barras del Gantt, hairlines de tarjetas y puntos de lista); el color asignado es dato, no chrome, y nunca reemplaza semánticos [v1.0.4 D8, ampliado v1.0.6 D10]"
+      ]
+    },
+    "typography": {
+      "families": [
+        "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+        "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace (datos/código, siempre tabular-nums en métricas)"
+      ],
+      "scale": [
+        {
+          "name": "display",
+          "value": "28px/1.2/680"
+        },
+        {
+          "name": "title",
+          "value": "22px/1.25/640"
+        },
+        {
+          "name": "section",
+          "value": "17px/1.3/600"
+        },
+        {
+          "name": "body",
+          "value": "15px/1.55/400"
+        },
+        {
+          "name": "body-medium",
+          "value": "15px/1.55/500"
+        },
+        {
+          "name": "note",
+          "value": "13px/1.45/400"
+        },
+        {
+          "name": "caption",
+          "value": "12px/1.35/500"
+        },
+        {
+          "name": "micro",
+          "value": "11px/1.2/600 MAYÚSCULAS +0.06em"
+        }
+      ]
+    },
+    "spacing": {
+      "base": 4,
+      "scale": [
+        4,
+        8,
+        12,
+        16,
+        20,
+        24,
+        32,
+        40,
+        48
+      ]
+    },
+    "geometry": {
+      "principle": "El radio comunica el tipo de contenedor; spacing y rails parten de 4px, mientras las recetas de componente fuera de escala se enumeran como pines gobernados",
+      "rules": [
+        "Radio control 10 · tarjeta 14 · panel 16 · overlay grande 20 · chip/pill 999",
+        "Altura control default 28 · toolbar/CTA 36 · checkbox 16",
+        "Switch 44×24, knob 18, recorrido left 2→22 — geometría maestra única",
+        "Shell de navegación: riel fijo de 56px (sidebar-w-collapsed); --sidebar-w (208px) queda como unidad de columnas; contenido fluid minmax(0,1fr); margen y gutter principales 12px",
+        "Botones del riel de 42px y secciones del panel de 34px son pines gobernados de D20; la barra activa de 3px es marca estructural",
+        "Mínimos operativos: workbench/panel 360 · lista 260 · cuerpo de diálogo 240; el layout apila antes de encoger",
+        "Isotipo: squircle con radio 24% del lado (rx 15.36 en viewBox 64)"
+      ]
+    },
+    "elevation": {
+      "principle": "Lo que empuja en flujo no flota; solo lo que se superpone usa niveles altos. Sombra fría del rgb del primario, jamás negro puro.",
+      "rules": [
+        "low: 0 1px 2px rgba(19,78,74,0.04) — reposo",
+        "soft: 0 6px 18px rgba(19,78,74,0.06) — tarjetas",
+        "med: 0 14px 30px rgba(19,78,74,0.08) — hover-lift",
+        "high: 0 24px 60px rgba(19,78,74,0.14) — diálogos",
+        "raised: 0 1px 1px rgba(15,23,42,0.04), 0 10px 28px rgba(15,23,42,0.07) — workbench",
+        "popover: 0 22px 60px rgba(15,23,42,0.18), 0 4px 16px rgba(15,23,42,0.08) — flotantes"
+      ]
+    },
+    "focus": {
+      "principle": "Foco visible siempre, anillo del acento del scope (primario en chrome global, acento modular dentro de un módulo)",
+      "rules": [
+        "Anillo de foco: outline sólido 2px del acento del scope con offset 2px — outline no compite con box-shadow en la cascada y el color pleno cumple contraste no-textual ≥3:1 (primario 9.5:1, acentos modulares ≥4.9:1 sobre superficies claras) [corrección v1.0.1 por hallazgos A11Y-01/A11Y-02 de la auditoría v1.0.0; sustituye al ring translúcido α0.15 como indicador de foco]",
+        "Hover/selección suave rgba(19,78,74,0.08); borde interactivo rgba(19,78,74,0.18); selección persistente rgba(19,78,74,0.12); el ring α0.15 queda para afordancias no-foco (hover-ring de switch)",
+        "Validar contraste ≥3:1 del anillo sobre cada superficie aplicable"
+      ]
+    },
+    "responsive": {
+      "principle": "Desktop-first; reflow que preserva la tarea. Un solo dueño de scroll por pantalla (No Scroll Jail).",
+      "rules": [
+        "Viewports de QA: 1710 / 1440 / 1366 / 1280 / 1024",
+        "Bajo los mínimos operativos el layout apila (el riel se mantiene; la barra de vista compacta sus filtros a iconos; el inspector se vuelve drawer)",
+        "DPI 125–150% verificado en Windows"
+      ]
+    }
+  },
+  "systems": {
+    "brand": {
+      "principle": "Toda reproducción parte de los SVG canónicos; dos tintas máximo (Petróleo + blanco); el color vivo pertenece al sistema, nunca al logo",
+      "rules": [
+        "Isotipo «Cascada» en retícula de 64 (D24): squircle Petróleo rx 15.36; figura interior blanca: tres barras de cronograma de alto 8 y extremos redondos sobre la retícula de 4, escalonadas hacia arriba a la derecha — micro (8,40) ancho 20 al 55%, macro (16,28) ancho 20 al 80%, tramo en curso (26,16) ancho 16 pleno — y un hito: rombo de lado 8, radio 1.5, centrado en (50,20), separado de la barra superior; la figura queda centrada ópticamente. Los blancos translúcidos cuentan como una sola tinta",
+        "Suite SVG generada (identity/brand para la app; logo/ producción): isotipo · isotipo-oscuro · isotipo-mono · app icon con gradiente vertical (Petróleo Vivo arriba → Petróleo abajo; único uso del gradiente) · wordmark y wordmark-blanco (stack del sistema 800/−0.01em, requiere fuente del OS al rasterizar) · lockups horizontal/vertical en claro y oscuro · contact sheet [v1.0.2, D7]. En la app el lockup del shell sigue siendo la receta HTML .brand-lockup",
+        "Wordmark «ArtTracker»: stack del sistema, peso 800, tracking −0.01em, en Petróleo; sobre fondos oscuros, blanco",
+        "Clearspace: ¼ de la altura del isotipo",
+        "Prohibido: redibujos, más de dos tintas, gradiente fuera del app icon, ilustración náutica decorativa"
+      ]
+    },
+    "iconography": {
+      "principle": "Dos capas: alias semánticos de lucide (un solo pack, shim icons.ts nombre-por-concepto) + glifos SVG a mano solo para dominio",
+      "rules": [
+        "Trazo 1.5, tamaños 16/18/20, esquinas redondeadas, sin rellenos salvo estados activos",
+        "Los iconos heredan color del texto o acento del módulo; nunca introducen colores nuevos",
+        "Glifos de dominio candidatos: rombo-puerto (deadline), barra macro con ticks (actividades), pluma de bitácora",
+        "El icono de proyecto usa el MISMO pack lucide de la interfaz (un solo pack, sin emojis): chip de identidad con contenedor radio 26%, fondo α0.12 y trazo del color característico del proyecto; el punto de color es el respaldo sin icono [v1.0.8, D12, supersede D11]"
+      ]
+    },
+    "imagery": {
+      "principle": "Sin imaginería fotográfica ni ilustración decorativa; los únicos momentos visuales de marca son el isotipo y los estados vacíos",
+      "rules": [
+        "Estados vacíos: isotipo o glifo de dominio a trazo, texto display, nunca ilustración escénica"
+      ]
+    },
+    "data_visualization": {
+      "principle": "Una dimensión de dato pide una dimensión de color; una sola fuente cromática para pantalla y entregables",
+      "rules": [
+        "Paleta de roles fija (data-*); serie activa = signal; secuencial = intensidad del primario en 4 pasos",
+        "Números tabulares en toda columna y eje",
+        "Gantt: barra macro usa el color característico del proyecto como dato; micro anidada en su variante soft; deadline rombo danger solo cuando está vencido, si no border-strong",
+        "Carga: matriz semana×responsable con data-sequential; sobrecarga real (>5 días/semana) usa semántico danger — brecha real, nunca decoración",
+        "Recetas de charts de producto [v1.0.9, D13]: SVG/CSS puro; columnas apiladas con capacidad discontinua y total sobre columna (danger solo si excede); pill apilada 100% para distribuciones; columnas por día para pulso. Serie=proyecto → color característico del proyecto; serie=estado → semántico; distribución de pipeline → secuencial del primario"
+      ]
+    },
+    "motion": {
+      "principle": "Rápido, con easing de salida dominante; nada supera 420ms salvo excepción gobernada; vía reducida obligatoria",
+      "rules": [
+        "Duraciones: press 120 · fast 160 · base 220 · panel 280 · slow 420 (ms)",
+        "Easings: salida cubic-bezier(.23,1,.32,1) dominante · estándar cubic-bezier(.2,0,0,1) · drawer cubic-bezier(.32,.72,0,1) · productivo cubic-bezier(.16,1,.3,1) · in-out cubic-bezier(.77,0,.175,1)",
+        "Offsets de ruta: enter y+8 · forward x+12 · back x−12",
+        "Firma PageFrame en toda ruta: cuerpo 190ms / header 150ms / toolbar 160ms, easing de salida",
+        "Firma de arranque del isotipo: stagger 60ms por elemento (slow + productivo)",
+        "CSS puro tokenizado; sin librerías JS de animación",
+        "Llegada con resorte [D23]: cubic-bezier(.32,1.2,.5,1), con un leve sobrepaso, solo para lo que llega en la navegación (riel en C, píldora de sección, salto del icono activo); al cerrar se usa la salida, sin rebote. Riel en C: stagger 28ms por sección, la C se estira 40ms después de ensancharse, el nombre llega 80ms después del espacio, salto del icono 82%→100% en 380ms y presión a 88%. La forma de la C se dibuja por cuadro en SVG con estos mismos tokens leídos del CSS"
+      ],
+      "max_duration_ms": 420,
+      "reduced_motion": true
+    },
+    "voice": {
+      "principle": "Verbo + objeto; errores que explican qué pasó y cómo seguir; la metáfora es chrome, el dominio es literal",
+      "rules": [
+        "Acciones: «Registrar entrada», «Marcar 3 micros como hechas», nunca «Aceptar»",
+        "Errores: qué pasó + cómo seguir; código técnico al final, en mono",
+        "Glosario canónico sin sinónimos improvisados: proyecto, etapa, macro actividad, micro actividad, responsable (analista | practicante | consultor), insumo, entregable, propuesta técnica, deadline, bitácora, entrada (avance | dificultad | observación | decisión), carga, semana",
+        "La metáfora náutica vive solo en nombres de módulo (Puerto) y momentos de marca (vacíos, splash); labels operativos literales",
+        "es-PE: miles con coma, decimales con punto, 24h; mismo formato en pantalla y export"
+      ]
+    }
+  },
+  "architecture": {
+    "navigation": {
+      "principle": "Contrato de seis niveles: módulo → objeto → sección → encabezado → barra de vista → superficie, con un solo lugar y un solo componente por nivel. La navegación primaria es un riel fijo de módulos; las secciones se leen en un panel por módulo. Estado enlazable por rutas (HashRouter). [D15, reabierto por D20]",
+      "rules": [
+        "Riel fijo de 56px, sin colapsar ni expandir: marca arriba, los cinco módulos (Panorama, Proyectos, Equipo, Calendario, Gestión del área) como iconos centrados en su franja y utilidades globales abajo (Buscar ⌘K, Más opciones). Activo = fondo primary-soft, icono en primario, borde y barra de acento de 3px en el canto del riel [D14, D20, D23].",
+        "Secciones en el riel en C [D23, reemplaza el panel de texto de D20]: nace del módulo activo, centrada en él, y se suelda al riel con esquinas cóncavas (riel y C son una sola superficie). Angosta (48px) muestra un icono por sección y empuja el contenido; al pasar el puntero o con el foco del teclado se ensancha sobre el contenido hasta el nombre más largo del módulo, en hasta dos líneas (tope de 120px de texto). Clic en el módulo activo la oculta o la muestra y se recuerda. Teclado: derecha entra, arriba/abajo recorren, izquierda o Escape vuelven al módulo. En Proyectos la primera fila es el selector de proyecto (SelectorDeObjeto) y las secciones llevan el color del proyecto.",
+        "Rutas anidadas con HashRouter (Electron): /panorama/:seccion · /proyectos/:proyectoId/:seccion · /equipo/:seccion · /calendario/:seccion · /gestion-area/:seccion. Los modos de vista y filtros viven en la URL (?modo=, ?enfoque=, ?panel=, ?proyecto=) pero siempre tienen un control visible en la barra.",
+        "Dos alcances: las 9 secciones de un proyecto miran un objeto (antetítulo con código y nombre, color del proyecto); las secciones generales miran toda el área (antetítulo = módulo). En una vista general el proyecto es un filtro de la barra (FiltroProyecto) y se va a él con «Abrir proyecto».",
+        "UI nueva se cuelga de un nivel existente; nunca duplica la navegación de un nivel en otro. Tres capas de control: secciones en el riel, modos de vista como pestañas de la barra (ViewSwitch) y filtros que se ven como filtros (lista o chips con ✓); la barra ocupa una fila y lo que no cabe va en «Opciones». Un solo <main> por ventana."
+      ]
+    },
+    "layouts": {
+      "principle": "Datos en el primer viewport: exploradores, filtros y resúmenes son herramientas subordinadas",
+      "rules": [
+        "Con datos poblados, el primer viewport muestra filas/tarjetas/Gantt reales",
+        "Un solo dueño de scroll por pantalla",
+        "Mínimos operativos de geometry.rules gobiernan el reflow",
+        "Chrome monocromo [D14]: el canvas NO se tiñe por módulo; el \"ambiente por módulo al 4%\" de D13 queda en reserva. El color vive en los datos (color por-proyecto [D10]). Los tokens --module-* del module_spectrum permanecen sin consumir."
+      ]
+    },
+    "surfaces": {
+      "principle": "El material va solo en navegación y capas de comando; formularios densos y datos usan superficie sólida",
+      "rules": [
+        "Materiales: base color-mix(surface 82%, transparent) blur 10–18 · strong 92% blur 14 · chrome color-mix(#fff 74%, transparent) blur 18; + saturate(1.08)",
+        "Borde de material: color-mix(primary-border 78%, border); sidebar y popovers usan el primario monocromo, nunca el espectro modular",
+        "Sombra de material: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 30px rgba(19,78,74,0.08)",
+        "Degradación digna sin backdrop-filter: el gradiente blanco sostiene la legibilidad"
+      ]
+    },
+    "component_recipes": {
+      "principle": "Patrones maestros con geometría congelada; los estados rest/hover/focus/active/disabled/loading/empty/success/warning/error/reduced-motion cubiertos donde apliquen",
+      "rules": [
+        "Shell PageFrame: riel de navegación fijo + contenido fluid; PageHeader (antetítulo, título = sección, estado y una acción) y ViewToolbar de una fila; no existe command bar ni barra superior de secciones [D15, D20]",
+        "Pillbar/tabs queda reservado a navegación local dentro del contenido; usa indicador deslizante único y nunca duplica las secciones anidadas del sidebar",
+        "Switch 44×24 knob 18; checkbox 16; controles altura 28, CTA 36",
+        "KPI discreto: valor 21px/900 tabular-nums · etiqueta 9.5px/900 MAYÚSCULAS +0.05em · hairline de acento 2px al pie; versión command-bar 12px/820; hero homepage ≤28 (excepción gobernada); color semántico solo con brecha real",
+        "Gantt dinámico [v1.0.5, D9]: columna-día 30 (22 densa) · fila macro 36 con barra 24 r6 (etiqueta 11.5/650 y avatar 16px del responsable DENTRO; fuera al costado si el ancho <110px) · fila micro 30 con barra 18 r5 · etapa banda 8 r999 en fila 28 · fila de proyecto 34 con chip de estado (solo alcance Todos, orden activos→planificados→pausados) · drag mueve fechas con hint en vivo, asas en bordes estiran (micro 1–2 días), clic limpio edita · fin de semana en surface-mist · línea de hoy discontinua · deadline rombo-puerto 10px (danger solo vencido)",
+        "Entrada de bitácora: tarjeta radio 14, hairline izquierda 4px por tipo (avance=success · dificultad=warn · observación=info · decisión=signal), fecha en caption mono, autor como chip de rol",
+        "Celda de carga: matriz semana×responsable, relleno data-sequential por días asignados; sobrecarga >5 días/semana = triada danger",
+        "Chip de rol: Analista con anillo del primario; Practicante neutro; Consultor neutro con borde fuerte",
+        "Chip de etapa: pill radio 999 con acento del módulo proyectos en variante soft/border",
+        "Riel (nav primaria) [D20]: botón de módulo de 42px con icono de 20px, activo con primary-soft, borde y barra de acento de 3px; panel de secciones de ancho fijo con ítems de texto de 34px, activo con fondo suave y guía de 2px (color del proyecto en el panel de Proyectos).",
+        "Indicador deslizante del pillbar/tabs [v1.1.0, D16]: el estado activo no se pinta sobre el botón; un único indicador se desliza a la posición del activo (transform+width, dur-base · ease-out). Variante tabs = subrayado 2px.",
+        "Segmentado (seg-switch) [v1.1.0, D16]: selector \"uno de N\" dentro de un módulo (vistas, horizontes); radio control (no pill, para no colisionar con la nav); activo = píldora blanca elevada.",
+        "Inspector + meta-row [v1.1.0, D16]: panel que edita/muestra el objeto seleccionado; meta-row es el átomo icono→etiqueta→valor/acción, reutilizable en inspectores, drawers y diálogos."
+      ]
+    }
+  },
+  "platforms": {
+    "electron-macos": {
+      "kind": "react",
+      "invariants": [
+        "Renderer React + Vite; CSS puro tokenizado desde tokens.css generado",
+        "Tipografía del sistema; sin vibrancy real del OS (materiales simulados portables)",
+        "Persistencia en archivo JSON en userData; export/import manual"
+      ],
+      "adaptations": [
+        "Peso de trabajo de controles 500; titlebar hiddenInset: los traffic lights viven en una franja de título que cruza toda la ventana (--window-titlebar-height); el riel en C y el contenido empiezan debajo (decisión del dueño, 27 sep 2026)"
+      ],
+      "status": "verified"
+    },
+    "electron-windows": {
+      "kind": "react",
+      "invariants": [
+        "Misma base de renderer y tokens"
+      ],
+      "adaptations": [
+        ":root[data-platform=\"windows\"]: peso de trabajo 600 y titlebar estándar; DPI 125–150% se verifica en el gate nativo de Windows"
+      ],
+      "status": "implemented"
+    }
+  },
+  "governance": {
+    "owners": [
+      "Gonzalo Almendáriz"
+    ],
+    "exceptions": [
+      {
+        "id": "ex2-hero-kpi",
+        "reason": "KPI hero de la homepage Puerto puede llegar a 28px; el techo del workbench permanece en 21px/900. Solo aplica en Puerto y cualquier otro uso reabre la excepción.",
+        "owner": "Gonzalo Almendáriz",
+        "expires": "2027-07-18"
+      },
+      {
+        "id": "ex3-astryx-idioma-interno",
+        "reason": "Astryx v0.1.6 conserva strings internos en inglés dentro de flujos es-PE porque no expone API de locale. Cerrar al disponer de i18n o al hacer swizzle de Dialog/DateInput; revisar en cada upgrade.",
+        "owner": "Gonzalo Almendáriz",
+        "expires": "2027-01-18"
+      },
+      {
+        "id": "ex4-harmony-pins",
+        "reason": "Pines geométricos aprobados fuera de la escala de spacing: navegación 34px/29px con barra activa 3px, KPI 21px y etiqueta 9.5px, isotipo 64px con trazo 4.5px y nodos 3.25px. Son recetas de componente o marca, no espacio libre.",
+        "owner": "Gonzalo Almendáriz",
+        "expires": "2027-07-18"
+      }
+    ],
+    "generated_file_policy": {
+      "source_of_truth": "marca/identity.json",
+      "collision_policy": "never-overwrite-unowned",
+      "mirrors": [
+        {
+          "id": "app-tokens-mirror",
+          "target": "react",
+          "path": "app/src/app/tokens.css",
+          "ownership": "generated",
+          "status": "verified",
+          "identity_version": "1.2.0",
+          "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+        }
+      ]
+    },
+    "review_conditions": [
+      "Reabrir el freeze cuando cambie concepto, significado semántico, contratos de componente, invariantes de plataforma u outputs requeridos",
+      "Toda firma de motion >420ms entra como excepción con dueño y expiración",
+      "La vecindad primario-teal / success-verde se verifica en cada auditoría"
+    ]
+  },
+  "verification": {
+    "required_checks": [
+      {
+        "id": "schema-check",
+        "type": "schema",
+        "status": "passed",
+        "evidence": "VALID el 2026-07-18 con node ~/.agents/agentic-os/app-identity-os/scripts/validate-identity.mjs marca/identity.json"
+      },
+      {
+        "id": "hash-check",
+        "type": "schema",
+        "status": "passed",
+        "evidence": "manifest_hash = sha256 del archivo con todos los campos manifest_hash en 64 ceros para evitar circularidad; digest recomputado antes del gate"
+      },
+      {
+        "id": "accessibility-check",
+        "type": "accessibility",
+        "status": "passed",
+        "evidence": "PASS 2026-07-18 con node marca/validate-identity.mjs marca/identity.json: primary 9.5:1, signal 5.3:1 y triadas semánticas fg/bg AA; el contrato conserva foco visible de 2px"
+      },
+      {
+        "id": "visual-check",
+        "type": "visual",
+        "status": "passed",
+        "evidence": "PASS 2026-07-18: suite T2 Rumbo conservada y catálogo /kit activo; 17 rutas verificadas a 1710/1440/1366/1280/1024 sin overflow global, con inspección visual de las cinco pestañas de Puerto, Gantt e inspector, Calendario y reportes"
+      },
+      {
+        "id": "harmony-check",
+        "type": "drift",
+        "status": "passed",
+        "evidence": "PASS 2026-07-18 con npm run check:visual-kit y govern-visual-harmony/scan-spacing.mjs: 100% adherencia geométrica, 100% tokenización, 100% tipografía, 0 magic y 0 colores sólidos fuera de tokens"
+      },
+      {
+        "id": "runtime-check",
+        "type": "runtime",
+        "status": "passed",
+        "evidence": "PASS 2026-07-18 en renderer Electron/Vite: 17 rutas por cinco viewports, un h1 contextual, body/main sin overflow, rail 208/56 restaurable y consola sin errores ni advertencias"
+      },
+      {
+        "id": "tests-check",
+        "type": "tests",
+        "status": "passed",
+        "evidence": "PASS 2026-07-18: build Vite 1,981 módulos, 135 pruebas de dominio, 16 pruebas Electron, identidad válida y Agentic OS sincronizado"
+      }
+    ],
+    "fixtures": [
+      "Dataset canónico derivado exclusivamente de los cronogramas reales de cada proyecto y de referencias/ProyectosPulso/Proyectos cuantitativos 2026-3.xlsx",
+      "Cartera operativa real con sus proyectos, responsables, actividades, entregables y compromisos; sin personas, eventos ni narrativas inventadas"
+    ],
+    "viewports": [
+      "1710",
+      "1440",
+      "1366",
+      "1280",
+      "1024"
+    ],
+    "states": [
+      "rest",
+      "hover",
+      "focus_visible",
+      "active",
+      "disabled",
+      "loading",
+      "empty",
+      "success",
+      "warning",
+      "error",
+      "reduced_motion"
+    ],
+    "acceptance_rules": [
+      "Evidencia numérica antes que adjetiva: contrastes calculados, geometría recomputada, hashes verificados",
+      "«Verificado en runtime» = valor computado + captura con el estado sostenido",
+      "QA no mutante sobre datos canónicos reales; no se crean mocks, personas, eventos ni proyectos para verificar la interfaz"
+    ]
+  },
+  "outputs": [
+    {
+      "id": "tokens-css",
+      "target": "react",
+      "path": "marca/identity/tokens.css",
+      "ownership": "generated",
+      "status": "verified",
+      "identity_version": "1.2.0",
+      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+    },
+    {
+      "id": "brand-svg-suite",
+      "target": "assets",
+      "path": "marca/identity/brand/",
+      "ownership": "generated",
+      "status": "verified",
+      "identity_version": "1.2.0",
+      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+    },
+    {
+      "id": "identity-reference",
+      "target": "documentation",
+      "path": "marca/identity/identity-reference.md",
+      "ownership": "generated",
+      "status": "verified",
+      "identity_version": "1.2.0",
+      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+    },
+    {
+      "id": "logo-suite-produccion",
+      "target": "assets",
+      "path": "marca/logo/",
+      "ownership": "generated",
+      "status": "verified",
+      "identity_version": "1.2.0",
+      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+    },
+    {
+      "id": "tokens-espejo-externo",
+      "target": "css",
+      "path": "marca/tokens/tokens.css",
+      "ownership": "generated",
+      "status": "verified",
+      "identity_version": "1.2.0",
+      "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366"
+    }
+  ],
+  "extensions": {
+    "arttracker": {
+      "color_metadata": {
+        "aliases": {
+          "surface-paper": "Papel de Bordo",
+          "surface-ice": "Espuma",
+          "surface-mist": "Bruma",
+          "surface-canvas": "Salitre",
+          "surface-deep": "Marea Baja",
+          "border": "Borde Salino",
+          "border-strong": "Borde Fuerte",
+          "ink": "Tinta de Bordo",
+          "ink-secondary": "Sonda",
+          "ink-tertiary": "Vaho",
+          "primary": "Petróleo",
+          "primary-deep": "Petróleo Vivo",
+          "signal": "Marea"
+        },
+        "semantic_pairs": {
+          "success": ["status-success", "status-success-bg", "status-success-fg"],
+          "warn": ["status-warn", "status-warn-bg", "status-warn-fg"],
+          "danger": ["status-danger", "status-danger-bg", "status-danger-fg"],
+          "info": ["status-info", "status-info-bg", "status-info"]
+        },
+        "data_sequence": [
+          "data-sequential-1",
+          "data-sequential-2",
+          "data-sequential-3",
+          "data-sequential-4"
+        ],
+        "notes": [
+          "primary #134E4A contrasta aproximadamente 9.5:1 sobre blanco",
+          "signal #0E7490 contrasta aproximadamente 5.3:1 sobre blanco",
+          "data-danger es distinto de status-danger por decisión explícita"
+        ]
+      },
+      "typography_contract": {
+        "uses": {
+          "display": "Momentos de marca y vacíos; nunca chrome de trabajo",
+          "title": "Diálogos y portadas de documento",
+          "section": "Encabezado interno máximo",
+          "body": "Lectura por defecto",
+          "body-medium": "Énfasis sin bold",
+          "note": "Texto secundario",
+          "caption": "Metadatos y leyendas",
+          "micro": "Micro-etiquetas en mayúsculas"
+        },
+        "rules": [
+          "Peso de controles 500 en macOS y 600 en Windows",
+          "Jerarquía con tamaño, peso, color y espacio coherentes",
+          "Sin webfonts; métricas y datos usan tabular-nums"
+        ]
+      },
+      "harmony_contract": {
+        "path": "marca/harmony-contract.md",
+        "version": "1.0.0",
+        "status": "directed",
+        "baseline_identity_version": "1.1.0",
+        "spacing_adherence_target_pct": 95,
+        "tokenization_target_pct": 90,
+        "type_scale_adherence_target_pct": 100,
+        "alignment_tolerance_px": 1,
+        "proximity_ratio_min": 1.5
+      },
+      "geometry_tokens": {
+        "grid_unit": 4,
+        "sidebar_expanded": 208,
+        "sidebar_collapsed": 56,
+        "content_margin": 12,
+        "content_gutter": 12,
+        "control_height": 28,
+        "cta_height": 36,
+        "switch": [44, 24, 18],
+        "radii": [10, 14, 16, 20, 999]
+      },
+      "exception_history": [
+        {
+          "id": "ex1-validador-canonico",
+          "status": "closed",
+          "reason": "El validador canónico ya está disponible y la evolución v1.2.0 se reconcilia contra él"
+        }
+      ],
+      "interaction_alphas": {
+        "soft": 0.08,
+        "border": 0.18,
+        "focus": 0.15,
+        "ring": 0.12,
+        "info_bg": 0.04,
+        "module_soft": 0.12,
+        "module_border": 0.3
+      },
+      "materials": {
+        "base": "color-mix(in srgb, var(--surface-paper) 82%, transparent)",
+        "strong": "color-mix(in srgb, var(--surface-paper) 92%, transparent)",
+        "chrome": "color-mix(in srgb, #fff 74%, transparent)",
+        "blur_scale": [
+          10,
+          14,
+          18
+        ],
+        "saturate": 1.08
+      },
+      "motion_tokens": {
+        "press": 120,
+        "fast": 160,
+        "base": 220,
+        "panel": 280,
+        "slow": 420,
+        "easing_salida": "cubic-bezier(.23,1,.32,1)",
+        "easing_estandar": "cubic-bezier(.2,0,0,1)",
+        "easing_drawer": "cubic-bezier(.32,.72,0,1)",
+        "easing_productivo": "cubic-bezier(.16,1,.3,1)",
+        "easing_inout": "cubic-bezier(.77,0,.175,1)",
+        "easing_llegada": "cubic-bezier(.32,1.2,.5,1)",
+        "riel_stagger": 28,
+        "riel_desfase": 40,
+        "riel_desfase_texto": 80,
+        "pop": 380
+      },
+      "module_spectrum": {
+        "puerto": {
+          "accent": "#134E4A",
+          "title": "Puerto",
+          "notes": "Homepage usa el primario"
+        },
+        "proyectos": {
+          "accent": "#2563EB",
+          "soft": "rgba(37,99,235,0.12)",
+          "border": "rgba(37,99,235,0.30)",
+          "title": "Proyectos",
+          "alias": "Azul Carta"
+        },
+        "equipo": {
+          "accent": "#7C3AED",
+          "soft": "rgba(124,58,237,0.12)",
+          "border": "rgba(124,58,237,0.30)",
+          "title": "Equipo",
+          "alias": "Violeta Tripulación"
+        },
+        "bitacora": {
+          "accent": "#A16207",
+          "soft": "rgba(161,98,7,0.12)",
+          "border": "rgba(161,98,7,0.30)",
+          "title": "Bitácora",
+          "alias": "Ámbar Bitácora"
+        },
+        "carga": {
+          "accent": "#C2410C",
+          "soft": "rgba(194,65,12,0.12)",
+          "border": "rgba(194,65,12,0.30)",
+          "title": "Carga",
+          "alias": "Terracota Estiba"
+        }
+      },
+      "bitacora_entry_types": {
+        "avance": "status-success",
+        "dificultad": "status-warn",
+        "observacion": "status-info",
+        "decision": "signal"
+      },
+      "domain_rules": {
+        "semana_laboral": "L–V (supuesto A3 del brief, reversible)",
+        "sobrecarga": "más de 5 días-persona asignados en una semana",
+        "roles": [
+          "analista",
+          "practicante",
+          "consultor"
+        ]
+      },
+      "paleta_asignable": {
+        "uso": "Tiñe chips de categorías y estados editables (bg α0.12 · border α0.30 · texto pleno); jamás sustituye semánticos ni acentos de módulo",
+        "tonos": {
+          "petroleo": "#134E4A",
+          "marea": "#0E7490",
+          "carta": "#2563EB",
+          "indigo": "#4338CA",
+          "violeta": "#7C3AED",
+          "mora": "#86198F",
+          "ambar": "#A16207",
+          "terracota": "#C2410C",
+          "oliva": "#4D7C0F",
+          "pizarra": "#475569",
+          "niebla": "#6B7280"
+        }
+      }
+    }
+  }
+}

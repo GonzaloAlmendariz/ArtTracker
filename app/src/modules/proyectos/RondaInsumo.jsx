@@ -1,4 +1,4 @@
-// Insumos que abren una ronda (C4 de docs/plan-esperas-plazos-y-rondas.md):
+// Insumos que abren una ronda (C4 de docs/producto/plan-esperas-plazos-y-rondas.md):
 // de quién llega y para cuándo se espera; al llegar, «Abrir la ronda» copia
 // la ronda anterior con fechas desde el día de llegada (lib/rondas.js).
 import { useMemo, useState } from 'react';

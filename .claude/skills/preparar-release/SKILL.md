@@ -14,7 +14,7 @@ description: Prepara un corte distribuible de ArtTracker con árbol limpio, gate
    muestre la versión.
 3. Ejecutar el gate completo:
    ```bash
-   node agentic/sync-agentic-os.mjs --check
+   node herramientas/agentic/sync-agentic-os.mjs --check
    cd app && npm run build
    node --test app/src/lib/*.test.js
    node --test app/electron/*.test.cjs

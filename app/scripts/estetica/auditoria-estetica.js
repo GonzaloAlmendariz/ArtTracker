@@ -1,4 +1,4 @@
-// Medición del loop de estética 2 (ArtTracker, docs/loop-estetica-2.md). Pegar en javascript_tool con la
+// Medición del loop de estética 2 (ArtTracker, docs/loops/loop-estetica-2.md). Pegar en javascript_tool con la
 // ruta abierta, el panel VISIBLE (una captura lo fronta) y ?demo. Devuelve
 // cifras por categoría y hasta 4 ejemplos de cada una. `raiz` acota a una
 // zona (selector CSS); sin raiz mide el contenido principal.

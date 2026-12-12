@@ -1,4 +1,4 @@
-// Momento del día de un plazo (C3 de docs/plan-esperas-plazos-y-rondas.md,
+// Momento del día de un plazo (C3 de docs/producto/plan-esperas-plazos-y-rondas.md,
 // decisión del dueño 2026-10-02): «hasta el mediodía», «a primera hora», «al
 // final del día». Tres marcas, sin hora exacta. La fecha sigue siendo el día
 // ISO; el momento va aparte (`momento`) y solo dice a qué hora de ese día

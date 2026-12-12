@@ -13,7 +13,6 @@ contextBridge.exposeInMainWorld('arttracker', {
   exportCommittee: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-committee', content, suggestedName),
   exportSchedule: (content, suggestedName) => ipcRenderer.invoke('arttracker:export-schedule', content, suggestedName),
   syncReminders: (reminders) => ipcRenderer.invoke('arttracker:sync-reminders', reminders),
-  publicarSnapshot: (snapshot) => ipcRenderer.invoke('arttracker:publish-web-snapshot', snapshot),
   onOpenCalendar: (callback) => {
     const handler = (_event, destino) => callback(['cierre-dia', 'revisiones'].includes(destino) ? destino : 'calendario');
     ipcRenderer.on('arttracker:open-calendar', handler);

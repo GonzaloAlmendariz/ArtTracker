@@ -1,6 +1,5 @@
-// Redacción del snapshot para el visor web público. Lógica pura reutilizada por
-// el script CLI (scripts/publicar-web.mjs) y por el botón "Actualizar
-// publicación" de la app. El Gantt solo lee fases/macros/micros/entregables +
+// Redacción del snapshot de solo lectura. Lógica pura que usa el Worker de
+// servicios/web/ para la versión recortada que ve el equipo. El Gantt solo lee fases/macros/micros/entregables +
 // responsables; el resto no debe salir a un sitio público.
 //
 // Regla: LISTA BLANCA. Solo sale lo que aparece aquí; un campo nuevo del modelo

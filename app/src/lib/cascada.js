@@ -1,4 +1,4 @@
-// Cadenas con fecha fija al final (C2 de docs/plan-esperas-plazos-y-rondas.md,
+// Cadenas con fecha fija al final (C2 de docs/producto/plan-esperas-plazos-y-rondas.md,
 // decisión del dueño 2026-10-02: avisar con el margen que queda y ofrecer
 // «Mover a continuación» para lo interno; lo oficial pide motivo).
 //

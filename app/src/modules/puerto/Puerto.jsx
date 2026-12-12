@@ -7,7 +7,6 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
-import { redactarSnapshot } from '../../lib/web-snapshot.js';
 import {
   hoyISO, lunesDe, matrizCarga,
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
@@ -27,7 +26,7 @@ import {
   EmptyState, QuietAction, PageHeader, Progress, ViewGrid, ViewRegion, ViewSwitch,
 } from '../../components/ui.jsx';
 import { KanbanBoard, KanbanCard, KanbanLane } from '../../components/KanbanBoard.jsx';
-import { IconAbrir, IconMas, IconExportar } from '../../lib/icons.js';
+import { IconAbrir, IconMas } from '../../lib/icons.js';
 import IconoProyecto from '../../components/IconoProyecto.jsx';
 import { antetituloDe } from '../../app/destinos.js';
 
@@ -51,7 +50,6 @@ import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
 import { AVISO_SIN_PERFIL, miPerfil } from '../../lib/enfoque.js';
-import { errorConPaso } from '../../lib/mensaje-error.js';
 import Gantt from '../proyectos/Gantt.jsx';
 import CarteraLectura from './CarteraLectura.jsx';
 import './puerto.css';
@@ -117,7 +115,7 @@ export default function Puerto({
   panoramaOportunidadId, panoramaModo, panoramaEnfoque, panoramaPanel,
   panoramaProyecto = 'todos', cambiarParametro,
 }) {
-  const { data, mutate, setError } = useStore();
+  const { data, mutate } = useStore();
   // Todo enlace dentro de Panorama lleva a un lugar concreto de otra sección:
   // guarda el retorno y señala el elemento. Cambiar de subtab va aparte
   // (setPanoramaSeccion) y no deja retorno.
@@ -125,7 +123,6 @@ export default function Puerto({
   const navegar = useCallback((ruta, opciones) => irA(ruta, opciones), [irA]);
   const abrirProyecto = useCallback((id, seccion = 'ficha') => irA(`/proyectos/${encodeURIComponent(id)}/${seccion}`), [irA]);
   const abrirCalendario = useCallback((eventoId, seccion = 'calendario') => irA(`/calendario/${seccion}${eventoId ? `?evento=${encodeURIComponent(eventoId)}` : ''}`), [irA]);
-  const toast = useToast();
   // El router siempre controla la sección vía props; el estado local es un
   // fallback intencional para montar el módulo aislado (tests, showcases).
   const [seccionLocal, setSeccionLocal] = useState('linea-tiempo');
@@ -145,24 +142,7 @@ export default function Puerto({
   const enfoqueGeneral = leerModo('enfoque', panoramaEnfoque, 'resumen', ['resumen', 'etapas']);
   const panelIndicadores = leerModo('panel', panoramaPanel, 'indicadores', ['indicadores', 'oportunidades']);
   const ordenResumen = leerModo('modo', panoramaModo, 'atencion', ORDENES_RESUMEN.map((item) => item.id));
-  const [publicandoWeb, setPublicandoWeb] = useState(false);
   const hoy = hoyISO();
-  // Publica la Línea de tiempo en la web: sube el snapshot redactado al sitio
-  // ya configurado (Electron IPC → gh). Solo actualiza datos del sitio vivo.
-  const puedePublicarWeb = Boolean(seccion === 'linea-tiempo' && typeof window !== 'undefined' && window.arttracker?.publicarSnapshot);
-  const publicarWeb = async () => {
-    if (publicandoWeb || !window.arttracker?.publicarSnapshot) return;
-    setPublicandoWeb(true);
-    try {
-      const res = await window.arttracker.publicarSnapshot(redactarSnapshot(data));
-      if (res?.ok) toast({ body: 'Cronograma actualizado en la web', uniqueID: 'publicar-web' });
-      else setError?.(errorConPaso('No se pudo actualizar el cronograma en la web.', 'Revisa tu conexión e inténtalo de nuevo.', res?.error));
-    } catch (e) {
-      setError?.(errorConPaso('No se pudo actualizar el cronograma en la web.', 'Revisa tu conexión e inténtalo de nuevo.', e));
-    } finally {
-      setPublicandoWeb(false);
-    }
-  };
   // Línea de tiempo y Vista general son subtabs hermanos de Panorama; la Línea
   // de tiempo es el aterrizaje por defecto de la app (redirect raíz de App.jsx).
   const esLineaTiempo = seccion === 'linea-tiempo';
@@ -235,17 +215,6 @@ export default function Puerto({
           <button type="button" className="btn-ghost" onClick={() => abrirProyecto?.(proyectoFiltrado.id, 'cronograma')}
             title={`Ir al cronograma de ${proyectoFiltrado.nombre}`}>
             Abrir proyecto <IconAbrir aria-hidden="true" />
-          </button>
-        ) : puedePublicarWeb ? (
-          <button
-            type="button"
-            className="btn-ghost puerto-publicar-web"
-            onClick={publicarWeb}
-            disabled={publicandoWeb}
-            title="Sube el cronograma actual al sitio web publicado para que el equipo lo consulte"
-          >
-            <IconExportar aria-hidden="true" />
-            {publicandoWeb ? 'Publicando…' : 'Actualizar publicación'}
           </button>
         ) : null}
       />

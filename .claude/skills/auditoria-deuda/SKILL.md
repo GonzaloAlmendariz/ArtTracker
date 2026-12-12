@@ -6,7 +6,7 @@ description: Mide periódicamente la deuda técnica de ArtTracker contra un base
 # Auditoría de deuda
 
 Realizar una auditoría read-only salvo que el usuario pida actualizar el
-baseline en `docs/qa/deuda-baseline.md`.
+baseline en `docs/tecnico/deuda-baseline.md`.
 
 Medir ocho ejes:
 

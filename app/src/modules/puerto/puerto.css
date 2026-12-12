@@ -9,7 +9,6 @@
   --puerto-owner-col-compact: calc(var(--column-label) - var(--radius-control));
   gap: var(--content-gutter);
 }
-.puerto-publicar-web { flex: none; white-space: nowrap; }
 
 /* La IA canónica controla Alertas/Salud/Comité desde la ruta. El selector del
    Centro de atención legado queda fuera de la interacción durante el alias. */

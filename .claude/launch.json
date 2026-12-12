@@ -32,7 +32,7 @@
         "run",
         "local",
         "--prefix",
-        "servicio-reporte"
+        "servicios/reporte-equipo"
       ],
       "port": 8790
     }

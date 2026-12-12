@@ -1,12 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, Menu, safeStorage } = require('electron');
 const { plantillaMenuContextual } = require('./menu-contextual.cjs');
-const { readFile, writeFile, unlink } = require('node:fs/promises');
+const { readFile, writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
-const { execFile } = require('node:child_process');
-const { promisify } = require('node:util');
-const os = require('node:os');
-
-const execFileAsync = promisify(execFile);
 const {
   listBackupSnapshots,
   readDataFile,
@@ -295,74 +290,6 @@ function createWindow({ ruta = null, anotador = false } = {}) {
   return win;
 }
 
-// Publicación web: sube el snapshot redactado al repositorio de GitHub Pages
-// ya configurado (userData/web-publish.json) usando la CLI gh (Contents API).
-// No maneja tokens: gh autentica con su propio keyring. Solo actualiza datos;
-// el sitio se compila y publica una vez desde la terminal.
-const GH_PATH_EXTRA = ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin'];
-function ghEnv() {
-  return { ...process.env, PATH: `${process.env.PATH ?? ''}:${GH_PATH_EXTRA.join(':')}` };
-}
-
-async function leerConfigPublicacion() {
-  try {
-    const cfg = JSON.parse(await readFile(join(dataDir(), 'web-publish.json'), 'utf8'));
-    if (!cfg.owner || !cfg.repo) return null;
-    return {
-      owner: String(cfg.owner),
-      repo: String(cfg.repo),
-      branch: String(cfg.branch || 'main'),
-      path: String(cfg.path || 'snapshot.json'),
-      url: cfg.url ? String(cfg.url) : `https://${String(cfg.owner).toLowerCase()}.github.io/${cfg.repo}/`,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function publishWebSnapshot(_evt, snapshot) {
-  if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.proyectos)) {
-    return { ok: false, error: 'Los datos que se iban a publicar no son válidos. Recarga la vista e inténtalo de nuevo.' };
-  }
-  const cfg = await leerConfigPublicacion();
-  if (!cfg) {
-    return { ok: false, error: 'Aún no hay un sitio configurado. Publícalo una vez desde la terminal (npm run publicar:web) e inténtalo de nuevo.' };
-  }
-  const env = ghEnv();
-  const contentB64 = Buffer.from(JSON.stringify(snapshot), 'utf8').toString('base64');
-
-  // Sha actual del archivo (si existe) para actualizarlo; sin sha => se crea.
-  let sha = null;
-  try {
-    const { stdout } = await execFileAsync('gh', ['api', `repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}`, '--jq', '.sha'], { env });
-    sha = stdout.trim() || null;
-  } catch {
-    sha = null;
-  }
-
-  const body = {
-    message: 'Actualiza el cronograma publicado',
-    content: contentB64,
-    branch: cfg.branch,
-    author: { name: 'Claude', email: 'noreply@anthropic.com' },
-    committer: { name: 'Claude', email: 'noreply@anthropic.com' },
-    ...(sha ? { sha } : {}),
-  };
-  const bodyFile = join(os.tmpdir(), `arttracker-publish-${Date.now()}.json`);
-  try {
-    await writeFile(bodyFile, JSON.stringify(body), { encoding: 'utf8', mode: 0o600 });
-    await execFileAsync('gh', ['api', '--method', 'PUT', `repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`, '--input', bodyFile], { env });
-    return { ok: true, url: cfg.url };
-  } catch (error) {
-    const msg = error?.code === 'ENOENT'
-      ? 'No se encontró GitHub CLI (gh). Instálalo y autentícate (gh auth login) para publicar desde la app.'
-      : (error?.stderr || error?.message || String(error));
-    return { ok: false, error: String(msg).slice(0, 400) };
-  } finally {
-    await unlink(bodyFile).catch(() => {});
-  }
-}
-
 const isPrimaryInstance = registerAppLifecycle({
   app,
   BrowserWindow,
@@ -394,7 +321,6 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:export-committee', exportCommittee);
     ipcMain.handle('arttracker:export-schedule', exportSchedule);
     ipcMain.handle('arttracker:sync-reminders', (_evt, reminders) => reminderScheduler.sync(reminders));
-    ipcMain.handle('arttracker:publish-web-snapshot', publishWebSnapshot);
     ipcMain.handle('arttracker:import', importData);
     ipcMain.handle('arttracker:read-external-calendar', (_evt, url) => leerCalendarioExterno(url));
     ipcMain.handle('arttracker:reporte-estado', () => reporteRemoto.estado());

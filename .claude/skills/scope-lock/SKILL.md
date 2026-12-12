@@ -7,7 +7,7 @@ description: Acota una feature, corrección o refactor no trivial de ArtTracker 
 
 1. Inspeccionar `git status --short` y `git diff --stat`. Identificar cambios a
    preservar y no asumir que todo el árbol pertenece a la solicitud actual.
-2. Elegir el baseline más estrecho de `docs/loops-reparacion.md` que pueda
+2. Elegir el baseline más estrecho de `docs/tecnico/loops-reparacion.md` que pueda
    detectar el problema antes del cambio; ejecutar o justificar su omisión.
 3. Mostrar:
    ```text

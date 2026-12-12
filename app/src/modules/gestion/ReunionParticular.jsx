@@ -1,6 +1,6 @@
 // Reunión particular: una reunión sobre un tema concreto que se escribe
 // mientras sucede, con las mismas teclas de la reunión de estatus (/ @ $ #) y
-// una nota por proyecto relacionado (F5b de docs/loop-flujos.md).
+// una nota por proyecto relacionado (F5b de docs/loops/loop-flujos.md).
 //
 // Si además hay una transcripción, se pega aparte: ArtTracker la lee con
 // reglas locales (lib/transcripcion.js) y ofrece los datos clave línea por

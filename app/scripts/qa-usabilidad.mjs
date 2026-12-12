@@ -1,4 +1,4 @@
-// Diagnóstico de patrones de usabilidad (docs/loop-usabilidad.md, U0).
+// Diagnóstico de patrones de usabilidad (docs/loops/loop-usabilidad.md, U0).
 //
 // Recorre las mismas rutas que qa:choques (?demo, tema claro) y cuenta, por
 // ruta, dónde falta un patrón de gestión de proyectos. Es un censo: no falla

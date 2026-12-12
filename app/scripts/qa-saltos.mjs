@@ -1,6 +1,6 @@
 // Censo de saltos de línea desparejos (no falla): títulos, rótulos y textos
 // cortos (≤ 60 caracteres, 2 o 3 líneas) cuya última línea mide menos del
-// 60 % de la primera, como «Avance de mi / equipo» (V15 de docs/loop-pulido.md).
+// 60 % de la primera, como «Avance de mi / equipo» (V15 de docs/loops/loop-pulido.md).
 //   npm run qa:saltos -- [--ancho 1440] [--alto 900] [--url http://localhost:5199]
 import { abrirNavegador, opcion, prepararPagina, recorrer } from './qa-rutas.mjs';
 

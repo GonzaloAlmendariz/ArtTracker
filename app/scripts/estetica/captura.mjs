@@ -1,4 +1,4 @@
-// Capturador del loop de estética 2 (docs/loop-estetica-2.md): abre la demo en
+// Capturador del loop de estética 2 (docs/loops/loop-estetica-2.md): abre la demo en
 // Chrome sin ventana, corre los pasos de un escenario, mide con
 // auditoria-estetica.js y guarda capturas. Necesita el servidor en :5199.
 // Uso: node app/scripts/estetica/captura.mjs <escenario> [ancho] [alto]

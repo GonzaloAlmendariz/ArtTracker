@@ -1,6 +1,6 @@
 // Store de ArtTracker: estado global + persistencia.
 // En Electron persiste vía IPC (archivo JSON en userData). En el build para la
-// nube (VITE_BACKEND=nube, npm run build:nube) habla con el Worker de web/
+// nube (VITE_BACKEND=nube, npm run build:nube) habla con el Worker de servicios/web/
 // (lib/backend-nube.js). En el navegador de QA/desarrollo cae a localStorage
 // con la misma forma de datos.
 import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from 'react';

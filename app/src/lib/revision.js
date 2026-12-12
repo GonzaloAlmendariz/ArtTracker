@@ -1,4 +1,4 @@
-// Ciclo de revisión de un entregable (docs/plan-trabajo-y-revision.md, §3).
+// Ciclo de revisión de un entregable (docs/producto/plan-trabajo-y-revision.md, §3).
 //
 // Todo producto que el equipo termina lo revisa el dueño, en rondas: el
 // equipo lo marca listo, el dueño lo toma, da el visto bueno o lo devuelve

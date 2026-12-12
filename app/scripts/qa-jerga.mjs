@@ -24,7 +24,7 @@ const SALIDA = opcion(args, '--json', '');
 const MIN_TEXTOS = 15;
 
 // Términos retirados de la interfaz. Se agregan a medida que cada módulo se
-// limpia (unidades B3–B8 de docs/loop-pulido.md).
+// limpia (unidades B3–B8 de docs/loops/loop-pulido.md).
 const VETADAS = [
   // B3 · Panorama
   { patron: /\bradar\b/i, motivo: 'metáfora de producto', usar: 'Oportunidades' },

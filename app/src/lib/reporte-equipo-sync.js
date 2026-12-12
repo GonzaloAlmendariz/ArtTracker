@@ -2,9 +2,9 @@
 // hojas de la semana, trae los reportes cada pocos minutos y, a la hora
 // límite, avisa quién envió y quién no. La conexión la hace Electron
 // (window.arttracker.reporteEquipo); en la app web (build:nube) la hace el
-// Worker con su propia clave (/api/reporte/*, ver web/src/reporte.js); en el
+// Worker con su propia clave (/api/reporte/*, ver servicios/web/src/reporte.js); en el
 // navegador de desarrollo se usa un puente al servicio local (npm run local en
-// servicio-reporte/).
+// servicios/reporte-equipo/).
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { addDays, hoyISO } from './domain.js';
 import { ajustesCierreDia, esDiaDeCierre } from './cierre-dia.js';
@@ -80,7 +80,7 @@ export function canalNube(fetchImpl = (...args) => globalThis.fetch(...args)) {
       return { ok: false, error: 'Sin conexión con el servidor de ArtTracker.' };
     }
   };
-  const enServidor = { ok: false, error: 'En la app web, el servicio del reporte se conecta en Cloudflare (REPORTE_URL y REPORTE_CLAVE). Ver web/LEEME.md.' };
+  const enServidor = { ok: false, error: 'En la app web, el servicio del reporte se conecta en Cloudflare (REPORTE_URL y REPORTE_CLAVE). Ver servicios/web/LEEME.md.' };
   return {
     estado: async () => {
       const r = await pedir('GET', '/estado');

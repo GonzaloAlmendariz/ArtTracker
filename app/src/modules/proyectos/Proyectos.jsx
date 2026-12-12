@@ -2188,7 +2188,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             <div><dd className="tnum">{proyecto.entregables.length}</dd><dt>{proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}</dt></div>
           </dl>
         </div>
-        {/* Qué es cada pieza del plan (docs/plan-trabajo-y-revision.md, §1). */}
+        {/* Qué es cada pieza del plan (docs/producto/plan-trabajo-y-revision.md, §1). */}
         {verGlosario && (
           <p id="plan-glosario" className="pista-glosario acts-glosario">
             <span><b>Fase</b> agrupa macros</span>

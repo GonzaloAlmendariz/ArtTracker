@@ -1,0 +1,48 @@
+# ArtTracker en la web: la app + sus datos (ver LEEME.md).
+# Se publica solo desde GitHub Actions o con servicios/web/publicar.sh; los
+# valores privados van como secretos del Worker, nunca en este archivo.
+name = "arttracker"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+# La app: build web de ../../app (npm run build:nube). La API y el MCP pasan
+# primero por el Worker; todo lo demás son archivos estáticos.
+[assets]
+directory = "../../app/dist-nube"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/mcp", "/mcp/*", "/entrar"]
+
+# Datos, respaldos, claves y registro de operaciones: un Durable Object con
+# SQLite (plan gratuito, sin tarjeta). Ver src/almacen-do.js.
+[[durable_objects.bindings]]
+name = "ALMACEN"
+class_name = "AlmacenArtTracker"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AlmacenArtTracker"]
+
+# Más adelante, para pasar a R2 (pide activar R2 en la cuenta): crear el
+# bucket, descomentar esto y volver a subir los datos desde la app. Si el
+# binding DATOS existe, el Worker lo usa en vez del Durable Object.
+# [[r2_buckets]]
+# binding = "DATOS"
+# bucket_name = "arttracker-datos"
+
+# Configuración sin valores en el repositorio (van como secretos del Worker,
+# ver el guion de servicios/web/LEEME.md):
+#   ENLACE_DUENO_HASH  huella del enlace personal del dueño (lo genera publicar.sh)
+#   SESION_FIRMA       clave con que se firman las sesiones de los enlaces
+#   REPORTE_CLAVE      clave del dueño del servicio del reporte del equipo
+# Opcional, solo si algún día se usa Cloudflare Access en vez de enlaces:
+#   ACCESS_EQUIPO, ACCESS_AUD y EDITORES (correos que pueden editar)
+
+# Reporte del equipo desde la web: el Worker habla con el servicio del
+# reporte (servicios/reporte-equipo/, «arttracker-reporte») por service binding;
+# entre Workers de la misma cuenta, un fetch directo a workers.dev falla (1042).
+[[services]]
+binding = "REPORTE"
+service = "arttracker-reporte"

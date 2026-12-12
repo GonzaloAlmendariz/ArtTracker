@@ -1,5 +1,5 @@
 // Rondas que empiezan cuando llega la data (C4 de
-// docs/plan-esperas-plazos-y-rondas.md, decisión del dueño 2026-10-02: copiar
+// docs/producto/plan-esperas-plazos-y-rondas.md, decisión del dueño 2026-10-02: copiar
 // la ronda anterior). En AGENCIA cada mes llega una base nueva y sobre ella se
 // llama, se limpia, se codifica y se llena la bitácora; el calendario no lo
 // marca la fecha sino la llegada. Al llegar el insumo se abre la ronda: una

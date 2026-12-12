@@ -1,4 +1,4 @@
-// Conexión con el servicio del reporte diario del equipo (servicio-reporte/).
+// Conexión con el servicio del reporte diario del equipo (servicios/reporte-equipo/).
 // La dirección y la clave del dueño viven fuera de los datos de ArtTracker,
 // en userData, con la clave cifrada por el sistema (safeStorage). La interfaz
 // nunca recibe la clave de vuelta: solo sabe si hay conexión y a qué dirección.

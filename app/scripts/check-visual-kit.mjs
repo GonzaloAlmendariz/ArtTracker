@@ -881,7 +881,7 @@ for (const createFieldLabelContract of [
 for (const priorityContract of [
   'data-prioritario={esSiguiente || undefined}',
   "'próximo entregable, '",
-  // Sin «·» desde F9 de docs/loop-flujos.md: piezas separadas, y «Próximo»
+  // Sin «·» desde F9 de docs/loops/loop-flujos.md: piezas separadas, y «Próximo»
   // solo mientras no venció (con atraso, el atraso lo dice).
   "const piezasTemporales = [esSiguiente && !temporal.vencido ? 'Próximo' : null, temporal.texto].filter(Boolean);",
   // Lo que no cuelga de ninguna actividad tiene su propio grupo (1 oct).

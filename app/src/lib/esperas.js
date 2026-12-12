@@ -1,4 +1,4 @@
-// Esperas (C1 de docs/plan-esperas-plazos-y-rondas.md, decisión del dueño
+// Esperas (C1 de docs/producto/plan-esperas-plazos-y-rondas.md, decisión del dueño
 // 2026-10-02): una macro o micro que no avanza porque espera algo de alguien
 // de fuera del equipo («la autorización de Fanny para escribir a noveno»).
 // No es un estado nuevo: es un campo `espera` que convive con pendiente o en

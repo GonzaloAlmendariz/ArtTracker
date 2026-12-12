@@ -13,7 +13,7 @@ description: Redacta notas de versión profesionales de ArtTracker desde commits
 3. Redactar de cuatro a siete highlights: primero novedades, luego mejoras y
    finalmente correcciones. Consolidar series de commits; no hacer inventario.
 4. Mantener sincronizadas solo las superficies que existan o hayan sido
-   autorizadas: `docs/versiones-app.md`, una fuente in-app de novedades y las
+   autorizadas: `docs/producto/versiones-app.md`, una fuente in-app de novedades y las
    notas de GitHub Release. Si una superficie no existe, registrarlo; no crear
    una función de producto fuera del alcance del release.
 5. Verificar cualquier archivo ejecutable o fuente de interfaz con el build.

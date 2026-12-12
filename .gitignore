@@ -1,17 +1,28 @@
+# Dependencias y builds (se regeneran)
 node_modules/
 dist/
 app/dist/
 app/dist-web/
 app/dist-nube/
 app/release/
+
+# Sistema y registros
 .DS_Store
 *.log
+
+# Datos reales y respaldos: nunca al repo
 arttracker-import.json
 rumbo-import.json
-
-# Insumos locales de investigación y cliente. Se analizan en el workspace,
-# pero no se versionan ni se incorporan a los artefactos distribuibles.
+arttracker-data*.json
 referencias/
 
-# Estado local de wrangler dev
+# Secretos y estado local de Cloudflare
+.env
+.env.*
+.dev.vars
 .wrangler/
+.local-kv.json
+
+# Estado local de Claude Code
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,0 +1,177 @@
+# ArtTracker en la web
+
+Un Worker de Cloudflare que sirve la app y guarda sus datos. Así ArtTracker
+funciona desde cualquier navegador (Mac, iPhone, iPad) sin que los archivos
+vivan en una sola máquina.
+
+- **La app**: el build web de `app/` (`npm run build:nube`), servido como
+  archivos estáticos.
+- **Los datos**: un solo JSON (`datos/arttracker-data.json`) en un Durable
+  Object con SQLite (`src/almacen-do.js`; plan gratuito, sin tarjeta), que
+  imita lo que se usaba de R2. Para pasar a R2 más adelante basta el binding
+  `DATOS` (comentado en `wrangler.toml`) y volver a subir los datos. Guardar
+  exige el etag de lo que se leyó: si otro dispositivo guardó antes, el guardado
+  se rechaza y la app pide recargar. Nada se pisa en silencio.
+- **Respaldos**: el primer guardado de cada hora (hora de Lima) deja una copia
+  del estado anterior en `respaldos/`. El propio almacén borra los respaldos de
+  más de 90 días (máximo 400) y los registros de operaciones de más de 180.
+- **Acceso (por defecto, sin tarjeta)**: enlaces personales
+  (`src/enlaces.js`). El dueño abre `https://<dominio>/entrar#<token>` y queda
+  una cookie de sesión firmada (HttpOnly, Secure, SameSite=Strict, 30 días).
+  Del token del dueño solo se guarda el hash (secreto `ENLACE_DUENO_HASH`);
+  `SESION_FIRMA` firma las cookies (cambiarlo cierra todas las sesiones). Los
+  enlaces del equipo los crea un editor con `POST /api/enlaces`
+  (`{ "nombre", "correo", "editor": false }`; la dirección se ve una sola vez),
+  se guardan como hash y se revocan con `POST /api/enlaces/<id>/revocar`.
+  Máximo 10 intentos fallidos por hora por IP (sin tope global, para que nadie
+  bloquee al dueño). `publicar.sh` crea el enlace del dueño y lo deja copiado.
+  La app (sin datos) es pública; la API no.
+  - **iPhone/iPad:** la app instalada en la pantalla de inicio no comparte la
+    sesión con Safari. Orden: abrir la dirección en Safari › Compartir ›
+    Agregar a inicio; abrir la app instalada y, en «Entrar», pegar el enlace.
+  - **Si se pierde un aparato:** la sesión del dueño es una cookie firmada que
+    no se consulta contra ninguna lista; solo se corta rotando `SESION_FIRMA`.
+    Correr `bash servicios/web/publicar.sh` y responder que sí a «crear un enlace nuevo»
+    (cambia el enlace del dueño y la firma). Se cierran todas las sesiones,
+    también las del equipo, cuyos enlaces siguen sirviendo para volver a entrar.
+    Un enlace del equipo perdido se revoca con `POST /api/enlaces/<id>/revocar`.
+- **Acceso con Cloudflare Access (opcional)**: si están `ACCESS_EQUIPO` y
+  `ACCESS_AUD`, se acepta también el login de Access. Los correos de
+  `EDITORES` editan; cualquier otro correo solo consulta (`/api/consulta`).
+  Zero Trust puede pedir tarjeta aunque se elija el plan Free.
+- **Secretos**: los tokens del reporte del equipo y la dirección privada de
+  Google Calendar nunca salen en `/api/exportar` ni en `/api/consulta`.
+
+## Instalarla como app
+
+El build para la nube es una PWA: en el iPhone o el iPad, Safari › Compartir
+› Agregar a inicio; en el Mac, Safari › Archivo › Agregar al Dock (o Chrome ›
+Instalar). Abre a pantalla completa, con su icono. El service worker
+(`app/pwa/plugin.js`) solo guarda la app (HTML, JS, CSS, iconos) para que abra
+rápido; nunca guarda `/api` ni `/mcp`, así que los datos siempre son los del
+servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
+
+## API
+
+| Ruta | Quién | Qué hace |
+| --- | --- | --- |
+| `GET /api/yo` | cualquier login | correo y si puede editar |
+| `GET /api/datos` | editores | datos completos con `ETag` |
+| `PUT /api/datos` | editores | guarda con `If-Match: <etag>` o `If-None-Match: *` la primera vez |
+| `GET /api/consulta` | cualquier login | cronograma de solo lectura, sin secretos |
+| `GET /api/exportar` | editores | descarga sin secretos |
+| `GET /api/respaldos` y `/api/respaldos/<id>` | editores | respaldos por hora |
+| `GET /api/claves` | editores | claves de API (sin el hash) |
+| `POST /api/claves` | editores | `{ "nombre", "alcance": ["leer"] \| ["leer","proponer"] \| ["leer","escribir"] }` («proponer»: solo `propuestas.crear`); devuelve la clave `at_…` una sola vez |
+| `POST /api/claves/<id>/revocar` | editores | la clave deja de servir al instante |
+| `/api/v1/*` | clave de API | API abierta (ver `docs/tecnico/api.md`); `openapi.json` es público |
+| `/mcp` | clave de API | servidor MCP (Streamable HTTP) con las mismas operaciones |
+
+## Conectar un agente
+
+1. Crear una clave desde la app web (o con `POST /api/claves` desde la
+   consola del navegador, logueado como editor). Se ve una sola vez.
+2. En Claude, Codex u otro cliente MCP: servidor `https://<dominio>/mcp` con
+   cabecera `Authorization: Bearer at_…`. Para REST, la misma cabecera contra
+   `https://<dominio>/api/v1`.
+3. Cada escritura queda registrada en el almacén (`operaciones/<fecha>/…`): quién
+   (la clave), qué operación y cuándo.
+
+## Desplegar: guion paso a paso (desde la Mac; no se ha hecho)
+
+Desde la nube no se llega a la API de Cloudflare: esto se corre en la Mac de
+Gonzalo, en la carpeta del repositorio actualizado (`git pull`). Los valores
+entre `<>` se completan en el camino. Nada de esto toca los datos locales.
+
+**Atajo:** `bash servicios/web/publicar.sh` hace los pasos 0 a 6 en orden, reutiliza lo
+que ya exista y solo se detiene para lo manual (login, Access, valores de los
+secretos, cloudflared). Lo de abajo es el detalle de lo que corre.
+
+```bash
+# 0. Dependencias y build de la app para la nube
+cd app && npm ci && npm run build:nube && cd ../servicios/web
+
+# 1. Entrar a Cloudflare con la cuenta del servicio del reporte (abre el navegador)
+npx wrangler@4 login
+npx wrangler@4 whoami                       # confirma la cuenta
+
+# 2. Lugar de los datos: nada que hacer; el Durable Object se crea al desplegar.
+#    (Solo si se activa R2: crear el bucket arttracker-datos y descomentar DATOS.)
+
+# 3. Primer despliegue (queda en https://arttracker.<cuenta>.workers.dev)
+npx wrangler@4 deploy
+```
+
+4. **Access (en el navegador, una vez):** dash.cloudflare.com › Zero Trust
+   (si pide nombre de equipo, elegir uno corto, p. ej. `arttracker`; es el
+   `<equipo>`) › Access › Applications › Add an application › Self-hosted:
+   - Application name: `ArtTracker`; Session duration: 1 month.
+   - Public hostname: `arttracker.<cuenta>.workers.dev` (el del paso 3).
+   - Policy «Editores»: Action **Allow**, Include › Emails › tu correo (y los
+     de quien deba entrar).
+   - Si se usarán agentes, agregar una segunda aplicación igual para las
+     rutas `/api/v1` y `/mcp` con política **Bypass** (Include › Everyone).
+   - Guardar y copiar el **Application Audience (AUD) Tag** (en Overview).
+   - Además, en Workers & Pages › arttracker › Settings › Domains & Routes,
+     en `workers.dev`, activar «Cloudflare Access» si se ofrece.
+
+```bash
+# 5. Configuración como secretos (cada comando pide el valor)
+npx wrangler@4 secret put ACCESS_EQUIPO     # <equipo>, sin .cloudflareaccess.com
+npx wrangler@4 secret put ACCESS_AUD        # el AUD Tag del paso 4
+npx wrangler@4 secret put EDITORES          # tu correo (varios: separados por comas)
+npx wrangler@4 secret put REPORTE_CLAVE     # la misma clave que usa hoy la app de escritorio para el reporte
+
+# 6. Comprobar: en el navegador, https://arttracker.<cuenta>.workers.dev/api/yo
+#    debe responder {"ok":true,"correo":"…","editor":true}. Y la prueba de humo
+#    (solo lee; con cloudflared para el token de tu sesión de Access):
+brew install cloudflared                  # si no está
+cloudflared access login https://arttracker.<cuenta>.workers.dev
+node scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
+  --token "$(cloudflared access token -app=https://arttracker.<cuenta>.workers.dev)"
+#    Repetirla después del paso 7 y, si se usan agentes, con --clave at_…
+#    (o --agentes) para exigir también las políticas Bypass de /api/v1 y /mcp.
+```
+
+7. **Subir los datos (una sola vez).** Cerrar la app de escritorio. En la app
+   web, Más opciones › Importar datos, y elegir
+   `~/Library/Application Support/ArtTracker/arttracker-data.json` (en
+   Finder: Ir › Ir a la carpeta…). Ese archivo, a diferencia de «Exportar
+   datos», conserva los enlaces del reporte del equipo y la dirección del
+   calendario. Mientras no haya datos subidos, la API abierta y el MCP no
+   escriben (409), para que un agente no cree una cartera vacía.
+
+8. **Actualizar después:** `cd app && npm run build:nube && cd ../servicios/web && npx wrangler@4 deploy`.
+
+## Lista para el día del despliegue
+
+- [ ] Cuenta de Cloudflare elegida (la del servicio del reporte sirve).
+- [ ] `npm run desplegar` sin errores; la app abre en `*.workers.dev`.
+- [ ] Access: aplicación con política por correo; secretos `ACCESS_EQUIPO`,
+      `ACCESS_AUD`, `EDITORES` y `REPORTE_CLAVE` cargados; `workers.dev`
+      protegido.
+- [ ] `GET /api/yo` responde con tu correo y `editor: true`.
+- [ ] Datos subidos (paso 6) y revisados en la web: proyectos, cronograma,
+      bitácora y Ajustes.
+- [ ] Un guardado desde el iPhone y otro desde la Mac: el segundo, si
+      chocan, pide recargar en vez de pisar.
+- [ ] Si se usarán agentes: política «Bypass» para `/api/v1/*` y `/mcp`,
+      una clave creada y `tools/list` probado desde el cliente.
+- [ ] Decidir si la app de escritorio sigue: si sigue, solo como
+      consulta o apuntando a la nube (fase del Durable Object).
+
+- [ ] Cierre del día en la web: el reporte del equipo aparece conectado y
+      trae los envíos de hoy.
+
+Reporte del equipo: en la web, el Worker publica las hojas y trae los
+reportes con `REPORTE_CLAVE` por el binding `REPORTE`; el navegador nunca ve
+la clave. Conectar u olvidar el servicio se hace con los secretos, no desde
+la app. Si la app web y la de escritorio quedan abiertas a la vez, las dos
+publican las mismas hojas: no se pisan reportes, pero conviene usar una.
+
+## Probar en local
+
+```bash
+npm test                 # pruebas con R2 en memoria, el almacén sobre SQLite y JWT de prueba
+npm run local            # build + wrangler dev sin Access, solo en localhost
+```
