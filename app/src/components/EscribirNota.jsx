@@ -144,7 +144,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
             <div className="dialog-actions">
               <span className="dialog-actions-espacio" />
               <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-              <Button label="Guardar" variant="primary" isDisabled={!texto.trim()} onClick={guardar} />
+              <Button label="Guardar" variant="primary" isDisabled={!texto.trim()} tooltip={texto.trim() ? undefined : 'Escribe la nota para guardarla'} onClick={guardar} />
             </div>
           </>
         ) : (
@@ -190,6 +190,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
                   label={marcadas.size ? `Aplicar ${marcadas.size} ${marcadas.size === 1 ? 'sugerencia' : 'sugerencias'}` : 'Aplicar'}
                   variant="primary"
                   isDisabled={!marcadas.size}
+                  tooltip={marcadas.size ? undefined : 'Marca al menos una sugerencia'}
                   onClick={aplicarSugerencias}
                 />
               )}

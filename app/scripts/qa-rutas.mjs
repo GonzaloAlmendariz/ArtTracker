@@ -44,7 +44,7 @@ const ESCENARIOS = [
       // «Escribir nota» (dic 2026): texto libre, sin chips en vivo; lo decidido
       // se escribe como «Decisión: …» y la nota se guarda tal cual.
       await pagina.getByRole('button', { name: /Escribir nota/ }).first().click({ timeout: 5000 });
-      const dialogo = pagina.locator('dialog[open], [role=dialog]').last();
+      const dialogo = pagina.locator('dialog[open]').last();
       await dialogo.locator('textarea').fill('Estado: piloto cerrado en dos distritos, sin incidencias mayores.\nDecisión: ampliar el piloto a tres distritos; la lleva Kamila.');
       await dialogo.locator('select').first().selectOption({ index: 1 });
       await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
@@ -321,7 +321,7 @@ export function diaHabilDePrueba(ahora = new Date()) {
 // viven en memoria y se descartan al cerrar la página.
 export async function encenderModulos(pagina) {
   await pagina.getByRole('button', { name: /^Ajustes/ }).first().click({ timeout: 5000 });
-  const dialogo = pagina.locator('dialog[open], [role=dialog]').last();
+  const dialogo = pagina.locator('dialog[open]').last();
   await dialogo.waitFor({ timeout: 5000 });
   const interruptores = dialogo.getByRole('switch');
   const total = await interruptores.count();
