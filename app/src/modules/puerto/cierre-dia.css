@@ -116,7 +116,7 @@
 }
 .cierre-opcion > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; }
 .cierre-opcion:hover { border-color: var(--primary); color: var(--text); }
-.cierre-opcion:active { transform: scale(0.97); }
+.cierre-opcion:active { transform: scale(var(--press-control)); }
 .cierre-opcion:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .cierre-opcion[data-valor="bien"][aria-pressed="true"] { border-color: var(--success-fg); background: var(--success-bg); color: var(--success-fg); }
 .cierre-opcion[data-valor="no"][aria-pressed="true"] { border-color: var(--danger-fg); background: var(--surface); color: var(--danger-fg); }
@@ -284,7 +284,7 @@
 }
 button.cierre-ficha { cursor: pointer; }
 button.cierre-ficha:hover { background: var(--surface-2); }
-button.cierre-ficha:active { transform: scale(0.98); }
+button.cierre-ficha:active { transform: scale(var(--press-tarjeta)); }
 button.cierre-ficha:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .cierre-ficha-copia { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .cierre-ficha-copia strong { font-size: var(--text-note); line-height: 1.25; overflow-wrap: anywhere; }
