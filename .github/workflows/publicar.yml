@@ -1,0 +1,97 @@
+# Publica ArtTracker en Cloudflare cada vez que algo entra a main y los
+# gates pasan (reemplaza correr `bash web/publicar.sh` en la Mac para las
+# actualizaciones). También se puede lanzar a mano desde la pestaña Actions.
+#
+# Necesita dos secretos del repositorio (Settings › Secrets and variables ›
+# Actions): CLOUDFLARE_API_TOKEN (token con Workers Scripts: Edit en la
+# cuenta) y CLOUDFLARE_ACCOUNT_ID. Sin ellos, el flujo avisa y no hace nada.
+#
+# `wrangler deploy` no toca los secretos del Worker (ENLACE_DUENO_HASH,
+# SESION_FIRMA, EDITORES, REPORTE_CLAVE…) ni los datos del Durable Object:
+# solo sube código y archivos. El enlace del dueño se crea una única vez con
+# publicar.sh (ver web/LEEME.md › Publicación automática).
+name: Publicar
+
+on:
+  workflow_run:
+    workflows: [Gates]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una publicación a la vez; si llegan dos seguidas, la segunda espera.
+concurrency:
+  group: publicar-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    # Solo tras un push a main con los gates en verde (o a mano desde main).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: ¿Hay token de Cloudflare?
+        id: token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::Faltan los secretos CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID; no se publica."
+            echo "listo=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.listo == 'si'
+        with:
+          # El commit exacto que pasó los gates, no el último de main.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.listo == 'si'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Build para la nube
+        if: steps.token.outputs.listo == 'si'
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run build:nube
+
+      - name: Desplegar el Worker
+        id: desplegar
+        if: steps.token.outputs.listo == 'si'
+        working-directory: web
+        run: |
+          set -euo pipefail
+          W="npx --yes wrangler@4"
+          CONFIG="wrangler.toml"
+          # Igual que publicar.sh: sin el servicio del reporte en la cuenta,
+          # se despliega sin ese enlace (el reporte queda «sin configurar»).
+          if ! $W deployments list --name arttracker-reporte >/dev/null 2>&1; then
+            echo "::warning::No está el servicio arttracker-reporte en la cuenta; se despliega sin el reporte del equipo."
+            sed '/^\[\[services\]\]/,$d' wrangler.toml > wrangler.sin-reporte.toml
+            CONFIG="wrangler.sin-reporte.toml"
+          fi
+          $W deploy -c "$CONFIG" 2>&1 | tee salida-deploy.txt
+          URL="$(grep -oE 'https://arttracker\.[a-z0-9-]+\.workers\.dev' salida-deploy.txt | head -1 || true)"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          if [ -n "$URL" ]; then echo "Publicado en $URL" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Prueba de humo (solo lectura, sin sesión)
+        if: steps.token.outputs.listo == 'si' && steps.desplegar.outputs.url != ''
+        run: |
+          sleep 5
+          node web/scripts/humo.mjs "${{ steps.desplegar.outputs.url }}"
