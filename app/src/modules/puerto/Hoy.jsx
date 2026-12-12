@@ -163,7 +163,7 @@ export default function Hoy({ data, hoy, navegar }) {
                           <strong>{item.titulo}</strong>
                           <span className="hoy-fila-linea">
                             <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
-                            <span>· {item.detalle}{quien ? ` · ${quien}` : ''}</span>
+                            <span><span className="hoy-fila-punto" aria-hidden="true">· </span>{item.detalle}{quien ? ` · ${quien}` : ''}</span>
                           </span>
                         </span>
                         {item.aviso
@@ -215,7 +215,7 @@ export default function Hoy({ data, hoy, navegar }) {
             </div>
             <ul>
               {conformidades.slice(0, verConformidades ? conformidades.length : TOPE).map((item) => (
-                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido'}>
+                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido hoy-li-conformidad'}>
                   <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`)}>
                     <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
                     <span className="hoy-fila-texto">

@@ -66,6 +66,8 @@ button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
   .hoy-fila-plazo { grid-column: 2; justify-self: start; }
   .hoy-li-marcable .hoy-fila { grid-template-columns: minmax(0, 1fr); }
   .hoy-li-marcable .hoy-fila-plazo { grid-column: 1; }
+  .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
+  .hoy-fila-punto { display: none; }
 }
 /* Lista de lectura: el alto sigue al contenido y la página se desplaza (la
    mesa de trabajo recorta por omisión). */

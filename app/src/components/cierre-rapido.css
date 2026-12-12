@@ -12,11 +12,40 @@
   background: var(--surface-subtle);
 }
 .hoy-rapido-error { margin: 0; padding: 0 var(--space-3) var(--space-2); }
-/* iPhone: el botón sigue a la derecha de la fila (no en una línea propia),
-   así cada pendiente ocupa lo que su texto y no el doble. */
+/* iPhone (tanda 4): el botón baja a la última línea de la fila, junto al
+   aviso de plazo, y el texto usa todo el ancho (antes el proyecto se partía
+   en dos líneas por el botón a la derecha). */
 @media (max-width: 767px) {
+  .hoy-li-rapido { grid-template-rows: auto auto; }
+  .hoy-li-rapido > .hoy-marca { grid-row: 1 / 3; align-self: start; }
+  .hoy-li-rapido > .hoy-fila { grid-column: 1 / -1; grid-row: 1 / 3; }
+  .hoy-li-rapido.hoy-li-marcable > .hoy-fila { grid-column: 2 / -1; }
+  .hoy-li-rapido > .hoy-rapido { grid-column: -2; grid-row: 2; align-self: end; position: relative; padding-block-end: var(--space-2); }
+  .hoy-li-rapido > .hoy-rapido-fecha, .hoy-li-rapido > .hoy-rapido-error { grid-row: auto; }
   .hoy-li-rapido .hoy-rapido { gap: 0; padding-inline-end: var(--space-1); }
+  /* El aviso (20 px) queda centrado con el botón táctil (44 px) y nunca pasa
+     por debajo: se le reserva el ancho de «Entregado» y ⋯; si no cabe, se
+     parte en dos líneas. Sin aviso, la fila deja libre la línea del botón. */
+  .hoy-li-rapido > .hoy-fila .hoy-fila-plazo {
+    margin-block: var(--space-2) var(--space-3);
+    max-width: calc(100% - 8rem);
+    white-space: normal;
+  }
+  .hoy-li-rapido > .hoy-fila:not(:has(.hoy-fila-plazo)) { padding-block-end: calc(var(--size-control-compact) + var(--space-3)); }
+  /* «Conformidad recibida» no cabe junto al aviso: sus botones van en una
+     línea propia debajo, alineados a la derecha. */
+  .hoy-li-rapido.hoy-li-conformidad > .hoy-fila { grid-row: 1; }
+  .hoy-li-rapido.hoy-li-conformidad > .hoy-fila .hoy-fila-plazo { max-width: none; margin-block: var(--space-1) 0; }
+  .hoy-li-rapido.hoy-li-conformidad > .hoy-fila:not(:has(.hoy-fila-plazo)) { padding-block-end: var(--space-2); }
+  .hoy-li-rapido.hoy-li-conformidad > .hoy-rapido { grid-row: 2; justify-self: end; }
   .hoy-li-rapido .hoy-fila-linea .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+}
+/* Teléfonos de 320 px: no hay ancho para aviso y botón en la misma línea. */
+@media (max-width: 359px) {
+  .hoy-li-rapido > .hoy-fila { grid-row: 1; }
+  .hoy-li-rapido > .hoy-fila .hoy-fila-plazo { max-width: none; margin-block: var(--space-1) 0; }
+  .hoy-li-rapido > .hoy-fila:not(:has(.hoy-fila-plazo)) { padding-block-end: var(--space-2); }
+  .hoy-li-rapido > .hoy-rapido { grid-row: 2; justify-self: end; }
 }
 
 /* «Poner al día» de un proyecto: las mismas filas, dentro de un diálogo. */
