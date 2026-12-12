@@ -6,7 +6,7 @@
 //
 // data.propuestas: [{ id, origen: 'correo'|'agente'|'nota', tipo, creadaEn,
 //   resumen, proyectoId?, operaciones: [{ op, args }], evidencia: { asunto?,
-//   fecha?, de?, enlace? }, estado: 'pendiente'|'aceptada'|'descartada',
+//   fecha?, de?, enlace?, extracto?, idExterno? }, estado: 'pendiente'|'aceptada'|'descartada',
 //   autor?, canal?, resueltaEn?, motivo? }]
 import { CATALOGO, esPublica } from './catalogo.js';
 import { conDefectos, validarEsquema } from './esquema.js';
@@ -32,6 +32,18 @@ export function erroresDeOperaciones(operaciones) {
     for (const e of validarEsquema(def.esquema, conDefectos(def.esquema, args))) errores.push(`operaciones[${i}] (${def.nombre}): ${e}`);
   });
   return errores;
+}
+
+// ¿Ya llegó esta misma propuesta del mismo mensaje? Un correo puede dar
+// varias (una entrega y un parte de campo): se distinguen por su tipo y sus
+// operaciones. Cuenta también lo aceptado o descartado, para que un lector
+// que relee su buzón no vuelva a dejar lo ya resuelto.
+const firma = (p) => JSON.stringify([p.tipo ?? 'operaciones', lista(p.operaciones).map(({ op, args }) => [op, args ?? {}])]);
+export function yaPropuesta(d, nueva) {
+  const id = nueva?.evidencia?.idExterno;
+  if (!id) return false;
+  const suya = firma(nueva);
+  return lista(d.propuestas).some((p) => p.evidencia?.idExterno === id && firma(p) === suya);
 }
 
 export const propuestaDe = (d, id) => lista(d.propuestas).find((p) => p.id === id) ?? null;

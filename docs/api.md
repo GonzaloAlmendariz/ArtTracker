@@ -118,6 +118,13 @@ la persona lo acepta o lo descarta en la app.
   llegar el informe…»), conformidad del cliente y posibles proyectos nuevos
   (TDR, invitación, cotización), cada una con su evidencia. El proyecto se
   reconoce por su código, nombre o alias en el asunto.
+- Para un lector programado (ver `docs/lector-correo-programado.md`),
+  `POST /correo` acepta además `proyectoId` (la pista de la etiqueta; manda
+  sobre el asunto), `nuevo: true` (posible proyecto nuevo) e `idExterno` (id
+  del mensaje), que viaja en `evidencia.idExterno`. `propuestas.crear` rechaza
+  con `sin_efecto` la misma propuesta (tipo y operaciones) del mismo
+  `idExterno`, aunque ya se haya aceptado o descartado: releer el buzón no
+  duplica nada.
 
 ### Conformidad del cliente
 
