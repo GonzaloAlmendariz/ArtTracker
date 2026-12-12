@@ -1,0 +1,61 @@
+/* Cartera como lista de lectura: titular, tabla de 4 columnas y carril de
+   fechas clave de 300 px; el alto sigue al contenido. */
+.cartera-lectura {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  grid-template-areas: "frase frase" "tabla fechas";
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+  align-content: start;
+  padding-bottom: var(--space-5);
+}
+@media (max-width: 1099px) { .cartera-lectura { grid-template-columns: minmax(0, 1fr); grid-template-areas: "frase" "tabla" "fechas"; } }
+.cartera-frase { grid-area: frase; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); }
+.cartera-frase p { margin: 0; }
+.cartera-frase-titular { font-size: var(--text-section); font-weight: 600; color: var(--text); }
+.cartera-frase-detalle { font-size: var(--text-note); color: var(--text-soft); }
+.cartera-tabla { grid-area: tabla; padding: var(--space-2) 0 0; }
+.cartera-tabla ul, .cartera-fechas ul { list-style: none; margin: 0; padding: 0; }
+.cartera-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(16 * var(--space-2)) calc(22 * var(--space-2)) calc(14 * var(--space-2));
+  align-items: center; gap: var(--space-3);
+  width: 100%; padding: var(--space-3) var(--space-5);
+  border: 0; background: transparent; font: inherit; text-align: left; color: var(--text);
+}
+button.cartera-fila { cursor: pointer; }
+button.cartera-fila:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.cartera-tabla li { border-top: 1px solid var(--border); }
+.cartera-cabeza { padding-block: var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+.cartera-proyecto { display: grid; gap: var(--space-1); min-width: 0; }
+.cartera-nombre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-weight: 600; }
+.cartera-principal { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-etapa { font-size: var(--text-note); }
+.cartera-avance { display: grid; gap: var(--space-1); }
+.cartera-barra { position: relative; display: block; height: var(--space-1); border-radius: var(--radius-pill); background: var(--surface-subtle); }
+.cartera-barra-real { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-pill); background: var(--primary); }
+.cartera-barra-esperado { position: absolute; top: calc(-1 * var(--space-1)); bottom: calc(-1 * var(--space-1)); width: 2px; margin-left: -1px; border-radius: var(--radius-pill); background: var(--warn-fg); }
+.cartera-avance-texto, .cartera-cierre small { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-cierre { font-size: var(--text-note); white-space: nowrap; }
+.cartera-pie { padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); }
+.cartera-vacio { margin: 0; padding: var(--space-3) var(--space-5); font-size: var(--text-note); color: var(--text-soft); }
+.cartera-fechas { grid-area: fechas; padding: var(--space-3) 0 var(--space-2); }
+.cartera-fechas-titulo { margin: 0; padding: 0 var(--space-4) var(--space-2); font-size: var(--text-caption); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-soft); }
+.cartera-fechas li { border-top: 1px solid var(--border); }
+.cartera-fecha {
+  display: grid; grid-template-columns: calc(7 * var(--space-2)) minmax(0, 1fr); gap: var(--space-2);
+  width: 100%; padding: var(--space-2) var(--space-4);
+  border: 0; background: transparent; font: inherit; text-align: left; color: var(--text); cursor: pointer;
+}
+.cartera-fecha:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+.cartera-fecha:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.cartera-fecha-dia { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-fecha-texto { display: grid; gap: 2px; min-width: 0; font-size: var(--text-note); }
+.cartera-fecha-texto small { font-size: var(--text-caption); color: var(--text-soft); }
+.cartera-fechas > .btn-quiet { margin: var(--space-2) var(--space-4) 0; }
+@media (max-width: 767px) {
+  .cartera-cabeza { display: none; }
+  .cartera-fila { grid-template-columns: minmax(0, 1fr) auto; padding-inline: var(--space-4); }
+  .cartera-proyecto { grid-column: 1 / -1; }
+}
