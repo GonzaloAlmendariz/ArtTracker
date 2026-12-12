@@ -305,7 +305,7 @@
 }
 .riel-c:not(.is-expandida) .riel-c-rotulo { opacity: 0; height: var(--space-2); padding: 0; }
 .riel-c-proyecto { height: auto; min-height: var(--riel-c-fila); padding-block: var(--space-1); }
-.riel-c-proyecto .riel-c-texto { color: var(--text); font-weight: 500; }
+.riel-c-proyecto .riel-c-texto { color: var(--text); font-weight: 500; -webkit-line-clamp: 3; }
 .riel-c-proyecto.is-abierto .riel-c-texto { font-weight: 650; }
 .riel-c-proyecto .riel-c-icono .icono-proyecto { flex: none; }
 .riel-c.is-expandida .riel-c-sub .riel-c-item { padding-left: calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2 + var(--space-4)); }
