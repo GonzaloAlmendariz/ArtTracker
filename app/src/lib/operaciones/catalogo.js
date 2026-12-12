@@ -11,6 +11,7 @@
 import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 
 export class ErrorOperacion extends Error {
@@ -493,6 +494,40 @@ const definiciones = [
       return mut.updEvento(a.id, { fecha: a.fecha, ...(a.horaInicio ? { horaInicio: a.horaInicio, horaFin: a.horaFin } : {}) });
     },
     resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
+  },
+
+  // ── Solo interfaz: reimportar un cronograma ─────────────────────────────
+  {
+    nombre: 'cronograma.reimportar',
+    grupo: 'plan',
+    titulo: 'Reimportar el cronograma',
+    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como «ya no aplica» lo importado antes que ya no aparece. Solo desde la app.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID,
+      plan: { type: 'object', description: 'El plan que devuelve analizarLibroCronograma (con activities).' },
+      desaparecidas: { type: 'string', enum: ['conservar', 'no_aplica'], default: 'conservar' },
+      updateDeadline: { type: 'boolean', default: true },
+      createDeliverables: { type: 'boolean', default: true },
+      feriados: { type: 'array', maxItems: 400 },
+    }, ['proyectoId', 'plan']),
+    construir: (a, d, ctx) => {
+      proyecto(d, a.proyectoId);
+      let r;
+      try {
+        r = aplicarReimportacion(d, { ...a, hoy: ctx.hoy, ahora: ctx.ahora });
+      } catch (error) {
+        if (error instanceof TypeError) falla(error.message, 'invalida');
+        throw error;
+      }
+      if (r.sinCerrar.length) falla(`No se pueden cerrar como «ya no aplica»: ${r.sinCerrar.map((x) => x.motivo).join('; ')}`, 'conflicto');
+      return () => r.datos;
+    },
+    resumen: (a, d, ctx) => {
+      const { totales: t } = planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy });
+      return `Reimportar el cronograma: ${t.nuevas} nuevas, ${t.cambian} cambian, ${t.iguales} iguales, ${t.desaparecidas} ya no están`;
+    },
+    detalle: (a, d, ctx) => planReimportacion(d, a.proyectoId, a.plan, { hoy: ctx.hoy }).lineas,
   },
 
   // ── Solo interfaz: destructivas ──────────────────────────────────────────
