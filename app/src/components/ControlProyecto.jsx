@@ -12,6 +12,7 @@ import { sugerirResponsableCompuerta } from '../lib/responsibility-governance.js
 import { responsablesActivos } from '../lib/team-management.js';
 import { proyectoFinalizado } from '../lib/project-lifecycle.js';
 import { fmtCorto, fmtFechaHora } from '../lib/domain.js';
+import { entregableEntregado } from '../lib/domain.js';
 import './control-proyecto.css';
 import SelectorFecha from './SelectorFecha.jsx';
 import { piezasDeNota } from '../lib/texto-corto.js';
@@ -61,7 +62,7 @@ const ETAPAS_POSTERIORES = ['preprocesamiento', 'procesamiento', 'entregables', 
 
 function estadoSugerido(data, proyecto, id) {
   const macros = data.macros.filter((m) => m.proyectoId === proyecto.id);
-  const entregados = proyecto.entregables.filter((e) => e.estado === 'entregado').length;
+  const entregados = proyecto.entregables.filter((e) => entregableEntregado(e)).length;
   if (id === 'transferencia') return proyecto.asignaciones?.length && proyecto.codigo ? 'aprobado' : 'en_revision';
   if (id === 'planificacion') return proyecto.etapas.length && macros.length ? 'aprobado' : proyecto.etapas.length ? 'en_revision' : 'pendiente';
   if (id === 'instrumentos') return proyecto.insumos.length ? 'en_revision' : 'pendiente';

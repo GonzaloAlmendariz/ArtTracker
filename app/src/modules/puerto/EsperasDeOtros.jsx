@@ -44,7 +44,7 @@ function FilaEspera({ item, grupo, hoy, data, mutate, onLlego, onAbrir }) {
         <span className="revision-ronda">{{ compromiso: 'Compromiso de una nota', insumo: 'Insumo por recibir', macro: 'Macro' }[item.kind] ?? 'Micro'}</span>
       </div>
       <button type="button" className="revision-fila-titulo" onClick={onAbrir}
-        title={{ compromiso: 'Abrir en la bitácora', insumo: 'Abrir en Entregables' }[item.kind] ?? 'Abrir en el plan de trabajo'}>
+        title={{ compromiso: 'Abrir en la bitácora', insumo: 'Abrir en Entregables' }[item.kind] ?? 'Abrir en el Plan'}>
         {titulo}
       </button>
       <dl className="revision-datos">

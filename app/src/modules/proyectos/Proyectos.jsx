@@ -569,7 +569,7 @@ export default function Proyectos({
                     const idsMacros = new Set(macrosDelProyecto.map((m) => m.id));
                     const microsDelProyecto = (data.micros ?? []).filter((m) => idsMacros.has(m.macroId));
                     return {
-                      entregables: (proyecto.entregables ?? []).filter((e) => e.estado !== 'entregado').length,
+                      entregables: (proyecto.entregables ?? []).filter((e) => !entregableCerrado(e)).length,
                       actividades: [...macrosDelProyecto, ...microsDelProyecto].filter((a) => a.estado !== 'hecha').length,
                     };
                   })()}
@@ -1439,7 +1439,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             ) : (
               <p>Todas las actividades del plan están hechas.</p>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir plan de trabajo</QuietAction>}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir el Plan</QuietAction>}
           </ViewRegion>
           <ViewRegion
             eyebrow="Entregables"
@@ -1482,7 +1482,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 )}
               </>
             )}
-            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir insumos y entregables</QuietAction>}
+            {!esLectura && <QuietAction onClick={() => onNavegar?.('insumos-entregables')}>Abrir Entregables</QuietAction>}
           </ViewRegion>
         </aside>
       </div>

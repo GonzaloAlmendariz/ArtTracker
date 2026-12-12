@@ -43,8 +43,12 @@ test('pedidosDeLote: hecho y mover para micros, macros y entregables', () => {
     { titulo: 'sin lote' },
   ];
   const hecha = pedidosDeLote(items, 'hecha');
-  assert.deepEqual(hecha.map((p) => p.op), ['actividad.marcar_hecha', 'actividad.marcar_hecha', 'entregable.cambiar_estado']);
-  assert.equal(hecha[2].args.estado, 'entregado');
+  assert.deepEqual(hecha.map((p) => p.op), ['vencidos.resolver', 'entregable.cambiar_estado']);
+  assert.deepEqual(hecha[0].args.items.map((i) => [i.tipo, i.accion]), [['micro', 'hecha'], ['macro', 'hecha']]);
+  assert.equal(hecha[1].args.estado, 'entregado');
+  const noAplica = pedidosDeLote(items, 'no_aplica');
+  assert.deepEqual(noAplica.map((p) => p.op), ['vencidos.resolver']);
+  assert.equal(noAplica[0].args.items[0].accion, 'no_aplica');
   const mover = pedidosDeLote(items, 'mover', '2026-12-18');
   assert.equal(mover[0].args.fecha, '2026-12-18');
   assert.deepEqual([mover[1].args.inicio, mover[1].args.fin], ['2026-12-18', '2026-12-18']);
@@ -62,5 +66,5 @@ test('urgenciasDeHoy: una micro vencida va a Atrasado con lote', () => {
   const r = urgenciasDeHoy(data, '2026-12-10');
   const piloto = r.grupos.atrasado.find((i) => i.titulo === 'Piloto');
   assert.ok(piloto);
-  assert.deepEqual(piloto.lote, { tipo: 'micro', id: 'mi1', inicio: null });
+  assert.deepEqual(piloto.lote, { tipo: 'micro', id: 'mi1', inicio: null, entregablesPendientes: 0 });
 });

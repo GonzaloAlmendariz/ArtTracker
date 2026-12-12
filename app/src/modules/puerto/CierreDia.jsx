@@ -125,7 +125,7 @@ function TareaCierre({ tarea, persona, proyecto, fase, registro, historial, ante
         {proyecto
           ? <ProyectoIdentidad proyecto={proyecto} size="micro" mostrarCodigo={false} sinFondo className="cierre-tarea-proyecto" />
           : tarea.tipo !== 'fija' && <span className="cierre-tarea-sin-proyecto">Sin proyecto</span>}
-        <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={{ compromiso: 'Abrir la nota en la bitácora', fija: 'Editar las tareas diarias' }[tarea.tipo] ?? 'Abrir en el plan de trabajo'}>
+        <button type="button" className="cierre-tarea-titulo" onClick={onAbrir} title={{ compromiso: 'Abrir la nota en la bitácora', fija: 'Editar las tareas diarias' }[tarea.tipo] ?? 'Abrir en el Plan'}>
           {tarea.titulo}
         </button>
         <span className="cierre-tarea-meta">

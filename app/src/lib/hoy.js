@@ -2,7 +2,7 @@
 // solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
-import { addDays, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro } from './domain.js';
+import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDays, entregableCerrado, fmtCorto, hoyISO, rangoMicro } from './domain.js';
 import { bandejaRevision } from './revision.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
@@ -164,7 +164,7 @@ export function urgenciasDeHoy(data, hoy = hoyISO()) {
         fecha: grupo === 'semana' ? inicio : fin,
         aviso: dias ? `Vencida hace ${dias} ${dias === 1 ? 'día' : 'días'}` : null,
         tono: dias ? 'vencido' : null,
-        lote: { tipo: kind, id: a.id, inicio: a.inicio ?? null },
+        lote: { tipo: kind, id: a.id, inicio: a.inicio ?? null, entregablesPendientes: bloqueoFinalizacionActividad(data, kind, a.id).pendientes.length },
         responsableIds: lista(a.responsableIds).length ? a.responsableIds : [a.responsableId].filter(Boolean),
         ruta: `/proyectos/${encodeURIComponent(a.proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${kind}:${a.id}`)}`,
       });
@@ -197,17 +197,23 @@ export function agendaDelDia(data, hoy = hoyISO()) {
 }
 
 // Salida rápida en lote desde Hoy (dic 2026): lo que mató el uso real fue el
-// plan desactualizado, así que lo vencido se cierra o se mueve de a varios.
-// Devuelve los pedidos para operaciones/aplicarLote (todo o nada).
+// plan desactualizado, así que lo vencido se cierra, se mueve o se da por
+// «ya no aplica» de a varios. Devuelve los pedidos para
+// operaciones/aplicarLote (todo o nada). Las actividades se cierran con
+// vencidos.resolver, que lleva con ellas sus entregables pendientes; un
+// entregable suelto solo se marca entregado o se mueve.
 export function pedidosDeLote(items = [], accion, fecha = null) {
+  const actividades = [];
   const pedidos = [];
   for (const item of items) {
     const l = item?.lote;
     if (!l) continue;
-    if (accion === 'hecha') {
-      pedidos.push(l.tipo === 'entregable'
-        ? { op: 'entregable.cambiar_estado', args: { proyectoId: l.proyectoId, entregableId: l.entregableId, estado: 'entregado' } }
-        : { op: 'actividad.marcar_hecha', args: { tipo: l.tipo, id: l.id } });
+    if (accion === 'hecha' || accion === 'no_aplica') {
+      if (l.tipo === 'entregable') {
+        if (accion === 'hecha') pedidos.push({ op: 'entregable.cambiar_estado', args: { proyectoId: l.proyectoId, entregableId: l.entregableId, estado: 'entregado' } });
+      } else {
+        actividades.push({ tipo: l.tipo, id: l.id, accion, ...(accion === 'no_aplica' ? { motivo: 'Ya no aplica (desde Hoy)' } : {}) });
+      }
     } else if (accion === 'mover' && fecha) {
       if (l.tipo === 'entregable') {
         pedidos.push({ op: 'entregable.mover_fecha', args: { proyectoId: l.proyectoId, entregableId: l.entregableId, fecha, motivo: 'Movido desde Hoy' } });
@@ -218,5 +224,14 @@ export function pedidosDeLote(items = [], accion, fecha = null) {
       }
     }
   }
+  if (actividades.length) {
+    const cerrarEntregables = items.some((i) => i?.lote && i.lote.tipo !== 'entregable' && i.lote.entregablesPendientes > 0);
+    pedidos.unshift({ op: 'vencidos.resolver', args: { items: actividades, ...(cerrarEntregables ? { cerrarEntregables: true } : {}) } });
+  }
   return pedidos;
+}
+
+// Cuántos entregables pendientes se cierran junto con las actividades.
+export function entregablesQueSeCierran(items = []) {
+  return items.reduce((n, i) => n + (i?.lote && i.lote.tipo !== 'entregable' ? i.lote.entregablesPendientes ?? 0 : 0), 0);
 }

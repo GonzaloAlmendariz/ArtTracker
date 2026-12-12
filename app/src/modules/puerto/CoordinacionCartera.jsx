@@ -175,7 +175,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                           <button
                             type="button"
                             onClick={() => abrirProyecto?.(actividad.proyectoId, `plan-trabajo?actividad=${encodeURIComponent(`${actividad.kind}:${actividad.id}`)}`)}
-                            title={`Abrir el plan de trabajo de ${proyecto?.nombre ?? 'este proyecto'}`}
+                            title={`Abrir el Plan de ${proyecto?.nombre ?? 'este proyecto'}`}
                           >
                             <span className="coord-actividad-nombre">{actividad.nombre}</span>
                             <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, del {fmtCorto(actividad.inicio)} al {fmtCorto(actividad.fin)}</span>
@@ -277,7 +277,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                   className="coord-flujo-fila"
                   key={fila.proyectoId}
                   onClick={() => abrirProyecto?.(fila.proyectoId, 'plan-trabajo')}
-                  title={`Abrir el plan de trabajo de ${proyecto.nombre}`}
+                  title={`Abrir el Plan de ${proyecto.nombre}`}
                 >
                   <span className="coord-flujo-nombre">
                     <IconoProyecto proyecto={proyecto} size="compacto" />
@@ -343,7 +343,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             </div>
           )}
           {desempeno.items.length > 0 && (
-            <QuietAction onClick={() => abrirProyecto?.(desempeno.items[0].proyectoId, 'plan-trabajo')}>Abrir plan de trabajo</QuietAction>
+            <QuietAction onClick={() => abrirProyecto?.(desempeno.items[0].proyectoId, 'plan-trabajo')}>Abrir el Plan</QuietAction>
           )}
         </ViewRegion>
 
@@ -442,7 +442,7 @@ export function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
     entregable: `Abrir ${item.nombre} en Entregables`,
     control: `Abrir el control en Controles y riesgos de ${nombreProyecto}`,
     'fecha-final': `Abrir la ficha de ${nombreProyecto}`,
-  }[item.tipo] ?? `Abrir el plan de trabajo de ${nombreProyecto}`;
+  }[item.tipo] ?? `Abrir el Plan de ${nombreProyecto}`;
   return (
     <li data-clave={item.clave ? '' : undefined}>
       <button type="button" onClick={() => onAbrir(item)} title={titulo}>

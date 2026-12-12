@@ -3,6 +3,7 @@ import { ReadInspector } from '../../components/ui.jsx';
 import { renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { contar, diasLaborables, ESTADO_LABEL, fmtLargo, hoyISO } from '../../lib/domain.js';
+import { entregableCerrado, entregableNoAplica } from '../../lib/domain.js';
 import { rangoLegible } from '../../lib/selector-fecha.js';
 import {
   IconBandera, IconDependencia, IconEditar, IconHistorial,
@@ -21,7 +22,7 @@ export default function GanttInspector({
   if (!detalle || !proyecto) return null;
   const esEtapa = detalle.kind === 'etapa';
   const tipo = esEtapa ? 'Fase' : detalle.kind === 'macro' ? 'Macro' : 'Micro';
-  const entregablesPendientes = entregables.filter((item) => item.estado !== 'entregado');
+  const entregablesPendientes = entregables.filter((item) => !entregableCerrado(item));
   const razonBloqueo = detalle.kind === 'macro' && entregablesPendientes.length
     ? `${entregablesPendientes.length} ${entregablesPendientes.length === 1 ? 'entregable pendiente debe' : 'entregables pendientes deben'} marcarse como ${entregablesPendientes.length === 1 ? 'entregado' : 'entregados'}.`
     : undefined;
@@ -51,7 +52,7 @@ export default function GanttInspector({
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={!readOnly && <>
-        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir plan de trabajo</button>
+        <button className="btn-ghost" onClick={onAbrirProyecto}>Abrir el Plan</button>
         <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar programación</button>
       </>}
     >
@@ -84,7 +85,7 @@ export default function GanttInspector({
           <header><IconEntregable aria-hidden="true" /><span><small>Resultados de la macro</small><strong>{entregables.length ? `${entregables.length} ${entregables.length === 1 ? 'entregable' : 'entregables'}` : 'Sin entregables asociados'}</strong></span></header>
           {entregables.length ? <div>{entregables.map((entregable) => (
             <button type="button" key={entregable.id} data-estado={entregable.estado} onClick={() => onAbrirEntregable?.(entregable.id)}>
-              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
+              <i aria-hidden="true" /><span><strong>{entregable.nombre}</strong><small>{entregableNoAplica(entregable) ? 'Ya no aplica' : entregable.estado === 'entregado' ? 'Entregado' : entregable.estado === 'en_curso' ? 'En curso y bloquea el cierre' : 'Pendiente y bloquea el cierre'}</small></span>
             </button>
           ))}</div> : <p>La macro puede finalizar sin producir un entregable. Si existe un resultado formal, vincúlalo desde Entregables.</p>}
         </section>

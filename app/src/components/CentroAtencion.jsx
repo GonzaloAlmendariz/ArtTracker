@@ -95,7 +95,7 @@ const ABRIR_POR_DESTINO = {
   dependencia: 'Abrir el cronograma',
   proyecto: 'Abrir el cronograma',
   'linea-base': 'Abrir el cronograma',
-  'plan-trabajo': 'Abrir el plan de trabajo',
+  'plan-trabajo': 'Abrir el Plan',
   gobernanza: 'Asignar funciones',
   bitacora: 'Abrir en la bitácora',
   compromiso: 'Abrir en el calendario',

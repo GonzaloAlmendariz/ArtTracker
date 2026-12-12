@@ -1,6 +1,6 @@
 /* Barra inferior del celular (núcleo simple, dic 2026). Solo bajo 768 px:
    ahí el menú lateral se oculta y la app queda en una columna. */
-.barra-inferior { display: none; }
+.barra-inferior, .barra-superior-ajustes { display: none; }
 
 @media (max-width: 767px) {
   .app-shell,
@@ -18,15 +18,64 @@
     padding: var(--space-3) var(--space-3) 0;
   }
 
+  /* Tab bar de iOS: cuatro pestañas en una cápsula flotante y Buscar en un
+     círculo aparte; el contenido pasa por debajo con el fondo esmerilado. */
   .barra-inferior {
-    grid-row: 2;
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
-    background: var(--surface-2);
-    border-top: 1px solid var(--border);
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0 var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
+    pointer-events: none;
     z-index: 20;
   }
+  .barra-inferior-pestanas,
+  .barra-inferior-buscar {
+    pointer-events: auto;
+    background: color-mix(in srgb, var(--surface-2) 82%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-popover);
+  }
+  .barra-inferior-pestanas {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+  }
+  .barra-inferior-buscar {
+    display: grid; place-items: center; flex: none;
+    width: calc(var(--toque-minimo) + var(--space-3));
+    height: calc(var(--toque-minimo) + var(--space-3));
+    border-radius: var(--radius-pill);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .barra-inferior-buscar svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
+  .barra-inferior-buscar:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+  /* Que lo último de cada vista no quede bajo la barra flotante. */
+  .app-shell > .app-main { padding-bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)); }
+
+  /* Ajustes (y los destinos opcionales) arriba a la derecha. */
+  .barra-superior-ajustes {
+    display: block;
+    position: fixed;
+    top: calc(var(--space-2) + env(safe-area-inset-top));
+    right: var(--space-3);
+    z-index: 20;
+  }
+  .barra-superior-ajustes .barra-superior-boton {
+    display: grid; place-items: center;
+    width: var(--toque-minimo); height: var(--toque-minimo); min-height: 0; padding: 0;
+    border: 1px solid var(--border); border-radius: var(--radius-pill);
+    background: var(--surface-2); color: var(--text-soft);
+    cursor: pointer;
+  }
+  .app-shell .page-header-copy { padding-right: calc(var(--toque-minimo) + var(--space-2)); }
+
   .barra-inferior-celda { display: grid; min-width: 0; }
   .barra-inferior-celda > * { min-width: 0; }
 
@@ -51,7 +100,7 @@
   }
   .barra-inferior .barra-inferior-item * { font-size: var(--text-micro); font-weight: 600; line-height: 1.2; }
   .barra-inferior .barra-inferior-item svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
-  .barra-inferior-celda.is-activo .barra-inferior-item { color: var(--primary); }
+  .barra-inferior-celda.is-activo .barra-inferior-item { color: var(--primary); background: var(--primary-soft); border-radius: var(--radius-pill); }
   .barra-inferior-celda.is-activo .barra-inferior-item svg { stroke-width: 2.25; }
   .barra-inferior .barra-inferior-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 

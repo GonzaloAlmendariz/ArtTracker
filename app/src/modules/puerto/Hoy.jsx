@@ -7,7 +7,7 @@ import { aplicarLote } from '../../lib/operaciones/index.js';
 import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
-import { GRUPOS_URGENCIA, pedidosDeLote, urgenciasDeHoy } from '../../lib/hoy.js';
+import { GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
   IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
@@ -49,6 +49,8 @@ export default function Hoy({ data, hoy, navegar }) {
     if (nuevo.has(clave)) nuevo.delete(clave); else nuevo.add(clave);
     return nuevo;
   });
+  const soloActividades = elegidos.some((i) => i.lote.tipo !== 'entregable');
+  const arrastra = entregablesQueSeCierran(elegidos);
   const todasMarcadas = conLote.length > 0 && elegidos.length === conLote.length;
   const marcarTodas = () => setMarcadas(todasMarcadas ? new Set() : new Set(conLote.map((i) => i.clave)));
 
@@ -69,9 +71,11 @@ export default function Hoy({ data, hoy, navegar }) {
         const res = aplicarLote(d, pedidos, ctx);
         return res.ok ? res.datos : d;
       },
-      mensaje: accion === 'hecha'
-        ? (pedidos.length === 1 ? 'Se marcó 1 como hecha' : `Se marcaron ${pedidos.length} como hechas`)
-        : (pedidos.length === 1 ? `Se movió 1 al ${fmtCorto(nuevaFecha)}` : `Se movieron ${pedidos.length} al ${fmtCorto(nuevaFecha)}`),
+      mensaje: {
+        hecha: elegidos.length === 1 ? 'Se marcó como hecha' : `Se marcaron ${elegidos.length} como hechas`,
+        no_aplica: elegidos.length === 1 ? 'Se marcó que ya no aplica' : `Se marcaron ${elegidos.length} como «ya no aplica»`,
+        mover: elegidos.length === 1 ? `Se movió al ${fmtCorto(nuevaFecha)}` : `Se movieron ${elegidos.length} al ${fmtCorto(nuevaFecha)}`,
+      }[accion],
       uniqueID: 'hoy-lote',
     });
     setMarcadas(new Set());
@@ -115,7 +119,11 @@ export default function Hoy({ data, hoy, navegar }) {
                     <>
                       <button type="button" className="btn-cta" onClick={() => aplicar('hecha')}>Marcar hecho</button>
                       <button type="button" className="btn-ghost" onClick={() => setMoviendo(true)}>Mover fecha</button>
+                      <button type="button" className="btn-ghost" disabled={!soloActividades} title={soloActividades ? 'Queda cerrada con esa marca; no se borra y se puede reabrir' : 'Solo para actividades del plan'} onClick={() => aplicar('no_aplica')}>Ya no aplica</button>
                     </>
+                  )}
+                  {!moviendo && arrastra > 0 && (
+                    <p className="hoy-lote-nota">{arrastra === 1 ? 'Incluye 1 entregable pendiente de esas actividades, que se cierra con ellas.' : `Incluye ${arrastra} entregables pendientes de esas actividades, que se cierran con ellas.`}</p>
                   )}
                   {error && <p className="hoy-lote-error" role="alert">{error}</p>}
                 </div>

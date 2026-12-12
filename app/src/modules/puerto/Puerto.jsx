@@ -13,6 +13,7 @@ import {
   progresoProyecto, macrosDe, fmtCorto, diffDays, rangoMicro,
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
+import { entregableCerrado } from '../../lib/domain.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
@@ -178,7 +179,7 @@ export default function Puerto({
     ].filter((a) => idsActivos.has(a.proyectoId) && a.estado !== 'hecha' && a.fin && a.fin < hoy).length;
     const entregables30 = activos
       .flatMap((p) => p.entregables)
-      .filter((e) => e.estado !== 'entregado' && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
+      .filter((e) => !entregableCerrado(e) && e.fecha >= hoy && diffDays(hoy, e.fecha) <= 30).length;
     const semana = lunesDe(hoy);
     const carga = matrizCarga(data, [semana]).get(semana);
     const sobrecargados = [...(carga?.entries() ?? [])]

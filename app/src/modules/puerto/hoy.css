@@ -64,6 +64,7 @@
 }
 .hoy-lote .btn-cta, .hoy-lote .btn-ghost { align-self: flex-end; }
 .hoy-lote-cuenta { align-self: center; margin-right: auto; font-size: var(--text-note); font-weight: 600; color: var(--text); }
+.hoy-lote-nota { flex-basis: 100%; margin: 0; font-size: var(--text-caption); color: var(--text-soft); }
 .hoy-lote-error { flex-basis: 100%; margin: 0; font-size: var(--text-caption); color: var(--danger-fg); }
 button.hoy-grupo-mas { margin: var(--space-1) var(--space-4); }
 @media (max-width: 767px) {
