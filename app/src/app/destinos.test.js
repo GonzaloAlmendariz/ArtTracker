@@ -32,11 +32,25 @@ test('el plan del proyecto es un solo destino con Lista y Gantt', () => {
   assert.deepEqual(pestanasDeDestino(plan, {}).map((p) => p.etiqueta), ['Lista', 'Gantt']);
 });
 
-test('el riel en C: con todo lo opcional apagado, cinco grupos; el del proyecto reúne Resumen, Plan, Gantt y Entregables', () => {
-  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'cartera', 'proyecto', 'notas', 'calendario']);
-  const proyecto = gruposVisibles({}).find((g) => g.id === 'proyecto');
-  assert.deepEqual(seccionesDeGrupo(proyecto, {}).map((s) => s.titulo), ['Resumen', 'Plan', 'Gantt', 'Entregables']);
-  assert.equal(grupoDeDestino('plan').id, 'proyecto');
+test('el riel en C (variante B): cuatro grupos; Proyectos reúne las secciones del proyecto y las de todos', () => {
+  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario']);
+  const proyectos = gruposVisibles({}).find((g) => g.id === 'proyectos');
+  const secciones = seccionesDeGrupo(proyectos, {});
+  assert.deepEqual(secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => s.titulo), ['Resumen', 'Plan', 'Entregables']);
+  assert.deepEqual(secciones.filter((s) => s.soloPestana).map((s) => s.titulo), ['Gantt']);
+  assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Cómo van', 'Cronograma general']);
+  assert.equal(grupoDeDestino('plan').id, 'proyectos');
+  assert.equal(grupoDeDestino('proyectos').id, 'proyectos');
   const todo = { modulos: { presupuesto: true, riesgos: true, indicadores: true, equipo: true, cierre: true } };
   assert.ok(gruposVisibles(todo).some((g) => g.id === 'equipo'));
+});
+
+test('un nombre por lugar: la C, el título y la paleta dicen lo mismo', async () => {
+  const { findNavigationSection } = await import('./navigation.js');
+  const todo = { modulos: Object.fromEntries(MODULOS_OPCIONALES.map((m) => [m.id, true])) };
+  for (const grupo of gruposVisibles(todo)) {
+    for (const s of seccionesDeGrupo(grupo, todo)) {
+      assert.equal(findNavigationSection(s.moduleId, s.sectionId).label, s.titulo, `${s.clave}: la C dice «${s.titulo}»`);
+    }
+  }
 });

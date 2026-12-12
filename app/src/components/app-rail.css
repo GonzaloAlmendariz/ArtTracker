@@ -106,7 +106,7 @@
 /* Sin franja lateral (regla del dueño, 12 dic 2026): el activo se nota por
    el tono de fondo y la pestaña de carpeta que lo une a la C. */
 .rail-objeto-punto {
-  position: absolute; right: var(--space-1); bottom: var(--space-1);
+  position: absolute; right: var(--space-2); top: var(--space-2);
   width: var(--space-2); height: var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--p-color);
@@ -293,3 +293,29 @@
   letter-spacing: -.01em;
   white-space: nowrap;
 }
+
+/* --- C de Proyectos (variante B) ----------------------------------------
+   Proyectos fijados y activos; el abierto despliega sus secciones. */
+.riel-c-rotulo {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--text-micro); font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  white-space: nowrap; overflow: hidden;
+  transition: opacity var(--dur-fast) var(--ease-std);
+}
+.riel-c:not(.is-expandida) .riel-c-rotulo { opacity: 0; height: var(--space-2); padding: 0; }
+.riel-c-proyecto { height: auto; min-height: var(--riel-c-fila); padding-block: var(--space-1); }
+.riel-c-proyecto .riel-c-texto { color: var(--text); font-weight: 500; }
+.riel-c-proyecto.is-abierto .riel-c-texto { font-weight: 650; }
+.riel-c-proyecto .riel-c-icono .icono-proyecto { flex: none; }
+.riel-c.is-expandida .riel-c-sub .riel-c-item { padding-left: calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2 + var(--space-4)); }
+.riel-c-conteo {
+  margin-left: auto; flex: none;
+  min-width: var(--h-badge); padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption); font-weight: 600; text-align: center; line-height: var(--h-badge);
+}
+.riel-c-conteo[data-tono="vencido"] { background: var(--danger-bg); color: var(--danger-fg); }
+.riel-c-conteo[data-tono="revision"] { background: var(--info-bg); color: var(--info-fg); }
+.riel-c:not(.is-expandida) .riel-c-conteo { display: none; }
+.riel-c-accion { color: var(--brand-primary); font-weight: 600; }

@@ -27,9 +27,9 @@ export const DESTINOS = Object.freeze([
     ['panorama:estado-alertas', 'Alertas'],
   ]),
   destino('proyectos', 'Proyectos', [
-    ['panorama:vista-general', 'Cartera'],
+    ['panorama:vista-general', 'Todos los proyectos'],
     ['panorama:resumen-operativo', 'Cómo van'],
-    ['panorama:linea-tiempo', 'Cronograma'],
+    ['panorama:linea-tiempo', 'Cronograma general'],
     ['panorama:coordinacion', 'Coordinación'],
     ['panorama:indicadores', 'Indicadores'],
   ]),
@@ -111,12 +111,23 @@ export function destinosVisibles(ajustes) {
 export const GRUPOS_RIEL = Object.freeze([
   // `corto`: la etiqueta bajo el icono del riel (cabe en su ancho).
   Object.freeze({ id: 'hoy', titulo: 'Hoy', corto: 'Hoy', destinos: ['hoy'] }),
-  Object.freeze({ id: 'cartera', titulo: 'Proyectos', corto: 'Cartera', destinos: ['proyectos'] }),
-  Object.freeze({ id: 'proyecto', titulo: 'Proyecto', corto: 'Proyecto', destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre'], conObjeto: true }),
+  // Variante B (elegida por el dueño el 12 dic 2026): Cartera y Proyecto se
+  // funden en «Proyectos». La C lista los proyectos fijados y activos; el
+  // abierto despliega sus secciones dentro, y al pie quedan las vistas de
+  // todos los proyectos.
+  Object.freeze({
+    id: 'proyectos', titulo: 'Proyectos', corto: 'Proyectos',
+    destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre', 'proyectos'],
+    conProyectos: true,
+  }),
   Object.freeze({ id: 'notas', titulo: 'Notas', corto: 'Notas', destinos: ['notas'] }),
   Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Calendario', destinos: ['calendario'] }),
   Object.freeze({ id: 'equipo', titulo: 'Equipo', corto: 'Equipo', destinos: ['equipo'] }),
 ]);
+
+// Secciones que son un modo de otra y no un lugar: viven como pestaña en el
+// título de su página (Plan: Lista | Gantt), no como fila de la C.
+const SOLO_PESTANA = new Set(['proyectos:cronograma']);
 
 // En la C del proyecto, cada sección se nombra como su lugar.
 const NOMBRE_EN_RIEL = Object.freeze({
@@ -141,8 +152,11 @@ export function seccionesDeGrupo(grupo, ajustes) {
   const visibles = new Set(destinosVisibles(ajustes).map((d) => d.id));
   return grupo.destinos
     .filter((id) => visibles.has(id))
-    .flatMap((id) => pestanasDeDestino(DESTINOS.find((d) => d.id === id), ajustes))
-    .map((s) => ({ ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta }));
+    .flatMap((id) => {
+      const destino = DESTINOS.find((d) => d.id === id);
+      return pestanasDeDestino(destino, ajustes).map((s) => ({ ...s, deProyecto: destino.deProyecto }));
+    })
+    .map((s) => ({ ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta, soloPestana: SOLO_PESTANA.has(s.clave) }));
 }
 
 export function gruposVisibles(ajustes) {

@@ -2729,8 +2729,8 @@ function MarcaVencida({ estado, fin, espera = null, momento = null }) {
     const tarde = esperaVencida(espera, hoy);
     return (
       <MarcaEstado tono="espera" className="acts-vencida tnum" data-espera={tarde ? 'tarde' : 'activa'}
-        title={[espera.que, espera.hasta ? `Respuesta esperada hasta el ${fmtLargo(espera.hasta)}` : null].filter(Boolean).join('. ')}>
-        {tarde ? `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}` : textoEspera(espera)}
+        title={[espera.de ? `Se espera a ${espera.de}` : null, espera.que, espera.hasta ? `Respuesta esperada hasta el ${fmtLargo(espera.hasta)}` : null].filter(Boolean).join('. ')}>
+        {tarde ? `Sin respuesta${espera.de ? ` de ${String(espera.de).split(' (')[0]}` : ''}` : textoEspera(espera)}
       </MarcaEstado>
     );
   }

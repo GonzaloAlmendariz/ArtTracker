@@ -12,7 +12,8 @@ import IsotipoVivo from './IsotipoVivo.jsx';
 // Navegación primaria (D23, el sello de la app): un riel fijo de grupos con
 // icono, centrados, y a su lado el riel en C con las secciones del grupo
 // activo. Núcleo simple (dic 2026): los grupos son los lugares del núcleo
-// (Hoy, Proyectos, Proyecto, Notas, Calendario; Equipo si está encendido).
+// (Hoy, Proyectos, Notas, Calendario; Equipo si está encendido). En
+// Proyectos la C lista los proyectos y despliega el abierto (variante B).
 // Elegir otro grupo lo abre en su última sección y muestra su C; hacer clic
 // en el grupo activo muestra u oculta la C. Con el teclado: flechas
 // arriba/abajo recorren grupos, derecha entra a la C e izquierda o Escape
@@ -119,7 +120,7 @@ export function AppSidebar({
                   {m.corto && <span className="rail-etiqueta" aria-hidden="true">{m.corto}</span>}
                   {/* En Proyectos, un punto con el color del proyecto abierto
                       recuerda el objeto aunque la C esté oculta. */}
-                  {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
+                  {colorProyecto && activo && !abierta && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
                   {m.conAviso && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}

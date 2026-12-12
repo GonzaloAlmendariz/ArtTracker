@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import SelectorDeObjeto from './SelectorDeObjeto.jsx';
 import IconoProyecto from './IconoProyecto.jsx';
-import { IconBuscar } from '../lib/icons.js';
+import { IconAgregar, IconBuscar } from '../lib/icons.js';
+import { proyectoOperativo } from '../lib/project-lifecycle.js';
 import { navigationPath } from '../app/navigation.js';
 import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
@@ -35,6 +35,26 @@ function leerMedidas(host) {
     reducido: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     expandida: px('--riel-c-ancho'),
   };
+}
+
+// Proyectos de la C de Proyectos: los fijados y, después, los activos más
+// recientes, con un tope para que la C no crezca sin fin (el resto está en
+// «Todos los proyectos»). El abierto siempre está.
+const TOPE_PROYECTOS = 6;
+function proyectosDeLaC(objeto) {
+  const todos = objeto.proyectos ?? [];
+  const idsFijados = (objeto.fijados ?? []).filter((id) => todos.some((p) => p.id === id));
+  const fijados = idsFijados.map((id) => todos.find((p) => p.id === id));
+  const recientes = (objeto.recientes ?? []).map((r) => (typeof r === 'string' ? r : r?.id));
+  const orden = (p) => { const i = recientes.indexOf(p.id); return i < 0 ? recientes.length : i; };
+  const resto = todos.filter((p) => proyectoOperativo(p) && !idsFijados.includes(p.id))
+    .sort((a, b) => orden(a) - orden(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  let activos = resto.slice(0, Math.max(0, TOPE_PROYECTOS - fijados.length));
+  const abierto = objeto.proyecto;
+  if (abierto && !idsFijados.includes(abierto.id) && !activos.some((p) => p.id === abierto.id)) {
+    activos = [abierto, ...activos].slice(0, Math.max(1, TOPE_PROYECTOS - fijados.length));
+  }
+  return { fijados, activos };
 }
 
 function seccionPath(modulo, seccion, proyectoActivoId) {
@@ -93,9 +113,12 @@ export default function RielC({
     return () => document.documentElement.classList.remove('riel-c-ensanchada');
   }, [expandida]);
 
-  const esProyectos = Boolean(m?.conObjeto ?? m?.id === 'proyectos') && Boolean(objeto);
+  // Variante B: el grupo Proyectos lista los proyectos y despliega el abierto.
+  const conProyectos = Boolean(m?.conProyectos) && Boolean(objeto);
+  const esProyectos = conProyectos && Boolean(objeto?.proyecto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
-  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}`;
+  const listaProyectos = conProyectos ? proyectosDeLaC(objeto) : { fijados: [], activos: [] };
+  const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}|${[...listaProyectos.fijados, ...listaProyectos.activos].map((p) => p.id).join(',')}`;
 
   const dibujar = useCallback((ahora) => {
     const host = hostRef.current;
@@ -328,6 +351,69 @@ export default function RielC({
   const reabierta = previo.current.abierto && previo.current.modulo !== m?.id;
   let indice = 0;
 
+  // Una sección de la C (enlace con icono y nombre; con número si pide algo).
+  const filaSeccion = (s, { sub = false } = {}) => {
+    const aviso = (s.conAviso ?? (m.id === 'panorama' && s.id === 'estado-alertas')) && urgentes?.total > 0 ? urgentes : null;
+    const base = s.to !== undefined ? s.to : seccionPath(m, s, proyectoActivoId);
+    const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
+    const conteo = sub ? objeto?.conteos?.[s.id] ?? null : null;
+    // Plan y Gantt son el mismo lugar: Plan queda marcado en los dos modos.
+    const tambien = s.sectionId === 'plan-trabajo' ? location.pathname.endsWith('/cronograma') : false;
+    const Icono = s.Icon;
+    const contenido = (
+      <>
+        <span className="riel-c-icono">
+          {Icono && <Icono aria-hidden="true" />}
+          {aviso && <b className="riel-c-aviso tnum" aria-hidden="true">{aviso.total}</b>}
+        </span>
+        <span className="riel-c-texto">{s.titulo}</span>
+        {conteo && <b className="riel-c-conteo tnum" data-tono={conteo.tono} aria-hidden="true">{conteo.total}</b>}
+      </>
+    );
+    return (
+      <li key={s.id} className={sub ? 'riel-c-sub' : undefined} style={{ '--i': indice++ }}>
+        {to ? (
+          <NavLink
+            to={to}
+            end
+            className={({ isActive }) => `riel-c-item ${isActive || tambien ? 'active' : ''}`}
+            aria-label={aviso
+              ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}`
+              : conteo ? `${s.titulo} · ${conteo.texto}` : undefined}
+          >
+            {contenido}
+          </NavLink>
+        ) : (
+          // Sin proyecto elegido la sección se ve desactivada; no
+          // desaparece en silencio (contrato §5.5).
+          <span className="riel-c-item is-disabled" aria-disabled="true" title="Elige un proyecto">
+            {contenido}
+          </span>
+        )}
+      </li>
+    );
+  };
+
+  // Un proyecto en la C: un clic lo abre en su última sección; el abierto
+  // despliega sus secciones debajo, con sus números.
+  const filaProyecto = (p) => {
+    const abiertoAqui = p.id === objeto.proyecto?.id;
+    return [
+      <li key={`p-${p.id}`} style={{ '--i': indice++, '--p-color': p.color ?? undefined }}>
+        <button
+          type="button"
+          className={`riel-c-item riel-c-proyecto ${abiertoAqui ? 'is-abierto' : ''}`}
+          aria-expanded={abiertoAqui}
+          onClick={() => objeto.onSeleccionar(p.id)}
+        >
+          <span className="riel-c-icono"><IconoProyecto proyecto={p} size="proyecto" /></span>
+          <span className="riel-c-texto">{p.nombre}</span>
+        </button>
+      </li>,
+      ...(abiertoAqui ? m.secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => filaSeccion(s, { sub: true })) : []),
+    ];
+  };
+
   return (
     <>
       <svg className={`riel-superficie ${expandida ? 'is-expandida' : ''}`} aria-hidden="true" focusable="false">
@@ -364,67 +450,22 @@ export default function RielC({
             style={reabierta ? { '--riel-c-inicio': 'var(--dur-stagger)' } : undefined}
           >
             <li ref={indicadorRef} className="riel-c-indicador" aria-hidden="true" />
-            {esProyectos && (
+            {conProyectos ? (
               <>
-                <li className="riel-c-fila-objeto" style={{ '--i': indice++ }}>
-                  <SelectorDeObjeto
-                    proyectos={objeto.proyectos}
-                    proyecto={objeto.proyecto}
-                    recientes={objeto.recientes}
-                    fijados={objeto.fijados}
-                    onSeleccionar={objeto.onSeleccionar}
-                    onNuevo={objeto.onNuevo}
-                    onAbiertoCambia={setSelectorAbierto}
-                    placement="end"
-                    disparadorClase="riel-c-item riel-c-objeto"
-                    contenidoDisparador={(proyecto) => (
-                      <>
-                        <span className="riel-c-icono">
-                          {proyecto ? <IconoProyecto proyecto={proyecto} size="proyecto" /> : <IconBuscar aria-hidden="true" />}
-                        </span>
-                        <span className="riel-c-texto">{proyecto ? proyecto.nombre : 'Elige un proyecto'}</span>
-                      </>
-                    )}
-                  />
-                </li>
+                {listaProyectos.fijados.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Fijados</li>}
+                {listaProyectos.fijados.map((p) => filaProyecto(p))}
+                {listaProyectos.activos.length > 0 && <li className="riel-c-rotulo" aria-hidden="true">Activos</li>}
+                {listaProyectos.activos.map((p) => filaProyecto(p))}
                 <li className="riel-c-separador" aria-hidden="true" />
-              </>
-            )}
-            {m.secciones.map((s) => {
-              const aviso = (s.conAviso ?? (m.id === 'panorama' && s.id === 'estado-alertas')) && urgentes?.total > 0 ? urgentes : null;
-              const base = s.to !== undefined ? s.to : seccionPath(m, s, proyectoActivoId);
-              const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
-              const Icono = s.Icon;
-              const contenido = (
-                <>
-                  <span className="riel-c-icono">
-                    {Icono && <Icono aria-hidden="true" />}
-                    {aviso && <b className="riel-c-aviso tnum" aria-hidden="true">{aviso.total}</b>}
-                  </span>
-                  <span className="riel-c-texto">{s.titulo}</span>
-                </>
-              );
-              return (
-                <li key={s.id} style={{ '--i': indice++ }}>
-                  {to ? (
-                    <NavLink
-                      to={to}
-                      end
-                      className="riel-c-item"
-                      aria-label={aviso ? `${s.titulo} · ${aviso.total} para atender hoy${aviso.alcance === 'mi-equipo' ? ' de tu equipo' : ''}` : undefined}
-                    >
-                      {contenido}
-                    </NavLink>
-                  ) : (
-                    // Sin proyecto elegido la sección se ve desactivada; no
-                    // desaparece en silencio (contrato §5.5).
-                    <span className="riel-c-item is-disabled" aria-disabled="true" title="Elige un proyecto">
-                      {contenido}
-                    </span>
-                  )}
+                {m.secciones.filter((s) => !s.deProyecto).map((s) => filaSeccion(s))}
+                <li style={{ '--i': indice++ }}>
+                  <button type="button" className="riel-c-item riel-c-accion" onClick={objeto.onNuevo}>
+                    <span className="riel-c-icono"><IconAgregar aria-hidden="true" /></span>
+                    <span className="riel-c-texto">Nuevo proyecto</span>
+                  </button>
                 </li>
-              );
-            })}
+              </>
+            ) : m.secciones.map((s) => filaSeccion(s))}
           </ul>
         </nav>
       )}

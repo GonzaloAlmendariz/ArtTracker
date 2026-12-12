@@ -22,3 +22,12 @@
   background: color-mix(in srgb, var(--brand-primary) 12%, transparent);
   color: var(--brand-primary);
 }
+
+/* Modos junto al título (Plan: Lista | Gantt), visibles en toda pantalla. */
+.page-header-titulo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); min-width: 0; }
+.pestanas-destino.es-modo {
+  margin: 0; padding: 2px;
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  background: var(--surface-paper);
+}
+.pestanas-destino.es-modo .pestanas-destino-item { font-size: var(--text-note); padding: calc(var(--space-1) / 2) var(--space-3); }

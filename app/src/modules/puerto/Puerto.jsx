@@ -70,8 +70,8 @@ const ALIASES_SECCION = {
 
 const TITULO_SECCION = {
   hoy: 'Hoy',
-  'linea-tiempo': 'Cronograma',
-  'vista-general': 'Cartera',
+  'linea-tiempo': 'Cronograma general',
+  'vista-general': 'Todos los proyectos',
   'resumen-operativo': 'Cómo van',
   coordinacion: 'Coordinación',
   'cierre-dia': 'Cierre del día',
@@ -188,7 +188,7 @@ export default function Puerto({
     : null;
   const barraDeVista = {
     'vista-general': {
-      label: 'Opciones de la Cartera',
+      label: 'Opciones de Todos los proyectos',
       value: enfoqueGeneral,
       onChange: (valor) => cambiarModo('enfoque', valor, 'resumen'),
       options: [{ id: 'resumen', label: 'Resumen' }, { id: 'etapas', label: 'Por etapa' }],
