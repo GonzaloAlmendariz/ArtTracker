@@ -2,7 +2,15 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { pwaNube } from './pwa/plugin.js';
 
+// Sello de la publicación (solo se muestra en build:nube): fecha en hora de
+// Lima y commit, para confirmar desde la app qué versión está en la web.
+const PUBLICACION = {
+  fecha: new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' }).format(new Date()),
+  commit: (process.env.GITHUB_SHA ?? '').slice(0, 7),
+};
+
 export default defineConfig({
+  define: { __PUBLICACION__: JSON.stringify(PUBLICACION) },
   // pwaNube solo actúa en build:nube (VITE_BACKEND=nube).
   plugins: [react(), pwaNube()],
   base: './',
