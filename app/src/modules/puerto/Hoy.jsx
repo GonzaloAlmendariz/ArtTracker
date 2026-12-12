@@ -1,11 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
-import { BandejaCorreo, PegarCorreo } from '../../components/BandejaCorreo.jsx';
+import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
 import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
 import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
@@ -17,7 +16,7 @@ import {
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
-  IconCorreo, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
+  IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
 } from '../../lib/icons.js';
 import './hoy.css';
 
@@ -50,20 +49,9 @@ export default function Hoy({ data, hoy, navegar }) {
   const rapida = useCierreRapido({ data, hoy });
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(false);
-  const [pegando, setPegando] = useState(false);
-  // ⌘K › «Pegar un correo» llega con ?correo=1.
-  const [parametros, setParametros] = useSearchParams();
-  useEffect(() => {
-    if (parametros.get('correo') !== '1') return;
-    setPegando(true);
-    const siguiente = new URLSearchParams(parametros);
-    siguiente.delete('correo');
-    setParametros(siguiente, { replace: true });
-  }, [parametros, setParametros]);
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
   // anota el avance en el Resumen del proyecto.
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
-  const pegarRef = useRef(null);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
@@ -111,19 +99,11 @@ export default function Hoy({ data, hoy, navegar }) {
       <section className="panel hoy-principal" aria-labelledby="hoy-frase">
         <header className="hoy-cabeza">
           <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
-          <span className="hoy-cabeza-acciones">
-            {!soloLectura && (
-              <button ref={pegarRef} type="button" className="btn-ghost" onClick={() => setPegando(true)}>
-                <IconCorreo aria-hidden="true" /> Pegar un correo
-              </button>
-            )}
-            <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
-              <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
-            </button>
-          </span>
+          <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
+            <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
+          </button>
         </header>
-        {pegando && <PegarCorreo data={data} onCerrar={() => setPegando(false)} restoreFocusRef={pegarRef} />}
-        <BandejaCorreo data={data} navegar={irA} />
+        <BandejaPropuestas data={data} navegar={irA} />
         {GRUPOS_URGENCIA.map((g) => {
           const items = r.grupos[g.id];
           if (!items.length) return null;

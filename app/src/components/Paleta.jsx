@@ -63,7 +63,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       { id: 'act:reunion', label: 'Registrar reunión de estatus', auxiliaryData: { group: 'Acciones', aliases: ['reunión', 'estatus', 'lunes', 'nota'] } },
       { id: 'act:revisar', label: 'Ver lo que está por revisar', auxiliaryData: { group: 'Acciones', aliases: ['por revisar', 'pendientes', 'alertas', 'mi equipo'] } },
       { id: 'act:reporte', label: 'Ingresar reporte del día', auxiliaryData: { group: 'Acciones', aliases: ['reporte', 'pegar reporte', 'reporte diario', 'lo de hoy', 'pendientes del día'] } },
-      { id: 'act:correo', label: 'Pegar un correo', auxiliaryData: { group: 'Acciones', aliases: ['correo', 'mail', 'email', 'bandeja', 'desde tu correo'] } },
       { id: 'act:registrar', label: 'Escribir nota', auxiliaryData: { group: 'Acciones', aliases: ['nota', 'bitácora', 'registrar entrada', 'apunte'] } },
       { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
       { id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } },
@@ -178,7 +177,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       : '/equipo/integrantes');
     else if (tipo === 'macro' || tipo === 'micro') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/plan-trabajo?actividad=${tipo}:${encodeURIComponent(detalle)}`);
     else if (tipo === 'nota') acciones.navegar(`/gestion-area/bitacora?modo=diario${valor ? `&proyecto=${encodeURIComponent(valor)}` : ''}&entrada=${encodeURIComponent(detalle)}`);
-    else if (valor === 'correo') acciones.navegar('/panorama/hoy?correo=1');
     else if (tipo === 'ent') acciones.navegar(`/proyectos/${encodeURIComponent(valor)}/insumos-entregables?entregable=${encodeURIComponent(detalle)}`);
     else if (valor === 'nuevo-proyecto') acciones.navegar('/proyectos?nuevo=1');
     else if (valor === 'reunion') acciones.navegar('/gestion-area/reuniones?registrar=estatus');

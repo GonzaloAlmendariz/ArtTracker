@@ -1,4 +1,4 @@
-/* «Desde tu correo» (dic 2026): cada propuesta es una fila con su evidencia,
+/* «Propuestas por revisar» (dic 2026): cada propuesta es una fila con su evidencia,
    lo que cambiaría y sus dos salidas. Sin franjas: el estado lo dicen las
    palabras y los botones. */
 .bandeja-lista { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -12,5 +12,3 @@
 .bandeja-operaciones input { margin-block-start: 2px; accent-color: var(--brand-primary); }
 .bandeja-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
 .bandeja-acciones > a { margin-inline-end: auto; }
-.pegar-correo { display: grid; gap: var(--space-3); }
-.pegar-correo textarea { width: 100%; resize: vertical; }

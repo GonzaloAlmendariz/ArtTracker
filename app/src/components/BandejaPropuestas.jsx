@@ -1,24 +1,21 @@
 import { useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
-import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
-import AppDialogHeader from './AppDialogHeader.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { aplicarLote, previsualizar } from '../lib/operaciones/index.js';
 import { propuestasPendientes } from '../lib/operaciones/propuestas.js';
-import { pedidosParaBandeja, propuestasDeCorreo } from '../lib/operaciones/correo.js';
-import { fmtCorto, hoyISO } from '../lib/domain.js';
-import { IconCorreo } from '../lib/icons.js';
-import './bandeja-correo.css';
+import { fmtCorto } from '../lib/domain.js';
+import './bandeja-propuestas.css';
 
-// «Desde tu correo» (dic 2026): lo que se leyó en correos (o propuso un
-// agente) espera aquí, con su evidencia. Nada se aplica solo: cada propuesta
+// «Propuestas por revisar» (dic 2026): lo que propone un agente que el dueño
+// conecta, o lo que él mismo deja para después, espera aquí con su evidencia.
+// La app no lee correos: el dueño decide qué pegar o pasar (12 dic).
+// Nada se aplica solo: cada propuesta
 // muestra qué cambiaría, se eligen las operaciones y se acepta o se descarta.
 // Aceptar se puede deshacer desde el aviso.
 const fechas = (t) => String(t ?? '').replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (_, f) => fmtCorto(f));
 
-export function BandejaCorreo({ data, navegar }) {
+export function BandejaPropuestas({ data, navegar }) {
   const { mutate, soloLectura } = useStore();
   const toast = useToast();
   const propuestas = useMemo(() => propuestasPendientes(data), [data]);
@@ -61,9 +58,9 @@ export function BandejaCorreo({ data, navegar }) {
   };
 
   return (
-    <section className="hoy-grupo bandeja-correo" data-grupo="correo" aria-label="Desde tu correo">
+    <section className="hoy-grupo bandeja-propuestas" data-grupo="propuestas" aria-label="Propuestas por revisar">
       <div className="hoy-grupo-cabeza">
-        <h2 className="hoy-grupo-titulo">Desde tu correo <span className="tnum">{propuestas.length}</span></h2>
+        <h2 className="hoy-grupo-titulo">Propuestas por revisar <span className="tnum">{propuestas.length}</span></h2>
       </div>
       <ul className="bandeja-lista">
         {propuestas.map((p) => {
@@ -94,7 +91,7 @@ export function BandejaCorreo({ data, navegar }) {
               )}
               {!soloLectura && (
                 <div className="bandeja-acciones">
-                  {ev.enlace && <a className="btn-quiet" href={ev.enlace} target="_blank" rel="noreferrer">Ver el correo</a>}
+                  {ev.enlace && <a className="btn-quiet" href={ev.enlace} target="_blank" rel="noreferrer">Ver el origen</a>}
                   <button type="button" className="btn-ghost" onClick={() => descartar(p)}>Descartar</button>
                   {p.tipo === 'nuevo_proyecto' ? (
                     <button type="button" className="btn-cta" onClick={() => crearProyecto(p)}>Crear el proyecto</button>
@@ -112,59 +109,5 @@ export function BandejaCorreo({ data, navegar }) {
         })}
       </ul>
     </section>
-  );
-}
-
-// «Pegar un correo» (dic 2026): se lee por reglas y lo que encuentra va a la
-// bandeja «Desde tu correo» para revisarlo; no cambia nada todavía.
-export function PegarCorreo({ data, onCerrar, restoreFocusRef }) {
-  const { mutate } = useStore();
-  const toast = useToast();
-  const [texto, setTexto] = useState('');
-  const [asunto, setAsunto] = useState('');
-  const [aviso, setAviso] = useState('');
-  const leer = () => {
-    if (!texto.trim()) { setAviso('Pega el correo antes de leerlo.'); return; }
-    const halladas = propuestasDeCorreo(data, { texto, asunto: asunto.trim() || undefined, fecha: hoyISO() });
-    if (!halladas.length) {
-      setAviso('No encontré entregas ni conformidades de un proyecto que conozca. Si trae algo, escríbelo como nota.');
-      return;
-    }
-    const pedidos = pedidosParaBandeja(halladas);
-    const r = aplicarLote(data, pedidos, { canal: 'interfaz' });
-    if (!r.ok) { setAviso(`No se pudo dejar en la bandeja: ${[].concat(r.errores ?? r.mensaje).join('; ')}.`); return; }
-    aplicarConDeshacer({
-      toast, mutate, uniqueID: 'pegar-correo',
-      mensaje: halladas.length === 1 ? '1 propuesta en «Desde tu correo»' : `${halladas.length} propuestas en «Desde tu correo»`,
-      cambio: (d) => { const x = aplicarLote(d, pedidos, { canal: 'interfaz' }); return x.ok ? x.datos : d; },
-    });
-    onCerrar();
-  };
-  return (
-    <Dialog isOpen onOpenChange={(abierto) => !abierto && onCerrar()} purpose="form" width="var(--dialog-width-import)" maxHeight="calc(100vh - var(--space-8))">
-      <AppDialogHeader
-        title="Pegar un correo"
-        subtitle="Lo leo y dejo lo que encuentre en «Desde tu correo» para que lo revises. No cambia nada todavía."
-        onClose={onCerrar}
-        restoreFocusRef={restoreFocusRef}
-      />
-      <div className="astryx-dialog-cuerpo pegar-correo">
-        <label className="field">
-          <span>Correo</span>
-          <textarea rows={10} value={texto} autoFocus onChange={(e) => { setTexto(e.target.value); setAviso(''); }}
-            placeholder="Pega el correo completo: asunto, cuerpo y lo citado." />
-        </label>
-        <label className="field">
-          <span>Asunto, si no viene en el texto</span>
-          <input value={asunto} onChange={(e) => setAsunto(e.target.value)} />
-        </label>
-        {aviso && <p className="pegar-anotar-error" role="alert">{aviso}</p>}
-        <div className="dialog-actions">
-          <span className="dialog-actions-espacio" />
-          <Button label="Cancelar" variant="ghost" onClick={onCerrar} />
-          <Button label="Leer el correo" variant="primary" icon={<IconCorreo aria-hidden="true" />} onClick={leer} />
-        </div>
-      </div>
-    </Dialog>
   );
 }
