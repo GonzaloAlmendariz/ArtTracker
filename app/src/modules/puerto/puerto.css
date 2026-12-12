@@ -311,3 +311,4 @@
 /* Con el riel de 68 px (dic 2026) las cuatro etapas caben a 1180 si cada
    carril cede un poco en vez de quedar cortado por el borde. */
 .kanban-board.pipeline { grid-auto-columns: minmax(calc(var(--column-context-wide) - var(--space-6)), 1fr); }
+.kanban-board.pipeline .pipeline-card-titulo strong { -webkit-line-clamp: 3; }
