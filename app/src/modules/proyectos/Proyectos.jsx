@@ -1194,7 +1194,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
-          <CampoProyecto data={data} proyecto={proyecto} mutate={mutate} soloLectura={esLectura} />
+          <CampoProyecto key={proyecto.id} data={data} proyecto={proyecto} mutate={mutate} soloLectura={esLectura} />
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
               que se cambia desde su menú, con la sugerencia del plan dentro. */}

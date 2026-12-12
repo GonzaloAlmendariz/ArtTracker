@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../lib/store.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote, previsualizar } from '../lib/operaciones/index.js';
 import { propuestasPendientes } from '../lib/operaciones/propuestas.js';
 import { fmtCorto } from '../lib/domain.js';
@@ -42,7 +43,7 @@ export function BandejaPropuestas({ data, navegar }) {
     }
     setError(null);
     aplicarConDeshacer({
-      toast, mutate, mensaje, uniqueID: `bandeja-${p.id}`,
+      toast, mutate, mensaje, uniqueID: `bandeja-${p.id}`, colecciones: COLECCIONES_OPERACION,
       cambio: (d) => { const r = aplicarLote(d, [pedido], ctx); return r.ok ? r.datos : d; },
     });
     return true;

@@ -55,3 +55,31 @@ test('deshacer «sacar entradas automáticas» después de otro cambio devuelve 
   assert.deepEqual(deshecho.historialSistema.map((e) => e.id), ['h-viejo'], 'lo que ya estaba en el historial se queda');
   assert.equal(deshecho.bitacora.find((e) => e.id === 'b-imp').separadaEn, undefined);
 });
+
+test('deshacer aceptar una propuesta después de otro cambio devuelve la propuesta y el entregable', async () => {
+  const { migrarDatos } = await import('./domain.js');
+  const { aplicar } = await import('./operaciones/index.js');
+  const { propuestasPendientes } = await import('./operaciones/propuestas.js');
+  const { cambioDeshacible, COLECCIONES_OPERACION } = await import('./deshacer.js');
+  const api = { canal: 'api', autor: 'clave-agente', hoy: '2026-12-12', ahora: '2026-12-12T15:00:00.000Z' };
+  const app = { ...api, canal: 'interfaz', autor: null };
+  const base = migrarDatos({
+    version: 2, responsables: [], macros: [], micros: [], bitacora: [], eventos: [],
+    proyectos: [{ id: 'p-1', nombre: 'Encuesta de movilidad urbana', codigo: 'MOV-26', estado: 'activo', etapas: [], insumos: [],
+      entregables: [{ id: 'd-inf', nombre: 'Informe preliminar', fecha: '2026-12-05', estado: 'en_revision' }] }],
+  });
+  const d = aplicar(base, { op: 'propuestas.crear', args: {
+    origen: 'agente', resumen: 'Mover el informe', proyectoId: 'p-1',
+    operaciones: [{ op: 'entregable.mover_fecha', args: { proyectoId: 'p-1', entregableId: 'd-inf', fecha: '2026-12-19', motivo: 'Pedido del cliente' } }],
+  } }, api).datos;
+  const [p] = propuestasPendientes(d);
+  const cambio = cambioDeshacible((x) => aplicar(x, { op: 'propuestas.aceptar', args: { id: p.id } }, app).datos, { colecciones: COLECCIONES_OPERACION });
+  const aceptado = cambio.aplicar(d);
+  assert.equal(aceptado.proyectos[0].entregables[0].fecha, '2026-12-19');
+  // Otro cambio después: una nota.
+  const despues = { ...aceptado, bitacora: [{ id: 'b-n', proyectoId: 'p-1', tipo: 'nota', fecha: '2026-12-12', texto: 'Nota' }] };
+  const deshecho = cambio.deshacer(despues);
+  assert.equal(deshecho.proyectos[0].entregables[0].fecha, '2026-12-05');
+  assert.equal(propuestasPendientes(deshecho).length, 1);
+  assert.equal(deshecho.bitacora.length, 1, 'la nota posterior se queda');
+});

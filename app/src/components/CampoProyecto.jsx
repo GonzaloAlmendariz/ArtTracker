@@ -3,6 +3,7 @@ import { useToast } from '@astryxdesign/core/Toast';
 import AppDateField from './AppDateField.jsx';
 import { MarcaEstado } from './Estado.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
+import { COLECCIONES_OPERACION } from '../lib/deshacer.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
 import { ritmoDeCampo } from '../lib/operaciones/campo.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
@@ -50,7 +51,7 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
     const prueba = aplicarLote(data, [pedido], ctx);
     if (!prueba.ok) { setError(`No se pudo: ${[].concat(prueba.errores ?? prueba.mensaje ?? 'revisa los datos').join('; ')}.`); return; }
     setError('');
-    aplicarConDeshacer({ toast, mutate, mensaje, uniqueID: `campo-${proyecto.id}`, cambio: (d) => { const x = aplicarLote(d, [pedido], ctx); return x.ok ? x.datos : d; } });
+    aplicarConDeshacer({ toast, mutate, mensaje, uniqueID: `campo-${proyecto.id}`, colecciones: COLECCIONES_OPERACION, cambio: (d) => { const x = aplicarLote(d, [pedido], ctx); return x.ok ? x.datos : d; } });
     setModo(null);
     setCifra('');
   };
