@@ -49,6 +49,7 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
     '/notas': lectura('Notas', 'Bitácora, la más reciente primero.', [param('proyecto', 'Id del proyecto.'), param('desde', 'AAAA-MM-DD', { format: 'date' }), param('limite', 'Máximo 200.')]),
     '/buscar': lectura('Buscar', 'Busca en proyectos, actividades, entregables y notas.', [param('q', 'Texto a buscar (mínimo 2 letras).')]),
     '/equipo': lectura('Equipo', 'Personas activas con su id (para responsableIds).'),
+    '/propuestas': lectura('Bandeja de propuestas', 'Propuestas pendientes (origen, resumen, operaciones y evidencia). Se crean con POST /operaciones/propuestas.crear; solo se aceptan desde la app.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/conformidad': lectura('Esperando conformidad', 'Entregables entregados que esperan la conformidad del cliente, lo más antiguo primero (entregadoEl, diasEsperando). Se registra con POST /operaciones/entregable.registrar_conformidad.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/vencidos': lectura('Vencido sin cerrar', 'Macros y micros vencidas sin cerrar de los proyectos en curso, lo más atrasado primero, con sus entregables pendientes. Se resuelven con POST /operaciones/vencidos.resolver.', [param('proyecto', 'Id del proyecto (opcional).')]),
     '/operaciones': lectura('Catálogo de operaciones', 'Operaciones que se pueden pedir, con su esquema de entrada.'),
@@ -62,6 +63,20 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
         },
         responses: RESPUESTAS_OP,
       },
+    },
+  };
+  paths['/correo'] = {
+    post: {
+      summary: 'Correo a propuestas',
+      description: 'Lee un correo y devuelve propuestas para la bandeja (entregas, conformidad del cliente, proyecto nuevo) con su evidencia. No guarda: se dejan con POST /operaciones/propuestas.crear.',
+      requestBody: {
+        required: true,
+        content: { 'application/json': { schema: { type: 'object', required: ['texto'], properties: {
+          texto: { type: 'string', maxLength: 60000 }, asunto: { type: 'string' }, fecha: { type: 'string', format: 'date' },
+          de: { type: 'string' }, enlace: { type: 'string' },
+        } } } },
+      },
+      responses: { 200: { description: 'Propuestas', content: { 'application/json': { schema: { type: 'object' } } } }, 401: ERROR },
     },
   };
   paths['/anotador'] = {

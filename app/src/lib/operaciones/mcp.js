@@ -15,6 +15,7 @@ import { listarOperaciones } from './index.js';
 import { contextoCompleto } from './reloj.js';
 import { crearServicio, ErrorServicio } from './servicio.js';
 import { anotar } from './anotador.js';
+import { propuestasDeCorreo } from './correo.js';
 
 export const VERSIONES_MCP = ['2026-07-28', '2025-11-25', '2025-06-18', '2025-03-26'];
 const SERVIDOR = { name: 'arttracker', title: 'ArtTracker', version: '1.0.0' };
@@ -34,6 +35,7 @@ const LECTURAS = [
   { name: 'agenda', title: 'Agenda', description: 'Eventos e hitos entre dos fechas.', inputSchema: objeto({ desde: { type: 'string', format: 'date' }, hasta: { type: 'string', format: 'date' } }), consulta: 'agenda' },
   { name: 'notas', title: 'Notas', description: 'Bitácora (reuniones, decisiones, avances), la más reciente primero.', inputSchema: objeto({ proyectoId: { type: 'string' }, desde: { type: 'string', format: 'date' }, limite: { type: 'integer', minimum: 1, maximum: 200 } }), consulta: 'notas' },
   { name: 'buscar', title: 'Buscar', description: 'Busca en proyectos, actividades, entregables y notas.', inputSchema: objeto({ q: { type: 'string', minLength: 2 } }, ['q']), consulta: 'buscar' },
+  { name: 'propuestas', title: 'Bandeja de propuestas', description: 'Propuestas pendientes en la bandeja (de correos, agentes o notas), la más reciente primero. Para dejar una nueva usa propuestas_crear; solo la persona las acepta.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'propuestas' },
   { name: 'esperando_conformidad', title: 'Esperando conformidad', description: 'Entregables ya entregados que esperan la conformidad del cliente, lo más antiguo primero, con los días de espera. Cuando el cliente la dé, usa entregable_registrar_conformidad.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'conformidad' },
   { name: 'vencidos', title: 'Vencido sin cerrar', description: 'Macros y micros vencidas sin cerrar, lo más atrasado primero. Para ponerlas al día usa vencidos_resolver (hecha, mover o no_aplica), primero con vista_previa.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'vencidos' },
   { name: 'equipo', title: 'Equipo', description: 'Personas activas con su id (para responsableIds).', inputSchema: objeto(), consulta: 'equipo' },
@@ -65,6 +67,19 @@ const LOTE = {
   }, ['operaciones']),
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
 };
+const LEER_CORREO = {
+  name: 'leer_correo',
+  title: 'Leer un correo',
+  description: 'Lee un correo (texto con su asunto) y devuelve propuestas para la bandeja: entregas, conformidad del cliente o un posible proyecto nuevo, con su evidencia. No guarda: para dejarlas en la bandeja usa propuestas_crear con cada una.',
+  inputSchema: objeto({
+    texto: { type: 'string', minLength: 1, maxLength: 60000 },
+    asunto: { type: 'string', maxLength: 300 },
+    fecha: { type: 'string', format: 'date', description: 'Día del correo (por omisión, hoy).' },
+    de: { type: 'string', maxLength: 200 },
+    enlace: { type: 'string', maxLength: 500, description: 'Enlace al correo, para la evidencia.' },
+  }, ['texto']),
+  annotations: { readOnlyHint: true, openWorldHint: false },
+};
 const ANOTAR = {
   name: 'anotar',
   title: 'Anotador: texto a operaciones',
@@ -91,7 +106,7 @@ export function crearManejadorMcp({ almacen, autenticar, reloj, anotador: anotad
   if (typeof autenticar !== 'function') throw new Error('crearManejadorMcp necesita autenticar(request)');
   const servicio = crearServicio({ almacen, reloj });
   const escrituras = listarOperaciones().map(herramientaDeOperacion);
-  const herramientas = [...LECTURAS, ...escrituras, LOTE, ...(anotador ? [ANOTAR] : [])];
+  const herramientas = [...LECTURAS, ...escrituras, LOTE, LEER_CORREO, ...(anotador ? [ANOTAR] : [])];
   const publica = ({ consulta: _c, op: _o, ...h }) => h;
 
   async function llamar(nombre, args = {}, quien) {
@@ -103,6 +118,11 @@ export function crearManejadorMcp({ almacen, autenticar, reloj, anotador: anotad
       // El brief va como texto legible; los datos, como contenido estructurado.
       if (lectura.consulta === 'manana') return { content: [{ type: 'text', text: resultado.texto }], structuredContent: resultado };
       return texto(Array.isArray(resultado) ? { resultados: resultado } : resultado);
+    }
+    if (nombre === LEER_CORREO.name) {
+      if (!puede('leer')) return errorDeHerramienta('La clave no permite leer');
+      const { datos } = await almacen.leer();
+      return texto({ propuestas: propuestasDeCorreo(datos, args, { ahora: (reloj?.() ?? new Date()).toISOString() }) });
     }
     if (nombre === 'anotar' && anotador) {
       if (!puede('leer')) return errorDeHerramienta('La clave no permite leer');

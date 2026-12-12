@@ -32,7 +32,7 @@ const capitalizar = (s) => (s ? s.charAt(0).toLocaleUpperCase('es') + s.slice(1)
 
 // ── Proyectos ──────────────────────────────────────────────────────────────
 // Claves por proyecto: código, nombre y alias (si los tiene).
-function clavesDeProyectos(proyectos) {
+export function clavesDeProyectos(proyectos) {
   return proyectos.map((p) => ({
     p,
     claves: [p.codigo, p.nombre, p.alias, p.nombreCorto, ...lista(p.aliases)]
@@ -197,7 +197,7 @@ function actividadNombrada(datos, proyectoId, texto) {
   ].filter(([, a]) => a.estado !== 'hecha' && plano(a.nombre).length >= 6 && t.includes(` ${plano(a.nombre)} `));
   return candidatas.length === 1 ? candidatas[0] : null;
 }
-function entregableNombrado(datos, proyectoId, texto) {
+export function entregableNombrado(datos, proyectoId, texto) {
   const t = ` ${plano(texto)} `;
   const p = lista(datos.proyectos).find((x) => x.id === proyectoId);
   const hallados = lista(p?.entregables).filter((e) => plano(e.nombre).length >= 4 && t.includes(` ${plano(e.nombre)} `));

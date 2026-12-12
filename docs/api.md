@@ -69,12 +69,14 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 | `GET /notas?proyecto&desde&limite` | Bitácora |
 | `GET /buscar?q=` | Proyectos, actividades, entregables y notas |
 | `GET /equipo` | Personas con su id |
+| `GET /propuestas?proyecto=` | Bandeja: propuestas pendientes (de correos, agentes o notas) |
 | `GET /conformidad?proyecto=` | Entregables entregados que esperan la conformidad del cliente (`entregadoEl`, `diasEsperando`) |
 | `GET /vencidos?proyecto=` | Macros y micros vencidas sin cerrar, lo más atrasado primero, con sus entregables pendientes |
 | `GET /operaciones` | Catálogo público con esquemas |
 | `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
 | `POST /lote` | `{ "operaciones": [{ "op", "args" }] }`: todo o nada |
 | `POST /anotador` | Texto pegado → operaciones propuestas (no guarda) |
+| `POST /correo` | Un correo → propuestas para la bandeja (no guarda) |
 
 `If-Match: "<versión>"` opcional: si los datos cambiaron, responde 412. Sin
 él, el servidor reintenta solo sobre los datos nuevos (por eso se guardan
@@ -94,6 +96,27 @@ curl -s "https://<dominio>/api/v1/operaciones/actividad.mover?vista_previa=1" \
   -H "Authorization: Bearer $ARTTRACKER_CLAVE" -H 'content-type: application/json' \
   -d '{"args":{"tipo":"macro","id":"m-…","fin":"2026-08-21","motivo":"Acordado por correo con el cliente"}}'
 ```
+
+### Bandeja de propuestas
+
+Lo que llega de fuera no se aplica solo: queda en `datos.propuestas` hasta que
+la persona lo acepta o lo descarta en la app.
+
+- `propuestas.crear` (pública, requiere clave de escritura) recibe
+  `{ origen: correo|agente|nota, tipo: operaciones|nuevo_proyecto, resumen,
+  proyectoId?, operaciones: [{op, args}], evidencia: {asunto?, fecha?, de?,
+  enlace?, extracto?} }`. Las operaciones se validan contra el catálogo
+  público, pero no se aplican.
+- `propuestas.aceptar` `{ id, elegidas? }` (solo desde la app) aplica sus
+  operaciones, o las elegidas por posición, todo o nada. La vista previa trae
+  `detalle` con una línea por operación.
+- `propuestas.descartar` `{ id, motivo? }` (solo desde la app) la deja
+  descartada, sin aplicar nada.
+- `POST /correo` y la herramienta MCP `leer_correo` leen un correo y devuelven
+  propuestas listas para `propuestas.crear`. Detectan entregas («les hacemos
+  llegar el informe…»), conformidad del cliente y posibles proyectos nuevos
+  (TDR, invitación, cotización), cada una con su evidencia. El proyecto se
+  reconoce por su código, nombre o alias en el asunto.
 
 ### Conformidad del cliente
 

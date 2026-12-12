@@ -8,9 +8,11 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO } from '../domain.js';
+import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
+import { aplicarLote } from './index.js';
+import { agregarPropuesta, erroresDeOperaciones, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
@@ -529,6 +531,87 @@ const definiciones = [
     resumen: (a, d) => `Reprogramar «${nombreDe((d.eventos ?? []).find((e) => e.id === a.id))}» al ${a.fecha}`,
   },
 
+  // ── Bandeja de propuestas ────────────────────────────────────────────────
+  {
+    nombre: 'propuestas.crear',
+    grupo: 'propuestas',
+    titulo: 'Dejar una propuesta en la bandeja',
+    descripcion: 'Deja en la bandeja de propuestas cambios que la persona revisará: un resumen, las operaciones del catálogo que se harían (no se aplican ahora) y de dónde salen (asunto, fecha y enlace del correo, por ejemplo). Para lo que se lee en correos o lo que un agente sugiere. tipo «nuevo_proyecto» avisa de un proyecto que aún no existe (sin operaciones).',
+    esquema: objeto({
+      origen: { type: 'string', enum: ORIGENES_PROPUESTA, default: 'agente' },
+      tipo: { type: 'string', enum: TIPOS_PROPUESTA, default: 'operaciones' },
+      resumen: TEXTO(300, 'Qué se propone, en una línea.'),
+      proyectoId: ID,
+      operaciones: {
+        type: 'array', maxItems: MAXIMO_OPERACIONES_PROPUESTA,
+        items: { type: 'object', required: ['op'], properties: { op: { type: 'string' }, args: { type: 'object' } } },
+        description: 'Operaciones públicas del catálogo, como en /lote. Se aplican solo si la persona acepta.',
+      },
+      evidencia: objeto({
+        asunto: { type: 'string', maxLength: 300 },
+        fecha: DIA,
+        de: { type: 'string', maxLength: 200 },
+        enlace: { type: 'string', maxLength: 500 },
+        extracto: { type: 'string', maxLength: 1000 },
+      }),
+    }, ['resumen']),
+    construir: (a, d, ctx) => {
+      if (a.proyectoId) proyecto(d, a.proyectoId, { enCurso: false });
+      const operaciones = a.operaciones ?? [];
+      if (a.tipo === 'operaciones' && !operaciones.length) falla('Una propuesta de cambios necesita al menos una operación');
+      const errores = erroresDeOperaciones(operaciones);
+      if (errores.length) falla(errores.join('; '));
+      return agregarPropuesta({
+        id: uid('prop'), origen: a.origen, tipo: a.tipo, creadaEn: ctx.ahora, resumen: a.resumen.trim(),
+        ...(a.proyectoId ? { proyectoId: a.proyectoId } : {}),
+        operaciones: operaciones.map(({ op, args }) => ({ op, args: args ?? {} })),
+        evidencia: a.evidencia ?? {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
+      });
+    },
+    resumen: (a) => `Propuesta en la bandeja: ${a.resumen}`,
+  },
+  {
+    nombre: 'propuestas.aceptar',
+    grupo: 'propuestas',
+    titulo: 'Aceptar una propuesta',
+    descripcion: 'Aplica las operaciones de una propuesta de la bandeja (todas o las elegidas, por su posición), todo o nada, y la deja como aceptada. Solo desde la app.',
+    publica: false,
+    esquema: objeto({ id: ID, elegidas: { type: 'array', items: { type: 'integer', minimum: 0 }, maxItems: MAXIMO_OPERACIONES_PROPUESTA } }, ['id']),
+    construir: (a, d, ctx) => {
+      const p = propuestaDe(d, a.id) ?? falla(`No existe la propuesta ${a.id}`, 'no_encontrado');
+      if (p.estado !== 'pendiente') falla(`La propuesta ya está ${p.estado}`, 'conflicto');
+      const elegidas = a.elegidas ? new Set(a.elegidas) : null;
+      const operaciones = p.operaciones.filter((_, i) => !elegidas || elegidas.has(i));
+      if (elegidas && operaciones.length !== elegidas.size) falla('Alguna operación elegida no existe en la propuesta');
+      let siguiente = d;
+      if (operaciones.length) {
+        const r = aplicarLote(d, operaciones, { ...ctx, canal: 'interfaz' });
+        if (!r.ok) falla(`No se puede aplicar (operación ${r.indice + 1}, ${r.op}): ${[].concat(r.errores).join('; ')}`, r.codigo === 'invalida' ? 'invalida' : 'conflicto');
+        siguiente = r.datos;
+      }
+      const cierre = resolverPropuesta(p.id, { estado: 'aceptada', resueltaEn: ctx.ahora, ...(elegidas ? { aplicadas: [...elegidas].sort((x, y) => x - y) } : {}) });
+      return () => cierre(siguiente);
+    },
+    resumen: (a, d) => `Aceptar: ${propuestaDe(d, a.id)?.resumen ?? a.id}`,
+    detalle: (a, d) => (propuestaDe(d, a.id)?.operaciones ?? [])
+      .filter((_, i) => !a.elegidas || a.elegidas.includes(i))
+      .map((o) => resumenDePedido(o, d)),
+  },
+  {
+    nombre: 'propuestas.descartar',
+    grupo: 'propuestas',
+    titulo: 'Descartar una propuesta',
+    descripcion: 'Deja una propuesta de la bandeja como descartada, sin aplicar nada (se conserva, con el motivo). Solo desde la app.',
+    publica: false,
+    esquema: objeto({ id: ID, motivo: MOTIVO }, ['id']),
+    construir: (a, d, ctx) => {
+      const p = propuestaDe(d, a.id) ?? falla(`No existe la propuesta ${a.id}`, 'no_encontrado');
+      if (p.estado !== 'pendiente') falla(`La propuesta ya está ${p.estado}`, 'conflicto');
+      return resolverPropuesta(p.id, { estado: 'descartada', resueltaEn: ctx.ahora, ...(a.motivo?.trim() ? { motivo: a.motivo.trim() } : {}) });
+    },
+    resumen: (a, d) => `Descartar: ${propuestaDe(d, a.id)?.resumen ?? a.id}`,
+  },
+
   // ── Solo interfaz: reimportar un cronograma ─────────────────────────────
   {
     nombre: 'cronograma.reimportar',
@@ -641,6 +724,16 @@ const definiciones = [
     resumen: (a, d) => `Eliminar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
   },
 ];
+
+// Una línea por operación propuesta, para la vista previa de «aceptar».
+function resumenDePedido(pedido, d) {
+  const def = CATALOGO[pedido.op];
+  try {
+    return def?.resumen?.(pedido.args ?? {}, d, {}) ?? def?.titulo ?? pedido.op;
+  } catch {
+    return def?.titulo ?? pedido.op;
+  }
+}
 
 export const CATALOGO = Object.freeze(Object.fromEntries(definiciones.map((def) => [def.nombre, Object.freeze({
   publica: true,

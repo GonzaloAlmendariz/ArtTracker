@@ -8,6 +8,7 @@
 // Todo es opcional para la app: si nadie monta esto, la app sigue igual.
 import { crearServicio, ErrorServicio } from './servicio.js';
 import { anotar } from './anotador.js';
+import { propuestasDeCorreo } from './correo.js';
 import { documentoOpenApi } from './openapi.js';
 
 const TOPE_CUERPO = 256 * 1024;
@@ -68,7 +69,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
         if (!puede('leer')) return error(403, 'no_permitida', 'La clave no permite leer');
         const q = Object.fromEntries(url.searchParams);
         const consultas = {
-          '/': () => ({ resultado: { nombre: 'ArtTracker API', version: 1, rutas: ['/manana', '/hoy', '/proyectos', '/proyectos/{id}', '/agenda', '/notas', '/buscar', '/equipo', '/vencidos', '/conformidad', '/operaciones', '/openapi.json', 'POST /operaciones/{nombre}', 'POST /lote', 'POST /anotador'] } }),
+          '/': () => ({ resultado: { nombre: 'ArtTracker API', version: 1, rutas: ['/manana', '/hoy', '/proyectos', '/proyectos/{id}', '/agenda', '/notas', '/buscar', '/equipo', '/vencidos', '/conformidad', '/propuestas', '/operaciones', '/openapi.json', 'POST /operaciones/{nombre}', 'POST /lote', 'POST /anotador', 'POST /correo'] } }),
           '/hoy': () => servicio.consultar('hoy', q),
           '/manana': () => servicio.consultar('manana'),
           '/proyectos': () => servicio.consultar('proyectos', { incluirCerrados: q.cerrados === '1' }),
@@ -77,6 +78,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
           '/buscar': () => servicio.consultar('buscar', q),
           '/equipo': () => servicio.consultar('equipo'),
           '/vencidos': () => servicio.consultar('vencidos', { proyectoId: q.proyecto }),
+          '/propuestas': () => servicio.consultar('propuestas', { proyectoId: q.proyecto }),
           '/conformidad': () => servicio.consultar('conformidad', { proyectoId: q.proyecto }),
           '/operaciones': () => servicio.consultar('operaciones'),
         };
@@ -90,7 +92,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
       if (metodo === 'POST') {
         const cuerpo = await leerCuerpo(request);
         const vistaPrevia = url.searchParams.get('vista_previa') === '1' || cuerpo.vista_previa === true;
-        if (ruta !== '/anotador' && !puede('escribir') && !(vistaPrevia && puede('leer'))) return error(403, 'no_permitida', 'La clave es de solo lectura');
+        if (ruta !== '/anotador' && ruta !== '/correo' && !puede('escribir') && !(vistaPrevia && puede('leer'))) return error(403, 'no_permitida', 'La clave es de solo lectura');
         const opciones = { vistaPrevia, autor: quien.nombre ?? quien.id, canal: 'api', versionEsperada: versionDeIfMatch(request) };
 
         const una = ruta.match(/^\/operaciones\/([a-z]+\.[a-z_]+)$/);
@@ -111,6 +113,13 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
           if (!puede('leer')) return error(403, 'no_permitida', 'La clave no permite leer');
           const { datos } = await almacen.leer();
           return json(await anotador(datos, cuerpo));
+        }
+        // Correo → propuestas para la bandeja (no guarda; se dejan con
+        // propuestas.crear o POST /lote).
+        if (ruta === '/correo') {
+          if (!puede('leer')) return error(403, 'no_permitida', 'La clave no permite leer');
+          const { datos } = await almacen.leer();
+          return json({ propuestas: propuestasDeCorreo(datos, cuerpo, { ahora: (reloj?.() ?? new Date()).toISOString() }) });
         }
         return error(404, 'no_encontrado', 'Ruta desconocida');
       }
