@@ -20,6 +20,7 @@ import { autenticadorPorClaves, generarClave } from '../../app/src/lib/operacion
 import { migrarDatos } from '../../app/src/lib/domain.js';
 import { seedData } from '../../app/src/lib/seed.js';
 import { escribir, horaLima, leer } from './datos.js';
+import { bucketDe } from './almacen-do.js';
 
 export const CLAVE_CLAVES = 'claves/api.json';
 export const PREFIJO_OPERACIONES = 'operaciones/';
@@ -105,14 +106,14 @@ export async function revocarClave(bucket, id) {
   return { ok: true, datos: publica(hallada) };
 }
 
-// Manejadores por petición: el bucket viene en env, que solo existe en fetch.
+// Manejadores por petición: el almacén (R2 o Durable Object) viene en env, que solo existe en fetch.
 export const modulos = {
   apiV1: (request, { env }) => crearManejadorApi({
-    almacen: almacenR2(env.DATOS),
-    autenticar: autenticadorPorClaves(() => leerClaves(env.DATOS)),
+    almacen: almacenR2(bucketDe(env)),
+    autenticar: autenticadorPorClaves(() => leerClaves(bucketDe(env))),
   })(request),
   mcp: (request, { env }) => crearManejadorMcp({
-    almacen: almacenR2(env.DATOS),
-    autenticar: autenticadorPorClaves(() => leerClaves(env.DATOS)),
+    almacen: almacenR2(bucketDe(env)),
+    autenticar: autenticadorPorClaves(() => leerClaves(bucketDe(env))),
   })(request),
 };

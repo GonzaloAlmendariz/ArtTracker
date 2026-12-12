@@ -38,27 +38,32 @@ fi
 $W whoami | grep -iE "email|account" || true
 pregunta "¿Es la cuenta correcta?" || { echo "Corre «$W logout» y vuelve a empezar."; exit 1; }
 
-paso "3/7 · Lugar de los datos (R2) y respaldos"
-if $W r2 bucket list 2>/dev/null | grep -qE "name:[[:space:]]+$BUCKET[[:space:]]*$"; then
-  echo "El bucket $BUCKET ya existe; se reutiliza."
+paso "3/7 · Lugar de los datos"
+if ! grep -q '^\[\[r2_buckets\]\]' wrangler.toml; then
+  echo "Los datos y sus respaldos viven en un Durable Object con SQLite (plan gratuito, sin tarjeta)."
+  echo "Se crea solo al desplegar; no hay nada que preparar."
 else
-  until SALIDA_R2="$($W r2 bucket create "$BUCKET" 2>&1)"; do
-    echo "$SALIDA_R2" | grep -E "ERROR|code:" || echo "$SALIDA_R2"
-    if grep -q "10042" <<<"$SALIDA_R2"; then
-      echo
-      echo "R2 todavía no está activado en esta cuenta. Actívalo una vez en el panel:"
-      echo "  Cloudflare › R2 Object Storage › «Purchase R2» / «Enable» (plan gratuito: 10 GB;"
-      echo "  Cloudflare pide una tarjeta aunque no se cobre nada dentro de ese límite)."
-      open "https://dash.cloudflare.com/?to=/:account/r2/overview" 2>/dev/null || true
-      pausa "Cuando R2 esté activado, Enter para reintentar (Ctrl+C para salir)…"
-    else
-      echo "No se pudo crear el bucket. Copia la salida de arriba al hilo."; exit 1
-    fi
-  done
-  echo "Bucket $BUCKET creado."
+  if $W r2 bucket list 2>/dev/null | grep -qE "name:[[:space:]]+$BUCKET[[:space:]]*$"; then
+    echo "El bucket $BUCKET ya existe; se reutiliza."
+  else
+    until SALIDA_R2="$($W r2 bucket create "$BUCKET" 2>&1)"; do
+      echo "$SALIDA_R2" | grep -E "ERROR|code:" || echo "$SALIDA_R2"
+      if grep -q "10042" <<<"$SALIDA_R2"; then
+        echo
+        echo "R2 todavía no está activado en esta cuenta. Actívalo una vez en el panel:"
+        echo "  Cloudflare › R2 Object Storage › «Purchase R2» / «Enable» (plan gratuito: 10 GB;"
+        echo "  Cloudflare pide una tarjeta aunque no se cobre nada dentro de ese límite)."
+        open "https://dash.cloudflare.com/?to=/:account/r2/overview" 2>/dev/null || true
+        pausa "Cuando R2 esté activado, Enter para reintentar (Ctrl+C para salir)…"
+      else
+        echo "No se pudo crear el bucket. Copia la salida de arriba al hilo."; exit 1
+      fi
+    done
+    echo "Bucket $BUCKET creado."
+  fi
+  $W r2 bucket lifecycle add "$BUCKET" respaldos-90d respaldos/ --expire-days 90 --force 2>/dev/null || echo "(regla respaldos-90d ya estaba)"
+  $W r2 bucket lifecycle add "$BUCKET" operaciones-180d operaciones/ --expire-days 180 --force 2>/dev/null || echo "(regla operaciones-180d ya estaba)"
 fi
-$W r2 bucket lifecycle add "$BUCKET" respaldos-90d respaldos/ --expire-days 90 --force 2>/dev/null || echo "(regla respaldos-90d ya estaba)"
-$W r2 bucket lifecycle add "$BUCKET" operaciones-180d operaciones/ --expire-days 180 --force 2>/dev/null || echo "(regla operaciones-180d ya estaba)"
 
 paso "4/7 · Desplegar"
 CONFIG="wrangler.toml"
