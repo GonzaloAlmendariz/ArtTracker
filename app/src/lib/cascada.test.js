@@ -4,11 +4,11 @@ import { fechasProbables, riesgosDeCascada } from './cascada.js';
 import { moverCadenaAContinuacion } from './mutators.js';
 import { calcularAtenciones } from './attention.js';
 
-// Ser Adolescente, 2 oct: la aprobación del instrumento espera al equipo
+// Juventud Activa, 2 oct: la aprobación del instrumento espera al equipo
 // investigador; después van las impresiones (internas) y la capacitación del
 // miércoles 7 (oficial, importada del cronograma del cliente).
 const base = (espera = { de: 'Equipo investigador', que: 'Aprobación del instrumento final', desde: '2026-10-02', hasta: '2026-10-05' }) => ({
-  proyectos: [{ id: 'p-sa', nombre: 'Ser Adolescente', estado: 'ejecucion', entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
+  proyectos: [{ id: 'p-sa', nombre: 'Juventud Activa', estado: 'ejecucion', entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
   responsables: [{ id: 'r-g', nombre: 'Gonzalo' }],
   macros: [
     { id: 'm-edicion', proyectoId: 'p-sa', nombre: 'Edición final de cuestionario post piloto', inicio: '2026-10-02', fin: '2026-10-05', estado: 'en_curso', responsableIds: ['r-g'] },

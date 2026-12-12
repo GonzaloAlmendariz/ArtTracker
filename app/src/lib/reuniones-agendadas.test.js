@@ -10,7 +10,7 @@ import { bloquesBitacora } from './bitacora-format.js';
 const base = () => ({
   proyectos: [
     {
-      id: 'p-1', codigo: 'HOS', nombre: 'Hostigamiento', estado: 'activo', fechaAprobacion: '2026-06-01',
+      id: 'p-1', codigo: 'HOS', nombre: 'Convivencia', estado: 'activo', fechaAprobacion: '2026-06-01',
       riesgos: [], controles: [], controlHistorial: [],
       entregables: [
         { id: 'e-1', nombre: 'Informe preliminar', fecha: '2026-10-15', estado: 'en-proceso' },
@@ -44,7 +44,7 @@ test('el proyecto ofrece sus entregables pendientes y sus compromisos abiertos',
 test('agendar guarda el evento con agenda, vínculo y descripción para el calendario', () => {
   const [entregable] = vinculosDeProyecto(base(), 'p-1');
   const campos = camposReunionAgendada({
-    titulo: 'Revisión con la OIGD', contraparte: 'OIGD, equipo de Hostigamiento', fecha: '2026-10-02',
+    titulo: 'Revisión con la OIGD', contraparte: 'OIGD, equipo de Convivencia', fecha: '2026-10-02',
     horaInicio: '10:00', horaFin: '11:00', proyectoId: 'p-1', agenda: ['Alcance', 'Muestra'],
     vinculo: vinculoParaGuardar(entregable),
   });
@@ -52,7 +52,7 @@ test('agendar guarda el evento con agenda, vínculo y descripción para el calen
   const [evento] = d.eventos;
   assert.equal(evento.reunionParticular.agenda.length, 2);
   assert.equal(evento.reunionParticular.vinculo.entregableId, 'e-1');
-  assert.match(evento.descripcion, /Con OIGD, equipo de Hostigamiento\./);
+  assert.match(evento.descripcion, /Con OIGD, equipo de Convivencia\./);
   assert.match(evento.descripcion, /1\. Alcance\n2\. Muestra/);
   assert.equal(etiquetaDeVinculo(d, evento), 'Informe preliminar');
   assert.deepEqual(reunionesAgendadas(d).map((e) => e.id), [evento.id]);

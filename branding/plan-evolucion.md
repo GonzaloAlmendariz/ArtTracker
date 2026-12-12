@@ -19,9 +19,9 @@ alimentándose de Drive y correo.
 - **Hitos con confianza** y calendario de eventos por proyecto.
 - **Correos → resúmenes** como insumo diario del seguimiento
   (Correos/Resúmenes, Plantilla Resumen Correo.md).
-- 8 proyectos activos reales (ACNUR PDM, ACNUR Comunidad de Acogida,
-  Contabilidad/Ingeniería Acreditación, PUCP/UNSA Hostigamiento, Arte y
-  Diseño, Ser Adolescente) — candidatos a semilla real vía importador.
+- 8 proyectos activos reales (AGENCIA PDM, AGENCIA Comunidad Anfitriona,
+  Contabilidad/Ingeniería Acreditación, UNIV-L/UNIV-S Convivencia, Arte y
+  Diseño, Juventud Activa) — candidatos a semilla real vía importador.
 
 ## Oleadas propuestas
 

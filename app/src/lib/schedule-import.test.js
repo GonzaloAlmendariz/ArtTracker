@@ -39,16 +39,16 @@ test('interpreta una grilla diaria Pulso, el cambio de mes y sus compuertas exte
 
 test('preserva fases explícitas, producto esperado y fila de procedencia', () => {
   const plan = analizarLibroCronograma({
-    fileName: 'Cronograma ACNUR.xlsx',
+    fileName: 'Cronograma AGENCIA.xlsx',
     defaultYear: 2026,
     sheets: [{
       sheet: 'Hoja1',
       data: [
-        ['Cronograma preliminar ACNUR 2026'],
+        ['Cronograma preliminar AGENCIA 2026'],
         ['FASES Y SUBACTIVIDADES', null, null, 'S1 · 4–10 may'],
         ['Subactividad', 'Responsable', 'Producto / Resultado esperado', 'L\n4 may', 'M\n5', 'M\n6'],
         ['I. PLANIFICACIÓN Y VALIDACIÓN'],
-        ['1.1 Recepción de instrumento', 'ACNUR', 'Instrumento recibido', 'X'],
+        ['1.1 Recepción de instrumento', 'AGENCIA', 'Instrumento recibido', 'X'],
         ['1.2 Revisión técnica', 'Jefe de equipo', 'Reporte de observaciones', null, 'X', 'X'],
       ],
     }],
@@ -131,7 +131,7 @@ test('fragmentoOriginal devuelve la palabra clave tal como se escribió en el li
 
 test('lee los días bajo el encabezado, los meses combinados y el salto de mes sin nombre nuevo', () => {
   const plan = analizarLibroCronograma({
-    fileName: 'Ser Adolescente 2026_15_07_Cronograma.xlsx',
+    fileName: 'Juventud Activa 2026_15_07_Cronograma.xlsx',
     defaultYear: 2025,
     sheets: [{
       sheet: 'Cronograma',
@@ -142,8 +142,8 @@ test('lee los días bajo el encabezado, los meses combinados y el salto de mes s
         ['Actividades', 'Responsables', 'L', 'M', 'Mi', 'J', 'V', 'S'],
         [null, null, 29, 30, 1, 2, 30, 1],
         ['Revisión final del cuestionario', 'Equipo investigador', null, 'X', 'X'],
-        ['Digitación de las encuestas', 'PULSO PUCP', null, null, null, null, 'X'],
-        ['Entrega de base anonimizada', 'PULSO PUCP', null, null, null, null, null, 'x'],
+        ['Digitación de las encuestas', 'PULSO UNIV-L', null, null, null, null, 'X'],
+        ['Entrega de base anonimizada', 'PULSO UNIV-L', null, null, null, null, null, 'x'],
       ],
     }],
   });
@@ -204,7 +204,7 @@ test('recuerda la fase que la persona eligió y la reutiliza en la siguiente imp
 
 test('no confunde con el encabezado una actividad que empieza con «Actividades» y reconoce al cliente como externo', () => {
   const plan = analizarLibroCronograma({
-    fileName: 'Cronograma_Estudio CCSS_03_09.xlsx',
+    fileName: 'Cronograma_Estudio Sociales_03_09.xlsx',
     defaultYear: 2025,
     sheets: [{
       sheet: 'Cronograma',
@@ -230,7 +230,7 @@ test('no confunde con el encabezado una actividad que empieza con «Actividades�
 const DIAS_SERIE = [7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 1, 2];
 const filaSerie = (nombre, marcas) => [nombre, 'Pulso', ...DIAS_SERIE.map((_, i) => (marcas.includes(i) ? 'X' : null))];
 const libroConSerie = () => ({
-  fileName: 'Cronograma PUCP 2026.xlsx',
+  fileName: 'Cronograma UNIV-L 2026.xlsx',
   defaultYear: 2026,
   sheets: [{
     sheet: 'Cronograma',

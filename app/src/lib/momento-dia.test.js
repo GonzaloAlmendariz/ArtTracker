@@ -38,14 +38,14 @@ test('entiende el momento escrito a mano sin confundir «mañana» con el día s
 });
 
 const base = () => ({
-  proyectos: [{ id: 'p-acnur', nombre: 'ACNUR PDM CBI', estado: 'ejecucion', entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
+  proyectos: [{ id: 'p-agencia', nombre: 'AGENCIA PDM CBI', estado: 'ejecucion', entregables: [], riesgos: [], controles: [], controlHistorial: [] }],
   responsables: [{ id: 'r-k', nombre: 'Kamila' }],
-  macros: [{ id: 'm-1', proyectoId: 'p-acnur', nombre: 'Limpieza de datos', inicio: '2026-09-28', fin: '2026-10-02', estado: 'en_curso', responsableIds: ['r-k'] }],
+  macros: [{ id: 'm-1', proyectoId: 'p-agencia', nombre: 'Limpieza de datos', inicio: '2026-09-28', fin: '2026-10-02', estado: 'en_curso', responsableIds: ['r-k'] }],
   micros: [], bitacora: [], eventos: [], oportunidades: [],
 });
 
 test('una micro de hoy hasta el mediodía sale vencida en la tarde y lo guarda en su historial', () => {
-  let data = addMicro({ proyectoId: 'p-acnur', macroId: 'm-1', nombre: 'Revisar el script de limpieza', fecha: '2026-10-02', dias: 1, responsableIds: ['r-k'], momento: 'mediodia' })(base());
+  let data = addMicro({ proyectoId: 'p-agencia', macroId: 'm-1', nombre: 'Revisar el script de limpieza', fecha: '2026-10-02', dias: 1, responsableIds: ['r-k'], momento: 'mediodia' })(base());
   const micro = data.micros[0];
   assert.equal(micro.momento, 'mediodia');
   const manana = calcularAtenciones(data, '2026-10-02', { ahora: enLima('2026-10-02', '10:00') });
@@ -68,7 +68,7 @@ test('el plazo de una tarea lo dice con su momento', () => {
 
 test('un compromiso de una nota toma su momento de lo escrito', () => {
   const [compromiso] = compromisosDeEntrada({
-    id: 'b-1', proyectoId: 'p-acnur', fecha: '2026-10-02',
+    id: 'b-1', proyectoId: 'p-agencia', fecha: '2026-10-02',
     texto: '- [ ] Kamila envía el script revisado hoy hasta el mediodía',
   });
   assert.equal(compromiso.momento, 'mediodia');

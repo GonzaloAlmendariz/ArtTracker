@@ -10,11 +10,11 @@ no hace y que hoy obliga a forzar el plan. Retoma U21 y U22 de
 | Proyecto | Lo que dijo el dueño | Qué carencia lo cubre |
 |---|---|---|
 | Perfil de CCSS | Esperar la respuesta de Fanny para escribir a los de noveno; mientras, el cuerpo del correo y el HTML para hoy | C1 Esperas |
-| Hostigamiento PUCP | Nadia (OIGD) comparte la tabla de equivalencias 2024 a 2026; la OIGD aprueba la lista y el formato de entregables | C1 Esperas |
-| Ser Adolescente | El equipo investigador responde hoy por la mañana; luego se envía el reporte y el instrumento; aprueban hasta el lunes | C1 Esperas, C3 Momento del día |
-| Ser Adolescente | Aprobación (lunes) → material (lunes) → envío a Cusco y San Martín (martes 6) → capacitación (miércoles 7) | C2 Cadenas |
-| ACNUR PDM CBI | Kamila revisa el script de limpieza hasta hoy al mediodía; la limpieza depende de cuándo llega la data | C3 Momento del día, C4 Rondas |
-| Ser Adolescente | «el lunes al final del día o el martes al inicio» | C3 Momento del día |
+| Convivencia UNIV-L | Nadia (OIGD) comparte la tabla de equivalencias 2024 a 2026; la OIGD aprueba la lista y el formato de entregables | C1 Esperas |
+| Juventud Activa | El equipo investigador responde hoy por la mañana; luego se envía el reporte y el instrumento; aprueban hasta el lunes | C1 Esperas, C3 Momento del día |
+| Juventud Activa | Aprobación (lunes) → material (lunes) → envío a Cusco y San Martín (martes 6) → capacitación (miércoles 7) | C2 Cadenas |
+| AGENCIA PDM CBI | Kamila revisa el script de limpieza hasta hoy al mediodía; la limpieza depende de cuándo llega la data | C3 Momento del día, C4 Rondas |
+| Juventud Activa | «el lunes al final del día o el martes al inicio» | C3 Momento del día |
 
 ## 2. Lo que existe hoy (verificado en el código)
 
@@ -108,14 +108,14 @@ no hace y que hoy obliga a forzar el plan. Retoma U21 y U22 de
 ## 4. Orden propuesto
 
 1. C1 Esperas (lo usan cuatro de los cinco proyectos de hoy).
-2. C3 Momento del día (pequeño; lo usan ACNUR y Ser Adolescente hoy).
+2. C3 Momento del día (pequeño; lo usan AGENCIA y Juventud Activa hoy).
 3. C4 Rondas (necesita C1 para la espera de la base).
 4. C2 Cadenas (después de cerrar el trabajo del modo Construir).
 
 Después, cargar el reporte del 2 oct con todo esto (ver la conversación del
-2 oct: nota de reunión de PUCP, avance del informe de Kamila como entregable
+2 oct: nota de reunión de UNIV-L, avance del informe de Kamila como entregable
 «es avance de», «Diseño de rutas» alargada al lunes 5 con motivo
-«Actualización de fechas pactadas», limpieza de ACNUR hasta hoy).
+«Actualización de fechas pactadas», limpieza de AGENCIA hasta hoy).
 
 ## 5. Decisiones del dueño
 
@@ -125,7 +125,7 @@ Decididas el 2026-10-02:
   registro de contrapartes por ahora.
 - **D2. Momento del día:** tres marcas: primera hora (09:30), mediodía (12:00)
   y fin del día (hora del Cierre del día, 17:30). Sin hora exacta.
-- **D3. Rondas de ACNUR:** copiar la ronda anterior con fechas desde el día de
+- **D3. Rondas de AGENCIA:** copiar la ronda anterior con fechas desde el día de
   llegada; sin plantilla fija.
 - **D4. Cadenas:** avisar con el margen que queda y ofrecer «Mover a
   continuación» para lo interno; lo oficial pide motivo.

@@ -22,7 +22,7 @@ Reglas de escritura para todo lo que salga de este plan:
 | Macro de proceso | Un proceso a cargo de una a tres personas (casi siempre una) que dura una o dos semanas. | Monitoreo del campo; limpieza y sistematización; gráficos del informe |
 | Evento | Una responsabilidad de un solo día que habilita lo siguiente. Es una macro de un día, marcada como evento. | Capacitación de encuestadores: sin ella no se sale a campo |
 | Micro | Una tarea específica de uno a cuatro días, casi siempre dentro de una macro. | Entregar el reporte de inconsistencias dentro de la limpieza |
-| Actividad recurrente | Algo que se hace todos los días o en días fijos mientras dura su macro. No es un producto. | Ulises escanea las fichas del día de CCSS y de Hostigamiento mientras dura cada campo |
+| Actividad recurrente | Algo que se hace todos los días o en días fijos mientras dura su macro. No es un producto. | Ulises escanea las fichas del día de CCSS y de Convivencia mientras dura cada campo |
 | Entregable | Lo que produce una micro o una macro sin micros. No toda actividad lo tiene. Es interno (para revisión del dueño) o al cliente (compromiso con fecha). | Base limpia y consistenciada; bitácora de campo; PPT de casos de burla; informe final |
 | Serie de entregables periódicos | Un mismo producto que se entrega cada cierto tiempo durante una macro. Se representa con la macro, una micro por fecha y un entregable por micro. | Reporte de avance del trabajo de campo cada viernes |
 
@@ -56,8 +56,8 @@ semana o feriados).
 
 | Cronograma | Actividad | Fechas marcadas |
 |---|---|---|
-| PUCP Hostigamiento | Envío de reporte del trabajo de campo | vie 11, 18 y 25 de setiembre; vie 2 de octubre |
-| Ser Adolescente | Reporte de avance del trabajo de campo | lun 19 y 26 de octubre; lun 2 y mié 11 de noviembre |
+| UNIV-L Convivencia | Envío de reporte del trabajo de campo | vie 11, 18 y 25 de setiembre; vie 2 de octubre |
+| Juventud Activa | Reporte de avance del trabajo de campo | lun 19 y 26 de octubre; lun 2 y mié 11 de noviembre |
 
 ## 3. El ciclo de revisión de un producto
 
@@ -201,12 +201,12 @@ y `grep -n "·"` sobre los archivos tocados.
 Respaldo con `npm run respaldar`, prueba en seco, escritura con
 `writeDataAtomic`, y la app cerrada.
 
-- PUCP Hostigamiento: convertir «Envío de reporte del trabajo de campo» en la
+- UNIV-L Convivencia: convertir «Envío de reporte del trabajo de campo» en la
   serie de cuatro reportes; mover el entregable «Reporte del trabajo de campo»
   al reporte del 2 de octubre; marcar como entregados los ya enviados.
   Renombrar o borrar «Reunión de coordinación para la estructura del
   entregable» y «Aprobación de entregables».
-- Ser Adolescente: responsables según funciones (Campo: Sabina;
+- Juventud Activa: responsables según funciones (Campo: Sabina;
   Procesamiento: Ulises; Cualitativo: Gabriela; el dueño en evaluación del
   piloto y entrega final; ¿Renzo en la edición final del cuestionario?);
   productos propuestos; estados que no calzan con las fechas; serie de
@@ -214,8 +214,8 @@ Respaldo con `npm run respaldar`, prueba en seco, escritura con
 - Perfil de CCSS: Magda en «Ejecución de encuestas»; Renzo y Kamila en
   «Procesamiento de datos»; renombrar «Envío de Informe en Word y PPT» a
   «Informe en Word y PPT»; revisar los dos acuerdos abiertos.
-- ACNUR PDM CBI y Hostigamiento UNSA: importar sus cronogramas o crear la
-  actividad mínima de lo que Kamila hace hoy; la línea de UNSA «a la espera»
+- AGENCIA PDM CBI y Convivencia UNIV-S: importar sus cronogramas o crear la
+  actividad mínima de lo que Kamila hace hoy; la línea de UNIV-S «a la espera»
   pasa a Esperando respuesta.
 - Marcar a Kamila como «Trabaja los sábados».
 
@@ -248,7 +248,7 @@ y la pieza que le corresponde:
 |---|---|---|---|
 | Renzo: cálculo de envíos por correo con la data de DTI, comparado con la acreditación anterior, con las limitaciones de DM y la opción de Mailchimp (vie 2 oct) | Producir un análisis para revisión interna; necesita un insumo de un tercero (DTI) y usa un antecedente (la acreditación anterior) | Micro con entregable interno | Sí el entregable y su revisión. No: el insumo de DTI no queda ligado al entregable que lo necesita |
 | Renzo: estructura y cuerpo de los correos por actor (vie 2 oct) | Producir un borrador para revisión interna | Micro con entregable interno | Sí |
-| Kamila: script en R de la limpieza de ACNUR CBI hasta la segunda ronda (hoy) | Corregir un producto devuelto; el comentario cambia la forma del producto (de limpieza manual a script) | Ronda de corrección del entregable | Sí, con el ciclo de revisión. ACNUR no tiene plan todavía (0 fases, 0 macros) |
+| Kamila: script en R de la limpieza de AGENCIA CBI hasta la segunda ronda (hoy) | Corregir un producto devuelto; el comentario cambia la forma del producto (de limpieza manual a script) | Ronda de corrección del entregable | Sí, con el ciclo de revisión. AGENCIA no tiene plan todavía (0 fases, 0 macros) |
 | Kamila: estructura del informe de CCSS, introducción y metodología, primer avance (lun 5 oct) | Avanzar por partes un producto mayor, antes de lo que dice el cronograma (el informe final figura del 2 al 13 nov) | Entregable que es avance de otro | No: cada entregable es un producto completo; un avance no tiene lugar propio |
 | Ulises: cuerpo del correo a estudiantes de noveno (hoy) | Producir un borrador para revisión interna | Micro con entregable interno | Sí |
 | Ulises: enviar ese correo si hay autorización del cliente; si no, después | Ejecutar una acción puntual condicionada a una autorización externa, que a su vez espera una tarea del dueño | Micro de un día con condición | A medias: el equipo puede marcar «En espera», pero el plan no dice qué se espera ni de quién |
@@ -267,10 +267,10 @@ Tipos de actividad que aparecen (la naturaleza, no el nombre):
 
 Precisiones del dueño (30 set):
 
-- **ACNUR PDM CBI es un ciclo mensual**: cada mes llega una base nueva y sobre
+- **AGENCIA PDM CBI es un ciclo mensual**: cada mes llega una base nueva y sobre
   ella se llama, se limpia, se codifica y se llena la bitácora. Es una serie,
   pero de procesos (macros) por ronda, no de entregas de un día; «particular
-  incluso para ACNUR». Candidato a unidad: ciclo mensual de rondas (una macro
+  incluso para AGENCIA». Candidato a unidad: ciclo mensual de rondas (una macro
   por ronda con sus micros de llamadas, limpieza, codificación y bitácora).
 - **Lo interno se adelanta a lo oficial**: «oficialmente la fase de informe
   empieza allí, pero a la interna siempre se pueden ir avanzando cosas para
@@ -302,7 +302,7 @@ hacer esa distinción».
 
 Datos reales (30 set, solo lectura): en HSVG26, CCSS26 y DARS26 las 63 macros
 vienen del Excel del cliente (oficiales); lo agregado son 4 micros y 3
-entregables en HSVG26 (internos). UNSA26 y CBI26 no tienen cronograma cargado.
+entregables en HSVG26 (internos). UNIV-S26 y CBI26 no tienen cronograma cargado.
 
 Propuesta (U25):
 
@@ -343,7 +343,7 @@ entregable encima y su estado; al elegir una marca se abre esa entrega.
 - Código del reporte del equipo y del formulario: sin commit.
 - Servicio publicado en https://arttracker-reporte.flowtracker-gonzalo.workers.dev
   (demostración en `/demo`).
-- Datos reales: corregido PUCP Hostigamiento el 30 de setiembre (productos de
+- Datos reales: corregido UNIV-L Convivencia el 30 de setiembre (productos de
   Ulises, estados de tres macros, tres líneas del acta cumplidas). Respaldo en
   `~/Documents/ArtTracker-backups/arttracker-2026-09-30_025519.json`.
 - Corregido en la app: un acuerdo que nombraba dos veces a la misma persona

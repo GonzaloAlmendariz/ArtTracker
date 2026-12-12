@@ -23,13 +23,13 @@ Commits locales en `main` desde `7bf2d68` hasta este, sin push.
 ## Cómo escribe el dueño sus apuntes (5 oct)
 
 - Una sección por proyecto con un encabezado propio, casi siempre terminado en
-  «:» («Hostigamiento UNSA:», «ACNUR CBI:»), a veces sin él («Acredita
+  «:» («Convivencia UNIV-S:», «AGENCIA CBI:»), a veces sin él («Acredita
   Institucional»), con o sin línea en blanco después.
-- El encabezado no es el nombre registrado: orden invertido («Hostigamiento
-  PUCP» ↔ «PUCP HOSTIGAMIENTO»), palabras pegadas («PerfilCCSS» ↔ «Perfil de
-  CCSS»), palabras de menos («ACNUR CBI» ↔ «ACNUR PDM CBI»), raíz parecida
+- El encabezado no es el nombre registrado: orden invertido («Convivencia
+  UNIV-L» ↔ «UNIV-L HOSTIGAMIENTO»), palabras pegadas («PerfilCCSS» ↔ «Perfil de
+  CCSS»), palabras de menos («AGENCIA CBI» ↔ «AGENCIA PDM CBI»), raíz parecida
   («Acredita» ↔ «Acreditación»). Dos proyectos comparten palabra
-  («Hostigamiento»).
+  («Convivencia»).
 - Viñetas con «- »; una viñeta puede traer varias oraciones; el responsable a
   veces va suelto al final («… efectividad. Kamila») o como «Ulises y yo».
 - Al final, «Adicionales:» con cosas que no son de ningún proyecto: van a una
@@ -61,8 +61,8 @@ encuentra nada pendiente.
 ## Línea de base (2026-10-05)
 
 - Banco del 5 oct (sonda del scratchpad, nombres reales solo en la sonda local):
-  ~8 de 23 viñetas en su proyecto; 7 viñetas perdidas o fundidas; «Hostigamiento
-  PUCP:», «PerfilCCSS:», «ACNUR CBI:» y «Adicionales:» no se reconocen como
+  ~8 de 23 viñetas en su proyecto; 7 viñetas perdidas o fundidas; «Convivencia
+  UNIV-L:», «PerfilCCSS:», «AGENCIA CBI:» y «Adicionales:» no se reconocen como
   encabezado y sus líneas heredan el proyecto anterior.
 - `node --test app/src/lib/*.test.js` → 821 pasan, 0 fallan.
 - `node --test app/electron/*.test.cjs` → 28 pasan.
@@ -77,7 +77,7 @@ encuentra nada pendiente.
 | U0 | Banco del 5 oct en `lib/reporte-banco-5oct.js` (nombres ficticios, misma forma) + `medirReporte` + prueba con piso | alta | ~8/23 | hecha 7bf2d68: 10/24, 2 perdidas |
 | U1 | Encabezado con «:» al final es título de sección | alta | 10/24 | hecha: 20/24 |
 | U2 | Encabezado con palabras pegadas o código («PerfilCCSS», «CCSS26») | alta | 0/4 viñetas | hecha: código, minúsculas y títulos del editor («##», «**») leen 20/24 (antes «##» dejaba 4) |
-| U3 | Palabras compartidas y orden invertido («Hostigamiento PUCP» vs «Hostigamiento UNSA») | alta | 0/4 viñetas | hecha: orden invertido cae bien desde U1; «Convivencia:» con dos candidatos queda sin proyecto (antes heredaba) |
+| U3 | Palabras compartidas y orden invertido («Convivencia UNIV-L» vs «Convivencia UNIV-S») | alta | 0/4 viñetas | hecha: orden invertido cae bien desde U1; «Convivencia:» con dos candidatos queda sin proyecto (antes heredaba) |
 | U4 | Encabezado no reconocido abre «Sin proyecto», no hereda el anterior | alta | 2 viñetas a Acreditación | hecha en el lector (opción `reporte`): 22/24; la interfaz aún no la usa (U7) |
 | U5 | Ninguna viñeta se pierde ni se funde con otra | alta | 2 perdidas en el banco | hecha: 24/24, 0 perdidas (con `reporte`, lo que no tiene tipo entra como pendiente) |
 | U6 | Vista leída: selector de proyecto por sección (reasignar la sección entera) y mover una línea a otra sección | alta | no existe | hecha: selector por sección (b7f6aa4) y, en «Reporte pegado», el destino de cada línea la mueve de nota (una sección sin proyecto vacía se va) |
@@ -95,7 +95,7 @@ encuentra nada pendiente.
 | U18 | Comprobar con la sonda local de nombres reales (fuera del repo) que el reporte del 5 oct queda 23/23 | alta | ~8/23 | hecha: 23/23 en su proyecto (3 de Adicionales sin proyecto); las 2 «MAL» de la sonda son de su emparejado por texto |
 | U19 | Registrar el reporte leído en ?demo de punta a punta (notas por proyecto, lo acordado al plan) sin errores | alta | sin medir | hecha: Leer → línea de Adicionales a SOC-2026 → Revisar lo acordado (3) → «Reporte registrado: 4 notas en la bitácora» → Deshacer; la página sigue en pie tras recargar |
 | U20 | Pegar desde Notas de Apple o Word (portapapeles con HTML: <ul>, <b>, <div>) y que se lea igual que el texto plano | alta | Notas bien; Word dejaba «·» en párrafos sueltos | hecha: lo de Word (y «•»/«·» en texto plano) entra como viñetas; Notas sigue por su lista |
-| U21 | El reporte del 5 oct dictado en un solo párrafo («En Hostigamiento UNSA, coordinar…») | media | 21/24 (adicionales → Acreditación) | hecha: «En adicionales, …» o «Adicionales, …» abre la parte sin proyecto: 24/24 |
+| U21 | El reporte del 5 oct dictado en un solo párrafo («En Convivencia UNIV-S, coordinar…») | media | 21/24 (adicionales → Acreditación) | hecha: «En adicionales, …» o «Adicionales, …» abre la parte sin proyecto: 24/24 |
 | U22 | Al abrir Reporte del día el cursor ya está en el editor (el textarea lo tenía; el editor de U8 puede haberlo perdido) | alta | foco en BODY | hecha: `autoFocus` en EditorRico (solo en la página): foco en el editor; mutante vuelve a BODY |
 | U23 | Escribir a mano en el editor: «Ser Joven:» Enter «- » viñeta, Enter otra, Enter doble sale de la lista; la fila de destinos acompaña | alta | sin medir | hecha sin cambios: tecla a tecla «- » abre viñeta; lo insertado de una vez (dictado) queda «- …» hasta salir del campo, pero la fila de destinos ya lo lee bien (SAT 2 + Adicionales 1) |
 | U24 | En la vista leída, «Reporte pegado» vuelve a ser un campo de texto plano: pasarlo al mismo editor | media | textarea plano | hecha: mismo editor con formato; la transcripción de reunión particular sigue en su campo |
