@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
+import { BandejaCorreo, PegarCorreo } from '../../components/BandejaCorreo.jsx';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
@@ -13,7 +14,7 @@ import {
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
-  IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
+  IconCorreo, IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
 } from '../../lib/icons.js';
 import './hoy.css';
 
@@ -46,6 +47,8 @@ export default function Hoy({ data, hoy, navegar }) {
   const rapida = useCierreRapido({ data, hoy });
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(false);
+  const [pegando, setPegando] = useState(false);
+  const pegarRef = useRef(null);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
@@ -93,10 +96,19 @@ export default function Hoy({ data, hoy, navegar }) {
       <section className="panel hoy-principal" aria-labelledby="hoy-frase">
         <header className="hoy-cabeza">
           <p id="hoy-frase" className="hoy-frase-texto">{r.frase}</p>
-          <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
-            <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
-          </button>
+          <span className="hoy-cabeza-acciones">
+            {!soloLectura && (
+              <button ref={pegarRef} type="button" className="btn-ghost" onClick={() => setPegando(true)}>
+                <IconCorreo aria-hidden="true" /> Pegar un correo
+              </button>
+            )}
+            <button type="button" className="btn-ghost" onClick={() => irA('/gestion-area/reporte')}>
+              <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
+            </button>
+          </span>
         </header>
+        {pegando && <PegarCorreo data={data} onCerrar={() => setPegando(false)} restoreFocusRef={pegarRef} />}
+        <BandejaCorreo data={data} navegar={irA} />
         {GRUPOS_URGENCIA.map((g) => {
           const items = r.grupos[g.id];
           if (!items.length) return null;
@@ -206,7 +218,7 @@ export default function Hoy({ data, hoy, navegar }) {
             )}
           </section>
         )}
-        {r.total === 0 && !conformidades.length && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {r.total === 0 && !conformidades.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
       <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">

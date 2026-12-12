@@ -40,6 +40,7 @@ export {
   LocateFixed as IconHoy,
   Search as IconBuscar,
   Ellipsis as IconMas,
+  Mail as IconCorreo,
   ChevronLeftCircle as IconEtapaAnterior,
   ChevronRightCircle as IconEtapaSiguiente,
   AlertTriangle as IconAlerta,
