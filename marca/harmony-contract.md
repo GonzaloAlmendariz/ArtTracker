@@ -6,7 +6,7 @@ Version:  1.2.20           Supersedes: 1.2.19
 Owner:    govern-visual-harmony
 Ratified-by (tokens): create-app-identity + human gate
 Baseline: identity 1.2.0 · app/src/app/tokens.css @
-          sha256:8af09066d0a543d42a2837c802a6e981ab6f16ac49de6d96a5bc59e7be010763
+          sha256:75c765fdf084a889899676485e007c1fdbdc3d3548fae8f88492d278c178e1f4
 Target:   visual kit 1.2.20
 Status:   audited · PASS_WITH_EXCEPTIONS
 ```
@@ -778,7 +778,7 @@ reales con hash coincidente; libro maestro con SHA-256
 Shell de 208/56px, contenido fluido, margen y gutter de 12px, escala base 4px,
 controles 28/32/36px, inspectores 260/372px y geometría SVG centralizada en
 `CHART_GEOMETRY`. El hash vigente de `app/src/app/tokens.css` es
-`sha256:8af09066d0a543d42a2837c802a6e981ab6f16ac49de6d96a5bc59e7be010763`;
+`sha256:75c765fdf084a889899676485e007c1fdbdc3d3548fae8f88492d278c178e1f4`;
 `marca/identity/tokens.css` y el espejo de la app coinciden byte por byte.
 1.2.19 solo mueve el hash por la decisión D21 (Vaho `ink-tertiary`
 #879590 → #637370, texto tenue legible a 4,98:1); la geometría no cambia.

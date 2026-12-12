@@ -1450,7 +1450,7 @@ for (const token of requiredTokens) {
   if (!tokensSource.includes(`${token}:`)) failures.push(`tokens.css no contiene ${token}`);
 }
 const tokensDigest = crypto.createHash('sha256').update(tokensSource).digest('hex');
-const harmonySource = fs.readFileSync(path.join(APP_ROOT, '..', 'branding', 'harmony-contract.md'), 'utf8');
+const harmonySource = fs.readFileSync(path.join(APP_ROOT, '..', 'marca', 'harmony-contract.md'), 'utf8');
 if (!harmonySource.includes(`sha256:${tokensDigest}`)) {
   failures.push(`Harmony Contract no fija el hash vigente de app/src/app/tokens.css: sha256:${tokensDigest}`);
 }

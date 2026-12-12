@@ -20,7 +20,7 @@
     "identity_version": "1.2.0",
     "identity_status": "frozen",
     "manifest_hash": "sha256:b90b0d7d02a1e7b89e0e270f8a8f8b0bcb471fea797b71a0083f94434e0a3366",
-    "input_digest": "sha256:f1b1121e35bb9bf12b9f84484ce2b639f4cf59af3d90a40299421739a5e6bd71"
+    "input_digest": "sha256:d68a13fc6b969db635a0ba6ce957d7961cc74d63c0848b29bc511ddc88305580"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -43,8 +43,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 5106,
-      "digest": "sha256:8af09066d0a543d42a2837c802a6e981ab6f16ac49de6d96a5bc59e7be010763",
+      "bytes": 5103,
+      "digest": "sha256:75c765fdf084a889899676485e007c1fdbdc3d3548fae8f88492d278c178e1f4",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -128,8 +128,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 2946,
-      "digest": "sha256:58fdf2912a697bf9fa6b3fd22ceea1858668d8841c416b57735ed7a9c7a25ef1",
+      "bytes": 2940,
+      "digest": "sha256:ffd7cd255c43506c6505736b7d1d80949220ab6345bcbf9f950b5bf001e08580",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -316,8 +316,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 4377,
-      "digest": "sha256:4d5c0c7fdc44c3868e6d39d85a3f226b523a634a0563fc9f165673865f1ef07e",
+      "bytes": 4374,
+      "digest": "sha256:4e9d90c666d0b2466b06faffab00da8b61e00ae149519074de60f344b300c4ef",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -335,8 +335,8 @@
       ],
       "template_version": "1.2.1",
       "ownership": "generated",
-      "bytes": 5239,
-      "digest": "sha256:aaa5e1f7c18c46ee49ee86e7f072b647a8cbe37ead58c7b9278597c6fcfc7dc7",
+      "bytes": 5236,
+      "digest": "sha256:ff27d77a47615257f3af11ffad46da8499c270f33316a0f4f74ea92a3b353b5e",
       "validations": [
         "exists",
         "content-digest-recorded",
