@@ -5,3 +5,4 @@ import './operaciones/conexiones.test.js';
 import './operaciones/anotador.test.js';
 import './operaciones/vencidos.test.js';
 import './operaciones/reimportar.test.js';
+import './operaciones/migrar-rumbo.test.js';
