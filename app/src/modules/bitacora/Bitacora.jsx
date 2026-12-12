@@ -3,6 +3,7 @@
 // agrupado por día llenando todo el alto disponible.
 import { senalar } from '../../app/llegada.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../lib/store.jsx';
 import { TIPO_LABEL, hoyISO, addDays, fmtLargo, fmtCorto } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
@@ -82,6 +83,15 @@ export default function Bitacora({
   const registrarRef = useRef(null);
   const pegarRef = useRef(null);
   const [escribiendo, setEscribiendo] = useState(false);
+  // ⌘K «Escribir nota» llega con ?escribir=1: abre el editor y limpia la URL.
+  const [parametros, setParametros] = useSearchParams();
+  useEffect(() => {
+    if (parametros.get('escribir') !== '1') return;
+    setEscribiendo(true);
+    const siguientes = new URLSearchParams(parametros);
+    siguientes.delete('escribir');
+    setParametros(siguientes, { replace: true });
+  }, [parametros, setParametros]);
   const [pegando, setPegando] = useState(false);
   const accionesRef = useRef(new Map());
 

@@ -882,6 +882,7 @@ function Shell({ tema, onCambiarTema }) {
             abierta
             onOpenChange={cambiarPaleta}
             data={data}
+            recientes={recientes}
             acciones={{
               irAModulo: (id) => navigate(modulosContextuales.find((modulo) => modulo.id === id)?.path ?? '/panorama/hoy'),
               abrirSeccion: (moduleId, sectionId) => {
