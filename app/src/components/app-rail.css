@@ -103,15 +103,8 @@
 .rail-modulo.is-active:not(.is-mostrado) { color: var(--text); }
 /* Indicador en el borde del riel: marca el módulo activo sin depender solo
    del color del icono. */
-.rail-modulo.is-active::before {
-  content: "";
-  position: absolute;
-  left: calc(-1 * (var(--sidebar-w-collapsed) - var(--rail-boton)) / 2);
-  top: var(--space-2); bottom: var(--space-2);
-  width: var(--active-rail-w);
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
-  background: var(--brand-primary);
-}
+/* Sin franja lateral (regla del dueño, 12 dic 2026): el activo se nota por
+   el tono de fondo y la pestaña de carpeta que lo une a la C. */
 .rail-objeto-punto {
   position: absolute; right: var(--space-1); bottom: var(--space-1);
   width: var(--space-2); height: var(--space-2);
@@ -299,7 +292,4 @@
   line-height: 1.1;
   letter-spacing: -.01em;
   white-space: nowrap;
-}
-.rail-modulo.con-etiqueta.is-active::before {
-  left: calc(-1 * var(--space-1) / 2);
 }

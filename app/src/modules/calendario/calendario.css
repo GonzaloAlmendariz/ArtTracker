@@ -150,7 +150,7 @@
 /* Cada lado del cruce: el compromiso con su franja y, debajo, el enlace al
    propietario que puede reprogramarlo (Calendario, Cronograma o Decisiones). */
 .cal-conflict-side { min-width: 0; display: grid; align-content: start; gap: var(--space-1); }
-.cal-conflict-open { min-width: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-left: var(--active-rail-w) solid var(--event-color, var(--border)); border-radius: var(--radius-small); background: var(--surface-paper); text-align: left; }
+.cal-conflict-open { min-width: 0; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-paper); text-align: left; }
 .cal-conflict-open:hover,
 .cal-conflict-open.is-selected { border-color: var(--primary-border); background: var(--primary-soft); }
 .cal-conflict-glyph { width: var(--icon-standard); height: var(--icon-standard); flex: none; color: var(--event-color, var(--primary)); }
@@ -289,11 +289,11 @@
   color: var(--text); font-weight: 600;
   box-shadow: none;
 }
-/* La barrita: recta y a 60 % del alto, como en la referencia. */
+/* El color del evento como punto (sin franja lateral: regla del dueño). */
 .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event::before {
   content: ""; flex: none; align-self: center;
-  width: var(--active-rail-w); height: 60%;
-  border-radius: var(--radius-pill); background: var(--event-color);
+  width: var(--indicator-dot); height: var(--indicator-dot);
+  border-radius: 50%; background: var(--event-color);
 }
 .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event .cal-event-glyph { display: none; }
 .cal-month-segment[data-days="1"]:not([data-continues-before], [data-continues-after]) .cal-event > span { order: 1; flex: 1 1 auto; }
