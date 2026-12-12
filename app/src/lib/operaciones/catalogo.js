@@ -391,10 +391,42 @@ const definiciones = [
     descripcion: 'pendiente → en_curso → en_revision → aprobado → entregado. «entregado» = enviado al cliente.',
     esquema: objeto({ proyectoId: ID, entregableId: ID, estado: { type: 'string', enum: ESTADO_ENTREGABLE } }, ['proyectoId', 'entregableId', 'estado']),
     construir: (a, d) => {
-      if (entregable(d, a.proyectoId, a.entregableId).estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
-      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { estado: a.estado });
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (e.estado === a.estado) falla(`Ya está en ${a.estado}`, 'conflicto');
+      // Si deja de estar entregado, la conformidad del cliente ya no vale.
+      const sinConformidad = a.estado !== 'entregado' && e.conformidad ? { conformidad: null } : {};
+      return mut.updSub(a.proyectoId, 'entregables', a.entregableId, { estado: a.estado, ...sinConformidad });
     },
     resumen: (a, d) => `«${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» → ${a.estado}`,
+  },
+  {
+    nombre: 'entregable.registrar_conformidad',
+    grupo: 'entregables',
+    titulo: 'Registrar la conformidad del cliente',
+    descripcion: 'Anota que el cliente dio su conformidad a un entregable ya entregado: el día (por omisión, hoy en Lima) y, si se quiere, de dónde salió (p. ej. «Correo del 3 dic»). Se deshace con entregable.quitar_conformidad.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, nota: { type: 'string', maxLength: 300 } }, ['proyectoId', 'entregableId']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (e.noAplica) falla('El entregable ya no aplica', 'conflicto');
+      if (e.estado !== 'entregado') falla('Primero márcalo como entregado: la conformidad llega después de la entrega', 'conflicto');
+      if (e.conformidad?.en) falla(`Ya tiene conformidad del ${e.conformidad.en}`, 'conflicto');
+      const nota = a.nota?.trim();
+      return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: { en: a.fecha ?? ctx.hoy, ...(nota ? { nota } : {}) } });
+    },
+    resumen: (a, d, ctx) => `Conformidad del cliente para «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» (${a.fecha ?? ctx.hoy})`,
+  },
+  {
+    nombre: 'entregable.quitar_conformidad',
+    grupo: 'entregables',
+    titulo: 'Quitar la conformidad del cliente',
+    descripcion: 'Deshace una conformidad registrada por error: el entregable vuelve a «entregado, esperando conformidad».',
+    esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!e.conformidad?.en) falla('El entregable no tiene conformidad registrada', 'conflicto');
+      return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: null });
+    },
+    resumen: (a, d) => `Quitar la conformidad de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
   },
   {
     nombre: 'entregable.mover_fecha',

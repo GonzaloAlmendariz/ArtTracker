@@ -45,6 +45,7 @@ export function crearServicio({ almacen, reloj = () => new Date() } = {}) {
         case 'notas': return consultas.notas(datos, { proyectoId: params.proyectoId ?? null, desde: params.desde ?? null, limite: Number(params.limite) || 30 });
         case 'buscar': return consultas.buscar(datos, params.q ?? '');
         case 'equipo': return consultas.equipo(datos);
+        case 'conformidad': return consultas.esperandoConformidad(datos, { hoy, proyectoId: params.proyectoId ?? null });
         case 'vencidos': return listarVencidos(datos, { hoy, proyectoId: params.proyectoId ?? null });
         case 'operaciones': return listarOperaciones();
         default: throw new ErrorServicio(`Consulta desconocida: ${nombre}`, 'desconocida');

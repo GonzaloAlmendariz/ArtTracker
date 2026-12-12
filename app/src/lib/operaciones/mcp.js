@@ -27,13 +27,14 @@ const INSTRUCCIONES = [
 
 const objeto = (properties = {}, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const LECTURAS = [
-  { name: 'resumen_manana', title: 'Resumen de la mañana', description: 'El brief del día en texto corto (Markdown) y en datos: agenda de hoy, atrasos, esperas vencidas, entregas de la semana y acuerdos recientes. Muéstralo tal cual.', inputSchema: objeto(), consulta: 'manana' },
+  { name: 'resumen_manana', title: 'Resumen de la mañana', description: 'El brief del día en texto corto (Markdown) y en datos: agenda de hoy, atrasos, esperas vencidas, entregas de la semana, lo que espera conformidad del cliente y acuerdos recientes. Muéstralo tal cual.', inputSchema: objeto(), consulta: 'manana' },
   { name: 'resumen_hoy', title: 'Resumen de hoy', description: 'Atrasos, lo que vence en los próximos días, entregables, esperas, agenda y acuerdos abiertos.', inputSchema: objeto({ dias: { type: 'integer', minimum: 1, maximum: 31 } }), consulta: 'hoy' },
   { name: 'listar_proyectos', title: 'Proyectos', description: 'Proyectos en curso con avance, atrasos y próximo entregable.', inputSchema: objeto({ incluirCerrados: { type: 'boolean' } }), consulta: 'proyectos' },
   { name: 'ver_proyecto', title: 'Ver un proyecto', description: 'Fases, macros con micros, entregables, insumos y notas recientes de un proyecto.', inputSchema: objeto({ id: { type: 'string' } }, ['id']), consulta: 'proyecto' },
   { name: 'agenda', title: 'Agenda', description: 'Eventos e hitos entre dos fechas.', inputSchema: objeto({ desde: { type: 'string', format: 'date' }, hasta: { type: 'string', format: 'date' } }), consulta: 'agenda' },
   { name: 'notas', title: 'Notas', description: 'Bitácora (reuniones, decisiones, avances), la más reciente primero.', inputSchema: objeto({ proyectoId: { type: 'string' }, desde: { type: 'string', format: 'date' }, limite: { type: 'integer', minimum: 1, maximum: 200 } }), consulta: 'notas' },
   { name: 'buscar', title: 'Buscar', description: 'Busca en proyectos, actividades, entregables y notas.', inputSchema: objeto({ q: { type: 'string', minLength: 2 } }, ['q']), consulta: 'buscar' },
+  { name: 'esperando_conformidad', title: 'Esperando conformidad', description: 'Entregables ya entregados que esperan la conformidad del cliente, lo más antiguo primero, con los días de espera. Cuando el cliente la dé, usa entregable_registrar_conformidad.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'conformidad' },
   { name: 'vencidos', title: 'Vencido sin cerrar', description: 'Macros y micros vencidas sin cerrar, lo más atrasado primero. Para ponerlas al día usa vencidos_resolver (hecha, mover o no_aplica), primero con vista_previa.', inputSchema: objeto({ proyectoId: { type: 'string' } }), consulta: 'vencidos' },
   { name: 'equipo', title: 'Equipo', description: 'Personas activas con su id (para responsableIds).', inputSchema: objeto(), consulta: 'equipo' },
 ];

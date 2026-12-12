@@ -68,7 +68,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
         if (!puede('leer')) return error(403, 'no_permitida', 'La clave no permite leer');
         const q = Object.fromEntries(url.searchParams);
         const consultas = {
-          '/': () => ({ resultado: { nombre: 'ArtTracker API', version: 1, rutas: ['/manana', '/hoy', '/proyectos', '/proyectos/{id}', '/agenda', '/notas', '/buscar', '/equipo', '/vencidos', '/operaciones', '/openapi.json', 'POST /operaciones/{nombre}', 'POST /lote', 'POST /anotador'] } }),
+          '/': () => ({ resultado: { nombre: 'ArtTracker API', version: 1, rutas: ['/manana', '/hoy', '/proyectos', '/proyectos/{id}', '/agenda', '/notas', '/buscar', '/equipo', '/vencidos', '/conformidad', '/operaciones', '/openapi.json', 'POST /operaciones/{nombre}', 'POST /lote', 'POST /anotador'] } }),
           '/hoy': () => servicio.consultar('hoy', q),
           '/manana': () => servicio.consultar('manana'),
           '/proyectos': () => servicio.consultar('proyectos', { incluirCerrados: q.cerrados === '1' }),
@@ -77,6 +77,7 @@ export function crearManejadorApi({ almacen, autenticar, base = '/api/v1', reloj
           '/buscar': () => servicio.consultar('buscar', q),
           '/equipo': () => servicio.consultar('equipo'),
           '/vencidos': () => servicio.consultar('vencidos', { proyectoId: q.proyecto }),
+          '/conformidad': () => servicio.consultar('conformidad', { proyectoId: q.proyecto }),
           '/operaciones': () => servicio.consultar('operaciones'),
         };
         const proyecto = ruta.match(/^\/proyectos\/([^/]+)$/);

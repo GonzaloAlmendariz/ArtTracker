@@ -5,7 +5,8 @@
 // interno de importación (fuente, preimage, importSource).
 import { textoPlano } from '../bitacora-format.js';
 import { compromisosDeCartera } from '../compromisos.js';
-import { addDays, entregableCerrado, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro } from '../domain.js';
+import { addDays, diffDays, entregableCerrado, entregableEsperandoConformidad, ESTADO_ENTREGABLE_LABEL, fechasDeEvento, rangoMicro } from '../domain.js';
+import { diaEnZona } from './reloj.js';
 import { esperaActiva, loQueEsperoDeOtros } from '../esperas.js';
 import { proyectoFinalizado } from '../project-lifecycle.js';
 
@@ -36,7 +37,28 @@ const entregablePublico = (d, proyectoId, e) => quitarVacios({
   id: e.id, proyectoId, nombre: e.nombre, fecha: e.fecha, estado: e.estado,
   macroId: e.macroId, microId: e.microId, responsables: nombresDe(d, e.responsableIds),
   rondas: lista(e.rondas).length || undefined,
+  conformidad: e.conformidad?.en ? e.conformidad : undefined,
 });
+
+// Día en que se marcó entregado (última transición a «entregado», en hora de
+// Lima); sin historial, su fecha.
+export function diaDeEntrega(e) {
+  const paso = lista(e?.transiciones).filter((t) => t.a === 'entregado').at(-1);
+  const instante = paso?.fecha ? new Date(paso.fecha) : null;
+  return instante && !Number.isNaN(instante.getTime()) ? diaEnZona(instante) : e?.fecha ?? null;
+}
+
+// Entregado y sin conformidad del cliente: lo más antiguo primero.
+export function esperandoConformidad(d, { hoy, proyectoId = null } = {}) {
+  const nombreProyecto = new Map(lista(d.proyectos).map((p) => [p.id, p.nombre]));
+  return lista(d.proyectos)
+    .filter((p) => !proyectoFinalizado(p) && (!proyectoId || p.id === proyectoId))
+    .flatMap((p) => lista(p.entregables).filter(entregableEsperandoConformidad).map((e) => {
+      const entregadoEl = diaDeEntrega(e);
+      return { ...entregablePublico(d, p.id, e), proyecto: nombreProyecto.get(p.id), entregadoEl, diasEsperando: entregadoEl && hoy ? Math.max(0, diffDays(entregadoEl, hoy)) : undefined };
+    }))
+    .sort((a, b) => String(a.entregadoEl ?? '').localeCompare(String(b.entregadoEl ?? '')));
+}
 
 const notaPublica = (d, n) => quitarVacios({
   id: n.id, proyectoId: n.proyectoId, fecha: n.fecha, tipo: n.tipo,
@@ -132,6 +154,7 @@ export function resumenHoy(d, { hoy, dias = 7 } = {}) {
     esperas,
     agenda: agenda(d, { desde: hoy, hasta: limite }),
     acuerdosAbiertos: acuerdos,
+    esperandoConformidad: esperandoConformidad(d, { hoy }),
   };
 }
 
@@ -200,12 +223,14 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     atrasadas: r.atrasadas.slice(0, maximo),
     esperasVencidas: r.esperas.filter((e) => e.vencida).slice(0, maximo),
     entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).slice(0, maximo),
+    esperandoConformidad: r.esperandoConformidad.slice(0, maximo),
     acuerdosRecientes,
     totales: {
       atrasadas: r.atrasadas.length,
       esperasVencidas: r.esperas.filter((e) => e.vencida).length,
       entregasDeLaSemana: r.entregables.filter((e) => e.fecha >= hoy).length,
       acuerdosAbiertos: r.acuerdosAbiertos.length,
+      esperandoConformidad: r.esperandoConformidad.length,
     },
   };
   const seccion = (titulo, items, linea, total) => (items.length
@@ -217,6 +242,7 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
     ...seccion('Atrasado', datos.atrasadas, (a) => `${a.nombre} (${proyecto.get(a.proyectoId) ?? ''}), vencía el ${fechaCorta(a.fin)}`, datos.totales.atrasadas),
     ...seccion('Esperas vencidas', datos.esperasVencidas, (e) => `${e.que ?? 'Respuesta'}${e.de ? ` de ${e.de}` : ''} (${proyecto.get(e.proyectoId) ?? ''}), debía llegar el ${fechaCorta(e.hasta)}`, datos.totales.esperasVencidas),
     ...seccion('Entregas de la semana', datos.entregasDeLaSemana, (e) => `${fechaCorta(e.fecha)}: ${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}, ${(ESTADO_ENTREGABLE_LABEL[e.estado] ?? e.estado).toLowerCase()})`, datos.totales.entregasDeLaSemana),
+    ...seccion('Esperando conformidad del cliente', datos.esperandoConformidad, (e) => `${e.nombre} (${proyecto.get(e.proyectoId) ?? ''}), entregado el ${fechaCorta(e.entregadoEl)}`, datos.totales.esperandoConformidad),
     ...seccion('Acuerdos recientes', acuerdosRecientes, (n) => `${fechaCorta(n.fecha)} · ${proyecto.get(n.proyectoId) ?? ''}: ${n.extracto}`, acuerdosRecientes.length),
   ];
   const texto = lineas.length > 1 ? lineas.join('\n\n') : `${lineas[0]}\n\nNada atrasado, nada vencido y sin entregas esta semana.`;

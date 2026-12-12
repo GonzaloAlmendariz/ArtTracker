@@ -22,7 +22,7 @@
 //     cambian una fecha del plan o dan conformidad a un entregable.
 import { normalizar, fechasDeTexto, PENDIENTE, FUTURO } from '../transcripcion.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
-import { armar, CONFORMIDAD, RENEGOCIA } from './anotador.js';
+import { armar, CONFORMIDAD, propuestaDeConformidad, RENEGOCIA } from './anotador.js';
 import { contextoCompleto } from './reloj.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -272,9 +272,8 @@ export function anotarAlGuardar(datos, entrada = {}, ctxEntrada = {}) {
       // Conformidad del cliente a un entregable que la línea nombra.
       if (leida.clase !== 'tarea' && CONFORMIDAD.test(nt)) {
         const e = entregableNombrado(datos, pid, leida.texto);
-        if (e && e.estado !== 'entregado' && !e.noAplica) {
-          propuestas.push({ ...base, op: 'entregable.cambiar_estado', args: { proyectoId: pid, entregableId: e.id, estado: 'entregado' }, confianza: 'media', razon: `El cliente dio conformidad a «${e.nombre}»` });
-        }
+        const conformidad = propuestaDeConformidad(e, pid, fecha, `Nota del ${fecha}`);
+        if (conformidad) propuestas.push({ ...base, ...conformidad });
         continue;
       }
 
