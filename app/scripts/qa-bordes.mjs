@@ -90,6 +90,19 @@ function medir() {
     if (peor > 2) pegados.push(`${nombre} «${texto}» · ${Math.round(peor)} px`);
     if (partida) pegados.push(`${nombre} «${textoPartido}» · línea partida, se ven ${Math.round(partida)} px`);
   }
+  // El riel de módulos (dic 2026, lo primero que vio el dueño): cada nombre
+  // bajo su icono deja al menos 4 px a cada lado del riel.
+  const riel = document.querySelector('.app-rail');
+  if (riel && riel.getClientRects().length) {
+    const r = riel.getBoundingClientRect();
+    for (const etiqueta of riel.querySelectorAll('.rail-etiqueta')) {
+      const e = etiqueta.getBoundingClientRect();
+      if (!e.width) continue;
+      medidas += 1;
+      const margen = Math.min(e.left - r.left, r.right - e.right);
+      if (margen < 4) pegados.push(`riel «${etiqueta.textContent.trim()}» · ${Math.round(margen)} px al borde del riel`);
+    }
+  }
   return { medidas, pegados: [...new Set(pegados)] };
 }
 
