@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Dialog } from '@astryxdesign/core/Dialog';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
@@ -9,6 +9,7 @@ import { lineaLegible } from './PegarYAnotar.jsx';
 import { anotarAlGuardar } from '../lib/operaciones/nota-al-guardar.js';
 import { operacionesMarcadas } from '../lib/operaciones/anotador.js';
 import { aplicarLote } from '../lib/operaciones/index.js';
+import { conNotasGuardadas, idsDeNotasGuardadas } from '../lib/nota-guardada.js';
 import { proyectoOperativo } from '../lib/project-lifecycle.js';
 import { fmtCorto, hoyISO } from '../lib/domain.js';
 import './pegar-y-anotar.css';
@@ -30,6 +31,8 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
   const [guardada, setGuardada] = useState(null);
   const [marcadas, setMarcadas] = useState(new Set());
   const [error, setError] = useState(null);
+  // Id real de cada nota guardada (lo fija el cambio que de verdad se aplica).
+  const guardadasRef = useRef(new Map());
 
   const proyectos = useMemo(() => (data.proyectos ?? []).filter(proyectoOperativo), [data.proyectos]);
   const nombreProyecto = (id) => data.proyectos?.find((p) => p.id === id)?.nombre ?? '';
@@ -57,6 +60,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
       mutate,
       cambio: (d) => {
         const res = aplicarLote(d, pedidos, ctx);
+        if (res.ok) guardadasRef.current = idsDeNotasGuardadas(notas, res.resultados);
         return res.ok ? res.datos : d;
       },
       mensaje: notas.length === 1 ? `Nota guardada en ${nombreProyecto(notas[0].args.proyectoId)}` : `Nota guardada en ${notas.length} proyectos`,
@@ -78,14 +82,15 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
     return nuevo;
   });
 
-  // Las sugerencias van sin la nota (ya guardada): operacionesMarcadas les
-  // quita el origen y lo que acompaña a cada una entra con ella.
-  const pedidosSugeridos = guardada
-    ? operacionesMarcadas(guardada.propuestas, [...marcadas, ...guardada.propuestas.filter((p) => p.depende && marcadas.has(p.depende)).map((p) => p.id)])
-    : [];
+  // Las sugerencias van sin la nota (ya guardada): su origen apunta al id
+  // real de la nota y lo que acompaña a cada una entra con ella.
+  const pedidosSugeridos = () => (guardada
+    ? operacionesMarcadas(conNotasGuardadas(guardada.propuestas, guardadasRef.current), [...marcadas, ...guardada.propuestas.filter((p) => p.depende && marcadas.has(p.depende)).map((p) => p.id)])
+    : []);
 
   const aplicarSugerencias = () => {
-    const prueba = aplicarLote(data, pedidosSugeridos, ctx);
+    const pedidos = pedidosSugeridos();
+    const prueba = aplicarLote(data, pedidos, ctx);
     if (!prueba.ok) {
       setError(`No se pudo aplicar: ${prueba.errores?.join('; ') || 'los datos cambiaron'}.`);
       return;
@@ -94,7 +99,7 @@ export default function EscribirNota({ data, mutate, onCerrar, proyectoInicial =
       toast,
       mutate,
       cambio: (d) => {
-        const res = aplicarLote(d, pedidosSugeridos, ctx);
+        const res = aplicarLote(d, pedidos, ctx);
         return res.ok ? res.datos : d;
       },
       mensaje: marcadas.size === 1 ? 'Se aplicó 1 sugerencia' : `Se aplicaron ${marcadas.size} sugerencias`,

@@ -47,8 +47,13 @@ export const separarAutomaticas = ({ proyectoId = null, ahora } = {}) => (d) => 
   };
 };
 
-export const devolverAutomaticas = ({ proyectoId = null } = {}) => (d) => {
-  const vuelven = lista(d.historialSistema).filter((e) => !proyectoId || e.proyectoId === proyectoId);
+// `ids`: devolver solo esas (deshacer una separación sin tocar lo que ya
+// estaba en el historial ni lo que se escribió después).
+export const devolverAutomaticas = ({ proyectoId = null, ids: soloIds = null } = {}) => (d) => {
+  const solo = soloIds ? new Set(soloIds) : null;
+  const vuelven = lista(d.historialSistema)
+    .filter((e) => !proyectoId || e.proyectoId === proyectoId)
+    .filter((e) => !solo || (solo.has(e.id) && !lista(d.bitacora).some((b) => b.id === e.id)));
   if (!vuelven.length) return d;
   const ids = new Set(vuelven.map((e) => e.id));
   return {
