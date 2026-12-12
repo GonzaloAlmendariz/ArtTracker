@@ -77,6 +77,25 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 3. Cada escritura queda registrada en el almacén (`operaciones/<fecha>/…`): quién
    (la clave), qué operación y cuándo.
 
+## Publicación automática desde GitHub
+
+Cada vez que algo entra a `main` y los gates pasan, el flujo
+`.github/workflows/publicar.yml` compila la app para la nube, despliega el
+Worker con wrangler y corre la prueba de humo sin sesión. También se lanza a
+mano en GitHub › Actions › Publicar › Run workflow.
+
+- Necesita dos secretos del repositorio (Settings › Secrets and variables ›
+  Actions): `CLOUDFLARE_API_TOKEN` (token propio con **Account › Workers
+  Scripts › Edit**, solo en esta cuenta) y `CLOUDFLARE_ACCOUNT_ID`. Sin ellos
+  el flujo avisa y no publica nada.
+- No toca los secretos del Worker (`ENLACE_DUENO_HASH`, `SESION_FIRMA`,
+  `EDITORES`, `REPORTE_CLAVE`) ni los datos del Durable Object.
+- Lo que solo hace `publicar.sh`: crear el enlace del dueño y poner los
+  secretos. Se corre en la Mac **una sola vez** (o para cambiar el enlace);
+  las actualizaciones ya no lo necesitan.
+- Para cortar el acceso de GitHub a Cloudflare: revocar el token en
+  dash.cloudflare.com › My Profile › API Tokens.
+
 ## Desplegar: guion paso a paso (desde la Mac; no se ha hecho)
 
 Desde la nube no se llega a la API de Cloudflare: esto se corre en la Mac de
