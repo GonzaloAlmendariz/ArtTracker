@@ -1,5 +1,5 @@
-import { createContext, useContext } from 'react';
-import { NavLink } from 'react-router-dom';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { navigationPath } from '../app/navigation.js';
 import './pestanas-destino.css';
 
@@ -16,9 +16,25 @@ export const useModosDeTitulo = () => useContext(ModosContext);
 // menú como modos de la vista, p. ej. Plan › Lista | Gantt. Cada pestaña es la
 // ruta de siempre; con una sola pestaña no se muestra nada.
 export default function PestanasDestino({ destino, pestanas, proyectoId = null, comoModo = false }) {
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+  // En el iPhone las pestañas se deslizan de lado: la activa (p. ej.
+  // Coordinación, la tercera de Proyectos) quedaba fuera de la pantalla y no
+  // se sabía dónde estabas. Se corre la tira, sin mover la página, para que
+  // la activa quede a la vista.
+  useLayoutEffect(() => {
+    const tira = ref.current;
+    const activa = tira?.querySelector('.pestanas-destino-item.active');
+    if (!tira || !activa || tira.scrollWidth <= tira.clientWidth) return;
+    const izquierda = activa.getBoundingClientRect().left - tira.getBoundingClientRect().left + tira.scrollLeft;
+    const derecha = izquierda + activa.offsetWidth;
+    if (izquierda < tira.scrollLeft || derecha > tira.scrollLeft + tira.clientWidth) {
+      tira.scrollLeft = Math.max(0, derecha - tira.clientWidth + activa.offsetWidth / 2);
+    }
+  }, [pathname]);
   if (!destino || pestanas.length < 2) return null;
   return (
-    <nav className={`pestanas-destino ${comoModo ? 'es-modo' : ''}`.trim()} aria-label={`Vistas de ${destino.titulo}`}>
+    <nav ref={ref} className={`pestanas-destino ${comoModo ? 'es-modo' : ''}`.trim()} aria-label={`Vistas de ${destino.titulo}`}>
       {pestanas.map((p) => {
         const to = navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
         if (!to) return null;
