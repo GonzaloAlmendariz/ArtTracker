@@ -69,14 +69,14 @@ export function documentoOpenApi({ servidor = '/api/v1' } = {}) {
   paths['/correo'] = {
     post: {
       summary: 'Correo a propuestas',
-      description: 'Lee un correo y devuelve propuestas para la bandeja (entregas, conformidad del cliente, parte de campo, proyecto nuevo) con su evidencia. No guarda: se dejan con POST /operaciones/propuestas.crear.',
+      description: 'Lee un correo pegado a mano (la app no se conecta al correo) y devuelve propuestas para la bandeja (entregas, conformidad del cliente, parte de campo, proyecto nuevo) con su evidencia. No guarda: se dejan con POST /operaciones/propuestas.crear.',
       requestBody: {
         required: true,
         content: { 'application/json': { schema: { type: 'object', required: ['texto'], properties: {
           texto: { type: 'string', maxLength: 60000 }, asunto: { type: 'string' }, fecha: { type: 'string', format: 'date' },
           de: { type: 'string' }, enlace: { type: 'string' },
-          idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje en su buzón: evita duplicados en la bandeja.' },
-          proyectoId: { type: 'string', description: 'Pista del lector (etiqueta del proyecto); si se da, no se adivina por el asunto.' },
+          idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje de origen, opcional: evita duplicados si se pega dos veces.' },
+          proyectoId: { type: 'string', description: 'Proyecto del correo, si ya se sabe; si se da, no se adivina por el asunto.' },
           nuevo: { type: 'boolean', description: 'true = posible proyecto nuevo (TDR, invitación).' },
         } } } },
       },

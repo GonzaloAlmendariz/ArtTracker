@@ -554,7 +554,7 @@ const definiciones = [
         de: { type: 'string', maxLength: 200 },
         enlace: { type: 'string', maxLength: 500 },
         extracto: { type: 'string', maxLength: 1000 },
-        idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje en su buzón. Con él, la misma propuesta del mismo correo no entra dos veces (aunque ya se haya aceptado o descartado).' },
+        idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje de origen (opcional). Con él, la misma propuesta del mismo correo no entra dos veces (aunque ya se haya aceptado o descartado).' },
       }),
     }, ['resumen']),
     construir: (a, d, ctx) => {

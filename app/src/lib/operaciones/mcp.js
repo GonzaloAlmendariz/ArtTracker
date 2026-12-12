@@ -70,16 +70,16 @@ const LOTE = {
 };
 const LEER_CORREO = {
   name: 'leer_correo',
-  title: 'Leer un correo',
-  description: 'Lee un correo (texto con su asunto) y devuelve propuestas para la bandeja: entregas, conformidad del cliente o un posible proyecto nuevo, con su evidencia. No guarda: para dejarlas en la bandeja usa propuestas_crear con cada una.',
+  title: 'Leer un correo pegado',
+  description: 'Lee un correo que la persona te pegó o pasó a mano (texto con su asunto) y devuelve propuestas para la bandeja: entregas, conformidad del cliente o un posible proyecto nuevo, con su evidencia. No guarda: para dejarlas en la bandeja usa propuestas_crear con cada una. No recorras ni vigiles su buzón por tu cuenta: la app no se conecta al correo.',
   inputSchema: objeto({
     texto: { type: 'string', minLength: 1, maxLength: 60000 },
     asunto: { type: 'string', maxLength: 300 },
     fecha: { type: 'string', format: 'date', description: 'Día del correo (por omisión, hoy).' },
     de: { type: 'string', maxLength: 200 },
     enlace: { type: 'string', maxLength: 500, description: 'Enlace al correo, para la evidencia.' },
-    idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje en su buzón (evita duplicados en la bandeja).' },
-    proyectoId: { type: 'string', description: 'Proyecto al que pertenece el correo (p. ej. por su etiqueta). Si se da, no se adivina por el asunto.' },
+    idExterno: { type: 'string', maxLength: 200, description: 'Id del mensaje de origen, opcional (evita duplicados si se pega dos veces).' },
+    proyectoId: { type: 'string', description: 'Proyecto al que pertenece el correo, si ya se sabe. Si se da, no se adivina por el asunto.' },
     nuevo: { type: 'boolean', description: 'true = el correo trata de un posible proyecto nuevo (TDR, invitación).' },
   }, ['texto']),
   annotations: { readOnlyHint: true, openWorldHint: false },

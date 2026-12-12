@@ -46,7 +46,7 @@ crudo, nunca secretos ni módulos opcionales.
 
 Cada conexión usa una **clave personal revocable** (`at_…`) con alcance
 `leer`, `leer` + `proponer` (solo `propuestas.crear`: deja propuestas en la
-bandeja, que acepta la persona; pensado para un lector de correo) o `leer` +
+bandeja, que acepta la persona) o `leer` +
 `escribir`. Se guarda solo su hash (SHA-256); la clave se
 muestra una vez. Una clave de solo lectura puede pedir vistas previas y usar el
 anotador, pero no guardar.
@@ -115,18 +115,21 @@ la persona lo acepta o lo descarta en la app.
   `detalle` con una línea por operación.
 - `propuestas.descartar` `{ id, motivo? }` (solo desde la app) la deja
   descartada, sin aplicar nada.
-- `POST /correo` y la herramienta MCP `leer_correo` leen un correo y devuelven
-  propuestas listas para `propuestas.crear`. Detectan entregas («les hacemos
+- `POST /correo` y la herramienta MCP `leer_correo` leen un correo que la
+  persona pega o pasa a mano y devuelven propuestas listas para
+  `propuestas.crear`. **La app no se conecta al correo ni lo lee por su
+  cuenta** (decisión de Gonzalo, 12 dic 2026): los correos los maneja él, y
+  un agente solo debe usar esto con el texto que él le dé, nunca recorriendo
+  su buzón. Detectan entregas («les hacemos
   llegar el informe…»), conformidad del cliente y posibles proyectos nuevos
   (TDR, invitación, cotización), cada una con su evidencia. El proyecto se
   reconoce por su código, nombre o alias en el asunto.
-- Para un lector programado (ver `docs/lector-correo-programado.md`),
-  `POST /correo` acepta además `proyectoId` (la pista de la etiqueta; manda
-  sobre el asunto), `nuevo: true` (posible proyecto nuevo) e `idExterno` (id
-  del mensaje), que viaja en `evidencia.idExterno`. `propuestas.crear` rechaza
-  con `sin_efecto` la misma propuesta (tipo y operaciones) del mismo
-  `idExterno`, aunque ya se haya aceptado o descartado: releer el buzón no
-  duplica nada.
+- `POST /correo` acepta además `proyectoId` (el proyecto, si quien pega ya
+  lo sabe; manda sobre el asunto), `nuevo: true` (posible proyecto nuevo) e
+  `idExterno` (un id del mensaje, opcional), que viaja en
+  `evidencia.idExterno`. `propuestas.crear` rechaza con `sin_efecto` la misma
+  propuesta (tipo y operaciones) del mismo `idExterno`, aunque ya se haya
+  aceptado o descartado: pegar dos veces el mismo correo no duplica nada.
 
 ### Conformidad del cliente
 

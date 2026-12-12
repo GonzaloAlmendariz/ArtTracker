@@ -1,5 +1,5 @@
-// Correo → propuestas para la bandeja. Lee un correo (pegado, reenviado o
-// traído por un agente) y sugiere lo que cambiaría en la app, sin aplicar
+// Correo → propuestas para la bandeja. Lee un correo que la persona pega o
+// pasa a mano (la app no se conecta al correo) y sugiere lo que cambiaría en la app, sin aplicar
 // nada: cada hallazgo es una propuesta con su evidencia (asunto, fecha,
 // remitente, enlace y la frase que lo dice).
 //
@@ -39,8 +39,9 @@ export function proyectoNombradoEn(datos, texto) {
 const frases = (cuerpo) => String(cuerpo).split(/\n+|(?<=[.!?])\s+/).map((f) => f.replace(/^\s*[-*>•]\s*/, '').trim()).filter((f) => f.length > 3);
 
 // correo: { texto, asunto?, fecha?, de?, enlace?, idExterno?, proyectoId?,
-// nuevo? }. proyectoId es la pista del lector (la etiqueta del proyecto);
-// nuevo: true (etiqueta «ArtTracker/nuevo») lo trata como posible proyecto. Devuelve argumentos de
+// nuevo? }. proyectoId: el proyecto, si quien pega ya lo sabe; nuevo: true
+// lo trata como posible proyecto. La app no se conecta al correo: solo lee
+// lo que la persona pega o pasa a mano (decisión del dueño, 12 dic 2026). Devuelve argumentos de
 // propuestas.crear (origen «correo»), listos para la bandeja.
 export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
   const ctx = contextoCompleto({ canal: 'anotador', ...ctxEntrada });
@@ -56,8 +57,7 @@ export function propuestasDeCorreo(datos, correo = {}, ctxEntrada = {}) {
   });
   const deDonde = `Correo del ${fecha}${asunto ? `: ${asunto}` : ''}`.slice(0, 300);
 
-  // Pista del lector (p. ej. la etiqueta «ArtTracker/FIC»): manda sobre lo
-  // que diga el asunto. Una pista que no existe o está cerrada no adivina.
+  // Proyecto indicado por quien pega: manda sobre lo que diga el asunto. Una pista que no existe o está cerrada no adivina.
   const pista = correo.proyectoId ? lista(datos.proyectos).find((p) => p.id === correo.proyectoId) : null;
   if (correo.proyectoId && !(pista && proyectoOperativo(pista))) return [];
   const proyecto = pista ?? (correo.nuevo ? null : proyectoNombradoEn(datos, asunto) ?? proyectoNombradoEn(datos, cuerpo));
