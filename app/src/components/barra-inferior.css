@@ -1,0 +1,226 @@
+/* Barra inferior del celular (núcleo simple, dic 2026). Solo bajo 768 px:
+   ahí el menú lateral se oculta y la app queda en una columna. */
+.barra-inferior { display: none; }
+
+@media (max-width: 767px) {
+  .app-shell.has-menu-lateral,
+  .app-shell.has-menu-lateral.is-menu-plegado {
+    /* Toque mínimo de 44 px (guía de iOS), armado con tokens. */
+    --toque-minimo: calc(var(--h-cta) + var(--space-2));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .app-shell.has-menu-lateral > .menu-lateral { display: none; }
+  .app-shell.has-menu-lateral > .app-main {
+    grid-row: 1;
+    padding: var(--space-3) var(--space-3) 0;
+  }
+
+  .barra-inferior {
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+    background: var(--surface-2);
+    border-top: 1px solid var(--border);
+    z-index: 20;
+  }
+  .barra-inferior-celda { display: grid; min-width: 0; }
+  .barra-inferior-celda > * { min-width: 0; }
+
+  .barra-inferior .barra-inferior-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--space-1) / 2);
+    width: 100%;
+    min-height: calc(var(--toque-minimo) + var(--space-2));
+    height: auto;
+    padding: var(--space-1) 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-faint);
+    font-size: var(--text-micro);
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+  }
+  .barra-inferior .barra-inferior-item * { font-size: var(--text-micro); font-weight: 600; line-height: 1.2; }
+  .barra-inferior .barra-inferior-item svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
+  .barra-inferior-celda.is-activo .barra-inferior-item { color: var(--primary); }
+  .barra-inferior-celda.is-activo .barra-inferior-item svg { stroke-width: 2.25; }
+  .barra-inferior .barra-inferior-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+
+  .barra-inferior-icono { position: relative; display: inline-grid; place-items: center; }
+  .barra-inferior-texto { max-width: 100%; white-space: nowrap; }
+  .barra-inferior-aviso {
+    position: absolute;
+    top: calc(-1 * var(--space-1));
+    right: calc(-1 * var(--space-3));
+    display: inline-grid; place-items: center;
+    min-width: var(--space-4); height: var(--space-4);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-pill);
+    background: var(--danger); color: var(--surface-paper);
+    font-size: var(--text-micro); font-weight: 700;
+  }
+}
+
+/* La app en una columna (celular). Las vistas de escritorio reparten el alto
+   entre regiones con scroll propio; en el celular eso deja tarjetas cortadas.
+   Aquí cada vista se lee como un documento: un solo scroll, regiones apiladas
+   a su alto natural y el encabezado sin las cifras (siguen en cada región). */
+@media (max-width: 767px) {
+  .has-menu-lateral .page-frame { height: auto; min-height: 100%; grid-template-rows: auto auto; }
+  .has-menu-lateral .page-frame.has-toolbar { grid-template-rows: auto auto auto; }
+  .has-menu-lateral .app-main > .page-frame { flex: none; }
+  .has-menu-lateral .app-main { overflow-x: hidden; overflow-y: auto; }
+  .has-menu-lateral .page-frame-body,
+  .has-menu-lateral .page-frame-body.es-workbench {
+    overflow: visible;
+    display: block;
+    padding-bottom: var(--space-4);
+  }
+  .has-menu-lateral .page-frame-body .view-grid,
+  .has-menu-lateral .page-frame-body .ficha-columnas,
+  .has-menu-lateral .page-frame-body .ficha-fila-final,
+  .has-menu-lateral .page-frame-body .ficha-resumenes {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+  }
+  .has-menu-lateral .page-frame-body .view-grid > *,
+  .has-menu-lateral .page-frame-body .ficha-columnas > *,
+  .has-menu-lateral .page-frame-body .ficha-fila-final > *,
+  .has-menu-lateral .page-frame-body .ficha-resumenes > * { min-height: auto; max-height: none; }
+  .has-menu-lateral .hoy-frase { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+
+  /* Encabezado: título arriba, pestañas en una línea que se desliza y las
+     acciones debajo. */
+  .has-menu-lateral .page-header { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .has-menu-lateral .page-header-copy { min-width: 0; }
+  .has-menu-lateral .page-header-eyebrow {
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .has-menu-lateral .page-header-eyebrow::-webkit-scrollbar { display: none; }
+  .has-menu-lateral .page-header-end { justify-content: flex-start; flex-wrap: wrap; gap: var(--space-2); }
+  .has-menu-lateral .page-header-meta { display: none; }
+
+  /* Toques de 44 px en botones y pestañas. */
+  .has-menu-lateral .app-main button,
+  .has-menu-lateral .app-main [role="tab"],
+  .has-menu-lateral .app-main .pestanas-destino a { min-height: var(--toque-minimo); }
+}
+
+/* Celular: pestañas del destino en su propia línea bajo el proyecto, y el
+   Plan › Lista en una columna (nombre arriba, fecha y avisos debajo). */
+@media (max-width: 767px) {
+  .has-menu-lateral .page-header-eyebrow.con-pestanas { flex-wrap: wrap; white-space: normal; }
+  .has-menu-lateral .page-header--objeto .page-header-objeto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .has-menu-lateral .page-header--objeto .pestanas-destino {
+    flex-basis: 100%;
+    margin: var(--space-1) 0 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .has-menu-lateral .pestanas-destino { flex-wrap: nowrap; }
+  .has-menu-lateral .pestanas-destino-item { min-height: var(--toque-minimo); padding-inline: var(--space-3); }
+
+  .has-menu-lateral .acts-etapa { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-2); }
+  .has-menu-lateral .acts-macro { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .has-menu-lateral .acts-macro > * { min-width: 0; }
+  .has-menu-lateral .acts-fila.is-micro { margin-left: var(--space-3); }
+  .has-menu-lateral .acts-fila-info { display: flex; flex-wrap: wrap; column-gap: var(--space-2); row-gap: 0; }
+  .has-menu-lateral .acts-fila-info > .acts-fila-copy { flex-basis: 100%; min-width: 0; }
+  .has-menu-lateral .acts-fila:not(.is-micro) > .acts-fila-info > :not(.acts-fila-copy) { margin-bottom: 0; }
+  /* Arrastrar para reordenar es de escritorio; en el celular se ordena con
+     «Ordenar fases por fecha» y la edición de cada fila. */
+  .has-menu-lateral .acts-drag { display: none; }
+}
+@media (max-width: 767px) {
+  /* Nombres completos en el celular: la fila crece en vez de cortar. */
+  .has-menu-lateral .acts-fila-copy,
+  .has-menu-lateral .acts-fila-copy * { white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; }
+  .has-menu-lateral .acts-rapida { display: none; }
+}
+@media (max-width: 767px) {
+  /* Entregables bajo su macro o micro: etiqueta arriba y la lista debajo. */
+  .has-menu-lateral .acts-results,
+  .has-menu-lateral .acts-results.is-micro { grid-template-columns: minmax(0, 1fr); margin-left: var(--space-3); }
+  .has-menu-lateral .acts-result { max-width: 100%; }
+  .has-menu-lateral .acts-result * { white-space: normal; }
+}
+@media (max-width: 767px) {
+  /* Barras de herramientas: lo que no cabe pasa a otra línea. */
+  .has-menu-lateral .view-toolbar,
+  .has-menu-lateral .view-bar { flex-wrap: wrap; row-gap: var(--space-2); }
+  .has-menu-lateral .cal-month { min-width: 0; }
+}
+@media (max-width: 767px) {
+  /* Agenda del calendario: el día arriba y sus eventos debajo, a todo el ancho. */
+  .has-menu-lateral .cal-agenda { padding-inline: var(--space-2); }
+  .has-menu-lateral .cal-agenda-day { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-2); }
+  .has-menu-lateral .cal-agenda-row {
+    grid-template-columns: var(--space-1) var(--cal-agenda-time) minmax(0, 1fr) auto;
+    column-gap: var(--space-2);
+  }
+  .has-menu-lateral .cal-agenda-glyph,
+  .has-menu-lateral .cal-agenda-row > svg { display: none; }
+  .has-menu-lateral .cal-agenda-copy { grid-column: 3; }
+  .has-menu-lateral .cal-agenda-avatars { grid-column: 4; grid-row: 1; }
+  .has-menu-lateral .cal-agenda-state { grid-column: 3; justify-self: start; }
+}
+@media (max-width: 767px) {
+  /* Cartera: en el celular, proyecto y etapa; fecha, avance y equipo están
+     en el Resumen de cada proyecto. */
+  .has-menu-lateral .puerto-tabla { grid-template-columns: minmax(0, 1fr) auto; }
+  .has-menu-lateral .puerto-table-head > :nth-child(n + 3),
+  .has-menu-lateral .puerto-project-row > :nth-child(n + 3) { display: none; }
+  .has-menu-lateral .view-bar-filters { flex-wrap: wrap; overflow: visible; }
+  .has-menu-lateral .view-bar-filters > .view-filter { flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 767px) {
+  /* Gantt táctil: columna de nombres angosta para que se vea la línea de
+     tiempo, que se desliza con el dedo; la barra de controles se reparte. */
+  .has-menu-lateral .gantt-scroll {
+    --label-w: calc(var(--space-9) * 3 + var(--space-6));
+    max-height: 70vh;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+  .has-menu-lateral .gantt-barra-derecha { flex-wrap: wrap; margin-inline-start: 0; }
+  .has-menu-lateral .gantt-wbs,
+  .has-menu-lateral .gantt-label-resp { display: none; }
+  .has-menu-lateral .gantt-indent { max-width: var(--space-2); }
+  .has-menu-lateral .gantt-label-text { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+}
+
+/* iPad y otras pantallas táctiles: el menú y las pestañas se tocan con el
+   dedo, así que miden al menos 44 px de alto. */
+@media (pointer: coarse) {
+  .app-shell.has-menu-lateral { --toque-minimo: calc(var(--h-cta) + var(--space-2)); }
+  .has-menu-lateral .menu-lateral-item { min-height: var(--toque-minimo); }
+  .has-menu-lateral .pestanas-destino-item { min-height: var(--toque-minimo); padding-inline: var(--space-3); }
+}
+@media (max-width: 767px) {
+  .has-menu-lateral .gantt-barra-derecha { flex: 1 1 100%; max-width: 100%; }
+  .has-menu-lateral .gantt-barra-derecha > * { min-width: 0; }
+}
+/* Celular y iPad: los filtros y sus chips bajan de línea en vez de salirse. */
+@media (max-width: 1023px) {
+  .has-menu-lateral .view-bar-filters { flex-wrap: wrap; overflow: visible; }
+  .has-menu-lateral .view-bar-filters > .view-filter { flex: 1 1 auto; min-width: 0; }
+  .has-menu-lateral .view-bar-filters > .filter-chips,
+  .has-menu-lateral .filter-chips { flex-wrap: wrap; flex: 1 1 auto; min-width: 0; }
+}
+@media (max-width: 767px) {
+  .has-menu-lateral .page-header-eyebrow .pestanas-destino { margin: 0; }
+  .has-menu-lateral .page-header-eyebrow.con-pestanas { padding-block: calc(var(--space-1) / 2); margin-inline: calc(-1 * var(--space-1)); padding-inline: var(--space-1); }
+  .barra-inferior .barra-inferior-celda .barra-inferior-item svg,
+  .barra-inferior .barra-inferior-celda .barra-inferior-item [class*="icon"] { width: var(--space-5); height: var(--space-5); }
+}

@@ -9,8 +9,10 @@ function destino(id, titulo, secciones, opciones = {}) {
   return Object.freeze({
     id,
     titulo,
-    // [clave «módulo:sección», etiqueta de la pestaña]
-    secciones: Object.freeze(secciones.map(([clave, etiqueta]) => Object.freeze({ clave, etiqueta }))),
+    // [clave «módulo:sección», etiqueta de la pestaña, { oculta }]. Una sección
+    // oculta pertenece al destino (el menú la marca) pero no es pestaña: se
+    // llega a ella desde un enlace de la vista.
+    secciones: Object.freeze(secciones.map(([clave, etiqueta, extra = {}]) => Object.freeze({ clave, etiqueta, oculta: Boolean(extra.oculta) }))),
     deProyecto: Boolean(opciones.deProyecto),
     modulo: opciones.modulo ?? null,
   });
@@ -32,8 +34,10 @@ export const DESTINOS = Object.freeze([
     ['panorama:indicadores', 'Indicadores'],
   ]),
   destino('resumen', 'Resumen', [
-    ['proyectos:ficha', 'Ficha'],
-    ['proyectos:fase-estudio', 'Etapa del estudio'],
+    ['proyectos:ficha', 'Resumen'],
+    // La etapa se cambia desde la tarjeta del Resumen; su historial sigue en
+    // su ruta, enlazado desde ahí.
+    ['proyectos:fase-estudio', 'Etapa del estudio', { oculta: true }],
     ['proyectos:roles', 'Funciones'],
   ], { deProyecto: true }),
   destino('plan', 'Plan', [
@@ -88,6 +92,7 @@ const separar = (clave) => {
 export function pestanasDeDestino(destinoActual, ajustes) {
   if (!destinoActual) return [];
   return destinoActual.secciones
+    .filter((s) => !s.oculta)
     .map((s) => ({ ...s, ...separar(s.clave) }))
     .filter((s) => seccionEnMenu(ajustes, s.moduleId, s.sectionId));
 }

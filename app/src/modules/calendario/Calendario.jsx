@@ -1068,7 +1068,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // el evento abierto. Entrar por el riel empieza de cero.
   const location = useLocation();
   const [previo] = useState(() => (location.state?.retornando && !eventoInicial ? leerEstadoCalendario() : null));
-  const [vista, setVista] = useState(eventoInicial ? 'agenda' : previo?.vista ?? 'mes');
+  // En el celular (bajo 768 px) el mes no cabe: abre en Agenda.
+  const esCelular = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
+  const [vista, setVista] = useState(eventoInicial ? 'agenda' : previo?.vista ?? (esCelular ? 'agenda' : 'mes'));
   const [ancla, setAncla] = useState(eventoInicial?.fecha ?? previo?.ancla ?? hoyISO());
   const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : previo?.seleccionId ?? null);
   const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? previo?.fechaElegida ?? hoyISO());
