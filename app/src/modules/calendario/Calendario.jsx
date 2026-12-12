@@ -1535,7 +1535,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
             <output aria-live="polite">
               <Cifras items={[
                 { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
-                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'a la vista' },
+                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
                 conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
               ]} />
             </output>
