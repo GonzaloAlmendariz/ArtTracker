@@ -83,3 +83,28 @@ test('deshacer aceptar una propuesta después de otro cambio devuelve la propues
   assert.equal(propuestasPendientes(deshecho).length, 1);
   assert.equal(deshecho.bitacora.length, 1, 'la nota posterior se queda');
 });
+
+test('deshacer aceptar una propuesta con un evento, tras otro cambio, quita el evento', async () => {
+  const { migrarDatos } = await import('./domain.js');
+  const { aplicar } = await import('./operaciones/index.js');
+  const { propuestasPendientes } = await import('./operaciones/propuestas.js');
+  const { cambioDeshacible, COLECCIONES_OPERACION } = await import('./deshacer.js');
+  const api = { canal: 'api', autor: 'clave-agente', hoy: '2026-12-12', ahora: '2026-12-12T15:00:00.000Z' };
+  const app = { ...api, canal: 'interfaz', autor: null };
+  const base = migrarDatos({
+    version: 2, responsables: [], macros: [], micros: [], bitacora: [], eventos: [],
+    proyectos: [{ id: 'p-1', nombre: 'Encuesta de movilidad urbana', codigo: 'MOV-26', estado: 'activo', etapas: [], insumos: [], entregables: [] }],
+  });
+  const d = aplicar(base, { op: 'propuestas.crear', args: {
+    origen: 'agente', resumen: 'Reunión de avance', proyectoId: 'p-1',
+    operaciones: [{ op: 'evento.crear', args: { titulo: 'Reunión de avance', fecha: '2026-12-15', proyectoId: 'p-1' } }],
+  } }, api).datos;
+  const [p] = propuestasPendientes(d);
+  const cambio = cambioDeshacible((x) => aplicar(x, { op: 'propuestas.aceptar', args: { id: p.id } }, app).datos, { colecciones: COLECCIONES_OPERACION });
+  const aceptado = cambio.aplicar(d);
+  assert.equal(aceptado.eventos.length, 1);
+  const despues = { ...aceptado, bitacora: [{ id: 'b-n', proyectoId: 'p-1', tipo: 'nota', fecha: '2026-12-12', texto: 'Nota' }] };
+  const deshecho = cambio.deshacer(despues);
+  assert.equal(deshecho.eventos.length, 0);
+  assert.equal(propuestasPendientes(deshecho).length, 1);
+});
