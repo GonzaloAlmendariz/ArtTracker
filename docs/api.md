@@ -163,7 +163,13 @@ Solo desde la app (no desde agentes): `cronograma.reimportar` aplica una
 versión nueva del Excel sobre un proyecto sin duplicar, y
 `migrarRumbo(destino, rumbo)` suma la cartera de Rumbo (la app antes de
 cambiar de nombre). Ver `app/src/lib/operaciones/reimportar.js` y
-`migrar-rumbo.js`.
+`migrar-rumbo.js`. `migrarRumbo` acepta `excluir: [idRumbo]`,
+`equivalencias: { idRumbo: idArtTracker }` (ya migrado con otro nombre),
+`personas: { 'nombre en Rumbo': idPersona }` (alias) y `archivado: true` o
+`[idRumbo]`. Con esta última opción, los proyectos llegan finalizados, sin
+`estadoFuente` y con `archivadoAlMigrar`, así que no aparecen en Hoy ni en
+vencidos. El informe lista además los proyectos y personas que se parecen a
+algo de ArtTracker (`posibles`) y los `errores` de las opciones.
 
 ## Conector MCP (`/mcp`)
 
