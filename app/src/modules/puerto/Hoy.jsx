@@ -215,7 +215,7 @@ export default function Hoy({ data, hoy, navegar }) {
             </div>
             <ul>
               {conformidades.slice(0, verConformidades ? conformidades.length : TOPE).map((item) => (
-                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido'}>
+                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido hoy-li-conformidad'}>
                   <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`)}>
                     <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
                     <span className="hoy-fila-texto">
