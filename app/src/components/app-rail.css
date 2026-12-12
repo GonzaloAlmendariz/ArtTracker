@@ -279,3 +279,27 @@
 .app-shell.is-collapsed.has-riel-c.riel-c-fija {
   grid-template-columns: calc(var(--sidebar-w-collapsed) + var(--riel-c-fija, var(--riel-c-ancho))) minmax(0, 1fr);
 }
+
+/* Núcleo simple (dic 2026): los grupos empiezan arriba, bajo la marca, y la
+   C anidada queda a la altura del contenido; cada icono lleva su nombre corto
+   debajo (el censo marcó los iconos mudos como el primer tropiezo). */
+.app-shell.is-collapsed .rail-nav { justify-content: flex-start; padding-top: var(--space-4); }
+.rail-modulo.con-etiqueta {
+  width: calc(var(--sidebar-w-collapsed) - var(--space-1));
+  height: auto;
+  min-height: calc(var(--rail-boton) + var(--space-3));
+  grid-template-rows: auto auto;
+  align-content: center;
+  gap: calc(var(--space-1) / 2);
+  padding: var(--space-1) 0;
+}
+.rail-etiqueta {
+  font-size: var(--text-micro);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+}
+.rail-modulo.con-etiqueta.is-active::before {
+  left: calc(-1 * var(--space-1) / 2);
+}

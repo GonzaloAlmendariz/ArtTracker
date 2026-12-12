@@ -109,12 +109,13 @@ export function destinosVisibles(ajustes) {
 // activo. Cada grupo reúne uno o más destinos; el del proyecto reúne todos
 // los destinos del proyecto elegido, con el selector de proyecto en la C.
 export const GRUPOS_RIEL = Object.freeze([
-  Object.freeze({ id: 'hoy', titulo: 'Hoy', destinos: ['hoy'] }),
-  Object.freeze({ id: 'cartera', titulo: 'Proyectos', destinos: ['proyectos'] }),
-  Object.freeze({ id: 'proyecto', titulo: 'Proyecto', destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre'], conObjeto: true }),
-  Object.freeze({ id: 'notas', titulo: 'Notas', destinos: ['notas'] }),
-  Object.freeze({ id: 'calendario', titulo: 'Calendario', destinos: ['calendario'] }),
-  Object.freeze({ id: 'equipo', titulo: 'Equipo', destinos: ['equipo'] }),
+  // `corto`: la etiqueta bajo el icono del riel (cabe en su ancho).
+  Object.freeze({ id: 'hoy', titulo: 'Hoy', corto: 'Hoy', destinos: ['hoy'] }),
+  Object.freeze({ id: 'cartera', titulo: 'Proyectos', corto: 'Cartera', destinos: ['proyectos'] }),
+  Object.freeze({ id: 'proyecto', titulo: 'Proyecto', corto: 'Proyecto', destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre'], conObjeto: true }),
+  Object.freeze({ id: 'notas', titulo: 'Notas', corto: 'Notas', destinos: ['notas'] }),
+  Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Agenda', destinos: ['calendario'] }),
+  Object.freeze({ id: 'equipo', titulo: 'Equipo', corto: 'Equipo', destinos: ['equipo'] }),
 ]);
 
 // En la C del proyecto, cada sección se nombra como su lugar.

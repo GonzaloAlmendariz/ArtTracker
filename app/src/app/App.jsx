@@ -598,6 +598,7 @@ function Shell({ tema, onCambiarTema }) {
     return {
       id: g.id,
       titulo: g.titulo,
+      corto: g.corto,
       Icon: ICONO_GRUPO[g.id],
       conObjeto: Boolean(g.conObjeto),
       conAviso: g.id === 'hoy',
