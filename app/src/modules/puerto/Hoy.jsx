@@ -9,7 +9,7 @@ import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import {
-  GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
+  GRUPOS_URGENCIA, conformidadesPendientes, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
@@ -44,6 +44,8 @@ export default function Hoy({ data, hoy, navegar }) {
   const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
   const [error, setError] = useState('');
   const rapida = useCierreRapido({ data, hoy });
+  const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
+  const [verConformidades, setVerConformidades] = useState(false);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
@@ -171,7 +173,40 @@ export default function Hoy({ data, hoy, navegar }) {
             </section>
           );
         })}
-        {r.total === 0 && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {conformidades.length > 0 && (
+          <section className="hoy-grupo" data-grupo="conformidad" aria-label="Esperando conformidad">
+            <div className="hoy-grupo-cabeza">
+              <h2 className="hoy-grupo-titulo">Esperando conformidad <span className="tnum">{conformidades.length}</span></h2>
+            </div>
+            <ul>
+              {conformidades.slice(0, verConformidades ? conformidades.length : TOPE).map((item) => (
+                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido'}>
+                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`)}>
+                    <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
+                    <span className="hoy-fila-texto">
+                      <strong>{item.titulo}</strong>
+                      <span className="hoy-fila-linea">
+                        <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
+                        <span>· {item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
+                      </span>
+                    </span>
+                    {item.diasEsperando != null && (
+                      <MarcaEstado tono="espera" className="hoy-fila-plazo">
+                        {item.diasEsperando === 0 ? 'Desde hoy' : `Hace ${item.diasEsperando} ${item.diasEsperando === 1 ? 'día' : 'días'}`}
+                      </MarcaEstado>
+                    )}
+                  </button>
+                  <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />
+                  <FechaRapida item={item} ctl={rapida} hoy={hoy} />
+                </li>
+              ))}
+            </ul>
+            {conformidades.length > TOPE && !verConformidades && (
+              <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerConformidades(true)}>Ver las {conformidades.length}</button>
+            )}
+          </section>
+        )}
+        {r.total === 0 && !conformidades.length && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
       <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">

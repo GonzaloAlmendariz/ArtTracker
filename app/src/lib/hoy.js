@@ -6,6 +6,7 @@ import { addDays, bloqueoFinalizacionActividad, derivarEventosCalendario, diffDa
 import { bandejaRevision } from './revision.js';
 import { esperaActiva, loQueEsperoDeOtros } from './esperas.js';
 import { proyectosOperativos } from './project-lifecycle.js';
+import { esperandoConformidad } from './operaciones/consultas.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -275,4 +276,21 @@ export function fecharCierre(data, item, dia) {
   }
   // Las actividades no guardan fecha de cierre propia: solo los entregables.
   return data;
+}
+
+// Esperando conformidad (dic 2026): lo entregado al cliente cuya conformidad
+// no está anotada. En Hoy solo lo de las últimas semanas: lo más antiguo se
+// da por cerrado y sigue a la vista en cada proyecto.
+export const DIAS_CONFORMIDAD_EN_HOY = 45;
+export function conformidadesPendientes(data, hoy = hoyISO(), { dias = DIAS_CONFORMIDAD_EN_HOY } = {}) {
+  return esperandoConformidad(data, { hoy })
+    .filter((e) => e.diasEsperando == null || e.diasEsperando <= dias)
+    .map((e) => ({
+      clave: `conformidad:${e.id}`, proyectoId: e.proyectoId, titulo: e.nombre,
+      entregadoEl: e.entregadoEl ?? null, diasEsperando: e.diasEsperando ?? null,
+    }));
+}
+
+export function pedidoConformidad(item, fecha = null) {
+  return [{ op: 'entregable.registrar_conformidad', args: { proyectoId: item.proyectoId, entregableId: item.clave.replace(/^conformidad:/, ''), ...(fecha ? { fecha } : {}) } }];
 }
