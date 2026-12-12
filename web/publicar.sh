@@ -22,7 +22,11 @@ command -v node >/dev/null || { echo "Falta Node (https://nodejs.org o brew inst
 
 paso "1/7 · Compilar la app para la nube"
 cd "$RAIZ/app"
-npm ci --no-audit --no-fund
+if [[ -d node_modules && node_modules/.package-lock.json -nt package-lock.json ]]; then
+  echo "Dependencias ya instaladas; se reutilizan."
+else
+  npm ci --no-audit --no-fund
+fi
 npm run build:nube
 cd "$WEB"
 
@@ -38,7 +42,20 @@ paso "3/7 · Lugar de los datos (R2) y respaldos"
 if $W r2 bucket list 2>/dev/null | grep -qE "name:[[:space:]]+$BUCKET[[:space:]]*$"; then
   echo "El bucket $BUCKET ya existe; se reutiliza."
 else
-  $W r2 bucket create "$BUCKET"
+  until SALIDA_R2="$($W r2 bucket create "$BUCKET" 2>&1)"; do
+    echo "$SALIDA_R2" | grep -E "ERROR|code:" || echo "$SALIDA_R2"
+    if grep -q "10042" <<<"$SALIDA_R2"; then
+      echo
+      echo "R2 todavía no está activado en esta cuenta. Actívalo una vez en el panel:"
+      echo "  Cloudflare › R2 Object Storage › «Purchase R2» / «Enable» (plan gratuito: 10 GB;"
+      echo "  Cloudflare pide una tarjeta aunque no se cobre nada dentro de ese límite)."
+      open "https://dash.cloudflare.com/?to=/:account/r2/overview" 2>/dev/null || true
+      pausa "Cuando R2 esté activado, Enter para reintentar (Ctrl+C para salir)…"
+    else
+      echo "No se pudo crear el bucket. Copia la salida de arriba al hilo."; exit 1
+    fi
+  done
+  echo "Bucket $BUCKET creado."
 fi
 $W r2 bucket lifecycle add "$BUCKET" respaldos-90d respaldos/ --expire-days 90 --force 2>/dev/null || echo "(regla respaldos-90d ya estaba)"
 $W r2 bucket lifecycle add "$BUCKET" operaciones-180d operaciones/ --expire-days 180 --force 2>/dev/null || echo "(regla operaciones-180d ya estaba)"
