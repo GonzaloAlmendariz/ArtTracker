@@ -11,8 +11,15 @@
 //                      cierra todas las sesiones.
 //   EDITORES           el primer correo nombra al dueño en /api/yo (opcional).
 //
-// Intentos fallidos: como mucho 10 por hora por IP y 100 por hora en total
-// (accesos/intentos/<hora>.json; el almacén los poda).
+// Intentos fallidos: como mucho 10 por hora por IP (accesos/intentos/<hora>.json;
+// el almacén los poda). Sin tope global, para que nadie pueda bloquear la
+// entrada del dueño desde otra IP; el token de 32 bytes no se adivina.
+//
+// Cortar sesiones (p. ej., si se pierde el teléfono): la del dueño es una
+// cookie firmada que no se consulta contra ninguna lista, así que solo cae
+// rotando SESION_FIRMA (bash web/publicar.sh y responder que sí a «crear un
+// enlace nuevo»: cambia el enlace y la firma). Eso cierra todas las sesiones,
+// también las del equipo, cuyos enlaces siguen sirviendo para volver a entrar.
 //
 // Los enlaces del equipo los crea un editor (POST /api/enlaces); se guardan
 // solo como hash en el almacén (accesos/enlaces.json) y se pueden revocar: la
@@ -101,7 +108,7 @@ async function quienEsToken(token, env, bucket) {
 
 export const PREFIJO_INTENTOS = 'accesos/intentos/';
 const MAX_POR_IP = 10;
-const MAX_TOTAL = 100;
+const MAX_IPS = 5000; // tope del registro de una hora
 
 async function intentos(bucket, ahora) {
   const clave = `${PREFIJO_INTENTOS}${new Date(ahora).toISOString().slice(0, 13)}.json`;
@@ -114,10 +121,10 @@ async function intentos(bucket, ahora) {
 // Devuelve { quien, cookie }, { bloqueado: true } o null (token inválido).
 export async function abrirSesion(token, env, bucket, { ahora = Date.now(), ip = 'desconocida' } = {}) {
   const { clave, cuenta } = await intentos(bucket, ahora);
-  const total = Object.values(cuenta).reduce((a, b) => a + b, 0);
-  if ((cuenta[ip] ?? 0) >= MAX_POR_IP || total >= MAX_TOTAL) return { bloqueado: true };
+  if ((cuenta[ip] ?? 0) >= MAX_POR_IP) return { bloqueado: true };
   const quien = await quienEsToken(token, env, bucket);
   if (!quien) {
+    if (!(ip in cuenta) && Object.keys(cuenta).length >= MAX_IPS) return null;
     cuenta[ip] = (cuenta[ip] ?? 0) + 1;
     await bucket.put(clave, JSON.stringify(cuenta), { httpMetadata: { contentType: 'application/json' } });
     return null;
@@ -170,20 +177,37 @@ export const PAGINA_ENTRAR = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>ArtTracker · Entrar</title>
 <style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f5f2;color:#222}
+input{width:100%;box-sizing:border-box;font:inherit;padding:.6rem;margin:.75rem 0;border:1px solid #ccc;border-radius:8px}
+button{font:inherit;padding:.55rem 1rem;border:0;border-radius:8px;background:#222;color:#fff}
 main{max-width:26rem;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0002}h1{font-size:1.2rem;margin:0 0 .5rem}p{margin:.25rem 0;color:#555}</style>
-</head><body><main><h1>ArtTracker</h1><p id="estado">Entrando…</p></main>
+</head><body><main><h1>ArtTracker</h1><p id="estado">Entrando…</p>
+<form id="pegar" hidden><p>En el iPhone o iPad, la app instalada no comparte la sesión con Safari: pega aquí tu enlace personal.</p>
+<input id="enlace" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/entrar#…" aria-label="Tu enlace personal">
+<button type="submit">Entrar</button></form></main>
 <script>
-(async () => {
-  const estado = document.getElementById('estado');
-  const token = decodeURIComponent(location.hash.slice(1));
-  history.replaceState(null, '', '/entrar');
-  if (!token) { estado.textContent = 'Para entrar, abre tu enlace personal de ArtTracker.'; return; }
+const estado = document.getElementById('estado');
+const formulario = document.getElementById('pegar');
+const tokenDe = (texto) => { try { return decodeURIComponent(String(texto).trim().split('#').pop() || ''); } catch { return ''; } };
+async function entrar(token) {
+  estado.textContent = 'Entrando…';
   try {
     const r = await fetch('/api/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }), credentials: 'same-origin' });
     if (r.ok) { location.replace('/'); return; }
     estado.textContent = r.status === 401 ? 'Ese enlace no sirve o fue revocado. Pide uno nuevo.'
       : r.status === 429 ? 'Demasiados intentos. Espera una hora y vuelve a abrir el enlace.'
       : 'No se pudo entrar (' + r.status + ').';
-  } catch { estado.textContent = 'Sin conexión. Vuelve a abrir el enlace cuando tengas internet.'; }
-})();
+  } catch { estado.textContent = 'Sin conexión. Vuelve a intentar cuando tengas internet.'; }
+  formulario.hidden = false;
+}
+formulario.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const valor = document.getElementById('enlace').value;
+  document.getElementById('enlace').value = '';
+  if (tokenDe(valor)) entrar(tokenDe(valor));
+});
+const delFragmento = () => { const t = tokenDe(location.hash.slice(1)); history.replaceState(null, '', '/entrar'); return t; };
+window.addEventListener('hashchange', () => { const t = delFragmento(); if (t) entrar(t); });
+const inicial = delFragmento();
+if (inicial) entrar(inicial);
+else { estado.textContent = 'Para entrar, abre o pega tu enlace personal de ArtTracker.'; formulario.hidden = false; }
 </script></body></html>`;

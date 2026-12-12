@@ -23,8 +23,18 @@ vivan en una sola máquina.
   enlaces del equipo los crea un editor con `POST /api/enlaces`
   (`{ "nombre", "correo", "editor": false }`; la dirección se ve una sola vez),
   se guardan como hash y se revocan con `POST /api/enlaces/<id>/revocar`.
-  Máximo 10 intentos fallidos por hora por IP. `publicar.sh` crea el enlace del
-  dueño y lo deja copiado. La app (sin datos) es pública; la API no.
+  Máximo 10 intentos fallidos por hora por IP (sin tope global, para que nadie
+  bloquee al dueño). `publicar.sh` crea el enlace del dueño y lo deja copiado.
+  La app (sin datos) es pública; la API no.
+  - **iPhone/iPad:** la app instalada en la pantalla de inicio no comparte la
+    sesión con Safari. Orden: abrir la dirección en Safari › Compartir ›
+    Agregar a inicio; abrir la app instalada y, en «Entrar», pegar el enlace.
+  - **Si se pierde un aparato:** la sesión del dueño es una cookie firmada que
+    no se consulta contra ninguna lista; solo se corta rotando `SESION_FIRMA`.
+    Correr `bash web/publicar.sh` y responder que sí a «crear un enlace nuevo»
+    (cambia el enlace del dueño y la firma). Se cierran todas las sesiones,
+    también las del equipo, cuyos enlaces siguen sirviendo para volver a entrar.
+    Un enlace del equipo perdido se revoca con `POST /api/enlaces/<id>/revocar`.
 - **Acceso con Cloudflare Access (opcional)**: si están `ACCESS_EQUIPO` y
   `ACCESS_AUD`, se acepta también el login de Access. Los correos de
   `EDITORES` editan; cualquier otro correo solo consulta (`/api/consulta`).
