@@ -48,6 +48,10 @@ async function main() {
   // Access que probar.)
   if (/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(`${base}/`)) {
     console.log('  —   · sin login (localhost: modo local sin Access; se omite)');
+  } else if (args.includes('--abierto')) {
+    const yo = await pedir('/api/yo');
+    const quien = await yo.json().catch(() => ({}));
+    anotar(yo.status === 200 && quien.abierto === true, 'acceso abierto (temporal): /api/yo lo declara', `HTTP ${yo.status}`);
   } else {
     for (const ruta of ['/api/datos', '/api/consulta', '/api/exportar']) {
       const r = await pedir(ruta);

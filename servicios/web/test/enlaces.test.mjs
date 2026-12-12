@@ -119,3 +119,16 @@ test('sin los secretos de enlaces, entrar no existe', async () => {
   delete env.SESION_FIRMA;
   assert.equal((await entrar(env, TOKEN_DUENO)).r.status, 404);
 });
+
+test('acceso abierto (temporal): edita sin sesión y lo declara en /api/yo', async () => {
+  const env = { ...(await entorno()), ACCESO_ABIERTO: 'si' };
+  const yo = await pedir(env, '/api/yo');
+  assert.equal(yo.status, 200);
+  const cuerpo = await yo.json();
+  assert.equal(cuerpo.editor, true);
+  assert.equal(cuerpo.abierto, true);
+  const entrar = await pedir(env, '/entrar');
+  assert.equal(entrar.status, 302);
+  const cerrado = await pedir(await entorno(), '/api/yo');
+  assert.equal(cerrado.status, 401, 'sin la variable, vuelve a pedir sesión');
+});

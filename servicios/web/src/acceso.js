@@ -71,6 +71,8 @@ export async function verificarJwt(token, { equipo, aud, ahora = Date.now(), fet
   return carga;
 }
 
+export const accesoAbierto = (env) => String(env.ACCESO_ABIERTO ?? '').trim().toLowerCase() === 'si';
+
 // Devuelve { correo, editor } o null si la petición no viene autenticada.
 export async function quienLlama(request, env, { fetchImpl = fetch, ahora = Date.now() } = {}) {
   const url = new URL(request.url);
@@ -80,6 +82,10 @@ export async function quienLlama(request, env, { fetchImpl = fetch, ahora = Date
     const correo = correos(env.EDITORES)[0] ?? 'local@localhost';
     return { correo, editor: true };
   }
+  // Acceso abierto (temporal): cualquiera que abra la dirección edita. Se
+  // enciende solo con la variable ACCESO_ABIERTO=si que pasa el flujo de
+  // publicación (variable del repositorio); al publicar sin ella, se apaga.
+  if (accesoAbierto(env)) return { correo: correos(env.EDITORES)[0] ?? 'acceso abierto', editor: true, abierto: true };
   if (!env.ACCESS_EQUIPO || !env.ACCESS_AUD) return null;
   const carga = await verificarJwt(request.headers.get('cf-access-jwt-assertion'), {
     equipo: env.ACCESS_EQUIPO, aud: env.ACCESS_AUD, fetchImpl, ahora,
