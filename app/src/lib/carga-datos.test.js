@@ -39,3 +39,9 @@ test('el aviso dice qué pasó, que no se guardará y dónde recuperar', () => {
   assert.match(aviso.paso, /Importar datos/);
   assert.equal(aviso.detalle, 'detalle técnico');
 });
+
+test('en modo consulta nunca se guarda, aunque la carga haya ido bien', () => {
+  assert.equal(guardadoPermitido({ cargado: true, cargaFallida: false, soloLectura: true }), false);
+  assert.equal(guardadoPermitido({ cargado: true, cargaFallida: false, soloLectura: false }), true);
+  assert.equal(guardadoPermitido({ cargado: true, cargaFallida: false }), true, 'sin dato, se asume edición (escritorio)');
+});
