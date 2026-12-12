@@ -2120,3 +2120,32 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
   background: var(--surface-subtle);
 }
 .entregables-inspector-rapido-texto { font-size: var(--text-caption); color: var(--text-soft); }
+
+/* Plan como tabla (dic 2026, ola 2): filas separadas por una línea en vez de
+   una caja gris por macro, y las acciones de fila (asa, «+ Micro») se asoman
+   al pasar el puntero o al enfocar; en táctil siguen a la vista. */
+.acts-macro {
+  border-radius: 0;
+  padding-inline: 0;
+  background: none;
+  border-block-end: var(--border-width) solid var(--border);
+}
+.acts-macro:last-child { border-block-end: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .acts-fila > .acts-drag,
+  .acts-etapa-head > .acts-drag,
+  .acts-fila .acts-mini,
+  .acts-etapa-head .acts-mini {
+    opacity: 0;
+    transition: opacity var(--dur-fast) var(--ease-std);
+  }
+  .acts-fila:hover > .acts-drag,
+  .acts-fila:focus-within > .acts-drag,
+  .acts-etapa-head:hover > .acts-drag,
+  .acts-etapa-head:focus-within > .acts-drag,
+  .acts-fila:hover .acts-mini,
+  .acts-fila:focus-within .acts-mini,
+  .acts-etapa-head:hover .acts-mini,
+  .acts-etapa-head:focus-within .acts-mini,
+  .acts-mini:focus-visible { opacity: 1; }
+}
