@@ -408,10 +408,25 @@
    tarjeta: nombre y acciones arriba, cargo y grupo, y sus proyectos. */
 @media (max-width: 767px) {
   .app-shell .equipo-gestion-table { display: block; width: 100%; table-layout: auto; }
-  .app-shell .equipo-gestion-table caption,
-  .app-shell .equipo-gestion-table thead { display: none; }
+  .app-shell .equipo-gestion-table caption { display: none; }
+  /* Las columnas ordenables quedan como una fila de botones «Ordenar por»
+     sobre las tarjetas: son el único control para ordenar el directorio. */
+  .app-shell .equipo-gestion-table thead { display: block; padding: var(--space-2) var(--space-2) 0; }
+  .app-shell .equipo-gestion-table thead tr {
+    display: flex; flex-wrap: wrap; gap: var(--space-1);
+    padding: 0; border: 0; background: transparent;
+  }
+  .app-shell .equipo-gestion-table thead th {
+    display: block; width: auto !important; height: auto !important; padding: 0; border: 0; background: transparent;
+  }
+  .app-shell .equipo-gestion-table thead th.equipo-col-acciones { display: none; }
+  .app-shell .equipo-gestion-table thead th > button {
+    min-height: var(--h-control-compact); padding: 0 var(--space-2);
+    border: 1px solid var(--border); border-radius: var(--radius-control);
+    background: var(--surface); box-shadow: none;
+  }
   .app-shell .equipo-gestion-table tbody { display: grid; gap: var(--space-2); padding: var(--space-2); }
-  .app-shell .equipo-gestion-table tr {
+  .app-shell .equipo-gestion-table tbody tr {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -425,7 +440,7 @@
     border-radius: var(--radius-control);
     background: var(--surface);
   }
-  .app-shell .equipo-gestion-table tr > :is(th, td) {
+  .app-shell .equipo-gestion-table tbody tr > :is(th, td) {
     display: block; height: auto !important; min-height: 0; width: auto;
     padding: 0; border: 0; background: transparent; min-width: 0;
   }
