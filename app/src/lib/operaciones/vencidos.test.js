@@ -85,7 +85,7 @@ test('vencidos.resolver: con entregables pendientes pide cerrarEntregables y no 
   const libre = items.find((i) => !i.entregablesPendientes.length && !i.conMicros);
   const pedido = resolver([
     { tipo: libre.tipo, id: libre.id, accion: 'hecha' },
-    { tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica' },
+    { tipo: conEntregable.tipo, id: conEntregable.id, accion: 'hecha' },
   ]);
   const r = aplicar(d, pedido, ctx);
   assert.equal(r.ok, false);
@@ -96,8 +96,17 @@ test('vencidos.resolver: con entregables pendientes pide cerrarEntregables y no 
   assert.equal(ok.ok, true, JSON.stringify(ok));
   const p = ok.datos.proyectos.find((x) => x.id === conEntregable.proyectoId);
   for (const e of conEntregable.entregablesPendientes) assert.equal(p.entregables.find((x) => x.id === e.id).estado, 'entregado');
-  const cerrada = ok.datos[conEntregable.tipo === 'micro' ? 'micros' : 'macros'].find((a) => a.id === conEntregable.id);
-  assert.deepEqual(cerrada.noAplica.entregableIds, conEntregable.entregablesPendientes.map((e) => e.id));
+  assert.equal(ok.datos[conEntregable.tipo === 'micro' ? 'micros' : 'macros'].find((a) => a.id === conEntregable.id).estado, 'hecha');
+});
+
+test('vencidos.resolver: «ya no aplica» nunca da por entregado un entregable', () => {
+  const d = datos();
+  const conEntregable = listarVencidos(d, { hoy: HOY }).items.find((i) => i.entregablesPendientes.length);
+  for (const cerrarEntregables of [false, true]) {
+    const r = aplicar(d, resolver([{ tipo: conEntregable.tipo, id: conEntregable.id, accion: 'no_aplica' }], { cerrarEntregables }), ctx);
+    assert.equal(r.codigo, 'conflicto');
+    assert.match(JSON.stringify(r), /resuélvelos antes de cerrarla como «ya no aplica»/);
+  }
 });
 
 test('vencidos.resolver: mover una macro arrastra sus micros abiertas; la lista explícita manda', () => {

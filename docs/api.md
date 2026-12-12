@@ -112,10 +112,11 @@ resuelve de una vez con `vencidos.resolver`:
 - `mover`: corre la actividad `dias` días o la hace empezar en `desde`, con la
   misma duración. Una macro arrastra sus micros abiertas.
 - `no_aplica`: ya no se hará. No se borra: queda cerrada con
-  `noAplica: { en, motivo, entregableIds? }`, que la saca de vencidos, atención
-  y avance pendiente. `actividad.reabrir` la devuelve y quita la marca.
-- Con entregables sin entregar, `hecha` y `no_aplica` piden
-  `cerrarEntregables: true` (los da por entregados).
+  `noAplica: { en, motivo }`, que la saca de vencidos, atención y avance
+  pendiente. `actividad.reabrir` la devuelve y quita la marca.
+- Con entregables sin entregar, `hecha` pide `cerrarEntregables: true` (los da
+  por entregados). `no_aplica` no se acepta: nunca se da por entregado lo que
+  no se entregó; esos entregables se resuelven aparte.
 - Todo o nada. La vista previa trae `detalle`: una línea por actividad.
 
 Solo desde la app (no desde agentes): `cronograma.reimportar` aplica una

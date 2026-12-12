@@ -277,7 +277,7 @@ const definiciones = [
     nombre: 'vencidos.resolver',
     grupo: 'plan',
     titulo: 'Poner al día lo vencido',
-    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables: también da por entregados (o «no aplica») sus entregables pendientes.',
+    descripcion: 'Resuelve de una vez macros y micros vencidas sin cerrar (ver la consulta «vencidos»). Por cada una: «hecha» (se hizo), «mover» (se corre «dias» días o empieza en «desde», con la misma duración; una macro arrastra sus micros abiertas) o «no_aplica» (ya no se hará: queda cerrada con esa marca, no se borra). Si alguna no se puede, no se aplica ninguna. cerrarEntregables (solo con «hecha»): también da por entregados sus entregables pendientes. «no_aplica» no se acepta si la actividad tiene entregables sin entregar.',
     esquema: objeto({
       items: {
         type: 'array', minItems: 1, maxItems: 300,
@@ -501,7 +501,7 @@ const definiciones = [
     nombre: 'cronograma.reimportar',
     grupo: 'plan',
     titulo: 'Reimportar el cronograma',
-    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como «ya no aplica» lo importado antes que ya no aparece. Solo desde la app.',
+    descripcion: 'Aplica una versión nueva del cronograma (ya leída del Excel) sobre un proyecto que ya lo tiene, sin duplicar: actualiza fechas de lo que ya existe, agrega lo nuevo y, si se pide, cierra como «ya no aplica» lo importado antes que ya no aparece (salvo lo que tiene entregables sin entregar, que queda abierto). Solo desde la app.',
     publica: false,
     esquema: objeto({
       proyectoId: ID,
@@ -520,7 +520,8 @@ const definiciones = [
         if (error instanceof TypeError) falla(error.message, 'invalida');
         throw error;
       }
-      if (r.sinCerrar.length) falla(`No se pueden cerrar como «ya no aplica»: ${r.sinCerrar.map((x) => x.motivo).join('; ')}`, 'conflicto');
+      // Lo que tiene entregables sin entregar queda abierto; la vista previa
+      // lo dice en su línea.
       return () => r.datos;
     },
     resumen: (a, d, ctx) => {

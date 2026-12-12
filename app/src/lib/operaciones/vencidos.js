@@ -6,8 +6,9 @@
 //   - «hecha»: se hizo (con quiénes, si se sabe);
 //   - «mover»: se corre N días (o a partir de un día), con la misma duración;
 //   - «no_aplica»: ya no se hará. No se borra: queda cerrada con la marca
-//     `noAplica: { en, motivo, entregableIds? }`, que la distingue de lo
-//     realizado y se quita al reabrirla.
+//     `noAplica: { en, motivo }`, que la distingue de lo realizado y se
+//     quita al reabrirla. Si tiene entregables sin entregar, no se cierra así:
+//     nunca se da por entregado lo que no se entregó.
 // Funciones puras sobre los datos; los cambios usan los mutadores de siempre.
 import { addDays, bloqueoFinalizacionActividad, rangoMicro } from '../domain.js';
 import { esperaActiva } from '../esperas.js';
@@ -26,8 +27,8 @@ const quienesDe = (a) => (a.responsableIds?.length ? a.responsableIds : [a.respo
 export const esVencida = (tipo, a, hoy) => a.estado !== 'hecha' && finDe(tipo, a) < hoy && !esperaActiva(a);
 
 // Lo vencido sin cerrar de los proyectos en curso, lo más atrasado primero.
-// `entregablesPendientes` avisa que «hecha» y «no_aplica» necesitan cerrar
-// también esos entregables (opción cerrarEntregables).
+// `entregablesPendientes` avisa que «hecha» necesita cerrar también esos
+// entregables (opción cerrarEntregables) y que «no_aplica» no se puede.
 export function listarVencidos(d, { hoy, proyectoId = null } = {}) {
   const proyectos = new Map(lista(d.proyectos).filter((p) => proyectoOperativo(p)).map((p) => [p.id, p]));
   const macrosConMicros = new Set(lista(d.micros).map((m) => m.macroId).filter(Boolean));
@@ -115,15 +116,19 @@ export function planResolucion(d, { items = [], cerrarEntregables = false } = {}
     }
 
     const { pendientes } = bloqueoFinalizacionActividad(d, item.tipo, a.id);
-    if (pendientes.length && !cerrarEntregables) {
-      problemas.push(`«${nombre}» tiene entregables sin entregar (${pendientes.map((e) => `«${e.nombre}»`).join(', ')}): ciérralos o usa cerrarEntregables`);
+    const lista_ = pendientes.map((e) => `«${e.nombre}»`).join(', ');
+    // «Ya no aplica» nunca da por entregado un entregable: sería una entrega
+    // falsa en Hoy, indicadores y reportes. Sus entregables se resuelven
+    // aparte (o la actividad se marca hecha).
+    if (pendientes.length && item.accion === 'no_aplica') {
+      problemas.push(`«${nombre}» tiene entregables sin entregar (${lista_}): resuélvelos antes de cerrarla como «ya no aplica»`);
       continue;
     }
-    // Los entregables no guardan campos propios fuera de los del dominio: se
-    // cierran como entregados y la actividad «no aplica» anota cuáles cerró.
-    const noAplica = item.accion === 'no_aplica'
-      ? { en: hoy, motivo, ...(pendientes.length ? { entregableIds: pendientes.map((e) => e.id) } : {}) }
-      : null;
+    if (pendientes.length && !cerrarEntregables) {
+      problemas.push(`«${nombre}» tiene entregables sin entregar (${lista_}): ciérralos o usa cerrarEntregables`);
+      continue;
+    }
+    const noAplica = item.accion === 'no_aplica' ? { en: hoy, motivo } : null;
     for (const e of pendientes) pasos.push(mut.updSub(a.proyectoId, 'entregables', e.id, { estado: 'entregado' }));
     const conEntregables = pendientes.length ? ` y ${pendientes.length === 1 ? 'su entregable' : `sus ${pendientes.length} entregables`}` : '';
 

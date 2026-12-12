@@ -97,3 +97,19 @@ test('reimportar: solo desde la app, nunca desde un agente', () => {
   const r = previsualizar(base(), { op: 'cronograma.reimportar', args: { proyectoId: 'p-1', plan: V2 } }, { ...ctx, canal: 'mcp' });
   assert.equal(r.codigo, 'no_permitida');
 });
+
+test('reimportar: lo desaparecido con entregables sin entregar queda abierto, sin entregas falsas', () => {
+  const d = base();
+  const taller = d.macros.find((m) => m.nombre === 'Taller de validación');
+  const conEntregable = {
+    ...d,
+    proyectos: d.proyectos.map((p) => ({ ...p, entregables: [...p.entregables, { id: 'd-taller', nombre: 'Acta del taller', fecha: taller.fin, estado: 'pendiente', macroId: taller.id }] })),
+  };
+  const pedido = { op: 'cronograma.reimportar', args: { proyectoId: 'p-1', plan: V2, desaparecidas: 'no_aplica' } };
+  const vista = previsualizar(conEntregable, pedido, ctx);
+  assert.ok(vista.detalle.some((l) => /Taller de validación.*entregables sin entregar: queda abierta/.test(l)));
+  const r = aplicar(conEntregable, pedido, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.datos.macros.find((m) => m.id === taller.id).estado, 'pendiente');
+  assert.equal(r.datos.proyectos[0].entregables.find((e) => e.id === 'd-taller').estado, 'pendiente');
+});

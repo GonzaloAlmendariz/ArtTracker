@@ -14,6 +14,7 @@
 //     aplica» (sin borrar); las creadas a mano se conservan siempre.
 // Aplicar usa aplicarImportacionCronograma en modo «integrate» (con su
 // deshacer: revertirImportacionCronograma).
+import { bloqueoFinalizacionActividad } from '../domain.js';
 import { compararCronogramaImportado } from '../schedule-import.js';
 import { aplicarImportacionCronograma } from '../schedule-import-apply.js';
 import { planResolucion } from './vencidos.js';
@@ -68,12 +69,14 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
     estado: m.estado,
     deImportacion: Boolean(m.importSource?.importId),
     vencida: m.estado !== 'hecha' && hoy ? m.fin < hoy : undefined,
+    // Con entregables sin entregar no se cierra como «ya no aplica».
+    entregablesPendientes: bloqueoFinalizacionActividad(datos, 'macro', m.id).pendientes.length || undefined,
   })).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   const lineas = [
     ...nuevas.map((n) => `Nueva: «${n.nombre}» (${n.fase}), del ${n.inicio} al ${n.fin}`),
     ...cambian.map((c) => `Cambia «${c.antes.nombre}»: ${c.campos.map((k) => `${k} ${c.antes[k] ?? '—'} → ${c.despues[k] ?? '—'}`).join('; ')}${c.cerradaYCambia ? ' (ya estaba hecha)' : ''}`),
-    ...desaparecidas.map((x) => `Ya no está: «${x.nombre}»${x.estado === 'hecha' ? ' (hecha)' : x.deImportacion ? '' : ' (creada a mano: se conserva)'}`),
+    ...desaparecidas.map((x) => `Ya no está: «${x.nombre}»${x.estado === 'hecha' ? ' (hecha)' : !x.deImportacion ? ' (creada a mano: se conserva)' : x.entregablesPendientes ? ' (tiene entregables sin entregar: queda abierta)' : ''}`),
   ];
   return {
     proyectoId,
@@ -90,7 +93,8 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
 
 // desaparecidas: 'conservar' (por omisión) o 'no_aplica': cierra como «ya no
 // aplica» las abiertas que venían de una importación anterior. Las que tienen
-// entregables sin entregar no se cierran y se devuelven en `sinCerrar`.
+// entregables sin entregar quedan abiertas (nunca se da por entregado lo que
+// no se entregó) y se devuelven en `sinCerrar`.
 export function aplicarReimportacion(datos, {
   proyectoId, plan, desaparecidas = 'conservar', hoy, ahora = new Date().toISOString(), ...opciones
 }) {
