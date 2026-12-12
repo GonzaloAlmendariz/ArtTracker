@@ -6,6 +6,7 @@ import { useIrA } from '../../app/ir-a.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import PonerAlDia, { pendientesParaPonerAlDia } from '../../components/PonerAlDia.jsx';
+import CampoProyecto from '../../components/CampoProyecto.jsx';
 import { antesDeCual, mitadDeFila, reordenar } from '../../lib/orden-arrastre.js';
 import { cambioDeshacible } from '../../lib/deshacer.js';
 import { cambiosDeFila, inversoDeFila } from '../../lib/edicion-en-fila.js';
@@ -1193,6 +1194,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
 
       <div className="ficha-columnas">
         <div className="ficha-col-main">
+          <CampoProyecto data={data} proyecto={proyecto} mutate={mutate} soloLectura={esLectura} />
           {/* Un solo ciclo a la vista (frente B, 11 dic): la etapa del estudio
               es lo principal; el estado del proyecto queda como una píldora
               que se cambia desde su menú, con la sugerencia del plan dentro. */}

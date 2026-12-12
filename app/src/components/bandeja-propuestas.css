@@ -1,0 +1,14 @@
+/* «Propuestas por revisar» (dic 2026): cada propuesta es una fila con su evidencia,
+   lo que cambiaría y sus dos salidas. Sin franjas: el estado lo dicen las
+   palabras y los botones. */
+.bandeja-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.bandeja-propuesta { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-block-start: var(--border-width) solid var(--border); }
+.bandeja-cabeza { display: grid; gap: var(--space-1); min-width: 0; }
+.bandeja-cabeza strong { font-size: var(--text-note); font-weight: 600; line-height: 1.35; }
+.bandeja-cabeza small { font-size: var(--text-caption); color: var(--text-soft); }
+.bandeja-extracto { font-size: var(--text-caption); color: var(--text-soft); font-style: italic; }
+.bandeja-operaciones { list-style: none; margin: 0; padding: var(--space-2) var(--space-3); display: grid; gap: var(--space-1); border-radius: var(--radius-control); background: var(--surface-subtle); }
+.bandeja-operaciones label { display: flex; align-items: flex-start; gap: var(--space-2); font-size: var(--text-caption); color: var(--text); }
+.bandeja-operaciones input { margin-block-start: 2px; accent-color: var(--brand-primary); }
+.bandeja-acciones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.bandeja-acciones > a { margin-inline-end: auto; }

@@ -88,3 +88,17 @@ test('fecharCierre: «fue otro día» fecha la última transición del entregabl
   assert.equal(fechada.proyectos[0].entregables[0].transiciones[0].fecha, '2026-11-30T12:00:00.000Z');
   assert.equal(fecharCierre(data, { lote: { tipo: 'micro', id: 'x' } }, '2026-11-30'), data);
 });
+
+test('conformidadesPendientes: lo entregado sin conformidad de las últimas semanas, con su pedido', async () => {
+  const { conformidadesPendientes, pedidoConformidad } = await import('./hoy.js');
+  const data = {
+    proyectos: [{ ...proyecto([
+      { id: 'e1', nombre: 'Informe', fecha: '2026-12-01', estado: 'entregado', transiciones: [{ a: 'entregado', fecha: '2026-12-02T15:00:00.000Z' }] },
+      { id: 'e2', nombre: 'Base', fecha: '2026-09-01', estado: 'entregado', transiciones: [{ a: 'entregado', fecha: '2026-09-02T15:00:00.000Z' }] },
+      { id: 'e3', nombre: 'Ficha', fecha: '2026-12-01', estado: 'entregado', conformidad: { en: '2026-12-05' } },
+    ]) }],
+  };
+  const lista = conformidadesPendientes(data, '2026-12-11');
+  assert.deepEqual(lista.map((i) => i.titulo), ['Informe']);
+  assert.deepEqual(pedidoConformidad(lista[0], '2026-12-10'), [{ op: 'entregable.registrar_conformidad', args: { proyectoId: 'p1', entregableId: 'e1', fecha: '2026-12-10' } }]);
+});

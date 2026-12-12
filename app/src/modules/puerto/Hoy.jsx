@@ -4,12 +4,15 @@ import { useStore } from '../../lib/store.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
+import { BandejaPropuestas } from '../../components/BandejaPropuestas.jsx';
+import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
+import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { MarcaEstado } from '../../components/Estado.jsx';
 import {
-  GRUPOS_URGENCIA, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
+  GRUPOS_URGENCIA, conformidadesPendientes, entregablesQueSeCierran, pedidosDeLote, urgenciasDeHoy,
 } from '../../lib/hoy.js';
 import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
@@ -44,6 +47,11 @@ export default function Hoy({ data, hoy, navegar }) {
   const [nuevaFecha, setNuevaFecha] = useState(() => addDays(hoy, 7));
   const [error, setError] = useState('');
   const rapida = useCierreRapido({ data, hoy });
+  const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
+  const [verConformidades, setVerConformidades] = useState(false);
+  // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
+  // anota el avance en el Resumen del proyecto.
+  const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
   const elegidos = conLote.filter((i) => marcadas.has(i.clave));
@@ -95,6 +103,7 @@ export default function Hoy({ data, hoy, navegar }) {
             <IconSecReporte aria-hidden="true" /> Escribir el reporte del día
           </button>
         </header>
+        <BandejaPropuestas data={data} navegar={irA} />
         {GRUPOS_URGENCIA.map((g) => {
           const items = r.grupos[g.id];
           if (!items.length) return null;
@@ -171,7 +180,66 @@ export default function Hoy({ data, hoy, navegar }) {
             </section>
           );
         })}
-        {r.total === 0 && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {campoEnRiesgo.length > 0 && (
+          <section className="hoy-grupo" data-grupo="campo" aria-label="Campo">
+            <div className="hoy-grupo-cabeza">
+              <h2 className="hoy-grupo-titulo">Campo <span className="tnum">{campoEnRiesgo.length}</span></h2>
+            </div>
+            <ul>
+              {campoEnRiesgo.map((c) => (
+                <li key={c.proyectoId}>
+                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(c.proyectoId)}/ficha`)}>
+                    <IconPendiente className="hoy-fila-icono" aria-hidden="true" />
+                    <span className="hoy-fila-texto">
+                      <strong>{textoEstadoCampo(c)}</strong>
+                      <span className="hoy-fila-linea">
+                        <ProyectoIdentidad proyecto={proyectoDe(c.proyectoId)} mostrarCodigo={false} />
+                        <span>· {c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
+                      </span>
+                    </span>
+                    <MarcaEstado tono={c.estado === 'detenido' ? 'vencido' : 'por-vencer'} className="hoy-fila-plazo">
+                      {c.estado === 'detenido' ? 'Detenido' : 'No llega a tiempo'}
+                    </MarcaEstado>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {conformidades.length > 0 && (
+          <section className="hoy-grupo" data-grupo="conformidad" aria-label="Esperando conformidad">
+            <div className="hoy-grupo-cabeza">
+              <h2 className="hoy-grupo-titulo">Esperando conformidad <span className="tnum">{conformidades.length}</span></h2>
+            </div>
+            <ul>
+              {conformidades.slice(0, verConformidades ? conformidades.length : TOPE).map((item) => (
+                <li key={item.clave} className={soloLectura ? undefined : 'hoy-li-rapido'}>
+                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(item.proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(item.clave.replace(/^conformidad:/, ''))}`)}>
+                    <IconEntregable className="hoy-fila-icono" aria-hidden="true" />
+                    <span className="hoy-fila-texto">
+                      <strong>{item.titulo}</strong>
+                      <span className="hoy-fila-linea">
+                        <ProyectoIdentidad proyecto={proyectoDe(item.proyectoId)} mostrarCodigo={false} />
+                        <span>· {item.entregadoEl ? `entregado el ${fmtCorto(item.entregadoEl)}` : 'entregado'}</span>
+                      </span>
+                    </span>
+                    {item.diasEsperando != null && (
+                      <MarcaEstado tono="espera" className="hoy-fila-plazo">
+                        {item.diasEsperando === 0 ? 'Desde hoy' : `Hace ${item.diasEsperando} ${item.diasEsperando === 1 ? 'día' : 'días'}`}
+                      </MarcaEstado>
+                    )}
+                  </button>
+                  <AccionesRapidas item={item} ctl={rapida} hoy={hoy} />
+                  <FechaRapida item={item} ctl={rapida} hoy={hoy} />
+                </li>
+              ))}
+            </ul>
+            {conformidades.length > TOPE && !verConformidades && (
+              <button type="button" className="btn-quiet hoy-grupo-mas" onClick={() => setVerConformidades(true)}>Ver las {conformidades.length}</button>
+            )}
+          </section>
+        )}
+        {r.total === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
       <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">

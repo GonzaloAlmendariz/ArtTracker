@@ -25,7 +25,7 @@ import PegarYAnotar from '../../components/PegarYAnotar.jsx';
 import EscribirNota from '../../components/EscribirNota.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { aplicarLote } from '../../lib/operaciones/index.js';
-import { automaticasEnBitacora } from '../../lib/operaciones/historial-sistema.js';
+import { automaticasEnBitacora, devolverAutomaticas } from '../../lib/operaciones/historial-sistema.js';
 import './bitacora.css';
 
 export { FormularioEntrada } from './FormularioEntrada.jsx';
@@ -49,6 +49,9 @@ export default function Bitacora({
     const pedidos = [{ op: 'bitacora.separar_automaticas', args: {} }];
     const ctx = { canal: 'interfaz' };
     if (!aplicarLote(data, pedidos, ctx).ok) return;
+    // Deshacer después de otro cambio (p. ej. guardar una nota): vuelven
+    // justo las que se movieron y lo escrito después se queda.
+    const movidas = automaticasEnBitacora(data).ids;
     aplicarConDeshacer({
       toast: toastBitacora,
       mutate,
@@ -56,6 +59,7 @@ export default function Bitacora({
         const r = aplicarLote(d, pedidos, ctx);
         return r.ok ? r.datos : d;
       },
+      siCambioDespues: devolverAutomaticas({ ids: movidas }),
       mensaje: automaticas === 1 ? 'Se pasó 1 entrada automática al historial aparte' : `Se pasaron ${automaticas} entradas automáticas al historial aparte`,
       uniqueID: 'separar-automaticas',
     });

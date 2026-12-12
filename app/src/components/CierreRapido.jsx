@@ -5,7 +5,7 @@ import { useStore } from '../lib/store.jsx';
 import AppDateField from './AppDateField.jsx';
 import { aplicarConDeshacer } from './avisoDeshacer.jsx';
 import { aplicarLote } from '../lib/operaciones/index.js';
-import { fecharCierre, pedidosRapidos, textoRapido } from '../lib/hoy.js';
+import { fecharCierre, pedidoConformidad, pedidosRapidos, textoRapido } from '../lib/hoy.js';
 import { addDays, fmtCorto } from '../lib/domain.js';
 import { IconMas } from '../lib/icons.js';
 import './cierre-rapido.css';
@@ -22,7 +22,10 @@ export function useCierreRapido({ data, hoy }) {
   const [errorFila, setErrorFila] = useState(null);
 
   const cerrar = (item, { accion = 'hecha', fecha = null, dia = null } = {}) => {
-    const pedidos = pedidosRapidos(item, accion, fecha);
+    // La conformidad del cliente (dic 2026) se anota con su día; lo demás
+    // cierra la fila y, si fue otro día, se fecha después.
+    const esConformidad = item.tipo === 'conformidad';
+    const pedidos = esConformidad ? pedidoConformidad(item, dia) : pedidosRapidos(item, accion, fecha);
     if (!pedidos.length) return;
     const ctx = { canal: 'interfaz' };
     const prueba = aplicarLote(data, pedidos, ctx);
@@ -32,16 +35,18 @@ export function useCierreRapido({ data, hoy }) {
     }
     setErrorFila(null);
     setEnFila(null);
-    const entregable = item.lote.tipo === 'entregable';
+    const entregable = item.lote?.tipo === 'entregable';
     aplicarConDeshacer({
       toast,
       mutate,
       cambio: (d) => {
         const res = aplicarLote(d, pedidos, ctx);
         if (!res.ok) return d;
-        return dia && dia !== hoy ? fecharCierre(res.datos, item, dia) : res.datos;
+        return !esConformidad && dia && dia !== hoy ? fecharCierre(res.datos, item, dia) : res.datos;
       },
-      mensaje: accion === 'mover'
+      mensaje: esConformidad
+        ? `Conformidad de «${item.titulo}» anotada${dia && dia !== hoy ? ` el ${fmtCorto(dia)}` : ''}`
+        : accion === 'mover'
         ? `«${item.titulo}» pasó al ${fmtCorto(fecha)}`
         : accion === 'no_aplica'
           ? `«${item.titulo}» ya no aplica`
@@ -54,7 +59,24 @@ export function useCierreRapido({ data, hoy }) {
 }
 
 export function AccionesRapidas({ item, ctl, hoy }) {
-  if (ctl.soloLectura || !item?.lote) return null;
+  if (ctl.soloLectura) return null;
+  if (item?.tipo === 'conformidad') {
+    return (
+      <span className="hoy-rapido">
+        <button type="button" className="btn-ghost hoy-rapido-boton" onClick={() => ctl.cerrar(item)}
+          aria-label={`Conformidad recibida: ${item.titulo}`}>
+          Conformidad recibida
+        </button>
+        <DropdownMenu
+          placement="below"
+          hasChevron={false}
+          button={{ label: `Más acciones para ${item.titulo}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true, size: 'sm' }}
+          items={[{ label: 'La recibí otro día…', onClick: () => ctl.setEnFila({ clave: item.clave, modo: 'otro_dia', fecha: addDays(hoy, -1) }) }]}
+        />
+      </span>
+    );
+  }
+  if (!item?.lote) return null;
   return (
     <span className="hoy-rapido">
       <button type="button" className="btn-ghost hoy-rapido-boton" onClick={() => ctl.cerrar(item)}
@@ -82,7 +104,7 @@ export function FechaRapida({ item, ctl, hoy }) {
       {enFila?.clave === item.clave && (
         <div className="hoy-rapido-fecha" role="group" aria-label={enFila.modo === 'mover' ? `Mover ${item.titulo}` : `Cuándo se entregó ${item.titulo}`}>
           <AppDateField
-            label={enFila.modo === 'mover' ? 'Nueva fecha' : 'Se entregó el'}
+            label={enFila.modo === 'mover' ? 'Nueva fecha' : item.tipo === 'conformidad' ? 'La recibí el' : 'Se entregó el'}
             value={enFila.fecha}
             {...(enFila.modo === 'mover' ? { min: hoy } : { max: hoy })}
             onChange={(v) => setEnFila({ ...enFila, fecha: v ?? '' })}
@@ -92,7 +114,7 @@ export function FechaRapida({ item, ctl, hoy }) {
             onClick={() => (enFila.modo === 'mover'
               ? ctl.cerrar(item, { accion: 'mover', fecha: enFila.fecha })
               : ctl.cerrar(item, { dia: enFila.fecha }))}>
-            {enFila.modo === 'mover' ? 'Mover' : 'Marcar entregado'}
+            {enFila.modo === 'mover' ? 'Mover' : item.tipo === 'conformidad' ? 'Anotar conformidad' : 'Marcar entregado'}
           </button>
           <button type="button" className="btn-ghost" onClick={() => setEnFila(null)}>Cancelar</button>
         </div>
