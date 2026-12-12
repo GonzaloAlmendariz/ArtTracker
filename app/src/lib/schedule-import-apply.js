@@ -393,7 +393,9 @@ export function aplicarImportacionCronograma(data, {
     proyectos: data.proyectos.map((item) => item.id === projectId ? nextProject : item),
     macros,
     micros,
-    bitacora: [...(data.bitacora ?? []), logEntry],
+    // Lo que la app anota sola va al historial aparte, no a la bitácora
+    // (decisión de Gonzalo, 12 dic): la bitácora es lo que escribe la persona.
+    historialSistema: [...(data.historialSistema ?? []), logEntry],
     feriados: feriadosSumados.feriados,
     fasesImportacion: recordarFasesElegidas(data.fasesImportacion, activities, appliedAt.slice(0, 10)),
   };
@@ -423,8 +425,11 @@ export function revertirImportacionCronograma(data, {
     ...(data.micros ?? []).filter((item) => item.proyectoId !== projectId),
     ...structuredClone(latest.preimage.micros),
   ];
-  const bitacora = [
-    ...(data.bitacora ?? []).filter((item) => item.importSource?.importId !== latest.id),
+  // Las entradas de una importación anterior a este cambio pueden seguir en
+  // la bitácora: se quitan de las dos partes.
+  const bitacora = (data.bitacora ?? []).filter((item) => item.importSource?.importId !== latest.id);
+  const historialSistema = [
+    ...(data.historialSistema ?? []).filter((item) => item.importSource?.importId !== latest.id),
     {
       id: uid('b'), proyectoId: projectId, tipo: 'decision', fecha: revertedAt.slice(0, 10),
       autorId: authorFor(project),
@@ -439,6 +444,7 @@ export function revertirImportacionCronograma(data, {
     macros,
     micros,
     bitacora,
+    historialSistema,
     feriados: (data.feriados ?? []).filter((item) => !feriadosAgregados.has(item.fecha)),
   };
 }

@@ -46,9 +46,9 @@ test('guarda personas y recursos técnicos en una sola transición trazable', ()
     { responsabilidad: 'recopilador', sujetoTipo: 'recurso', responsableId: null, recurso: 'Kobo Toolbox' },
     { responsabilidad: 'procesamiento', sujetoTipo: 'recurso', responsableId: null, recurso: 'Prosecnur' },
   ]);
-  assert.equal(actualizado.bitacora.length, 1, 'una confirmación produce un solo registro de decisión');
-  assert.match(actualizado.bitacora[0].texto, /Asignada: Recopilador, Kobo Toolbox/);
-  assert.match(actualizado.bitacora[0].texto, /Asignada: Procesamiento, Prosecnur/);
+  assert.equal(actualizado.historialSistema.length, 1, 'una confirmación produce un solo registro de decisión');
+  assert.match(actualizado.historialSistema[0].texto, /Asignada: Recopilador, Kobo Toolbox/);
+  assert.match(actualizado.historialSistema[0].texto, /Asignada: Procesamiento, Prosecnur/);
 });
 
 test('un proyecto finalizado rechaza cambios aunque reciba una confirmación', () => {

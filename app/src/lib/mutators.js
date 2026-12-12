@@ -469,7 +469,8 @@ export const actualizarAsignacionesProyecto = ({ proyectoId, asignaciones, fecha
     proyectos: d.proyectos.map((item) => item.id === proyectoId
       ? { ...item, asignaciones: limpias, responsableIds }
       : item),
-    bitacora: [...(d.bitacora ?? []), {
+    // Registro automático: va al historial aparte, no a la bitácora.
+    historialSistema: [...(d.historialSistema ?? []), {
       id: uid('b'), proyectoId, tipo: 'decision', fecha, autorId,
       texto: `Funciones del proyecto actualizadas.\n\n${movimientos}`,
       origenGobernanza: {
@@ -511,7 +512,8 @@ export const formalizarGobernanzaProyecto = ({ proyectoId, propuestas, fecha }) 
   return {
     ...d,
     proyectos: d.proyectos.map((item) => item.id === proyectoId ? { ...item, asignaciones, responsableIds } : item),
-    bitacora: [...(d.bitacora ?? []), {
+    // Registro automático: va al historial aparte, no a la bitácora.
+    historialSistema: [...(d.historialSistema ?? []), {
       id: uid('b'), proyectoId, tipo: 'decision', fecha, autorId,
       texto: `Funciones del proyecto asignadas.\n\n${detalle}`,
       origenGobernanza: { tipo: 'formalizacion-asistida', funciones: limpias.map((item) => item.responsabilidad) },
