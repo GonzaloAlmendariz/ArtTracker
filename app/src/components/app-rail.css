@@ -272,3 +272,10 @@
   font-size: var(--text-micro); font-weight: 800; line-height: 1;
   box-shadow: 0 0 0 2px var(--surface-2);
 }
+
+/* C fija (núcleo simple, dic 2026): en ventanas anchas la C deja los nombres
+   a la vista y la columna del riel mide lo que ella (--riel-c-fija lo escribe
+   RielC al medir los nombres). */
+.app-shell.is-collapsed.has-riel-c.riel-c-fija {
+  grid-template-columns: calc(var(--sidebar-w-collapsed) + var(--riel-c-fija, var(--riel-c-ancho))) minmax(0, 1fr);
+}

@@ -103,3 +103,40 @@ export function destinosVisibles(ajustes) {
   return DESTINOS.filter((d) => (!d.modulo || moduloActivo(ajustes, d.modulo))
     && pestanasDeDestino(d, ajustes).length > 0);
 }
+
+// Riel en C (D23, conservado por decisión del dueño el 12 dic): el riel
+// muestra pocos grupos con icono y la C anidada, las secciones del grupo
+// activo. Cada grupo reúne uno o más destinos; el del proyecto reúne todos
+// los destinos del proyecto elegido, con el selector de proyecto en la C.
+export const GRUPOS_RIEL = Object.freeze([
+  Object.freeze({ id: 'hoy', titulo: 'Hoy', destinos: ['hoy'] }),
+  Object.freeze({ id: 'cartera', titulo: 'Proyectos', destinos: ['proyectos'] }),
+  Object.freeze({ id: 'proyecto', titulo: 'Proyecto', destinos: ['resumen', 'plan', 'entregables', 'presupuesto', 'riesgos', 'cierre'], conObjeto: true }),
+  Object.freeze({ id: 'notas', titulo: 'Notas', destinos: ['notas'] }),
+  Object.freeze({ id: 'calendario', titulo: 'Calendario', destinos: ['calendario'] }),
+  Object.freeze({ id: 'equipo', titulo: 'Equipo', destinos: ['equipo'] }),
+]);
+
+// En la C del proyecto, cada sección se nombra como su lugar.
+const NOMBRE_EN_RIEL = Object.freeze({
+  'proyectos:plan-trabajo': 'Plan',
+  'proyectos:cronograma': 'Gantt',
+  'proyectos:insumos-entregables': 'Entregables',
+});
+
+export function grupoDeDestino(destinoId) {
+  return GRUPOS_RIEL.find((g) => g.destinos.includes(destinoId)) ?? null;
+}
+
+// Secciones de la C de un grupo con los módulos de `ajustes`, en orden.
+export function seccionesDeGrupo(grupo, ajustes) {
+  const visibles = new Set(destinosVisibles(ajustes).map((d) => d.id));
+  return grupo.destinos
+    .filter((id) => visibles.has(id))
+    .flatMap((id) => pestanasDeDestino(DESTINOS.find((d) => d.id === id), ajustes))
+    .map((s) => ({ ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta }));
+}
+
+export function gruposVisibles(ajustes) {
+  return GRUPOS_RIEL.filter((g) => seccionesDeGrupo(g, ajustes).length > 0);
+}

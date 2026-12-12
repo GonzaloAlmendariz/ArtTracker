@@ -7,10 +7,10 @@ import { useToast } from '@astryxdesign/core/Toast';
 import { StoreProvider, useStore } from '../lib/store.jsx';
 import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../components/AnotadorFlotante.jsx';
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
-import MenuLateral from '../components/MenuLateral.jsx';
+import { AppSidebar } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
 import PestanasDestino, { PestanasContext } from '../components/PestanasDestino.jsx';
-import { destinoDeSeccion, destinosVisibles, pestanasDeDestino } from './destinos.js';
+import { destinoDeSeccion, destinosVisibles, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -370,19 +370,27 @@ function RedirectLegacy() {
 const NAVIGATION_CONTEXT_KEY = 'arttracker:navigation-context';
 const PROYECTOS_RECIENTES_KEY = 'arttracker:proyectos-recientes';
 const VISTAS_KEY = 'arttracker:vistas-recordadas';
-const MENU_PLEGADO_KEY = 'arttracker:menu-plegado';
+const RIEL_SECCIONES_KEY = 'arttracker:riel-secciones';
 
-// El menú lateral muestra los nombres salvo que la persona lo haya plegado.
-// Sin preferencia guardada (null), se pliega solo en ventanas angostas, donde
-// el contenido necesita el ancho.
-function leerMenuPlegado() {
+// El riel en C (D23) queda visible salvo que la persona lo haya ocultado.
+function leerRielVisible() {
   try {
-    const valor = localStorage.getItem(MENU_PLEGADO_KEY);
-    return valor === 'plegado' ? true : valor === 'visible' ? false : null;
+    return localStorage.getItem(RIEL_SECCIONES_KEY) !== 'oculto';
   } catch {
-    return null;
+    return true;
   }
 }
+
+// Icono de cada grupo del riel: los de siempre (el ancla de Panorama para la
+// cartera, la carpeta para el proyecto) más el sol de Hoy.
+const ICONO_GRUPO = {
+  hoy: IconDestinoHoy,
+  cartera: IconPuerto,
+  proyecto: IconProyectos,
+  notas: IconBitacora,
+  calendario: IconCalendario,
+  equipo: IconEquipo,
+};
 
 const CONSULTA_ANGOSTA = '(max-width: 1279px)';
 function useVentanaAngosta() {
@@ -456,13 +464,15 @@ function Shell({ tema, onCambiarTema }) {
   const [respaldosAbierto, setRespaldosAbierto] = useState(false);
   const [paletaAbierta, setPaletaAbierta] = useState(false);
   const [ajustesAbierto, setAjustesAbierto] = useState(false);
-  const [menuPlegadoElegido, setMenuPlegado] = useState(leerMenuPlegado);
+  const [rielVisible, setRielVisible] = useState(leerRielVisible);
   const ventanaAngosta = useVentanaAngosta();
-  const menuPlegado = menuPlegadoElegido ?? ventanaAngosta;
+  // En ventanas anchas la C deja sus nombres a la vista; en angostas queda en
+  // iconos y se ensancha al pasar el puntero, como siempre.
+  const cFija = rielVisible && !ventanaAngosta;
   const paletaReturnFocusRef = useRef(null);
-  const cambiarMenuPlegado = useCallback((plegado) => {
-    setMenuPlegado(plegado);
-    try { localStorage.setItem(MENU_PLEGADO_KEY, plegado ? 'plegado' : 'visible'); } catch { /* almacenamiento no disponible */ }
+  const cambiarRielVisible = useCallback((visible) => {
+    setRielVisible(visible);
+    try { localStorage.setItem(RIEL_SECCIONES_KEY, visible ? 'visible' : 'oculto'); } catch { /* almacenamiento no disponible */ }
   }, []);
 
   const traffic = window.arttracker?.platform === 'darwin';
@@ -560,10 +570,42 @@ function Shell({ tema, onCambiarTema }) {
   // primera). Los del proyecto necesitan un proyecto elegido.
   const contextoActualRuta = contextoDePathname(pathnameCanonico);
   const destinoActual = contextoActualRuta ? destinoDeSeccion(contextoActualRuta.moduleId, contextoActualRuta.sectionId) : null;
-  const pestanasActuales = useMemo(() => pestanasDeDestino(destinoActual, ajustes), [destinoActual, ajustes]);
+  const grupoActual = destinoActual ? grupoDeDestino(destinoActual.id) : null;
+  // Pestañas sobre el título: las secciones del grupo, como en la C. En
+  // escritorio e iPad las muestra la C (el CSS las oculta); en el celular,
+  // donde no hay C, son la forma de pasar de Resumen a Plan o Entregables.
+  const pestanasActuales = useMemo(() => (grupoActual
+    ? seccionesDeGrupo(grupoActual, ajustes).map((s) => ({ ...s, etiqueta: s.titulo }))
+    : pestanasDeDestino(destinoActual, ajustes)), [grupoActual, destinoActual, ajustes]);
   const pestanasElemento = useMemo(() => (pestanasActuales.length > 1
-    ? <PestanasDestino destino={destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
-    : null), [destinoActual, pestanasActuales, proyectoActivoId]);
+    ? <PestanasDestino destino={grupoActual ?? destinoActual} pestanas={pestanasActuales} proyectoId={proyectoActivoId} />
+    : null), [grupoActual, destinoActual, pestanasActuales, proyectoActivoId]);
+  // Grupos del riel en C: cada uno abre su última sección visitada (o la
+  // primera); los del proyecto necesitan un proyecto elegido.
+  const gruposRiel = useMemo(() => gruposVisibles(ajustes).map((g) => {
+    const secciones = seccionesDeGrupo(g, ajustes).map((s) => ({
+      id: s.clave,
+      titulo: s.titulo,
+      Icon: ICONO_SECCION[s.clave],
+      conAviso: s.clave === 'panorama:estado-alertas',
+      to: g.conObjeto
+        ? (proyectoContextoId ? navigationPath(s.moduleId, s.sectionId, { projectId: proyectoContextoId }) : null)
+        : navigationPath(s.moduleId, s.sectionId),
+      moduleId: s.moduleId,
+      sectionId: s.sectionId,
+    }));
+    const recordada = secciones.find((s) => contextoNavegacion.secciones[s.moduleId] === s.sectionId) ?? secciones[0];
+    return {
+      id: g.id,
+      titulo: g.titulo,
+      Icon: ICONO_GRUPO[g.id],
+      conObjeto: Boolean(g.conObjeto),
+      conAviso: g.id === 'hoy',
+      secciones,
+      path: recordada?.to ?? null,
+      cargar: CARGADOR_MODULO[recordada?.moduleId],
+    };
+  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
   const destinosMenu = useMemo(() => destinosVisibles(ajustes).map((d) => {
     const pestanas = pestanasDeDestino(d, ajustes);
     const recordada = pestanas.find((p) => contextoNavegacion.secciones[p.moduleId] === p.sectionId) ?? pestanas[0];
@@ -703,20 +745,21 @@ function Shell({ tema, onCambiarTema }) {
 
   return (
     <div
-      className={`app-shell scope-${moduloActivo} has-menu-lateral ${menuPlegado ? 'is-menu-plegado' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
+      className={`app-shell scope-${moduloActivo} is-collapsed ${rielVisible && grupoActual ? 'has-riel-c' : ''} ${cFija && grupoActual ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
     >
       {/* Franja de título (macOS): cruza la ventana y aloja el semáforo; el
           riel y el contenido empiezan debajo. Arrastra la ventana. */}
       {traffic && <div className="app-titlebar" aria-hidden="true"><span>ArtTracker</span></div>}
-      <MenuLateral
-        destinos={destinosMenu}
+      <AppSidebar
+        modulos={gruposRiel}
+        moduloActivo={grupoActual?.id ?? null}
+        proyectoActivoId={proyectoContextoId}
         objeto={objetoProyectos}
+        urgentes={urgentes}
         onBuscar={abrirPaleta}
-        onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
         onAjustes={() => setAjustesAbierto(true)}
-        plegado={menuPlegado}
-        onPlegar={cambiarMenuPlegado}
+        onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
         onCatalogos={() => setCatalogosAbierto(true)}
         onAtajos={() => setAtajosAbierto(true)}
@@ -725,6 +768,9 @@ function Shell({ tema, onCambiarTema }) {
         onImport={hacerImport}
         onExport={hacerExport}
         tema={tema}
+        rielVisible={rielVisible}
+        onRielVisible={cambiarRielVisible}
+        cFija={cFija}
         onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
       />
       {/* Los <select> abren el menú de la app, no el del sistema. */}

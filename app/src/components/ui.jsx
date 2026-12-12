@@ -85,9 +85,9 @@ export function Cifras({ items }) {
 // `modes`: el modo de vista de la página (un ViewSwitch) vive en la cabecera
 // cuando no hay filtros que lo acompañen; así no ocupa una barra entera.
 export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, className = '' }) {
-  // Las pestañas del destino (Plan › Lista | Gantt…) ocupan la línea del
-  // antetítulo: en vistas generales lo reemplazan; en un proyecto van después
-  // de su identidad.
+  // Las pestañas del grupo van en la línea del antetítulo, después de él o de
+  // la identidad del proyecto. Solo se ven en el celular: en pantallas más
+  // grandes las secciones están en la C del riel.
   const pestanas = usePestanasDestino();
   return (
     <header
@@ -104,7 +104,12 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
               </span>
               {pestanas}
             </>
-          ) : (pestanas ?? eyebrow)}
+          ) : (
+            <>
+              {eyebrow}
+              {pestanas}
+            </>
+          )}
         </span>
         <h1>{title}</h1>
       </div>

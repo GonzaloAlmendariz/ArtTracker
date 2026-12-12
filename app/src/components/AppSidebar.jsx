@@ -1,23 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
-  IconBuscar, IconMas, IconCatalogos, IconHistorial,
+  IconBuscar, IconMas, IconCatalogos, IconHistorial, IconAjustes, IconEquipo,
   IconInforme, IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
 import './app-rail.css';
 import IsotipoVivo from './IsotipoVivo.jsx';
 
-// Navegación primaria (D23): un riel fijo de módulos con icono, centrados, y
-// a su lado el riel en C con las secciones del módulo activo. Hacer clic en
-// el módulo activo muestra u oculta la C; en otro módulo, lo abre. Con el
-// teclado: flechas arriba/abajo recorren módulos, derecha entra a la C y
-// izquierda o Escape vuelven al módulo.
+// Navegación primaria (D23, el sello de la app): un riel fijo de grupos con
+// icono, centrados, y a su lado el riel en C con las secciones del grupo
+// activo. Núcleo simple (dic 2026): los grupos son los lugares del núcleo
+// (Hoy, Proyectos, Proyecto, Notas, Calendario; Equipo si está encendido).
+// Elegir otro grupo lo abre en su última sección y muestra su C; hacer clic
+// en el grupo activo muestra u oculta la C. Con el teclado: flechas
+// arriba/abajo recorren grupos, derecha entra a la C e izquierda o Escape
+// vuelven al grupo.
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
   onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onCorte, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
+  onAjustes, onPersonas, cFija = false,
 }) {
+  const navigate = useNavigate();
   const railRef = useRef(null);
   // Módulo cuyas secciones muestra la C. Hacer clic en un módulo solo muestra
   // sus secciones; se navega recién al elegir una. Al cambiar de página, la C
@@ -88,18 +94,21 @@ export function AppSidebar({
                   type="button"
                   className={`rail-modulo ${activo ? 'is-active' : ''} ${mostrado ? 'is-mostrado' : ''}`}
                   data-module-id={m.id}
-                  aria-label={m.id === 'panorama' && urgentes?.total ? `${m.titulo}: ${urgentes.total} para atender hoy` : m.titulo}
+                  aria-label={m.conAviso && urgentes?.total ? `${m.titulo}: ${urgentes.total} para atender hoy` : m.titulo}
                   aria-current={activo ? 'page' : undefined}
                   aria-expanded={mostrado && abierta}
                   // El cursor sobre un módulo no abre nada: solo el nombre del
                   // sistema. Las secciones se ven al hacer clic.
-                  title={mostrado ? `${m.titulo}: ${abierta ? 'ocultar' : 'mostrar'} secciones` : `${m.titulo}: ver sus secciones`}
+                  title={mostrado ? `${m.titulo}: ${abierta ? 'ocultar' : 'mostrar'} secciones` : m.titulo}
                   onClick={() => {
                     // Un módulo no navega: muestra sus secciones en la C (o, si
                     // ya las muestra, las oculta). Se navega al elegir una.
                     if (mostrado) { onRielVisible?.(!rielVisible); return; }
                     setModuloMostrado(m.id);
                     if (!rielVisible) onRielVisible?.(true);
+                    // Núcleo simple: el grupo también abre su última sección
+                    // (el del proyecto, solo si hay uno elegido).
+                    if (m.path) navigate(m.path);
                   }}
                   onMouseEnter={m.cargar}
                   onFocus={m.cargar}
@@ -111,7 +120,7 @@ export function AppSidebar({
                   {colorProyecto && activo && <i className="rail-objeto-punto" style={{ '--p-color': colorProyecto }} aria-hidden="true" />}
                   {/* Bandeja (U4): lo urgente de tu equipo se nota desde cualquier
                       pantalla; lo rutinario no suma. */}
-                  {m.id === 'panorama' && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
+                  {m.conAviso && urgentes?.total > 0 && <b className="rail-aviso tnum" aria-hidden="true">{urgentes.total}</b>}
                 </button>
               </li>
             );
@@ -123,6 +132,11 @@ export function AppSidebar({
         <button type="button" className="rail-modulo rail-utilidad" onClick={onBuscar} aria-label="Buscar (⌘K)" aria-keyshortcuts="Meta+K Control+K" title="Buscar · ⌘K">
           <IconBuscar aria-hidden="true" />
         </button>
+        {onAjustes && (
+          <button type="button" className="rail-modulo rail-utilidad" onClick={onAjustes} aria-label="Ajustes" title="Ajustes y módulos">
+            <IconAjustes aria-hidden="true" />
+          </button>
+        )}
         <DropdownMenu
           placement="above"
           className="app-dropdown-menu is-above"
@@ -141,6 +155,7 @@ export function AppSidebar({
             ...(import.meta.env.DEV && onKit
               ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
+            ...(onPersonas ? [{ label: 'Personas del equipo', icon: <IconEquipo aria-hidden="true" />, onClick: onPersonas }] : []),
             { label: 'Catálogos…', icon: <IconCatalogos aria-hidden="true" />, onClick: onCatalogos },
             ...(onAtajos ? [{ label: 'Atajos de teclado · ?', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
@@ -162,6 +177,7 @@ export function AppSidebar({
         objeto={objeto}
         urgentes={urgentes}
         onSalir={volverAlModulo}
+        fija={cFija}
       />
     </aside>
   );

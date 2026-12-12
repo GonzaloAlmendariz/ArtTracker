@@ -46,7 +46,7 @@ function seccionPath(modulo, seccion, proyectoActivoId) {
 // teclado se ensancha sobre el contenido y muestra los nombres (hasta dos
 // líneas). La forma se dibuja por cuadro; los ítems se animan con CSS.
 export default function RielC({
-  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir,
+  hostRef, modulo, abierto, anclaDe, proyectoActivoId, objeto = null, urgentes = null, onSalir, fija = false,
 }) {
   const location = useLocation();
   const rellenoRef = useRef(null);
@@ -79,7 +79,9 @@ export default function RielC({
   useEffect(() => { setRielListo(true); }, []);
   // Solo la C se ensancha al pasar el puntero: muestra los nombres completos
   // de las secciones del módulo elegido.
-  const expandida = abierto && (puntero || foco || selectorAbierto);
+  // Fija (ventanas anchas, núcleo simple): los nombres quedan siempre a la
+  // vista y el contenido se corre para dejarles lugar.
+  const expandida = abierto && (fija || puntero || foco || selectorAbierto);
   const expandidaRef = useRef(expandida);
   expandidaRef.current = expandida;
   // En la app de escritorio, las zonas que arrastran la ventana (franja de
@@ -91,7 +93,7 @@ export default function RielC({
     return () => document.documentElement.classList.remove('riel-c-ensanchada');
   }, [expandida]);
 
-  const esProyectos = m?.id === 'proyectos' && Boolean(objeto);
+  const esProyectos = Boolean(m?.conObjeto ?? m?.id === 'proyectos') && Boolean(objeto);
   const colorProyecto = esProyectos ? objeto.proyecto?.color ?? null : null;
   const claveContenido = `${modulo ? 'activo' : 'sin-modulo'}|${proyectoActivoId ?? ''}|${objeto?.proyecto?.id ?? ''}|${urgentes?.total ?? 0}`;
 
@@ -175,6 +177,8 @@ export default function RielC({
       textos: anchos,
       tope,
     });
+    // Con la C fija, la columna del riel mide lo que la C con nombres.
+    hostRef.current?.parentElement?.style.setProperty('--riel-c-fija', `${med.expandida}px`);
   };
 
   // Destino de la forma: centrada en su módulo, alto natural de la lista y
@@ -244,7 +248,7 @@ export default function RielC({
     }
     previo.current = { abierto, modulo: m?.id };
     animar();
-  }, [abierto, m?.id, claveContenido, rielListo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [abierto, m?.id, claveContenido, rielListo, fija]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Ensancharse para leer los nombres; volver a la franja de iconos al salir.
   useLayoutEffect(() => {
@@ -385,8 +389,8 @@ export default function RielC({
               </>
             )}
             {m.secciones.map((s) => {
-              const aviso = m.id === 'panorama' && s.id === 'estado-alertas' && urgentes?.total > 0 ? urgentes : null;
-              const base = seccionPath(m, s, proyectoActivoId);
+              const aviso = (s.conAviso ?? (m.id === 'panorama' && s.id === 'estado-alertas')) && urgentes?.total > 0 ? urgentes : null;
+              const base = s.to !== undefined ? s.to : seccionPath(m, s, proyectoActivoId);
               const to = aviso && base && aviso.alcance === 'mi-equipo' ? `${base}?alcance=mi-equipo` : base;
               const Icono = s.Icon;
               const contenido = (

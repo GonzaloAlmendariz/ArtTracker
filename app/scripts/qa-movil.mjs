@@ -41,9 +41,9 @@ function medir(conBarra) {
   const problemas = [...new Set(fuera)].slice(0, 6);
   if (conBarra) {
     const barra = document.querySelector('.barra-inferior');
-    const menu = document.querySelector('.menu-lateral');
+    const menu = document.querySelector('.app-rail');
     if (!barra || barra.getBoundingClientRect().height === 0) problemas.push('sin barra inferior');
-    if (menu && menu.getBoundingClientRect().width > 0) problemas.push('el menú lateral sigue a la vista');
+    if (menu && menu.getBoundingClientRect().width > 0) problemas.push('el riel sigue a la vista');
     for (const b of document.querySelectorAll('.barra-inferior .barra-inferior-item')) {
       if (b.getBoundingClientRect().height < 44) problemas.push(`toque de ${Math.round(b.getBoundingClientRect().height)} px en la barra`);
     }

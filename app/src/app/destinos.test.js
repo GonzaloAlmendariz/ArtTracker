@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DESTINOS, destinoDeSeccion, destinosVisibles, pestanasDeDestino } from './destinos.js';
+import { DESTINOS, destinoDeSeccion, destinosVisibles, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { NAVIGATION_SECTIONS } from './navigation.js';
 import { MODULOS_OPCIONALES } from '../lib/modulos.js';
 
@@ -30,4 +30,13 @@ test('con todo encendido aparecen los destinos opcionales y sus pestañas', () =
 test('el plan del proyecto es un solo destino con Lista y Gantt', () => {
   const plan = DESTINOS.find((d) => d.id === 'plan');
   assert.deepEqual(pestanasDeDestino(plan, {}).map((p) => p.etiqueta), ['Lista', 'Gantt']);
+});
+
+test('el riel en C: con todo lo opcional apagado, cinco grupos; el del proyecto reúne Resumen, Plan, Gantt y Entregables', () => {
+  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'cartera', 'proyecto', 'notas', 'calendario']);
+  const proyecto = gruposVisibles({}).find((g) => g.id === 'proyecto');
+  assert.deepEqual(seccionesDeGrupo(proyecto, {}).map((s) => s.titulo), ['Resumen', 'Plan', 'Gantt', 'Entregables']);
+  assert.equal(grupoDeDestino('plan').id, 'proyecto');
+  const todo = { modulos: { presupuesto: true, riesgos: true, indicadores: true, equipo: true, cierre: true } };
+  assert.ok(gruposVisibles(todo).some((g) => g.id === 'equipo'));
 });
