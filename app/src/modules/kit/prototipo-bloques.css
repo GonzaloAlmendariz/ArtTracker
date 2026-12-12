@@ -50,8 +50,8 @@
   position: relative;
   margin: var(--space-1) 0;
   padding: var(--space-1) var(--space-2) var(--space-1) calc(var(--space-2) + 148px);
-  border-left: 2px solid var(--border-strong);
-  border-radius: 0 var(--radius-compact) var(--radius-compact) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-compact);
   background: var(--surface-subtle);
 }
 .pb-bloque::before {
@@ -141,8 +141,8 @@
   gap: 2px;
   width: 100%;
   padding: var(--space-1) var(--space-2);
-  border-left: 2px solid var(--warn);
-  border-radius: 0 var(--radius-compact) var(--radius-compact) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-compact);
   background: var(--warn-bg);
   text-align: left;
   color: var(--text);

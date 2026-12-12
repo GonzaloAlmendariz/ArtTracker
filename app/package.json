@@ -27,6 +27,7 @@
     "qa:saltos": "node scripts/qa-saltos.mjs",
     "qa:usabilidad": "node scripts/qa-usabilidad.mjs",
     "qa:carga": "node scripts/qa-carga.mjs",
+    "qa:franjas": "node scripts/qa-franjas.mjs",
     "respaldar": "node scripts/respaldar-datos.mjs",
     "build": "vite build && node scripts/check-production-bundle.mjs",
     "build:web": "vite build --config vite.config.web.js && node scripts/check-production-bundle.mjs dist-web",
