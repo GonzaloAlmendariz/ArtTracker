@@ -482,12 +482,21 @@ export default function Proyectos({
                 <IconHecha aria-hidden="true" /> Poner al día <span className="tnum">{porPonerAlDia}</span>
               </button>
             )}
-            <button type="button" className="btn-ghost" onClick={() => exportarMarkdown(proyecto)}
-              title="Descarga el proyecto como Markdown para pegarlo en Notion u Obsidian: ficha, plan, entregables y bitácora reciente">
-              <IconExportar aria-hidden="true" /> Markdown
-            </button>
             <BotonFijarProyecto proyecto={proyecto} fijado={(data.ajustes?.proyectosFijados ?? []).includes(proyecto.id)}
               onAlternar={() => mutate(mut.alternarProyectoFijado(proyecto.id))} />
+            {/* Lo de cada tanto va en «⋯» (dic 2026): el encabezado cabe en una
+                línea también con «Poner al día». */}
+            <DropdownMenu
+              placement="below"
+              hasChevron={false}
+              button={{ label: `Más acciones de ${proyecto.nombre}`, icon: <IconMas aria-hidden="true" />, variant: 'ghost', isIconOnly: true }}
+              items={[{
+                label: 'Descargar como Markdown',
+                description: 'Para Notion u Obsidian: ficha, plan, entregables y bitácora reciente',
+                icon: <IconExportar aria-hidden="true" />,
+                onClick: () => exportarMarkdown(proyecto),
+              }]}
+            />
           </>
         ) : null}
       />
