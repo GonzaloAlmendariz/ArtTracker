@@ -244,7 +244,7 @@ function FilaCargaActual({ data, resp, mutate, abrirProyecto }) {
           );
         })}
         {tareas.length === 0 && (
-          <li className="celda-vacia">{verHechas ? 'Sin actividades registradas.' : 'Sin actividades abiertas. Se le asignan desde el Plan de trabajo de cada proyecto.'}</li>
+          <li className="celda-vacia">{verHechas ? 'Sin actividades registradas.' : 'Sin actividades abiertas. Se le asignan desde el Plan de cada proyecto.'}</li>
         )}
       </ul>
     </article>

@@ -253,7 +253,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
         </ViewRegion>
 
         <ViewRegion
-          eyebrow="Plan de trabajo"
+          eyebrow="Plan"
           title="En qué van"
           meta={`${totalPlan} ${totalPlan === 1 ? 'actividad' : 'actividades'}`}
           bodyClassName="coord-flujo"
@@ -339,7 +339,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
             <div className="coord-medira">
               <IconHecha aria-hidden="true" />
               <strong>Aún no hay actividades confirmadas como hechas</strong>
-              <p>Cuando confirmes actividades como hechas en el Plan de trabajo, verás aquí si terminaron a tiempo, antes o con atraso. Solo cuentan las actividades del equipo cuantitativo.</p>
+              <p>Cuando confirmes actividades como hechas en el Plan, verás aquí si terminaron a tiempo, antes o con atraso. Solo cuentan las actividades del equipo cuantitativo.</p>
             </div>
           )}
           {desempeno.items.length > 0 && (
@@ -372,7 +372,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
                         <button
                           type="button"
                           onClick={() => abrirEntregable(entregable.proyectoId, entregable.id)}
-                          title={`Abrir ${entregable.nombre} en Insumos y entregables`}
+                          title={`Abrir ${entregable.nombre} en Entregables`}
                         >
                           <span className="coord-actividad-nombre">{entregable.nombre}</span>
                           <span className="coord-actividad-meta tnum">{proyecto?.nombre ?? 'Sin proyecto'}, vence el {fmtCorto(entregable.fecha)}</span>
@@ -439,7 +439,7 @@ export function CompromisoFila({ item, proyecto, personas = [], onAbrir }) {
   const asignados = personas.filter(Boolean);
   const nombreProyecto = proyecto?.nombre ?? 'este proyecto';
   const titulo = {
-    entregable: `Abrir ${item.nombre} en Insumos y entregables`,
+    entregable: `Abrir ${item.nombre} en Entregables`,
     control: `Abrir el control en Controles y riesgos de ${nombreProyecto}`,
     'fecha-final': `Abrir la ficha de ${nombreProyecto}`,
   }[item.tipo] ?? `Abrir el plan de trabajo de ${nombreProyecto}`;

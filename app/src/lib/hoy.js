@@ -1,5 +1,5 @@
 // «Hoy» (núcleo simple, dic 2026): lo que hay que atender en el día, en un
-// solo lugar. Reúne lo que antes repartían Revisión de productos, Esperas y
+// solo lugar. Reúne lo que antes repartían Por revisar, Esperas y
 // Fechas clave, y lo dice en una frase. Función pura: la misma lectura sirve a
 // la pantalla y, más adelante, a la API o a un resumen de la mañana.
 import { addDays, diffDays, fmtCorto, hoyISO } from './domain.js';

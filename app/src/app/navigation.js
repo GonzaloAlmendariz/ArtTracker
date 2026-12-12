@@ -41,27 +41,27 @@ function module(id, label, basePath, defaultSectionId, items, aliases = []) {
 
 // Inicio (núcleo simple, dic 2026): la app abre en Hoy, lo que hay que
 // atender en el día. Antes (U18) abría en Vista general.
-const panorama = module('panorama', 'Panorama', '/panorama', 'hoy', [
+const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
   section('hoy', 'Hoy', '/panorama/hoy', {
     aliases: ['Inicio', 'Mi día', 'Qué atiendo hoy', 'Bandeja', 'Pendientes de hoy'],
     legacyPaths: ['/', '/hoy', '/inicio'],
   }),
-  section('vista-general', 'Vista general', '/panorama/vista-general', {
-    aliases: ['Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
+  section('vista-general', 'Cartera', '/panorama/vista-general', {
+    aliases: ['Vista general', 'Resumen', 'Resumen ejecutivo', 'Salud de cartera', 'Proyectos por etapa', 'Cartera'],
     legacyPaths: [
       '/panorama/resumen', '/puerto/resumen', '/cartera/resumen',
       '/puerto/pipeline', '/cartera/pipeline', '/cartera/etapas',
       '/cartera/proyectos-por-etapa',
     ],
   }),
-  section('linea-tiempo', 'Línea de tiempo', '/panorama/linea-tiempo', {
-    aliases: ['Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
+  section('linea-tiempo', 'Cronograma', '/panorama/linea-tiempo', {
+    aliases: ['Línea de tiempo', 'Cronograma maestro', 'Cartera en el tiempo', 'Todos los proyectos', 'Cartera', 'Puerto'],
     legacyPaths: [
       '/puerto', '/cartera', '/cartera/cronograma-maestro',
     ],
   }),
-  section('resumen-operativo', 'Resumen operativo', '/panorama/resumen-operativo', {
-    aliases: ['Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
+  section('resumen-operativo', 'Cómo van', '/panorama/resumen-operativo', {
+    aliases: ['Resumen operativo', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
     legacyPaths: ['/panorama/resumen-reuniones'],
   }),
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
@@ -70,14 +70,14 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'hoy', [
   section('cierre-dia', 'Cierre del día', '/panorama/cierre-dia', {
     aliases: ['Cómo va cada uno', 'Seguimiento diario', 'Checklist del día', 'Chequeo del día'],
   }),
-  section('revisiones', 'Revisión de productos', '/panorama/revisiones', {
-    aliases: ['Por revisar', 'Revisiones', 'Productos por revisar', 'Bandeja de revisión', 'Entregables en revisión'],
+  section('revisiones', 'Por revisar', '/panorama/revisiones', {
+    aliases: ['Revisión de productos', 'Por revisar', 'Revisiones', 'Productos por revisar', 'Bandeja de revisión', 'Entregables en revisión'],
   }),
   section('esperas', 'Esperas', '/panorama/esperas', {
     aliases: ['Lo que espero de otros', 'Esperando respuesta', 'Respuestas pendientes', 'Pendientes del cliente'],
   }),
-  section('estado-alertas', 'Estado y alertas', '/panorama/estado-alertas', {
-    aliases: ['Alertas', 'Atención', 'Centro de atención', 'Salud de cartera', 'Vencimientos', 'Bloqueos'],
+  section('estado-alertas', 'Alertas', '/panorama/estado-alertas', {
+    aliases: ['Estado y alertas', 'Alertas', 'Atención', 'Centro de atención', 'Salud de cartera', 'Vencimientos', 'Bloqueos'],
     legacyPaths: ['/puerto/atencion', '/cartera/atencion', '/cartera/alertas', '/cartera/salud'],
   }),
   section('indicadores', 'Indicadores', '/panorama/indicadores', {
@@ -87,7 +87,7 @@ const panorama = module('panorama', 'Panorama', '/panorama', 'hoy', [
       '/puerto/oportunidades', '/cartera/oportunidades',
     ],
   }),
-], ['Cartera', 'Puerto']);
+], ['Panorama', 'Cartera', 'Puerto']);
 
 const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
   section('ficha', 'Resumen', '/proyectos/:projectId/ficha', {
@@ -97,17 +97,17 @@ const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
   section('fase-estudio', 'Etapa del estudio', '/proyectos/:projectId/fase-estudio', {
     aliases: ['Fase del estudio', 'Etapas', 'Pipeline del proyecto'],
   }),
-  section('roles', 'Funciones del proyecto', '/proyectos/:projectId/roles', {
-    aliases: ['Roles del proyecto', 'Equipo y funciones', 'Equipo y roles', 'Equipo del proyecto', 'Responsabilidades del proyecto'],
+  section('roles', 'Funciones', '/proyectos/:projectId/roles', {
+    aliases: ['Funciones del proyecto', 'Roles del proyecto', 'Equipo y funciones', 'Equipo y roles', 'Equipo del proyecto', 'Responsabilidades del proyecto'],
     legacySectionIds: ['equipo-roles'],
   }),
-  section('plan-trabajo', 'Plan de trabajo', '/proyectos/:projectId/plan-trabajo', {
-    aliases: ['Macros y micros', 'Actividades'],
+  section('plan-trabajo', 'Plan', '/proyectos/:projectId/plan-trabajo', {
+    aliases: ['Plan de trabajo', 'Macros y micros', 'Actividades'],
     legacySectionIds: ['actividades'],
   }),
-  section('cronograma', 'Cronograma', '/proyectos/:projectId/cronograma'),
-  section('insumos-entregables', 'Insumos y entregables', '/proyectos/:projectId/insumos-entregables', {
-    aliases: ['Insumos', 'Entregables'],
+  section('cronograma', 'Gantt', '/proyectos/:projectId/cronograma', { aliases: ['Cronograma del proyecto'] }),
+  section('insumos-entregables', 'Entregables', '/proyectos/:projectId/insumos-entregables', {
+    aliases: ['Insumos y entregables', 'Insumos', 'Entregables'],
     legacySectionIds: ['insumos'],
   }),
   section('presupuesto', 'Presupuesto', '/proyectos/:projectId/presupuesto', {
@@ -124,12 +124,12 @@ const proyectos = module('proyectos', 'Proyectos', '/proyectos', 'ficha', [
 ]);
 
 const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
-  section('integrantes', 'Integrantes', '/equipo/integrantes', {
-    aliases: ['Directorio', 'Grupos', 'Gestión del equipo'],
+  section('integrantes', 'Personas', '/equipo/integrantes', {
+    aliases: ['Integrantes', 'Directorio', 'Grupos', 'Gestión del equipo'],
     legacyPaths: ['/equipo', '/equipo/directorio-grupos', '/equipo/gestion'],
   }),
-  section('carga-actual', 'Carga actual', '/equipo/carga-actual', {
-    aliases: ['Personas y tareas', 'Carga'],
+  section('carga-actual', 'Carga', '/equipo/carga-actual', {
+    aliases: ['Carga actual', 'Personas y tareas', 'Carga'],
     legacyPaths: ['/equipo/personas'],
   }),
   section('cobertura', 'Funciones por proyecto', '/equipo/cobertura', {
@@ -139,8 +139,8 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
   section('disponibilidad', 'Disponibilidad', '/equipo/disponibilidad', {
     aliases: ['Horas disponibles', 'Ausencias', 'Capacidad semanal'],
   }),
-  section('proyeccion-carga', 'Proyección de carga', '/equipo/proyeccion-carga', {
-    aliases: ['Capacidad', 'Diagnóstico', 'Ajustes propuestos', 'Cómo aliviar'],
+  section('proyeccion-carga', 'Proyección', '/equipo/proyeccion-carga', {
+    aliases: ['Proyección de carga', 'Capacidad', 'Diagnóstico', 'Ajustes propuestos', 'Cómo aliviar'],
     legacyPaths: [
       '/capacidad', '/capacidad/diagnostico', '/capacidad/ajustes',
       '/carga', '/carga/diagnostico', '/carga/ajustes',
@@ -153,13 +153,13 @@ const calendario = module('calendario', 'Calendario', '/calendario', 'calendario
     aliases: ['Mes', 'Semana', 'Día', 'Agenda', 'Compromisos'],
     legacyPaths: ['/calendario', '/calendario/principal'],
   }),
-  section('cruces-agenda', 'Cruces de agenda', '/calendario/cruces-agenda', {
-    aliases: ['Conflictos', 'Solapamientos'],
+  section('cruces-agenda', 'Cruces', '/calendario/cruces-agenda', {
+    aliases: ['Cruces de agenda', 'Conflictos', 'Solapamientos'],
     legacyPaths: ['/calendario/conflictos'],
   }),
 ]);
 
-const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area', 'bitacora', [
+const gestionArea = module('gestion-area', 'Notas', '/gestion-area', 'bitacora', [
   section('bitacora', 'Bitácora', '/gestion-area/bitacora', {
     aliases: ['Diario', 'Pendientes', 'Registro', 'Seguimiento', 'Historial', 'Lecciones aprendidas'],
     legacyPaths: ['/bitacora', '/bitacora/registro', '/bitacora/seguimiento'],
@@ -172,17 +172,17 @@ const gestionArea = module('gestion-area', 'Gestión del área', '/gestion-area'
   section('reuniones', 'Reuniones', '/gestion-area/reuniones', {
     aliases: ['Reunión semanal', 'Reunión de estatus', 'Reunión particular', 'Reunión interna', 'Sesiones del área', 'Actas internas'],
   }),
-  section('decisiones', 'Registro de decisiones', '/gestion-area/decisiones', {
-    aliases: ['Decisiones', 'Reunión de estatus de proyectos', 'Reunión de estatus', 'Estatus de proyectos', 'Comité de cartera', 'Comité', 'Puntos de decisión'],
+  section('decisiones', 'Decisiones', '/gestion-area/decisiones', {
+    aliases: ['Registro de decisiones', 'Decisiones', 'Reunión de estatus de proyectos', 'Reunión de estatus', 'Estatus de proyectos', 'Comité de cartera', 'Comité', 'Puntos de decisión'],
     legacyPaths: ['/cartera/comite'],
   }),
-  section('cierres-anio', 'Actas de cierre del año', '/gestion-area/cierres-anio', {
-    aliases: ['Cierres del año', 'Libro de cierres', 'Actas del año'],
+  section('cierres-anio', 'Actas del año', '/gestion-area/cierres-anio', {
+    aliases: ['Actas de cierre del año', 'Cierres del año', 'Libro de cierres', 'Actas del año'],
   }),
   section('cobertura-datos', 'Datos de indicadores', '/gestion-area/cobertura-datos', {
     aliases: ['Cobertura de datos', 'Cobertura', 'Madurez de datos', 'Calidad de datos', 'Completitud'],
   }),
-]);
+], ['Gestión del área']);
 
 export const NAVIGATION_MODULES = Object.freeze([
   panorama,

@@ -1,4 +1,4 @@
-// Registro de decisiones — lectura pura de todo lo que se decidió en la
+// Decisiones — lectura pura de todo lo que se decidió en la
 // cartera. La fuente de verdad es la nota: una línea «**Decisión:** …» escrita
 // en cualquier nota de bitácora (con el «/» del editor), las entradas antiguas
 // de tipo decisión y las resoluciones de las actas de la reunión de estatus que

@@ -130,7 +130,7 @@ export default function ActivityCompletionControl({
           </header>
           {/* Pendiente sin bloqueo: el botón de abajo ya dice qué hacer. */}
           {(esRealizada || cierreBloqueado) && <p>{esRealizada
-            ? 'Quién la realizó se ve aquí y en el Plan de trabajo.'
+            ? 'Quién la realizó se ve aquí y en el Plan.'
             : completionBlockedReason}</p>}
           {trigger}
         </section>
@@ -150,7 +150,7 @@ export default function ActivityCompletionControl({
           />
           <div className="astryx-dialog-cuerpo activity-completion-dialog">
             <p className="activity-completion-intro">
-              Elige quién ejecutó el trabajo. Este registro se mostrará en Plan de trabajo y Cronograma.
+              Elige quién ejecutó el trabajo. Este registro se mostrará en Plan y Gantt.
             </p>
             {cierreBloqueado && (
               <p className="activity-completion-blocked" role="status">

@@ -138,7 +138,7 @@ export default function Gantt({
   const [mensajeLineaBase, setMensajeLineaBase] = useState('');
   const [confirmarLineaBase, setConfirmarLineaBase] = useState(false);
   const [importarCronograma, setImportarCronograma] = useState(false);
-  // Atajo desde el Plan de trabajo vacío: `?importar=1` abre el importador al
+  // Atajo desde el Plan vacío: `?importar=1` abre el importador al
   // llegar y se retira de la URL para que recargar no lo reabra.
   useEffect(() => {
     if (readOnly || !window.location.hash.includes('importar=1')) return;
@@ -1211,11 +1211,11 @@ export default function Gantt({
           ? 'Ajusta la persona responsable o limpia el filtro de vencimiento para ver toda la cartera.'
           : !modelo
           ? 'Cuando un proyecto pase a Activo, su programación aparecerá automáticamente en esta comparación.'
-          : 'Define las fases en Plan de trabajo y agrega macros y micros: cada elemento aparecerá aquí como una barra que puedes mover en el tiempo.'}
+          : 'Define las fases en el Plan y agrega macros y micros: cada elemento aparecerá aquí como una barra que puedes mover en el tiempo.'}
         actions={sinCoincidencias
           ? <button className="btn-cta" onClick={limpiarFiltros}>Limpiar foco operativo</button>
           : !modelo ? null : <div className="gantt-vacio-acciones">
-            <button className="btn-ghost" onClick={() => onIrAFicha?.(null, proyecto?.id)}>Abrir Plan de trabajo</button>
+            <button className="btn-ghost" onClick={() => onIrAFicha?.(null, proyecto?.id)}>Abrir el Plan</button>
             <button className="btn-cta" onClick={() => setImportarCronograma(true)}>
               <IconImportar aria-hidden="true" /> Importar cronograma Excel
             </button>
@@ -2065,7 +2065,7 @@ export default function Gantt({
                         <button type="button"
                           className="gantt-ribbon-mark"
                           title={`${fmtCorto(fecha)}. ${lectura}. ${detalle}`}
-                          aria-label={`${etiqueta}. Clic para abrir en Insumos y entregables`}
+                          aria-label={`${etiqueta}. Clic para abrir en Entregables`}
                           onClick={() => onAbrirEntregables?.(principal.proyectoId, principal.id)}>
                           {rombo}
                         </button>
@@ -2074,7 +2074,7 @@ export default function Gantt({
                           placement="above"
                           className="app-dropdown-menu is-above"
                           button={{
-                            label: `${etiqueta}. Abrir el menú para elegir cuál abrir en Insumos y entregables`,
+                            label: `${etiqueta}. Abrir el menú para elegir cuál abrir en Entregables`,
                             icon: <>{rombo}<span className="gantt-ribbon-badge tnum" aria-hidden="true">{items.length}</span></>,
                             variant: 'ghost',
                             size: 'sm',

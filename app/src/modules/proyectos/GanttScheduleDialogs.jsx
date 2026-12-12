@@ -1,6 +1,6 @@
 // Diálogos temporales del cronograma (contrato de edición de Cronograma):
 // fechas, duración y precedencia. El nombre estructural, el padre y el
-// responsable se editan únicamente en Plan de trabajo (Proyectos.jsx conserva
+// responsable se editan únicamente en el Plan (Proyectos.jsx conserva
 // hoy su propia instancia de estos formularios; este componente es la versión
 // autónoma que usa el cronograma maestro para editar sin salir de Panorama).
 import { Dialog } from '../../components/DialogoFormulario.jsx';

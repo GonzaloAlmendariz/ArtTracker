@@ -392,7 +392,10 @@ const ICONO_GRUPO = {
   equipo: IconEquipo,
 };
 
-const CONSULTA_ANGOSTA = '(max-width: 1279px)';
+// La C queda fija y con nombres desde 1280 px; en pantallas táctiles (iPad
+// horizontal) desde 1000 px, porque ahí no hay «pasar el puntero» para leer
+// los nombres de una C angosta.
+const CONSULTA_ANGOSTA = '(max-width: 999px), (max-width: 1279px) and (pointer: fine)';
 function useVentanaAngosta() {
   const [angosta, setAngosta] = useState(() => window.matchMedia?.(CONSULTA_ANGOSTA).matches ?? false);
   useEffect(() => {

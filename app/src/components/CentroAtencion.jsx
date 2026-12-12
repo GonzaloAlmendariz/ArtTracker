@@ -20,7 +20,7 @@ import { piezasDeNota } from '../lib/texto-corto.js';
 const META_TIPO = {
   proyecto: { label: 'Cronograma', Icon: IconDeadline },
   entregable: { label: 'Entregables', etiqueta: 'Entregable', Icon: IconEntregable },
-  actividad: { label: 'Plan de trabajo', Icon: IconDeadline },
+  actividad: { label: 'Plan', Icon: IconDeadline },
   control: { label: 'Control', Icon: IconCompuerta },
   riesgo: { label: 'Riesgos', etiqueta: 'Riesgo', Icon: IconRiesgo },
   bitacora: { label: 'Bitácora', Icon: IconBitacora },
@@ -134,7 +134,7 @@ export default function CentroAtencion({
   const [tipo, setTipo] = useState('todos');
   const [consulta, setConsulta] = useState('');
   // La alerta seleccionada se recuerda durante la sesión: al volver con
-  // «Volver a Estado y alertas» sigue abierta donde estaba.
+  // «Volver a Alertas» sigue abierta donde estaba.
   const [seleccionId, setSeleccionIdBase] = useState(() => {
     try { return sessionStorage.getItem(CLAVE_SELECCION) || null; } catch { return null; }
   });

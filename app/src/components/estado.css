@@ -1,0 +1,21 @@
+/* Marca de estado: tono + icono + palabra (ver Estado.jsx). */
+.estado {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  flex: none;
+  min-height: var(--h-badge);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption); font-weight: 600; line-height: 1.3;
+  white-space: nowrap;
+}
+.estado > svg { width: var(--icon-compact); height: var(--icon-compact); flex: none; }
+.estado[data-tono="vencido"] { background: var(--danger-bg); color: var(--danger-fg); }
+.estado[data-tono="por-vencer"] { background: var(--warn-bg); color: var(--warn-fg); }
+.estado[data-tono="revision"] { background: var(--info-bg); color: var(--info-fg); }
+.estado[data-tono="espera"] { background: var(--surface-subtle); color: var(--text-soft); }
+.estado[data-tono="curso"] { background: var(--primary-soft); color: var(--primary); }
+.estado[data-tono="hecho"] { background: var(--success-bg); color: var(--success-fg); }
+.estado[data-tono="pendiente"] { border-color: var(--border); color: var(--text-soft); }
+button.estado { cursor: pointer; }
+button.estado:hover { filter: brightness(0.97); }

@@ -93,19 +93,14 @@ import PropuestaEconomicaFicha from './PropuestaEconomicaFicha.jsx';
 import { moduloActivo } from '../../lib/modulos.js';
 import DatosProyectoFicha from './DatosProyectoFicha.jsx';
 import PropuestaTecnicaFicha from './PropuestaTecnicaFicha.jsx';
+import { MarcaEstado, TONO_ENTREGABLE } from '../../components/Estado.jsx';
 import './proyectos.css';
 import './project-contracts.css';
 import { DURACION_AVISO } from '../../lib/avisos.js';
 
 // Proyección del ciclo del entregable en el Plan: el estado pertenece a
-// Insumos y entregables, pero aquí se avanza con el MISMO mutador (updSub).
-const CHIP_ESTADO_ENTREGABLE = {
-  pendiente: '',
-  en_curso: 'chip--info',
-  en_revision: 'chip--warn',
-  aprobado: 'chip--accent',
-  entregado: 'chip--success',
-};
+// Entregables, pero aquí se avanza con el MISMO mutador (updSub). El tono sale
+// de TONO_ENTREGABLE (Estado.jsx), igual en todas las vistas.
 const siguienteEstadoEntregable = (estado) => {
   const indice = ESTADO_ENTREGABLE.indexOf(estado);
   return ESTADO_ENTREGABLE[(indice + 1) % ESTADO_ENTREGABLE.length];
@@ -975,7 +970,7 @@ export default function Proyectos({
       {actividadEliminar && (
         <ConfirmActionDialog
           title={`Eliminar ${actividadEliminar.kind}`}
-          subtitle={`Plan de trabajo de ${proyecto?.codigo ?? 'este proyecto'}`}
+          subtitle={`Plan de ${proyecto?.codigo ?? 'este proyecto'}`}
           tone="destructive"
           confirmLabel={`Eliminar ${actividadEliminar.kind}`}
           details={[
@@ -1413,7 +1408,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {!esLectura && <QuietAction onClick={() => onNavegar?.('roles')}>Abrir funciones</QuietAction>}
           </ViewRegion>}
           <ViewRegion
-            eyebrow="Plan de trabajo"
+            eyebrow="Plan"
             title={`${proyecto.etapas.length} ${proyecto.etapas.length === 1 ? 'fase' : 'fases'}, ${macros.length} ${macros.length === 1 ? 'macro' : 'macros'} y ${micros.length} ${micros.length === 1 ? 'micro' : 'micros'}`}
             meta={<span className="tnum">{actividadesAbiertas.length} abiertas</span>}
             className="ficha-resumen-card"
@@ -1447,7 +1442,7 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
             {!esLectura && <QuietAction onClick={() => onNavegar?.('plan-trabajo')}>Abrir plan de trabajo</QuietAction>}
           </ViewRegion>
           <ViewRegion
-            eyebrow="Insumos y entregables"
+            eyebrow="Entregables"
             title={`${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'entregable' : 'entregables'}`}
             meta={<span className="tnum">{proyecto.insumos.length ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo pendiente' : 'insumos pendientes'}` : 'Sin insumos'}</span>}
             className="ficha-resumen-card"
@@ -1469,9 +1464,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
                 </div>
                 <div className="ficha-entregables-chips">
                   {ESTADO_ENTREGABLE.map((estado) => entregablesPor[estado] > 0 && (
-                    <span key={estado} className={`chip tnum ${CHIP_ESTADO_ENTREGABLE[estado]}`}>
+                    <MarcaEstado key={estado} tono={TONO_ENTREGABLE[estado]} className="tnum">
                       {entregablesPor[estado]} {ESTADO_ENTREGABLE_LABEL[estado]?.toLocaleLowerCase('es')}
-                    </span>
+                    </MarcaEstado>
                   ))}
                 </div>
                 {siguienteEntregable ? (
@@ -2091,14 +2086,14 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
     return (
       <span key={entregable.id} className="acts-result" data-estado={entregable.estado}>
         <button type="button" className="acts-result-open"
-          title="Abrir en Insumos y entregables"
+          title="Abrir en Entregables"
           onClick={() => onAbrirEntregables?.(entregable.id)}>
           <i aria-hidden="true" />
           <span><strong>{entregable.nombre}</strong><small>{entregableCerrado(entregable)
             ? 'Entregado'
             : entregable.microId ? 'Al finalizar la micro' : 'Al finalizar la macro'}</small></span>
         </button>
-        <button type="button" className={`chip acts-result-estado ${CHIP_ESTADO_ENTREGABLE[entregable.estado] ?? ''}`}
+        <MarcaEstado as="button" type="button" tono={TONO_ENTREGABLE[entregable.estado] ?? 'pendiente'} className="acts-result-estado"
           title={`Avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
           aria-label={`${entregable.nombre}: ${ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}; avanzar a ${ESTADO_ENTREGABLE_LABEL[siguiente]}`}
           onClick={() => aplicarConDeshacer({
@@ -2110,7 +2105,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
             uniqueID: 'estado-entregable',
           })}>
           {ESTADO_ENTREGABLE_LABEL[entregable.estado] ?? entregable.estado}
-        </button>
+        </MarcaEstado>
       </span>
     );
   };
@@ -2638,7 +2633,7 @@ function PlanTrabajo({ data, proyecto, mutate, actividadSolicitada = null, onAct
       {porDuplicar && (
         <ConfirmActionDialog
           title={`Duplicar ${porDuplicar.kind}`}
-          subtitle={`Plan de trabajo de ${proyecto.codigo ?? 'este proyecto'}`}
+          subtitle={`Plan de ${proyecto.codigo ?? 'este proyecto'}`}
           confirmLabel={`Duplicar ${porDuplicar.kind}`}
           details={[
             { label: 'Original', value: porDuplicar.actividad.nombre },
@@ -2733,22 +2728,22 @@ function MarcaVencida({ estado, fin, espera = null, momento = null }) {
   if (esperaActiva({ estado, espera })) {
     const tarde = esperaVencida(espera, hoy);
     return (
-      <span className="acts-vencida tnum" data-espera={tarde ? 'tarde' : 'activa'}
+      <MarcaEstado tono="espera" className="acts-vencida tnum" data-espera={tarde ? 'tarde' : 'activa'}
         title={[espera.que, espera.hasta ? `Respuesta esperada hasta el ${fmtLargo(espera.hasta)}` : null].filter(Boolean).join('. ')}>
         {tarde ? `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}` : textoEspera(espera)}
-      </span>
+      </MarcaEstado>
     );
   }
   // Con hora límite, vence ese mismo día a esa hora («Venció hoy al mediodía»).
   if (estado !== 'hecha' && fin === hoy && momento && vencioAhora({ fecha: fin, momento, hoy, ahora: new Date() })) {
-    return <span className="acts-vencida tnum" title={`Vencía hoy ${cuandoMomento(momento)}`}>Venció hoy {cuandoMomento(momento)}</span>;
+    return <MarcaEstado tono="vencido" className="acts-vencida tnum" title={`Vencía hoy ${cuandoMomento(momento)}`}>Venció hoy {cuandoMomento(momento)}</MarcaEstado>;
   }
   if (estado === 'hecha' || !fin || fin >= hoy) return null;
   const dias = diffDays(fin, hoy);
   return (
-    <span className="acts-vencida tnum" title={`Terminaba el ${fmtLargo(fin)} y sigue abierta`}>
+    <MarcaEstado tono="vencido" className="acts-vencida tnum" title={`Terminaba el ${fmtLargo(fin)} y sigue abierta`}>
       Vencida hace {dias} {dias === 1 ? 'día' : 'días'}
-    </span>
+    </MarcaEstado>
   );
 }
 
@@ -2789,7 +2784,7 @@ function vencidasOcultas(actividades) {
 }
 function VencidasOcultas({ cantidad }) {
   if (!cantidad) return null;
-  return <span className="acts-vencida acts-colapso-vencidas tnum">{cantidad} {cantidad === 1 ? 'vencida' : 'vencidas'}</span>;
+  return <MarcaEstado tono="vencido" className="acts-vencida acts-colapso-vencidas tnum">{cantidad} {cantidad === 1 ? 'vencida' : 'vencidas'}</MarcaEstado>;
 }
 
 // Lo que muestran la fila y el detalle: el nivel de sus responsables (que es

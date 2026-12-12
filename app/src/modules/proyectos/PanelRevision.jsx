@@ -3,7 +3,7 @@
 // espera tu revisión, está en tus manos o el equipo lo corrige. A la izquierda,
 // las rondas; a la derecha, lo observado en la última devolución (que verificas
 // punto por punto cuando vuelve) y lo que toca hacer según de quién es el turno.
-// Usa el mismo ciclo que Panorama › Revisión de productos (lib/revision.js).
+// Usa el mismo ciclo que Panorama › Por revisar (lib/revision.js).
 import { useMemo, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';

@@ -41,7 +41,7 @@ test('cada sección tiene un path canónico único y los grupos visuales no son 
 });
 
 test('los aliases nominales preservan vocabulario aprendido sin cambiar IDs canónicos', () => {
-  assert.deepEqual(navigationSearchTerms(findNavigationModule('panorama')), ['Panorama', 'Cartera', 'Puerto']);
+  assert.deepEqual(navigationSearchTerms(findNavigationModule('panorama')), ['Hoy', 'Panorama', 'Cartera', 'Puerto']);
   assert.ok(navigationSearchTerms(findNavigationSection('panorama', 'estado-alertas')).includes('Atención'));
   assert.ok(navigationSearchTerms(findNavigationSection('proyectos', 'ficha')).includes('Datos y alcance'));
   assert.ok(navigationSearchTerms(findNavigationSection('proyectos', 'plan-trabajo')).includes('Actividades'));
