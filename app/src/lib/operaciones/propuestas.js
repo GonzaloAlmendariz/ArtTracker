@@ -36,8 +36,8 @@ export function erroresDeOperaciones(operaciones) {
 
 // ¿Ya llegó esta misma propuesta del mismo mensaje? Un correo puede dar
 // varias (una entrega y un parte de campo): se distinguen por su tipo y sus
-// operaciones. Cuenta también lo aceptado o descartado, para que un lector
-// que relee su buzón no vuelva a dejar lo ya resuelto.
+// operaciones. Cuenta también lo aceptado o descartado, para que pegar dos
+// veces el mismo correo no vuelva a dejar lo ya resuelto.
 const firma = (p) => JSON.stringify([p.tipo ?? 'operaciones', lista(p.operaciones).map(({ op, args }) => [op, args ?? {}])]);
 export function yaPropuesta(d, nueva) {
   const id = nueva?.evidencia?.idExterno;
