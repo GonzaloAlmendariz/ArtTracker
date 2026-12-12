@@ -69,6 +69,7 @@ documento). Contrato completo en `GET /api/v1/openapi.json` (público).
 | `GET /notas?proyecto&desde&limite` | Bitácora |
 | `GET /buscar?q=` | Proyectos, actividades, entregables y notas |
 | `GET /equipo` | Personas con su id |
+| `GET /conformidad?proyecto=` | Entregables entregados que esperan la conformidad del cliente (`entregadoEl`, `diasEsperando`) |
 | `GET /vencidos?proyecto=` | Macros y micros vencidas sin cerrar, lo más atrasado primero, con sus entregables pendientes |
 | `GET /operaciones` | Catálogo público con esquemas |
 | `POST /operaciones/{nombre}` | `{ "args": {…}, "motivo": "…" }`; con `?vista_previa=1` no guarda |
@@ -93,6 +94,21 @@ curl -s "https://<dominio>/api/v1/operaciones/actividad.mover?vista_previa=1" \
   -H "Authorization: Bearer $ARTTRACKER_CLAVE" -H 'content-type: application/json' \
   -d '{"args":{"tipo":"macro","id":"m-…","fin":"2026-08-21","motivo":"Acordado por correo con el cliente"}}'
 ```
+
+### Conformidad del cliente
+
+En los proyectos reales, la conformidad del cliente es la compuerta final. Un
+entregable `entregado` sin `conformidad` está «entregado, esperando
+conformidad» (en `GET /conformidad`, en `resumen_hoy` y en el resumen de la
+mañana).
+
+- `entregable.registrar_conformidad` `{ proyectoId, entregableId, fecha?, nota? }`
+  guarda `conformidad: { en, nota? }`. Solo vale si el entregable ya está
+  entregado; la fecha por omisión es hoy en Lima.
+- `entregable.quitar_conformidad` la deshace.
+- Si el entregable vuelve a otro estado, la conformidad se borra.
+- Nunca se registra sola: el anotador la propone sin marcar cuando una nota
+  dice que el cliente dio conformidad.
 
 ### Poner el plan al día
 

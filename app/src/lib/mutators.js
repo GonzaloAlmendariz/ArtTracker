@@ -930,6 +930,15 @@ const normalizarSub = (key, item) => {
     ...(typeof item.avanceDe === 'string' && item.avanceDe && item.avanceDe !== item.id ? { avanceDe: item.avanceDe } : {}),
     // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
     // Conserva su estado; no cuenta como pendiente ni como entregado.
+    // Conformidad del cliente (12 dic, aprobado por Gonzalo): el día en que
+    // el cliente la dio y, si se anotó, de dónde salió. Solo la registra una
+    // persona (entregable.registrar_conformidad); nunca se infiere.
+    ...(item.conformidad && fechaIsoValida(item.conformidad.en) ? {
+      conformidad: {
+        en: item.conformidad.en,
+        ...(typeof item.conformidad.nota === 'string' && item.conformidad.nota.trim() ? { nota: item.conformidad.nota.trim().slice(0, 300) } : {}),
+      },
+    } : {}),
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
       noAplica: {
         en: item.noAplica.en,
@@ -1119,6 +1128,7 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ...(Object.hasOwn(patch, 'avanceDe') ? { avanceDe: limpio.avanceDe ?? null } : {}),
       // Igual con «ya no aplica»: al reabrir, la marca se quita de verdad.
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
+      ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
     }
     : limpio;
   return {

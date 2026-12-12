@@ -26,6 +26,22 @@ import { contextoCompleto } from './reloj.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 
+// Conformidad del cliente a un entregable: se propone registrarla (sin
+// marcar: nunca se da por hecha sola). Si aún no estaba entregado, primero
+// se propone entregarlo y la conformidad va con esa propuesta.
+export function propuestaDeConformidad(e, proyectoId, fecha, deDonde = '') {
+  if (!e || e.noAplica || e.conformidad?.en) return null;
+  const conformidad = { op: 'entregable.registrar_conformidad', args: { proyectoId, entregableId: e.id, fecha, ...(deDonde ? { nota: deDonde.slice(0, 300) } : {}) } };
+  if (e.estado === 'entregado') {
+    return { ...conformidad, proyectoId, confianza: 'media', razon: `El cliente dio conformidad a «${e.nombre}»` };
+  }
+  return {
+    op: 'entregable.cambiar_estado', args: { proyectoId, entregableId: e.id, estado: 'entregado' }, proyectoId, confianza: 'media',
+    razon: `El cliente dio conformidad a «${e.nombre}»: se da por entregado`,
+    acompana: [conformidad],
+  };
+}
+
 // ── Correo ────────────────────────────────────────────────────────────────
 const CABECERA = /^\s*(?:de|from|para|to|cc|cco|bcc|enviado(?: el)?|sent|fecha|date|asunto|subject|re|rv|fw|fwd)\s*:/i;
 const FIRMA = /^\s*(?:--\s*$|saludos|cordiales saludos|atentamente|un abrazo|gracias[,!.]?\s*$|quedo atent[oa]|enviado desde mi)/i;
@@ -141,13 +157,8 @@ function propuestasPorReglas(datos, { texto, tipo, proyectoId, fecha, origenTitu
         ?? lista(c.entregables).map((id) => datos.proyectos.find((p) => p.id === c.proyectoId)?.entregables?.find((x) => x.id === id)).find(Boolean);
       linea = `**Decisión:** ${capitalizar(plano(linea))}${e ? ` ${referenciaComoTexto('entregable', e.id, e.nombre)}` : ''}`;
       senales.push({ tipo: 'conformidad', proyectoId: c.proyectoId, texto: c.original, entregableId: e?.id ?? null });
-      if (e && e.estado !== 'entregado' && !e.noAplica) {
-        propuestas.push({
-          op: 'entregable.cambiar_estado', args: { proyectoId: c.proyectoId, entregableId: e.id, estado: 'entregado' },
-          linea: c.original, proyectoId: c.proyectoId, confianza: 'media',
-          razon: `El cliente dio conformidad a «${e.nombre}»: se da por entregado`,
-        });
-      }
+      const conformidad = propuestaDeConformidad(e, c.proyectoId, fecha, `${origenTitulo} del ${fecha}`);
+      if (conformidad) propuestas.push({ ...conformidad, linea: c.original });
     }
     // Avance de campo por cuotas: señal para mostrar, sin tocar el plan.
     // La línea tal como se escribió: las reglas quitan «Lima Sur:» como tema.

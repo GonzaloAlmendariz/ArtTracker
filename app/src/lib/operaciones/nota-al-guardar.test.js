@@ -106,9 +106,12 @@ test('al guardar: notas tal cual y pocas propuestas, las seguras marcadas', () =
   // Conformidad del cliente → entregable entregado, sin marcar.
   const conformidad = r.propuestas.find((p) => p.op === 'entregable.cambiar_estado');
   assert.deepEqual([conformidad.args.entregableId, conformidad.marcada], ['d-cuest', false]);
+  // …y la conformidad va con esa propuesta, también sin marcar.
+  const registrar = r.propuestas.find((p) => p.op === 'entregable.registrar_conformidad');
+  assert.deepEqual([registrar.args.fecha, registrar.depende, registrar.marcada], ['2026-03-04', conformidad.id, false]);
   // Decisión y acuerdo se leen, sin operaciones de más.
   assert.deepEqual(r.lecturas.map((l) => l.clase), ['decision', 'acuerdo']);
-  assert.equal(r.propuestas.length, 2 + 4 + 1 + 1);
+  assert.equal(r.propuestas.length, 2 + 4 + 1 + 2);
 });
 
 test('aplicar lo marcado: la tarea queda unida a su casilla y deja de ser acuerdo abierto', () => {
