@@ -1,5 +1,5 @@
 // Un arrastre deja siempre el mismo retorno (U17): un aviso que dice qué
-// cambió y ofrece «Deshacer» durante unos segundos, como en el Plan de trabajo.
+// cambió y ofrece «Deshacer» durante unos segundos, como en el Plan.
 import { Button } from '@astryxdesign/core/Button';
 import { cambioDeshacible } from '../lib/deshacer.js';
 import * as mut from '../lib/mutators.js';

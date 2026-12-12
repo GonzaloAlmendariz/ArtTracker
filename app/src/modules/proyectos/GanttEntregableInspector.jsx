@@ -46,7 +46,7 @@ export default function GanttEntregableInspector({
       closeLabel="Cerrar detalle"
       onClose={onCerrar}
       footer={<>
-        <button className="btn-ghost" onClick={onVerEnLista}>Ver en Insumos y entregables</button>
+        <button className="btn-ghost" onClick={onVerEnLista}>Ver en Entregables</button>
         {!readOnly && <button className="btn-cta" onClick={onEditar}><IconEditar aria-hidden="true" />Editar entregable</button>}
       </>}
     >

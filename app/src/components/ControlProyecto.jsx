@@ -24,7 +24,7 @@ const COMPUERTAS = [
   },
   {
     id: 'planificacion', numero: '02', titulo: 'Planificación inicial',
-    descripcion: 'Plan de trabajo, cronograma, funciones, penalidades y contingencias acordados.',
+    descripcion: 'Plan, Gantt, funciones, penalidades y contingencias acordados.',
     evidencia: 'Cronograma aprobado · reunión inicial · matriz de funciones',
   },
   {

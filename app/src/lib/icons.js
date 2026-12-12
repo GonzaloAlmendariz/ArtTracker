@@ -148,4 +148,10 @@ export {
   AppWindow as IconVentana,
   Settings as IconAjustes,
   Sun as IconDestinoHoy,
+  // Estados (oleada 1): cada estado con su icono, además de tono y palabra.
+  CircleAlert as IconEstadoVencido,
+  Clock as IconEstadoPorVencer,
+  Eye as IconEstadoRevision,
+  Hourglass as IconEstadoEspera,
+  CircleDashed as IconEstadoPendiente,
 } from 'lucide-react';

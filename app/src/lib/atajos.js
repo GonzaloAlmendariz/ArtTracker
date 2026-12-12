@@ -11,7 +11,7 @@ export const GRUPOS_ATAJOS = Object.freeze([
     ],
   },
   {
-    titulo: 'Plan de trabajo',
+    titulo: 'Plan',
     atajos: [
       { teclas: ['F2'], que: 'Editar en la fila la macro o micro con foco (también doble clic)' },
       { teclas: ['Enter'], que: 'Guardar la edición en la fila' },

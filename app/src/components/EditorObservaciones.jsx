@@ -1,7 +1,7 @@
 // Lo que el dueño observa al devolver un producto, punto por punto (dueño,
 // 2 oct 2026: «lista de observaciones»). Cada observación es un campo; Enter
 // agrega la siguiente y una vacía no cuenta. La usan el panel de revisión del
-// entregable y Panorama › Revisión de productos.
+// entregable y Panorama › Por revisar.
 import { useEffect, useRef } from 'react';
 import { IconAgregar, IconCerrar } from '../lib/icons.js';
 import './editor-observaciones.css';

@@ -22,7 +22,7 @@ export const ESTADOS_CIERRE = Object.freeze(['bien', 'no']);
 export const ESTADO_CIERRE_LABEL = Object.freeze({ bien: 'Va bien', no: 'No va bien' });
 
 // Una tarea vencida hace más de dos semanas sin marcarse en curso ya no se
-// pregunta a diario: pertenece a Estado y alertas, no al cierre.
+// pregunta a diario: pertenece a Alertas, no al cierre.
 const VENCIDAS_HASTA_DIAS = 14;
 // Los compromisos con fecha se preguntan desde una semana antes.
 const COMPROMISOS_ANTICIPACION_DIAS = 7;

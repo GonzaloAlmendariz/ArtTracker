@@ -2,7 +2,7 @@
 // 2026: «definimos otro plazo, puede ser incluso el mismo día al cierre»).
 // Atajos para lo de siempre (hoy, el siguiente día hábil, en dos días
 // hábiles) y el calendario para cualquier otra. La usan el panel de revisión
-// del entregable y Panorama › Revisión de productos.
+// del entregable y Panorama › Por revisar.
 import { useId } from 'react';
 import AppDateField from './AppDateField.jsx';
 import { moverDiasHabiles } from '../lib/revision.js';

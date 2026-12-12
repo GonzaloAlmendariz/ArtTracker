@@ -19,7 +19,7 @@ const manifest = {
   start_url: './',
   scope: './',
   display: 'standalone',
-  background_color: '#FFFFFF',
+  background_color: '#F1F6F5', // --surface-mist: el fondo de la app, sin destello blanco al abrir
   theme_color: COLOR,
   icons: [
     { src: 'icono-192.png', sizes: '192x192', type: 'image/png' },
@@ -82,10 +82,12 @@ export function pwaNube() {
       return [
         { tag: 'link', attrs: { rel: 'manifest', href: './manifest.webmanifest' }, injectTo: 'head' },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './apple-touch-icon.png' }, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'theme-color', content: COLOR }, injectTo: 'head' },
+        // Safari toma el color de la barra del fondo de la app: claro y oscuro.
+        { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: light)', content: '#F1F6F5' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0D1514' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'ArtTracker' }, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }, injectTo: 'head' },
+        { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }, injectTo: 'head' },
         { tag: 'script', attrs: { src: './registrar-sw.js', defer: true }, injectTo: 'head' },
       ];
     },

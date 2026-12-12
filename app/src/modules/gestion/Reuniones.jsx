@@ -121,7 +121,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
   return (
     <div className="page-frame gestion-frame reuniones-frame">
       <PageHeader
-        eyebrow="Gestión del área"
+        eyebrow="Notas"
         title="Reuniones"
         action={(
           <>
@@ -151,7 +151,7 @@ export default function Reuniones({ abrirProyecto, navegar, registrarSolicitado 
                   { label: 'Registrar reunión particular', icon: <IconVideollamada aria-hidden="true" />, onClick: () => (enVentana.has('particular') ? abrirEnVentana({ tipo: 'particular' }) : flotante?.tipo === 'particular' && !flotante.props?.agendada ? desplegar() : setParticular(true)) },
                   { label: 'Agendar reunión', icon: <IconNuevoEvento aria-hidden="true" />, onClick: () => setAgendando(true) },
                   ...(serie ? [] : [{ label: 'Programar reunión de estatus semanal', icon: <IconCalendario aria-hidden="true" />, onClick: () => setProgramando(true) }]),
-                  { label: 'Preparar la reunión con el Resumen operativo', icon: <IconSecResumenOperativo aria-hidden="true" />, onClick: () => irA('/panorama/resumen-operativo') },
+                  { label: 'Preparar la reunión con el Cómo van', icon: <IconSecResumenOperativo aria-hidden="true" />, onClick: () => irA('/panorama/resumen-operativo') },
                 ]}
               />
             </span>

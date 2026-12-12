@@ -394,7 +394,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       return;
     }
     // «En revisión» y «Aprobado» siguen el ciclo de rondas, como en Panorama ›
-    // Revisión de productos: así los dos lugares dicen lo mismo.
+    // Por revisar: así los dos lugares dicen lo mismo.
     const ids = { proyectoId: proyecto.id, entregableId: cambioEstado.id };
     const recibir = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora });
     if (cambioEstado.a === 'en_revision') mutate(recibir);
@@ -428,7 +428,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     <section
       ref={workbenchRef}
       className="insumos-workbench"
-      aria-label="Insumos y entregables"
+      aria-label="Entregables"
     >
       <VisuallyHidden as="div" role="status" aria-live="polite" aria-atomic="true">
         <span key={anuncio.id}>{anuncio.texto}</span>
@@ -533,7 +533,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       {cambioEstadoDetalle && (
         <ConfirmActionDialog
           title="Cambiar estado del entregable"
-          subtitle={`Insumos y entregables de ${proyecto.codigo}`}
+          subtitle={`Entregables de ${proyecto.codigo}`}
           eyebrow="Confirmar cambio"
           confirmLabel={`Cambiar a ${ESTADO_ENTREGABLE[cambioEstadoDetalle.a].label.toLowerCase()}`}
           fallbackFocusRef={cicloFocusRef}
@@ -560,7 +560,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
       {elementoEliminar && (
         <ConfirmActionDialog
           title={`Eliminar ${elementoEliminar.kind}`}
-          subtitle={`Insumos y entregables de ${proyecto.codigo}`}
+          subtitle={`Entregables de ${proyecto.codigo}`}
           tone="destructive"
           confirmLabel={`Eliminar ${elementoEliminar.kind}`}
           fallbackFocusRef={fallbackEliminacionRef}

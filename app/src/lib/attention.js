@@ -250,7 +250,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
       const actividadResponsableIds = [...new Set(actividadesVencidas
         .map((item) => item.responsableId).filter(Boolean))];
       agregar({
-        id: `actividades:${proyecto.id}`, tipo: 'actividad', origen: 'Plan de trabajo',
+        id: `actividades:${proyecto.id}`, tipo: 'actividad', origen: 'Plan',
         proyectoId: proyecto.id,
         responsableIds: actividadResponsableIds.length ? actividadResponsableIds : responsableIds,
         responsableId: actividadResponsableIds.length === 1
@@ -335,7 +335,7 @@ export function calcularAtenciones(data, hoy = hoyISO(), { planCapacidad: planDa
     if (!actividad || !esperaVencida(actividad.espera, hoy)) continue;
     const ventana = prioridadFecha(espera.hasta, hoy);
     agregar({
-      id: `espera:${espera.kind}:${espera.actividadId}`, tipo: 'espera', origen: 'Plan de trabajo',
+      id: `espera:${espera.kind}:${espera.actividadId}`, tipo: 'espera', origen: 'Plan',
       proyectoId: espera.proyectoId, responsableIds: espera.responsableIds,
       fecha: espera.hasta, ...ventana,
       titulo: `Sin respuesta${espera.de ? ` de ${espera.de}` : ''}: ${actividad.nombre}`,

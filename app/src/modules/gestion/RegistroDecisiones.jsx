@@ -1,4 +1,4 @@
-// Registro de decisiones — Gestión › Decisiones. Solo lectura: junta lo que
+// Decisiones — Gestión › Decisiones. Solo lectura: junta lo que
 // se decidió en la cartera (líneas «Decisión:» de las notas, entradas de tipo
 // decisión y actas de la reunión de estatus) y lleva a la nota que lo dice,
 // que es la única fuente de verdad. Nada de esta vista cambia datos.
@@ -71,8 +71,8 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
   return (
     <div className="page-frame has-toolbar gestion-frame decisiones-frame">
       <PageHeader
-        eyebrow="Gestión del área"
-        title="Registro de decisiones"
+        eyebrow="Notas"
+        title="Decisiones"
         meta={`${registro.length} ${registro.length === 1 ? 'decisión' : 'decisiones'}`}
       />
       <ViewToolbar
