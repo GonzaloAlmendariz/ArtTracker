@@ -928,8 +928,6 @@ const normalizarSub = (key, item) => {
     // Avance de un entregable formal (dueño, 1 oct): el id del entregable que
     // adelanta. Opcional; el llamador valida que exista en el proyecto.
     ...(typeof item.avanceDe === 'string' && item.avanceDe && item.avanceDe !== item.id ? { avanceDe: item.avanceDe } : {}),
-    // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
-    // Conserva su estado; no cuenta como pendiente ni como entregado.
     // Conformidad del cliente (12 dic, aprobado por Gonzalo): el día en que
     // el cliente la dio y, si se anotó, de dónde salió. Solo la registra una
     // persona (entregable.registrar_conformidad); nunca se infiere.
@@ -939,6 +937,8 @@ const normalizarSub = (key, item) => {
         ...(typeof item.conformidad.nota === 'string' && item.conformidad.nota.trim() ? { nota: item.conformidad.nota.trim().slice(0, 300) } : {}),
       },
     } : {}),
+    // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
+    // Conserva su estado; no cuenta como pendiente ni como entregado.
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
       noAplica: {
         en: item.noAplica.en,
