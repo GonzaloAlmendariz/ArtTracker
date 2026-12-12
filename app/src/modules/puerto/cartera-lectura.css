@@ -61,3 +61,4 @@ button.cartera-fila:focus-visible { outline: 2px solid var(--brand-primary); out
 }
 .page-frame-body.es-workbench:has(> .cartera-lectura) { overflow-y: auto; overflow-x: clip; }
 .cartera-nombre .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.cartera-fecha-texto strong, .cartera-fecha-texto small { text-wrap: pretty; }

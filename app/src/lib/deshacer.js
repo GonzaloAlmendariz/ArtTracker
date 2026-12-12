@@ -3,9 +3,11 @@
 // creó o modificó y sigue tal como lo dejó.
 const COLECCIONES = ['bitacora', 'macros', 'micros'];
 // Lo que puede tocar una operación del catálogo desde la interfaz: además
-// del plan y la bitácora, los proyectos (entregables, conformidad, campo) y
-// la bandeja de propuestas. Deshacer tras otro cambio revierte también eso.
-export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas'];
+// del plan y la bitácora, los proyectos (entregables, conformidad, campo),
+// la bandeja de propuestas, el calendario, el equipo, el historial aparte y
+// las lecciones (una propuesta aceptada puede traer cualquiera de ellas).
+// Deshacer tras otro cambio revierte también eso.
+export const COLECCIONES_OPERACION = ['bitacora', 'macros', 'micros', 'proyectos', 'propuestas', 'eventos', 'responsables', 'historialSistema', 'lecciones'];
 
 export function revertirCambio(actual, antes, despues, colecciones = COLECCIONES) {
   if (!actual || !antes || !despues) return actual;

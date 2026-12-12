@@ -12,10 +12,11 @@
   background: var(--surface-subtle);
 }
 .hoy-rapido-error { margin: 0; padding: 0 var(--space-3) var(--space-2); }
+/* iPhone: el botón sigue a la derecha de la fila (no en una línea propia),
+   así cada pendiente ocupa lo que su texto y no el doble. */
 @media (max-width: 767px) {
-  .hoy-li-rapido { grid-template-columns: minmax(0, 1fr); }
-  .hoy-li-rapido.hoy-li-marcable { grid-template-columns: auto minmax(0, 1fr); }
-  .hoy-li-rapido .hoy-rapido { grid-column: -2; justify-self: end; padding-block-end: var(--space-2); }
+  .hoy-li-rapido .hoy-rapido { gap: 0; padding-inline-end: var(--space-1); }
+  .hoy-li-rapido .hoy-fila-linea .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 }
 
 /* «Poner al día» de un proyecto: las mismas filas, dentro de un diálogo. */
