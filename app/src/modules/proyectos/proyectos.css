@@ -2114,3 +2114,9 @@ button.insumo-meta-dato:focus-visible { outline: 2px solid var(--primary); outli
 /* El aviso de insumos pendientes ya lo dice la línea de arriba. */
 .insumos-workbench:has(> .insumos-command--linea) .insumos-dependency-note { display: none; }
 .es-workbench .proy-contenido:has(> .insumos-workbench > .insumos-command--linea) { grid-template-rows: auto; }
+.entregables-inspector-rapido {
+  padding: var(--space-2) 0 var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+}
+.entregables-inspector-rapido-texto { font-size: var(--text-caption); color: var(--text-soft); }

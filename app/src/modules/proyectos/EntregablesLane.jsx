@@ -17,6 +17,7 @@ import {
   ESTADO_ENTREGABLE as ESTADO_ENTREGABLE_ORDEN,
   entregableCerrado,
   fmtLargo,
+  hoyISO,
   rangoMicro,
   responsablesDeEntregable,
 } from '../../lib/domain.js';
@@ -41,6 +42,7 @@ import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { esOficial, tieneCronogramaOficial } from '../../lib/cronograma-oficial.js';
 import PanelRevision, { FASES_CON_PANEL } from './PanelRevision.jsx';
+import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import useEditorEntregableVisible from './useEditorEntregableVisible.js';
 import useFormularioVisible from './useFormularioVisible.js';
 
@@ -207,6 +209,8 @@ export default function EntregablesLane({
   // Inspector (dic 2026): seleccionar muestra el detalle a la derecha, sin
   // desplegar la fila. Cambiar de estado y revisar se hace desde aquí.
   const seleccionado = proyecto.entregables.find((item) => item.id === seleccionadoId) ?? null;
+  const hoyCierre = revision?.hoy ?? hoyISO();
+  const cierreRapido = useCierreRapido({ data: revision?.data ?? { proyectos: [proyecto] }, hoy: hoyCierre });
   const renderInspector = (entregable) => {
     const { temporal, estado, indiceActual, rondasRevision, ciclo } = vistaDe(entregable);
     return (
@@ -219,6 +223,21 @@ export default function EntregablesLane({
             {temporal.texto && <span> · {temporal.texto}</span>}
           </p>
         </header>
+        {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
+            para «Lo entregué otro día» o mover la fecha. */}
+        {!entregableCerrado(entregable) && (() => {
+          const item = {
+            clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
+            lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
+          };
+          return (
+            <div className="entregables-inspector-rapido hoy-li-rapido">
+              <span className="entregables-inspector-rapido-texto">¿Ya lo entregaste?</span>
+              <AccionesRapidas item={item} ctl={cierreRapido} hoy={hoyCierre} />
+              <FechaRapida item={item} ctl={cierreRapido} hoy={hoyCierre} />
+            </div>
+          );
+        })()}
       <div
         className="entregable-ciclo"
         role="group"
