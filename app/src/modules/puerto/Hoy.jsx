@@ -5,6 +5,8 @@ import AppDateField from '../../components/AppDateField.jsx';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { AccionesRapidas, FechaRapida, useCierreRapido } from '../../components/CierreRapido.jsx';
 import { BandejaCorreo, PegarCorreo } from '../../components/BandejaCorreo.jsx';
+import { textoEstadoCampo } from '../../components/CampoProyecto.jsx';
+import { campoEnCurso } from '../../lib/operaciones/campo.js';
 import { aplicarLote } from '../../lib/operaciones/index.js';
 import { QuietAction } from '../../components/ui.jsx';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
@@ -48,6 +50,9 @@ export default function Hoy({ data, hoy, navegar }) {
   const conformidades = useMemo(() => conformidadesPendientes(data, hoy).map((i) => ({ ...i, tipo: 'conformidad' })), [data, hoy]);
   const [verConformidades, setVerConformidades] = useState(false);
   const [pegando, setPegando] = useState(false);
+  // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
+  // anota el avance en el Resumen del proyecto.
+  const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
   const pegarRef = useRef(null);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
@@ -185,6 +190,32 @@ export default function Hoy({ data, hoy, navegar }) {
             </section>
           );
         })}
+        {campoEnRiesgo.length > 0 && (
+          <section className="hoy-grupo" data-grupo="campo" aria-label="Campo">
+            <div className="hoy-grupo-cabeza">
+              <h2 className="hoy-grupo-titulo">Campo <span className="tnum">{campoEnRiesgo.length}</span></h2>
+            </div>
+            <ul>
+              {campoEnRiesgo.map((c) => (
+                <li key={c.proyectoId}>
+                  <button type="button" className="hoy-fila" onClick={() => irA(`/proyectos/${encodeURIComponent(c.proyectoId)}/ficha`)}>
+                    <IconPendiente className="hoy-fila-icono" aria-hidden="true" />
+                    <span className="hoy-fila-texto">
+                      <strong>{textoEstadoCampo(c)}</strong>
+                      <span className="hoy-fila-linea">
+                        <ProyectoIdentidad proyecto={proyectoDe(c.proyectoId)} mostrarCodigo={false} />
+                        <span>· {c.meta ? `${c.total} de ${c.meta} ${c.unidad}` : `${c.total} ${c.unidad}`}</span>
+                      </span>
+                    </span>
+                    <MarcaEstado tono={c.estado === 'detenido' ? 'vencido' : 'por-vencer'} className="hoy-fila-plazo">
+                      {c.estado === 'detenido' ? 'Detenido' : 'No llega a tiempo'}
+                    </MarcaEstado>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {conformidades.length > 0 && (
           <section className="hoy-grupo" data-grupo="conformidad" aria-label="Esperando conformidad">
             <div className="hoy-grupo-cabeza">
@@ -218,7 +249,7 @@ export default function Hoy({ data, hoy, navegar }) {
             )}
           </section>
         )}
-        {r.total === 0 && !conformidades.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        {r.total === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
       <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">
