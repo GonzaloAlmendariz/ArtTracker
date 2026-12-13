@@ -64,3 +64,47 @@ export function herramientasDelPanel({ conPersonas = false } = {}) {
 
 // Ruta de «Escribir nota»: la misma que usa la paleta (⌘K).
 export const RUTA_ESCRIBIR_NOTA = '/gestion-area/bitacora?modo=diario&escribir=1';
+
+// Panel más completo (dueño, 13 dic 2026: «el panel lateral puede tener más
+// elementos»). Como el cajón de FlowTracker: arriba dos cifras que se leen
+// de un vistazo, cada proyecto con una línea de detalle (su código y cuánto
+// falta para su entrega) y un atajo para escribir una nota. Sigue sin
+// repetir la barra de abajo ni las pestañas de arriba.
+const DIA_MS = 24 * 60 * 60 * 1000;
+const diasEntre = (desde, hasta) => {
+  const a = Date.parse(`${String(desde).slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${String(hasta).slice(0, 10)}T00:00:00Z`);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / DIA_MS) : null;
+};
+
+export function plazoDeProyecto(deadline, hoy) {
+  if (!deadline || !hoy) return null;
+  const dias = diasEntre(hoy, deadline);
+  if (dias === null) return null;
+  if (dias < 0) return dias === -1 ? 'entrega vencida ayer' : `entrega vencida hace ${-dias} días`;
+  if (dias === 0) return 'entrega hoy';
+  if (dias === 1) return 'entrega mañana';
+  return `entrega en ${dias} días`;
+}
+
+export function detalleDeProyecto(proyecto, hoy) {
+  if (!proyecto) return null;
+  const partes = [proyecto.codigo, plazoDeProyecto(proyecto.deadline, hoy)].filter(Boolean);
+  return partes.length ? partes.join(' · ') : null;
+}
+
+// Cifras de la cabeza del panel: proyectos en curso y esperas abiertas.
+export function cifrasDelPanel({ proyectos = [], esperas = 0 } = {}) {
+  const activos = proyectos.filter(proyectoOperativo).length;
+  return [
+    { id: 'activos', valor: activos, texto: activos === 1 ? 'proyecto activo' : 'proyectos activos' },
+    { id: 'esperas', valor: esperas, texto: esperas === 1 ? 'espera abierta' : 'esperas abiertas' },
+  ];
+}
+
+// Atajos del panel: lo rápido que se hace desde el teléfono sin buscar dónde.
+export function atajosDelPanel({ soloLectura = false } = {}) {
+  return soloLectura ? [] : [
+    { id: 'nota', titulo: 'Escribir nota', detalle: 'Queda en la bitácora', to: RUTA_ESCRIBIR_NOTA },
+  ];
+}

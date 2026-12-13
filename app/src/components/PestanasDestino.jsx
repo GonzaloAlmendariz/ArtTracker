@@ -2,6 +2,7 @@ import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { navigationPath } from '../app/navigation.js';
 import { corrimientoDeTira } from '../lib/tira-pestanas.js';
+import { etiquetaCorta, MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
 import './pestanas-destino.css';
 
 // El shell deja aquí las pestañas del destino actual; PageHeader las dibuja en
@@ -36,17 +37,38 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
     tira.scrollLeft = corrimientoDeTira({ items, activa, anchoVisible: tira.clientWidth, actual: tira.scrollLeft });
   }, [pathname]);
   if (!destino || pestanas.length < 2) return null;
+  // En el teléfono las pestañas son un control segmentado de partes iguales
+  // (dueño, 13 dic); con más de cuatro, la tira se desliza de lado.
+  const muchas = pestanas.length > MAXIMO_SEGMENTOS;
   return (
-    <nav ref={ref} className={`pestanas-destino ${comoModo ? 'es-modo' : ''}`.trim()} aria-label={`Vistas de ${destino.titulo}`}>
+    <nav
+      ref={ref}
+      className={`pestanas-destino ${comoModo ? 'es-modo' : ''} ${muchas ? 'es-muchas' : ''}`.replace(/\s+/g, ' ').trim()}
+      style={{ '--segmentos': pestanas.length }}
+      aria-label={`Vistas de ${destino.titulo}`}
+    >
       {pestanas.map((p) => {
         const to = navigationPath(p.moduleId, p.sectionId, { projectId: proyectoId });
         if (!to) return null;
         return (
-          <NavLink key={p.clave} to={to} end className="pestanas-destino-item">
-            {p.etiqueta}
+          <NavLink key={p.clave} to={to} end className="pestanas-destino-item" title={etiquetaCorta(p.etiqueta) ? p.etiqueta : undefined}>
+            <EtiquetaPestana texto={p.etiqueta} />
           </NavLink>
         );
       })}
     </nav>
+  );
+}
+
+// Nombre completo y forma corta: el CSS del teléfono muestra la corta cuando
+// existe, y el resto de pantallas el nombre completo.
+export function EtiquetaPestana({ texto }) {
+  const corta = etiquetaCorta(texto);
+  if (!corta) return texto;
+  return (
+    <>
+      <span className="etq-larga">{texto}</span>
+      <span className="etq-corta" aria-hidden="true">{corta}</span>
+    </>
   );
 }

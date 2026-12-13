@@ -36,7 +36,7 @@ import {
 import { registrarReciente } from '../lib/selector-objeto.js';
 import './loading.css';
 import { urgentesDeMiEquipo } from '../lib/bandeja.js';
-import { esperaActiva } from '../lib/esperas.js';
+import { esperaActiva, loQueEsperoDeOtros } from '../lib/esperas.js';
 import { hoyISO, rangoMicro } from '../lib/domain.js';
 import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
@@ -476,6 +476,10 @@ function Shell({ tema, onCambiarTema }) {
 
   const traffic = window.arttracker?.platform === 'darwin';
   const urgentes = useMemo(() => (data ? urgentesDeMiEquipo(data) : null), [data]);
+  // Esperas abiertas: la segunda cifra de la cabeza del panel del teléfono.
+  // Se cuentan igual que en Hoy y en Esperas: actividades, insumos y
+  // compromisos pendientes de proyectos que no han terminado.
+  const esperasAbiertas = useMemo(() => (data ? loQueEsperoDeOtros(data, hoyISO()).length : 0), [data]);
   const locationCanonica = canonicalizeNavigationLocation(location);
   const pathnameCanonico = locationCanonica.pathname;
   const moduloActivo = MODULO_ORDEN.find((id) => pathnameCanonico.startsWith(`/${id}`))
@@ -768,6 +772,8 @@ function Shell({ tema, onCambiarTema }) {
       <main className="app-main">
         <BarraSuperior
           proyectos={objetoProyectos}
+          esperas={esperasAbiertas}
+          soloLectura={soloLectura}
           onBuscar={abrirPaleta}
           onAjustes={() => setAjustesAbierto(true)}
           onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
