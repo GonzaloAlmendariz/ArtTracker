@@ -31,6 +31,9 @@ jobs:
       - name: Dependencias
         working-directory: app
         run: npm ci
+      - name: Tokens definidos y presión con escala (docs/tecnico/guia-diseno.md)
+        working-directory: app
+        run: npm run check:tokens
       - name: Build de la app (con gate de bundle sin datos reales)
         working-directory: app
         run: npm run build

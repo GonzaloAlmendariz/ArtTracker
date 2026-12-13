@@ -1,0 +1,172 @@
+# Guía de diseño común
+
+Versión 1, 12 de diciembre de 2026. Es la misma guía en ArtTracker y en
+FlowTracker; solo la última sección cambia según la app.
+
+## Para qué es esta guía
+
+ArtTracker y FlowTracker son apps jóvenes y cambian rápido. Esta guía junta los
+criterios de diseño que las dos comparten, para que cada cambio se vea del mismo
+nivel sin tener que repetir las mismas correcciones.
+
+Los criterios salen de Prosecnur, que es la app con el diseño más cuidado y con
+el control estético más estricto. Prosecnur no se toca ni tiene que seguir esta
+guía: es una app local de escritorio con otra lógica. De ella solo se toma cómo
+diseña y cómo revisa lo que diseña.
+
+La guía no unifica el estilo. Cada app conserva su identidad: ArtTracker en
+petróleo, sobria y plana; FlowTracker cálida y con vidrio, que es solo suyo. Lo
+común es la forma de decidir y de revisar, no los colores.
+
+Si esta guía choca con la identidad de una app (`identity.json` o sus tokens),
+manda la identidad y la guía se corrige.
+
+## 1. Cada valor sale de un token
+
+- Colores, espacios, radios, sombras, tamaños de letra y duraciones salen de los
+  tokens de la app. Si hace falta un valor nuevo, primero entra como token y
+  después se usa.
+- En el CSS de una vista no se escriben colores hex, tamaños de letra en px ni
+  duraciones a mano.
+- Un token que se usa tiene que existir. Un `var(--x)` sin definir no avisa: la
+  regla se lee bien en el archivo y en pantalla no hace nada.
+
+## 2. Botones
+
+- Se usan los botones del kit de la app. Si hace falta uno distinto, se agrega
+  al kit y después se usa; no se arma un botón nuevo dentro de una vista.
+- Jerarquía clara: una acción principal por zona y las demás como secundarias o
+  discretas. Dos botones principales juntos obligan a adivinar cuál importa.
+- Una acción que borra va con contorno rojo e icono. Solo el botón final que
+  confirma el borrado va relleno en rojo.
+- Planos: sin degradado, sin brillo interior y sin sombras que inventen relieve.
+  Al pasar el puntero cambia el tono, el botón no se levanta.
+- Separados: entre botones va el espacio de la escala, nunca pegados ni
+  montados uno sobre otro.
+- El texto dice qué pasa, con verbo y objeto: "Registrar entrada", "Agregar
+  gasto". Un botón que lleva a otra parte nombra el destino: "Ver cronograma".
+- Un botón de solo icono no lleva caja en reposo, tiene nombre accesible y un
+  globo de ayuda.
+
+## 3. Tarjetas y filas que se aprietan
+
+- Si un bloque lleva a alguna parte, el bloque entero es el botón, no solo el
+  texto de adentro. La gente aprieta el bloque.
+- Un control no va dentro de otro: nada de botón dentro de botón ni enlace
+  dentro de una fila que ya es botón. Si la tarjeta tiene un menú, el menú va
+  al lado, por encima de la tarjeta.
+- Lo que no se puede apretar no lo parece: sin cambio de sombra o borde al
+  pasar el puntero y sin cursor de mano.
+- Todo lo que se aprieta con el mouse también se alcanza con el teclado.
+
+## 4. Color
+
+- El color señala, no decora. Un estado se dice con tono de fondo, icono y
+  palabra.
+- Ningún bloque lleva una franja de color a un lado (regla del 12 de diciembre
+  de 2026).
+- Ninguna caja lleva un brillo claro arriba (regla del 12 de diciembre de 2026).
+- El vidrio va solo donde vale la pena: en lo que flota sobre el contenido,
+  como la barra de navegación, los menús, las hojas y los avisos. Hoy solo
+  FlowTracker lo usa. Un botón nunca es de vidrio.
+- Los colores de éxito, alerta y peligro no se cambian por el color de la marca
+  o de la sección.
+- El texto cumple contraste AA en modo claro y oscuro.
+
+## 5. Letra
+
+- Los tamaños se escriben por rol, con la escala de la app, no en px sueltos.
+  Nada por debajo de 10 px.
+- Fuente del sistema, salvo donde la identidad diga otra. Cifras tabulares en
+  montos, fechas y conteos. La monoespaciada es solo para código.
+- En la interfaz se cita con comillas dobles rectas: "así".
+
+## 6. Espacio y orden
+
+- Retícula de 4 y la escala de espacios de la app.
+- Los elementos del mismo tipo tienen el mismo tamaño; lo que es par se ve par.
+- Nada se corta, se sale ni se monta, en escritorio y en teléfono. Que el texto
+  quepa no basta: tampoco puede pisar al vecino.
+- Radios por nivel. Las cajas del mismo nivel llevan el mismo radio, sacado de
+  la escala de la app. Una caja dentro de otra lleva un radio menor: el de
+  afuera menos el espacio que las separa, para que las dos curvas corran
+  paralelas. Las píldoras van redondas del todo; ningún radio queda a medio
+  camino entre una caja y una píldora.
+- Al final de una vista no queda espacio muerto. En el teléfono, el contenido
+  pasa por debajo de la barra de abajo y lo último deja solo el aire justo para
+  que la barra no lo tape.
+- Cada vista resuelve su vacío dentro de su marco: dice qué falta y qué hacer.
+- Una pantalla nueva copia la forma de la mejor pantalla de su app antes de
+  mostrarse. El mínimo que funciona casi nunca basta.
+
+## 7. Movimiento y foco
+
+- Se anima solo `transform` y `opacity`. Animar ancho, alto o posición se siente
+  pesado y mueve el resto de la página.
+- Lo que entra animado sale animado.
+- Se respeta el movimiento reducido del sistema.
+- Un solo anillo de foco, el del kit. Nada de un halo encima de otro.
+
+## 8. Texto en pantalla
+
+- Las cosas se nombran como son, en sustantivo: "Entregables", "Próximos
+  pagos". Nada de frases de folleto.
+- La interfaz no explica lo que ya muestra. Una línea de ayuda va solo cuando
+  un control tiene una consecuencia que no se ve.
+- Sin punto medio ni raya como separador en títulos y rótulos.
+
+## 9. Cómo se revisa
+
+Esto es lo que hace que Prosecnur mantenga su nivel, y es lo más importante de
+copiar:
+
+1. **Lo que se repite se vuelve prueba.** La tercera vez que se corrige lo mismo
+   a mano, la corrección viene con una revisión automática que lo impide.
+2. **Las revisiones corren solas en cada PR.** Una revisión que solo se corre a
+   mano se olvida y deja de pasar sin que nadie lo note.
+3. **Línea base que solo baja.** Una revisión nueva cuenta lo que ya existe por
+   archivo y lo deja pasar, pero la cuenta solo puede bajar. Un archivo nuevo
+   empieza en cero.
+4. **Verde por cumplir, no por no encontrar.** Una revisión nueva viene con el
+   caso que la pone en rojo, para saber que de verdad mira algo.
+5. **Verificar es mirar.** Un cambio visual se da por bueno después de ver la
+   captura en escritorio y en teléfono, en claro y en oscuro, no solo con las
+   pruebas en verde.
+
+## En ArtTracker
+
+**Dónde vive la identidad.** `marca/identity.json` (identidad 1.3, "calma") y
+los tokens en `app/src/app/tokens.css` y `app/src/app/theme.css`. Las reglas de
+espaciado y jerarquía están en el
+[contrato de armonía visual](contrato-armonia-visual.md).
+
+**Botones del kit.** `.btn-cta` para la acción principal, `.btn-ghost` para la
+secundaria y `.btn-quiet` para la discreta, más `Button` e `IconButton` de
+Astryx. Ya son planos: la identidad 1.3 dejó el primario sin degradado ni
+brillo.
+
+**Revisiones que corren sin abrir la app.**
+
+| Comando | Qué revisa | En cada PR |
+| --- | --- | --- |
+| `npm run check:tokens` | Que cada token usado exista y que la presión use `--press-*` | Sí, desde esta guía |
+| `npm run check:visual-kit` | Valores sueltos de geometría, letra y movimiento | No: hoy marca 55 hallazgos (41 valores en px y 14 textos de contrato desactualizados) |
+
+**Revisiones con la app abierta** (`npm run dev` con `?demo`): `qa:franjas`,
+`qa:brillos`, `qa:bordes`, `qa:recorte`, `qa:suelto`, `qa:truncados`,
+`qa:capas-movil`, `qa:choques`, `qa:dialogos`, `qa:estetica` y `qa:jerga`. Su
+detalle está en `CLAUDE.md`, sección "Verificación".
+
+**Lo que falta, según la sección 9.**
+
+- Poner `check:visual-kit` en cada PR. Antes hay que revisar sus 55 hallazgos o
+  pasarlo a línea base por archivo, como hace Prosecnur.
+- Hay unos 400 `<button>` escritos a mano frente a unos 220 botones de Astryx.
+  No es un error en sí, pero vale revisar que cada uno use las clases del kit.
+- No hay una revisión para el punto 3 (controles dentro de otros y bloques que
+  parecen botones sin serlo).
+
+## Preguntas abiertas
+
+Ninguna. La de los botones con vidrio de FlowTracker se decidió el 12 de
+diciembre de 2026: se aplanan, y el vidrio queda para lo que flota.
