@@ -725,3 +725,134 @@
 @media (prefers-reduced-motion: reduce) {
   .panel-lateral-hoja, .panel-lateral::backdrop { animation: none; }
 }
+
+/* Control segmentado en el teléfono (dueño, 13 dic): las pestañas de arriba
+   y los modos de cada vista ocupan todo el ancho, en partes iguales según
+   cuántas sean, con el texto centrado y una línea sutil entre una parte y
+   otra. La activa es una píldora clara; junto a ella la línea se oculta,
+   como en el control de iOS. Con más de cuatro partes (Equipo) la tira se
+   desliza de lado y cada parte mide lo que su nombre. */
+@media (max-width: 767px) {
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino,
+  .app-shell .seg-switch {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0;
+    width: 100%;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    mask-image: none;
+    overflow: visible;
+  }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino > :last-child { margin-right: 0; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item,
+  .app-shell .seg-switch button {
+    position: relative;
+    justify-content: center;
+    min-width: 0;
+    min-height: var(--toque-minimo);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-soft);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell .seg-switch button .seg-switch-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* La línea entre partes: un tercio del alto, del color de los bordes. */
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item + .pestanas-destino-item::before,
+  .app-shell .seg-switch button + button::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 30%; bottom: 30%;
+    width: 1px;
+    /* Sobre la pista gris, el color de los bordes no se ve: la línea sale
+       del texto, apenas marcada. */
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+    transition: opacity var(--dur-fast) var(--ease-std);
+  }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item.active::before,
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item.active + .pestanas-destino-item::before,
+  .app-shell .seg-switch button.is-active::before,
+  .app-shell .seg-switch button.is-active + button::before { opacity: 0; }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item.active,
+  .app-shell .seg-switch.con-pildora button.is-active,
+  .app-shell .seg-switch button.is-active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-low), 0 0 0 1px var(--border);
+  }
+  :root[data-theme="dark"] .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item.active,
+  :root[data-theme="dark"] .app-shell .seg-switch button.is-active {
+    background: color-mix(in srgb, var(--text) 20%, var(--surface));
+  }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino-item:hover { background: transparent; }
+
+  /* Nombre corto en el teléfono; el completo queda para lectores de
+     pantalla y en el título del botón. */
+  .app-shell .etq-larga {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap;
+  }
+
+  /* Cinco o más partes: se deslizan de lado, con su ancho natural. */
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino.es-muchas,
+  .app-shell .seg-switch.es-muchas {
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-shell .page-header-eyebrow.con-pestanas .pestanas-destino.es-muchas .pestanas-destino-item,
+  .app-shell .seg-switch.es-muchas button { padding-inline: var(--space-3); overflow: visible; }
+
+  /* La fila de modos ya no se corta a la derecha: ocupa todo el ancho. */
+  .app-shell .view-bar-modes { flex: 1 1 100%; max-width: 100%; overflow: visible; }
+  .app-shell .view-bar-modes .seg-switch { flex: 1 1 auto; }
+}
+@media (min-width: 768px) {
+  .etq-corta { display: none; }
+}
+@media (max-width: 767px) {
+  .app-shell .etq-corta { display: inline; }
+}
+@media (max-width: 767px) {
+  /* Modos en la cabecera (Resumen | Por etapa): toda la fila, sin la línea
+     que los separaba de las acciones. */
+  .app-shell .page-header-modes { flex: 1 1 100%; padding-right: 0; border-right: 0; }
+}
+@media (max-width: 767px) {
+  /* Cabeza del panel: el nombre y, debajo, dos cifras de un vistazo, como el
+     cajón de FlowTracker. */
+  .panel-lateral-cabeza { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: var(--space-3); padding-bottom: var(--space-4); }
+  .panel-lateral-titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+  .panel-lateral-titulo strong { font-size: var(--text-title); font-weight: 650; }
+  .panel-lateral-cifras {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin: 0;
+    padding-right: 0;
+  }
+  .panel-lateral-cifras > div {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+  }
+  .panel-lateral-cifras dt { order: 2; color: var(--text-soft); font-size: var(--text-caption); }
+  .panel-lateral-cifras dd { order: 1; margin: 0; font-size: var(--text-title); font-weight: 650; }
+  .panel-lateral-version {
+    margin: var(--space-2) 0 0;
+    padding-inline: var(--space-5);
+    color: var(--text-faint);
+    font-size: var(--text-caption);
+  }
+}

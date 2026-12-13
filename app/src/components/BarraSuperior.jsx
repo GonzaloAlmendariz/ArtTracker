@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import IconoProyecto from './IconoProyecto.jsx';
 import {
-  IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconTema,
+  IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconSecBitacora, IconTema,
 } from '../lib/icons.js';
-import { herramientasDelPanel, proyectosDelPanel } from '../lib/barra-telefono.js';
+import {
+  atajosDelPanel, cifrasDelPanel, detalleDeProyecto, herramientasDelPanel, proyectosDelPanel,
+} from '../lib/barra-telefono.js';
+import { hoyISO } from '../lib/domain.js';
 
 const ICONO_HERRAMIENTA = { personas: IconEquipo };
+const ICONO_ATAJO = { nota: IconSecBitacora };
 
 // Arriba en el teléfono, como Drive (dueño, 13 dic 2026): el botón del panel
 // lateral, el buscador como una barra («Buscar en ArtTracker») y Ajustes.
@@ -16,7 +20,7 @@ const ICONO_HERRAMIENTA = { personas: IconEquipo };
 // otro y las herramientas para consultar. Bajo 768 px; en escritorio no se
 // dibuja (CSS).
 export default function BarraSuperior({
-  proyectos: objeto, onBuscar, onAjustes, onPersonas, tema = 'light', onCambiarTema,
+  proyectos: objeto, esperas = 0, soloLectura = false, onBuscar, onAjustes, onPersonas, tema = 'light', onCambiarTema,
 }) {
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
@@ -36,6 +40,11 @@ export default function BarraSuperior({
   const herramientas = herramientasDelPanel({ conPersonas: Boolean(onPersonas) });
   const accionDe = { personas: onPersonas };
   const abiertoId = objeto?.proyecto?.id ?? null;
+  const todos = objeto?.proyectos ?? [];
+  const cifras = cifrasDelPanel({ proyectos: todos, esperas });
+  const atajos = atajosDelPanel({ soloLectura });
+  const hoy = hoyISO();
+  const publicacion = typeof __PUBLICACION__ === 'undefined' ? null : __PUBLICACION__;
 
   const filaProyecto = (p) => (
     <button
@@ -46,7 +55,10 @@ export default function BarraSuperior({
       onClick={cerrarY(() => objeto.onSeleccionar(p.id))}
     >
       <span className="panel-lateral-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
-      <span className="panel-lateral-texto"><strong>{p.nombre}</strong></span>
+      <span className="panel-lateral-texto">
+        <strong>{p.nombre}</strong>
+        {detalleDeProyecto(p, hoy) && <small className="tnum">{detalleDeProyecto(p, hoy)}</small>}
+      </span>
     </button>
   );
 
@@ -72,10 +84,20 @@ export default function BarraSuperior({
         {abierto && (
           <div className="panel-lateral-hoja">
             <header className="panel-lateral-cabeza">
-              <strong>ArtTracker</strong>
-              <button type="button" className="barra-superior-boton" aria-label="Cerrar el panel" onClick={() => setAbierto(false)}>
-                <IconCerrar aria-hidden="true" />
-              </button>
+              <div className="panel-lateral-titulo">
+                <strong>ArtTracker</strong>
+                <button type="button" className="barra-superior-boton" aria-label="Cerrar el panel" onClick={() => setAbierto(false)}>
+                  <IconCerrar aria-hidden="true" />
+                </button>
+              </div>
+              <dl className="panel-lateral-cifras">
+                {cifras.map((c) => (
+                  <div key={c.id}>
+                    <dt>{c.texto}</dt>
+                    <dd className="tnum">{c.valor}</dd>
+                  </div>
+                ))}
+              </dl>
             </header>
             <nav className="panel-lateral-lista" aria-label="Más de ArtTracker">
               {(fijados.length > 0 || activos.length > 0) && (
@@ -84,14 +106,28 @@ export default function BarraSuperior({
                   {fijados.map(filaProyecto)}
                   {activos.length > 0 && <h3>{fijados.length > 0 ? 'Activos' : 'Proyectos'}</h3>}
                   {activos.map(filaProyecto)}
-                  {/* Dentro de un proyecto, las pestañas de arriba son las del
-                      proyecto: volver a la lista no tiene otro camino. */}
-                  {abiertoId && (
-                    <button type="button" className="panel-lateral-fila" onClick={cerrarY(() => navigate('/panorama/vista-general'))}>
-                      <span className="panel-lateral-icono"><IconProyectos aria-hidden="true" /></span>
-                      <span className="panel-lateral-texto"><strong>Todos los proyectos</strong></span>
-                    </button>
-                  )}
+                  {/* La lista tiene tope: al final, el camino a todos. */}
+                  <button type="button" className="panel-lateral-fila" onClick={cerrarY(() => navigate('/panorama/vista-general'))}>
+                    <span className="panel-lateral-icono"><IconProyectos aria-hidden="true" /></span>
+                    <span className="panel-lateral-texto">
+                      <strong>Todos los proyectos</strong>
+                      <small className="tnum">{todos.length === 1 ? '1 en total' : `${todos.length} en total`}</small>
+                    </span>
+                  </button>
+                </section>
+              )}
+              {atajos.length > 0 && (
+                <section className="panel-lateral-grupo" aria-label="Atajos">
+                  <h3>Atajos</h3>
+                  {atajos.map((a) => {
+                    const Icon = ICONO_ATAJO[a.id];
+                    return (
+                      <button key={a.id} type="button" className="panel-lateral-fila" onClick={cerrarY(() => navigate(a.to))}>
+                        <span className="panel-lateral-icono">{Icon && <Icon aria-hidden="true" />}</span>
+                        <span className="panel-lateral-texto"><strong>{a.titulo}</strong><small>{a.detalle}</small></span>
+                      </button>
+                    );
+                  })}
                 </section>
               )}
               {herramientas.length > 0 && (
@@ -115,6 +151,11 @@ export default function BarraSuperior({
                 <span className="panel-lateral-texto"><strong>Modo oscuro</strong></span>
                 <span className="panel-lateral-interruptor" aria-hidden="true" />
               </button>
+              {publicacion?.fecha && (
+                <p className="panel-lateral-version">
+                  Publicado {publicacion.fecha}{publicacion.commit ? ` · ${publicacion.commit}` : ''}
+                </p>
+              )}
             </footer>
           </div>
         )}

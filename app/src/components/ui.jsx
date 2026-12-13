@@ -1,4 +1,5 @@
-import { useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
+import { EtiquetaPestana, useModosDeTitulo, usePestanasDestino } from './PestanasDestino.jsx';
+import { MAXIMO_SEGMENTOS } from '../lib/etiqueta-corta.js';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tooltip } from '@astryxdesign/core/Tooltip';
 import { IconCerrar, IconSiguiente } from '../lib/icons.js';
@@ -222,11 +223,14 @@ export function ViewSwitch({ value, onChange, options, label, className = '' }) 
   return (
     <div
       ref={rootRef}
-      className={`seg-switch ${pildora ? 'con-pildora' : ''} ${className}`.trim()}
+      className={`seg-switch ${pildora ? 'con-pildora' : ''} ${options.length > MAXIMO_SEGMENTOS ? 'es-muchas' : ''} ${className}`.replace(/\s+/g, ' ').trim()}
       data-lista={lista || undefined}
       role="tablist"
       aria-label={label}
-      style={pildora ? { '--seg-x': `${pildora.x}px`, '--seg-y': `${pildora.y}px`, '--seg-w': `${pildora.w}px`, '--seg-h': `${pildora.h}px` } : undefined}
+      style={{
+        '--segmentos': options.length,
+        ...(pildora ? { '--seg-x': `${pildora.x}px`, '--seg-y': `${pildora.y}px`, '--seg-w': `${pildora.w}px`, '--seg-h': `${pildora.h}px` } : {}),
+      }}
     >
       {pildora && <span className="seg-switch-pildora" aria-hidden="true" />}
       {options.map((option, index) => {
@@ -240,14 +244,16 @@ export function ViewSwitch({ value, onChange, options, label, className = '' }) 
             aria-selected={active}
             tabIndex={active ? 0 : -1}
             data-option-id={option.id}
-            title={option.title}
+            title={option.title ?? (typeof option.label === 'string' && option.label.length > 14 ? option.label : undefined)}
             className={active ? 'is-active' : ''}
             disabled={option.disabled}
             onClick={() => onChange(option.id, index)}
             onKeyDown={(event) => moveFocus(event, index)}
           >
             {OptionIcon && <OptionIcon aria-hidden="true" />}
-            {OptionIcon ? <span className="seg-switch-label">{option.label}</span> : option.label}
+            {OptionIcon
+              ? <span className="seg-switch-label"><EtiquetaPestana texto={option.label} /></span>
+              : <EtiquetaPestana texto={option.label} />}
           </button>
         );
       })}
