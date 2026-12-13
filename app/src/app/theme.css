@@ -5,8 +5,8 @@
  */
 
 /* ---------- Vidrio de la barra de abajo del teléfono ----------
-   Único vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y
-   después «como Apple Music»). Solo lo usan la cápsula de pestañas que flota
+   Vidrio de ArtTracker (dueño, 13 dic 2026: «vidrio en las dos», y
+   después «como Apple Music»; el riel de iPad y PC lleva el suyo más abajo). Solo lo usan la cápsula de pestañas que flota
    sobre el contenido y la burbuja de la pestaña activa. Más transparente que
    la primera versión, que sobre un fondo liso se leía como la barra plana de
    antes: el color de lo que pasa debajo se ve, y el borde lleva un brillo
@@ -33,6 +33,14 @@
     inset 0 -6px 12px -8px rgb(22 35 32 / 0.16),
     0 0 0 0.5px rgb(22 35 32 / 0.08),
     0 4px 12px -4px rgb(22 35 32 / 0.22);
+  /* Riel lateral de iPad y PC (dueño, 13 dic: «glossy pero elegante»). Sin
+     desenfoque porque no flota; ver app-rail.css. */
+  --vidrio-riel-brillo-a: rgb(255 255 255 / 0.85);
+  --vidrio-riel-brillo-b: rgb(255 255 255 / 0);
+  --vidrio-riel-brillo-c: rgb(255 255 255 / 0.22);
+  --vidrio-riel-activo-luz: rgb(255 255 255) 45%;
+  --vidrio-riel-canto: rgb(255 255 255 / 0.95);
+  --vidrio-riel-burbuja: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.55), transparent 70%);
 }
 
 /* ---------- Alias del contrato de patrones ---------- */

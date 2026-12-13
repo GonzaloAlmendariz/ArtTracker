@@ -56,6 +56,8 @@ export default function RielC({
   const location = useLocation();
   const rellenoRef = useRef(null);
   const bordeRef = useRef(null);
+  const brilloRef = useRef(null);
+  const brilloCRef = useRef(null);
   const navRef = useRef(null);
   const listaRef = useRef(null);
   const indicadorRef = useRef(null);
@@ -118,11 +120,14 @@ export default function RielC({
       concava: med.concava, convexa: med.convexa, inicioBorde: med.inicio,
     });
     rellenoRef.current?.setAttribute('d', `M0 0H${riel}V${host.clientHeight}H0Z`);
+    brilloRef.current?.setAttribute('d', `M0 0H${riel}V${host.clientHeight}H0Z`);
     bordeRef.current?.setAttribute('d', trazo.borde);
     // Módulo activo y C como una sola pieza teñida (pestaña de carpeta).
-    cRef.current?.setAttribute('d', trazoC({
+    const dC = trazoC({
       riel, ancho, arriba, alto, concava: med.concava, convexa: med.convexa,
-    }));
+    });
+    cRef.current?.setAttribute('d', dC);
+    brilloCRef.current?.setAttribute('d', dC);
     const b = boton.current;
     pestanaRef.current?.setAttribute('d', b.visible ? trazoPestana({
       izquierda: b.izquierda, derecha: b.derecha, riel,
@@ -410,10 +415,29 @@ export default function RielC({
             <stop offset="0" className="riel-superficie-fondo-a" />
             <stop offset="1" className="riel-superficie-fondo-b" />
           </linearGradient>
+          {/* Vidrio sobrio del riel en iPad y PC (dueño, 13 dic): un brillo en
+              diagonal sobre el relleno, la pieza activa más clara arriba y un
+              canto claro que se apaga hacia abajo. Tokens --vidrio-riel-*. */}
+          <linearGradient id="riel-brillo" x1="0" y1="0" x2="0.35" y2="1">
+            <stop offset="0" className="riel-brillo-a" />
+            <stop offset="0.4" className="riel-brillo-b" />
+            <stop offset="1" className="riel-brillo-c" />
+          </linearGradient>
+          <linearGradient id="riel-activo" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="riel-activo-a" />
+            <stop offset="1" className="riel-activo-b" />
+          </linearGradient>
+          <linearGradient id="riel-canto" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="riel-canto-a" />
+            <stop offset="0.35" className="riel-canto-b" />
+            <stop offset="1" className="riel-canto-b" />
+          </linearGradient>
         </defs>
         <path ref={rellenoRef} className="riel-superficie-relleno" />
+        <path ref={brilloRef} className="riel-superficie-brillo" />
         <path ref={cRef} className="riel-superficie-activa riel-superficie-c" />
         <path ref={pestanaRef} className="riel-superficie-activa" />
+        <path ref={brilloCRef} className="riel-superficie-brillo" />
         <path ref={bordeRef} className="riel-superficie-borde" />
       </svg>
 

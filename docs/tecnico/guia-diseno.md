@@ -73,14 +73,18 @@ manda la identidad y la guía se corrige.
   lo usa en todo lo que flota. ArtTracker solo en la barra de abajo del
   teléfono: la cápsula de pestañas y la burbuja de la pestaña activa, que se
   desliza de una a otra como en Apple Music (13 de diciembre de 2026). Un botón
-  dentro del contenido nunca es de vidrio, y tampoco el «+» que flota sobre la
-  barra ni el buscador de arriba.
+  dentro del contenido nunca es de vidrio, y tampoco el buscador de arriba.
+- Excepción pedida por el dueño (13 de diciembre de 2026, «glossy pero
+  elegante»): el riel lateral de ArtTracker en iPad y PC lleva un vidrio
+  sobrio. Como no flota, no lleva desenfoque: un brillo que baja desde arriba,
+  la pieza del módulo activo algo más clara arriba, un canto claro que se apaga
+  hacia abajo y la misma burbuja de la barra del teléfono en la sección activa.
 - Cuando algo se mueve entre dos lugares (la burbuja entre pestañas), la
   animación usa Motion (`motion/react`), la misma librería en las dos apps, y
   respeta «reducir movimiento» del sistema.
 - Los valores del vidrio son tokens de la app (en ArtTracker,
-  `--vidrio-barra-*` en `theme.css` y `dark-theme.css`), con un juego para
-  claro y otro para oscuro.
+  `--vidrio-barra-*` y `--vidrio-riel-*` en `theme.css` y `dark-theme.css`),
+  con un juego para claro y otro para oscuro.
 - Los colores de éxito, alerta y peligro no se cambian por el color de la marca
   o de la sección.
 - El texto cumple contraste AA en modo claro y oscuro.
