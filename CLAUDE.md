@@ -11,7 +11,8 @@ El mapa de carpetas está en `README.md` y el índice de documentos en
 
 - Construir o corregir: `scope-lock` → implementación focalizada → gates →
   `cerrar-trabajo` únicamente si el usuario pide commitear o cerrar.
-- Rediseñar o pulir UI: `revamp-visual` + `ver-ui` → build y QA visual.
+- Rediseñar o pulir UI: `revamp-visual` + `ver-ui` → build y QA visual, con los
+  criterios de `docs/tecnico/guia-diseno.md` (comunes con FlowTracker).
 - Operar el repositorio: `cerrar-trabajo`, `publicar`, `preparar-release`,
   `notas-parche` o `auditoria-deuda` según la solicitud.
 - Mejora continua de usabilidad: una vuelta = una unidad de
