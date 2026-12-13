@@ -197,11 +197,3 @@
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
-
-/* App instalada en el iPhone (12 dic): las hojas inferiores bajan hasta el
-   borde real de la pantalla y no quedan flotando sobre una franja vacía
-   (ver lib/hueco-inferior.js; fuera de esa falla el hueco vale 0). */
-@media (max-width: 767px) {
-  [popover="auto"]:popover-open { bottom: calc(-1 * var(--hueco-inferior, 0px)) !important; }
-  dialog.astryx-dialog:modal:not(.fullscreen) { bottom: calc(-1 * var(--hueco-inferior, 0px)); }
-}

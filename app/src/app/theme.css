@@ -170,10 +170,6 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
-/* App instalada en el iPhone: el documento NO se estira con el hueco
-   (lib/hueco-inferior.js). Estirarlo cambiaba la ventana que iOS entrega y la
-   medida se perseguía a sí misma (13 dic). Solo lo fijo baja hasta el borde;
-   la franja de abajo la pinta el fondo del body, que llega a todo el lienzo. */
 body {
   font-family: var(--font-ui);
   font-size: var(--text-body);

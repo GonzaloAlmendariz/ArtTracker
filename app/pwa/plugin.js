@@ -87,7 +87,12 @@ export function pwaNube() {
         { tag: 'meta', attrs: { name: 'theme-color', media: '(prefers-color-scheme: dark)', content: '#0D1514' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-capable', content: 'yes' }, injectTo: 'head' },
         { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'ArtTracker' }, injectTo: 'head' },
-        { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' }, injectTo: 'head' },
+        // «default», como FlowTracker (13 dic). Con «black-translucent», iOS 26
+        // entrega a la app instalada una ventana más baja que la pantalla y la
+        // barra de abajo quedaba flotando o cortada; tres arreglos que medían
+        // el borde con JavaScript no lo resolvieron. Con «default» la página
+        // empieza bajo la barra de estado y llega hasta el borde de abajo.
+        { tag: 'meta', attrs: { name: 'apple-mobile-web-app-status-bar-style', content: 'default' }, injectTo: 'head' },
         { tag: 'script', attrs: { src: './registrar-sw.js', defer: true }, injectTo: 'head' },
       ];
     },
