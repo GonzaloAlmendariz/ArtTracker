@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
 import {
-  IconBuscar, IconMas, IconCatalogos, IconHistorial, IconAjustes, IconEquipo,
+  IconBuscar, IconMas, IconHistorial, IconAjustes, IconEquipo,
   IconImportar, IconExportar, IconKit, IconTema, IconTeclado,
 } from '../lib/icons.js';
 import RielC from './RielC.jsx';
@@ -21,7 +21,7 @@ import { colorPintado } from '../lib/colorProyecto.js';
 // vuelven al grupo.
 export function AppSidebar({
   modulos, moduloActivo, proyectoActivoId, objeto = null, urgentes = null,
-  onBuscar, onCatalogos, onAtajos, onKit, onRespaldos, onImport, onExport,
+  onBuscar, onAtajos, onKit, onRespaldos, onImport, onExport,
   tema = 'light', onCambiarTema, rielVisible = true, onRielVisible,
   onAjustes, onPersonas, cFija = false,
 }) {
@@ -160,7 +160,6 @@ export function AppSidebar({
               ? [{ label: 'Kit visual…', icon: <IconKit aria-hidden="true" />, onClick: onKit }]
               : []),
             ...(onPersonas ? [{ label: 'Personas del equipo', icon: <IconEquipo aria-hidden="true" />, onClick: onPersonas }] : []),
-            { label: 'Catálogos…', icon: <IconCatalogos aria-hidden="true" />, onClick: onCatalogos },
             ...(onAtajos ? [{ label: 'Atajos de teclado · ?', icon: <IconTeclado aria-hidden="true" />, onClick: onAtajos }] : []),
             { label: 'Historial de recuperación…', icon: <IconHistorial aria-hidden="true" />, onClick: onRespaldos },
             { label: tema === 'dark' ? 'Usar modo claro' : 'Usar modo oscuro', icon: <IconTema aria-hidden="true" />, onClick: onCambiarTema },

@@ -752,7 +752,6 @@ function Shell({ tema, onCambiarTema }) {
         onAjustes={() => setAjustesAbierto(true)}
         onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
         onKit={IS_DEVELOPMENT ? () => navigate('/kit') : undefined}
-        onCatalogos={() => setCatalogosAbierto(true)}
         onAtajos={() => setAtajosAbierto(true)}
         onRespaldos={() => setRespaldosAbierto(true)}
         onImport={hacerImport}
@@ -771,7 +770,6 @@ function Shell({ tema, onCambiarTema }) {
           proyectos={objetoProyectos}
           onBuscar={abrirPaleta}
           onAjustes={() => setAjustesAbierto(true)}
-          onCatalogos={() => setCatalogosAbierto(true)}
           onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
           tema={tema}
           onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
@@ -826,7 +824,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCatalogos={() => { setAjustesAbierto(false); setCatalogosAbierto(true); }} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
@@ -864,7 +862,6 @@ function Shell({ tema, onCambiarTema }) {
               abrirProyecto: (id, seccion = 'ficha') => navigate(`/proyectos/${encodeURIComponent(id)}/${seccion}`),
               navegar: navigate,
               abrirBitacora: (pid) => navigate(`/gestion-area/bitacora?modo=diario${pid ? `&proyecto=${encodeURIComponent(pid)}` : ''}`),
-              abrirCatalogos: () => setCatalogosAbierto(true),
               abrirAtajos: () => setAtajosAbierto(true),
               abrirRespaldos: () => setRespaldosAbierto(true),
               exportar: hacerExport,

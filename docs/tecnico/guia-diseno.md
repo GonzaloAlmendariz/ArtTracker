@@ -169,8 +169,12 @@ computador, sin apretarlo en 390 px. En concreto:
 
 - La barra de abajo lleva los grupos; las pestañas de arriba, sus secciones.
   El panel lateral no repite ninguna de las dos: lleva solo lo que no tiene
-  otro camino (los proyectos para saltar de uno a otro, Catálogos y el modo
-  oscuro), como el cajón de FlowTracker.
+  otro camino (los proyectos para saltar de uno a otro y el modo oscuro),
+  como el cajón de FlowTracker.
+- Lo que cambia todos los proyectos a la vez no está a un toque (dueño, 13
+  dic 2026). Catálogos (categorías y estados) vive dentro de Ajustes, detrás
+  de un botón, y solo en iPad y computador; en el iPhone Ajustes dice dónde
+  se edita. En la fila, el color es una sola muestra que abre la paleta.
 - La barra de abajo no lleva «+» (dueño, 13 dic 2026): cada pantalla crea
   con su propio botón, como en escritorio (Nuevo evento en el Calendario,
   Escribir nota en Bitácora). Una sola forma de crear por pantalla.

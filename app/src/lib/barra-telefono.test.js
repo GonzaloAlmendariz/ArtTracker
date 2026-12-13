@@ -39,8 +39,8 @@ test('el panel no repite: lleva proyectos y herramientas, no grupos ni pestañas
   const enBarraOPestanas = grupos.flatMap((g) => [g.titulo, ...g.secciones.map((s) => s.titulo)]);
   assert.equal(nombres.some((n) => enBarraOPestanas.includes(n)), false);
   assert.equal(nombres.includes('Ajustes'), false);
-  assert.deepEqual(herramientas.map((h) => h.id), ['catalogos']);
-  assert.deepEqual(herramientasDelPanel({ conPersonas: true }).map((h) => h.id), ['personas', 'catalogos']);
+  assert.deepEqual(herramientas.map((h) => h.id), []);
+  assert.deepEqual(herramientasDelPanel({ conPersonas: true }).map((h) => h.id), ['personas']);
 });
 
 test('los proyectos del panel: fijados primero, luego activos, con tope y el abierto siempre', () => {

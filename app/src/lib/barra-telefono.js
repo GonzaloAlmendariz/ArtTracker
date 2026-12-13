@@ -53,10 +53,12 @@ export function proyectosDelPanel(objeto = {}) {
 // consultar en el teléfono. Ajustes no va (tiene su botón arriba). Importar,
 // exportar, recuperar copias y los atajos de teclado se quedan en el iPad y
 // el computador: en el iPhone el toque es delicado (dueño, 13 dic 2026).
+// Catálogos tampoco: cambiar una categoría o un estado toca todos los
+// proyectos, así que vive dentro de Ajustes y solo en iPad y PC (dueño, 13 dic:
+// «no debería ser tan fácil modificar esto»).
 export function herramientasDelPanel({ conPersonas = false } = {}) {
   return [
     conPersonas && { id: 'personas', titulo: 'Personas del equipo' },
-    { id: 'catalogos', titulo: 'Catálogos', detalle: 'Categorías y estados' },
   ].filter(Boolean);
 }
 

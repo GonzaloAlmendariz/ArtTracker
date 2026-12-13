@@ -12,7 +12,7 @@ const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
 // Ajustes › Módulos (núcleo simple). El núcleo (proyectos, plan, entregables,
 // notas y calendario) siempre está; lo demás se enciende aquí. Apagar oculta
 // el módulo del menú y sus alertas, y no borra ni cambia sus datos.
-export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = false, accesoAbierto = false }) {
+export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, soloLectura = false, accesoAbierto = false }) {
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
       <AppDialogHeader
@@ -44,6 +44,19 @@ export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = f
             </li>
           ))}
         </ul>
+        {/* Catálogos (dueño, 13 dic): cambiar una categoría o un estado toca
+            todos los proyectos, así que no está a un toque. Vive aquí, detrás
+            de un botón, y solo en iPad y PC; en el iPhone se explica dónde. */}
+        {!soloLectura && onCatalogos && (
+          <section className="ajustes-catalogos" aria-label="Catálogos">
+            <div className="ajustes-catalogos-texto">
+              <strong>Catálogos</strong>
+              <span>Las categorías de estudio y los estados de proyecto, con su nombre y su color. Un cambio aquí se ve en todos los proyectos.</span>
+              <span className="ajustes-catalogos-telefono">Se editan desde el iPad o el computador.</span>
+            </div>
+            <Button className="ajustes-catalogos-boton" label="Editar catálogos" variant="secondary" onClick={onCatalogos} />
+          </section>
+        )}
         {EN_LA_NUBE && !soloLectura && <AccesosNube />}
         <div className="dialog-actions">
           <Button label="Listo" variant="primary" onClick={onCerrar} />

@@ -21,3 +21,19 @@
   color: var(--text-soft); font-size: var(--text-note); line-height: 1.45;
 }
 .ajustes-acceso-abierto strong { color: var(--primary); }
+
+/* Catálogos dentro de Ajustes (dueño, 13 dic): un bloque más, detrás de un
+   botón. En el teléfono no se editan: el botón se va y queda la nota. */
+.ajustes-catalogos {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  background: var(--surface-paper);
+}
+.ajustes-catalogos-texto { display: grid; gap: var(--space-1); min-width: 0; }
+.ajustes-catalogos-texto > span { font-size: var(--text-caption); color: var(--text-faint); line-height: 1.4; }
+.ajustes-catalogos-telefono { display: none; }
+@media (max-width: 767px) {
+  .ajustes-catalogos-boton { display: none !important; }
+  .ajustes-catalogos-telefono { display: block; }
+}
