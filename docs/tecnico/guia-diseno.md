@@ -16,8 +16,10 @@ diseña y cómo revisa lo que diseña.
 
 La guía no unifica el estilo. Cada app conserva su identidad: ArtTracker en
 petróleo, sobria y plana; FlowTracker cálida y con vidrio. ArtTracker usa vidrio
-en un solo lugar: la barra de abajo del teléfono (decisión del 13 de diciembre
-de 2026). Lo común es la forma de decidir y de revisar, no los colores.
+en dos lugares: la barra de abajo del teléfono y, sin desenfoque, el riel de
+iPad y PC (decisiones del 13 de diciembre de 2026). Ese vidrio es minimalista y
+el de FlowTracker es liquid glass, a propósito (sección 4). Lo común es la forma
+de decidir y de revisar, no los colores.
 
 Si esta guía choca con la identidad de una app (`identity.json` o sus tokens),
 manda la identidad y la guía se corrige.
@@ -154,6 +156,63 @@ copiar:
 5. **Verificar es mirar.** Un cambio visual se da por bueno después de ver la
    captura en escritorio y en teléfono, en claro y en oscuro, no solo con las
    pruebas en verde.
+
+## 10. Criterios para cada revisión
+
+Salen de la revisión de ArtTracker del 12 y 13 de diciembre de 2026, en la que
+la barra de abajo del iPhone pasó por cinco PR antes de quedar bien. Sirven para
+cualquier revisión de ArtTracker o FlowTracker, sobre todo cuando algo solo se
+ve en el iPhone.
+
+### Antes de tocar código
+
+1. **Buscar cuándo empezó la falla.** Revisar en el historial del repo qué PR
+   cambió esa parte. Si la falla empezó con un cambio, primero se evalúa
+   deshacerlo, antes de poner otro arreglo encima.
+2. **Comparar con la app hermana.** Si la otra app resuelve lo mismo y se ve
+   bien en el iPhone del dueño, se usa su solución, salvo que haya una razón
+   concreta para no hacerlo. De la app hermana se toma la lógica; el estilo
+   sigue la identidad de cada una (por ejemplo, cada app tiene su vidrio).
+3. **Quitar la causa antes que compensarla.** Si el arreglo consiste en medir
+   algo con JavaScript para corregirlo, la causa suele estar en otra parte.
+   Primero se intenta resolver con HTML y CSS.
+4. **Acordar el concepto antes de construir.** Qué va en una barra, un panel,
+   un botón flotante o unas pestañas se le propone al dueño en un mensaje
+   corto, con el modelo de la app hermana al lado. Se construye después de su
+   respuesta.
+
+### Qué se comprueba en el entorno de trabajo y qué solo en el iPhone
+
+- **Se comprueba en el entorno de trabajo:** cálculos, estructura, textos,
+  formas, radios, contraste, y cómo se ve en un navegador tipo Chrome en
+  teléfono, iPad y PC.
+- **Solo en el iPhone con la app instalada:** la barra de estado, las zonas
+  seguras de arriba y abajo, la altura real de la ventana, el desenfoque del
+  vidrio en Safari y todo lo que dependa de cómo se instaló la app.
+- **Cómo pedir la prueba:** un mensaje que diga qué abrir, qué mirar y qué
+  captura mandar. Con una pantalla de diagnóstico en Ajustes que muestre el
+  alto de la ventana y las zonas seguras, una sola captura da los números.
+- **Cómo reportarlo:** «las pruebas pasan, falta verlo en tu iPhone». Nunca
+  «ya llega al borde» si no se vio.
+
+### Cuántos intentos antes de parar
+
+- **Un PR por síntoma.** Cada falla que solo se ve en el iPhone va en su propio
+  PR, sin mezclarla con otros cambios, y no se vuelve a tocar hasta que el
+  dueño confirme cómo quedó.
+- **Al segundo intento fallido, parar.** No se publica un tercer parche. Se
+  busca la causa desde el principio, se compara con la app hermana y se explica
+  el nuevo plan antes de cambiar nada.
+- **Si un arreglo trae una falla nueva, se deshace** antes de probar otro.
+
+### Antes de unir un PR
+
+- **Esperar la revisión automática de GitHub** y resolver lo que marque, o
+  explicar por qué no.
+- **Decir en el PR qué no se pudo comprobar**, para que el dueño sepa qué mirar
+  en su iPhone.
+- **Contrastar con esta guía:** formas, radios, vidrio y botones según los
+  criterios acordados, y `npm run check:tokens` en verde.
 
 ## En ArtTracker
 
