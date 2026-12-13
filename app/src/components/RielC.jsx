@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { NavLink, useLocation } from 'react-router-dom';
 import IconoProyecto from './IconoProyecto.jsx';
 import { IconAgregar, IconBuscar } from '../lib/icons.js';
-import { proyectoOperativo } from '../lib/project-lifecycle.js';
+import { proyectosDelPanel } from '../lib/barra-telefono.js';
 import { navigationPath } from '../app/navigation.js';
 import {
   anchoExpandido, crearTransicion, curvaDesdeToken, haciaValor, msDesdeToken,
@@ -38,25 +38,9 @@ function leerMedidas(host) {
   };
 }
 
-// Proyectos de la C de Proyectos: los fijados y, después, los activos más
-// recientes, con un tope para que la C no crezca sin fin (el resto está en
-// «Todos los proyectos»). El abierto siempre está.
-const TOPE_PROYECTOS = 6;
-function proyectosDeLaC(objeto) {
-  const todos = objeto.proyectos ?? [];
-  const idsFijados = (objeto.fijados ?? []).filter((id) => todos.some((p) => p.id === id));
-  const fijados = idsFijados.map((id) => todos.find((p) => p.id === id));
-  const recientes = (objeto.recientes ?? []).map((r) => (typeof r === 'string' ? r : r?.id));
-  const orden = (p) => { const i = recientes.indexOf(p.id); return i < 0 ? recientes.length : i; };
-  const resto = todos.filter((p) => proyectoOperativo(p) && !idsFijados.includes(p.id))
-    .sort((a, b) => orden(a) - orden(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
-  let activos = resto.slice(0, Math.max(0, TOPE_PROYECTOS - fijados.length));
-  const abierto = objeto.proyecto;
-  if (abierto && !idsFijados.includes(abierto.id) && !activos.some((p) => p.id === abierto.id)) {
-    activos = [abierto, ...activos].slice(0, Math.max(1, TOPE_PROYECTOS - fijados.length));
-  }
-  return { fijados, activos };
-}
+// Proyectos de la C: los fijados y los activos más recientes, con tope; la
+// misma lista que el panel lateral del teléfono (lib/barra-telefono.js).
+const proyectosDeLaC = proyectosDelPanel;
 
 function seccionPath(modulo, seccion, proyectoActivoId) {
   return navigationPath(modulo.id, seccion.id, { projectId: proyectoActivoId });

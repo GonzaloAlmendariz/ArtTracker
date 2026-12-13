@@ -30,7 +30,7 @@ import { etiquetaDeVinculo } from '../../lib/reuniones-agendadas.js';
 import {
   IconActividades, IconAgregar, IconAlerta, IconAnterior, IconBuscar, IconCalendario, IconCerrar,
   IconCompuerta, IconCronograma, IconDeadline, IconDescripcion, IconEditar, IconEliminar, IconEnCurso, IconEnlaceExterno,
-  IconEntregable, IconExportar, IconHecha, IconHora, IconJerarquia, IconListaTareas, IconNuevoEvento,
+  IconEntregable, IconExportar, IconFiltros, IconHecha, IconHora, IconJerarquia, IconListaTareas, IconNuevoEvento,
   IconParticipantes, IconProyecto, IconRecordatorio, IconSecRevisiones, IconSiguiente,
   IconUbicacion, IconVideollamada, IconVistaAgenda, IconVistaMes, IconVistaSemana,
 } from '../../lib/icons.js';
@@ -48,6 +48,7 @@ import SelectorFecha from '../../components/SelectorFecha.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import { useEnTelefono } from '../../lib/use-en-telefono.js';
 
 const VISTAS = [
   { id: 'mes', label: 'Mes', title: 'Vista mensual', Icon: IconVistaMes },
@@ -55,6 +56,10 @@ const VISTAS = [
   { id: 'dia', label: 'Día', title: 'Vista diaria', Icon: IconHora },
   { id: 'agenda', label: 'Agenda', title: 'Agenda en lista', Icon: IconVistaAgenda },
 ];
+// En el teléfono: Agenda primero, luego Día; la semana pasa a Día y el mes
+// a Agenda.
+const VISTAS_TELEFONO = ['agenda', 'dia'].map((id) => VISTAS.find((v) => v.id === id));
+const vistaEnTelefono = (id) => (id === 'semana' ? 'dia' : id === 'mes' ? 'agenda' : id);
 const DIAS_LARGOS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
 // «Agenda» era a la vez una vista (Mes · Semana · Día · Agenda) y este filtro,
@@ -302,6 +307,9 @@ function BloqueHorario({ bloque, eje, proyecto, activo, conflicto, onSelect }) {
         <Glifo aria-hidden="true" />
         {/* D25: la hora de fin se oculta en bloques angostos (queda en el title). */}
         <time className="tnum">{evento.horaInicio || horaRangoLabel(evento)}{evento.horaInicio && evento.horaFin && <span className="cal-timed-fin">–{evento.horaFin}</span>}</time>
+        {/* En un bloque de media hora el título no cabía debajo y solo se
+            veía la hora (dueño, 13 dic 2026): ahí va al lado, en una línea. */}
+        <span className="cal-timed-titulo-corto" aria-hidden="true">{evento.titulo}</span>
       </span>
       <strong>{evento.titulo}</strong>
       {proyecto && <small className="cal-event-proyecto">{proyecto.nombre}</small>}
@@ -1070,9 +1078,17 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
   // el evento abierto. Entrar por el riel empieza de cero.
   const location = useLocation();
   const [previo] = useState(() => (location.state?.retornando && !eventoInicial ? leerEstadoCalendario() : null));
-  // En el celular (bajo 768 px) el mes no cabe: abre en Agenda.
-  const esCelular = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 767px)').matches;
-  const [vista, setVista] = useState(eventoInicial ? 'agenda' : previo?.vista ?? (esCelular ? 'agenda' : 'mes'));
+  // En el teléfono (bajo 768 px) solo Agenda y Día: la semana y el mes no
+  // caben a lo ancho y se leen mejor en el iPad o el computador (dueño, 13
+  // dic 2026: en el iPhone se consulta y se hace lo rápido).
+  const enTelefono = useEnTelefono();
+  const [vista, setVista] = useState(() => {
+    const pedida = eventoInicial ? 'agenda' : previo?.vista ?? (enTelefono ? 'agenda' : 'mes');
+    return enTelefono ? vistaEnTelefono(pedida) : pedida;
+  });
+  useEffect(() => {
+    if (enTelefono && vistaEnTelefono(vista) !== vista) setVista(vistaEnTelefono(vista));
+  }, [enTelefono, vista]);
   const [ancla, setAncla] = useState(eventoInicial?.fecha ?? previo?.ancla ?? hoyISO());
   const [seleccionId, setSeleccionId] = useState(eventoInicial ? `evento:${eventoInicial.id}` : previo?.seleccionId ?? null);
   const [fechaElegida, setFechaElegida] = useState(eventoInicial?.fecha ?? previo?.fechaElegida ?? hoyISO());
@@ -1520,46 +1536,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
     }
   };
 
-  return (
-    <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
-      <PageHeader
-        eyebrow="Calendario"
-        title={seccion === 'conflictos' ? 'Cruces' : 'Calendario'}
-        meta={seccion === 'conflictos'
-          ? <Cifras items={[
-            { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
-            { valor: resumenConflictos.personas, etiqueta: resumenConflictos.personas === 1 ? 'persona' : 'personas' },
-            { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
-          ]} />
-          : (
-            <output aria-live="polite">
-              <Cifras items={[
-                { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
-                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
-                conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
-              ]} />
-            </output>
-          )}
-        /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
-           el panel lateral ya no repite «Programar evento». */
-        action={<button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
-      />
-      {seccion === 'principal' ? (
-      <ViewToolbar
-        as="section"
-        className="page-frame-toolbar cal-toolbar"
-        label="Controles del calendario"
-        modes={(
-          <AppViewSwitcher
-            className="cal-view-switch"
-            value={vista}
-            onChange={cambiarVista}
-            options={VISTAS}
-            label="Vista"
-          />
-        )}
-        filters={(
-          <>
+  const filtrosActivos = [tipoFiltro !== 'operativo', proyectoFiltro !== 'todos', personaFiltro !== 'todos', Boolean(consulta), mostrarHistorial].filter(Boolean).length;
+  const filtrosCalendario = (
+    <>
             <label className="view-filter">
               <span className="sr-only">Mostrar</span>
               <select value={tipoFiltro} onChange={(e) => cambiarFiltro(setTipoFiltro, e.target.value)} aria-label="Filtrar por tipo">
@@ -1588,7 +1567,63 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               Historial <b className="tnum">{totalHistoricos}</b>
             </button>}
           </>
+  );
+
+  return (
+    <div className={`page-frame has-toolbar cal-page ${seccion === 'conflictos' ? 'is-conflicts' : ''}`}>
+      <PageHeader
+        eyebrow="Calendario"
+        title={seccion === 'conflictos' ? 'Cruces' : 'Calendario'}
+        meta={seccion === 'conflictos'
+          ? <Cifras items={[
+            { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
+            { valor: resumenConflictos.personas, etiqueta: resumenConflictos.personas === 1 ? 'persona' : 'personas' },
+            { valor: resumenConflictos.fechas, etiqueta: resumenConflictos.fechas === 1 ? 'fecha' : 'fechas' },
+          ]} />
+          : (
+            <output aria-live="polite">
+              <Cifras items={[
+                { valor: resumenPeriodo.compromisos, etiqueta: `en ${periodoLabel}` },
+                { valor: resumenPeriodo.totalFiltrado, etiqueta: 'en total con estos filtros' },
+                conflictos.length > 0 && { valor: conflictos.length, etiqueta: conflictos.length === 1 ? 'cruce' : 'cruces', tono: 'alerta' },
+              ]} />
+            </output>
+          )}
+        /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
+           el panel lateral ya no repite «Programar evento». */
+        /* En el teléfono, el «+» redondo de abajo es el único (dueño, 13 dic). */
+        action={enTelefono ? null : <button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
+      />
+      {seccion === 'principal' ? (
+      <ViewToolbar
+        as="section"
+        className="page-frame-toolbar cal-toolbar"
+        label="Controles del calendario"
+        modes={(
+          <AppViewSwitcher
+            className="cal-view-switch"
+            value={vista}
+            onChange={cambiarVista}
+            options={enTelefono ? VISTAS_TELEFONO : VISTAS}
+            label="Vista"
+          />
         )}
+        filters={enTelefono ? (
+          /* En el teléfono los filtros van juntos en un solo botón: tres
+             listas y un buscador no caben a lo ancho (dueño, 13 dic). */
+          <Popover
+            placement="below"
+            alignment="start"
+            label="Filtros del calendario"
+            closeButtonLabel="Cerrar"
+            content={<div className="cal-filtros-telefono">{filtrosCalendario}</div>}
+          >
+            <button type="button" className={`btn-ghost cal-filtros-boton ${filtrosActivos ? 'is-active' : ''}`.trim()}>
+              <IconFiltros aria-hidden="true" />
+              Filtros{filtrosActivos > 0 && <b className="tnum">{filtrosActivos}</b>}
+            </button>
+          </Popover>
+        ) : filtrosCalendario}
         end={(
           <>
             <div className="cal-nav">
@@ -1599,6 +1634,9 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
               </span>
               <strong className="cal-periodo" aria-live="polite">{titulo}</strong>
             </div>
+            {/* Exportar y conectar Google Calendar quedan para el iPad y el
+                computador (dueño, 13 dic). */}
+            {!enTelefono && (
             <Popover
               placement="below"
               alignment="end"
@@ -1669,6 +1707,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
                 <IconExportar aria-hidden="true" />
               </button>
             </Popover>
+            )}
           </>
         )}
       />
@@ -1680,6 +1719,14 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         </section>
       )}
 
+      {/* El «+» de abajo, en el Calendario, crea un evento: una sola forma
+          de crear en cada pantalla (dueño, 13 dic). */}
+      {enTelefono && (
+        <button ref={nuevoEventoRef} type="button" className="barra-inferior-nueva" aria-label="Nuevo evento"
+          onClick={(event) => nuevoEvento(undefined, event.currentTarget)}>
+          <IconAgregar aria-hidden="true" />
+        </button>
+      )}
       <div className="page-frame-body es-workbench cal-body">
       <ViewGrid className="cal-workspace">
         <ViewRegion

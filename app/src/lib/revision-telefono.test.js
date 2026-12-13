@@ -14,12 +14,31 @@ test('el aviso de Acceso abierto vive en Ajustes y no arriba de Hoy', () => {
   assert.match(ajustes, /Acceso abierto/);
 });
 
-test('el buscador del teléfono es una hoja alta con Cancelar', () => {
+test('el buscador del teléfono ocupa la pantalla sobre el teclado, con Cancelar y foco tranquilo', () => {
   const paleta = leer('../components/Paleta.jsx');
   assert.match(paleta, /paleta-cancelar/);
-  assert.match(paleta, /88dvh/);
+  assert.match(paleta, /visualViewport/);
+  assert.match(paleta, /--paleta-alto/);
   const css = leer('../components/paleta.css');
   assert.match(css, /\.paleta-cancelar/);
+  assert.match(css, /height: var\(--paleta-alto, 100dvh\) !important/);
+  assert.match(css, /@layer arttracker \{[\s\S]*outline: 0 !important/);
+});
+
+test('en el teléfono el Calendario es Agenda y Día, con filtros en un botón y un solo «+»', () => {
+  const cal = leer('../modules/calendario/Calendario.jsx');
+  assert.match(cal, /const VISTAS_TELEFONO = \['agenda', 'dia'\]/);
+  assert.match(cal, /className=\{`btn-ghost cal-filtros-boton/);
+  assert.match(cal, /action=\{enTelefono \? null :/);
+  assert.match(cal, /className="barra-inferior-nueva" aria-label="Nuevo evento"/);
+  const app = leer('../app/App.jsx');
+  assert.match(app, /puedeEscribir=\{!soloLectura && grupoActual\?\.id !== 'calendario'\}/);
+});
+
+test('lo pesado no aparece en el buscador del teléfono', () => {
+  const paleta = leer('../components/Paleta.jsx');
+  assert.match(paleta, /\.\.\.\(enTelefono \? \[\] : \[\{ id: 'act:respaldos'/);
+  assert.match(paleta, /\.\.\.\(enTelefono \? \[\] : \[\n\s*\{ id: 'act:exportar'/);
 });
 
 test('en el teléfono las barras de vista son planas y los selectores en píldora', () => {
