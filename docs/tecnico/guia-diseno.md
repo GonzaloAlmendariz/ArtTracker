@@ -74,6 +74,12 @@ manda la identidad y la guía se corrige.
   teléfono: la cápsula de pestañas y la burbuja de la pestaña activa, que se
   desliza de una a otra como en Apple Music (13 de diciembre de 2026). Un botón
   dentro del contenido nunca es de vidrio, y tampoco el buscador de arriba.
+- Cada app tiene su vidrio, a propósito (13 de diciembre de 2026). FlowTracker
+  usa liquid glass literal: brillos, canto en diagonal y el color de debajo
+  realzado. ArtTracker usa un vidrio elegante y minimalista: superficie
+  esmerilada pareja, sin brillos ni canto en diagonal, y la pestaña activa como
+  una píldora plana con tinta de la marca. De FlowTracker se toma la lógica,
+  no el estilo del vidrio.
 - Excepción pedida por el dueño (13 de diciembre de 2026, «glossy pero
   elegante»): el riel lateral de ArtTracker en iPad y PC lleva un vidrio
   sobrio. Como no flota, no lleva desenfoque: un brillo que baja desde arriba,
