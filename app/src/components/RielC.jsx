@@ -427,7 +427,11 @@ export default function RielC({
             <stop offset="0" className="riel-activo-a" />
             <stop offset="1" className="riel-activo-b" />
           </linearGradient>
-          <linearGradient id="riel-canto" x1="0" y1="0" x2="0" y2="1">
+          {/* En coordenadas de la superficie, no de la caja del trazo: con
+              las secciones cerradas el canto es una recta vertical, su caja
+              no tiene ancho y un degradado por caja no se pinta (el riel se
+              quedaba sin canto hasta volver a abrir las secciones). */}
+          <linearGradient id="riel-canto" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100%">
             <stop offset="0" className="riel-canto-a" />
             <stop offset="0.35" className="riel-canto-b" />
             <stop offset="1" className="riel-canto-b" />
