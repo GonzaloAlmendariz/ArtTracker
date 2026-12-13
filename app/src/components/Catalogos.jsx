@@ -32,7 +32,13 @@ export function SelectorColor({ valor, onChange, etiqueta }) {
   );
 }
 
+// Cada fila muestra su color en una sola muestra; la paleta se abre al
+// pulsarla y se cierra al elegir (dueño, 13 dic): con las once muestras
+// siempre a la vista, un toque de más cambiaba el color de una categoría, y
+// en pantallas angostas la paleta se apilaba en columna.
 function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
+  const [paleta, setPaleta] = useState(false);
+  const nombreColor = PALETA_ASIGNABLE.find((c) => c.hex === item.color)?.nombre ?? 'Color';
   return (
     <div className="cat-fila">
       <span className="chip cat-vista" style={estiloAsignable(item.color)}>{item.nombre || '—'}</span>
@@ -42,9 +48,23 @@ function FilaCatalogo({ item, etiqueta, onNombre, onColor, onEliminar }) {
         aria-label={`Nombre de ${etiqueta}`}
         onChange={(e) => onNombre(e.target.value)}
       />
-      <SelectorColor valor={item.color} etiqueta={item.nombre || etiqueta} onChange={onColor} />
-      {onEliminar && (
-        <IconButton danger label={`Eliminar ${item.nombre}`} Icon={IconEliminar} onClick={onEliminar} />
+      <button
+        type="button"
+        className="cat-color"
+        aria-expanded={paleta}
+        aria-label={`Cambiar el color de ${item.nombre || etiqueta} (ahora ${nombreColor})`}
+        title={paleta ? 'Cerrar la paleta' : 'Cambiar el color'}
+        onClick={() => setPaleta((v) => !v)}
+      >
+        <span className="cat-color-muestra" style={{ background: item.color }} aria-hidden="true" />
+      </button>
+      {onEliminar
+        ? <IconButton danger label={`Eliminar ${item.nombre}`} Icon={IconEliminar} onClick={onEliminar} />
+        : <span aria-hidden="true" />}
+      {paleta && (
+        <div className="cat-fila-paleta">
+          <SelectorColor valor={item.color} etiqueta={item.nombre || etiqueta} onChange={(hex) => { onColor(hex); setPaleta(false); }} />
+        </div>
       )}
     </div>
   );

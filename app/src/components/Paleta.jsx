@@ -93,7 +93,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       { id: 'act:registrar', label: 'Escribir nota', auxiliaryData: { group: 'Acciones', aliases: ['nota', 'bitácora', 'registrar entrada', 'apunte'] } },
       { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
       ...(enTelefono ? [] : [{ id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } }]),
-      { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
       // Recuperar copias, exportar e importar se quedan para el iPad y el
       // computador (dueño, 13 dic 2026: en el iPhone, consultar y lo rápido).
       ...(enTelefono ? [] : [{ id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } }]),
@@ -214,7 +213,6 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');
     else if (valor === 'registrar') acciones.navegar(RUTA_ESCRIBIR_NOTA);
-    else if (valor === 'catalogos') acciones.abrirCatalogos();
     else if (valor === 'atajos') acciones.abrirAtajos?.();
     else if (valor === 'respaldos') acciones.abrirRespaldos();
     else if (valor === 'exportar') acciones.exportar();

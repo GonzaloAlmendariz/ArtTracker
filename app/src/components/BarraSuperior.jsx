@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import IconoProyecto from './IconoProyecto.jsx';
 import {
-  IconAjustes, IconBuscar, IconCatalogos, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconTema,
+  IconAjustes, IconBuscar, IconCerrar, IconEquipo, IconPanelLateral, IconProyectos, IconTema,
 } from '../lib/icons.js';
 import { herramientasDelPanel, proyectosDelPanel } from '../lib/barra-telefono.js';
 
-const ICONO_HERRAMIENTA = { personas: IconEquipo, catalogos: IconCatalogos };
+const ICONO_HERRAMIENTA = { personas: IconEquipo };
 
 // Arriba en el teléfono, como Drive (dueño, 13 dic 2026): el botón del panel
 // lateral, el buscador como una barra («Buscar en ArtTracker») y Ajustes.
@@ -16,7 +16,7 @@ const ICONO_HERRAMIENTA = { personas: IconEquipo, catalogos: IconCatalogos };
 // otro y las herramientas para consultar. Bajo 768 px; en escritorio no se
 // dibuja (CSS).
 export default function BarraSuperior({
-  proyectos: objeto, onBuscar, onAjustes, onCatalogos, onPersonas, tema = 'light', onCambiarTema,
+  proyectos: objeto, onBuscar, onAjustes, onPersonas, tema = 'light', onCambiarTema,
 }) {
   const navigate = useNavigate();
   const [abierto, setAbierto] = useState(false);
@@ -34,7 +34,7 @@ export default function BarraSuperior({
   const cerrarY = (accion) => () => { setAbierto(false); accion?.(); };
   const { fijados, activos } = objeto ? proyectosDelPanel(objeto) : { fijados: [], activos: [] };
   const herramientas = herramientasDelPanel({ conPersonas: Boolean(onPersonas) });
-  const accionDe = { personas: onPersonas, catalogos: onCatalogos };
+  const accionDe = { personas: onPersonas };
   const abiertoId = objeto?.proyecto?.id ?? null;
 
   const filaProyecto = (p) => (
@@ -94,6 +94,7 @@ export default function BarraSuperior({
                   )}
                 </section>
               )}
+              {herramientas.length > 0 && (
               <section className="panel-lateral-grupo" aria-label="Herramientas">
                 <h3>Herramientas</h3>
                 {herramientas.map((h) => {
@@ -106,6 +107,7 @@ export default function BarraSuperior({
                   );
                 })}
               </section>
+              )}
             </nav>
             <footer className="panel-lateral-pie">
               <button type="button" role="switch" aria-checked={tema === 'dark'} className="panel-lateral-fila" onClick={onCambiarTema}>
