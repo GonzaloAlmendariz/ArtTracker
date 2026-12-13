@@ -25,14 +25,23 @@ test('el buscador del teléfono ocupa la pantalla sobre el teclado, con Cancelar
   assert.match(css, /@layer arttracker \{[\s\S]*outline: 0 !important/);
 });
 
-test('en el teléfono el Calendario es Agenda y Día, con filtros en un botón y un solo «+»', () => {
+test('en el teléfono el Calendario es Agenda y Día, con filtros en un botón', () => {
   const cal = leer('../modules/calendario/Calendario.jsx');
   assert.match(cal, /const VISTAS_TELEFONO = \['agenda', 'dia'\]/);
   assert.match(cal, /className=\{`btn-ghost cal-filtros-boton/);
-  assert.match(cal, /action=\{enTelefono \? null :/);
-  assert.match(cal, /className="barra-inferior-nueva" aria-label="Nuevo evento"/);
-  const app = leer('../app/App.jsx');
-  assert.match(app, /puedeEscribir=\{!soloLectura && grupoActual\?\.id !== 'calendario'\}/);
+});
+
+// Dueño, 13 dic: «la barra inferior de ArtTracker no tiene por qué tener un
+// más». Cada pantalla crea con su propio botón, también en el teléfono.
+test('la barra de abajo no lleva «+» y cada pantalla conserva su botón de crear', () => {
+  const barra = leer('../components/BarraInferior.jsx');
+  assert.doesNotMatch(barra, /barra-inferior-nueva|IconAgregar/);
+  assert.doesNotMatch(leer('../components/barra-inferior.css'), /\.barra-inferior-nueva/);
+  const cal = leer('../modules/calendario/Calendario.jsx');
+  assert.doesNotMatch(cal, /barra-inferior-nueva/);
+  assert.match(cal, /action=\{<button ref=\{nuevoEventoRef\} className="btn-cta"/);
+  assert.match(leer('../modules/bitacora/Bitacora.jsx'), /ref=\{registrarRef\} className="btn-cta" onClick/);
+  assert.doesNotMatch(leer('../app/App.jsx'), /puedeEscribir/);
 });
 
 test('lo pesado no aparece en el buscador del teléfono', () => {
