@@ -24,7 +24,6 @@ import './app/nota-contenido.css';
 import './app/editor-rico.css';
 import { arttrackerTheme } from './app/arttracker.js';
 import App from './app/App.jsx';
-import { vigilarHuecoInferior } from './app/hueco-inferior.js';
 
 const THEME_STORAGE_KEY = 'arttracker:tema';
 function temaInicial() {
@@ -55,5 +54,4 @@ function ArtTrackerRoot() {
   );
 }
 
-vigilarHuecoInferior();
 createRoot(document.getElementById('root')).render(<React.StrictMode><ArtTrackerRoot /></React.StrictMode>);
