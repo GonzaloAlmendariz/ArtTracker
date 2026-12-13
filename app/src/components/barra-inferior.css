@@ -1,6 +1,6 @@
 /* Barra inferior del celular (núcleo simple, dic 2026). Solo bajo 768 px:
    ahí el menú lateral se oculta y la app queda en una columna. */
-.barra-inferior, .barra-inferior-nueva, .barra-superior { display: none; }
+.barra-inferior, .barra-superior { display: none; }
 
 @media (max-width: 767px) {
   .app-shell,
@@ -56,29 +56,9 @@
     pointer-events: none;
   }
 
-  /* «Escribir nota» flota sobre la barra, a la derecha, como el «+» de Drive.
-     Botón plano del kit con el color de marca; no es vidrio. */
-  .barra-inferior-nueva {
-    display: grid; place-items: center;
-    position: fixed;
-    right: var(--space-4);
-    bottom: calc(var(--toque-minimo) + var(--space-2) + var(--space-2) + var(--space-4) + env(safe-area-inset-bottom) - var(--hueco-inferior, 0px));
-    width: calc(var(--toque-minimo) + var(--space-3));
-    height: calc(var(--toque-minimo) + var(--space-3));
-    padding: 0;
-    border: 0;
-    /* Redondo, como el «+» de FlowTracker y de Drive (dueño, 13 dic). */
-    border-radius: var(--radius-pill);
-    background: var(--brand-primary);
-    color: var(--on-primary);
-    box-shadow: var(--shadow-card);
-    cursor: pointer;
-    z-index: 20;
-  }
-  .barra-inferior-nueva svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); stroke-width: 2.25; }
-  .barra-inferior-nueva:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-  /* Que lo último de cada vista no quede bajo la barra ni bajo el «+». */
-  .app-shell > .app-main { padding-bottom: calc(var(--toque-minimo) * 2 + var(--space-8) + env(safe-area-inset-bottom)); }
+  /* Que lo último de cada vista no quede bajo la barra, con el aire justo.
+     La barra ya no lleva «+» encima (dueño, 13 dic). */
+  .app-shell > .app-main { padding-bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)); }
 
   .barra-inferior-celda { position: relative; display: grid; min-width: 0; }
   .barra-inferior-celda > * { min-width: 0; }
@@ -421,8 +401,6 @@
   .app-shell .view-bar-modes { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .app-shell .view-bar-modes::-webkit-scrollbar { display: none; }
   .app-shell .view-bar-modes .seg-switch { flex: none; }
-  /* Lo que el «+» de abajo ya hace no se repite arriba (dueño, 13 dic). */
-  .app-shell .solo-escritorio { display: none; }
 }
 
 /* Encabezado con pestañas en el celular (dueño, 12 dic): antetítulo,

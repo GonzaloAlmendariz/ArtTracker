@@ -1592,7 +1592,7 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         /* Un solo «Nuevo evento», también en Cruces (decisión del dueño, 12 dic):
            el panel lateral ya no repite «Programar evento». */
         /* En el teléfono, el «+» redondo de abajo es el único (dueño, 13 dic). */
-        action={enTelefono ? null : <button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
+        action={<button ref={nuevoEventoRef} className="btn-cta" onClick={(event) => nuevoEvento(undefined, event.currentTarget)}><IconNuevoEvento aria-hidden="true" />Nuevo evento</button>}
       />
       {seccion === 'principal' ? (
       <ViewToolbar
@@ -1719,14 +1719,6 @@ export default function Calendario({ abrirProyecto, abrirCronograma, abrirBitaco
         </section>
       )}
 
-      {/* El «+» de abajo, en el Calendario, crea un evento: una sola forma
-          de crear en cada pantalla (dueño, 13 dic). */}
-      {enTelefono && (
-        <button ref={nuevoEventoRef} type="button" className="barra-inferior-nueva" aria-label="Nuevo evento"
-          onClick={(event) => nuevoEvento(undefined, event.currentTarget)}>
-          <IconAgregar aria-hidden="true" />
-        </button>
-      )}
       <div className="page-frame-body es-workbench cal-body">
       <ViewGrid className="cal-workspace">
         <ViewRegion

@@ -25,3 +25,16 @@ export function huecoInferior({ instalada, pantallaAlto, ventanaAlto, margenSupe
 export function altoDePantalla({ ancho, alto, horizontal }) {
   return horizontal ? Math.min(ancho, alto) : Math.max(ancho, alto);
 }
+
+// Vaivén (13 dic 2026): si el hueco cambia una y otra vez en pocos segundos,
+// es que la corrección misma mueve lo que se mide (la app estira el documento,
+// iOS cambia su ventana, se vuelve a medir). Cada vuelta corre la barra de
+// abajo y la pantalla parpadea con todo doble. Con tres cambios dentro de la
+// ventana de tiempo se considera vaivén y la app deja de corregir.
+export const VAIVEN_CAMBIOS = 3;
+export const VAIVEN_MS = 3000;
+
+export function hayVaiven(momentos, ahora) {
+  const recientes = momentos.filter((t) => ahora - t <= VAIVEN_MS);
+  return recientes.length >= VAIVEN_CAMBIOS;
+}

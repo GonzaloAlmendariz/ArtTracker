@@ -818,7 +818,7 @@ function Shell({ tema, onCambiarTema }) {
         </ModosContext.Provider>
         </PestanasContext.Provider>
       </main>
-      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} puedeEscribir={!soloLectura && grupoActual?.id !== 'calendario'} />
+      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} />
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />

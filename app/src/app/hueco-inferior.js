@@ -1,7 +1,7 @@
 // Mide el espacio muerto de la app instalada del iPhone y lo deja en
 // --hueco-inferior (ver lib/hueco-inferior.js). En Electron, en el navegador
 // y en el escritorio vale 0 y no cambia nada.
-import { altoDePantalla, huecoInferior } from '../lib/hueco-inferior.js';
+import { altoDePantalla, hayVaiven, huecoInferior } from '../lib/hueco-inferior.js';
 
 function margenSuperior() {
   const sonda = document.createElement('div');
@@ -12,32 +12,41 @@ function margenSuperior() {
   return valor;
 }
 
-// Alto real de la caja de lo fijo (13 dic 2026): la barra se corría bajo el
-// borde porque window.innerHeight a veces informa una ventana más baja que
-// la que iOS de verdad usa para lo fijo. Lo que se corrige es lo fijo, así
-// que se mide lo fijo: una sonda pegada arriba y abajo.
-function altoDeLoFijo() {
-  const sonda = document.createElement('div');
-  sonda.style.cssText = 'position:fixed;top:0;bottom:0;left:0;width:0;visibility:hidden;pointer-events:none;';
-  document.body.appendChild(sonda);
-  const alto = sonda.getBoundingClientRect().height;
-  sonda.remove();
-  return alto;
-}
-
 export function vigilarHuecoInferior() {
   if (typeof window === 'undefined' || !window.screen) return;
+  // Se mide con window.innerHeight, nunca con la caja de lo fijo: el
+  // documento se estira con el mismo hueco y en iOS eso cambia lo fijo, así
+  // que medirlo hacía que la corrección se persiguiera a sí misma (13 dic,
+  // parpadeo con la barra doble). Si aun así el valor va y viene, se queda en
+  // 0 hasta que el teléfono gire.
+  let actual = null;
+  let cambios = [];
+  let quieto = false;
+  const poner = (hueco) => {
+    if (hueco === actual) return;
+    actual = hueco;
+    document.documentElement.style.setProperty('--hueco-inferior', `${hueco}px`);
+  };
   const medir = () => {
+    if (quieto) return;
     const instalada = window.navigator.standalone === true
       || (window.matchMedia?.('(display-mode: standalone)').matches ?? false);
     const horizontal = window.matchMedia?.('(orientation: landscape)').matches ?? false;
     const hueco = huecoInferior({
       instalada,
       pantallaAlto: altoDePantalla({ ancho: window.screen.width, alto: window.screen.height, horizontal }),
-      ventanaAlto: instalada ? altoDeLoFijo() : window.innerHeight,
+      ventanaAlto: window.innerHeight,
       margenSuperior: instalada ? margenSuperior() : 0,
     });
-    document.documentElement.style.setProperty('--hueco-inferior', `${hueco}px`);
+    if (hueco === actual) return;
+    const ahora = Date.now();
+    if (actual !== null) cambios = [...cambios, ahora];
+    if (hayVaiven(cambios, ahora)) {
+      quieto = true;
+      poner(0);
+      return;
+    }
+    poner(hueco);
   };
   medir();
   // iOS puede corregir su ventana sin avisar con «resize» (al volver de
@@ -46,6 +55,10 @@ export function vigilarHuecoInferior() {
   window.visualViewport?.addEventListener('resize', medir);
   window.addEventListener('pageshow', medir);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) medir(); });
-  window.addEventListener('orientationchange', () => setTimeout(medir, 300));
+  window.addEventListener('orientationchange', () => {
+    quieto = false;
+    cambios = [];
+    setTimeout(medir, 300);
+  });
   for (const ms of [250, 1000, 2500]) setTimeout(medir, ms);
 }

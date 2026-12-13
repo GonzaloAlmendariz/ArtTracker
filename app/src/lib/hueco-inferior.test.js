@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { huecoInferior, altoDePantalla, HUECO_MAXIMO } from './hueco-inferior.js';
+import { huecoInferior, altoDePantalla, hayVaiven, HUECO_MAXIMO, VAIVEN_MS } from './hueco-inferior.js';
 
 // Captura del dueño (12 dic, iPhone, app instalada): la pantalla mide 852 px,
 // la ventana 793 y la barra de estado 59. Faltan 59 px abajo.
@@ -32,4 +32,19 @@ test('el documento, la barra de abajo y las hojas usan el hueco medido', () => {
   assert.match(barra, /\.barra-inferior\s*\{[^}]*bottom:\s*calc\(-1 \* var\(--hueco-inferior, 0px\)\)/);
   const main = readFileSync(new URL('../main.jsx', import.meta.url), 'utf8');
   assert.match(main, /vigilarHuecoInferior\(\)/);
+});
+
+// Parpadeo del 13 dic: medir la caja de lo fijo hacía que la corrección se
+// persiguiera a sí misma y la barra saltaba sin parar.
+test('tres cambios seguidos del hueco son vaivén; cambios espaciados no', () => {
+  assert.equal(hayVaiven([1000, 1200], 1300), false);
+  assert.equal(hayVaiven([1000, 1200, 1400], 1400), true);
+  assert.equal(hayVaiven([0, VAIVEN_MS + 500, 2 * VAIVEN_MS + 1000], 2 * VAIVEN_MS + 1000), false);
+});
+
+test('el hueco se mide con la ventana, no con la caja de lo fijo', () => {
+  const app = readFileSync(new URL('../app/hueco-inferior.js', import.meta.url), 'utf8');
+  assert.match(app, /ventanaAlto: window\.innerHeight/);
+  assert.doesNotMatch(app, /function altoDeLoFijo/);
+  assert.match(app, /hayVaiven\(cambios, ahora\)/);
 });
