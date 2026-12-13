@@ -15,8 +15,9 @@ guía: es una app local de escritorio con otra lógica. De ella solo se toma có
 diseña y cómo revisa lo que diseña.
 
 La guía no unifica el estilo. Cada app conserva su identidad: ArtTracker en
-petróleo, sobria y plana; FlowTracker cálida y con vidrio, que es solo suyo. Lo
-común es la forma de decidir y de revisar, no los colores.
+petróleo, sobria y plana; FlowTracker cálida y con vidrio. ArtTracker usa vidrio
+en un solo lugar: la barra de abajo del teléfono (decisión del 13 de diciembre
+de 2026). Lo común es la forma de decidir y de revisar, no los colores.
 
 Si esta guía choca con la identidad de una app (`identity.json` o sus tokens),
 manda la identidad y la guía se corrige.
@@ -66,9 +67,15 @@ manda la identidad y la guía se corrige.
 - Ningún bloque lleva una franja de color a un lado (regla del 12 de diciembre
   de 2026).
 - Ninguna caja lleva un brillo claro arriba (regla del 12 de diciembre de 2026).
+  El vidrio es la excepción: su filo claro es parte del material.
 - El vidrio va solo donde vale la pena: en lo que flota sobre el contenido,
-  como la barra de navegación, los menús, las hojas y los avisos. Hoy solo
-  FlowTracker lo usa. Un botón nunca es de vidrio.
+  como la barra de navegación, los menús, las hojas y los avisos. FlowTracker
+  lo usa en todo lo que flota. ArtTracker solo en la barra de abajo del
+  teléfono: la cápsula de pestañas y el círculo de Buscar que va a su lado
+  (13 de diciembre de 2026). Un botón dentro del contenido nunca es de vidrio.
+- Los valores del vidrio son tokens de la app (en ArtTracker,
+  `--vidrio-barra-*` en `theme.css` y `dark-theme.css`), con un juego para
+  claro y otro para oscuro.
 - Los colores de éxito, alerta y peligro no se cambian por el color de la marca
   o de la sección.
 - El texto cumple contraste AA en modo claro y oscuro.

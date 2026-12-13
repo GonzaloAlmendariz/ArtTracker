@@ -19,7 +19,8 @@
   }
 
   /* Tab bar de iOS: cuatro pestañas en una cápsula flotante y Buscar en un
-     círculo aparte; el contenido pasa por debajo con el fondo esmerilado. */
+     círculo aparte; el contenido pasa por debajo, visto a través del vidrio
+     (dueño, 13 dic 2026: el único vidrio de ArtTracker, tokens en theme.css). */
   .barra-inferior {
     position: fixed;
     left: 0; right: 0; bottom: calc(-1 * var(--hueco-inferior, 0px));
@@ -33,11 +34,11 @@
   .barra-inferior-pestanas,
   .barra-inferior-buscar {
     pointer-events: auto;
-    background: color-mix(in srgb, var(--surface-2) 82%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    backdrop-filter: blur(20px) saturate(1.6);
-    border: 1px solid var(--border);
-    box-shadow: var(--shadow-popover);
+    background: var(--vidrio-barra-fondo);
+    -webkit-backdrop-filter: var(--vidrio-barra-filtro);
+    backdrop-filter: var(--vidrio-barra-filtro);
+    border: 0;
+    box-shadow: var(--vidrio-barra-sombra);
   }
   .barra-inferior-pestanas {
     flex: 1;
@@ -100,7 +101,13 @@
   }
   .barra-inferior .barra-inferior-item * { font-size: var(--text-micro); font-weight: 600; line-height: 1.2; }
   .barra-inferior .barra-inferior-item svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
-  .barra-inferior-celda.is-activo .barra-inferior-item { color: var(--primary); background: var(--primary-soft); border-radius: var(--radius-pill); }
+  /* El destino activo: una gota más clara dentro del vidrio. */
+  .barra-inferior-celda.is-activo .barra-inferior-item {
+    color: var(--primary);
+    background: var(--vidrio-barra-activo);
+    box-shadow: var(--vidrio-barra-activo-sombra);
+    border-radius: var(--radius-pill);
+  }
   .barra-inferior-celda.is-activo .barra-inferior-item svg { stroke-width: 2.25; }
   .barra-inferior .barra-inferior-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 
