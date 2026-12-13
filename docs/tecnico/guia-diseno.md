@@ -174,6 +174,30 @@ computador, sin apretarlo en 390 px. En concreto:
   un botón.
 - El buscador ocupa la pantalla, encima del teclado, con el foco tranquilo.
 
+**La forma sale de lo que hace cada cosa** (dueño, 13 dic 2026). En el
+teléfono la forma no se elige pieza por pieza: la decide la función, y los
+radios tienen que encajar entre sí. Es armonía geométrica, no gusto.
+
+- Lo que se toca es píldora: botones, pestañas, selectores de vista, filtros,
+  el buscador y los grupos de flechas. Si solo lleva un icono, es un círculo,
+  como el «+» de abajo. En una misma fila no conviven botones rectos y
+  ovalados.
+- Lo que contiene es caja, con el radio de su nivel en la escala: hoja y
+  diálogo 16, tarjeta y panel 12. Lo que va dentro de una caja lleva el radio
+  de afuera menos el aire que los separa, para que las dos curvas corran
+  paralelas.
+- Los campos de un formulario (texto, fecha, persona) se quedan con el radio
+  de control, 8: se leen como parte del formulario y no como botones. El
+  buscador es la excepción porque es un control, no un campo.
+- Las marcas dentro de una fila de lista (confirmar realizado, vincular) y
+  los encabezados de tabla que ordenan
+  conservan el radio de control, como una casilla.
+- Una píldora no va pegada a la esquina de una caja: deja hacia la esquina al
+  menos el mismo aire que hacia los lados, para que su curva no choque con la
+  de la caja.
+- No hay radios fuera de la escala ni a medio camino entre caja y píldora.
+- En escritorio, por ahora, los botones conservan el radio de control.
+
 **Revisiones que corren sin abrir la app.**
 
 | Comando | Qué revisa | En cada PR |
