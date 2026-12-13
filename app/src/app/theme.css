@@ -139,6 +139,9 @@
 /* ---------- Base ---------- */
 * { box-sizing: border-box; margin: 0; }
 html, body, #root { height: 100%; }
+/* App instalada en el iPhone: el documento llega hasta el borde de abajo
+   (ver lib/hueco-inferior.js). Fuera de esa falla, el hueco vale 0. */
+html { height: calc(100% + var(--hueco-inferior, 0px)); }
 body {
   font-family: var(--font-ui);
   font-size: var(--text-body);

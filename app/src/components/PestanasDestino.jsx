@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { navigationPath } from '../app/navigation.js';
+import { corrimientoDeTira } from '../lib/tira-pestanas.js';
 import './pestanas-destino.css';
 
 // El shell deja aquí las pestañas del destino actual; PageHeader las dibuja en
@@ -23,14 +24,16 @@ export default function PestanasDestino({ destino, pestanas, proyectoId = null, 
   // se sabía dónde estabas. Se corre la tira, sin mover la página, para que
   // la activa quede a la vista.
   useLayoutEffect(() => {
+    // La tira arranca en el borde de una pestaña entera: antes quedaba una
+    // astilla de la anterior pegada al borde izquierdo (dueño, 12 dic).
     const tira = ref.current;
-    const activa = tira?.querySelector('.pestanas-destino-item.active');
-    if (!tira || !activa || tira.scrollWidth <= tira.clientWidth) return;
-    const izquierda = activa.getBoundingClientRect().left - tira.getBoundingClientRect().left + tira.scrollLeft;
-    const derecha = izquierda + activa.offsetWidth;
-    if (izquierda < tira.scrollLeft || derecha > tira.scrollLeft + tira.clientWidth) {
-      tira.scrollLeft = Math.max(0, derecha - tira.clientWidth + activa.offsetWidth / 2);
-    }
+    if (!tira || tira.scrollWidth <= tira.clientWidth) return;
+    const enlaces = [...tira.querySelectorAll('.pestanas-destino-item')];
+    const activa = enlaces.findIndex((enlace) => enlace.classList.contains('active'));
+    if (activa < 0) return;
+    const origen = tira.getBoundingClientRect().left - tira.scrollLeft;
+    const items = enlaces.map((enlace) => ({ inicio: enlace.getBoundingClientRect().left - origen, ancho: enlace.offsetWidth }));
+    tira.scrollLeft = corrimientoDeTira({ items, activa, anchoVisible: tira.clientWidth, actual: tira.scrollLeft });
   }, [pathname]);
   if (!destino || pestanas.length < 2) return null;
   return (

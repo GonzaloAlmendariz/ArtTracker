@@ -92,7 +92,7 @@ function TrayectoriaSemanal({ responsables, semanas, matriz, datos }) {
           <span className="capacity-over-key"><i aria-hidden="true" /> sobre capacidad</span>
         </div>
       </header>
-      <BarrasApiladas columnas={columnas} size="wide" formatoTotal={(valor) => `${fmtDias(valor)} ${unidadDias(valor)}`} />
+      <BarrasApiladas columnas={columnas} size="wide" formatoTotal={(valor) => `${fmtDias(valor)} ${unidadDias(valor)}`} formatoCorto={fmtDias} />
       <footer className="capacity-series-legend">
         <LeyendaDistribucion
           label="Carga por integrante"

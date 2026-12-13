@@ -12,7 +12,7 @@ const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
 // Ajustes › Módulos (núcleo simple). El núcleo (proyectos, plan, entregables,
 // notas y calendario) siempre está; lo demás se enciende aquí. Apagar oculta
 // el módulo del menú y sus alertas, y no borra ni cambia sus datos.
-export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = false }) {
+export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = false, accesoAbierto = false }) {
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
       <AppDialogHeader
@@ -21,6 +21,12 @@ export default function AjustesModulos({ data, mutate, onCerrar, soloLectura = f
         onClose={onCerrar}
       />
       <div className="astryx-dialog-cuerpo form-stack">
+        {accesoAbierto && (
+          <div className="ajustes-acceso-abierto" role="status">
+            <strong>Acceso abierto</strong>
+            <span>Quien tenga la dirección de la app web puede ver y editar. Es temporal: ciérralo antes de subir datos de clientes.</span>
+          </div>
+        )}
         <p className="ajustes-modulos-intro">
           Proyectos, plan, entregables, notas y calendario siempre están. Enciende solo lo que
           uses: lo apagado sale del menú y deja de avisar, y sus datos se conservan tal cual.
