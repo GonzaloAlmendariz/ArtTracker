@@ -157,62 +157,67 @@ copiar:
    captura en escritorio y en teléfono, en claro y en oscuro, no solo con las
    pruebas en verde.
 
-## 10. Criterios para cada revisión
+## 10. Criterios para cada cambio de diseño
 
-Salen de la revisión de ArtTracker del 12 y 13 de diciembre de 2026, en la que
-la barra de abajo del iPhone pasó por cinco PR antes de quedar bien. Sirven para
-cualquier revisión de ArtTracker o FlowTracker, sobre todo cuando algo solo se
-ve en el iPhone.
+Valen para cualquier cambio de diseño o de interfaz, en ArtTracker o en
+FlowTracker, y en cualquier pantalla. Son la forma de trabajar, no una lista de
+casos.
 
 ### Antes de tocar código
 
-1. **Buscar cuándo empezó la falla.** Revisar en el historial del repo qué PR
-   cambió esa parte. Si la falla empezó con un cambio, primero se evalúa
+1. **Buscar cuándo empezó la falla.** El historial del repo dice qué cambio
+   tocó esa parte. Si la falla empezó con un cambio, primero se evalúa
    deshacerlo, antes de poner otro arreglo encima.
-2. **Comparar con la app hermana.** Si la otra app resuelve lo mismo y se ve
-   bien en el iPhone del dueño, se usa su solución, salvo que haya una razón
-   concreta para no hacerlo. De la app hermana se toma la lógica; el estilo
-   sigue la identidad de cada una (por ejemplo, cada app tiene su vidrio).
-3. **Quitar la causa antes que compensarla.** Si el arreglo consiste en medir
-   algo con JavaScript para corregirlo, la causa suele estar en otra parte.
-   Primero se intenta resolver con HTML y CSS.
+2. **Mirar primero lo que ya funciona.** Si la app hermana, u otra pantalla de
+   la misma app, resuelve lo mismo y se ve bien, se parte de esa solución, salvo
+   que haya una razón concreta para no hacerlo. Se toma la lógica; el estilo
+   sigue la identidad de cada app (por ejemplo, cada app tiene su vidrio).
+3. **Quitar la causa antes que compensarla.** Un arreglo que mide algo en
+   tiempo de ejecución para corregirlo suele esconder una causa en otra parte.
+   Primero se intenta resolver con estructura y estilo (HTML y CSS).
 4. **Acordar el concepto antes de construir.** Qué va en una barra, un panel,
-   un botón flotante o unas pestañas se le propone al dueño en un mensaje
-   corto, con el modelo de la app hermana al lado. Se construye después de su
-   respuesta.
+   un botón flotante o unas pestañas, y qué se repite o no entre ellos, se le
+   propone al dueño en un mensaje corto, con un modelo de referencia al lado.
+   Se construye después de su respuesta. Lo mismo vale para agregar o quitar
+   elementos que nadie pidió.
+5. **Fijar el criterio antes que la pieza.** Si el cambio toca formas, radios,
+   colores o materiales, primero se revisa qué dice esta guía y, si no dice
+   nada, se acuerda la regla y se escribe aquí. Así no se corrige pieza por
+   pieza en varios PR.
 
-### Qué se comprueba en el entorno de trabajo y qué solo en el iPhone
+### Qué se puede comprobar en el entorno de trabajo y qué no
 
 - **Se comprueba en el entorno de trabajo:** cálculos, estructura, textos,
-  formas, radios, contraste, y cómo se ve en un navegador tipo Chrome en
-  teléfono, iPad y PC.
-- **Solo en el iPhone con la app instalada:** la barra de estado, las zonas
-  seguras de arriba y abajo, la altura real de la ventana, el desenfoque del
-  vidrio en Safari y todo lo que dependa de cómo se instaló la app.
+  formas, radios, contraste, y cómo se ve en un navegador en teléfono, tablet y
+  escritorio, en claro y en oscuro.
+- **Solo en el dispositivo real:** lo que depende del sistema operativo, del
+  navegador o de cómo se instaló la app. Por ejemplo, la barra de estado, las
+  zonas seguras, la altura real de la ventana, los efectos de desenfoque en
+  Safari o el comportamiento de la app instalada.
 - **Cómo pedir la prueba:** un mensaje que diga qué abrir, qué mirar y qué
-  captura mandar. Con una pantalla de diagnóstico en Ajustes que muestre el
-  alto de la ventana y las zonas seguras, una sola captura da los números.
-- **Cómo reportarlo:** «las pruebas pasan, falta verlo en tu iPhone». Nunca
-  «ya llega al borde» si no se vio.
+  captura mandar. Si una prueba se repite, conviene una pantalla de diagnóstico
+  en Ajustes que muestre los datos que hacen falta en una sola captura.
+- **Cómo reportarlo:** decir qué se comprobó y qué falta ver en el
+  dispositivo. Nunca dar por hecho algo que no se vio.
 
 ### Cuántos intentos antes de parar
 
-- **Un PR por síntoma.** Cada falla que solo se ve en el iPhone va en su propio
-  PR, sin mezclarla con otros cambios, y no se vuelve a tocar hasta que el
-  dueño confirme cómo quedó.
+- **Un PR por síntoma.** Una falla que solo se ve en el dispositivo real va en
+  su propio PR, sin mezclarla con otros cambios, y no se vuelve a tocar hasta
+  que el dueño confirme cómo quedó.
 - **Al segundo intento fallido, parar.** No se publica un tercer parche. Se
-  busca la causa desde el principio, se compara con la app hermana y se explica
-  el nuevo plan antes de cambiar nada.
+  busca la causa desde el principio, se compara con lo que ya funciona y se
+  explica el nuevo plan antes de cambiar nada.
 - **Si un arreglo trae una falla nueva, se deshace** antes de probar otro.
 
 ### Antes de unir un PR
 
 - **Esperar la revisión automática de GitHub** y resolver lo que marque, o
   explicar por qué no.
-- **Decir en el PR qué no se pudo comprobar**, para que el dueño sepa qué mirar
-  en su iPhone.
-- **Contrastar con esta guía:** formas, radios, vidrio y botones según los
-  criterios acordados, y `npm run check:tokens` en verde.
+- **Decir en el PR qué no se pudo comprobar**, para que el dueño sepa qué
+  mirar y dónde.
+- **Contrastar con esta guía:** formas, radios, color, vidrio y botones según
+  los criterios acordados, y `npm run check:tokens` en verde.
 
 ## En ArtTracker
 
