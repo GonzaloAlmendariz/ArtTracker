@@ -768,10 +768,13 @@ function Shell({ tema, onCambiarTema }) {
       <VolverA />
       <main className="app-main">
         <BarraSuperior
-          grupos={gruposRiel}
-          seccionActivaId={contextoActualRuta ? `${contextoActualRuta.moduleId}:${contextoActualRuta.sectionId}` : null}
+          proyectos={objetoProyectos}
           onBuscar={abrirPaleta}
           onAjustes={() => setAjustesAbierto(true)}
+          onCatalogos={() => setCatalogosAbierto(true)}
+          onPersonas={moduloActivoAjuste(ajustes, 'equipo') ? undefined : () => navigate('/equipo/integrantes')}
+          tema={tema}
+          onCambiarTema={() => onCambiarTema?.(tema === 'dark' ? 'light' : 'dark')}
         />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
@@ -815,7 +818,7 @@ function Shell({ tema, onCambiarTema }) {
         </ModosContext.Provider>
         </PestanasContext.Provider>
       </main>
-      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} puedeEscribir={!soloLectura} />
+      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} puedeEscribir={!soloLectura && grupoActual?.id !== 'calendario'} />
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />

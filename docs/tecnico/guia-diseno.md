@@ -157,6 +157,23 @@ secundaria y `.btn-quiet` para la discreta, más `Button` e `IconButton` de
 Astryx. Ya son planos: la identidad 1.3 dejó el primario sin degradado ni
 brillo.
 
+**El teléfono es para consultar y lo rápido** (dueño, 13 dic 2026). En el
+iPhone el toque es delicado: ahí se mira y se hacen acciones rápidas con
+toques cómodos; lo pesado (arrastrar en la grilla, filtros densos, importar,
+exportar, recuperar copias, conectar calendarios) queda para el iPad y el
+computador, sin apretarlo en 390 px. En concreto:
+
+- La barra de abajo lleva los grupos; las pestañas de arriba, sus secciones.
+  El panel lateral no repite ninguna de las dos: lleva solo lo que no tiene
+  otro camino (los proyectos para saltar de uno a otro, Catálogos y el modo
+  oscuro), como el cajón de FlowTracker.
+- Una sola forma de crear por pantalla: el «+» redondo de abajo. En el
+  Calendario crea un evento; en el resto escribe una nota. El botón de arriba
+  que haría lo mismo no se muestra en el teléfono.
+- El Calendario en el teléfono tiene Agenda y Día; los filtros van juntos en
+  un botón.
+- El buscador ocupa la pantalla, encima del teclado, con el foco tranquilo.
+
 **Revisiones que corren sin abrir la app.**
 
 | Comando | Qué revisa | En cada PR |

@@ -210,7 +210,9 @@ export default function Bitacora({
             <button ref={pegarRef} className="btn-ghost" onClick={() => setPegando(true)}>
               <IconPegarReporte aria-hidden="true" /> Pegar un correo
             </button>
-            <button ref={registrarRef} className="btn-cta" onClick={() => setEscribiendo(true)}>
+            {/* En el teléfono, el «+» redondo de abajo ya escribe una nota:
+                una sola forma de crear (dueño, 13 dic 2026). */}
+            <button ref={registrarRef} className="btn-cta solo-escritorio" onClick={() => setEscribiendo(true)}>
               <IconAgregar aria-hidden="true" /> Escribir nota
             </button>
           </>

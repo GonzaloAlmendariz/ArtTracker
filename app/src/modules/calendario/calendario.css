@@ -506,6 +506,14 @@
   overflow: hidden;
 }
 .cal-timed-block small { max-height: 1lh; overflow: hidden; }
+.cal-timed-titulo-corto { display: none; }
+/* Bloque de media hora o menos (unos 40 px): hora y título en una línea. */
+@container (max-height: 2.5rem) {
+  .cal-timed-head time { flex: none; }
+  .cal-timed-titulo-corto { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-micro); font-weight: 600; }
+  .cal-timed-block strong { display: none; }
+  .cal-timed-fin { display: none; }
+}
 @container (max-height: 4.5rem) { /* var() no vale en la condición: 72 px */
   .cal-timed-block small { display: none; }
   .cal-timed-block strong { --cal-timed-pie: 0px; }
@@ -978,4 +986,21 @@
    valores se cortaban («15 minutos ante», «Sala o direcció»). */
 @media (max-width: 767px) {
   .cal-form-grid, .cal-reschedule-form .cal-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Teléfono (dueño, 13 dic 2026): Agenda y Día, los filtros juntos en un
+   botón y el «+» redondo como única forma de crear. Nada se sale a lo ancho. */
+@media (max-width: 767px) {
+  .cal-filtros-boton { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--toque-minimo, 44px); }
+  .cal-filtros-boton b { min-width: var(--space-5); padding: 0 var(--space-1); border-radius: var(--radius-pill); background: var(--brand-primary); color: var(--on-primary); font-size: var(--text-caption); }
+  .cal-filtros-telefono { display: grid; gap: var(--space-3); padding: var(--space-2) 0; min-width: min(80vw, 320px); }
+  .cal-filtros-telefono > *, .cal-filtros-telefono .view-filter, .cal-filtros-telefono .view-filter select { width: 100%; max-width: none; }
+  .cal-filtros-telefono .view-filter select { min-height: var(--toque-minimo, 44px); }
+  .cal-filtros-telefono .cal-search { display: flex; width: 100%; min-height: var(--toque-minimo, 44px); }
+  .cal-filtros-telefono .cal-search input { font-size: var(--text-body); }
+  /* Con dos vistas, el nombre cabe y se lee mejor que el icono solo. */
+  .cal-toolbar .cal-view-switch .seg-switch-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .cal-filtros-telefono .cal-history-toggle { justify-self: start; min-height: var(--toque-minimo, 44px); }
+  .cal-toolbar .cal-nav { flex-wrap: nowrap; min-width: 0; }
+  .cal-toolbar .cal-periodo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

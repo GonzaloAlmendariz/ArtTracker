@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAXIMO_PESTANAS, pestanasDeBarra, RUTA_ESCRIBIR_NOTA, seccionesDelPanel } from './barra-telefono.js';
+import { herramientasDelPanel, MAXIMO_PESTANAS, pestanasDeBarra, proyectosDelPanel, RUTA_ESCRIBIR_NOTA, TOPE_PROYECTOS } from './barra-telefono.js';
 
 const grupos = [
   { id: 'hoy', titulo: 'Hoy', corto: 'Hoy', path: '/panorama/hoy', conAviso: true, secciones: [{ id: 'panorama:hoy', titulo: 'Prioridades', to: '/panorama/hoy' }] },
@@ -33,11 +33,25 @@ test('el aviso de urgentes va solo en Hoy y solo si hay', () => {
   assert.equal(pestanasDeBarra(grupos, null, { total: 0 })[0].aviso, null);
 });
 
-test('el panel lista lugares con ruta y deja fuera los modos y lo que pide proyecto', () => {
-  const panel = seccionesDelPanel(grupos, 'panorama:vista-general');
-  assert.deepEqual(panel.map((g) => g.id), ['hoy', 'proyectos']);
-  assert.deepEqual(panel[1].items.map((i) => i.titulo), ['Todos los proyectos']);
-  assert.equal(panel[1].items[0].activo, true);
+test('el panel no repite: lleva proyectos y herramientas, no grupos ni pestañas', () => {
+  const herramientas = herramientasDelPanel({ conPersonas: false });
+  const nombres = herramientas.map((h) => h.titulo);
+  const enBarraOPestanas = grupos.flatMap((g) => [g.titulo, ...g.secciones.map((s) => s.titulo)]);
+  assert.equal(nombres.some((n) => enBarraOPestanas.includes(n)), false);
+  assert.equal(nombres.includes('Ajustes'), false);
+  assert.deepEqual(herramientas.map((h) => h.id), ['catalogos']);
+  assert.deepEqual(herramientasDelPanel({ conPersonas: true }).map((h) => h.id), ['personas', 'catalogos']);
+});
+
+test('los proyectos del panel: fijados primero, luego activos, con tope y el abierto siempre', () => {
+  const p = (id, extra = {}) => ({ id, nombre: id.toUpperCase(), fase: 'en-curso', ...extra });
+  const proyectos = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((id) => p(id));
+  const { fijados, activos } = proyectosDelPanel({ proyectos, fijados: ['c'], recientes: ['h', 'g'] });
+  assert.deepEqual(fijados.map((x) => x.id), ['c']);
+  assert.equal(fijados.length + activos.length, TOPE_PROYECTOS);
+  assert.deepEqual(activos.slice(0, 2).map((x) => x.id), ['h', 'g']);
+  const conAbierto = proyectosDelPanel({ proyectos, fijados: ['c'], recientes: ['h', 'g'], proyecto: proyectos[5] });
+  assert.ok([...conAbierto.fijados, ...conAbierto.activos].some((x) => x.id === 'f'));
 });
 
 test('Escribir nota abre el editor de la Bitácora, como la paleta', () => {

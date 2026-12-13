@@ -13,6 +13,7 @@ import { antetituloDe } from '../app/destinos.js';
 import { textoPlano } from '../lib/bitacora-format.js';
 import { RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
 import './paleta.css';
+import { useEnTelefono } from '../lib/use-en-telefono.js';
 
 const DESCRIPCION_MODULO = {
   panorama: 'fechas clave, avance y alertas de la cartera',
@@ -32,25 +33,33 @@ const conVariantes = (lista) => [...new Set(lista.flatMap((texto) => [texto, sin
 // En el teléfono (12 dic) la paleta es un buscador: sin pie de teclas ni
 // «Ver atajos de teclado», un texto de ayuda que cabe y «Cancelar» para
 // cerrar, como el buscador de iOS.
-const CONSULTA_TELEFONO = '(max-width: 767px)';
-function useEnTelefono() {
-  const [enTelefono, setEnTelefono] = useState(() => window.matchMedia?.(CONSULTA_TELEFONO).matches ?? false);
-  useEffect(() => {
-    const consulta = window.matchMedia?.(CONSULTA_TELEFONO);
-    if (!consulta) return undefined;
-    const alCambiar = () => setEnTelefono(consulta.matches);
-    consulta.addEventListener('change', alCambiar);
-    return () => consulta.removeEventListener('change', alCambiar);
-  }, []);
-  return enTelefono;
-}
-
 const seccionesDe = (modulo) => modulo.items.flatMap((item) => (
   item.kind === 'group' ? item.items : [item]
 ));
 
 export default function Paleta({ abierta, onOpenChange, data, acciones, recientes = [] }) {
   const enTelefono = useEnTelefono();
+  // En el teléfono el buscador ocupa la parte visible sobre el teclado: así
+  // la lista no queda detrás del teclado (dueño, 13 dic 2026).
+  useEffect(() => {
+    if (!enTelefono || !abierta) return undefined;
+    const vv = window.visualViewport;
+    const raiz = document.documentElement;
+    const medir = () => {
+      if (!vv) return;
+      raiz.style.setProperty('--paleta-alto', `${Math.round(vv.height)}px`);
+      raiz.style.setProperty('--paleta-arriba', `${Math.round(vv.offsetTop)}px`);
+    };
+    medir();
+    vv?.addEventListener('resize', medir);
+    vv?.addEventListener('scroll', medir);
+    return () => {
+      vv?.removeEventListener('resize', medir);
+      vv?.removeEventListener('scroll', medir);
+      raiz.style.removeProperty('--paleta-alto');
+      raiz.style.removeProperty('--paleta-arriba');
+    };
+  }, [enTelefono, abierta]);
   const source = useMemo(() => {
     const fijados = new Set(data.ajustes?.proyectosFijados ?? []);
     // Recientes (ola 3, dic 2026): los últimos proyectos abiertos encabezan la
@@ -85,7 +94,9 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       { id: 'act:lecciones', label: 'Ver lecciones aprendidas', auxiliaryData: { group: 'Acciones', aliases: ['lecciones', 'aprendizajes', 'lecciones aprendidas', 'qué funcionó', 'mejorar'] } },
       ...(enTelefono ? [] : [{ id: 'act:atajos', label: 'Ver atajos de teclado', auxiliaryData: { group: 'Acciones', aliases: ['teclado', 'atajos', 'ayuda', 'shortcuts'] } }]),
       { id: 'act:catalogos', label: 'Editar catálogos (categorías y estados)', auxiliaryData: { group: 'Acciones' } },
-      { id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } },
+      // Recuperar copias, exportar e importar se quedan para el iPad y el
+      // computador (dueño, 13 dic 2026: en el iPhone, consultar y lo rápido).
+      ...(enTelefono ? [] : [{ id: 'act:respaldos', label: 'Abrir historial de recuperación', auxiliaryData: { group: 'Acciones', aliases: ['backup', 'respaldo', 'restaurar'] } }]),
       // Las secciones antes que los módulos: «decisiones» debe abrir el
       // Decisiones y no el módulo que lo contiene.
       ...NAVIGATION_MODULES.flatMap((modulo) => seccionesDe(modulo).filter((seccion) => seccionEnMenu(data?.ajustes, modulo.id, seccion.id)).map((seccion) => ({
@@ -173,8 +184,10 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
         label: persona.nombre,
         auxiliaryData: { group: 'Personas', aliases: [ROL_LABEL[persona.rol] ?? '', 'persona', 'integrante'] },
       })),
-      { id: 'act:exportar', label: 'Exportar datos a JSON', auxiliaryData: { group: 'Acciones' } },
-      { id: 'act:importar', label: 'Importar datos desde JSON', auxiliaryData: { group: 'Acciones' } },
+      ...(enTelefono ? [] : [
+        { id: 'act:exportar', label: 'Exportar datos a JSON', auxiliaryData: { group: 'Acciones' } },
+        { id: 'act:importar', label: 'Importar datos desde JSON', auxiliaryData: { group: 'Acciones' } },
+      ]),
     ];
     return createStaticSource(items, {
       keywords: (item) => conVariantes([item.label, ...(item.auxiliaryData?.aliases ?? [])]),
@@ -229,7 +242,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
       onOpenChange={onOpenChange}
       searchSource={source}
       label="Paleta de comandos"
-      maxHeight={enTelefono ? '88dvh' : undefined}
+      maxHeight={enTelefono ? '100%' : undefined}
       input={enTelefono ? (
         <CommandPaletteInput
           placeholder="Proyectos, personas o acciones"

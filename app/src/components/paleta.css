@@ -14,8 +14,23 @@
    lados (el anillo de foco tocaba el borde), «Cancelar» a la derecha y sin
    el pie de teclas, que en un teléfono no sirve. */
 @media (max-width: 767px) {
-  dialog.astryx-dialog:has(.paleta-pie-movil) {
-    height: 88dvh !important;
+  /* Pantalla completa, como el buscador de iOS (dueño, 13 dic 2026): la
+     hoja a media altura dejaba la página detrás y el teclado tapaba la lista.
+     El alto y la posición siguen a la parte visible sobre el teclado
+     (Paleta.jsx los toma de visualViewport). */
+  dialog.astryx-dialog:modal:not(.fullscreen):has(.paleta-pie-movil) {
+    inset: auto 0 auto 0 !important;
+    top: var(--paleta-arriba, 0px) !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: var(--paleta-alto, 100dvh) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding-top: env(safe-area-inset-top);
+    border-radius: 0 !important;
+    border: 0 !important;
+    /* Opaco: la página no se transparenta detrás de la lista. */
+    background: var(--surface) !important;
   }
   dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-layout-footer { display: none; }
   dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input {
@@ -40,8 +55,14 @@
     background: var(--surface-2);
     font-size: var(--text-body);
   }
-  /* Un solo anillo al enfocar: el del kit, sin el borde debajo. */
-  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input:focus-visible { border-color: transparent; }
+  /* Foco tranquilo, como en iOS: el campo ya tiene el cursor; sin el anillo
+     grueso del kit, solo el borde un poco más marcado. */
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input:focus,
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input:focus-visible {
+    box-shadow: none !important;
+    border-color: var(--border-strong);
+  }
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input:focus-within { outline: none; box-shadow: none; }
   .paleta-cancelar {
     min-height: var(--toque-minimo, 44px);
     padding: 0 var(--space-1);
@@ -54,4 +75,12 @@
     cursor: pointer;
   }
   .paleta-cancelar:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: var(--radius-control); }
+}
+
+/* El anillo global de foco va en capa con !important: solo la capa
+   `arttracker` lo anula (ver formularios.css). */
+@layer arttracker {
+  @media (max-width: 767px) {
+    dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input:focus-visible { outline: 0 !important; }
+  }
 }

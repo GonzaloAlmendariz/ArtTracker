@@ -67,7 +67,8 @@
     height: calc(var(--toque-minimo) + var(--space-3));
     padding: 0;
     border: 0;
-    border-radius: var(--radius-surface);
+    /* Redondo, como el «+» de FlowTracker y de Drive (dueño, 13 dic). */
+    border-radius: var(--radius-pill);
     background: var(--brand-primary);
     color: var(--on-primary);
     box-shadow: var(--shadow-card);
@@ -420,6 +421,8 @@
   .app-shell .view-bar-modes { max-width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
   .app-shell .view-bar-modes::-webkit-scrollbar { display: none; }
   .app-shell .view-bar-modes .seg-switch { flex: none; }
+  /* Lo que el «+» de abajo ya hace no se repite arriba (dueño, 13 dic). */
+  .app-shell .solo-escritorio { display: none; }
 }
 
 /* Encabezado con pestañas en el celular (dueño, 12 dic): antetítulo,
@@ -629,4 +632,118 @@
      que dejaba media pantalla vacía. */
   .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
   .app-shell .capacity-forecast .grafico { height: auto; }
+}
+
+/* Panel lateral del teléfono (dueño, 13 dic 2026): como el cajón de
+   FlowTracker, una hoja que entra desde la izquierda con lo que no tiene otro
+   camino (BarraSuperior.jsx). Respeta las zonas seguras arriba y abajo: la
+   primera versión dejaba «ArtTracker» bajo la barra de estado y el pie
+   pegado al borde. Sin raya de color en el canto. */
+@media (max-width: 767px) {
+  .panel-lateral {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: hidden;
+    outline: none;
+  }
+  .panel-lateral::backdrop {
+    background: var(--color-overlay);
+    animation: panel-lateral-velo var(--dur-panel) var(--ease-out);
+  }
+  .panel-lateral-hoja {
+    position: absolute;
+    top: 0; bottom: 0; left: 0;
+    width: min(calc(100vw - var(--space-9)), 320px);
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-high);
+    animation: panel-lateral-entra var(--dur-panel) var(--ease-out);
+  }
+  .panel-lateral-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-lateral-cabeza strong { font-size: var(--text-title); font-weight: 650; }
+  .panel-lateral-lista {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--space-2) 0;
+  }
+  .panel-lateral-grupo { display: grid; padding: var(--space-2) 0; }
+  .panel-lateral-grupo + .panel-lateral-grupo { border-top: 1px solid var(--border); }
+  .panel-lateral-grupo h3 {
+    margin: 0;
+    padding: var(--space-2) var(--space-5) var(--space-1);
+    color: var(--text-faint);
+    font-size: var(--text-caption);
+    font-weight: 650;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .panel-lateral-fila {
+    width: 100%;
+    min-height: calc(var(--toque-minimo) + var(--space-2));
+    display: grid;
+    grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-5);
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .panel-lateral-fila.is-actual { background: var(--primary-soft); }
+  .panel-lateral-fila:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+  .panel-lateral-icono { display: grid; place-items: center; color: var(--text-faint); }
+  .panel-lateral-icono > svg { width: var(--space-5); height: var(--space-5); }
+  .panel-lateral-texto { display: grid; gap: 2px; min-width: 0; }
+  .panel-lateral-texto strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .panel-lateral-texto small { color: var(--text-faint); font-size: var(--text-caption); }
+  .panel-lateral-pie { padding: var(--space-2) 0 var(--space-3); border-top: 1px solid var(--border); }
+  /* Interruptor del modo oscuro: plano, como los de Ajustes. */
+  .panel-lateral-interruptor {
+    position: relative;
+    width: calc(var(--space-8) + var(--space-1));
+    height: var(--space-6);
+    border-radius: var(--radius-pill);
+    background: var(--border-strong);
+    transition: background var(--dur-base) var(--ease-out);
+  }
+  .panel-lateral-interruptor::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: calc(var(--space-6) - 4px);
+    height: calc(var(--space-6) - 4px);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  [aria-checked="true"] > .panel-lateral-interruptor { background: var(--brand-primary); }
+  [aria-checked="true"] > .panel-lateral-interruptor::after { transform: translateX(calc(var(--space-8) + var(--space-1) - var(--space-6))); }
+}
+@keyframes panel-lateral-entra { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes panel-lateral-velo { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .panel-lateral-hoja, .panel-lateral::backdrop { animation: none; }
 }
