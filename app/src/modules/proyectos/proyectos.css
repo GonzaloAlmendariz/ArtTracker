@@ -256,6 +256,13 @@
 .ficha-resumen-card .view-region-body { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
 /* El "Abrir X" ancla como pie de tarjeta al fondo de la región. */
 .ficha-resumen-card .view-region-body > .btn-quiet:last-child { margin-top: auto; }
+/* En este cuerpo en columna (flex), el pie tiene que estirarse a lo ancho:
+   con `align-self: end` de la regla general quedaba pegado a la derecha, con
+   su filete a medio ancho y el texto tocando el borde de la tarjeta. */
+.ficha-resumen-card .view-region-body > .btn-quiet:last-child { align-self: stretch; }
+/* Estas tarjetas no se desplazan por dentro: sin la canaleta reservada de la
+   barra de desplazamiento, el pie llega al borde derecho como al izquierdo. */
+.ficha-resumen-card .view-region-body { scrollbar-gutter: auto; }
 .ficha-resumen-card p { color: var(--text-faint); font-size: var(--text-note); line-height: 1.45; }
 /* Vacíos de cobertura en ámbar: el hueco se declara, no se disimula. */
 .ficha-resumen-card .ficha-resumen-alerta {

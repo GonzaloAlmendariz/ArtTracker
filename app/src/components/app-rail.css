@@ -194,13 +194,13 @@
 .riel-c-item.is-disabled { color: var(--text-faint); cursor: not-allowed; }
 
 .riel-c-icono { position: relative; flex: none; display: grid; place-items: center; width: var(--icon-prominent); height: var(--icon-prominent); }
-.riel-c-icono svg {
+.riel-c-icono > svg {
   width: var(--icon-prominent); height: var(--icon-prominent); stroke-width: 1.5;
   transition: stroke-width var(--dur-base) var(--ease-std), transform var(--dur-press) var(--ease-out);
 }
-.riel-c-item.active .riel-c-icono svg { stroke-width: 2; }
-.riel-c-item:active .riel-c-icono svg { transform: scale(var(--press-icono)); }
-.riel-c-item.is-pop .riel-c-icono svg { animation: riel-c-pop var(--dur-pop) var(--ease-arrive); }
+.riel-c-item.active .riel-c-icono > svg { stroke-width: 2; }
+.riel-c-item:active .riel-c-icono > svg { transform: scale(var(--press-icono)); }
+.riel-c-item.is-pop .riel-c-icono > svg { animation: riel-c-pop var(--dur-pop) var(--ease-arrive); }
 .riel-c-aviso {
   position: absolute; top: calc(-1 * var(--space-2)); right: calc(-1 * var(--space-2));
   min-width: var(--space-4); height: var(--space-4); padding: 0 var(--space-1);
@@ -265,7 +265,7 @@
 .rail-utilidades .rail-utilidad { min-width: var(--rail-boton); min-height: var(--rail-boton); padding: 0; justify-content: center; }
 
 @media (prefers-reduced-motion: reduce) {
-  .riel-c-item, .riel-c-item.is-pop .riel-c-icono svg { animation: none; }
+  .riel-c-item, .riel-c-item.is-pop .riel-c-icono > svg { animation: none; }
   .riel-c-indicador { transition: none; }
 }
 
@@ -321,6 +321,12 @@
 .riel-c-proyecto { height: auto; min-height: var(--riel-c-fila); padding-block: var(--space-1); }
 .riel-c-proyecto .riel-c-texto { color: var(--text); font-weight: 500; -webkit-line-clamp: 3; }
 .riel-c-proyecto.is-abierto .riel-c-texto { font-weight: 600; }
+/* El icono del proyecto lleva su caja de 24 px; los de sección son glifos de
+   20. La caja sobresale 2 px por lado para que los centros queden en la
+   misma columna. Las reglas de tamaño y trazo de arriba van solo a los
+   glifos de sección (`> svg`): antes también inflaban el glifo del proyecto
+   hasta llenar su caja. */
+.riel-c-proyecto .riel-c-icono { width: var(--icon-large); height: var(--icon-large); margin-inline: calc(var(--space-1) / -2); }
 .riel-c-proyecto .riel-c-icono .icono-proyecto { flex: none; }
 .riel-c.is-expandida .riel-c-sub .riel-c-item { padding-left: calc((var(--riel-c-ancho) - var(--icon-prominent)) / 2 + var(--space-4)); }
 .riel-c-conteo {

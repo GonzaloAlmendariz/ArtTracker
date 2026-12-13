@@ -45,7 +45,7 @@ export default function BarraSuperior({
       aria-current={p.id === abiertoId ? 'page' : undefined}
       onClick={cerrarY(() => objeto.onSeleccionar(p.id))}
     >
-      <span className="panel-lateral-icono"><IconoProyecto proyecto={p} size="proyecto" /></span>
+      <span className="panel-lateral-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
       <span className="panel-lateral-texto"><strong>{p.nombre}</strong></span>
     </button>
   );

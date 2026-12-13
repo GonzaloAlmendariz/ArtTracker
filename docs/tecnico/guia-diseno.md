@@ -200,6 +200,14 @@ radios tienen que encajar entre sí. Es armonía geométrica, no gusto.
   menos el mismo aire que hacia los lados, para que su curva no choque con la
   de la caja.
 - No hay radios fuera de la escala ni a medio camino entre caja y píldora.
+- El icono de un proyecto tiene un solo sistema (13 dic 2026). Bajo 24 px
+  va solo, sin caja, junto al nombre: una caja de 16 px con un glifo de 12 se
+  leía como una mota. Desde 24 px lleva su caja con un tinte apenas del color
+  del proyecto, un filete del mismo tono y el radio de la escala cerca de un
+  cuarto del lado (24 con 6, 28 y 32 con 8, 40 con 12). Sin icono elegido,
+  un punto redondo.
+- El pie de una tarjeta («Abrir bitácora del proyecto») corre de borde a
+  borde con su filete arriba, nunca a medio ancho.
 - En escritorio, por ahora, los botones conservan el radio de control.
 
 **Revisiones que corren sin abrir la app.**

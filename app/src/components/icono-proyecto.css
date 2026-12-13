@@ -1,35 +1,56 @@
-/* Identidad de proyecto: tamaños semánticos compartidos entre cartera,
-   cronograma, equipo y carga. El color sigue viniendo del dato canónico. */
-.icono-proyecto,
-.icono-proyecto-glyph {
-  --project-mark-size: calc(var(--space-6) + 2px);
-  --project-glyph-size: var(--icon-standard);
-  width: var(--project-mark-size);
-  height: var(--project-mark-size);
-  flex-shrink: 0;
-}
-/* Chip del proyecto (identidad 1.3, D25): el color del proyecto vive solo en
-   el glifo, con su tono apagado; el chip es neutro, con un filete tenue. */
+/* Identidad de proyecto: un solo sistema de tamaños para toda la app
+   (cartera, cronograma, equipo, riel, panel). El color sale del dato canónico,
+   en su tono apagado (identidad 1.3, D25: solo en punto, icono o barra).
+
+   Regla de forma (13 dic 2026):
+   - Bajo 24 px el icono va solo, sin caja: una caja de 16 o 18 px con un
+     glifo de 12 se leía como una mota y llenaba las filas de cuadritos.
+   - Desde 24 px lleva su caja: el tinte apenas del color del proyecto y un
+     filete del mismo tono, con el radio de la escala (6, 8 o 12) cerca de un
+     cuarto del lado, como el squircle del icono de la app.
+   - Sin icono elegido, un punto redondo del color del proyecto. */
 .icono-proyecto {
+  --project-mark-size: var(--space-6);
+  --project-glyph-size: var(--icon-standard);
+  --project-mark-radius: var(--radius-inner);
   display: inline-grid;
   place-items: center;
-  border-radius: 30%;
-  background: color-mix(in srgb, var(--ink) 4%, var(--surface-paper));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+  flex-shrink: 0;
+  width: var(--project-mark-size);
+  height: var(--project-mark-size);
+  border-radius: var(--project-mark-radius);
+  background: color-mix(in srgb, var(--p-color) 9%, var(--surface-paper));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-color) 18%, transparent);
   color: color-mix(in srgb, var(--p-color) 88%, var(--ink));
 }
-.icono-proyecto > svg { width: var(--project-glyph-size); height: var(--project-glyph-size); }
-.icono-proyecto--micro { --project-mark-size: var(--icon-standard); --project-glyph-size: var(--icon-micro); }
-.icono-proyecto--compacto { --project-mark-size: calc(var(--space-5) - 2px); --project-glyph-size: calc(var(--icon-micro) + 1px); }
-.icono-proyecto--estandar { --project-mark-size: var(--icon-prominent); --project-glyph-size: var(--icon-compact); }
-.icono-proyecto--proyecto { --project-mark-size: var(--icon-large); --project-glyph-size: var(--icon-standard); }
-.icono-proyecto--grande { --project-mark-size: calc(var(--space-6) + 2px); --project-glyph-size: var(--icon-standard); }
-.icono-proyecto--hero { --project-mark-size: calc(var(--space-7) + 2px); --project-glyph-size: var(--icon-prominent); }
-.icono-proyecto.es-punto { position: relative; background: none; box-shadow: none; }
+.icono-proyecto > svg {
+  width: var(--project-glyph-size);
+  height: var(--project-glyph-size);
+}
+
+/* Con caja (desde 24 px). */
+.icono-proyecto--estandar { --project-mark-size: var(--space-6); --project-glyph-size: var(--icon-standard); --project-mark-radius: var(--radius-inner); }
+.icono-proyecto--proyecto { --project-mark-size: calc(var(--space-6) + var(--space-1)); --project-glyph-size: calc(var(--icon-standard) + 2px); --project-mark-radius: var(--radius-control); }
+.icono-proyecto--grande { --project-mark-size: var(--space-7); --project-glyph-size: var(--icon-prominent); --project-mark-radius: var(--radius-control); }
+.icono-proyecto--hero { --project-mark-size: var(--space-8); --project-glyph-size: var(--icon-large); --project-mark-radius: var(--radius-card); }
+
+/* Sin caja (bajo 24 px, o cuando la fila ya es la caja). */
+.icono-proyecto--micro { --project-mark-size: var(--icon-compact); --project-glyph-size: var(--icon-compact); }
+.icono-proyecto--compacto { --project-mark-size: var(--icon-standard); --project-glyph-size: var(--icon-standard); }
+.icono-proyecto.es-solo {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  --project-glyph-size: var(--project-mark-size);
+}
+
+/* Sin icono elegido: punto redondo (D25: el círculo es para avatar, punto y
+   conteo). En los tamaños con caja, el punto va dentro de la caja. */
 .icono-proyecto.es-punto::after {
   content: "";
-  width: 40%;
-  height: 40%;
-  border-radius: 30%;
+  width: max(var(--space-2), 32%);
+  height: max(var(--space-2), 32%);
+  border-radius: var(--radius-pill);
   background: var(--p-color);
 }
+.icono-proyecto.es-punto.es-solo::after { width: var(--space-2); height: var(--space-2); }
