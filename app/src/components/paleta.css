@@ -9,3 +9,49 @@
 
 /* Envoltorio solo para escuchar el teclado; no ocupa lugar. */
 .paleta-teclado { display: contents; }
+
+/* Buscador en el teléfono (12 dic): hoja alta, el campo con aire a los
+   lados (el anillo de foco tocaba el borde), «Cancelar» a la derecha y sin
+   el pie de teclas, que en un teléfono no sirve. */
+@media (max-width: 767px) {
+  dialog.astryx-dialog:has(.paleta-pie-movil) {
+    height: 88dvh !important;
+  }
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-layout-footer { display: none; }
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input {
+    position: relative;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+  }
+  /* La lupa va dentro del campo, como en iOS. */
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input > span:first-child {
+    position: absolute;
+    left: calc(var(--space-4) + var(--space-3));
+    z-index: 1;
+    pointer-events: none;
+    color: var(--text-faint);
+  }
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input {
+    min-width: 0;
+    height: var(--toque-minimo, 44px);
+    padding: 0 var(--space-3) 0 calc(var(--space-3) + var(--space-5));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    font-size: var(--text-body);
+  }
+  /* Un solo anillo al enfocar: el del kit, sin el borde debajo. */
+  dialog.astryx-dialog:has(.paleta-pie-movil) .astryx-command-palette-input input:focus-visible { border-color: transparent; }
+  .paleta-cancelar {
+    min-height: var(--toque-minimo, 44px);
+    padding: 0 var(--space-1);
+    border: 0;
+    background: transparent;
+    color: var(--primary);
+    font-size: var(--text-body);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .paleta-cancelar:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: var(--radius-control); }
+}

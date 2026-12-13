@@ -2,7 +2,8 @@
 // una dimensión de dato = una dimensión de color; las series que SON
 // proyectos usan el color del proyecto; los estados usan semánticos;
 // las intensidades usan el secuencial del primario. Sin librerías.
-import { useId } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { lienzoApiladas } from '../lib/grafico-angosto.js';
 import './graficos.css';
 
 // SVG viewBox units cannot consume CSS length tokens. Keep every optical pin
@@ -109,10 +110,35 @@ export function MiniSparkline({ serie = [], label, color = 'var(--primary)', ton
 // viewBox de ancho fijo (escala al 100% del panel): las columnas se
 // distribuyen para llenar el ancho sin importar cuántas semanas haya, y las
 // tipografías del SVG quedan a un tamaño estable en cualquier ancho.
-export function BarrasApiladas({ columnas, capacidad, size = 'standard', formatoTotal = (v) => v }) {
+// En el teléfono, con columnas más angostas que esto, las fechas del eje se
+// pisaban («14 dic21 dic»): se rotula una de cada dos.
+const ETIQUETA_MIN_ANGOSTO = 44;
+
+// Ancho real del gráfico, para dibujarlo a escala en el teléfono.
+function useAnchoMedido(ref) {
+  const [ancho, setAncho] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const observador = new ResizeObserver(([entrada]) => setAncho(Math.round(entrada.contentRect.width)));
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [ref]);
+  return ancho;
+}
+
+export function BarrasApiladas({ columnas, capacidad, size = 'standard', formatoTotal = (v) => v, formatoCorto = formatoTotal }) {
   const receta = CHART_GEOMETRY.stacked;
-  const alto = CHART_GEOMETRY.stackedHeight[size] ?? CHART_GEOMETRY.stackedHeight.standard;
-  const W = receta.width;
+  const marco = useRef(null);
+  const ancho = useAnchoMedido(marco);
+  const { W, alto, angosto } = lienzoApiladas({
+    ancho,
+    anchoBase: receta.width,
+    altoBase: CHART_GEOMETRY.stackedHeight[size] ?? CHART_GEOMETRY.stackedHeight.standard,
+  });
+  // En el teléfono la cifra sobre cada barra va sin unidad: con ocho semanas
+  // en 330 px, «17 días» pisaba la columna de al lado.
+  const formatoBarra = angosto ? formatoCorto : formatoTotal;
   const margen = receta.margin;
   const n = Math.max(CHART_GEOMETRY.scale.floor, columnas.length);
   const plot = W - margen.izq - margen.der;
@@ -131,9 +157,9 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
   const hayCapacidad = columnas.some((columna) => Number.isFinite(columna.capacidad ?? capacidad));
 
   return (
-    <figure className="chart-frame">
+    <figure className="chart-frame" ref={marco}>
       <svg
-        className="grafico"
+        className={`grafico ${angosto ? 'es-angosto' : ''}`.trim()}
         viewBox={`0 0 ${W} ${alto}`}
         preserveAspectRatio="xMidYMid meet"
         role="img"
@@ -211,10 +237,12 @@ export function BarrasApiladas({ columnas, capacidad, size = 'standard', formato
             })()}
             {total > CHART_GEOMETRY.scale.zero && (
               <text x={cx(i)} y={y(total) - receta.totalLabelOffset} className={`grafico-total tnum ${excede ? 'es-exceso' : ''}`}>
-                {formatoTotal(total)}
+                {formatoBarra(total)}
               </text>
             )}
-            <text x={cx(i)} y={alto - receta.periodLabelOffset} className="grafico-eje tnum">{c.etiqueta}</text>
+            {(!angosto || colRegion >= ETIQUETA_MIN_ANGOSTO || i % 2 === 0) && (
+              <text x={cx(i)} y={alto - receta.periodLabelOffset} className="grafico-eje tnum">{c.etiqueta}</text>
+            )}
           </g>
         );
       })}

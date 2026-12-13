@@ -22,7 +22,7 @@
      círculo aparte; el contenido pasa por debajo con el fondo esmerilado. */
   .barra-inferior {
     position: fixed;
-    left: 0; right: 0; bottom: 0;
+    left: 0; right: 0; bottom: calc(-1 * var(--hueco-inferior, 0px));
     display: flex;
     align-items: center;
     gap: var(--space-2);
@@ -536,4 +536,48 @@
   .app-shell .reunion-proyectos-head { flex-wrap: wrap; row-gap: var(--space-1); }
   .app-shell .reunion-proyectos-head .micro-label { white-space: nowrap; }
   .app-shell .reporte-proyectos-acciones { gap: var(--space-2); }
+}
+@media (max-width: 767px) {
+  /* Radios por nivel (guía de diseño, dueño 12 dic): en el teléfono la barra
+     de vista (y la del cronograma) no dibuja su propia caja de 12 px, porque el selector de 8 px
+     quedaba dentro con 5 px de aire y junto a fichas en píldora. La barra
+     queda plana y el selector pasa a píldora, como los filtros de al lado. */
+  .app-shell .view-toolbar,
+  .app-shell .gantt-toolbar.gantt-barra {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-inline: 0;
+  }
+  /* El tema oscuro le volvía a dar fondo a la barra del calendario. */
+  :root[data-theme="dark"] .app-shell .view-toolbar,
+  :root[data-theme="dark"] .app-shell .gantt-toolbar.gantt-barra { background: transparent; }
+  .app-shell .seg-switch,
+  .app-shell .seg-switch button,
+  .app-shell .seg-switch-pildora { border-radius: var(--radius-pill); }
+  /* Safari pintaba la píldora deslizante encima del texto del botón activo
+     dentro de una fila con desplazamiento («Entradas» en Bitácora salía
+     como una caja vacía). En el teléfono el activo lleva su propio fondo. */
+  .app-shell .seg-switch-pildora { display: none; }
+  .app-shell .seg-switch.con-pildora button.is-active {
+    background: var(--surface);
+    box-shadow: var(--shadow-low), 0 0 0 1px var(--brand-primary-border);
+  }
+}
+@media (max-width: 767px) {
+  /* Equipo › Carga actual: el proyecto de cada actividad quedaba en una
+     columna de 14 px y su nombre bajaba letra por letra (filas de casi
+     500 px de alto). En el teléfono la actividad usa todo el ancho y el
+     proyecto pasa a la línea de abajo. */
+  .app-shell .equipo-tarea { grid-template-columns: auto minmax(0, 1fr) max-content; row-gap: var(--space-1); }
+  .app-shell .equipo-tarea-estado,
+  .app-shell .equipo-tarea-proy { grid-column: 2 / -1; }
+  .app-shell .equipo-tarea-estado.is-callado { position: absolute; }
+}
+@media (max-width: 767px) {
+  /* Equipo › Proyección: la gráfica ya se dibuja a escala (graficos.jsx);
+     el bloque toma el alto de su contenido en vez de un mínimo de escritorio
+     que dejaba media pantalla vacía. */
+  .app-shell .capacity-diagnosis-main { grid-template-rows: auto auto; min-height: 0; }
+  .app-shell .capacity-forecast .grafico { height: auto; }
 }

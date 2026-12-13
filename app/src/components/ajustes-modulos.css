@@ -10,3 +10,14 @@
 }
 .ajustes-modulos-fila + .ajustes-modulos-fila { border-top: 1px solid var(--border); }
 .ajustes-modulos-detalle { font-size: var(--text-caption); color: var(--text-faint); line-height: 1.4; }
+
+/* Acceso abierto de la app web (dueño, 12 dic): el aviso vive aquí y no
+   arriba de cada vista. Mismo tono que el aviso de solo consulta. */
+.ajustes-acceso-abierto {
+  display: grid; gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--primary-border); border-radius: var(--radius-card);
+  background: var(--primary-soft);
+  color: var(--text-soft); font-size: var(--text-note); line-height: 1.45;
+}
+.ajustes-acceso-abierto strong { color: var(--primary); }

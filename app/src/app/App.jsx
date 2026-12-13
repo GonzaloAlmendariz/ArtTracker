@@ -456,7 +456,7 @@ function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
   useSincronizarReporte(data, mutate);
   const aviso = avisoDeError(error);
-  // En la web con acceso abierto (temporal), un aviso discreto lo recuerda.
+  // En la web con acceso abierto (temporal), Ajustes lo recuerda.
   const [accesoAbierto, setAccesoAbierto] = useState(false);
   useEffect(() => {
     if (import.meta.env.VITE_BACKEND !== 'nube') return;
@@ -799,13 +799,9 @@ function Shell({ tema, onCambiarTema }) {
       <VolverA />
       <main className="app-main">
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
-            principio: ve todo y nada de lo que toque se guarda. */}
-        {accesoAbierto && (
-          <div className="app-solo-consulta" role="status">
-            <strong>Acceso abierto</strong>
-            <span>Quien tenga esta dirección puede ver y editar. Es temporal: ciérralo antes de subir datos de clientes.</span>
-          </div>
-        )}
+            principio: ve todo y nada de lo que toque se guarda. El aviso de
+            acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
+            estorbaba y el engranaje le tapaba una esquina. */}
         {soloLectura && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>
@@ -852,7 +848,7 @@ function Shell({ tema, onCambiarTema }) {
         <Suspense fallback={null}><Catalogos data={data} mutate={mutate} onCerrar={() => setCatalogosAbierto(false)} /></Suspense>
       )}
       {ajustesAbierto && (
-        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
+        <Suspense fallback={null}><AjustesModulos data={data} mutate={mutate} soloLectura={soloLectura} accesoAbierto={accesoAbierto} onCerrar={() => setAjustesAbierto(false)} /></Suspense>
       )}
       {atajosAbierto && (
         <Suspense fallback={null}><AtajosTeclado onCerrar={() => setAtajosAbierto(false)} /></Suspense>
