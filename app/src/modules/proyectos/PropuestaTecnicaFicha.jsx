@@ -25,7 +25,7 @@ export default function PropuestaTecnicaFicha({ proyecto, esLectura, mutate }) {
     <ViewRegion
       eyebrow="Alcance"
       title="Propuesta técnica y alcance"
-      meta={!editando && tipo && <span>{tipo}</span>}
+      meta={!editando && tipo && <span className="chip" title="Tipo de propuesta">{tipo}</span>}
       className="ficha-region-propuesta"
       bodyClassName="ficha-propuesta-body"
       actions={!esLectura && !editando && (

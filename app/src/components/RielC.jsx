@@ -399,7 +399,7 @@ export default function RielC({
           aria-expanded={abiertoAqui}
           onClick={() => objeto.onSeleccionar(p.id)}
         >
-          <span className="riel-c-icono"><IconoProyecto proyecto={p} size="proyecto" /></span>
+          <span className="riel-c-icono"><IconoProyecto proyecto={p} size="estandar" /></span>
           <span className="riel-c-texto">{p.nombre}</span>
         </button>
       </li>,
