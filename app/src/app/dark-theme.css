@@ -184,3 +184,19 @@
   border-color: color-mix(in srgb, var(--tipo-decision) 34%, var(--border));
   color: var(--tipo-decision);
 }
+
+/* Vidrio de la barra de abajo del teléfono, en oscuro (ver theme.css). */
+:root[data-theme="dark"] {
+  --vidrio-barra-fondo:
+    radial-gradient(120% 140% at 50% -30%, rgb(255 255 255 / 0.10), transparent 60%),
+    linear-gradient(180deg, rgb(28 42 39 / 0.42), rgb(12 19 18 / 0.36));
+  --vidrio-barra-sombra:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.22),
+    inset 0 -1px 1px rgb(255 255 255 / 0.06),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 0 0 0.5px rgb(0 0 0 / 0.55),
+    0 16px 36px -14px rgb(0 0 0 / 0.65);
+  --vidrio-barra-filtro: blur(9px) saturate(1.5) brightness(0.82);
+  --vidrio-barra-activo: rgb(255 255 255 / 0.14);
+  --vidrio-barra-activo-sombra: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 0 0 0.5px rgb(255 255 255 / 0.06);
+}
