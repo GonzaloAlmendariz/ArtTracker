@@ -14,14 +14,17 @@ function margenSuperior() {
 
 export function vigilarHuecoInferior() {
   if (typeof window === 'undefined' || !window.screen) return;
-  // Se mide con window.innerHeight, nunca con la caja de lo fijo: el
-  // documento se estira con el mismo hueco y en iOS eso cambia lo fijo, así
-  // que medirlo hacía que la corrección se persiguiera a sí misma (13 dic,
-  // parpadeo con la barra doble). Si aun así el valor va y viene, se queda en
-  // 0 hasta que el teléfono gire.
+  // Se mide con window.innerHeight, nunca con la caja de lo fijo, y el
+  // documento ya no se estira: las dos cosas hacían que la corrección se
+  // persiguiera a sí misma (13 dic, parpadeo con la barra doble). Si aun así
+  // el valor va y viene, se queda con la primera medida, la que se tomó sin
+  // corrección, hasta que el teléfono gire.
   let actual = null;
   let cambios = [];
   let quieto = false;
+  // Primera medida, tomada sin ninguna corrección puesta: es la que vale si
+  // después el valor va y viene.
+  let sinCorregir = null;
   const poner = (hueco) => {
     if (hueco === actual) return;
     actual = hueco;
@@ -38,12 +41,15 @@ export function vigilarHuecoInferior() {
       ventanaAlto: window.innerHeight,
       margenSuperior: instalada ? margenSuperior() : 0,
     });
+    if (sinCorregir === null) sinCorregir = hueco;
     if (hueco === actual) return;
     const ahora = Date.now();
     if (actual !== null) cambios = [...cambios, ahora];
     if (hayVaiven(cambios, ahora)) {
+      // Antes se dejaba en 0 y volvía el espacio muerto bajo la barra (13 dic,
+      // captura del dueño). Se queda con la medida sin corregir.
       quieto = true;
-      poner(0);
+      poner(sinCorregir);
       return;
     }
     poner(hueco);
@@ -58,6 +64,7 @@ export function vigilarHuecoInferior() {
   window.addEventListener('orientationchange', () => {
     quieto = false;
     cambios = [];
+    sinCorregir = null;
     setTimeout(medir, 300);
   });
   for (const ms of [250, 1000, 2500]) setTimeout(medir, ms);
