@@ -205,4 +205,10 @@
     inset 0 0 0 1px rgb(255 255 255 / 0.12),
     0 0 0 0.5px rgb(0 0 0 / 0.4),
     0 4px 12px -4px rgb(0 0 0 / 0.5);
+  --vidrio-riel-brillo-a: rgb(255 255 255 / 0.12);
+  --vidrio-riel-brillo-b: rgb(255 255 255 / 0);
+  --vidrio-riel-brillo-c: rgb(255 255 255 / 0.04);
+  --vidrio-riel-activo-luz: rgb(255 255 255) 10%;
+  --vidrio-riel-canto: rgb(255 255 255 / 0.28);
+  --vidrio-riel-burbuja: radial-gradient(90% 120% at 50% 0%, rgb(255 255 255 / 0.16), transparent 70%);
 }

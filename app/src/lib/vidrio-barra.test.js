@@ -43,7 +43,9 @@ test('ninguna otra parte de la app usa el vidrio de la barra', () => {
     }
   };
   recorrer(SRC);
-  const permitidos = new Set(['app/theme.css', 'app/dark-theme.css', 'components/barra-inferior.css']);
+  // El riel de iPad y PC usa la sombra de la burbuja en su sección activa
+  // (excepción del dueño, 13 dic 2026: «glossy pero elegante»).
+  const permitidos = new Set(['app/theme.css', 'app/dark-theme.css', 'components/barra-inferior.css', 'components/app-rail.css']);
   const fuera = archivos
     .map((ruta) => path.relative(SRC, ruta).split(path.sep).join('/'))
     .filter((rel) => !permitidos.has(rel) && /var\(--vidrio-barra-/.test(readFileSync(path.join(SRC, rel), 'utf8')));

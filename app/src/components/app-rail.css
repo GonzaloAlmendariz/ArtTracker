@@ -46,12 +46,23 @@
   pointer-events: none;
 }
 .riel-superficie-relleno { fill: url(#riel-fondo); }
-.riel-superficie-activa { fill: var(--riel-c-tinte); }
+/* Vidrio sobrio (dueño, 13 dic 2026: «glossy pero elegante», solo en tablet y
+   PC): el riel no flota, así que no lleva desenfoque; el material se nota en
+   el brillo en diagonal, la pieza activa más clara arriba y el canto claro. */
+.riel-superficie-brillo { fill: url(#riel-brillo); }
+.riel-brillo-a { stop-color: var(--vidrio-riel-brillo-a); }
+.riel-brillo-b { stop-color: var(--vidrio-riel-brillo-b); }
+.riel-brillo-c { stop-color: var(--vidrio-riel-brillo-c); }
+.riel-superficie-activa { fill: url(#riel-activo); }
+.riel-activo-a { stop-color: color-mix(in srgb, var(--riel-c-tinte), var(--vidrio-riel-activo-luz)); }
+.riel-activo-b { stop-color: var(--riel-c-tinte); }
+.riel-canto-a { stop-color: var(--vidrio-riel-canto); }
+.riel-canto-b { stop-color: var(--border); }
 .riel-superficie-c { transition: filter var(--dur-base) var(--ease-out); }
 .riel-superficie.is-expandida .riel-superficie-c {
   filter: drop-shadow(0 var(--space-2) var(--space-5) var(--riel-c-sombra));
 }
-.riel-superficie-borde { fill: none; stroke: var(--border); stroke-width: 1; }
+.riel-superficie-borde { fill: none; stroke: url(#riel-canto); stroke-width: 1; }
 .riel-superficie-fondo-a { stop-color: var(--riel-fondo-a); }
 .riel-superficie-fondo-b { stop-color: var(--riel-fondo-b); }
 
@@ -147,8 +158,10 @@
   position: absolute; z-index: 0;
   left: var(--space-1); right: var(--space-1); top: 0;
   border-radius: var(--radius-control);
-  background: var(--riel-c-pildora);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-shadow) 40%, transparent);
+  /* La burbuja de la sección activa es la misma de la barra del teléfono. */
+  background-color: var(--riel-c-pildora);
+  background-image: var(--vidrio-riel-burbuja);
+  box-shadow: var(--vidrio-barra-activo-sombra);
   pointer-events: none;
   transition: transform var(--dur-panel) var(--ease-arrive), height var(--dur-base) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
 }
