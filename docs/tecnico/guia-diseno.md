@@ -16,8 +16,10 @@ diseña y cómo revisa lo que diseña.
 
 La guía no unifica el estilo. Cada app conserva su identidad: ArtTracker en
 petróleo, sobria y plana; FlowTracker cálida y con vidrio. ArtTracker usa vidrio
-en un solo lugar: la barra de abajo del teléfono (decisión del 13 de diciembre
-de 2026). Lo común es la forma de decidir y de revisar, no los colores.
+en dos lugares: la barra de abajo del teléfono y, sin desenfoque, el riel de
+iPad y PC (decisiones del 13 de diciembre de 2026). Ese vidrio es minimalista y
+el de FlowTracker es liquid glass, a propósito (sección 4). Lo común es la forma
+de decidir y de revisar, no los colores.
 
 Si esta guía choca con la identidad de una app (`identity.json` o sus tokens),
 manda la identidad y la guía se corrige.
@@ -154,6 +156,68 @@ copiar:
 5. **Verificar es mirar.** Un cambio visual se da por bueno después de ver la
    captura en escritorio y en teléfono, en claro y en oscuro, no solo con las
    pruebas en verde.
+
+## 10. Criterios para cada cambio de diseño
+
+Valen para cualquier cambio de diseño o de interfaz, en ArtTracker o en
+FlowTracker, y en cualquier pantalla. Son la forma de trabajar, no una lista de
+casos.
+
+### Antes de tocar código
+
+1. **Buscar cuándo empezó la falla.** El historial del repo dice qué cambio
+   tocó esa parte. Si la falla empezó con un cambio, primero se evalúa
+   deshacerlo, antes de poner otro arreglo encima.
+2. **Mirar primero lo que ya funciona.** Si la app hermana, u otra pantalla de
+   la misma app, resuelve lo mismo y se ve bien, se parte de esa solución, salvo
+   que haya una razón concreta para no hacerlo. Se toma la lógica; el estilo
+   sigue la identidad de cada app (por ejemplo, cada app tiene su vidrio).
+3. **Quitar la causa antes que compensarla.** Un arreglo que mide algo en
+   tiempo de ejecución para corregirlo suele esconder una causa en otra parte.
+   Primero se intenta resolver con estructura y estilo (HTML y CSS).
+4. **Acordar el concepto antes de construir.** Qué va en una barra, un panel,
+   un botón flotante o unas pestañas, y qué se repite o no entre ellos, se le
+   propone al dueño en un mensaje corto, con un modelo de referencia al lado.
+   Se construye después de su respuesta. Lo mismo vale para agregar o quitar
+   elementos que nadie pidió.
+5. **Fijar el criterio antes que la pieza.** Si el cambio toca formas, radios,
+   colores o materiales, primero se revisa qué dice esta guía y, si no dice
+   nada, se acuerda la regla y se escribe aquí. Así no se corrige pieza por
+   pieza en varios PR.
+
+### Qué se puede comprobar en el entorno de trabajo y qué no
+
+- **Se comprueba en el entorno de trabajo:** cálculos, estructura, textos,
+  formas, radios, contraste, y cómo se ve en un navegador en teléfono, tablet y
+  escritorio, en claro y en oscuro.
+- **Solo en el dispositivo real:** lo que depende del sistema operativo, del
+  navegador o de cómo se instaló la app. Por ejemplo, la barra de estado, las
+  zonas seguras, la altura real de la ventana, los efectos de desenfoque en
+  Safari o el comportamiento de la app instalada.
+- **Cómo pedir la prueba:** un mensaje que diga qué abrir, qué mirar y qué
+  captura mandar. Si una prueba se repite, conviene una pantalla de diagnóstico
+  en Ajustes que muestre los datos que hacen falta en una sola captura.
+- **Cómo reportarlo:** decir qué se comprobó y qué falta ver en el
+  dispositivo. Nunca dar por hecho algo que no se vio.
+
+### Cuántos intentos antes de parar
+
+- **Un PR por síntoma.** Una falla que solo se ve en el dispositivo real va en
+  su propio PR, sin mezclarla con otros cambios, y no se vuelve a tocar hasta
+  que el dueño confirme cómo quedó.
+- **Al segundo intento fallido, parar.** No se publica un tercer parche. Se
+  busca la causa desde el principio, se compara con lo que ya funciona y se
+  explica el nuevo plan antes de cambiar nada.
+- **Si un arreglo trae una falla nueva, se deshace** antes de probar otro.
+
+### Antes de unir un PR
+
+- **Esperar la revisión automática de GitHub** y resolver lo que marque, o
+  explicar por qué no.
+- **Decir en el PR qué no se pudo comprobar**, para que el dueño sepa qué
+  mirar y dónde.
+- **Contrastar con esta guía:** formas, radios, color, vidrio y botones según
+  los criterios acordados, y `npm run check:tokens` en verde.
 
 ## En ArtTracker
 
