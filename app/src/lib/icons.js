@@ -147,6 +147,7 @@ export {
   MoveDiagonal2 as IconTirador,
   AppWindow as IconVentana,
   Settings as IconAjustes,
+  Menu as IconPanelLateral,
   Sun as IconDestinoHoy,
   // Estados (oleada 1): cada estado con su icono, además de tono y palabra.
   CircleAlert as IconEstadoVencido,

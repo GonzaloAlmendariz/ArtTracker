@@ -1,72 +1,66 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { DropdownMenu } from '@astryxdesign/core/DropdownMenu';
-import { IconAjustes, IconBuscar } from '../lib/icons.js';
+import { MotionConfig, motion } from 'motion/react';
+import { IconAgregar } from '../lib/icons.js';
+import { pestanasDeBarra, RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
 import './barra-inferior.css';
 
-// Barra inferior del celular (núcleo simple, dic 2026; tab bar de iOS desde
-// la ola 2 de estética). Bajo 768 px el menú lateral se oculta y los mismos
-// destinos viven aquí: cuatro pestañas que solo navegan (Hoy, Proyectos,
-// Notas, Calendario) y Buscar aparte, en un botón redondo. Dentro de un
-// proyecto, sus vistas son las pestañas bajo el título. Ajustes y los
-// destinos opcionales (Equipo) van en el botón de arriba a la derecha.
-// No es una segunda navegación: son los destinos del menú lateral con otra
-// forma, y solo uno de los dos se ve a la vez.
-const PESTANAS = ['hoy', 'proyectos', 'notas', 'calendario'];
+// Barra de abajo del teléfono (dueño, 13 dic 2026: «como Apple Music»).
+// Bajo 768 px el riel se oculta y sus grupos viven aquí: una sola cápsula de
+// vidrio flotante con Hoy, Proyectos, Notas, Calendario y Equipo. La pestaña
+// activa es una burbuja de vidrio que viaja de una a otra con un resorte
+// (Motion, layoutId, la misma librería que FlowTracker). Buscar y el panel
+// lateral van arriba (BarraSuperior); el «+» de Escribir nota flota sobre
+// la barra, a la derecha, como el de Drive.
+// No es una segunda navegación: son los grupos del riel con otra forma, y
+// solo uno de los dos se ve a la vez.
+const MUELLE = { type: 'spring', bounce: 0.28, duration: 0.5 };
+const ESTIRON = { type: 'spring', bounce: 0.45, duration: 0.6 };
 
-export default function BarraInferior({ destinos, onBuscar, onAjustes }) {
+export default function BarraInferior({ grupos, grupoActivoId, iconos = {}, aviso, puedeEscribir = true }) {
   const navigate = useNavigate();
-  const porId = Object.fromEntries(destinos.map((d) => [d.id, d]));
-  const enProyecto = destinos.some((d) => d.deProyecto && d.activo);
-  const extra = destinos.filter((d) => !d.deProyecto && !PESTANAS.includes(d.id));
-  const proyectos = porId.proyectos ? { ...porId.proyectos, activo: porId.proyectos.activo || enProyecto } : null;
+  const pestanas = pestanasDeBarra(grupos, grupoActivoId, aviso);
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <nav className="barra-inferior" aria-label="Menú principal">
-        <div className="barra-inferior-pestanas">
-          <Destino destino={porId.hoy} />
-          <Destino destino={proyectos} />
-          <Destino destino={porId.notas} />
-          <Destino destino={porId.calendario} />
+        <div className="barra-inferior-pestanas" style={{ '--pestanas': pestanas.length }}>
+          {pestanas.map((p) => (
+            <Pestana key={p.id} pestana={p} Icono={iconos[p.id]} />
+          ))}
         </div>
-        <button type="button" className="barra-inferior-buscar" onClick={onBuscar} aria-label="Buscar">
-          <IconBuscar aria-hidden="true" />
-        </button>
       </nav>
-      <div className="barra-superior-ajustes">
-        {extra.length ? (
-          <DropdownMenu
-            placement="below"
-            hasChevron={false}
-            menuWidth="var(--popover-menu-width)"
-            button={{ label: 'Ajustes y más', icon: <IconAjustes aria-hidden="true" />, variant: 'ghost', className: 'barra-superior-boton', isIconOnly: true }}
-            items={[
-              ...extra.map((d) => ({
-                label: d.titulo,
-                icon: d.Icon ? <d.Icon aria-hidden="true" /> : undefined,
-                onClick: () => d.to && navigate(d.to),
-              })),
-              { type: 'divider' },
-              { label: 'Ajustes', icon: <IconAjustes aria-hidden="true" />, onClick: onAjustes },
-            ]}
-          />
-        ) : (
-          <button type="button" className="barra-superior-boton" onClick={onAjustes} aria-label="Ajustes">
-            <IconAjustes aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </>
+      {puedeEscribir && (
+        <button
+          type="button"
+          className="barra-inferior-nueva"
+          aria-label="Escribir nota"
+          title="Escribir nota"
+          onClick={() => navigate(RUTA_ESCRIBIR_NOTA)}
+        >
+          <IconAgregar aria-hidden="true" />
+        </button>
+      )}
+    </MotionConfig>
   );
 }
 
-function Destino({ destino }) {
-  if (!destino) return null;
-  const { titulo, Icon: Icono, to, activo, aviso } = destino;
+function Pestana({ pestana, Icono }) {
+  const { titulo, to, activo, aviso } = pestana;
   return (
     <span className={`barra-inferior-celda ${activo ? 'is-activo' : ''}`}>
+      {activo && (
+        <motion.span
+          layoutId="barra-inferior-burbuja"
+          className="barra-inferior-burbuja"
+          // Al llegar se estira a lo ancho y vuelve, como la gota de Apple Music.
+          initial={{ scaleX: 1.18, scaleY: 0.92 }}
+          animate={{ scaleX: 1, scaleY: 1 }}
+          transition={{ default: MUELLE, scaleX: ESTIRON, scaleY: ESTIRON }}
+          aria-hidden="true"
+        />
+      )}
       <NavLink
-        to={to ?? '#'}
+        to={to}
         className="barra-inferior-item"
         aria-current={activo ? 'page' : undefined}
         aria-label={aviso ? `${titulo}: ${aviso.total} para atender hoy` : undefined}

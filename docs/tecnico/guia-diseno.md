@@ -71,8 +71,13 @@ manda la identidad y la guía se corrige.
 - El vidrio va solo donde vale la pena: en lo que flota sobre el contenido,
   como la barra de navegación, los menús, las hojas y los avisos. FlowTracker
   lo usa en todo lo que flota. ArtTracker solo en la barra de abajo del
-  teléfono: la cápsula de pestañas y el círculo de Buscar que va a su lado
-  (13 de diciembre de 2026). Un botón dentro del contenido nunca es de vidrio.
+  teléfono: la cápsula de pestañas y la burbuja de la pestaña activa, que se
+  desliza de una a otra como en Apple Music (13 de diciembre de 2026). Un botón
+  dentro del contenido nunca es de vidrio, y tampoco el «+» que flota sobre la
+  barra ni el buscador de arriba.
+- Cuando algo se mueve entre dos lugares (la burbuja entre pestañas), la
+  animación usa Motion (`motion/react`), la misma librería en las dos apps, y
+  respeta «reducir movimiento» del sistema.
 - Los valores del vidrio son tokens de la app (en ArtTracker,
   `--vidrio-barra-*` en `theme.css` y `dark-theme.css`), con un juego para
   claro y otro para oscuro.

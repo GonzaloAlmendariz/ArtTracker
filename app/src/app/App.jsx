@@ -9,8 +9,9 @@ import { AnotadorFlotanteProvider, PanelFlotante, VentanaAnotador } from '../com
 import { useSincronizarReporte } from '../lib/reporte-equipo-sync.js';
 import { AppSidebar } from '../components/AppSidebar.jsx';
 import BarraInferior from '../components/BarraInferior.jsx';
+import BarraSuperior from '../components/BarraSuperior.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
-import { destinoDeSeccion, destinosVisibles, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
+import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -104,21 +105,6 @@ const ICONO_SECCION = {
   'gestion-area:decisiones': IconSecDecisiones,
   'gestion-area:cierres-anio': IconSecActas,
   'gestion-area:cobertura-datos': IconSecDatos,
-};
-
-// Icono de cada destino del menú (destinos.js).
-const ICONO_DESTINO = {
-  hoy: IconDestinoHoy,
-  proyectos: IconProyectos,
-  resumen: IconSecFicha,
-  plan: IconSecPlan,
-  entregables: IconSecEntregables,
-  presupuesto: IconSecPresupuesto,
-  riesgos: IconSecRiesgos,
-  cierre: IconSecCierre,
-  notas: IconBitacora,
-  calendario: IconCalendario,
-  equipo: IconEquipo,
 };
 
 const CARGADOR_MODULO = {
@@ -631,23 +617,6 @@ function Shell({ tema, onCambiarTema }) {
       cargar: CARGADOR_MODULO[recordada?.moduleId],
     };
   }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
-  const destinosMenu = useMemo(() => destinosVisibles(ajustes).map((d) => {
-    const pestanas = pestanasDeDestino(d, ajustes);
-    const recordada = pestanas.find((p) => contextoNavegacion.secciones[p.moduleId] === p.sectionId) ?? pestanas[0];
-    const to = d.deProyecto
-      ? (proyectoContextoId ? navigationPath(recordada.moduleId, recordada.sectionId, { projectId: proyectoContextoId }) : null)
-      : navigationPath(recordada.moduleId, recordada.sectionId);
-    return {
-      id: d.id,
-      titulo: d.titulo,
-      deProyecto: d.deProyecto,
-      Icon: ICONO_DESTINO[d.id],
-      to,
-      activo: destinoActual?.id === d.id,
-      aviso: d.id === 'hoy' && urgentes?.total > 0 ? urgentes : null,
-      cargar: CARGADOR_MODULO[recordada.moduleId],
-    };
-  }), [ajustes, contextoNavegacion.secciones, destinoActual, proyectoContextoId, urgentes]);
 
   const abrirPaleta = useCallback(() => {
     const activeElement = document.activeElement;
@@ -798,6 +767,12 @@ function Shell({ tema, onCambiarTema }) {
       <MenuDeSeleccion />
       <VolverA />
       <main className="app-main">
+        <BarraSuperior
+          grupos={gruposRiel}
+          seccionActivaId={contextoActualRuta ? `${contextoActualRuta.moduleId}:${contextoActualRuta.sectionId}` : null}
+          onBuscar={abrirPaleta}
+          onAjustes={() => setAjustesAbierto(true)}
+        />
         {/* Quien solo consulta (el equipo en la app web) lo sabe desde el
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
@@ -840,7 +815,7 @@ function Shell({ tema, onCambiarTema }) {
         </ModosContext.Provider>
         </PestanasContext.Provider>
       </main>
-      <BarraInferior destinos={destinosMenu} proyecto={objetoProyectos.proyecto} onBuscar={abrirPaleta} onAjustes={() => setAjustesAbierto(true)} />
+      <BarraInferior grupos={gruposRiel} grupoActivoId={grupoActual?.id ?? null} iconos={ICONO_GRUPO} aviso={urgentes} puedeEscribir={!soloLectura} />
 
       {/* El anotador en su panel aparte sigue abierto al navegar. */}
       <PanelFlotante data={data} mutate={mutate} />
