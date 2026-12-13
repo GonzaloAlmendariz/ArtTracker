@@ -1,6 +1,6 @@
 /* Barra inferior del celular (núcleo simple, dic 2026). Solo bajo 768 px:
    ahí el menú lateral se oculta y la app queda en una columna. */
-.barra-inferior, .barra-superior-ajustes { display: none; }
+.barra-inferior, .barra-inferior-nueva, .barra-superior { display: none; }
 
 @media (max-width: 767px) {
   .app-shell,
@@ -18,69 +18,78 @@
     padding: var(--space-3) var(--space-3) 0;
   }
 
-  /* Tab bar de iOS: cuatro pestañas en una cápsula flotante y Buscar en un
-     círculo aparte; el contenido pasa por debajo, visto a través del vidrio
-     (dueño, 13 dic 2026: el único vidrio de ArtTracker, tokens en theme.css). */
+  /* Barra de abajo como Apple Music (dueño, 13 dic 2026): una sola cápsula
+     de vidrio flotante con los cinco grupos del riel; la pestaña activa es
+     una burbuja de vidrio que viaja de una a otra (BarraInferior.jsx). El
+     contenido pasa por debajo y se ve a través (tokens en theme.css). */
   .barra-inferior {
     position: fixed;
     left: 0; right: 0; bottom: calc(-1 * var(--hueco-inferior, 0px));
     display: flex;
-    align-items: center;
-    gap: var(--space-2);
     padding: 0 var(--space-3) calc(var(--space-2) + env(safe-area-inset-bottom));
     pointer-events: none;
     z-index: 20;
   }
-  .barra-inferior-pestanas,
-  .barra-inferior-buscar {
+  .barra-inferior-pestanas {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(var(--pestanas, 5), minmax(0, 1fr));
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
     pointer-events: auto;
     background: var(--vidrio-barra-fondo);
     -webkit-backdrop-filter: var(--vidrio-barra-filtro);
     backdrop-filter: var(--vidrio-barra-filtro);
-    border: 0;
     box-shadow: var(--vidrio-barra-sombra);
   }
-  .barra-inferior-pestanas {
-    flex: 1;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: var(--space-1);
-    border-radius: var(--radius-pill);
+  /* El canto del vidrio: un aro de 1 px con brillo en diagonal. */
+  .barra-inferior-pestanas::before {
+    content: "";
+    position: absolute; inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: var(--vidrio-barra-borde);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
   }
-  .barra-inferior-buscar {
-    display: grid; place-items: center; flex: none;
+
+  /* «Escribir nota» flota sobre la barra, a la derecha, como el «+» de Drive.
+     Botón plano del kit con el color de marca; no es vidrio. */
+  .barra-inferior-nueva {
+    display: grid; place-items: center;
+    position: fixed;
+    right: var(--space-4);
+    bottom: calc(var(--toque-minimo) + var(--space-2) + var(--space-2) + var(--space-4) + env(safe-area-inset-bottom) - var(--hueco-inferior, 0px));
     width: calc(var(--toque-minimo) + var(--space-3));
     height: calc(var(--toque-minimo) + var(--space-3));
-    border-radius: var(--radius-pill);
-    color: var(--text);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-surface);
+    background: var(--brand-primary);
+    color: var(--on-primary);
+    box-shadow: var(--shadow-card);
     cursor: pointer;
-  }
-  .barra-inferior-buscar svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
-  .barra-inferior-buscar:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-  /* Que lo último de cada vista no quede bajo la barra flotante. */
-  .app-shell > .app-main { padding-bottom: calc(var(--toque-minimo) + var(--space-8) + env(safe-area-inset-bottom)); }
-
-  /* Ajustes (y los destinos opcionales) arriba a la derecha. */
-  .barra-superior-ajustes {
-    display: block;
-    position: fixed;
-    top: calc(var(--space-2) + env(safe-area-inset-top));
-    right: var(--space-3);
     z-index: 20;
   }
-  .barra-superior-ajustes .barra-superior-boton {
-    display: grid; place-items: center;
-    width: var(--toque-minimo); height: var(--toque-minimo); min-height: 0; padding: 0;
-    border: 1px solid var(--border); border-radius: var(--radius-pill);
-    background: var(--surface-2); color: var(--text-soft);
-    cursor: pointer;
-  }
-  .app-shell .page-header-copy { padding-right: calc(var(--toque-minimo) + var(--space-2)); }
+  .barra-inferior-nueva svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); stroke-width: 2.25; }
+  .barra-inferior-nueva:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
+  /* Que lo último de cada vista no quede bajo la barra ni bajo el «+». */
+  .app-shell > .app-main { padding-bottom: calc(var(--toque-minimo) * 2 + var(--space-8) + env(safe-area-inset-bottom)); }
 
-  .barra-inferior-celda { display: grid; min-width: 0; }
+  .barra-inferior-celda { position: relative; display: grid; min-width: 0; }
   .barra-inferior-celda > * { min-width: 0; }
+  .barra-inferior-burbuja {
+    position: absolute; inset: 0;
+    border-radius: var(--radius-pill);
+    background: var(--vidrio-barra-activo);
+    box-shadow: var(--vidrio-barra-activo-sombra);
+  }
 
   .barra-inferior .barra-inferior-item {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -91,28 +100,23 @@
     height: auto;
     padding: var(--space-1) 0;
     border: 0;
-    border-radius: var(--radius-control);
+    border-radius: var(--radius-pill);
     background: transparent;
-    color: var(--text-faint);
+    color: var(--text-soft);
     font-size: var(--text-micro);
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
   }
   .barra-inferior .barra-inferior-item * { font-size: var(--text-micro); font-weight: 600; line-height: 1.2; }
   .barra-inferior .barra-inferior-item svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); }
-  /* El destino activo: una gota más clara dentro del vidrio. */
-  .barra-inferior-celda.is-activo .barra-inferior-item {
-    color: var(--primary);
-    background: var(--vidrio-barra-activo);
-    box-shadow: var(--vidrio-barra-activo-sombra);
-    border-radius: var(--radius-pill);
-  }
+  .barra-inferior-celda.is-activo .barra-inferior-item { color: var(--primary); }
   .barra-inferior-celda.is-activo .barra-inferior-item svg { stroke-width: 2.25; }
   .barra-inferior .barra-inferior-item:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
 
   .barra-inferior-icono { position: relative; display: inline-grid; place-items: center; }
-  .barra-inferior-texto { max-width: 100%; white-space: nowrap; }
+  .barra-inferior-texto { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .barra-inferior-aviso {
     position: absolute;
     top: calc(-1 * var(--space-1));
@@ -124,6 +128,44 @@
     background: var(--danger); color: var(--surface-paper);
     font-size: var(--text-micro); font-weight: 600;
   }
+
+  /* Arriba, como Drive: botón del panel, buscador en barra y Ajustes. Queda
+     pegado arriba mientras la vista se desplaza; fondo del lienzo, sin vidrio. */
+  .barra-superior {
+    position: sticky;
+    top: calc(-1 * var(--space-3));
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: none;
+    margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) var(--space-2);
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    background: var(--surface-3);
+  }
+  .barra-superior-boton {
+    display: grid; place-items: center; flex: none;
+    width: var(--toque-minimo); height: var(--toque-minimo); min-height: 0; padding: 0;
+    border: 0; border-radius: var(--radius-pill);
+    background: transparent; color: var(--text-soft);
+    cursor: pointer;
+  }
+  .barra-superior-buscar {
+    flex: 1; min-width: 0;
+    display: flex; align-items: center; gap: var(--space-2);
+    height: var(--toque-minimo);
+    padding: 0 var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    color: var(--text-faint);
+    font: inherit; font-size: var(--text-body);
+    text-align: left;
+    cursor: pointer;
+  }
+  .barra-superior-buscar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .barra-superior :is(.barra-superior-boton, .barra-superior-buscar) svg { width: var(--icon-large, var(--space-5)); height: var(--icon-large, var(--space-5)); flex: none; }
+  .barra-superior :is(.barra-superior-boton, .barra-superior-buscar):focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 }
 
 /* La app en una columna (celular). Las vistas de escritorio reparten el alto
@@ -471,7 +513,7 @@
 @media (max-width: 767px) {
   .app-shell > .app-main { padding-inline: var(--space-4); }
   .barra-inferior { padding-inline: var(--space-4); }
-  .barra-superior-ajustes { right: var(--space-4); }
+  .barra-superior { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); }
 
   /* Mismo borde para todo: el contenido del proyecto sangraba 2 px y
      Reuniones 16 px respecto del encabezado. */

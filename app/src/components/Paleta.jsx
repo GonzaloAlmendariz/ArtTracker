@@ -11,6 +11,7 @@ import { moduloActivo, seccionEnMenu } from '../lib/modulos.js';
 import { OpcionTarjeta, opcionProyecto } from './OpcionTarjeta.jsx';
 import { antetituloDe } from '../app/destinos.js';
 import { textoPlano } from '../lib/bitacora-format.js';
+import { RUTA_ESCRIBIR_NOTA } from '../lib/barra-telefono.js';
 import './paleta.css';
 
 const DESCRIPCION_MODULO = {
@@ -199,7 +200,7 @@ export default function Paleta({ abierta, onOpenChange, data, acciones, reciente
     else if (valor === 'reporte') acciones.navegar('/gestion-area/reporte');
     else if (valor === 'revisar') acciones.navegar('/panorama/estado-alertas?alcance=mi-equipo');
     else if (valor === 'lecciones') acciones.navegar('/gestion-area/bitacora?modo=lecciones');
-    else if (valor === 'registrar') acciones.navegar('/gestion-area/bitacora?modo=diario&escribir=1');
+    else if (valor === 'registrar') acciones.navegar(RUTA_ESCRIBIR_NOTA);
     else if (valor === 'catalogos') acciones.abrirCatalogos();
     else if (valor === 'atajos') acciones.abrirAtajos?.();
     else if (valor === 'respaldos') acciones.abrirRespaldos();

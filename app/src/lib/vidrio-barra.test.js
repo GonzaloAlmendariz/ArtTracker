@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const leer = (rel) => readFileSync(path.join(SRC, rel), 'utf8');
-const TOKENS = ['--vidrio-barra-fondo', '--vidrio-barra-sombra', '--vidrio-barra-filtro', '--vidrio-barra-activo', '--vidrio-barra-activo-sombra'];
+const TOKENS = ['--vidrio-barra-fondo', '--vidrio-barra-sombra', '--vidrio-barra-filtro', '--vidrio-barra-borde', '--vidrio-barra-activo', '--vidrio-barra-activo-sombra'];
 
 test('los tokens del vidrio existen en claro y en oscuro', () => {
   const claro = leer('app/theme.css');
@@ -19,10 +19,18 @@ test('los tokens del vidrio existen en claro y en oscuro', () => {
   }
 });
 
-test('la cápsula y el círculo de Buscar usan el vidrio, y el activo es una gota clara', () => {
+test('la cápsula usa el vidrio con su canto, y la burbuja activa es vidrio más claro', () => {
   const css = leer('components/barra-inferior.css');
-  assert.match(css, /\.barra-inferior-pestanas,\s*\n\s*\.barra-inferior-buscar \{[^}]*background: var\(--vidrio-barra-fondo\);[^}]*backdrop-filter: var\(--vidrio-barra-filtro\);[^}]*box-shadow: var\(--vidrio-barra-sombra\);/s);
-  assert.match(css, /\.barra-inferior-celda\.is-activo \.barra-inferior-item \{[^}]*background: var\(--vidrio-barra-activo\);/s);
+  assert.match(css, /\.barra-inferior-pestanas \{[^}]*background: var\(--vidrio-barra-fondo\);[^}]*-webkit-backdrop-filter: var\(--vidrio-barra-filtro\);[^}]*backdrop-filter: var\(--vidrio-barra-filtro\);[^}]*box-shadow: var\(--vidrio-barra-sombra\);/s);
+  assert.match(css, /\.barra-inferior-pestanas::before \{[^}]*background: var\(--vidrio-barra-borde\);/s);
+  assert.match(css, /\.barra-inferior-burbuja \{[^}]*background: var\(--vidrio-barra-activo\);[^}]*box-shadow: var\(--vidrio-barra-activo-sombra\);/s);
+});
+
+test('la burbuja viaja entre pestañas con Motion (layoutId) y respeta «reducir movimiento»', () => {
+  const jsx = leer('components/BarraInferior.jsx');
+  assert.match(jsx, /from 'motion\/react'/);
+  assert.match(jsx, /layoutId="barra-inferior-burbuja"/);
+  assert.match(jsx, /reducedMotion="user"/);
 });
 
 test('ninguna otra parte de la app usa el vidrio de la barra', () => {
