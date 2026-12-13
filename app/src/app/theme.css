@@ -1123,6 +1123,23 @@ svg.lucide { stroke-width: 1.5; }
 .icon-btn svg { width: var(--icon-standard); height: var(--icon-standard); }
 .icon-btn[aria-disabled="true"] { cursor: not-allowed; opacity: .42; }
 .icon-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
+
+/* ---------- Forma según función en el teléfono (guía de diseño, 13 dic 2026) ----------
+   Lo que se toca es píldora; si solo lleva icono, círculo. Lo que contiene
+   sigue siendo caja con el radio de su nivel. Los campos de un formulario
+   (texto, fecha, persona) se quedan con el radio de control: se leen como
+   parte del formulario, no como botones. Un pie de tarjeta (.btn-quiet que
+   cierra una región) conserva la curva de la tarjeta porque su regla es más
+   específica que esta. */
+@media (max-width: 767px) {
+  .app-shell :is(.btn-cta, .btn-ghost, .btn-quiet, .icon-btn, .astryx-button, .cal-arrow-group),
+  .app-shell .view-filter select {
+    border-radius: var(--radius-pill);
+  }
+  /* Astryx dibuja el radio del botón desde su propia variable, en una capa
+     que gana a la nuestra; se lo damos por ahí. Sus campos no cambian. */
+  .app-shell .astryx-button { --_button-radius: var(--radius-pill); }
+}
 .icon-btn[aria-label^="Eliminar"]:hover:not(:disabled):not([aria-disabled="true"]),
 .icon-btn[title^="Eliminar"]:hover:not(:disabled):not([aria-disabled="true"]) { color: var(--danger-fg); background: var(--danger-bg); }
 

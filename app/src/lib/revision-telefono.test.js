@@ -52,3 +52,16 @@ test('Carga actual: el proyecto baja a su propia línea en el teléfono', () => 
   const css = leer('../components/barra-inferior.css');
   assert.match(css, /\.app-shell \.equipo-tarea-proy \{ grid-column: 2 \/ -1; \}/);
 });
+
+test('en el teléfono los botones de control son píldora y los campos no', () => {
+  const css = leer('../app/theme.css');
+  const bloque = css.slice(css.indexOf('Forma según función en el teléfono'));
+  assert.match(bloque, /@media \(max-width: 767px\)/);
+  for (const clase of ['btn-cta', 'btn-ghost', 'btn-quiet', 'icon-btn', 'astryx-button', 'cal-arrow-group']) {
+    assert.match(bloque.slice(0, 900), new RegExp(`\\.${clase}\\b`));
+  }
+  assert.match(bloque, /--_button-radius: var\(--radius-pill\)/);
+  assert.doesNotMatch(bloque.slice(0, 900), /sf-disparador|input|textarea/);
+  const guia = leer('../../../docs/tecnico/guia-diseno.md');
+  assert.match(guia, /La forma sale de lo que hace cada cosa/);
+});
