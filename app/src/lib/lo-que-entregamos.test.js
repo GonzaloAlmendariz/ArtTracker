@@ -104,3 +104,15 @@ test('«para quién» es la clase del entregable y lo «por definir» no da plaz
   assert.ok(eventos.some((e) => e.titulo?.includes('Informe') || e.sourceId === informe.id));
   assert.equal(eventos.some((e) => e.sourceId === acta.id), false);
 });
+
+test('darle fecha o actividad desde el editor de siempre quita «por definir»', async () => {
+  const { updSub } = await import('./mutators.js');
+  let d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Base' }, { nombre: 'Acta' }] })(base());
+  const [a, b] = d.proyectos[0].entregables;
+  d = updSub('p1', 'entregables', a.id, { fecha: '2027-05-03' })(d);
+  d = updSub('p1', 'entregables', b.id, { macroId: 'm2' })(d);
+  const [a2, b2] = d.proyectos[0].entregables;
+  assert.equal(Boolean(a2.porDefinir), false);
+  assert.equal(a2.fecha, '2027-05-03');
+  assert.equal(Boolean(b2.porDefinir), false);
+});

@@ -812,8 +812,9 @@ export function compararCronogramaImportado(data, projectId, plan) {
     if (Boolean(padreDeMicro(plan.activities, activity)) !== esMicroImportada.has(match.id)) changes.push('kind');
     return { ...activity, status: changes.length ? 'changed' : 'unchanged', existingId: match.id, changes };
   });
-  // Lo que se conserva son las macros que no vinieron en el archivo.
-  const sinUsar = [...unused].filter((id) => !esMicroImportada.has(id));
+  // Lo que no vino en el archivo: macros y también micros que entraron por
+  // una fila (L5), para que la reimportación las muestre y pueda cerrarlas.
+  const sinUsar = [...unused];
   return {
     items,
     newCount: items.filter((item) => item.status === 'new').length,

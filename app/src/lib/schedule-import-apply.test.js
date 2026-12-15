@@ -327,3 +327,18 @@ test('L5: una micro importada que vuelve como macro conserva quién depende de e
   });
   assert.equal(otra.macros.find((m) => m.id === 'm-suc').predecesoraClave, `macro:${micro.id}`);
 });
+
+test('L5: una fila que entró como micro y ya no viene en el archivo se puede cerrar como «ya no aplica»', async () => {
+  const { planReimportacion, aplicarReimportacion } = await import('./operaciones/reimportar.js');
+  const datos = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const micro = datos.micros.find((m) => m.nombre === 'Supervisión en campo');
+  // Sin entregables pendientes en esa micro, para que pueda cerrarse.
+  const limpio = { ...datos, proyectos: datos.proyectos.map((p) => ({ ...p, entregables: p.entregables.filter((e) => e.microId !== micro.id) })) };
+  const sinFila = plan();
+  const p = planReimportacion(limpio, 'p-1', { ...sinFila, version: 'v2' }, { hoy: '2026-07-19' });
+  assert.deepEqual(p.desaparecidas.map((x) => [x.id, x.tipo]), [[micro.id, 'micro']]);
+  const r = aplicarReimportacion(limpio, { proyectoId: 'p-1', plan: { ...sinFila, version: 'v2' }, desaparecidas: 'no_aplica', hoy: '2026-07-19' });
+  assert.deepEqual(r.cerradas, [micro.id]);
+});

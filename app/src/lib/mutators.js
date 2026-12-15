@@ -1189,6 +1189,8 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
       ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
+      // «Por definir» (Lo que entregamos) termina al darle fecha o actividad.
+      ...(actual.porDefinir && (limpio.macroId || limpio.microId || limpio.fecha !== actual.fecha) ? { porDefinir: undefined } : {}),
     }
     : limpio;
   return {

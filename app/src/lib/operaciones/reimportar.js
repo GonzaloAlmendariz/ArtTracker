@@ -66,8 +66,12 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
       diasCorrida: antes.fin !== despues.fin ? Math.round((Date.parse(despues.fin) - Date.parse(antes.fin)) / 86400000) : 0,
     });
   }
-  const desaparecidas = comparacion.unmatchedExistingIds.map((id) => macros.get(id)).map((m) => ({
+  const desaparecidas = comparacion.unmatchedExistingIds
+    .map((id) => (macros.has(id) ? { m: macros.get(id), tipo: 'macro' } : { m: microsImportadas.get(id), tipo: 'micro' }))
+    .filter(({ m }) => m)
+    .map(({ m, tipo }) => ({
     id: m.id,
+    tipo,
     nombre: m.nombre,
     fase: fase(m.etapaId),
     inicio: m.inicio,
@@ -76,7 +80,7 @@ export function planReimportacion(datos, proyectoId, plan, { hoy } = {}) {
     deImportacion: Boolean(m.importSource?.importId),
     vencida: m.estado !== 'hecha' && hoy ? m.fin < hoy : undefined,
     // Con entregables sin entregar no se cierra como «ya no aplica».
-    entregablesPendientes: bloqueoFinalizacionActividad(datos, 'macro', m.id).pendientes.length || undefined,
+    entregablesPendientes: bloqueoFinalizacionActividad(datos, tipo, m.id).pendientes.length || undefined,
   })).sort((a, b) => a.inicio.localeCompare(b.inicio));
 
   const lineas = [
@@ -111,7 +115,7 @@ export function aplicarReimportacion(datos, {
   if (desaparecidas === 'no_aplica') {
     const motivo = `Ya no está en el cronograma${plan?.fileName ? ` «${plan.fileName}»` : ''}`.slice(0, 200);
     for (const x of previo.desaparecidas.filter((d) => d.deImportacion && d.estado !== 'hecha')) {
-      const r = planResolucion(siguiente, { items: [{ tipo: 'macro', id: x.id, accion: 'no_aplica', motivo }] }, { hoy, ahora });
+      const r = planResolucion(siguiente, { items: [{ tipo: x.tipo, id: x.id, accion: 'no_aplica', motivo }] }, { hoy, ahora });
       if (r.problemas.length) { sinCerrar.push({ id: x.id, nombre: x.nombre, motivo: r.problemas[0] }); continue; }
       siguiente = r.producir(siguiente);
       cerradas.push(x.id);
