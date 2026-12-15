@@ -9,7 +9,7 @@
 // Lógica pura: lecturas (entregable) => filas, y productores (data) => data.
 import { fmtCorto } from './domain.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from './revision.js';
-import { normalizarArchivo } from './drive-versiones.js';
+import { enlaceDrive, normalizarArchivo } from './drive-versiones.js';
 import { diaDe, puntualidadDeRonda, textoPuntualidad } from './recorrido-entregable.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -36,7 +36,9 @@ const leerArchivo = (archivo) => {
   if (completo) return completo;
   const nombre = typeof archivo?.nombre === 'string' ? archivo.nombre.trim().slice(0, 200) : '';
   const modificado = typeof archivo?.modificado === 'string' && Number.isFinite(Date.parse(archivo.modificado)) ? archivo.modificado : null;
-  return nombre ? { nombre, ...(modificado ? { modificado } : {}) } : null;
+  const id = typeof archivo?.id === 'string' && /^[\w-]{10,200}$/.test(archivo.id) ? archivo.id : null;
+  const enlace = enlaceDrive(archivo?.enlace);
+  return nombre || id ? { ...(id ? { id } : {}), ...(nombre ? { nombre } : {}), ...(modificado ? { modificado } : {}), ...(enlace ? { enlace } : {}) } : null;
 };
 
 // El archivo de una versión comparado con el de la anterior.
@@ -106,6 +108,7 @@ export function historialDeVersiones(entregable, { nombreDe = () => null } = {})
       enviadoEn: ronda.enviadoEn,
       sinHora: Boolean(ronda.llegoSinHora),
       quien,
+      enviadoPor: ronda.enviadoPor ?? null,
       archivo: leerArchivo(archivoDe(i)),
       cambioArchivo: cambioDeArchivo(archivoDe(i), archivoDe(i - 1)),
       cambios: lineasDeCambios(ronda.cambios),

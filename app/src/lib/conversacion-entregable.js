@@ -66,11 +66,16 @@ const rondaActual = (e) => {
 
 // Escribe un mensaje. `autorId` es quien escribe (la persona de la sesión o
 // el perfil de la app); sin él queda sin autor, nunca a nombre de otro.
-export const comentarEntregable = ({ proyectoId, entregableId, texto, autorId = null, fecha = new Date().toISOString(), id = uid('msj') }) => (d) => {
+// `ronda` (opcional): la versión que se comenta desde su visor, si no es la
+// que corre.
+export const comentarEntregable = ({
+  proyectoId, entregableId, texto, autorId = null, fecha = new Date().toISOString(), id = uid('msj'), ronda: elegida = null,
+}) => (d) => {
   const limpio = textoLimpio(texto);
   if (!limpio || !instante(fecha)) return d;
   return cambiarEntregable(d, proyectoId, entregableId, (e) => {
-    const ronda = rondaActual(e);
+    const actual = rondaActual(e);
+    const ronda = Number.isInteger(elegida) && elegida > 0 && actual && elegida <= actual ? elegida : actual;
     const mensaje = { id, en: fecha, ...(autorId ? { autorId } : {}), texto: limpio, ...(ronda ? { ronda } : {}) };
     return { ...e, conversacion: [...lista(e.conversacion), mensaje].slice(-MAX_MENSAJES) };
   });

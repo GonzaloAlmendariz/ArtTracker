@@ -88,7 +88,7 @@ test('la vista del equipo marca su público y sobrevive a la migración', () => 
   assert.equal(migrada.ajustes.publico, 'equipo');
 });
 
-test('del archivo de cada versión el equipo ve el nombre, y de cada actividad hecha cuándo y quiénes', () => {
+test('del archivo de cada versión el equipo ve lo que abre el visor, y de cada actividad hecha cuándo y quiénes', () => {
   const d = conGestion();
   const e = d.proyectos[0].entregables[0];
   e.rondas[0] = {
@@ -99,6 +99,6 @@ test('del archivo de cada versión el equipo ve el nombre, y de cada actividad h
   const vista = vistaEquipo(d);
   const ronda = vista.proyectos[0].entregables[0].rondas[0];
   assert.equal(ronda.cambios, 'Agregué la tabla 3');
-  assert.deepEqual(ronda.archivo, { nombre: 'Informe v2.docx', modificado: '2026-07-20T14:00:00.000Z' });
+  assert.deepEqual(ronda.archivo, { id: 'archivo-drive-123456', nombre: 'Informe v2.docx', modificado: '2026-07-20T14:00:00.000Z', enlace: 'https://drive.google.com/file/d/archivo-drive-123456' });
   assert.deepEqual(vista.micros[0].realizacion, { confirmadoEn: '2026-07-21T10:00:00.000Z', responsableIds: ['r1'] });
 });

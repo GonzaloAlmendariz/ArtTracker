@@ -393,6 +393,7 @@ export default function EntregablesLane({
             entregable={entregable}
             hoy={fechaReferencia}
             mutate={mutate}
+            perfilId={revision?.data?.ajustes?.miResponsableId || null}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
           <RecorridoEntregable
