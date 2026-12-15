@@ -32,3 +32,6 @@
 .tu-espacio .proyecto-identidad-texto strong,
 .trabajo-equipo .proyecto-identidad-texto strong,
 .que-te-toca .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.tu-espacio-ritmo { margin-top: var(--space-3); padding: 0 var(--space-5) var(--space-4); }
+.trabajo-equipo-graficos { display: grid; gap: var(--space-5); padding: var(--space-4) var(--space-5); }
+.hoy-agenda .tu-espacio-ritmo li { border-top: 0; }

@@ -8,7 +8,8 @@ import {
 } from '../../lib/domain.js';
 import { resolveConnectedFocusTarget } from '../../lib/focus-restoration.js';
 import * as mut from '../../lib/mutators.js';
-import { anticipacionDe, claseDe, lecturaPlazo, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
+import { anticipacionDe, claseDe, lecturaPlazo, MAX_TEXTO_CAMBIOS, rondaAbierta, textoDeProducto } from '../../lib/revision.js';
+import { TextArea } from '@astryxdesign/core/TextArea';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
@@ -108,6 +109,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const [archivoEnviado, setArchivoEnviado] = useState(null);
   // Los puntos de la pauta de revisión que se marcaron al recibirla.
   const [pautaMarcados, setPautaMarcados] = useState([]);
+  // Qué trae la versión que llega (historial de versiones, tanda 11).
+  const [cambiosVersion, setCambiosVersion] = useState('');
   const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });
   const workbenchRef = useRef(null);
   const cicloFocusRef = useRef(null);
@@ -399,6 +402,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     setLlegada({ dia: hoyISO(), hora: null });
     setArchivoEnviado(null);
     setPautaMarcados([]);
+    setCambiosVersion('');
     setCambioEstado({ id: entregable.id, a: estadoDestino });
   };
   const confirmarCambioEstado = () => {
@@ -415,7 +419,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     // La pauta repasada va a la versión que se acaba de abrir, nunca a una anterior.
     const pauta = pautaMarcada(pautaDeEntregable(data, entregable), pautaMarcados);
     const recibir = (d) => {
-      const recibido = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora, archivo: archivoEnviado })(d);
+      const recibido = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora, archivo: archivoEnviado, cambios: cambiosVersion })(d);
       return recibido === d ? d : anotarPautaEnRonda({ ...ids, pauta })(recibido);
     };
     if (cambioEstado.a === 'en_revision') mutate(recibir);
@@ -579,6 +583,16 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           {pideLlegada && (
             <ElegirArchivo proyecto={proyecto} entregable={cambioEstadoDetalle.entregable} data={data}
               value={archivoEnviado} onChange={setArchivoEnviado} />
+          )}
+          {pideLlegada && (
+            <TextArea
+              label={(cambioEstadoDetalle.entregable.rondas ?? []).length ? 'Qué cambió en esta versión' : 'Qué trae esta versión'}
+              placeholder="Opcional, una idea por línea"
+              value={cambiosVersion}
+              rows={2}
+              onChange={setCambiosVersion}
+              status={cambiosVersion.trim().length > MAX_TEXTO_CAMBIOS ? { type: 'error', message: `Máximo ${MAX_TEXTO_CAMBIOS} caracteres.` } : undefined}
+            />
           )}
           {pideLlegada && (
             <PautaRevision puntos={pautaDeEntregable(data, cambioEstadoDetalle.entregable)} marcados={pautaMarcados} onChange={setPautaMarcados} />

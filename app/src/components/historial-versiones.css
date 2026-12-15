@@ -1,0 +1,48 @@
+/* Historial de versiones (HistorialVersiones.jsx). Filas simples como la
+   conversación: número, estado y cuándo arriba; lo que cambió debajo. La
+   última versión va con tono de fondo, sin franjas a un lado. */
+.versiones { display: grid; gap: var(--space-2); min-width: 0; }
+.versiones > h4 { margin: 0; }
+.versiones-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.version {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.version[data-vigente] { background: var(--surface-2); }
+.version-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-note);
+}
+.version-cabeza time { margin-left: auto; color: var(--text-soft); }
+.version-chip {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--surface-deep);
+  color: var(--text-soft);
+}
+.version-chip[data-tono="ok"] { background: var(--success-bg); color: var(--success-fg); }
+.version-chip[data-tono="revision"] { background: var(--warn-bg); color: var(--warn-fg); }
+.version-chip[data-tono="devuelta"] { background: var(--primary-soft); color: var(--primary); }
+.version-cambios {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--text);
+  font-size: var(--text-note);
+  overflow-wrap: anywhere;
+}
+.version-sin,
+.version-pie { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
+.version-anotar,
+.versiones-mas { justify-self: start; }
+.version-editar { display: grid; gap: var(--space-2); }
+.version-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); }
