@@ -27,7 +27,7 @@ export default function ListaCanales({ actual = null, onAbrir }) {
               data-sin-leer={c.noLeidos > 0 && c.id !== actual ? '' : undefined}
               onClick={() => onAbrir?.(c.id)}
             >
-              <Iniciales nombre={c.tipo === 'general' ? 'Equipo' : c.nombre} />
+              <Iniciales nombre={c.nombre} />
               <span className="chat-fila-texto">
                 <span className="chat-fila-nombre">{c.nombre}</span>
                 <span className="chat-fila-ultimo">{vistaPrevia(c, estado)}</span>

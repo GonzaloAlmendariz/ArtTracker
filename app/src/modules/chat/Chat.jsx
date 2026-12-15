@@ -50,7 +50,7 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
           <section className="chat-pagina-conv" aria-label={actual.nombre}>
             <header className="chat-pagina-cabeza">
               <button type="button" className="chat-atras" aria-label="Volver a las conversaciones" onClick={() => onCanal?.(null)}><IconVolver aria-hidden="true" /></button>
-              <Iniciales nombre={actual.tipo === 'general' ? 'Equipo' : actual.nombre} />
+              <Iniciales nombre={actual.nombre} />
               <span className="chat-pagina-titulo">
                 <strong>{actual.nombre}</strong>
                 <span>{actual.tipo === 'directo' ? 'Mensaje directo, solo ustedes' : actual.tipo === 'general' ? 'Todo el equipo' : 'Canal del proyecto'}</span>

@@ -45,7 +45,7 @@ export default function DockChat() {
           <section key={canal} className="chat-ventana" data-plegada={plegada ? '' : undefined} aria-label={datos.nombre}>
             <header className="chat-barra">
               <button type="button" className="chat-barra-titulo" aria-expanded={!plegada} onClick={() => plegar(canal, !plegada)}>
-                <Iniciales nombre={datos.tipo === 'general' ? 'Equipo' : datos.nombre} tamano="chica" />
+                <Iniciales nombre={datos.nombre} tamano="chica" />
                 <span className="chat-barra-nombre">{datos.nombre}</span>
                 {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" aria-label={`${datos.noLeidos} sin leer`}>{datos.noLeidos}</span>}
               </button>

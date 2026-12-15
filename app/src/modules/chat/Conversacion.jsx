@@ -10,7 +10,10 @@ import { IconEnviar } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { cuandoConHora } from '../../lib/revision.js';
 import { agruparMensajes, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas } from '../../lib/chat-piezas.js';
+import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
+import TextoMensaje from './TextoMensaje.jsx';
 
 export function Iniciales({ nombre, tamano = 'normal' }) {
   return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true">{iniciales(nombre)}</span>;
@@ -19,11 +22,40 @@ export function Iniciales({ nombre, tamano = 'normal' }) {
 export default function Conversacion({ canal, tipo, nombre, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
   const { lista, cargado, hayMas, enviar, borrar, masAntiguos, enviando, aviso } = useConversacion(canal, { visible });
+  const { data } = useStore();
   const [texto, setTexto] = useState('');
+  const [piezas, setPiezas] = useState([]);
+  const [cursor, setCursor] = useState(0);
+  const [elegida, setElegida] = useState(0);
+  const [menuCerrado, setMenuCerrado] = useState(false);
   const finRef = useRef(null);
+  const campoRef = useRef(null);
   const hoy = hoyISO();
 
-  useEffect(() => { setTexto(''); }, [canal]);
+  useEffect(() => { setTexto(''); setPiezas([]); }, [canal]);
+
+  // Menú de «@», «#» y «$» mientras se escribe.
+  const enCurso = menuCerrado ? null : consultaEnCurso(texto, cursor);
+  const proyectoId = canal?.startsWith('p:') ? canal.slice(2) : null;
+  const opciones = useMemo(() => (enCurso
+    ? opcionesDePieza(enCurso.disparador, enCurso.consulta, { personas: estado.personas, proyectos: data?.proyectos, hoy, proyectoId })
+    : []), [enCurso?.disparador, enCurso?.consulta, estado.personas, data?.proyectos, hoy, proyectoId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const menuAbierto = opciones.length > 0;
+  const elegir = (opcion) => {
+    const r = ponerPieza(texto, enCurso, opcion);
+    setTexto(r.texto);
+    setPiezas((previas) => [...previas, r.pieza]);
+    setCursor(r.cursor);
+    setElegida(0);
+    requestAnimationFrame(() => {
+      const campo = campoRef.current;
+      if (campo) { campo.focus(); campo.setSelectionRange(r.cursor, r.cursor); }
+    });
+  };
+  const seguirCursor = (evento) => {
+    campoRef.current = evento.target;
+    setCursor(evento.target.selectionStart ?? String(evento.target.value).length);
+  };
   const ultimoId = lista.at(-1)?.id ?? null;
   useEffect(() => { finRef.current?.scrollIntoView?.({ block: 'end' }); }, [ultimoId, visible]);
 
@@ -34,7 +66,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
   const demasiadoLargo = largo > MAX_TEXTO_CHAT;
   const mandar = async () => {
     if (!largo || demasiadoLargo || enviando) return;
-    if (await enviar(texto)) setTexto('');
+    if (await enviar(textoConPiezas(texto, piezas))) { setTexto(''); setPiezas([]); setCursor(0); }
   };
 
   return (
@@ -62,7 +94,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
                 </p>
                 {grupo.mensajes.map((m) => (
                   <div key={m.id} className="chat-globo" data-borrado={m.borradoEn ? '' : undefined}>
-                    <p>{m.borradoEn ? 'Mensaje borrado' : m.texto}</p>
+                    {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} />}
                     {propio && !m.borradoEn && (
                       <button type="button" className="chat-globo-borrar" onClick={() => borrar(m.id)}>Borrar</button>
                     )}
@@ -75,16 +107,45 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
         <li ref={finRef} aria-hidden="true" className="chat-fin" />
       </ol>
       <div className="chat-escribir">
+        {menuAbierto && (
+          <ul className="chat-menu-piezas" role="listbox" aria-label={enCurso.disparador === '@' ? 'Personas' : enCurso.disparador === '#' ? 'Proyectos y entregables' : 'Fechas'}>
+            {opciones.map((o, i) => (
+              <li key={`${o.clase}:${o.valor}`} role="option" aria-selected={i === elegida}>
+                <button type="button" onMouseDown={(e) => { e.preventDefault(); elegir(o); }}>
+                  <span>{o.visible}</span>
+                  {o.detalle && <small>{o.detalle}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <TextArea
           label="Mensaje"
           isLabelHidden
-          placeholder={tipo === 'directo' ? `Mensaje para ${nombre}` : `Escribe en ${nombre}`}
+          placeholder={compacta ? 'Escribe… (@ persona, # proyecto, $ fecha)' : `Escribe en ${nombre}. @ persona, # proyecto o entregable, $ fecha`}
           value={texto}
           rows={1}
           autoFocus={autoFoco}
-          onChange={setTexto}
+          onChange={(valor) => { setTexto(valor); setMenuCerrado(false); setElegida(0); }}
+          onKeyUp={seguirCursor}
+          onClick={seguirCursor}
+          onInput={seguirCursor}
+          onFocus={(e) => { campoRef.current = e.target; }}
           status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_CHAT} caracteres; tiene ${largo}.` } : aviso ? { type: 'error', message: aviso } : undefined}
           onKeyDown={(evento) => {
+            if (menuAbierto) {
+              if (evento.key === 'ArrowDown' || evento.key === 'ArrowUp') {
+                evento.preventDefault();
+                setElegida((i) => (i + (evento.key === 'ArrowDown' ? 1 : -1) + opciones.length) % opciones.length);
+                return;
+              }
+              if ((evento.key === 'Enter' || evento.key === 'Tab') && !evento.nativeEvent?.isComposing) {
+                evento.preventDefault();
+                elegir(opciones[Math.min(elegida, opciones.length - 1)]);
+                return;
+              }
+              if (evento.key === 'Escape') { evento.preventDefault(); setMenuCerrado(true); return; }
+            }
             if (evento.key === 'Enter' && !evento.shiftKey && !evento.nativeEvent?.isComposing) { evento.preventDefault(); void mandar(); }
           }}
         />

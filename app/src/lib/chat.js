@@ -1,6 +1,8 @@
 // Chat del equipo (versión 2): lógica pura de la pantalla (servicios/web/src/chat.js
 // es el servidor). Sin React.
 
+import { textoLegible } from './chat-piezas.js';
+
 export const MAX_TEXTO_CHAT = 4000;
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -47,7 +49,7 @@ export function vistaPrevia(canal, estado = {}) {
   const ultimo = canal?.ultimo;
   if (!ultimo) return canal?.tipo === 'directo' ? 'Escribe el primer mensaje' : 'Sin mensajes todavía';
   if (ultimo.borradoEn) return 'Mensaje borrado';
-  const texto = String(ultimo.texto ?? '').replace(/\s+/g, ' ').trim();
+  const texto = textoLegible(ultimo.texto).replace(/\s+/g, ' ').trim();
   const yo = estado.yo;
   const propio = Boolean(yo) && (ultimo.autorId ? ultimo.autorId === yo.personaId : !yo.personaId && ultimo.autorNombre === yo.nombre);
   if (propio) return `Tú: ${texto}`;
