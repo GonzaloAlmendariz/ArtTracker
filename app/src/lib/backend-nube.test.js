@@ -349,6 +349,8 @@ test('el tope de keepalive se mide en bytes: un texto con tildes que pasa los 60
   await backend.save(nuevo);
   assert.equal(opciones.length, 1);
   assert.equal(opciones[0].keepalive, undefined);
+});
+
 test('alConfirmar recibe cada estado que el servidor confirma: carga, guardado, fusión y refresco', async () => {
   const inicial = { proyectos: [{ id: 'p1', nombre: 'Uno' }, { id: 'p2', nombre: 'Dos' }] };
   const servidor = servidorFalso({ inicial });
