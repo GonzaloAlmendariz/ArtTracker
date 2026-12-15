@@ -13,6 +13,12 @@ import {
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
 import { diaEnZona } from './operaciones/reloj.js';
+import { actividadEnCurso } from './en-curso.js';
+import { esperaActiva } from './esperas.js';
+
+// Espera a otro: en los datos completos, con de quién o qué; en la vista del
+// equipo llega solo la marca `esperando` (operaciones/consultas.js).
+const esperaAOtro = (a) => esperaActiva(a) || Boolean(a?.espera?.esperando && !a.espera.llegoEn && a.estado !== 'hecha');
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -161,7 +167,7 @@ export function queTeToca(data, { personaId = null, hoy, coordinacion = false } 
   for (const { kind, a, fin } of actividadesDe(data)) {
     if (!enMarcha.has(a.proyectoId) || a.estado === 'hecha' || a.noAplica || !ISO.test(fin ?? '') || fin >= hoy) continue;
     if (!personaId || !responsablesDeActividad(a).includes(personaId)) continue;
-    if (a.espera?.desde && !a.espera?.llegoEn) continue; // espera a otro: no es atraso suyo
+    if (esperaAOtro(a)) continue; // espera a otro: no es atraso suyo
     grupos.atraso.push({
       clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
       texto: `«${a.nombre}»`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
@@ -208,10 +214,10 @@ export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
   const cronograma = actividadesDe(data)
     .filter(({ a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica
       && responsablesDeActividad(a).includes(personaId) && ISO.test(fin ?? '')
-      && (fin < hoy || (inicio ?? fin) <= limite))
+      && (a.estado === 'en_curso' || fin < hoy || (inicio ?? fin) <= limite))
     .map(({ kind, a, inicio, fin }) => {
-      // L4: cuenta como en curso lo marcado así y lo abierto cuyo rango incluye hoy.
-      const enCurso = a.estado === 'en_curso' || ((inicio ?? fin) <= hoy && fin >= hoy);
+      // L4 (lib/en-curso.js): lo marcado en curso y lo abierto cuyo rango incluye hoy.
+      const enCurso = actividadEnCurso(a, hoy, { inicio: inicio ?? fin, fin });
       const texto = fin < hoy ? `debía terminar ${diaEnFrase(fin, hoy)}`
         : enCurso ? (fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`)
           : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;

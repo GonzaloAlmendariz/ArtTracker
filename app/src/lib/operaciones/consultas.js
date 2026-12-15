@@ -280,6 +280,19 @@ const rondaEquipo = (r) => {
   return limpia;
 };
 
+// Marcas que el equipo necesita para leer su trabajo igual que coordinación
+// (tanda 6, «Qué te toca hoy»): «ya no aplica» solo con su fecha (sin el
+// motivo) y «espera a otro» solo como hecho, sin de quién ni qué.
+const marcaNoAplica = (limpio, original) => (original?.noAplica
+  ? { ...limpio, noAplica: quitarVacios({ en: original.noAplica.en ?? null }) }
+  : limpio);
+const marcasDeActividad = (limpia, original) => {
+  const conMarca = marcaNoAplica(limpia, original);
+  return esperaActiva(original)
+    ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
+    : conMarca;
+};
+
 export function vistaEquipo(d) {
   const base = redactarSnapshot(quitarSecretos(d ?? {}));
   const originales = new Map(lista(d?.proyectos).map((p) => [p.id, p]));
@@ -288,16 +301,24 @@ export function vistaEquipo(d) {
     return {
       ...p,
       entregables: p.entregables.map((e) => {
-        const rondas = entregables.get(e.id)?.rondas;
-        return Array.isArray(rondas) ? { ...e, rondas: rondas.map(rondaEquipo) } : e;
+        const original = entregables.get(e.id);
+        const rondas = original?.rondas;
+        const conRondas = Array.isArray(rondas) ? { ...e, rondas: rondas.map(rondaEquipo) } : e;
+        return marcaNoAplica(conRondas, original);
       }),
     };
   });
   const { gruposEquipo: _grupos, ...resto } = base;
+  const conMarcas = (lista_, originales_) => {
+    const porId = new Map(lista(originales_).map((a) => [a.id, a]));
+    return lista(lista_).map((a) => marcasDeActividad(a, porId.get(a.id)));
+  };
   return {
     ...resto,
     vista: 'equipo',
     proyectos,
+    macros: conMarcas(base.macros, d?.macros),
+    micros: conMarcas(base.micros, d?.micros),
     responsables: lista(d?.responsables).map((r) => elegir(r, CAMPOS_PERSONA_EQUIPO)),
     // `publico`: el menú de la app muestra solo las secciones del equipo
     // (app/destinos.js › SECCIONES_DEL_EQUIPO).

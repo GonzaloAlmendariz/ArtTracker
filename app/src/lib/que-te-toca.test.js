@@ -112,3 +112,25 @@ test('funciona sobre la vista del equipo que arma el servidor', () => {
   assert.ok(Array.isArray(e.productos) && Array.isArray(e.cronograma));
   assert.ok(trabajoDelEquipo(vista, HOY, { personaId: persona }).length > 0);
 });
+
+test('lo marcado en curso entra en tu cronograma aunque empiece después de dos semanas', () => {
+  const d = datos();
+  d.macros.push({ id: 'm4', proyectoId: 'p1', nombre: 'Informe final', inicio: '2026-09-01', fin: '2026-09-20', estado: 'en_curso', responsableIds: ['ana'] });
+  const e = espacioDe(d, 'ana', HOY);
+  const informe = e.cronograma.find((x) => x.nombre === 'Informe final');
+  assert.ok(informe?.enCurso);
+});
+
+test('la vista del equipo conserva «ya no aplica» y «espera a otro» sin sus motivos', () => {
+  const d = datos();
+  d.proyectos[0].entregables[2].noAplica = { en: '2026-07-19T10:00:00Z', motivo: 'MOTIVO-PRIVADO' };
+  d.macros[1].espera = { de: 'Cliente-Privado', que: 'la base', desde: '2026-07-15', hasta: '2026-07-19' };
+  const completo = queTeToca(d, { personaId: 'ana', hoy: HOY });
+  const vista = migrarDatos(vistaEquipo(d));
+  const equipo = queTeToca(vista, { personaId: 'ana', hoy: HOY });
+  assert.deepEqual(equipo.grupos.atraso.map((x) => x.clave), completo.grupos.atraso.map((x) => x.clave));
+  assert.equal(equipo.grupos.atraso.length, 0);
+  assert.deepEqual(espacioDe(vista, 'ana', HOY).productos.map((x) => x.id), espacioDe(d, 'ana', HOY).productos.map((x) => x.id));
+  const texto = JSON.stringify(vista);
+  assert.doesNotMatch(texto, /MOTIVO-PRIVADO|Cliente-Privado/);
+});
