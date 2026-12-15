@@ -14,6 +14,7 @@ import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
 import { fmtCorto, hoyISO } from '../../lib/domain.js';
 import { leerEspacio } from '../../lib/espacio.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { fechasDeSerie } from '../../lib/serie-entregas.js';
 import {
@@ -30,12 +31,14 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 export default function LoQueEntregamos({ data, proyecto, mutate }) {
   const [dialogo, setDialogo] = useState(null); // 'anotar' | 'lista'
   const revision = revisarLista(data, proyecto);
-  const lectura = proyectoFinalizado(proyecto);
+  // Sin editar: proyecto finalizado o quien solo consulta (vista del equipo, tanda 7).
+  const soloLectura = Boolean(useStoreOpcional()?.soloLectura);
+  const lectura = proyectoFinalizado(proyecto) || soloLectura;
   const { entregables, sinActividad, porDefinir, alCliente } = revision;
   const resumen = entregables.length === 0
     ? 'Anota lo que el proyecto promete entregar, aunque falte la fecha. Puedes pegar la lista de la propuesta.'
     : [
-      `${plural(entregables.length, 'entregable', 'entregables')}, ${alCliente.length} al cliente`,
+      `${plural(entregables.length, soloLectura ? 'producto' : 'entregable', soloLectura ? 'productos' : 'entregables')}, ${alCliente.length} al cliente`,
       sinActividad.length ? `${sinActividad.length} sin actividad que lo produzca` : null,
       porDefinir.length ? `${porDefinir.length} con fecha por definir` : null,
     ].filter(Boolean).join('. ');

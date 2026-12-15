@@ -474,12 +474,14 @@ export default function RielC({
                 {listaProyectos.activos.map((p) => filaProyecto(p))}
                 <li className="riel-c-separador" aria-hidden="true" />
                 {m.secciones.filter((s) => !s.deProyecto).map((s) => filaSeccion(s))}
+                {objeto.onNuevo && (
                 <li style={{ '--i': indice++ }}>
                   <button type="button" className="riel-c-item riel-c-accion" onClick={objeto.onNuevo}>
                     <span className="riel-c-icono"><IconAgregar aria-hidden="true" /></span>
                     <span className="riel-c-texto">Nuevo proyecto</span>
                   </button>
                 </li>
+                )}
               </>
             ) : m.secciones.map((s) => filaSeccion(s))}
           </ul>

@@ -25,7 +25,7 @@ import { VERSION_APP } from './version-app.js';
 import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
 import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
-import { COMO_EQUIPO } from './como-equipo.js';
+import { COMO_EQUIPO, esVistaDelEquipo } from './como-equipo.js';
 import { novedadesDeDemo } from './novedades-demo.js';
 
 const LS_KEY = 'arttracker-data';
@@ -474,6 +474,8 @@ export function StoreProvider({ children }) {
     return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
   }, []);
 
+  const vistaDelEquipo = esVistaDelEquipo(data);
+
   const value = useMemo(
     () => ({
       data,
@@ -488,7 +490,11 @@ export function StoreProvider({ children }) {
       guardarAhora: flushPending,
       error,
       setError,
-      soloLectura,
+      // En la vista del equipo nada se guarda por `mutate` (tanda 7): la app
+      // queda en lectura y lo del equipo va por accionDelEquipo. Un solo
+      // criterio para ocultar los controles de coordinación.
+      soloLectura: soloLectura || vistaDelEquipo,
+      vistaDelEquipo,
       // «Ver como equipo»: la app muestra la vista del equipo, en lectura.
       comoEquipo: COMO_EQUIPO,
       // App de escritorio con el servidor: { modo, motivo, sincronizado } o null.
@@ -505,7 +511,7 @@ export function StoreProvider({ children }) {
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, vistaDelEquipo, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo]
   );
   return (
     <StoreCtx.Provider value={value}>

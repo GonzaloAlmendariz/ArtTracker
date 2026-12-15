@@ -18,6 +18,7 @@ import ArchivosDrive, { ElegirArchivo } from '../../components/ArchivosDrive.jsx
 import PautaRevision from '../../components/PautaRevision.jsx';
 import { anotarPautaEnRonda, pautaDeEntregable, pautaMarcada } from '../../lib/pautas-revision.js';
 import LoQueEntregamos from './LoQueEntregamos.jsx';
+import { useStoreOpcional } from '../../lib/store.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
 import useNavegacionVerticalEntregables from './useNavegacionVerticalEntregables.js';
@@ -95,6 +96,7 @@ function razonEdicionNoGuardable(kind, item, borrador) {
 }
 
 export default function InsumosEntregables({ data, proyecto, mutate, entregableId = null, editarAlLlegar = false }) {
+  const vistaDelEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
   const toast = useToast();
   const [nuevoInsumo, setNuevoInsumo] = useState('');
   const [nuevoEntregable, setNuevoEntregable] = useState({ nombre: '', fecha: '', macroId: null, microId: null });
@@ -453,7 +455,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     <section
       ref={workbenchRef}
       className="insumos-workbench"
-      aria-label="Entregables"
+      aria-label={vistaDelEquipo ? 'Productos' : 'Entregables'}
     >
       <VisuallyHidden as="div" role="status" aria-live="polite" aria-atomic="true">
         <span key={anuncio.id}>{anuncio.texto}</span>

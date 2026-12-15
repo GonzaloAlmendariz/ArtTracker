@@ -18,6 +18,7 @@ import { CaminoEntregable } from '../../components/graficos-trabajo.jsx';
 import { caminoDeEntregable } from '../../lib/graficos-trabajo.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import AccionesDelEquipo from '../../components/AccionesDelEquipo.jsx';
+import { useStoreOpcional } from '../../lib/store.jsx';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -138,7 +139,12 @@ export default function EntregablesLane({
   revision = null,
 }) {
   // Los datos completos (macros y micros) para el camino de cada entregable.
+  // Quien solo consulta (también la vista del equipo, tanda 7) lee: sin
+  // crear, editar, borrar ni cambiar estado. Lo del equipo va por
+  // AccionesDelEquipo y la conversación.
   const store = useStoreOpcional();
+  const { soloLectura = false, vistaDelEquipo = false } = store ?? {};
+  const palabra = vistaDelEquipo ? 'producto' : 'entregable';
   const datosCamino = revision?.data ?? store?.data ?? { proyectos: [proyecto], macros: [], micros: [] };
   const idEdicionActiva = edicionEntregable?.id;
   // Selección del inspector: por omisión, lo que espera tu revisión y, si no
@@ -245,7 +251,7 @@ export default function EntregablesLane({
         </header>
         {/* Un toque (dic 2026): «Entregado» sin pasar por el diálogo; «⋯»
             para «Lo entregué otro día» o mover la fecha. */}
-        {!entregableCerrado(entregable) && (() => {
+        {!soloLectura && !entregableCerrado(entregable) && (() => {
           const item = {
             clave: `entregable:${entregable.id}`, titulo: entregable.nombre, grupo: temporal.vencido ? 'atrasado' : 'hoy',
             lote: { tipo: 'entregable', proyectoId: proyecto.id, entregableId: entregable.id },
@@ -261,13 +267,19 @@ export default function EntregablesLane({
       <div
         className="entregable-ciclo"
         role="group"
-        aria-label={`Estados del entregable ${entregable.nombre}; estado actual ${estado.label}`}
+        aria-label={`Estados del ${palabra} ${entregable.nombre}; estado actual ${estado.label}`}
       >
         <ol className="entregable-stepper">
           {ESTADO_ENTREGABLE_ORDEN.map((paso, indice) => {
             const esActual = paso === entregable.estado;
             return (
               <li key={paso}>
+                {soloLectura ? (
+                  <span className="entregable-paso" data-tono={paso} data-actual={esActual || undefined}
+                    data-recorrido={indice < indiceActual || undefined} aria-current={esActual ? 'step' : undefined}>
+                    {ESTADO_ENTREGABLE[paso].label}
+                  </span>
+                ) : (
                 <button
                   type="button"
                   className="entregable-paso"
@@ -283,6 +295,7 @@ export default function EntregablesLane({
                 >
                   {ESTADO_ENTREGABLE[paso].label}
                 </button>
+                )}
               </li>
             );
           })}
@@ -294,7 +307,7 @@ export default function EntregablesLane({
         )}
       </div>
 
-      {revision && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
+      {revision && !soloLectura && (FASES_CON_PANEL.has(ciclo.fase) || revision.devolviendoId === entregable.id) && (
         <PanelRevision
           data={revision.data}
           proyecto={proyecto}
@@ -381,7 +394,7 @@ export default function EntregablesLane({
               </div>
             )}
           </dl>
-          {(entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
+          {!vistaDelEquipo && (entregable.macroId || entregable.microId) && !entregableCerrado(entregable) && (
             <p className="entregable-bloqueo">
               <IconCompuerta aria-hidden="true" />
               Bloquea el cierre de su {entregable.microId ? 'micro' : 'macro'}
@@ -404,7 +417,7 @@ export default function EntregablesLane({
             entregable={entregable}
             hoy={fechaReferencia}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
-            ocultarObservacionesDe={revision && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
+            ocultarObservacionesDe={revision && !soloLectura && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
           />
           <ConversacionEntregable
             key={`${proyecto.id}:${entregable.id}`}
@@ -429,7 +442,7 @@ export default function EntregablesLane({
       <header className="insumos-lane-header">
         <div>
           <span className="micro-label">Lo que damos nosotros</span>
-          <h2 id="entregables-title">Entregables <span className="tnum">{proyecto.entregables.length}</span></h2>
+          <h2 id="entregables-title">{vistaDelEquipo ? 'Productos' : 'Entregables'} <span className="tnum">{proyecto.entregables.length}</span></h2>
         </div>
         {proyecto.entregables.length > 0 && (
           <HStack
@@ -437,7 +450,7 @@ export default function EntregablesLane({
             vAlign="center"
             hAlign="end"
             role="group"
-            aria-label="Recorrido y acciones de entregables"
+            aria-label={`Recorrido y acciones de ${palabra}s`}
           >
             {scrollEntregables.hayDesborde && (
               <>
@@ -484,6 +497,7 @@ export default function EntregablesLane({
                 />
               </>
             )}
+            {!soloLectura && (
             <Button
               ref={nuevoEntregableRef}
               label={creandoEntregable ? 'Descartar' : hayBorradorNuevoEntregable ? 'Continuar entregable' : 'Nuevo entregable'}
@@ -504,6 +518,7 @@ export default function EntregablesLane({
                 else abrirCreacionEntregable('header');
               }}
             />
+            )}
           </HStack>
         )}
       </header>
@@ -514,7 +529,7 @@ export default function EntregablesLane({
           ref={entregablesListaRef}
           className="entregables-plan"
           role="region"
-          aria-label="Entregables por fase y actividad"
+          aria-label={`${vistaDelEquipo ? 'Productos' : 'Entregables'} por fase y actividad`}
           onScroll={medirScrollEntregables}
         >
           {secciones.map((seccion) => {
@@ -530,20 +545,20 @@ export default function EntregablesLane({
                   {seccion.etapa?.inicio && seccion.etapa?.fin && (
                     <small className="tnum">{rangoLegible(seccion.etapa.inicio, seccion.etapa.fin, fechaReferencia)}</small>
                   )}
-                  <span className="entregables-fase-cantidad tnum">{cantidad === 1 ? '1 entregable' : `${cantidad} entregables`}</span>
+                  <span className="entregables-fase-cantidad tnum">{cantidad === 1 ? `1 ${palabra}` : `${cantidad} ${palabra}s`}</span>
                 </header>
                 {seccion.grupos.map((grupo) => (
                   <div key={grupo.clave} className="entregables-actividad">
                     {grupo.tipo !== 'sin' && (
                       <p className="entregables-actividad-cabeza">
-                        <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{{ macro: 'Macro', micro: 'Micro', serie: 'Serie' }[grupo.tipo]}</span>
+                        <span className="entregables-actividad-tipo" data-tipo={grupo.tipo}>{(vistaDelEquipo ? { macro: 'Actividad', micro: 'Actividad', serie: 'Serie' } : { macro: 'Macro', micro: 'Micro', serie: 'Serie' })[grupo.tipo]}</span>
                         <strong>{grupo.actividad.nombre}</strong>
-                        {grupo.tipo !== 'macro' && grupo.macro && <small>de la macro «{grupo.macro.nombre}»</small>}
+                        {grupo.tipo !== 'macro' && grupo.macro && <small>{vistaDelEquipo ? 'dentro de' : 'de la macro'} «{grupo.macro.nombre}»</small>}
                       </p>
                     )}
                     <ol
                       className="entregables-rows"
-                      aria-label={grupo.tipo === 'sin' ? 'Entregables sin actividad vinculada' : `Entregables de ${grupo.actividad.nombre}, ordenados por fecha`}
+                      aria-label={grupo.tipo === 'sin' ? `${vistaDelEquipo ? 'Productos' : 'Entregables'} sin actividad vinculada` : `${vistaDelEquipo ? 'Productos' : 'Entregables'} de ${grupo.actividad.nombre}, ordenados por fecha`}
                     >
                       {grupo.entregables.map((entregable) => {
                         const { temporal, estado, esSiguiente, piezasTemporales, ciclo, cicloTexto, revisionDesde } = vistaDe(entregable);
@@ -656,14 +671,14 @@ export default function EntregablesLane({
                             ) : (
                               <NombreListaEditable
                                 nombre={entregable.nombre}
-                                tipo="entregable"
+                                tipo={palabra}
                                 Icon={IconEntregable}
                                 tieneBorrador={borradorTieneCambios('entregable', entregable, borradoresEdicion[`entregable:${entregable.id}`])}
                                 buttonRef={(node) => {
                                   if (node) nombresEntregableRef.current.set(entregable.id, node);
                                   else nombresEntregableRef.current.delete(entregable.id);
                                 }}
-                                onEdit={() => abrirEdicionEntregable(entregable)}
+                                onEdit={soloLectura ? null : () => abrirEdicionEntregable(entregable)}
                                 onAbrir={() => seleccionar(entregable.id)}
                                 abierto={seleccionado}
                                 detalleId="entregables-inspector"
@@ -674,8 +689,8 @@ export default function EntregablesLane({
                             {edicionEntregable?.id !== entregable.id && (
                               <span className="entregable-deadline">
                                 <StatusDot
-                                  variant={temporal.vencido ? 'error' : estado.variant}
-                                  label={`${estado.label}: ${esSiguiente ? 'próximo entregable, ' : ''}${temporal.texto ?? cicloTexto ?? ''}`}
+                                  variant={temporal.vencido && !vistaDelEquipo ? 'error' : estado.variant}
+                                  label={`${estado.label}: ${esSiguiente ? `próximo ${palabra}, ` : ''}${temporal.texto ?? cicloTexto ?? ''}`}
                                 />
                                 <span>
                                   <time className="tnum" dateTime={entregable.fecha}>{fmtLargo(entregable.fecha)}</time>
@@ -702,6 +717,7 @@ export default function EntregablesLane({
                                 />
                               </span>
                             )}
+                            {!soloLectura && (
                             <IconButton
                               danger
                               className="lista-eliminar"
@@ -711,6 +727,7 @@ export default function EntregablesLane({
                               Icon={IconEliminar}
                               onClick={() => onSolicitarEliminacion({ kind: 'entregable', item: entregable })}
                             />
+                            )}
 
                           </li>
                         );
@@ -725,11 +742,11 @@ export default function EntregablesLane({
       ) : !creandoEntregable ? (
         <EmptyState
           icon={<IconEntregable />}
-          title="Aún no hay entregables"
-          description={hayBorradorNuevoEntregable
+          title={vistaDelEquipo ? 'Aún no hay productos' : 'Aún no hay entregables'}
+          description={soloLectura ? 'Coordinación los define al armar el proyecto.' : hayBorradorNuevoEntregable
             ? 'El borrador sigue disponible.'
             : 'Agrega un entregable y su fecha para seguir su avance.'}
-          actions={(
+          actions={soloLectura ? undefined : (
             <Button
               ref={primerEntregableRef}
               label={hayBorradorNuevoEntregable ? 'Continuar entregable' : 'Registrar primer entregable'}
@@ -832,7 +849,7 @@ export default function EntregablesLane({
             <IconCronograma aria-hidden="true" />
             <span>
               <small>Última entrega</small>
-              <strong>{entregablesOrdenados.length === 1 ? 'Único entregable' : `Último de ${entregablesOrdenados.length} entregables`}</strong>
+              <strong>{entregablesOrdenados.length === 1 ? `Único ${palabra}` : `Último de ${entregablesOrdenados.length} ${palabra}s`}</strong>
             </span>
           </span>
           <time className="tnum" dateTime={ultimoEntregable.fecha}>{fmtLargo(ultimoEntregable.fecha)}</time>

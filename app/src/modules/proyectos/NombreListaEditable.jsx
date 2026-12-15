@@ -66,7 +66,7 @@ export default function NombreListaEditable({
         {/* El detalle se abre de a uno: la flecha dice cuál está abierto. */}
         {onAbrir && !selecciona && <IconDesplegar className="lista-nombre-flecha" data-abierto={abierto || undefined} aria-hidden="true" />}
       </button>
-      {onAbrir && (
+      {onAbrir && onEdit && (
         <IconButton
           className="lista-editar"
           label={tieneBorrador ? `Continuar edición de ${tipo} ${nombre}; borrador sin guardar` : `Editar ${tipo} ${nombre}`}

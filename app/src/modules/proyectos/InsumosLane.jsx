@@ -22,6 +22,7 @@ import NombreListaEditable from './NombreListaEditable.jsx';
 import useFormularioVisible from './useFormularioVisible.js';
 import { AbrirRondaDialog, DetallesInsumoDialog, textoDelInsumo } from './RondaInsumo.jsx';
 import { rondaBase } from '../../lib/rondas.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function InsumosLane({
   creacion: {
@@ -52,6 +53,8 @@ export default function InsumosLane({
   setAnuncio,
 }) {
   const toast = useToast();
+  // Quien solo consulta (también la vista del equipo, tanda 7) lee la lista.
+  const soloLectura = Boolean(useStoreOpcional()?.soloLectura);
   const [detalles, setDetalles] = useState(null);
   const [abriendo, setAbriendo] = useState(null);
   // Hay ronda que copiar si el proyecto ya tiene una macro con micros (C4).
@@ -66,7 +69,7 @@ export default function InsumosLane({
           <span className="micro-label">Lo que necesitamos para empezar</span>
           <h2 id="insumos-title">Insumos <span className="tnum">{proyecto.insumos.length}</span></h2>
         </div>
-        {proyecto.insumos.length > 0 && (
+        {proyecto.insumos.length > 0 && !soloLectura && (
           <Button
             ref={nuevoInsumoRef}
             label={creandoInsumo ? 'Descartar' : hayBorradorNuevoInsumo ? 'Continuar insumo' : 'Nuevo insumo'}
@@ -94,6 +97,12 @@ export default function InsumosLane({
         <ul className="insumos-rows">
           {proyecto.insumos.map((insumo) => (
             <li key={insumo.id} data-estado={insumo.estado}>
+              {soloLectura ? (
+                <span className="estado" data-tono={insumo.estado === 'recibido' ? 'hecho' : 'espera'}>
+                  {insumo.estado === 'recibido' ? <IconHecha aria-hidden="true" /> : <IconPendiente aria-hidden="true" />}
+                  {insumo.estado === 'recibido' ? 'Recibido' : 'Pendiente'}
+                </span>
+              ) : (
               <Tooltip
                 content={insumo.estado === 'recibido' ? 'Marcar como pendiente' : 'Marcar como recibido'}
                 hasHoverIndication={false}
@@ -122,6 +131,7 @@ export default function InsumosLane({
                   {insumo.estado === 'recibido' ? 'Recibido' : 'Pendiente'}
                 </button>
               </Tooltip>
+              )}
               {edicionInsumo?.id === insumo.id ? (
                 <form
                   ref={formularioEdicionRef}
@@ -165,6 +175,7 @@ export default function InsumosLane({
                 </form>
               ) : (
                 <span className="insumo-cuerpo">
+                  {soloLectura ? <span className="insumo-name lista-nombre-editable"><span className="lista-nombre-texto">{insumo.nombre}</span></span> : (
                   <NombreListaEditable
                     nombre={insumo.nombre}
                     tipo="insumo"
@@ -175,20 +186,22 @@ export default function InsumosLane({
                     }}
                     onEdit={() => abrirEdicionInsumo(insumo)}
                   />
+                  )}
                   <span className="insumo-meta">
-                    {insumo.estado === 'pendiente' ? (
+                    {insumo.estado === 'pendiente' && !soloLectura ? (
                       <button type="button" className="insumo-meta-dato" onClick={() => setDetalles(insumo)}
                         title="Cambiar de quién llega y para cuándo se espera">
                         {textoDelInsumo(insumo, data)}
                       </button>
                     ) : <span className="insumo-meta-dato">{textoDelInsumo(insumo, data)}</span>}
-                    {hayRonda && !insumo.rondaMacroId && (
+                    {hayRonda && !soloLectura && !insumo.rondaMacroId && (
                       <Button label={insumo.estado === 'pendiente' ? 'Llegó: abrir la ronda' : 'Abrir la ronda'} size="sm" variant="secondary"
                         icon={<IconRepetir aria-hidden="true" />} onClick={() => setAbriendo(insumo)} />
                     )}
                   </span>
                 </span>
               )}
+              {!soloLectura && (
               <IconButton
                 danger
                 className="lista-eliminar"
@@ -198,6 +211,7 @@ export default function InsumosLane({
                 Icon={IconEliminar}
                 onClick={() => onSolicitarEliminacion({ kind: 'insumo', item: insumo })}
               />
+              )}
             </li>
           ))}
         </ul>
@@ -205,10 +219,10 @@ export default function InsumosLane({
         <EmptyState
           icon={<IconInsumos />}
           title="Aún no hay insumos registrados"
-          description={hayBorradorNuevoInsumo
+          description={soloLectura ? 'Coordinación los anota cuando hacen falta.' : hayBorradorNuevoInsumo
             ? 'El borrador sigue disponible.'
             : 'Registra lo que necesitas recibir y márcalo cuando llegue.'}
-          actions={(
+          actions={soloLectura ? undefined : (
             <Button
               ref={primerInsumoRef}
               label={hayBorradorNuevoInsumo ? 'Continuar insumo' : 'Registrar primer insumo'}

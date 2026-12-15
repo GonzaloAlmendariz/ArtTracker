@@ -1,6 +1,7 @@
 import { Button } from '@astryxdesign/core/Button';
 import { StatusDot } from '@astryxdesign/core/StatusDot';
 import { fmtLargo } from '../../lib/domain.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
 
 export default function InsumosCommand({
   avanceEjecucion,
@@ -17,13 +18,15 @@ export default function InsumosCommand({
   // Una línea de metadatos (dic 2026): lo que antes era una banda de flujo de
   // 145 px. El avance de ejecución ya lo dice el encabezado del proyecto.
   void avanceEjecucion;
+  // Hacia el equipo (tanda 7), «producto» en vez de «entregable».
+  const palabra = useStoreOpcional()?.vistaDelEquipo ? 'producto' : 'entregable';
   const piezas = [
     proyecto.insumos.length
       ? insumosPendientes ? `${insumosPendientes} ${insumosPendientes === 1 ? 'insumo por recibir' : 'insumos por recibir'}` : 'Insumos recibidos'
       : null,
     proyecto.entregables.length
-      ? `${entregablesCerrados} de ${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? 'entregable cerrado' : 'entregables cerrados'}`
-      : 'Sin entregables definidos',
+      ? `${entregablesCerrados} de ${proyecto.entregables.length} ${proyecto.entregables.length === 1 ? `${palabra} cerrado` : `${palabra}s cerrados`}`
+      : `Sin ${palabra}s definidos`,
     proyecto.entregables.length && !entregablesPorCerrar ? 'Todos cerrados' : null,
   ].filter(Boolean);
   void insumosRecibidos;
@@ -44,14 +47,14 @@ export default function InsumosCommand({
           ) : (
             <Button
               className="insumos-next-action"
-              label={`Ir al próximo entregable: ${siguienteEntregable.nombre}`}
+              label={`Ir al próximo ${palabra}: ${siguienteEntregable.nombre}`}
               tooltip={`Ir a ${siguienteEntregable.nombre}`}
               size="sm"
               variant="ghost"
               icon={(
                 <StatusDot
-                  variant={siguienteTemporal.vencido ? 'error' : 'accent'}
-                  label={siguienteTemporal.vencido ? 'Entregable atrasado' : 'Próximo entregable'}
+                  variant={siguienteTemporal.vencido && palabra === 'entregable' ? 'error' : 'accent'}
+                  label={siguienteTemporal.vencido ? `${palabra === 'producto' ? 'Producto' : 'Entregable'} atrasado` : `Próximo ${palabra}`}
                 />
               )}
               onClick={onEnfocarSiguiente}

@@ -468,7 +468,7 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades } = useStore();
+  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades, vistaDelEquipo = false } = useStore();
   // Novedades sin leer: el número junto a «Novedades» en la C del riel.
   const novedadesSinLeer = useNovedadesSinLeer(novedades);
   useSincronizarReporte(data, mutate);
@@ -749,10 +749,11 @@ function Shell({ tema, onCambiarTema }) {
     recientes,
     fijados: data?.ajustes?.proyectosFijados ?? [],
     onSeleccionar: (id) => navigate(navigationPath('proyectos', seccionProyectos, { projectId: id })),
-    onNuevo: () => navigate(`${proyectoContextoId
+    // Quien solo consulta (también el equipo, tanda 7) no crea proyectos.
+    onNuevo: soloLectura ? null : () => navigate(`${proyectoContextoId
       ? navigationPath('proyectos', seccionProyectos, { projectId: proyectoContextoId })
       : '/proyectos'}?nuevo=1`),
-  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto]);
+  }), [data?.proyectos, data?.ajustes?.proyectosFijados, navigate, proyectoContextoId, recientes, seccionProyectos, conteosProyecto, soloLectura]);
 
   // Exportar e importar corren de a uno: un segundo clic mientras el primero
   // trabaja no abre otro diálogo.
@@ -822,7 +823,7 @@ function Shell({ tema, onCambiarTema }) {
             principio: ve todo y nada de lo que toque se guarda. El aviso de
             acceso abierto vive en Ajustes (dueño, 12 dic): arriba de Hoy
             estorbaba y el engranaje le tapaba una esquina. */}
-        {soloLectura && (
+        {soloLectura && !vistaDelEquipo && (
           <div className="app-solo-consulta" role="status">
             <strong>Solo consulta</strong>
             <span>Puedes ver los proyectos, el plan y el calendario; los cambios no se guardan.</span>

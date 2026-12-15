@@ -23,6 +23,8 @@ import {
   IconBandera, IconEditar, IconEntregable, IconHistorial, IconHora, IconJerarquia, IconParticipantes,
 } from '../../lib/icons.js';
 
+import { useStoreOpcional } from '../../lib/store.jsx';
+
 // Sin plazo que corra (en tu revisión) no se dice nada: el estado ya está arriba.
 const plazoDicho = (entregable, hoy) => lecturaPlazo(entregable, hoy).texto;
 
@@ -30,6 +32,7 @@ export default function GanttEntregableInspector({
   entregable, proyecto, macros = [], micros = [], responsables = [], bitacora = [], hoy, readOnly = false, conOrigen = false,
   onCerrar, onVerEnLista, onEditar,
 }) {
+  const delEquipo = Boolean(useStoreOpcional()?.vistaDelEquipo);
   if (!entregable || !proyecto) return null;
   const micro = entregable.microId ? micros.find((item) => item.id === entregable.microId) ?? null : null;
   const macro = micro
@@ -47,7 +50,7 @@ export default function GanttEntregableInspector({
     <ReadInspector
       className="gantt-inspector"
       ariaLabel={`Detalle de ${entregable.nombre}`}
-      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />Entregable</span>}
+      eyebrow={<span className="gantt-inspector-kind"><i style={{ background: proyecto.color }} />{delEquipo ? 'Producto' : 'Entregable'}</span>}
       title={entregable.nombre}
       closeLabel="Cerrar detalle"
       onClose={onCerrar}

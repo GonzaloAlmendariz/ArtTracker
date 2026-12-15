@@ -95,7 +95,8 @@ export default function CampoProyecto({ data, proyecto, mutate, soloLectura = fa
   };
 
   if (!tieneCampo && modo !== 'meta') {
-    if (soloLectura) return null;
+    // Sin meta, el campo lo abre coordinación (el equipo no define metas).
+    if (soloLectura || delEquipo) return null;
     return (
       <section className="panel campo-proyecto campo-proyecto--vacio" aria-label="Avance de campo">
         <p>¿Este proyecto tiene campo? Define la meta y anota el avance cuando llegue el reporte.</p>

@@ -110,9 +110,15 @@ const separar = (clave) => {
 export const SECCIONES_DEL_EQUIPO = Object.freeze(new Set([
   'equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat', 'equipo:novedades',
   'panorama:vista-general', 'panorama:linea-tiempo',
-  'proyectos:ficha', 'proyectos:plan-trabajo', 'proyectos:cronograma', 'proyectos:insumos-entregables',
+  // Sin «Lista» (Plan de trabajo, tanda 7): es la mesa de edición; el equipo lee el plan en el cronograma.
+  'proyectos:ficha', 'proyectos:cronograma', 'proyectos:insumos-entregables',
 ]));
 export const esPublicoEquipo = (ajustes) => ajustes?.publico === 'equipo';
+// Cómo se nombran esos lugares hacia el equipo (tanda 7): lenguaje llano.
+export const NOMBRE_PARA_EL_EQUIPO = Object.freeze({
+  'proyectos:cronograma': 'Cronograma',
+  'proyectos:insumos-entregables': 'Productos',
+});
 
 // Pestañas visibles de un destino con los módulos de `ajustes`.
 export function pestanasDeDestino(destinoActual, ajustes) {
@@ -120,7 +126,7 @@ export function pestanasDeDestino(destinoActual, ajustes) {
   return destinoActual.secciones
     .filter((s) => !s.oculta)
     .filter((s) => !esPublicoEquipo(ajustes) || SECCIONES_DEL_EQUIPO.has(s.clave))
-    .map((s) => ({ ...s, ...separar(s.clave) }))
+    .map((s) => ({ ...s, ...separar(s.clave), ...(esPublicoEquipo(ajustes) && NOMBRE_PARA_EL_EQUIPO[s.clave] ? { etiqueta: NOMBRE_PARA_EL_EQUIPO[s.clave] } : {}) }))
     .filter((s) => seccionEnMenu(ajustes, s.moduleId, s.sectionId));
 }
 
@@ -184,7 +190,10 @@ export function seccionesDeGrupo(grupo, ajustes) {
       const destino = DESTINOS.find((d) => d.id === id);
       return pestanasDeDestino(destino, ajustes).map((s) => ({ ...s, deProyecto: destino.deProyecto }));
     })
-    .map((s) => ({ ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta, soloPestana: SOLO_PESTANA.has(s.clave) }));
+    // El equipo no tiene «Lista»: su cronograma es un lugar propio en la C.
+    .map((s) => (esPublicoEquipo(ajustes)
+      ? { ...s, titulo: NOMBRE_PARA_EL_EQUIPO[s.clave] ?? NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta, soloPestana: false }
+      : { ...s, titulo: NOMBRE_EN_RIEL[s.clave] ?? s.etiqueta, soloPestana: SOLO_PESTANA.has(s.clave) }));
 }
 
 export function gruposVisibles(ajustes) {
