@@ -342,3 +342,25 @@ test('L5: una fila que entró como micro y ya no viene en el archivo se puede ce
   const r = aplicarReimportacion(limpio, { proyectoId: 'p-1', plan: { ...sinFila, version: 'v2' }, desaparecidas: 'no_aplica', hoy: '2026-07-19' });
   assert.deepEqual(r.cerradas, [micro.id]);
 });
+
+test('L5 ordenar: una fila elegida como micro a mano y una macro agregada al importar', async () => {
+  const { agregarMacroNueva, moverFila, conFechasDeMacrosOrdenadas } = await import('./schedule-import.js');
+  let filas = plan().activities;
+  // «Entrega final» (fuera del rango de «Aplicación de encuestas») a mano dentro de una macro nueva.
+  filas = agregarMacroNueva(filas, { name: 'Cierre', phase: 'Análisis e informes' });
+  const nueva = filas.at(-1).key;
+  filas = moverFila(filas, 'Cronograma:9', nueva);
+  const next = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: { ...plan(), activities: conFechasDeMacrosOrdenadas(filas) }, mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const cierre = next.macros.find((m) => m.nombre === 'Cierre');
+  assert.ok(cierre);
+  assert.deepEqual([cierre.inicio, cierre.fin], ['2026-08-01', '2026-08-03'], 'contiene a su micro');
+  assert.equal(cierre.importSource, undefined, 'queda como creada a mano');
+  const micro = next.micros.find((m) => m.nombre === 'Entrega final');
+  assert.equal(micro.macroId, cierre.id);
+  // El 1 de agosto de 2026 es sábado: la micro empieza el primer día hábil.
+  assert.equal(micro.fecha, '2026-08-03');
+  assert.equal(micro.dias, 1);
+  assert.equal(next.macros.some((m) => m.nombre === 'Entrega final'), false);
+});

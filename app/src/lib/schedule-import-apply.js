@@ -430,7 +430,20 @@ export function aplicarImportacionCronograma(data, {
     const padre = padreDeMicro(activities, activity);
     const macro = importedMacroByActivityKey.get(activity.key);
     const destino = padre && importedMacroByActivityKey.get(padre.key);
-    if (macro && destino) resultado = macroAMicro(macro.id, { padreId: destino.id })(resultado);
+    if (macro && destino) resultado = macroAMicro(macro.id, { padreId: destino.id, ajustarFechas: Boolean(activity.microManual) })(resultado);
+  }
+  // Una macro agregada al ordenar no viene del archivo: queda como creada a mano
+  // (otra importación no la marca «ya no aplica»).
+  const agregadas = new Set(activities.filter((a) => a.nueva).map((a) => a.key));
+  if (agregadas.size) {
+    resultado = {
+      ...resultado,
+      macros: resultado.macros.map((m) => {
+        if (!agregadas.has(m.importSource?.key)) return m;
+        const { importSource: _fuente, ...resto } = m;
+        return resto;
+      }),
+    };
   }
   return resultado;
 }

@@ -769,8 +769,80 @@ export function sugerirMicros(activities) {
 // (después de editar fechas o excluir filas en la tabla).
 export function padreDeMicro(activities, activity) {
   if (!activity?.microDe) return null;
+  // Elegida a mano en «Ordenar»: vale cualquier macro incluida que no sea
+  // micro ella misma; las fechas se ajustan después.
+  if (activity.microManual) {
+    const padre = activities.find((a) => a.key === activity.microDe);
+    return padre && padre.key !== activity.key && padre.include !== false && !padre.microDe ? padre : null;
+  }
   const padre = macroQueContiene(activities, activity.key);
   return padre?.key === activity.microDe ? padre : null;
+}
+
+// ---- «Ordenar» (L5, dueño 15 dic): elegir qué es macro y qué es micro,
+// agregar una macro y arrastrar micros dentro de macros antes de las fechas.
+
+// Macros con sus micros, en el orden del archivo. Solo filas incluidas.
+export function ordenDeMacros(activities) {
+  const incluidas = activities.filter((a) => a.include !== false);
+  const padreDe = new Map(incluidas.map((a) => [a.key, padreDeMicro(incluidas, a)?.key ?? null]));
+  return incluidas
+    .filter((a) => !padreDe.get(a.key))
+    .map((macro) => ({ macro, micros: incluidas.filter((a) => padreDe.get(a.key) === macro.key) }));
+}
+
+// Mover una fila: dentro de una macro (padreKey) o de vuelta a macro (null).
+// Una fila con micros (o una serie, que se vuelve micros propias) no entra en
+// otra: primero se sacan sus micros.
+export function puedeSerMicro(activities, key) {
+  const fila = activities.find((a) => a.key === key);
+  if (!fila || fila.nueva || fila.serie) return false;
+  return !ordenDeMacros(activities).some((g) => g.macro.key === key && g.micros.length);
+}
+
+export function moverFila(activities, key, padreKey) {
+  if (key === padreKey) return activities;
+  if (padreKey) {
+    const padre = activities.find((a) => a.key === padreKey);
+    if (!padre || padre.include === false || padreDeMicro(activities, padre) || !puedeSerMicro(activities, key)) return activities;
+  }
+  return activities.map((a) => (a.key === key ? { ...a, microDe: padreKey ?? null, microManual: true } : a));
+}
+
+let secuenciaNueva = 0;
+export function agregarMacroNueva(activities, { name, phase }) {
+  const nombre = String(name ?? '').replace(/\s+/g, ' ').trim();
+  if (!nombre || !phase) return activities;
+  secuenciaNueva += 1;
+  return [...activities, {
+    key: `nueva:${Date.now().toString(36)}${secuenciaNueva}`, nueva: true, include: true,
+    name: nombre, phase, phaseManual: true, start: '', end: '', row: null,
+    signature: `${normalizarTexto(phase)}|${normalizarTexto(nombre)}`,
+    responsibleRaw: '', responsibilityType: 'internal', dateEvidence: 'manual', dateConfidence: 1,
+    deliverableCandidate: false, externalGate: false, markers: [],
+  }];
+}
+
+// Una macro agregada sin micros se puede quitar.
+export function quitarMacroNueva(activities, key) {
+  if (activities.some((a) => a.microDe === key && a.include !== false)) return activities;
+  return activities.filter((a) => !(a.key === key && a.nueva));
+}
+
+// Fechas después de ordenar: una macro agregada toma el rango de sus micros
+// (sin micros no se importa); una macro del archivo que recibió micros a mano
+// se estira para contenerlas. Las fechas finas se ajustan en el cronograma.
+export function conFechasDeMacrosOrdenadas(activities) {
+  return activities.map((a) => {
+    if (a.microDe) return a;
+    const hijas = activities.filter((h) => h.include !== false && h.microDe === a.key && h.start && h.end
+      && (a.nueva || h.microManual));
+    if (a.nueva && !hijas.length) return { ...a, include: false };
+    if (!hijas.length) return a;
+    const inicios = [...hijas.map((h) => h.start), ...(a.nueva ? [] : [a.start])].filter(Boolean).sort();
+    const fines = [...hijas.map((h) => h.end), ...(a.nueva ? [] : [a.end])].filter(Boolean).sort();
+    return { ...a, start: inicios[0], end: fines.at(-1) };
+  });
 }
 
 function tokenSimilarity(a, b) {
