@@ -11,6 +11,7 @@ import {
 } from '../../lib/icons.js';
 import ActivityCompletionControl from './ActivityCompletionControl.jsx';
 import HistorialActividad from '../../components/HistorialActividad.jsx';
+import { EsperaAprobacionActividad, PasosActividad } from '../../components/PasosYAprobacion.jsx';
 import { origenDe } from '../../lib/cronograma-oficial.js';
 
 export default function GanttInspector({
@@ -77,6 +78,10 @@ export default function GanttInspector({
           completionBlockedReason={razonBloqueo}
         />
       )}
+
+      {/* Tanda 4: lo que espera para empezar y sus pasos marcables. */}
+      {!esEtapa && actividadOriginal && <EsperaAprobacionActividad actividad={actividadOriginal} kind={detalle.kind} proyecto={proyecto} readOnly={readOnly} />}
+      {!esEtapa && actividadOriginal && <PasosActividad actividad={actividadOriginal} kind={detalle.kind} readOnly={readOnly} />}
 
       {actividadOriginal && <HistorialActividad data={{ responsables, bitacora }} actividad={actividadOriginal} className="gantt-inspector-historial" />}
 

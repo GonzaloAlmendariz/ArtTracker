@@ -5,6 +5,7 @@
 // retire junto con el cambio.
 import { resumenEspera } from './esperas.js';
 import { MOMENTOS } from './momento-dia.js';
+import { partirMotivo } from './motivo-cambio.js';
 
 const CAMPOS = ['nombre', 'inicio', 'fin', 'fecha', 'dias', 'responsableIds', 'esfuerzo', 'estado', 'espera', 'momento'];
 export const TOPE_HISTORIAL = 40;
@@ -27,7 +28,7 @@ const igual = (a, b) => (Array.isArray(a) || Array.isArray(b)
 
 const CAMPOS_FECHA = new Set(['inicio', 'fin', 'fecha', 'dias', 'momento']);
 const soloFechas = (entrada) => entrada.cambios.every((c) => CAMPOS_FECHA.has(c.campo));
-const sinNota = (entrada) => !entrada.motivo && !entrada.origen;
+const sinNota = (entrada) => !entrada.motivo && !entrada.enlace && !entrada.origen;
 
 export function cambiosEntre(antes, despues) {
   return CAMPOS
@@ -42,16 +43,19 @@ export function cambiosEntre(antes, despues) {
 // persona y el mismo día, sin motivo ni reunión, este se suma a él (de dónde
 // partió, dónde quedó y cuántos pasos). Si la serie vuelve al punto de
 // partida, no queda cambio que registrar.
-export function conCambioRegistrado(antes, despues, { autorId = null, cuando = new Date().toISOString(), motivo = '', origen = null } = {}) {
+// `enlace`: el correo donde se acordó (tanda 4); también puede venir en la
+// segunda línea del motivo, como lo deja el campo del motivo.
+export function conCambioRegistrado(antes, despues, { autorId = null, cuando = new Date().toISOString(), motivo = '', enlace = '', origen = null } = {}) {
   if (!antes || !despues || antes === despues) return despues;
   const cambios = cambiosEntre(antes, despues);
   if (!cambios.length) return despues;
   const previo = Array.isArray(antes.historial) ? antes.historial : [];
-  const motivoLimpio = typeof motivo === 'string' ? motivo.trim().slice(0, 200) : '';
+  const { motivo: motivoLimpio, enlace: enlaceLimpio } = partirMotivo(typeof motivo === 'string' ? motivo : '', enlace);
   const conOrigen = origen && typeof origen === 'object';
   const entrada = {
     cuando, autorId: autorId || null, cambios,
     ...(motivoLimpio ? { motivo: motivoLimpio } : {}),
+    ...(enlaceLimpio ? { enlace: enlaceLimpio } : {}),
     ...(conOrigen ? { origen } : {}),
   };
   const ultimo = previo[previo.length - 1];
@@ -113,6 +117,7 @@ export function agruparMovimientosSeguidos(historial = []) {
       cuando: entrada.cuando,
       cambios: [...porCampo.values()].filter((c) => !igual(c.de, c.a)),
       ...(entrada.motivo ? { motivo: entrada.motivo } : {}),
+      ...(entrada.enlace ? { enlace: entrada.enlace } : {}),
       pasos: previo.pasos + (entrada.pasos ?? 1),
     };
   }
@@ -158,6 +163,7 @@ export function lineasDeHistorial(actividad, { nombrePersona = (id) => id, fmtFe
       texto: partes.map((p) => `${p.etiqueta}: antes ${p.antes}, ahora ${p.ahora}`).join('. '),
       pasos: entrada.pasos,
       motivo: entrada.motivo ?? null,
+      enlace: entrada.enlace ?? null,
       reunionId: entrada.origen?.reunionId ?? null,
       entradaId: entrada.origen?.entradaId ?? null,
     };

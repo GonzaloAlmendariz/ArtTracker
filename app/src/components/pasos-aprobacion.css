@@ -1,0 +1,42 @@
+/* Tanda 4: pasos marcables, espera de una aprobación y aprobación final.
+   El estado se dice con tono de fondo, icono y palabra, sin franjas laterales. */
+.pasos-actividad,
+.espera-aprobacion,
+.aprobacion-final {
+  margin: var(--space-1) var(--space-4) var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface-paper);
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+}
+.pasos-actividad > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.pasos-actividad > header > span,
+.aprobacion-final > p,
+.espera-aprobacion > p { min-width: 0; display: grid; gap: 1px; margin: 0; }
+.pasos-actividad small,
+.aprobacion-final small,
+.aprobacion-final-proyecto > small { color: var(--text-faint); font-size: var(--text-micro); font-weight: 600; }
+.pasos-actividad ol { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.pasos-actividad li { display: grid; gap: 1px; padding: var(--space-1) 0; }
+.pasos-actividad li + li { border-top: 1px solid var(--border); }
+.pasos-actividad li label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-2); cursor: pointer; }
+.pasos-actividad li input { margin-top: 2px; accent-color: var(--primary); }
+.pasos-actividad li[data-hecho] label > span { color: var(--text-soft); text-decoration: line-through; }
+.pasos-actividad li > small { padding-left: calc(var(--space-2) + 16px); }
+.pasos-actividad.is-completa { background: color-mix(in srgb, var(--success) 8%, var(--surface-paper)); }
+.pasos-actividad-acciones,
+.pasos-actividad-fila,
+.espera-aprobacion-acciones,
+.aprobacion-final-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.pasos-actividad-fila > .field { flex: 1 1 12rem; min-width: 0; }
+.pasos-actividad-editor { display: grid; gap: var(--space-2); }
+.pasos-actividad-editor textarea { width: 100%; resize: vertical; }
+.espera-aprobacion > p span,
+.aprobacion-final > p span { color: var(--text-soft); }
+.espera-aprobacion.is-pendiente,
+.aprobacion-final.is-pendiente { border-color: color-mix(in srgb, var(--warn-fg) 30%, var(--border)); background: color-mix(in srgb, var(--warn-fg) 8%, var(--surface-paper)); }
+.aprobacion-final-proyecto { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.aprobacion-final-proyecto legend { margin-bottom: var(--space-1); padding: 0; color: var(--text-soft); font-size: var(--text-micro); font-weight: 600; }

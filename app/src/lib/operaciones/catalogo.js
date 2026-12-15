@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -16,6 +16,8 @@ import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
+import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
+import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
 import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
@@ -35,6 +37,16 @@ const TEXTO = (max, descripcion) => ({ type: 'string', minLength: 1, maxLength: 
 const IDS = { type: 'array', items: ID, maxItems: 20, description: 'Ids de personas del equipo (opcional).' };
 const TIPO_ACTIVIDAD = { type: 'string', enum: ['macro', 'micro'], description: 'macro: actividad del cronograma; micro: paso de 1 a 4 días dentro de una macro.' };
 const MOTIVO = { type: 'string', maxLength: 200, description: 'Por qué cambia (queda en el historial), p. ej. «Acordado por correo con el cliente».' };
+const ENLACE = { type: 'string', maxLength: 600, pattern: '^https?://', description: 'Enlace al correo donde se acordó el cambio (lo pide un cambio al cronograma oficial).' };
+const CONFIRMAR = { type: 'boolean', description: 'true para empezar igual aunque falte la aprobación que esta actividad espera (queda anotado quién confirmó).' };
+const notaDeCambio = (a) => ({ ...(a.motivo ? { motivo: a.motivo.trim() } : {}), ...(a.enlace ? { enlace: a.enlace.trim() } : {}) });
+// Una actividad que espera la aprobación de un entregable no empieza sin
+// confirmarlo (tanda 4): avisa qué falta y cómo seguir.
+const exigirAprobacionOConfirmar = (d, tipo, actual, confirmar) => {
+  if (!pideConfirmarInicio(d, actual)) return false;
+  if (!confirmar) falla(`${requisitoDeActividad(d, actual).aviso}. Para empezar igual, repite con confirmarSinAprobacion: true`, 'conflicto');
+  return true;
+};
 const ORIGEN = {
   type: 'object', additionalProperties: false, required: ['entradaId'],
   properties: { entradaId: ID, linea: { type: 'integer', minimum: 0 } },
@@ -224,10 +236,11 @@ const definiciones = [
       fin: DIA,
       fecha: DIA,
       motivo: MOTIVO,
+      enlace: ENLACE,
     }, ['tipo', 'id']),
     construir: (a, d) => {
       const actual = actividad(d, a.tipo, a.id);
-      const nota = a.motivo ? { motivo: a.motivo.trim() } : {};
+      const nota = notaDeCambio(a);
       if (a.tipo === 'micro') {
         if (!a.fecha) falla('Una micro se mueve con «fecha»');
         return mut.updMicro(actual.id, { fecha: a.fecha }, nota);
@@ -245,10 +258,13 @@ const definiciones = [
     grupo: 'plan',
     titulo: 'Empezar o pausar una actividad',
     descripcion: 'Pasa una macro o micro abierta a «en_curso» o la devuelve a «pendiente». Para terminarla, usar actividad.marcar_hecha.',
-    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, estado: { type: 'string', enum: ['pendiente', 'en_curso'] } }, ['tipo', 'id', 'estado']),
-    construir: (a, d) => {
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, estado: { type: 'string', enum: ['pendiente', 'en_curso'] }, confirmarSinAprobacion: CONFIRMAR }, ['tipo', 'id', 'estado']),
+    construir: (a, d, ctx) => {
       const actual = actividad(d, a.tipo, a.id);
       if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      if (a.estado === 'en_curso' && exigirAprobacionOConfirmar(d, a.tipo, actual, a.confirmarSinAprobacion)) {
+        return mut.empezarSinAprobacion({ kind: a.tipo, id: a.id, cuando: ctx.ahora, autorId: yo(d, ctx) ?? null });
+      }
       return mut.cambiarEstadoActividadAbierta({ kind: a.tipo, id: a.id, estado: a.estado });
     },
     resumen: (a, d) => `«${nombreDe(actividad(d, a.tipo, a.id))}» → ${a.estado}`,
@@ -263,14 +279,22 @@ const definiciones = [
       id: ID,
       ejecutor: { type: 'string', enum: ['pulso', 'cliente'], default: 'pulso' },
       responsableIds: IDS,
+      confirmarSinAprobacion: CONFIRMAR,
     }, ['tipo', 'id']),
     construir: (a, d, ctx) => {
       const actual = actividad(d, a.tipo, a.id);
       if (actual.estado === 'hecha') falla('La actividad ya está hecha', 'conflicto');
+      // Lo que impide cerrarla se dice antes de tocar nada (ni siquiera empezarla).
+      const bloqueo = bloqueoFinalizacionActividad(d, a.tipo, a.id);
+      if (bloqueo.bloqueada) falla(`No se puede cerrar: ${bloqueo.pendientes.map((e) => `«${e.nombre}»`).join(', ')} sigue sin entregar`, 'conflicto');
+      const sinAprobacion = exigirAprobacionOConfirmar(d, a.tipo, actual, a.confirmarSinAprobacion);
       const quienes = a.ejecutor === 'cliente' ? [] : personasValidas(d, a.responsableIds?.length ? a.responsableIds
         : (actual.responsableIds?.length ? actual.responsableIds : [yo(d, ctx)].filter(Boolean)));
       if (a.ejecutor === 'pulso' && !quienes.length) falla('Indica quién la hizo (responsableIds)');
-      return mut.confirmarActividadRealizada({ kind: a.tipo, id: a.id, ejecutor: a.ejecutor, responsableIds: quienes, confirmadoEn: ctx.ahora });
+      const hecha = mut.confirmarActividadRealizada({ kind: a.tipo, id: a.id, ejecutor: a.ejecutor, responsableIds: quienes, confirmadoEn: ctx.ahora });
+      if (!sinAprobacion) return hecha;
+      const empezar = mut.empezarSinAprobacion({ kind: a.tipo, id: a.id, cuando: ctx.ahora, autorId: yo(d, ctx) ?? null });
+      return (datos) => hecha(empezar(datos));
     },
     resumen: (a, d) => `Marcar «${nombreDe(actividad(d, a.tipo, a.id))}» como hecha`,
   },
@@ -448,13 +472,17 @@ const definiciones = [
     grupo: 'entregables',
     titulo: 'Mover la fecha de un entregable',
     descripcion: 'Cambia la fecha de un entregable. Si cuelga de una actividad, mueve el fin de esa actividad. Usar para fechas renegociadas con el cliente.',
-    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, motivo: MOTIVO }, ['proyectoId', 'entregableId', 'fecha']),
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, motivo: MOTIVO, enlace: ENLACE }, ['proyectoId', 'entregableId', 'fecha']),
     construir: (a, d) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.fecha === a.fecha) falla('El entregable ya tiene esa fecha', 'conflicto');
+      // El enlace viaja con el motivo; sin motivo, con el mismo texto que pone
+      // la actividad por omisión, para que no se pierda.
+      const base = a.motivo?.trim() || (a.enlace ? `Fecha del entregable «${e.nombre}»` : '');
+      const motivo = base && a.enlace ? `${base}\n${a.enlace.trim()}` : base;
       return e.macroId || e.microId
-        ? mut.moverFinDeActividadDeEntregable(a.proyectoId, a.entregableId, a.fecha, a.motivo ?? '')
-        : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha }, a.motivo ? { motivo: a.motivo } : {});
+        ? mut.moverFinDeActividadDeEntregable(a.proyectoId, a.entregableId, a.fecha, motivo)
+        : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha }, notaDeCambio(a));
     },
     resumen: (a, d) => `«${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» al ${a.fecha}${a.motivo ? ` (${a.motivo})` : ''}`,
   },
@@ -497,6 +525,110 @@ const definiciones = [
       return mut.devolverConComentarios({ proyectoId: a.proyectoId, entregableId: a.entregableId, observaciones: a.observaciones, plazo: a.plazo ?? null, fecha: ctx.ahora });
     },
     resumen: (a, d) => `Devolver «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» con ${a.observaciones.length} observación(es)`,
+  },
+
+  // Pasos marcables y pasos que esperan una aprobación (tanda 4)
+  {
+    nombre: 'actividad.agregar_pasos',
+    grupo: 'plan',
+    titulo: 'Agregar pasos a una tarea',
+    descripcion: 'Suma instrucciones paso a paso, que se marcan al hacerlas, a una macro o micro: una lista de textos o los de un paso tipo guardado (pasoTipoId).',
+    esquema: objeto({
+      tipo: TIPO_ACTIVIDAD,
+      id: ID,
+      pasos: { type: 'array', items: TEXTO(200), maxItems: 40, description: 'Textos de los pasos, en orden.' },
+      pasoTipoId: ID,
+    }, ['tipo', 'id']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      const caben = (cuantos) => {
+        const hay = actual.pasos?.length ?? 0;
+        if (hay + cuantos > MAX_PASOS) falla(`Una tarea lleva hasta ${MAX_PASOS} pasos: tiene ${hay} y quieres sumar ${cuantos}`, 'conflicto');
+      };
+      if (a.pasoTipoId) {
+        const tipo = pasosTipoDe(d).find((item) => item.id === a.pasoTipoId) ?? falla(`No existe el paso tipo ${a.pasoTipoId}`, 'no_encontrado');
+        caben(tipo.pasos.length);
+        return mut.aplicarPasoTipo({ kind: a.tipo, id: a.id, pasoTipoId: a.pasoTipoId });
+      }
+      if (!a.pasos?.length) falla('Indica los pasos o un paso tipo');
+      caben(pasosDesdeTextos(a.pasos).length);
+      return mut.agregarPasos({ kind: a.tipo, id: a.id, textos: a.pasos });
+    },
+    resumen: (a, d) => `Pasos en «${nombreDe(actividad(d, a.tipo, a.id))}»`,
+  },
+  {
+    nombre: 'actividad.marcar_paso',
+    grupo: 'plan',
+    titulo: 'Marcar un paso de una tarea',
+    descripcion: 'Marca (o desmarca con hecho: false) un paso de una macro o micro. Queda quién lo marcó y cuándo.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID, hecho: { type: 'boolean', default: true } }, ['tipo', 'id', 'pasoId']),
+    construir: (a, d, ctx) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      const paso = (actual.pasos ?? []).find((item) => item.id === a.pasoId) ?? falla(`No existe el paso ${a.pasoId}`, 'no_encontrado');
+      const hecho = a.hecho !== false;
+      if (paso.hecho === hecho) falla(hecho ? 'El paso ya está marcado' : 'El paso no está marcado', 'conflicto');
+      return mut.marcarPaso({ kind: a.tipo, id: a.id, pasoId: a.pasoId, hecho, cuando: ctx.ahora, autorId: yo(d, ctx) ?? null });
+    },
+    resumen: (a, d) => {
+      const paso = (actividad(d, a.tipo, a.id).pasos ?? []).find((item) => item.id === a.pasoId);
+      return `${a.hecho === false ? 'Desmarcar' : 'Marcar'} «${paso?.texto ?? a.pasoId}»`;
+    },
+  },
+  {
+    nombre: 'actividad.esperar_aprobacion',
+    grupo: 'plan',
+    titulo: 'Esperar la aprobación de un entregable',
+    descripcion: 'Una macro o micro no empieza hasta que un entregable del mismo proyecto esté aprobado (p. ej., campo espera al instrumento). Sin entregableId, deja de esperar.',
+    esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, entregableId: ID }, ['tipo', 'id']),
+    construir: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      if (a.entregableId) entregable(d, actual.proyectoId, a.entregableId);
+      else if (!actual.esperaAprobacion) falla('La actividad no espera ninguna aprobación', 'conflicto');
+      return mut.fijarEsperaAprobacion({ kind: a.tipo, id: a.id, entregableId: a.entregableId ?? null });
+    },
+    resumen: (a, d) => {
+      const actual = actividad(d, a.tipo, a.id);
+      return a.entregableId
+        ? `«${nombreDe(actual)}» espera que se apruebe «${nombreDe(entregable(d, actual.proyectoId, a.entregableId))}»`
+        : `«${nombreDe(actual)}» ya no espera una aprobación`;
+    },
+  },
+  {
+    nombre: 'entregable.registrar_aprobacion_final',
+    grupo: 'entregables',
+    titulo: 'Registrar la aprobación final',
+    descripcion: 'Anota la aprobación final de un entregable que la lleva: el día (por omisión, hoy en Lima) y, si se quiere, de dónde salió. Quien aprueba es el que eligió el proyecto.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, nota: { type: 'string', maxLength: 300 } }, ['proyectoId', 'entregableId']),
+    construir: (a, d, ctx) => {
+      const p = proyecto(d, a.proyectoId);
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!llevaAprobacionFinal(p, e)) falla('Este entregable no lleva aprobación final', 'conflicto');
+      if (e.aprobacionFinal?.en) falla(`Ya tiene aprobación final del ${e.aprobacionFinal.en}`, 'conflicto');
+      const config = configAprobacion(p);
+      return mut.registrarAprobacionFinal(a.proyectoId, e.id, {
+        en: a.fecha ?? ctx.hoy,
+        porId: config.aprobadorId ?? null,
+        porNombre: config.aprobadorNombre ?? '',
+        nota: a.nota?.trim() ?? '',
+        anotadaPor: yo(d, ctx) ?? null,
+      });
+    },
+    resumen: (a, d, ctx) => `Aprobación final de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»${quienAprueba(d, proyecto(d, a.proyectoId)) ? ` por ${quienAprueba(d, proyecto(d, a.proyectoId)).nombre}` : ''} (${a.fecha ?? ctx?.hoy ?? 'hoy'})`,
+  },
+  {
+    nombre: 'entregable.quitar_aprobacion_final',
+    grupo: 'entregables',
+    titulo: 'Quitar la aprobación final',
+    descripcion: 'Deshace una aprobación final registrada por error.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
+    construir: (a, d) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!e.aprobacionFinal?.en) falla('El entregable no tiene aprobación final registrada', 'conflicto');
+      return mut.quitarAprobacionFinal(a.proyectoId, e.id);
+    },
+    resumen: (a, d) => `Quitar la aprobación final de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
   },
 
   // Agenda

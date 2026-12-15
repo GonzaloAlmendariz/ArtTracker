@@ -5,8 +5,8 @@ import { componerMotivo, leerMotivo, motivoValido, pideMotivoCambio, pideMotivoF
 test('el motivo de un cambio oficial se elige entre dos tipos y admite un detalle (dueño, 1 oct)', () => {
   assert.equal(componerMotivo('Acuerdo con el cliente', ' reunión del 29 set '), 'Acuerdo con el cliente: reunión del 29 set');
   assert.equal(componerMotivo('Actualización de fechas pactadas', ''), 'Actualización de fechas pactadas');
-  assert.deepEqual(leerMotivo('Acuerdo con el cliente: reunión del 29 set'), { tipo: 'Acuerdo con el cliente', detalle: 'reunión del 29 set' });
-  assert.deepEqual(leerMotivo('el cliente pidió más tiempo'), { tipo: null, detalle: 'el cliente pidió más tiempo' });
+  assert.deepEqual(leerMotivo('Acuerdo con el cliente: reunión del 29 set'), { tipo: 'Acuerdo con el cliente', detalle: 'reunión del 29 set', enlace: '' });
+  assert.deepEqual(leerMotivo('el cliente pidió más tiempo'), { tipo: null, detalle: 'el cliente pidió más tiempo', enlace: '' });
   assert.equal(motivoValido('Actualización de fechas pactadas'), true);
   assert.equal(motivoValido('texto libre'), false);
   assert.equal(motivoValido(''), false);
