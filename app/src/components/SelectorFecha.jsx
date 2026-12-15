@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Popover } from '@astryxdesign/core/Popover';
 import { hoyISO } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { avisoDiaNoLaborable } from '../lib/jornada.js';
 import {
   INICIALES_SEMANA, atajosDeFecha, casillasDelMes, fechaCorta, fichasDeFecha, intersectarLimites, mesDe, mesMas,
   nombreDeMes, permitido, rangoCorto, relativo,
@@ -240,7 +241,7 @@ function Panel({ valor, rango, contexto, limite, hoy, feriados, nombresFeriados,
 export default function SelectorFecha({
   valor = null, rango = null, onCambio, etiqueta = 'Fecha', contexto = null, min, max, fechaFinal = null,
   isDisabled = false, permiteVaciar = false, variante = 'campo', aviso = null, detalle = null, className = '', id,
-  invalido = false, describedBy, refDisparador,
+  invalido = false, describedBy, refDisparador, plazoDe,
 }) {
   const store = useStoreOpcional();
   const [abierto, setAbierto] = useState(false);
@@ -256,7 +257,13 @@ export default function SelectorFecha({
     : modoRango ? rangoCorto(rango[0], rango[1]) : fechaCorta(valor, hoy);
   // `aviso` se pinta en ámbar (falta decidir o algo no cuadra); `detalle` es
   // la segunda línea normal. Sin ninguno, cuánto falta.
-  const sub = aviso || detalle || (vacio ? '' : modoRango ? '' : relativo(valor, hoy));
+  // `plazoDe` (tanda 6): la fecha es un plazo de esa persona (o personas; null,
+  // del equipo en general). Si cae en un día que no trabaja, se marca en ámbar.
+  const avisoPlazo = plazoDe !== undefined && !modoRango && !aviso
+    ? avisoDiaNoLaborable(store?.data, valor, Array.isArray(plazoDe) ? { responsableIds: plazoDe } : { responsableId: plazoDe })
+    : null;
+  const avisoFinal = aviso || avisoPlazo;
+  const sub = avisoFinal || detalle || (vacio ? '' : modoRango ? '' : relativo(valor, hoy));
 
   return (
     <Popover
@@ -297,7 +304,8 @@ export default function SelectorFecha({
           className={`sf-disparador ${className}`.trim()}
           data-variante={variante}
           data-vacio={vacio || undefined}
-          data-aviso={aviso ? true : undefined}
+          data-aviso={avisoFinal ? true : undefined}
+          title={avisoPlazo || undefined}
           disabled={isDisabled}
           aria-label={`${etiqueta}: ${vacio ? 'sin fecha' : titulo}`}
           aria-invalid={invalido || undefined}

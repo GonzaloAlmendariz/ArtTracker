@@ -1,0 +1,27 @@
+/* Días y horario de trabajo (tanda 6). */
+.jornada-editor { display: grid; gap: var(--space-2); }
+.jornada-dias { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.jornada-dia {
+  width: var(--h-control-standard, 32px);
+  height: var(--h-control-standard, 32px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: var(--text-note);
+  font-weight: 600;
+  cursor: pointer;
+}
+.jornada-dia:hover { border-color: var(--primary-border); }
+.jornada-dia:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--primary); }
+.jornada-dia[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.jornada-horas { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.jornada-hora { display: grid; gap: var(--space-1); font-size: var(--text-micro); font-weight: 600; color: var(--text-soft); }
+.jornada-persona { display: grid; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.jornada-persona legend { padding: 0; margin-bottom: var(--space-1); font-size: var(--text-micro); font-weight: 600; color: var(--text-soft); }
+.jornada-texto, .jornada-nota { margin: 0; font-size: var(--text-note); color: var(--text-soft); }
+.jornada-nota { font-size: var(--text-micro); color: var(--text-faint); }
+@media (max-width: 767px) {
+  .jornada-dia { width: var(--toque-minimo, 44px); height: var(--toque-minimo, 44px); }
+}

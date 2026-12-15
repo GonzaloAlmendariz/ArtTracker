@@ -45,6 +45,7 @@ import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import AvisoFaltante, { motivoFaltante } from '../../components/AvisoFaltante.jsx';
 import './calendario.css';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import SelectorHora from '../../components/SelectorHora.jsx';
 import CampoMotivoCambio from '../../components/CampoMotivoCambio.jsx';
 import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio.js';
 import { colorPintado } from '../../lib/colorProyecto.js';
@@ -379,15 +380,15 @@ function FormularioEvento({ data, inicial, onCancelar, onGuardar }) {
         </div>
         <div className="field">
           <label htmlFor="cal-inicio">Inicio</label>
-          <input id="cal-inicio" type="time" className="input tnum" value={form.horaInicio}
-            aria-invalid={!horarioValido} aria-describedby={!horarioValido ? 'cal-error-horario' : undefined}
-            onChange={(e) => set('horaInicio', e.target.value)} />
+          <SelectorHora id="cal-inicio" etiqueta="Inicio" valor={form.horaInicio || null} permiteVaciar
+            invalido={!horarioValido} describedBy={!horarioValido ? 'cal-error-horario' : undefined}
+            onCambio={(v) => set('horaInicio', v ?? '')} />
         </div>
         <div className="field">
           <label htmlFor="cal-fin">Fin</label>
-          <input id="cal-fin" type="time" className="input tnum" value={form.horaFin}
-            aria-invalid={!horarioValido} aria-describedby={!horarioValido ? 'cal-error-horario' : undefined}
-            onChange={(e) => set('horaFin', e.target.value)} />
+          <SelectorHora id="cal-fin" etiqueta="Fin" valor={form.horaFin || null} min={form.horaInicio || null} permiteVaciar
+            invalido={!horarioValido} describedBy={!horarioValido ? 'cal-error-horario' : undefined}
+            onCambio={(v) => set('horaFin', v ?? '')} />
         </div>
       </div>
       {!horarioValido && <small id="cal-error-horario" className="cal-form-alert" role="alert">
@@ -516,13 +517,13 @@ function FormularioBloqueComite({ data, evento, onCancelar, onGuardar }) {
         </div>
         <div className="field">
           <label htmlFor="cal-reprogramar-inicio">Inicio</label>
-          <input id="cal-reprogramar-inicio" type="time" className="input tnum" value={form.horaInicio}
-            onChange={(e) => setForm((actual) => ({ ...actual, horaInicio: e.target.value }))} />
+          <SelectorHora id="cal-reprogramar-inicio" etiqueta="Inicio" valor={form.horaInicio || null} permiteVaciar
+            onCambio={(v) => setForm((actual) => ({ ...actual, horaInicio: v ?? '' }))} />
         </div>
         <div className="field">
           <label htmlFor="cal-reprogramar-fin">Fin</label>
-          <input id="cal-reprogramar-fin" type="time" className="input tnum" value={form.horaFin}
-            onChange={(e) => setForm((actual) => ({ ...actual, horaFin: e.target.value }))} />
+          <SelectorHora id="cal-reprogramar-fin" etiqueta="Fin" valor={form.horaFin || null} min={form.horaInicio || null} permiteVaciar
+            onCambio={(v) => setForm((actual) => ({ ...actual, horaFin: v ?? '' }))} />
         </div>
       </div>
       {!horarioValido && <small className="cal-form-alert" role="alert">La hora de fin debe ser posterior al inicio.</small>}

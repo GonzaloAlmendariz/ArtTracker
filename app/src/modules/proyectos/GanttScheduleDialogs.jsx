@@ -65,7 +65,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
             <AppDateField label="Inicio" value={form.inicio} onChange={(v) => set({ inicio: v ?? '' })} />
-            <AppDateField label="Fin" value={form.fin} onChange={(v) => set({ fin: v ?? '' })} />
+            <AppDateField label="Fin" value={form.fin} plazoDe={actual?.responsableIds ?? (actual?.responsableId ? [actual.responsableId] : [])} onChange={(v) => set({ fin: v ?? '' })} />
           </div>
           {movida && pideMotivo(actual, 'macro') && <CampoMotivo valor={form.motivo} onCambio={(motivo) => set({ motivo })} />}
           <div className="form-dependency">
@@ -101,7 +101,7 @@ export default function GanttScheduleDialogs({ data, form, onChange, onClose, mu
         <AppDialogHeader title={`Editar programación de «${form.nombre}»`} subtitle={subtitulo} onClose={onClose} />
         <div className="astryx-dialog-cuerpo form-stack">
           <div className="form-inline">
-            <AppDateField label="Fecha" value={form.fecha} onChange={(v) => set({ fecha: v ?? '' })} />
+            <AppDateField label="Fecha" value={form.fecha} plazoDe={actual?.responsableIds ?? (actual?.responsableId ? [actual.responsableId] : [])} onChange={(v) => set({ fecha: v ?? '' })} />
             <Selector label="Duración"
               options={OPCIONES_DIAS_MICRO}
               value={String(form.dias ?? 1)}

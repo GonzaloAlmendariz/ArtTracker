@@ -26,5 +26,5 @@ test('el tipo de cliente de un proyecto se lee aunque ya no esté en la lista', 
 });
 
 test('lo público del espacio no lleva la plantilla ni el interruptor', () => {
-  assert.deepEqual(Object.keys(espacioPublico({})).sort(), ['metodologia', 'organizacion', 'tiposCliente']);
+  assert.deepEqual(Object.keys(espacioPublico({})).sort(), ['estadoSemanal', 'jornada', 'metodologia', 'organizacion', 'plantillaObservaciones', 'tiposCliente']);
 });

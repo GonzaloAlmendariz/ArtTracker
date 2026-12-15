@@ -44,7 +44,7 @@ test('el riel en C (variante B): cuatro grupos; Proyectos reúne las secciones d
   const secciones = seccionesDeGrupo(proyectos, nucleo);
   assert.deepEqual(secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => s.titulo), ['Resumen', 'Plan', 'Entregables']);
   assert.deepEqual(secciones.filter((s) => s.soloPestana).map((s) => s.titulo), ['Gantt']);
-  assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Cronograma general']);
+  assert.deepEqual(secciones.filter((s) => !s.deProyecto).map((s) => s.titulo), ['Todos los proyectos', 'Estado semanal', 'Cronograma general']);
   assert.equal(grupoDeDestino('plan').id, 'proyectos');
   assert.equal(grupoDeDestino('proyectos').id, 'proyectos');
   const todo = { modulos: { presupuesto: true, riesgos: true, indicadores: true, equipo: true, cierre: true } };

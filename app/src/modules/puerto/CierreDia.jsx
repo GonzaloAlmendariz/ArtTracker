@@ -30,6 +30,7 @@ import { MenuDestino, ajusteDeDestino } from '../../components/DestinoDelPlan.js
 import SelectorAvanceDe from '../../components/SelectorAvanceDe.jsx';
 import './cierre-dia.css';
 import { colorPintado } from '../../lib/colorProyecto.js';
+import SelectorHora from '../../components/SelectorHora.jsx';
 
 const TIPO_LABEL = { fija: 'Diaria', macro: 'Macro', micro: 'Micro', compromiso: 'Compromiso' };
 const tipoDe = (tarea) => (tarea.evento ? ['Evento', tarea.horario].filter(Boolean).join(' ') : TIPO_LABEL[tarea.tipo]);
@@ -404,13 +405,12 @@ export default function CierreDia({ data, mutate, hoy, abrirProyecto, navegar })
               onChange={(valor) => mutate(mut.actualizarAjustesCierreDia({ aviso: valor }))}
             />
           </span>
-          <input
-            type="time"
-            className="cierre-aviso-hora tnum"
-            aria-label="Hora del aviso del cierre del día"
-            value={ajustes.hora}
-            disabled={!ajustes.aviso}
-            onChange={(event) => event.target.value && mutate(mut.actualizarAjustesCierreDia({ hora: event.target.value }))}
+          <SelectorHora
+            className="cierre-aviso-hora"
+            etiqueta="Hora del aviso del cierre del día"
+            valor={ajustes.hora}
+            isDisabled={!ajustes.aviso}
+            onCambio={(hora) => hora && mutate(mut.actualizarAjustesCierreDia({ hora }))}
           />
         </div>
         {reporteActivo && reportes.personas.length > 0 && (
