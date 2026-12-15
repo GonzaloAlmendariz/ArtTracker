@@ -16,6 +16,7 @@ import {
 } from './domain.js';
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { esOficial } from './cronograma-oficial.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -102,11 +103,19 @@ export function eventosDeRevision(data) {
 // Plazo de corrección por defecto: un día hábil después de devolverlo.
 export const plazoCorreccionPorDefecto = (fecha, feriados = null) => moverDiasHabiles(fecha, 1, feriados);
 
+const CAMPOS_RONDA = Object.freeze([
+  'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',
+  'llegoSinHora', 'observaciones',
+]);
+const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'estado']);
+
 // Normaliza las rondas guardadas: numeradas en orden, con fechas válidas.
 export function normalizarRondas(valor) {
   return lista(valor)
     .filter((r) => r && instante(r.enviadoEn))
-    .map((r, i) => ({
+    // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js);
+    // una ronda sin envío válido se descarta como siempre.
+    .map((r, i) => conservarDesconocidos(r, CAMPOS_RONDA, {
       n: i + 1,
       enviadoEn: r.enviadoEn,
       enviadoPor: typeof r.enviadoPor === 'string' && r.enviadoPor ? r.enviadoPor : null,
@@ -123,7 +132,7 @@ export function normalizarRondas(valor) {
 
 export function normalizarObservaciones(valor) {
   return lista(valor)
-    .map((o, i) => ({
+    .map((o, i) => conservarDesconocidos(o, CAMPOS_OBSERVACION, {
       id: typeof o?.id === 'string' && o.id ? o.id : `o${i + 1}`,
       texto: texto(o?.texto, 600),
       estado: ESTADOS_OBSERVACION.includes(o?.estado) ? o.estado : 'pendiente',

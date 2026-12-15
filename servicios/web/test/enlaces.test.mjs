@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
 import { hashToken, generarToken } from '../src/enlaces.js';
 import { r2Falso } from './r2-falso.mjs';
 
@@ -16,7 +16,7 @@ const worker = crearWorker();
 const BASE = 'https://arttracker.ejemplo.com';
 
 function pedir(env, ruta, { metodo = 'GET', cuerpo, cookie, ip = '1.1.1.1', cabeceras = {} } = {}) {
-  const headers = new Headers({ 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': ip, ...cabeceras });
+  const headers = new Headers({ 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': ip, 'x-arttracker-version': VERSION_SERVIDA, ...cabeceras });
   if (cookie) headers.set('cookie', cookie);
   if (cuerpo !== undefined) headers.set('content-type', 'application/json');
   return worker.fetch(new Request(`${BASE}${ruta}`, {

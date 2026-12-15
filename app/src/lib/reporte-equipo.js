@@ -14,6 +14,7 @@ import { proyectosEnMarcha } from './coordination.js';
 import { ajustesCierreDia, esDiaDeCierre, personasDelCierre, tareasDelCierre, textoDiasFija } from './cierre-dia.js';
 import { cicloDe, fechaRevision } from './revision.js';
 import { cuandoMomento, textoMomento } from './momento-dia.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,7 +57,12 @@ export function ajustesReporteEquipo(data) {
   const equipo = TOKEN.test(origen.equipo ?? '') ? origen.equipo : '';
   // Por ahora el reporte no es obligatorio (dueño, 30 set): cada persona puede
   // enviarlo aunque falten tareas. El dueño lo puede exigir desde el diálogo.
-  return { activo: origen.activo === true, enlaces, equipo, obligatorio: origen.obligatorio === true };
+  // Lo que esta versión no conoce pasa sin tocar: los mutadores guardan esta
+  // lectura de vuelta en ajustes.reporteEquipo. Un enlace con token inválido
+  // sí se descarta, a propósito.
+  return conservarDesconocidos(origen, ['activo', 'enlaces', 'equipo', 'obligatorio'], {
+    activo: origen.activo === true, enlaces, equipo, obligatorio: origen.obligatorio === true,
+  });
 }
 
 export function nuevoToken() {

@@ -1,3 +1,4 @@
+import { conservarDesconocidos } from './campos-desconocidos.js';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export const HORAS_POR_DIA = 8;
@@ -33,13 +34,14 @@ export function normalizarDisponibilidadSemanal(registro) {
     ? HORAS_SEMANA_POR_DEFECTO
     : Math.min(HORAS_SEMANA_POR_DEFECTO, Math.max(0, horasRecibidas));
 
-  return {
+  // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
+  return conservarDesconocidos(registro, ['responsableId', 'semana', 'horasDisponibles', 'motivo', 'nota'], {
     responsableId,
     semana,
     horasDisponibles,
     motivo: texto(registro.motivo),
     nota: texto(registro.nota),
-  };
+  });
 }
 
 export function normalizarDisponibilidadesSemanales(registros) {

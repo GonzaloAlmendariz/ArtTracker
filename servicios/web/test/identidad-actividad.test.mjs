@@ -1,7 +1,7 @@
 // Quién llama, autoría desde la sesión y registro de actividad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
 import { generarToken, hashToken } from '../src/enlaces.js';
 import { CLAVE_DATOS } from '../src/datos.js';
 import { diaLima, PREFIJO_ACTIVIDAD } from '../src/actividad.js';
@@ -25,7 +25,7 @@ const entorno = async (extra = {}) => ({
 });
 
 function pedir(env, ruta, { metodo = 'GET', cuerpo, cookie, cabeceras = {} } = {}) {
-  const headers = new Headers({ 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': '1.1.1.1', ...cabeceras });
+  const headers = new Headers({ 'sec-fetch-site': 'same-origin', 'cf-connecting-ip': '1.1.1.1', 'x-arttracker-version': VERSION_SERVIDA, ...cabeceras });
   if (cookie) headers.set('cookie', cookie);
   if (cuerpo !== undefined && !headers.has('content-type')) headers.set('content-type', 'application/json');
   return worker.fetch(new Request(`${BASE}${ruta}`, {

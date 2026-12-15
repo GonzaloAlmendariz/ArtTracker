@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   HashRouter, Routes, Route, Navigate,
   useNavigate, useParams, useSearchParams, useLocation,
@@ -42,6 +42,8 @@ import { pideAyudaDeAtajos } from '../lib/atajos.js';
 import { instalarTituloDeCortados } from '../lib/texto-cortado.js';
 import { busquedaConVistaRecordada, claveDeVista, parametrosDeVista } from '../lib/vistas-recordadas.js';
 import { avisoDeError, errorConPaso } from '../lib/mensaje-error.js';
+import { alCambiarVersionVieja, versionViejaMarcada } from '../lib/version-app.js';
+import LimiteDeSeccion from '../components/LimiteDeSeccion.jsx';
 
 const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
@@ -441,7 +443,10 @@ function contextoDePathname(pathname) {
 function Shell({ tema, onCambiarTema }) {
   const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
   useSincronizarReporte(data, mutate);
-  const aviso = avisoDeError(error);
+  // El servidor ya no acepta guardados de esta copia de la app (426): un solo
+  // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».
+  const versionVieja = useSyncExternalStore(alCambiarVersionVieja, versionViejaMarcada);
+  const aviso = versionVieja ? null : avisoDeError(error);
   // En la web con acceso abierto (temporal), Ajustes lo recuerda.
   const [accesoAbierto, setAccesoAbierto] = useState(false);
   useEffect(() => {
@@ -790,6 +795,12 @@ function Shell({ tema, onCambiarTema }) {
             <span>Puedes ver los proyectos, el plan y el calendario; los cambios no se guardan.</span>
           </div>
         )}
+        {versionVieja && (
+          <div className="app-error-banner app-version-vieja" role="alert">
+            <span><strong>Hay una versión nueva de ArtTracker.</strong> Recarga la página para usarla; mientras tanto, lo que cambies aquí no se guarda.</span>
+            <button type="button" className="btn-cta" onClick={() => window.location.reload()}>Recargar</button>
+          </div>
+        )}
         {aviso && (
           <div className="app-error-banner" role="alert">
             <span><strong>{aviso.mensaje}</strong> {aviso.paso}{aviso.detalle && <> <code>{aviso.detalle}</code></>}</span>
@@ -798,6 +809,7 @@ function Shell({ tema, onCambiarTema }) {
         )}
         <PestanasContext.Provider value={pestanasElemento}>
         <ModosContext.Provider value={modosElemento}>
+        <LimiteDeSeccion seccion={location.pathname}>
         <Suspense fallback={<ModuleFallback titulo={IS_DEVELOPMENT && moduloActivo === 'kit' ? 'Kit visual' : MODULOS.find((m) => m.id === moduloActivo)?.titulo} />}>
           {moduloApagado ? (
             <ModuloApagado modulo={moduloApagado} onEncender={() => mutate(cambiarModulo(moduloApagado.id, true))} />
@@ -819,6 +831,7 @@ function Shell({ tema, onCambiarTema }) {
           </Routes>
           )}
         </Suspense>
+        </LimiteDeSeccion>
         </ModosContext.Provider>
         </PestanasContext.Provider>
       </main>

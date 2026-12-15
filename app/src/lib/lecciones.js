@@ -3,6 +3,7 @@
 // campo, procesamiento…) y dice si fue algo que funcionó y conviene repetir o
 // algo por mejorar. La Bitácora sigue siendo libre; esto es su destilado.
 import { ETAPA_ESTUDIO_LABEL, ETAPAS_ESTUDIO, hoyISO, uid } from './domain.js';
+import { conservarDesconocidos } from './campos-desconocidos.js';
 
 export const TIPOS_LECCION = Object.freeze(['repetir', 'mejorar']);
 export const TIPO_LECCION_LABEL = Object.freeze({ repetir: 'Funcionó bien', mejorar: 'Por mejorar' });
@@ -16,6 +17,7 @@ const esFecha = (valor) => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.te
 
 // Una lección válida o null. Exige proyecto existente, etapa conocida, tipo y
 // título; «qué pasó» y «qué aprendimos» pueden quedar para después.
+const CAMPOS_LECCION = Object.freeze(['id', 'proyectoId', 'etapa', 'tipo', 'titulo', 'quepaso', 'aprendizaje', 'fecha', 'autorId']);
 export function normalizarLeccion(d, leccion) {
   if (!leccion || typeof leccion !== 'object') return null;
   const proyectoId = leccion.proyectoId;
@@ -49,7 +51,9 @@ export const updLeccion = (id, patch) => (d) => {
   const lista = d.lecciones ?? [];
   const actual = lista.find((leccion) => leccion.id === id);
   if (!actual || !patch || typeof patch !== 'object') return d;
-  const leccion = normalizarLeccion(d, { ...actual, ...patch, id });
+  // Lo que esta versión no conoce de la lección guardada pasa sin tocar (lib/
+  // campos-desconocidos.js). Solo del original: un campo ajeno del patch no se guarda.
+  const leccion = conservarDesconocidos(actual, CAMPOS_LECCION, normalizarLeccion(d, { ...actual, ...patch, id }));
   return leccion ? { ...d, lecciones: lista.map((item) => (item.id === id ? leccion : item)) } : d;
 };
 

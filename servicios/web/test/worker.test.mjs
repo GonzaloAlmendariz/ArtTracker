@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
 import { _olvidarLlaves, verificarJwt } from '../src/acceso.js';
 import { CLAVE_DATOS, horaLima } from '../src/datos.js';
 import { r2Falso } from './r2-falso.mjs';
@@ -39,8 +39,10 @@ const entorno = () => ({
 });
 const worker = crearWorker({ fetchImpl: fetchLlaves });
 
-async function pedir(env, ruta, { correo = EDITOR, metodo = 'GET', cuerpo, cabeceras = {} } = {}) {
+// La app manda su versión en cada escritura; version: null simula una copia sin ella.
+async function pedir(env, ruta, { correo = EDITOR, metodo = 'GET', cuerpo, cabeceras = {}, version = VERSION_SERVIDA } = {}) {
   const headers = new Headers(cabeceras);
+  if (version && !headers.has('x-arttracker-version')) headers.set('x-arttracker-version', version);
   if (correo) headers.set('cf-access-jwt-assertion', await firmar(cargaValida(correo)));
   if (cuerpo !== undefined) headers.set('content-type', 'application/json');
   return worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, {
@@ -396,4 +398,66 @@ test('sin configurar, el reporte responde que falta configurarlo en el servidor'
   const leer = await (await pedir(env, '/api/reporte/reportes')).json();
   assert.equal(leer.ok, false);
   assert.match(leer.error, /REPORTE_URL/);
+});
+
+test('versión mínima: una escritura sin versión o con una menor responde 426 y no guarda', async () => {
+  const env = { ...entorno(), VERSION_MINIMA: '1.9.0' };
+  const sin = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' }, version: null });
+  assert.equal(sin.status, 426);
+  assert.deepEqual(
+    (({ ok, codigo, error: mensaje }) => ({ ok, codigo, mensaje }))(await sin.json()),
+    { ok: false, codigo: 'version_vieja', mensaje: 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.' },
+  );
+  const menor = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' }, version: '1.8.9' });
+  assert.equal(menor.status, 426);
+  const invalida = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' }, version: 'nueva' });
+  assert.equal(invalida.status, 426);
+  assert.equal(await env.DATOS.get(CLAVE_DATOS), null, 'nada se guardó');
+
+  // 1.10.0 es mayor que 1.9.0 aunque como texto sea menor.
+  const mayor = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' }, version: '1.10.0' });
+  assert.equal(mayor.status, 200);
+  const igual = await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos('Beta'), cabeceras: { 'if-match': mayor.headers.get('etag') }, version: '1.9.0' });
+  assert.equal(igual.status, 200);
+  assert.equal(JSON.parse(await (await env.DATOS.get(CLAVE_DATOS)).text()).proyectos[0].nombre, 'Beta');
+
+  // Las lecturas no se bloquean aunque no traigan versión.
+  assert.equal((await pedir(env, '/api/datos', { version: null })).status, 200);
+  assert.equal((await pedir(env, '/api/consulta', { version: null })).status, 200);
+  assert.equal((await pedir(env, '/api/yo', { version: null })).status, 200);
+});
+
+test('versión mínima: POST /api/operaciones también exige la versión', async () => {
+  const env = { ...entorno(), VERSION_MINIMA: '2.0.0' };
+  const sin = await pedir(env, '/api/operaciones', { metodo: 'POST', cuerpo: { operaciones: [] }, version: null });
+  assert.equal(sin.status, 426);
+  assert.equal((await sin.json()).codigo, 'version_vieja');
+  assert.equal((await pedir(env, '/api/operaciones', { metodo: 'POST', cuerpo: { operaciones: [] }, version: '1.99.0' })).status, 426);
+  // Con la versión al día pasa la barrera (y la lista vacía se rechaza por su cuenta).
+  const alDia = await pedir(env, '/api/operaciones', { metodo: 'POST', cuerpo: { operaciones: [] }, version: '2.0.0' });
+  assert.notEqual(alDia.status, 426);
+});
+
+test('versión mínima: por omisión es la versión servida; /api/version la informa', async () => {
+  const env = entorno();
+  const v = await (await pedir(env, '/api/version', { version: null })).json();
+  assert.deepEqual(v, { ok: true, minima: VERSION_SERVIDA, servida: VERSION_SERVIDA });
+  assert.equal((await pedir(env, '/api/version', { correo: null })).status, 401);
+  const fijada = await (await pedir({ ...env, VERSION_MINIMA: '0.5.0' }, '/api/version')).json();
+  assert.equal(fijada.minima, '0.5.0');
+  // Una VERSION_MINIMA inválida se ignora.
+  assert.equal((await (await pedir({ ...env, VERSION_MINIMA: 'mañana' }, '/api/version')).json()).minima, VERSION_SERVIDA);
+  assert.equal((await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datosMinimos(), cabeceras: { 'if-none-match': '*' } })).status, 200);
+});
+
+test('versión mínima: la API de agentes (/api/v1) no se bloquea', async () => {
+  const env = { ...entorno(), VERSION_MINIMA: '99.0.0' };
+  const datos = { ...migrarDatos(carteraFicticia()), ajustes: datosMinimos().ajustes };
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos, cabeceras: { 'if-none-match': '*' }, version: '99.0.0' });
+  const { clave } = await conClave(env, ['leer', 'escribir']);
+  assert.equal((await conAgente(env, '/api/v1/proyectos', clave)).status, 200);
+  const nota = await conAgente(env, '/api/v1/operaciones/nota.registrar', clave, {
+    metodo: 'POST', cuerpo: { args: { proyectoId: datos.proyectos[0].id, texto: 'Sin versión de app', tipo: 'avance', autorId: datos.responsables[0].id } },
+  });
+  assert.equal(nota.status, 200);
 });

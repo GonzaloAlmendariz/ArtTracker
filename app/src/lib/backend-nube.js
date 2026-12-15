@@ -5,6 +5,12 @@
 //
 // Los guardados se encadenan: uno nuevo espera al anterior (que trae el etag
 // siguiente) y, si llegan varios mientras tanto, solo se envía el último.
+//
+// Cada escritura lleva la versión de la app (cabecera x-arttracker-version).
+// Si el servidor ya sirve una versión más nueva que exige otra mínima, responde
+// 426: se lanza VersionVieja, se avisa a la interfaz (version-app.js) y no se
+// vuelve a intentar hasta recargar la página.
+import { CABECERA_VERSION, VERSION_APP, marcarVersionVieja } from './version-app.js';
 
 // Un correo que Access deja entrar pero que no está entre los editores: ve la
 // consulta recortada (/api/consulta) y no puede guardar.
@@ -22,6 +28,21 @@ export class ConflictoDeGuardado extends Error {
     this.name = 'ConflictoDeGuardado';
     this.conflicto = true;
   }
+}
+
+export class VersionVieja extends Error {
+  constructor(mensaje = 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.') {
+    super(mensaje);
+    this.name = 'VersionVieja';
+    this.versionVieja = true;
+    this.codigo = 'version_vieja';
+  }
+}
+
+// Cabeceras de toda escritura de la app (PUT /api/datos y, cuando la app la
+// use, POST /api/operaciones).
+export function cabecerasDeEscritura(version = VERSION_APP, extra = {}) {
+  return { 'content-type': 'application/json', ...(version ? { [CABECERA_VERSION]: String(version) } : {}), ...extra };
 }
 
 async function mensajeDe(respuesta) {
@@ -60,23 +81,33 @@ const irAEntrar = () => globalThis.location?.assign?.('/entrar');
 
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
+  version = VERSION_APP, alVersionVieja = marcarVersionVieja,
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
   let soloConsulta = false;
   let enCurso = Promise.resolve();
   let pendiente = null;
+  let versionVieja = null;
 
   const url = (ruta) => `${String(base).replace(/\/+$/, '')}${ruta}`;
 
   async function enviar(data) {
-    const headers = { 'content-type': 'application/json' };
+    if (versionVieja) throw versionVieja;
+    const headers = cabecerasDeEscritura(version);
     if (etag) headers['if-match'] = etag;
     else headers['if-none-match'] = '*';
     const respuesta = await fetchImpl(url('/api/datos'), {
       method: 'PUT', headers, body: JSON.stringify(data), credentials: 'same-origin',
     });
     if (respuesta.status === 412) throw new ConflictoDeGuardado();
+    if (respuesta.status === 426) {
+      let mensaje;
+      try { mensaje = (await respuesta.json())?.error; } catch { mensaje = undefined; }
+      versionVieja = new VersionVieja(mensaje || undefined);
+      alVersionVieja();
+      throw versionVieja;
+    }
     if (respuesta.status === 401) alSinSesion();
     if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
     etag = respuesta.headers.get('etag') ?? etag;
@@ -104,6 +135,7 @@ export function crearBackendNube({
     },
     save(data) {
       if (soloConsulta) return Promise.reject(new SoloConsulta());
+      if (versionVieja) return Promise.reject(versionVieja); // sin reintentos: hay que recargar
       const esperaba = pendiente;
       pendiente = data;
       if (esperaba !== null) return enCurso; // ya hay uno esperando: se envía el último
@@ -116,5 +148,6 @@ export function crearBackendNube({
     },
     etagActual: () => etag,
     soloConsulta: () => soloConsulta,
+    versionVieja: () => versionVieja !== null,
   };
 }

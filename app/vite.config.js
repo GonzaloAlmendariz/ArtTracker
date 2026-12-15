@@ -1,7 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { pwaNube } from './pwa/plugin.js';
+
+// Versión de la app (package.json): viaja en cada guardado a la nube para que
+// el Worker rechace una copia vieja (lib/version-app.js).
+const VERSION_APP = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 // Sello de la publicación (solo se muestra en build:nube): fecha en hora de
 // Lima y commit, para confirmar desde la app qué versión está en la web.
@@ -13,7 +18,7 @@ const PUBLICACION = {
 };
 
 export default defineConfig({
-  define: { __PUBLICACION__: JSON.stringify(PUBLICACION) },
+  define: { __PUBLICACION__: JSON.stringify(PUBLICACION), __VERSION_APP__: JSON.stringify(VERSION_APP) },
   // pwaNube solo actúa en build:nube (VITE_BACKEND=nube).
   plugins: [react(), pwaNube()],
   base: './',

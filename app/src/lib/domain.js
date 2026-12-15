@@ -4,6 +4,7 @@
 // `compromisos.js` solo depende de `bitacora-format.js`, que tampoco importa
 // nada: la cadena no cierra ciclo con este módulo.
 import { normalizarAccionesNota } from './bitacora-format.js';
+import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 import { compromisosDeCartera } from './compromisos.js';
 
 export const TIPOS_ENTRADA = ['avance', 'dificultad', 'observacion', 'decision', 'reunion', 'reporte'];
@@ -115,6 +116,7 @@ export const ESFUERZO_FACTOR = Object.fromEntries(
 export const AJUSTES_CARGA_DEFAULT = Object.freeze({
   margenAlto: 0, margenCritico: 1, toleranciaGrupoDias: 0, capacidadSemanal: {},
 });
+const CAMPOS_AJUSTES_CARGA = new Set(['margenAlto', 'margenCritico', 'toleranciaGrupoDias', 'capacidadSemanal']);
 export function normalizarAjustesCarga(valor) {
   const altoRaw = Math.round(Number(valor?.margenAlto));
   const margenAlto = Number.isFinite(altoRaw) && altoRaw > 0 ? altoRaw : AJUSTES_CARGA_DEFAULT.margenAlto;
@@ -135,7 +137,10 @@ export function normalizarAjustesCarga(valor) {
       if (Number.isFinite(n) && n > 0) capacidadSemanal[semana] = n;
     }
   }
-  return { margenAlto, margenCritico: Math.max(margenAlto + 1, criticoPref), toleranciaGrupoDias, capacidadSemanal };
+  // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
+  return conservarDesconocidos(valor, CAMPOS_AJUSTES_CARGA, {
+    margenAlto, margenCritico: Math.max(margenAlto + 1, criticoPref), toleranciaGrupoDias, capacidadSemanal,
+  });
 }
 
 // Ajustes generales. «Mi perfil» (F5, decisión «tú + un grupo»): quién es el
@@ -437,17 +442,26 @@ export function normalizarEtapaEstudio(valor) {
   return ETAPA_FUENTE_A_ID[normalizarClaveVocabulario(valor)] ?? null;
 }
 
+// El catálogo de estados es canónico: sus ids y rótulos salen del código
+// (los estados ajenos o legacy se pliegan al suyo a propósito). De lo guardado
+// se conserva el color y, del primer estado de cada id, los campos que esta
+// versión no conoce.
 function migrarCatalogoEstados(estados) {
   const colorPorEstado = new Map();
+  const extrasPorEstado = new Map();
   for (const item of lista(estados)) {
     const id = normalizarEstadoProyecto(item?.id);
     if (!colorPorEstado.has(id) && item?.color) colorPorEstado.set(id, item.color);
+    if (!extrasPorEstado.has(id) && item?.id === id) extrasPorEstado.set(id, item);
   }
   return CATALOGOS_DEFAULT.estadosProyecto.map((item) => ({
+    ...camposDesconocidos(extrasPorEstado.get(item.id), [...Object.keys(item), 'color']),
     ...item,
     color: colorPorEstado.get(item.id) ?? item.color,
   }));
 }
+
+const CAMPOS_ASIGNACION = Object.freeze(['responsabilidad', 'sujetoTipo', 'responsableId', 'recurso']);
 
 const normalizarProyecto = (p, i = 0) => {
   const asignacionesOrigen = lista(p.asignaciones);
@@ -457,7 +471,7 @@ const normalizarProyecto = (p, i = 0) => {
       asignacion?.responsableId
       || (['recopilador', 'procesamiento'].includes(asignacion.responsabilidad) && String(asignacion?.recurso ?? '').trim())
     )
-  )).map((asignacion) => ({
+  )).map((asignacion) => conservarDesconocidos(asignacion, CAMPOS_ASIGNACION, {
     responsabilidad: asignacion.responsabilidad,
     sujetoTipo: asignacion.responsableId ? 'persona' : 'recurso',
     responsableId: asignacion.responsableId ?? null,
@@ -544,7 +558,7 @@ const gruposEquipoUnicos = (grupos) => {
     if (!grupo?.id || !String(grupo.nombre ?? '').trim() || ids.has(grupo.id)) return false;
     ids.add(grupo.id);
     return true;
-  }).map((grupo) => ({
+  }).map((grupo) => conservarDesconocidos(grupo, ['id', 'nombre', 'jefeId'], {
     id: grupo.id, nombre: String(grupo.nombre).trim(),
     // Quién dirige el grupo (U33): se conserva si viene.
     ...(typeof grupo.jefeId === 'string' && grupo.jefeId ? { jefeId: grupo.jefeId } : {}),
@@ -656,7 +670,7 @@ export function migrarDatos(d) {
     reportesDia: lista(origen.reportesDia),
     tareasFijas: lista(origen.tareasFijas),
     feriados: lista(origen.feriados)
-      .map((f) => ({ fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))
+      .map((f) => conservarDesconocidos(f, ['fecha', 'nombre'], { fecha: f?.fecha, nombre: String(f?.nombre ?? '').trim() }))
       .filter((f) => typeof f.fecha === 'string' && f.fecha),
     ajustesCarga: normalizarAjustesCarga(origen.ajustesCarga),
     ajustes: normalizarAjustes(origen.ajustes),
@@ -677,6 +691,8 @@ export function migrarDatos(d) {
       ...o,
     })),
     catalogos: {
+      // Otros catálogos que esta versión no conoce pasan sin tocar.
+      ...(origen.catalogos && typeof origen.catalogos === 'object' ? origen.catalogos : {}),
       categorias: unirPor(origen.catalogos?.categorias, CATALOGOS_DEFAULT.categorias, (c) => c.id),
       estadosProyecto: migrarCatalogoEstados(origen.catalogos?.estadosProyecto),
     },

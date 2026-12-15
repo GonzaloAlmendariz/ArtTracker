@@ -1,3 +1,4 @@
+import { conservarDesconocidos } from './campos-desconocidos.js';
 // Formato ligero de Bitácora. Se persiste como texto legible y se convierte a
 // bloques seguros al renderizar; nunca se almacena ni interpreta HTML.
 
@@ -160,11 +161,12 @@ export function normalizarAccionesNota(lista) {
     const valor = valorDeEtiqueta(item?.valor || etiqueta);
     if (!etiqueta || !valor || vistas.has(valor)) continue;
     vistas.add(valor);
-    salida.push({
+    // Lo que esta versión no conoce pasa sin tocar (lib/campos-desconocidos.js).
+    salida.push(conservarDesconocidos(item, ['valor', 'etiqueta', 'grupo', 'detalle'], {
       valor, etiqueta,
       grupo: GRUPO_VALIDO.has(item?.grupo) ? item.grupo : 'hacer',
       detalle: String(item?.detalle ?? '').trim().slice(0, 120),
-    });
+    }));
   }
   return salida.length ? salida : ACCIONES_POR_DEFECTO;
 }

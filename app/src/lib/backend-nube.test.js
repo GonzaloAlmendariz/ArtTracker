@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ConflictoDeGuardado, SoloConsulta, crearBackendNube } from './backend-nube.js';
+import { ConflictoDeGuardado, SoloConsulta, VersionVieja, cabecerasDeEscritura, crearBackendNube } from './backend-nube.js';
 
 // Servidor falso con la misma regla que servicios/web/: etag obligatorio y 412 si no coincide.
 function servidorFalso({ inicial = null } = {}) {
@@ -117,4 +117,37 @@ test('con Access, una sesión vencida (redirección al login) se trata como sin 
   await assert.rejects(backend.load(), /sesión venció/);
   assert.equal(salio, 1);
   assert.equal(opciones[0].redirect, 'manual');
+});
+
+test('cada guardado lleva la versión de la app en x-arttracker-version', async () => {
+  const cabeceras = [];
+  const fetchImpl = async (_url, { method = 'GET', headers = {} } = {}) => {
+    if (method === 'GET') return new Response('{}', { headers: { etag: '"v1"' } });
+    cabeceras.push(headers);
+    return new Response('{"ok":true}', { headers: { etag: '"v2"' } });
+  };
+  const backend = crearBackendNube({ fetchImpl, version: '1.4.0' });
+  await backend.load();
+  await backend.save({ proyectos: [] });
+  assert.equal(cabeceras[0]['x-arttracker-version'], '1.4.0');
+  assert.equal(cabeceras[0]['if-match'], '"v1"');
+  assert.equal(cabecerasDeEscritura('2.0.0')['x-arttracker-version'], '2.0.0');
+  assert.equal('x-arttracker-version' in cabecerasDeEscritura(null), false);
+});
+
+test('una versión vieja (426) se traduce en VersionVieja, avisa una vez y no se reintenta', async () => {
+  let puts = 0;
+  let avisos = 0;
+  const fetchImpl = async (_url, { method = 'GET' } = {}) => {
+    if (method === 'GET') return new Response('{}', { headers: { etag: '"v1"' } });
+    puts += 1;
+    return new Response(JSON.stringify({ ok: false, codigo: 'version_vieja', error: 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.' }), { status: 426 });
+  };
+  const backend = crearBackendNube({ fetchImpl, version: '1.0.0', alVersionVieja: () => { avisos += 1; } });
+  await backend.load();
+  await assert.rejects(backend.save({ proyectos: [1] }), (e) => e instanceof VersionVieja && e.versionVieja && e.codigo === 'version_vieja' && /Recarga/.test(e.message));
+  await assert.rejects(backend.save({ proyectos: [2] }), (e) => e instanceof VersionVieja);
+  assert.equal(puts, 1);
+  assert.equal(avisos, 1);
+  assert.equal(backend.versionVieja(), true);
 });
