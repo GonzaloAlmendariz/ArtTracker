@@ -62,7 +62,9 @@ export function caminoDeEntregable(data, entregable, hoy) {
   }
   // Después, lo que dicen las rondas (revisión y corrección).
   const { tramos: deRevision } = tramosDeRevision(entregable, fin);
-  for (const t of deRevision) agregar(t.tipo, t.desde, t.hasta, t.abierto);
+  // Un tramo abierto puede proyectarse hasta su nueva fecha (así lo dibuja el
+  // cronograma); aquí se mide lo ya vivido: se corta en hoy (o en la entrega).
+  for (const t of deRevision) agregar(t.tipo, t.desde, t.hasta > fin ? fin : t.hasta, t.abierto);
   // Con visto bueno, hasta enviarlo (o hasta hoy).
   const visto = [...rondas].reverse().find((r) => r.resultado === 'visto_bueno');
   if (visto?.cerradaEn) agregar('visto_bueno', diaDe(visto.cerradaEn), fin, !entregadoEl);
@@ -99,10 +101,12 @@ function versionesDe(data, personaId) {
 // Cuándo quedó hecha una actividad: su confirmación (realizacion) o, si se
 // marcó hecha sin ella, el último cambio de estado a «hecha» de su historial.
 function cuandoQuedoHecha(a) {
-  if (a?.realizacion?.confirmadoEn) return { dia: diaDe(a.realizacion.confirmadoEn), quienes: lista(a.realizacion.responsableIds) };
+  // Con confirmación, cuentan solo quienes la hicieron: si la hizo el
+  // cliente, la lista va vacía y no se le cuenta a nadie del equipo.
+  if (a?.realizacion?.confirmadoEn) return { dia: diaDe(a.realizacion.confirmadoEn), quienes: lista(a.realizacion.responsableIds), registrada: true };
   const paso = [...lista(a?.historial)].reverse()
     .find((h) => lista(h?.cambios).some((c) => c?.campo === 'estado' && c.a === 'hecha'));
-  return paso?.cuando ? { dia: diaDe(paso.cuando), quienes: [] } : null;
+  return paso?.cuando ? { dia: diaDe(paso.cuando), quienes: [], registrada: false } : null;
 }
 
 // Actividades del cronograma que la persona dejó hechas.
@@ -112,7 +116,8 @@ function actividadesDe(data, personaId) {
     if (a?.estado !== 'hecha') continue;
     const hecha = cuandoQuedoHecha(a);
     if (!hecha?.dia) continue;
-    const quienes = hecha.quienes.length ? hecha.quienes : responsablesDeActividad(a);
+    // Sin confirmación (marcada hecha a mano), se le cuenta a sus responsables.
+    const quienes = hecha.registrada ? hecha.quienes : responsablesDeActividad(a);
     if (quienes.includes(personaId)) dias.push(hecha.dia);
   }
   return dias;

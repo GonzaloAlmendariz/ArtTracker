@@ -53,6 +53,18 @@ test('el camino de un entregable va en tramos según quién lo tiene, con una ma
   assert.equal(caminoDeEntregable(d, { nombre: 'Sin nada' }, HOY), null);
 });
 
+test('una corrección abierta con nueva fecha futura se mide solo hasta hoy', () => {
+  const d = datos();
+  const e = {
+    ...d.proyectos[0].entregables[0], estado: 'en_curso',
+    rondas: [{ n: 1, enviadoEn: '2026-12-08T15:00:00.000Z', revisionDesde: '2026-12-08T16:00:00.000Z', resultado: 'comentarios', plazoCorreccion: '2026-12-30', cerradaEn: '2026-12-10T10:00:00.000Z' }],
+  };
+  const camino = caminoDeEntregable(d, e, HOY);
+  const correccion = camino.tramos.find((t) => t.tipo === 'correccion');
+  assert.equal(correccion.hasta, HOY);
+  assert.equal(camino.dias.correccion, 6);
+});
+
 test('un entregable entregado cierra su camino el día de la entrega', () => {
   const d = datos();
   const e = {
@@ -82,6 +94,11 @@ test('el ritmo semanal cuenta versiones enviadas y actividades hechas por semana
   const luis = ritmoSemanal(d, 'r-2', HOY, { semanas: 3 });
   assert.equal(luis.semanas.at(-1).actividades, 1, 'cuenta la actividad marcada hecha sin confirmación, por su historial');
   assert.equal(ritmoSemanal(d, null, HOY), null);
+  // Lo que hizo el cliente (confirmación sin personas) no se le cuenta al equipo.
+  const conCliente = datos();
+  conCliente.macros.push({ id: 'm-3', proyectoId: 'p-1', nombre: 'Validación', inicio: '2026-12-14', fin: '2026-12-15', estado: 'hecha', responsableIds: ['r-1'],
+    realizacion: { ejecutor: 'cliente', responsableIds: [], confirmadoEn: '2026-12-15T18:00:00.000Z' } });
+  assert.equal(ritmoSemanal(conCliente, 'r-1', HOY, { semanas: 3 }).semanas.at(-1).actividades, 0);
 });
 
 test('la carga del equipo da días contra capacidad por persona y semana', () => {
