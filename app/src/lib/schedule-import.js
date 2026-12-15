@@ -1,4 +1,4 @@
-import { addDays, diasLaborables, esFinDeSemana, rangoMicro } from './domain.js';
+import { addDays, diasLaborables, esFinDeSemana, MAX_DIAS_MICRO, rangoMicro } from './domain.js';
 import { diasDeMicroExacta } from './convertir-actividad.js';
 
 const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -774,7 +774,7 @@ export function padreDeMicro(activities, activity, profundidad = 0) {
   // aplica); las fechas se ajustan después.
   if (activity.microManual) {
     const padre = activities.find((a) => a.key === activity.microDe);
-    if (!padre || padre.key === activity.key || padre.include === false || profundidad > 2) return null;
+    if (!padre || padre.key === activity.key || padre.include === false || profundidad > 2 || demasiadoLargaParaMicro(activity)) return null;
     return padreDeMicro(activities, padre, profundidad + 1) ? null : padre;
   }
   const padre = macroQueContiene(activities, activity.key);
@@ -796,9 +796,16 @@ export function ordenDeMacros(activities) {
 // Mover una fila: dentro de una macro (padreKey) o de vuelta a macro (null).
 // Una fila con micros (o una serie, que se vuelve micros propias) no entra en
 // otra: primero se sacan sus micros.
+// Una micro dura de 1 a MAX_DIAS_MICRO días hábiles: una fila más larga queda como macro.
+export function demasiadoLargaParaMicro(fila) {
+  if (!fila?.start || !fila?.end) return false;
+  const inicio = primerDiaHabil(fila.start);
+  return diasLaborables(inicio, fila.end > inicio ? fila.end : inicio).length > MAX_DIAS_MICRO;
+}
+
 export function puedeSerMicro(activities, key) {
   const fila = activities.find((a) => a.key === key);
-  if (!fila || fila.nueva || fila.serie) return false;
+  if (!fila || fila.nueva || fila.serie || demasiadoLargaParaMicro(fila)) return false;
   return !ordenDeMacros(activities).some((g) => g.macro.key === key && g.micros.length);
 }
 

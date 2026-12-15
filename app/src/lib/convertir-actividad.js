@@ -9,7 +9,7 @@
 // La actividad conserva su id, estado, responsables, historial, pasos y
 // demás; sus entregables y las dependencias que apuntaban a ella siguen
 // apuntando a ella con su nuevo tipo. Lógica pura: (data) => data.
-import { diasLaborables, esFinDeSemana, rangoMicro } from './domain.js';
+import { diasLaborables, esFinDeSemana, MAX_DIAS_MICRO, rangoMicro } from './domain.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -125,7 +125,9 @@ function destinoElegido(d, macro, padreId, ajustarFechas = false) {
   if (dias) return { padre, dias };
   if (!ajustarFechas) return {};
   const fecha = primerHabil(macro.inicio);
-  return { padre, fecha, dias: Math.max(1, diasLaborables(fecha, macro.fin > fecha ? macro.fin : fecha).length) };
+  const diasHabiles = Math.max(1, diasLaborables(fecha, macro.fin > fecha ? macro.fin : fecha).length);
+  // Una micro dura de 1 a MAX_DIAS_MICRO días: más larga, queda como macro.
+  return diasHabiles > MAX_DIAS_MICRO ? {} : { padre, fecha, dias: diasHabiles };
 }
 
 export const macroAMicro = (macroId, { padreId = null, ajustarFechas = false } = {}) => (d) => {

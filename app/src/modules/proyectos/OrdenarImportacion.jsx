@@ -3,9 +3,9 @@
 // macros antes de ajustar fechas. Cada fila también se mueve con su selector,
 // sin arrastrar (teclado y lectores de pantalla).
 import { useMemo, useState } from 'react';
-import { fmtCorto } from '../../lib/domain.js';
+import { fmtCorto, MAX_DIAS_MICRO } from '../../lib/domain.js';
 import {
-  agregarMacroNueva, conFechasDeMacrosOrdenadas, moverFila, ordenDeMacros, puedeSerMicro, quitarMacroNueva,
+  agregarMacroNueva, conFechasDeMacrosOrdenadas, demasiadoLargaParaMicro, moverFila, ordenDeMacros, puedeSerMicro, quitarMacroNueva,
 } from '../../lib/schedule-import.js';
 import { IconAgregar, IconArrastrar, IconCronograma } from '../../lib/icons.js';
 
@@ -30,7 +30,9 @@ function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, onMover, onQ
     </span>
     <Fechas fila={fechas} />
     <select aria-label={`Dónde va «${fila.name}»`} value={padreKey ?? COMO_MACRO}
-      disabled={!esMicro && !movible} onChange={(event) => onMover(fila.key, event.target.value || null)}>
+      disabled={!esMicro && !movible}
+      title={!esMicro && demasiadoLargaParaMicro(fila) ? `Dura más de ${MAX_DIAS_MICRO} días hábiles: queda como macro` : undefined}
+      onChange={(event) => onMover(fila.key, event.target.value || null)}>
       <option value={COMO_MACRO}>Es macro</option>
       {destinosValidos.map((g) => <option key={g.macro.key} value={g.macro.key}>{`Micro de «${g.macro.name}»`}</option>)}
     </select>

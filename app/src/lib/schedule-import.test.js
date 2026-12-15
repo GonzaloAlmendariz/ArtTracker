@@ -295,7 +295,7 @@ test('L5 ordenar: macros con sus micros, mover filas y agregar una macro', async
   let filas = [
     { key: 'a', name: 'Campo', phase: 'Campo', start: '2026-07-01', end: '2026-07-20' },
     { key: 'b', name: 'Supervisión', phase: 'Campo', start: '2026-07-06', end: '2026-07-07', microDe: 'a' },
-    { key: 'c', name: 'Informe', phase: 'Informe', start: '2026-07-22', end: '2026-07-30' },
+    { key: 'c', name: 'Informe', phase: 'Informe', start: '2026-07-22', end: '2026-07-23' },
     { key: 'd', name: 'Fuera', phase: 'Campo', start: '2026-08-03', end: '2026-08-05', include: false },
   ];
   assert.deepEqual(ordenDeMacros(filas).map((g) => [g.macro.key, g.micros.map((m) => m.key)]), [['a', ['b']], ['c', []]]);
@@ -310,7 +310,7 @@ test('L5 ordenar: macros con sus micros, mover filas y agregar una macro', async
   assert.equal(moverFila(filas, 'b', 'c'), filas);
   assert.equal(moverFila(filas, 'b', 'd'), filas);
   // La macro que recibe una micro a mano se estira para contenerla.
-  assert.deepEqual(conFechasDeMacrosOrdenadas(filas).filter((f) => f.key === 'a').map((f) => [f.start, f.end]), [['2026-07-01', '2026-07-30']]);
+  assert.deepEqual(conFechasDeMacrosOrdenadas(filas).filter((f) => f.key === 'a').map((f) => [f.start, f.end]), [['2026-07-01', '2026-07-23']]);
 
   // Una macro agregada sin micros no se importa; con micros toma su rango.
   filas = agregarMacroNueva(filas, { name: '  Cierre   del estudio ', phase: 'Informe' });
@@ -322,7 +322,7 @@ test('L5 ordenar: macros con sus micros, mover filas y agregar una macro', async
   filas = moverFila(filas, 'c', nueva.key);
   assert.deepEqual(ordenDeMacros(filas).map((g) => [g.macro.key, g.micros.map((m) => m.key)]), [['a', ['b']], [nueva.key, ['c']]]);
   const conFechas = conFechasDeMacrosOrdenadas(filas);
-  assert.deepEqual([conFechas.at(-1).start, conFechas.at(-1).end, conFechas.at(-1).include], ['2026-07-22', '2026-07-30', true]);
+  assert.deepEqual([conFechas.at(-1).start, conFechas.at(-1).end, conFechas.at(-1).include], ['2026-07-22', '2026-07-23', true]);
   // Con micros no se quita; vacía sí.
   assert.equal(quitarMacroNueva(filas, nueva.key), filas);
   filas = moverFila(filas, 'c', null);
@@ -360,4 +360,19 @@ test('L5 ordenar: estirar una macro no cambia las micros que se ven en pantalla,
   // Una micro a mano en sábado empieza el lunes.
   const sabado = conFechasDeMacrosOrdenadas(moverFila([{ key: 'A', start: '2026-07-01', end: '2026-07-31' }, { key: 'S', start: '2026-08-01', end: '2026-08-01' }], 'S', 'A'));
   assert.deepEqual([sabado[1].start, sabado[1].end, sabado[0].end], ['2026-08-03', '2026-08-03', '2026-08-03']);
+});
+
+test('L5 ordenar: una fila de más de 4 días hábiles no entra como micro', async () => {
+  const { moverFila, puedeSerMicro, padreDeMicro } = await import('./schedule-import.js');
+  const filas = [
+    { key: 'A', start: '2026-07-01', end: '2026-07-31' },
+    { key: 'L', start: '2026-07-06', end: '2026-07-17' },
+    { key: 'C', start: '2026-07-06', end: '2026-07-09' },
+  ];
+  assert.equal(puedeSerMicro(filas, 'L'), false);
+  assert.equal(moverFila(filas, 'L', 'A'), filas);
+  assert.equal(puedeSerMicro(filas, 'C'), true);
+  // Si después se alarga en la revisión, vuelve a ser macro.
+  const alargada = moverFila(filas, 'C', 'A').map((f) => (f.key === 'C' ? { ...f, end: '2026-07-20' } : f));
+  assert.equal(padreDeMicro(alargada, alargada[2]), null);
 });
