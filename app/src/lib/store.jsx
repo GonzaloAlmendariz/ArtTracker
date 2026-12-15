@@ -133,6 +133,8 @@ export function StoreProvider({ children }) {
         backendRef.current = crearBackendNube({
           fetchImpl: fetchServidorRef.current,
           comoEquipo: COMO_EQUIPO,
+          // Por IPC no hay WebSocket: el chat pregunta cada pocos segundos.
+          chatEnVivo: false,
           alSinSesion: () => { sinSesionRef.current = true; },
           // El servidor rechazó un guardado por versión vieja (426).
           alVersionVieja: () => {

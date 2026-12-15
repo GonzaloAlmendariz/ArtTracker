@@ -419,3 +419,8 @@ test('drive lee la carpeta del proyecto y «Actualizar ahora» la pide con POST'
   const sinRed = await crearBackendNube({ fetchImpl: async () => { throw new TypeError('red'); }, alSinSesion: () => {} }).drive('x');
   assert.equal(sinRed.codigo, 'red');
 });
+
+test('el chat por IPC (app de escritorio) no abre WebSocket y pregunta cada pocos segundos', () => {
+  const backend = crearBackendNube({ fetchImpl: async () => new Response('{}'), chatEnVivo: false });
+  assert.equal(backend.chat.vivo(() => {}), null);
+});

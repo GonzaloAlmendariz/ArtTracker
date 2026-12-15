@@ -104,7 +104,7 @@ const TOPE_KEEPALIVE = 60 * 1024;
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
   version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null, alConfirmar = null,
-  comoEquipo = false,
+  comoEquipo = false, chatEnVivo = true,
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
@@ -358,7 +358,7 @@ export function crearBackendNube({
       // que la app). Devuelve la función para cerrar, o null si no se puede
       // (la app de escritorio pregunta cada pocos segundos).
       vivo(alEvento) {
-        if (base || typeof globalThis.WebSocket !== 'function' || typeof location === 'undefined') return null;
+        if (!chatEnVivo || base || typeof globalThis.WebSocket !== 'function' || typeof location === 'undefined') return null;
         let ws = null;
         let cerrado = false;
         let ping = null;
