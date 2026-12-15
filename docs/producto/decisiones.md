@@ -118,18 +118,9 @@ nombren a alguien se traducen a roles o ajustes.
 - **Frena:** versión 2 (chat).
 - **Estado:** decidida el 15 dic 2026 (ver «Decididas»).
 
-### C9. Desde qué dirección sale el resumen diario por correo
+### C9. Resumen diario por correo
 
-- **Qué decidir:** no es una opción sino un paso del dueño: elegir un dominio
-  propio desde el que salga el correo y conectarlo a un servicio de envío
-  (Cloudflare Email Service o Resend). Sin dominio, ningún servicio deja
-  enviar a terceros.
-- **Por qué importa:** sin él, el resumen diario no sale; la bandeja de
-  novedades y la vista previa del correo funcionan igual.
-- **Sugerencia:** Cloudflare Email Service, en la misma cuenta del servidor.
-  Pasos en `servicios/web/LEEME.md` › «Encender el envío del resumen».
-- **Frena:** nada. El envío queda apagado hasta que esté.
-- **Estado:** pendiente del dueño (abierta el 15 dic 2026, tanda 10).
+- **Estado:** decidida el 15 dic 2026 (ver «Decididas»): no se envían correos.
 
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
@@ -160,6 +151,7 @@ Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 | Decisión | Fecha | Sus palabras |
 | --- | --- | --- |
+| C9. Sin correo de resumen diario: cada persona ve sus pendientes y novedades al entrar a la app (Hoy › Novedades, con el número sin leer en el riel). El envío queda en el código, apagado y sin nada en pantalla | 15 dic 2026 | «basta con que la persona se registre y entre a su cuenta de esta app y ahí va a ver todo lo pendiente, ¿no? O sea, no hace falta que se lo enviemos a su correo electrónico» |
 | L1. Esc en un formulario corto con algo escrito pregunta «¿Descartar lo escrito?» antes de cerrar (tanda 6) | 15 dic 2026 | «1. a» |
 | L2. Fecha y hora con selector propio en todas partes, adaptado al tamaño de la pantalla (tanda 6) | 15 dic 2026 | «2. si, en todas aprtes y adaptado a las dimensiones de la pantalla» |
 | L3. El estado del proyecto sigue a su etapa y avisa del cambio con Deshacer (tanda 3) | 15 dic 2026 | «3. si» |
