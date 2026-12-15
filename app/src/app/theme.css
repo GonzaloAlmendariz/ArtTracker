@@ -1291,21 +1291,6 @@ svg.lucide { stroke-width: 1.5; }
   padding-right: env(safe-area-inset-right, 0px);
 }
 
-/* Para qué sirve el lugar, en una línea bajo el título (dueño, 12 dic). Ocupa
-   toda la fila del encabezado para no ensanchar la columna del título. */
-.page-header-descripcion {
-  grid-column: 1 / -1;
-  /* No aporta su ancho a las columnas del encabezado: con
-     minmax(max-content, …) la línea larga ensanchaba la columna del título y
-     aplastaba los botones en el iPad («Pegar / un / correo»). */
-  contain: inline-size;
-  margin: 0;
-  max-width: 72ch;
-  color: var(--text-soft);
-  font-size: var(--text-note);
-  line-height: 1.45;
-}
-
 /* iPad (tanda de estética, 12 dic): cuando las cifras y los botones no caben
    en una línea, el último botón bajaba solo («Escribir nota» debajo de
    «Pegar un correo»). Las cifras van arriba en su propia línea y los botones

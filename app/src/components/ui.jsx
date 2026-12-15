@@ -86,9 +86,7 @@ export function Cifras({ items }) {
 
 // `modes`: el modo de vista de la página (un ViewSwitch) vive en la cabecera
 // cuando no hay filtros que lo acompañen; así no ocupa una barra entera.
-// `descripcion`: una línea que dice para qué sirve el lugar (dueño, 12 dic:
-// Bitácora, Reporte del día y Reuniones no explicaban en qué se diferencian).
-export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, descripcion = null, className = '' }) {
+export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes = null, className = '' }) {
   // Las pestañas del grupo van en la línea del antetítulo, después de él o de
   // la identidad del proyecto. Solo se ven en el celular: en pantallas más
   // grandes las secciones están en la C del riel.
@@ -137,7 +135,6 @@ export function PageHeader({ eyebrow, objeto = null, title, meta, action, modes 
           {action}
         </div>
       )}
-      {descripcion && <p className="page-header-descripcion">{descripcion}</p>}
     </header>
   );
 }

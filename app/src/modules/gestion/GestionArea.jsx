@@ -292,7 +292,7 @@ function ReporteDelDia() {
   const enPanel = flotante?.tipo === 'reporte' || enOtraVentana;
   return (
     <div className="page-frame gestion-frame">
-      <PageHeader eyebrow="Notas" title="Reporte del día" descripcion="Pega o dicta tus apuntes del día, con un encabezado por proyecto. Al guardar, cada proyecto recibe su parte como una nota en su bitácora." />
+      <PageHeader eyebrow="Notas" title="Reporte del día" />
       {enPanel ? (
         <EmptyState
           title={enOtraVentana ? 'El reporte está abierto en su propia ventana' : 'El reporte está abierto en el panel aparte'}

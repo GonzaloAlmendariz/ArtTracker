@@ -196,7 +196,6 @@ export default function Bitacora({
       <PageHeader
         eyebrow="Notas"
         title="Bitácora"
-        descripcion="Todas las notas de tus proyectos: las que escribes aquí y las que llegan del Reporte del día y de Reuniones. Para algo puntual, «Escribir nota»."
         meta={seccion === 'registro' ? `${nEntradas} ${nEntradas === 1 ? 'entrada' : 'entradas'}`
           : seccion === 'lecciones' ? `${(data.lecciones ?? []).length} ${(data.lecciones ?? []).length === 1 ? 'lección' : 'lecciones'}` : null}
         action={seccion === 'registro' ? (
