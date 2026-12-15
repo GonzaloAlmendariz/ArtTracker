@@ -1,8 +1,8 @@
 # ArtTracker — Dirección creativa (EL CONTRATO)
 
 > **Identidad congelada.** Gemelo humano de `identity.json`
-> (**v1.3.0**, hash
-> `sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76`).
+> (**v1.4.0**, hash
+> `sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51`).
 > Conserva la tesis, marca, color y voz aprobados; reconcilia el schema,
 > d14–d19 y el `Harmony Contract 1.2.0`. Re-freeze aprobado explícitamente
 > por el dueño el 2026-07-18; habilita compilación determinista. Refreeze 1.3
@@ -40,21 +40,22 @@ operativos son literales** (deadline es deadline, etapa es etapa).
 | --- | --- | --- | --- |
 | primary | `#134E4A` | Petróleo | Primario; texto AA 9.48:1 |
 | primary-deep | `#0F766E` | Petróleo Vivo | Solo gradiente del app icon |
-| signal | `#0E7490` | Marea | Interactivo brillante; serie activa (5.36:1) |
-| surface-* | `#FFFFFF · #F9FCFB · #F1F6F5 · #EDF3F2 · #E4EEEC` | Papel de Bordo → Marea Baja | Superficies frías (primario al 2–4%) |
-| border / strong | `#DCE7E5 / #C3D4D1` | Borde Salino / Fuerte | |
-| ink / -secondary / -tertiary | `#162320 / #5A6B67 / #879590` | Tinta de Bordo / Sonda / Vaho | |
-| success | `#16A34A` (bg `#DCFCE7`, fg `#166534`) | | avance |
-| warn | `#D97706` (bg `#FFF4E0`, fg `#8A5000`) | | dificultad |
-| danger | `#BE123C` (bg `#FEF2F2`, fg `#991B1B`) | | bloqueo/sobrecarga real |
+| signal | `#2D5F86` | Marea | Interactivo brillante; serie activa (6.79:1) |
+| surface-* | `#FFFFFF · #FBFAF8 · #F5F3EF · #F3F1EC · #EAE7E0` | Papel de Bordo → Marea Baja | Superficies cálidas (papel, desde v1.4) |
+| border / strong | `#E5E1D9 / #CDC7BC` | Borde Salino / Fuerte | |
+| ink / -secondary / -tertiary | `#1D201F / #4D5250 / #686D6A` | Tinta de Bordo / Sonda / Vaho | |
+| success | `#3D7A45` (bg `#E8F1E4`, fg `#2B5C31`) | | avance |
+| warn | `#B27018` (bg `#FAEFD9`, fg `#7A4A0A`) | | dificultad |
+| danger | `#B4412F` (bg `#FBEBE6`, fg `#8E2F21`) | | bloqueo/sobrecarga real |
 | info | primario translúcido (bg α.04) | | observación |
-| data-sequential | `#D9EDEA → #7CC2B8 → #2F8D80 → #134E4A` | | intensidad del primario; nunca arcoíris |
+| note-decision / note-report | `#6A4F9C` / `#2D5F86` | Violeta Acta / Azul Bitácora | tipos de nota Decisión y Reporte del día (v1.4) |
+| data-sequential | `#DCEAE6 → #8DBDB2 → #3C8578 → #134E4A` | | intensidad del primario; nunca arcoíris |
 
 **Espectro modular en reserva.** D14 fija todo el chrome en Petróleo y
 `--module-accent` resuelve a `var(--primary)` en cada scope. Los tonos siguen
 disponibles para datos de proyecto; nunca sustituyen semánticos:
-Puerto = primario · Proyectos `#2563EB` Azul Carta · Equipo `#7C3AED` Violeta
-Tripulación · Bitácora `#A16207` Ámbar Bitácora · Carga `#C2410C` Terracota
+Puerto = primario · Proyectos `#3A5E9E` Azul Carta · Equipo `#6A4F9C` Violeta
+Tripulación · Bitácora `#906414` Ámbar Bitácora · Carga `#A9502E` Terracota
 Estiba. Alphas: soft .12, border .30.
 
 Reglas duras: 60/30/10 · semántico ≠ acento · sombras del rgb del primario

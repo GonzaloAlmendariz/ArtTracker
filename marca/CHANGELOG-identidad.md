@@ -6,6 +6,32 @@ humana que la acompaña. Owner: Gonzalo Almendáriz.
 
 ---
 
+## D26 — 2026-12-15 · Identidad 1.4 «paleta cálida»
+
+El dueño no estaba conforme con los colores de los temas claro y oscuro (L15).
+Se probaron dos direcciones sobre la demo, con capturas de antes y después en
+claro y oscuro; esta es la elegida. Marca, Petróleo, isotipo Cascada, riel en
+C, geometría y app icon no cambian.
+
+- **Claro:** superficies de papel cálido (`#F3F1EC` de fondo, tarjetas
+  blancas) en lugar del gris verdoso; tintas neutras; estados apagados
+  (musgo `#3D7A45`, ocre `#B27018`, ladrillo `#B4412F`); módulos menos
+  saturados; Marea pasa a azul acero `#2D5F86`.
+- **Oscuro** (`app/src/app/dark-theme.css`): grafito cálido (`#121211` de fondo,
+  `#1B1B1A` de tarjeta) en lugar del negro verdoso; Petróleo aclarado
+  `#74BBAE`; estados y módulos en tonos apagados.
+- **Tipos de nota:** nuevos tokens `note-decision` (Violeta Acta) y
+  `note-report` (Azul Bitácora), emitidos como `--tipo-decision` y
+  `--tipo-reporte`. Observación (Petróleo), Decisión y Reporte del día ya no
+  comparten color.
+- **Contraste:** todo texto ≥ 4,5:1 en claro y oscuro (`qa:estetica`, ambos
+  temas); el oscuro corrige además horas del calendario y códigos de proyecto
+  que venían bajo el mínimo.
+- **Hash:** desde 1.4, `manifest_hash` es el sha256 del JSON canónico (llaves
+  ordenadas, sin espacios) sin los campos `manifest_hash`.
+
+---
+
 ## D25 — 2026-12-12 · Identidad 1.3 «calma»
 
 Refreeze aprobado por el dueño tras la investigación de estética del 12 dic

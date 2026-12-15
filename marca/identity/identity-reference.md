@@ -1,8 +1,8 @@
 <!-- GENERATED — no editar a mano. Fuente: marca/identity.json -->
 # ArtTracker — referencia de identidad compilada
 
-- identity: **ArtTracker** v1.3.0 (frozen)
-- manifest_hash: `sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76`
+- identity: **ArtTracker** v1.4.0 (frozen)
+- manifest_hash: `sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51`
 - generator: arttracker-identity-compiler v1.3.0
 
 ## Paleta
@@ -10,50 +10,52 @@
 | Token | Valor | Alias |
 | --- | --- | --- |
 | surface-paper | `#FFFFFF` | Papel de Bordo |
-| surface-ice | `#F9FCFB` | Espuma |
-| surface-mist | `#F1F6F5` | Bruma |
-| surface-canvas | `#EDF3F2` | Salitre |
-| surface-deep | `#E4EEEC` | Marea Baja |
-| border | `#DCE7E5` | Borde Salino |
-| border-strong | `#C3D4D1` | Borde Fuerte |
-| ink | `#162320` | Tinta de Bordo |
-| ink-secondary | `#4A5955` | Sonda |
-| ink-tertiary | `#637370` | Vaho |
+| surface-ice | `#FBFAF8` | Espuma |
+| surface-mist | `#F5F3EF` | Bruma |
+| surface-canvas | `#F3F1EC` | Salitre |
+| surface-deep | `#EAE7E0` | Marea Baja |
+| border | `#E5E1D9` | Borde Salino |
+| border-strong | `#CDC7BC` | Borde Fuerte |
+| ink | `#1D201F` | Tinta de Bordo |
+| ink-secondary | `#4D5250` | Sonda |
+| ink-tertiary | `#686D6A` | Vaho |
 | primary | `#134E4A` | Petróleo |
 | primary-deep | `#0F766E` | Petróleo Vivo |
-| signal | `#0E7490` | Marea |
-| status-success | `#16A34A` |  |
-| status-success-bg | `#DCFCE7` |  |
-| status-success-fg | `#166534` |  |
-| status-warn | `#D97706` |  |
-| status-warn-bg | `#FFF4E0` |  |
-| status-warn-fg | `#8A5000` |  |
-| status-danger | `#BE123C` |  |
-| status-danger-bg | `#FEF2F2` |  |
-| status-danger-fg | `#991B1B` |  |
+| signal | `#2D5F86` | Marea |
+| status-success | `#3D7A45` |  |
+| status-success-bg | `#E8F1E4` |  |
+| status-success-fg | `#2B5C31` |  |
+| status-warn | `#B27018` |  |
+| status-warn-bg | `#FAEFD9` |  |
+| status-warn-fg | `#7A4A0A` |  |
+| status-danger | `#B4412F` |  |
+| status-danger-bg | `#FBEBE6` |  |
+| status-danger-fg | `#8E2F21` |  |
 | status-info | `#134E4A` |  |
 | status-info-bg | `rgb(19 78 74 / 0.04)` |  |
 | data-primary | `#134E4A` |  |
-| data-bright | `#0E7490` |  |
-| data-success | `#16A34A` |  |
-| data-warn | `#D97706` |  |
-| data-danger | `#DC2626` |  |
-| data-neutral | `#879590` |  |
-| data-sequential-1 | `#D9EDEA` |  |
-| data-sequential-2 | `#7CC2B8` |  |
-| data-sequential-3 | `#2F8D80` |  |
+| data-bright | `#2D5F86` |  |
+| data-success | `#3D7A45` |  |
+| data-warn | `#C88A2B` |  |
+| data-danger | `#C0503C` |  |
+| data-neutral | `#938F87` |  |
+| data-sequential-1 | `#DCEAE6` |  |
+| data-sequential-2 | `#8DBDB2` |  |
+| data-sequential-3 | `#3C8578` |  |
 | data-sequential-4 | `#134E4A` |  |
-| data-sequential | `#D9EDEA → #7CC2B8 → #2F8D80 → #134E4A` | intensidad del primario |
+| note-decision | `#6A4F9C` | Violeta Acta |
+| note-report | `#2D5F86` | Azul Bitácora |
+| data-sequential | `#DCEAE6 → #8DBDB2 → #3C8578 → #134E4A` | intensidad del primario |
 
 ## Espectro modular
 
 | Módulo | Acento | Alias |
 | --- | --- | --- |
 | Puerto (puerto) | `#134E4A` | — |
-| Proyectos (proyectos) | `#2563EB` | Azul Carta |
-| Equipo (equipo) | `#7C3AED` | Violeta Tripulación |
-| Bitácora (bitacora) | `#A16207` | Ámbar Bitácora |
-| Carga (carga) | `#C2410C` | Terracota Estiba |
+| Proyectos (proyectos) | `#3A5E9E` | Azul Carta |
+| Equipo (equipo) | `#6A4F9C` | Violeta Tripulación |
+| Bitácora (bitacora) | `#906414` | Ámbar Bitácora |
+| Carga (carga) | `#A9502E` | Terracota Estiba |
 
 ## Contratos clave
 

@@ -5,8 +5,8 @@
     "name": "ArtTracker",
     "mode": "evolution",
     "status": "frozen",
-    "version": "1.3.0",
-    "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76",
+    "version": "1.4.0",
+    "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51",
     "owners": [
       "Gonzalo Almendáriz"
     ]
@@ -162,6 +162,15 @@
       "confidence": "high",
       "findings": [
         "Cinco investigaciones paralelas (estética, navegación, distribución, nativo Apple, detalle y accesibilidad) con capturas y medición sobre ?demo: 23 pesos tipográficos, 115 reglas en MAYÚSCULAS, 7 a 9 radios por pantalla, 62 degradados, color de proyecto en la miga y la sección activa, acento oscuro de neón y 13 duraciones. Aprobada por el dueño el 12 dic 2026"
+      ]
+    },
+    {
+      "id": "paleta-2026-12-15",
+      "type": "research",
+      "location": "marca/CHANGELOG-identidad.md#d26",
+      "confidence": "high",
+      "findings": [
+        "Dos direcciones (neutra fría y cálida) probadas sobre ?demo en Hoy, Todos los proyectos, Gantt, Calendario y Bitácora, en claro y oscuro, con capturas de antes y después. Contraste de texto medido: todo par de texto ≥ 4,5:1. En claro, Observación y Reporte del día compartían #134E4A y Decisión quedaba a 15° de tono"
       ]
     }
   ],
@@ -529,6 +538,22 @@
         "La firma de la C (resorte, escalonado 28 ms, salto del icono 380 ms) se conserva como excepción gobernada",
         "Nada de franjas laterales de color en bloques ni tarjetas (regla del dueño, qa:franjas)"
       ]
+    },
+    {
+      "id": "d26-paleta-calida",
+      "gate": "freeze",
+      "owner": "Gonzalo Almendáriz",
+      "timestamp": "2026-12-15T00:00:00-05:00",
+      "rationale": "Paleta 1.4: el dueño no estaba conforme con los colores de los temas claro y oscuro (L15). Petróleo, isotipo, riel en C y geometría no cambian. Claro: superficies de papel cálido en lugar del gris verdoso; estados apagados (musgo, ocre, ladrillo); módulos menos saturados. Oscuro: grafito cálido en lugar del negro verdoso y acento Petróleo aclarado #74BBAE. Tipos de nota con color propio: Decisión violeta y Reporte del día azul acero, distintos de Observación (Petróleo).",
+      "status": "approved",
+      "evidence_ids": [
+        "paleta-2026-12-15"
+      ],
+      "conditions": [
+        "Todo texto sobre su fondo ≥ 4,5:1 en claro y oscuro (qa:estetica)",
+        "Nada de franjas laterales de color ni brillos claros arriba (qa:franjas, qa:brillos)",
+        "El hex guardado de cada proyecto no cambia"
+      ]
     }
   ],
   "territories": [
@@ -594,47 +619,47 @@
         },
         {
           "name": "surface-ice",
-          "value": "#F9FCFB",
+          "value": "#FBFAF8",
           "role": "structural"
         },
         {
           "name": "surface-mist",
-          "value": "#F1F6F5",
+          "value": "#F5F3EF",
           "role": "structural"
         },
         {
           "name": "surface-canvas",
-          "value": "#EDF3F2",
+          "value": "#F3F1EC",
           "role": "structural"
         },
         {
           "name": "surface-deep",
-          "value": "#E4EEEC",
+          "value": "#EAE7E0",
           "role": "structural"
         },
         {
           "name": "border",
-          "value": "#DCE7E5",
+          "value": "#E5E1D9",
           "role": "structural"
         },
         {
           "name": "border-strong",
-          "value": "#C3D4D1",
+          "value": "#CDC7BC",
           "role": "structural"
         },
         {
           "name": "ink",
-          "value": "#162320",
+          "value": "#1D201F",
           "role": "structural"
         },
         {
           "name": "ink-secondary",
-          "value": "#4A5955",
+          "value": "#4D5250",
           "role": "structural"
         },
         {
           "name": "ink-tertiary",
-          "value": "#637370",
+          "value": "#686D6A",
           "role": "structural"
         },
         {
@@ -649,52 +674,52 @@
         },
         {
           "name": "signal",
-          "value": "#0E7490",
+          "value": "#2D5F86",
           "role": "accent"
         },
         {
           "name": "status-success",
-          "value": "#16A34A",
+          "value": "#3D7A45",
           "role": "semantic"
         },
         {
           "name": "status-success-bg",
-          "value": "#DCFCE7",
+          "value": "#E8F1E4",
           "role": "semantic"
         },
         {
           "name": "status-success-fg",
-          "value": "#166534",
+          "value": "#2B5C31",
           "role": "semantic"
         },
         {
           "name": "status-warn",
-          "value": "#D97706",
+          "value": "#B27018",
           "role": "semantic"
         },
         {
           "name": "status-warn-bg",
-          "value": "#FFF4E0",
+          "value": "#FAEFD9",
           "role": "semantic"
         },
         {
           "name": "status-warn-fg",
-          "value": "#8A5000",
+          "value": "#7A4A0A",
           "role": "semantic"
         },
         {
           "name": "status-danger",
-          "value": "#BE123C",
+          "value": "#B4412F",
           "role": "semantic"
         },
         {
           "name": "status-danger-bg",
-          "value": "#FEF2F2",
+          "value": "#FBEBE6",
           "role": "semantic"
         },
         {
           "name": "status-danger-fg",
-          "value": "#991B1B",
+          "value": "#8E2F21",
           "role": "semantic"
         },
         {
@@ -714,48 +739,58 @@
         },
         {
           "name": "data-bright",
-          "value": "#0E7490",
+          "value": "#2D5F86",
           "role": "data"
         },
         {
           "name": "data-success",
-          "value": "#16A34A",
+          "value": "#3D7A45",
           "role": "data"
         },
         {
           "name": "data-warn",
-          "value": "#D97706",
+          "value": "#C88A2B",
           "role": "data"
         },
         {
           "name": "data-danger",
-          "value": "#DC2626",
+          "value": "#C0503C",
           "role": "data"
         },
         {
           "name": "data-neutral",
-          "value": "#879590",
+          "value": "#938F87",
           "role": "data"
         },
         {
           "name": "data-sequential-1",
-          "value": "#D9EDEA",
+          "value": "#DCEAE6",
           "role": "data"
         },
         {
           "name": "data-sequential-2",
-          "value": "#7CC2B8",
+          "value": "#8DBDB2",
           "role": "data"
         },
         {
           "name": "data-sequential-3",
-          "value": "#2F8D80",
+          "value": "#3C8578",
           "role": "data"
         },
         {
           "name": "data-sequential-4",
           "value": "#134E4A",
           "role": "data"
+        },
+        {
+          "name": "note-decision",
+          "value": "#6A4F9C",
+          "role": "semantic"
+        },
+        {
+          "name": "note-report",
+          "value": "#2D5F86",
+          "role": "semantic"
         }
       ],
       "usage_rules": [
@@ -1027,8 +1062,8 @@
           "path": "app/src/app/tokens.css",
           "ownership": "generated",
           "status": "verified",
-          "identity_version": "1.3.0",
-          "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+          "identity_version": "1.4.0",
+          "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
         }
       ]
     },
@@ -1120,8 +1155,8 @@
       "path": "marca/identity/tokens.css",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.3.0",
-      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+      "identity_version": "1.4.0",
+      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
     },
     {
       "id": "brand-svg-suite",
@@ -1129,8 +1164,8 @@
       "path": "marca/identity/brand/",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.3.0",
-      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+      "identity_version": "1.4.0",
+      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
     },
     {
       "id": "identity-reference",
@@ -1138,8 +1173,8 @@
       "path": "marca/identity/identity-reference.md",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.3.0",
-      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+      "identity_version": "1.4.0",
+      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
     },
     {
       "id": "logo-suite-produccion",
@@ -1147,8 +1182,8 @@
       "path": "marca/logo/",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.3.0",
-      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+      "identity_version": "1.4.0",
+      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
     },
     {
       "id": "tokens-espejo-externo",
@@ -1156,8 +1191,8 @@
       "path": "marca/tokens/tokens.css",
       "ownership": "generated",
       "status": "verified",
-      "identity_version": "1.3.0",
-      "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76"
+      "identity_version": "1.4.0",
+      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
     }
   ],
   "extensions": {
@@ -1176,7 +1211,9 @@
           "ink-tertiary": "Vaho",
           "primary": "Petróleo",
           "primary-deep": "Petróleo Vivo",
-          "signal": "Marea"
+          "signal": "Marea",
+          "note-decision": "Violeta Acta",
+          "note-report": "Azul Bitácora"
         },
         "semantic_pairs": {
           "success": [
@@ -1208,8 +1245,9 @@
         ],
         "notes": [
           "primary #134E4A contrasta aproximadamente 9.5:1 sobre blanco",
-          "signal #0E7490 contrasta aproximadamente 5.3:1 sobre blanco",
-          "data-danger es distinto de status-danger por decisión explícita"
+          "data-danger es distinto de status-danger por decisión explícita",
+          "signal #2D5F86 contrasta aproximadamente 6.8:1 sobre blanco",
+          "Superficies cálidas desde v1.4.0: el Petróleo se separa del fondo por temperatura, no solo por valor"
         ]
       },
       "typography_contract": {
@@ -1314,30 +1352,30 @@
           "notes": "Homepage usa el primario"
         },
         "proyectos": {
-          "accent": "#2563EB",
-          "soft": "rgba(37,99,235,0.12)",
-          "border": "rgba(37,99,235,0.30)",
+          "accent": "#3A5E9E",
+          "soft": "rgba(58,94,158,0.12)",
+          "border": "rgba(58,94,158,0.30)",
           "title": "Proyectos",
           "alias": "Azul Carta"
         },
         "equipo": {
-          "accent": "#7C3AED",
-          "soft": "rgba(124,58,237,0.12)",
-          "border": "rgba(124,58,237,0.30)",
+          "accent": "#6A4F9C",
+          "soft": "rgba(106,79,156,0.12)",
+          "border": "rgba(106,79,156,0.30)",
           "title": "Equipo",
           "alias": "Violeta Tripulación"
         },
         "bitacora": {
-          "accent": "#A16207",
-          "soft": "rgba(161,98,7,0.12)",
-          "border": "rgba(161,98,7,0.30)",
+          "accent": "#906414",
+          "soft": "rgba(144,100,20,0.12)",
+          "border": "rgba(144,100,20,0.30)",
           "title": "Bitácora",
           "alias": "Ámbar Bitácora"
         },
         "carga": {
-          "accent": "#C2410C",
-          "soft": "rgba(194,65,12,0.12)",
-          "border": "rgba(194,65,12,0.30)",
+          "accent": "#A9502E",
+          "soft": "rgba(169,80,46,0.12)",
+          "border": "rgba(169,80,46,0.30)",
           "title": "Carga",
           "alias": "Terracota Estiba"
         }
@@ -1346,7 +1384,8 @@
         "avance": "status-success",
         "dificultad": "status-warn",
         "observacion": "status-info",
-        "decision": "signal"
+        "decision": "note-decision",
+        "reporte": "note-report"
       },
       "domain_rules": {
         "semana_laboral": "L–V (supuesto A3 del brief, reversible)",
