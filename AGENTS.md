@@ -14,6 +14,11 @@ Antes de modificar código:
 - usar `cerrar-trabajo` solo cuando el usuario pida cerrar o commitear;
 - no hacer push, publicar, crear tags ni releases sin autorización explícita.
 
+Decisiones del dueño: antes de empezar una tanda de `docs/producto/equipo-plan-v1.md`
+o una unidad de un loop, leer `docs/producto/decisiones.md` y preguntar al dueño
+las decisiones abiertas que la frenan. No construir sobre una sugerencia sin su
+respuesta.
+
 ## Claude y Codex sincronizados
 
 Las fuentes canónicas editables viven en `.claude/skills/*/SKILL.md`. Codex
