@@ -35,6 +35,7 @@ export function nombreDeAutor(mensaje, { yo = null, personas = [] } = {}) {
 }
 
 export const totalNoLeidos = (canales) => lista(canales).reduce((n, c) => n + (Number(c?.noLeidos) || 0), 0);
+export const totalUrgentes = (canales) => lista(canales).reduce((n, c) => n + (Number(c?.urgentes) || 0), 0);
 
 // Iniciales para el círculo de cada persona o canal («Diana Rivas» → «DR»).
 export function iniciales(nombre) {
@@ -59,9 +60,12 @@ export function vistaPrevia(canal, estado = {}) {
 
 // Los canales como en un chat de teléfono: lo más reciente arriba; sin
 // mensajes, General primero y luego por nombre.
+// Primero los que tienen urgentes sin leer; luego el más reciente.
 export function canalesRecientes(canales) {
   const peso = (c) => (c.tipo === 'general' ? 0 : c.tipo === 'proyecto' ? 1 : 2);
-  return [...lista(canales)].sort((a, b) => (b.ultimo?.en ?? '').localeCompare(a.ultimo?.en ?? '')
+  const urgente = (c) => ((Number(c?.urgentes) || 0) > 0 ? 0 : 1);
+  return [...lista(canales)].sort((a, b) => urgente(a) - urgente(b)
+    || (b.ultimo?.en ?? '').localeCompare(a.ultimo?.en ?? '')
     || peso(a) - peso(b) || String(a.nombre).localeCompare(String(b.nombre), 'es'));
 }
 

@@ -44,7 +44,7 @@ export default function ListaCanales({ actual = null, onAbrir }) {
               </span>
               <span className="chat-fila-lado">
                 {c.ultimo && <time className="tnum" dateTime={c.ultimo.en}>{cuandoEnLista(c.ultimo.en, hoy)}</time>}
-                {c.noLeidos > 0 && c.id !== actual && <span className="chat-no-leidos tnum" aria-label={`${c.noLeidos} sin leer`}>{c.noLeidos}</span>}
+                {c.noLeidos > 0 && c.id !== actual && <span className="chat-no-leidos tnum" data-urgente={c.urgentes ? '' : undefined} aria-label={`${c.noLeidos} sin leer${c.urgentes ? ', urgente' : ''}`}>{c.noLeidos}</span>}
               </span>
             </button>
           </li>

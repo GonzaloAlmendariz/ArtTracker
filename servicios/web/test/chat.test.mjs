@@ -42,6 +42,27 @@ test('el núcleo guarda, lista, cuenta no leídos y borra dejando el lugar', () 
   assert.ok(borrado.borradoEn);
 });
 
+test('responder cita el original (o dice que se borró) y urgente cuenta aparte', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: '¿Quién revisa la base?' });
+  chat.publicar({ canal: 'p:x', autor: { clave: 'p:a', id: 'a' }, texto: 'otro canal' });
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'yo', respondeA: 'm2' }).error, 'respuesta', 'otro canal');
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'yo', respondeA: 'nada' }).error, 'respuesta');
+  const r = chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'Yo la reviso', respondeA: 'm1', urgente: true }).mensaje;
+  assert.deepEqual(r.respondeA, { id: 'm1', autorId: 'a', texto: '¿Quién revisa la base?' });
+  assert.equal(r.urgente, true);
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'normal' });
+  const resumen = chat.resumen({ lector: 'p:a', canales: ['general'] }).canales.general;
+  assert.equal(resumen.noLeidos, 2);
+  assert.equal(resumen.urgentes, 1);
+  chat.borrar({ id: 'm1', autorClave: 'p:a' });
+  const lista = chat.listar({ canal: 'general' }).mensajes;
+  assert.deepEqual(lista.find((m) => m.id === 'm3').respondeA, { id: 'm1', autorId: 'a', borrado: true });
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: 'x', respondeA: 'm1' }).error, 'respuesta', 'no se responde a uno borrado');
+});
+
 test('los directos ordenan a sus miembros y solo los ven ellos', () => {
   assert.equal(canalDirecto(['b', 'a']), 'd:a+b');
   assert.equal(canalDirecto(['a']), null);

@@ -131,6 +131,7 @@ export {
   MessageCircle as IconChat,
   SendHorizontal as IconEnviar,
   Maximize2 as IconAmpliar,
+  Reply as IconResponder,
   SquarePen as IconNuevoMensaje,
   FolderOpen as IconCarpetaDrive,
   FileText as IconArchivoDrive,

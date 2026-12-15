@@ -16,7 +16,7 @@ export default function DockChat() {
   const location = useLocation();
   if (!ctx?.chat || ctx.caben === 0 || location.pathname.startsWith('/equipo/chat')) return null;
   if (ctx.estado.codigo && !ctx.estado.canales.length) return null;
-  const { estado, ventanas, listaAbierta, setListaAbierta, abrir, plegar, cerrar, noLeidos } = ctx;
+  const { estado, ventanas, listaAbierta, setListaAbierta, abrir, plegar, cerrar, noLeidos, urgentes } = ctx;
   const ampliar = (canal) => {
     if (canal) cerrar(canal);
     navigate(canal ? `/equipo/chat?canal=${encodeURIComponent(canal)}` : '/equipo/chat');
@@ -29,7 +29,7 @@ export default function DockChat() {
           <button type="button" className="chat-barra-titulo" aria-expanded={listaAbierta} onClick={() => setListaAbierta(!listaAbierta)}>
             <IconChat aria-hidden="true" />
             <span>Chat</span>
-            {noLeidos > 0 && <span className="chat-no-leidos tnum" aria-label={`${noLeidos} sin leer`}>{noLeidos}</span>}
+            {noLeidos > 0 && <span className="chat-no-leidos tnum" data-urgente={urgentes > 0 ? '' : undefined} aria-label={`${noLeidos} sin leer${urgentes ? `, ${urgentes} urgente${urgentes === 1 ? '' : 's'}` : ''}`}>{noLeidos}</span>}
           </button>
           {listaAbierta && <button type="button" className="chat-accion" aria-label="Abrir el chat en grande" title="Abrir el chat en grande" onClick={() => ampliar(null)}><IconAmpliar aria-hidden="true" /></button>}
           {listaAbierta && <button type="button" className="chat-accion" aria-label="Plegar" title="Plegar" onClick={() => setListaAbierta(false)}><IconMinimizar aria-hidden="true" /></button>}
@@ -46,7 +46,7 @@ export default function DockChat() {
               <button type="button" className="chat-barra-titulo" aria-expanded={!plegada} onClick={() => plegar(canal, !plegada)}>
                 <Iniciales nombre={datos.nombre} tamano="chica" />
                 <span className="chat-barra-nombre">{datos.nombre}</span>
-                {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" aria-label={`${datos.noLeidos} sin leer`}>{datos.noLeidos}</span>}
+                {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" data-urgente={datos.urgentes ? '' : undefined} aria-label={`${datos.noLeidos} sin leer${datos.urgentes ? ', urgente' : ''}`}>{datos.noLeidos}</span>}
               </button>
               {!plegada && <button type="button" className="chat-accion" aria-label="Abrir en grande" title="Abrir en grande" onClick={() => ampliar(canal)}><IconAmpliar aria-hidden="true" /></button>}
               {!plegada && <button type="button" className="chat-accion" aria-label="Plegar" title="Plegar" onClick={() => plegar(canal, true)}><IconMinimizar aria-hidden="true" /></button>}

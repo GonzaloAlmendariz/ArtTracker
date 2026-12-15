@@ -351,7 +351,10 @@ export function crearBackendNube({
         const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
         return this.pedir(`/api/chat/mensajes?${q}`);
       },
-      enviar(canal, texto) { return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto } }); },
+      // opciones: { respondeA: id del mensaje citado, urgente: true }.
+      enviar(canal, texto, { respondeA = null, urgente = false } = {}) {
+        return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}) } });
+      },
       leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
       // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)

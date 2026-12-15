@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
-  abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos,
+  abrirVentana, cerrarVentana, mezclarMensajes, plegarVentana, recortarVentanas, totalNoLeidos, totalUrgentes,
 } from '../../lib/chat.js';
 import { esTarea } from '../../lib/chat-tareas.js';
 
@@ -80,6 +80,7 @@ export function ChatProvider({ children }) {
     plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
     cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
     noLeidos: totalNoLeidos(estado.canales),
+    urgentes: totalUrgentes(estado.canales),
   }), [chat, estado, vivo, cargarEstado, escuchar, caben, ventanas, listaAbierta]);
 
   return <ChatContexto.Provider value={valor}>{children}</ChatContexto.Provider>;
@@ -121,10 +122,10 @@ export function useConversacion(canal, { visible = true } = {}) {
     void chat.leido(canal).then(() => ctx?.cargarEstado());
   }, [chat, canal, visible, ultimoId, mensajes.canal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const enviar = async (texto) => {
+  const enviar = async (texto, opciones = {}) => {
     if (!chat || !canal || enviando) return false;
     setEnviando(true);
-    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto) : await chat.enviar(canal, texto);
+    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto) : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) { setAviso(r.error); return false; }
     setAviso(null);

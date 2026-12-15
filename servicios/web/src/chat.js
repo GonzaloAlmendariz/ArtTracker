@@ -4,7 +4,7 @@
 //                                  mensaje, quién eres y con quién puedes
 //                                  abrir un directo
 //   GET  /api/chat/mensajes        ?canal=…&antes=… mensajes de un canal
-//   POST /api/chat/mensajes        { canal, texto } escribe
+//   POST /api/chat/mensajes        { canal, texto, respondeA?, urgente? } escribe
 //   POST /api/chat/leido           { canal } marca leído hasta ahora
 //   POST /api/chat/borrar          { id } borra un mensaje propio
 //   GET  /api/chat/vivo            WebSocket: llegan los mensajes al instante
@@ -104,6 +104,7 @@ async function canalesDe(datos, quien, chat) {
     ...(esCanalProyecto(id) ? { proyectoId: id.slice(2) } : {}),
     ...(miembrosDeDirecto(id) ? { miembros: miembrosDeDirecto(id) } : {}),
     noLeidos: resumen[id]?.noLeidos ?? 0,
+    ...(resumen[id]?.urgentes ? { urgentes: resumen[id].urgentes } : {}),
     ...(resumen[id]?.ultimo ? { ultimo: resumen[id].ultimo } : {}),
   }));
 }
@@ -162,10 +163,12 @@ export async function rutaChat(request, env, usuario, ruta) {
     if (traePiezaReservada(cuerpo.texto)) return falla(400, 'invalida', 'Ese tipo de pieza solo la escribe la app al responder o crear un pendiente.');
     const r = await chat.pedir({
       op: 'publicar', canal, texto: cuerpo.texto,
+      respondeA: typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null,
+      urgente: cuerpo.urgente === true,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (r.error) {
-      const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.` };
+      const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.`, respuesta: 'El mensaje al que respondes ya no está.' };
       return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
     }
     return json({ ok: true, mensaje: r.mensaje });
