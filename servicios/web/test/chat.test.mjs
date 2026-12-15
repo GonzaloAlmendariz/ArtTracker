@@ -167,3 +167,32 @@ test('una conexión en vivo vencida se cierra sin recibir y la app vuelve a pasa
   assert.deepEqual(enviados.map(([p]) => p), ['a']);
   assert.deepEqual(cerrados, [['b', 4001]]);
 });
+
+test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para coordinación (C8)', async () => {
+  const env = await preparar(true);
+  const texto = '/tarea Revisar la base @[Ana](persona:r1) @[19 dic](fecha:2026-12-19)';
+  const r = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto } });
+  assert.equal(r.status, 200);
+  const cuerpo = await r.json();
+  assert.ok(cuerpo.entradaId);
+  assert.match(cuerpo.mensaje.texto, new RegExp(`@\\[Pendiente\\]\\(tarea:${cuerpo.entradaId}\\)$`));
+  const d1 = await (await pedir(env, '/api/datos')).json();
+  const entrada = d1.bitacora.find((e) => e.id === cuerpo.entradaId);
+  assert.equal(entrada.proyectoId, 'p1');
+  assert.equal(entrada.texto, '- [ ] Revisar la base @[Ana](persona:r1) @[19 dic](fecha:2026-12-19)');
+
+  const delEquipo = await pedir(env, '/api/chat/tarea', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Llamar al cliente' } });
+  assert.equal(delEquipo.status, 200);
+  const { propuestaId, mensaje } = await delEquipo.json();
+  assert.ok(propuestaId);
+  assert.match(mensaje.texto, /\(propuesta:/);
+  const d2 = await (await pedir(env, '/api/datos')).json();
+  const propuesta = d2.propuestas.find((p) => p.id === propuestaId);
+  assert.equal(propuesta.estado, 'pendiente');
+  assert.equal(propuesta.origen, 'chat');
+  assert.equal(propuesta.operaciones[0].op, 'nota.registrar');
+  assert.equal(d2.bitacora.length, d1.bitacora.length, 'lo del equipo no entra solo al plan');
+
+  const sinProyecto = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'general', texto: '/tarea algo' } });
+  assert.equal(sinProyecto.status, 400);
+});

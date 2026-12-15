@@ -17,7 +17,7 @@ const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', 
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
 // Lectura de Drive de un proyecto y «Actualizar ahora» (tanda 6).
 // Chat del equipo (versión 2): estado, mensajes (con ?canal=…), leído y borrar.
-const RUTAS_CHAT = new Set(['/api/chat', '/api/chat/mensajes', '/api/chat/leido', '/api/chat/borrar']);
+const RUTAS_CHAT = new Set(['/api/chat', '/api/chat/mensajes', '/api/chat/leido', '/api/chat/borrar', '/api/chat/tarea']);
 // Bandeja de novedades (versión 2, tanda 10): leer, marcar leído, preferencias y vista previa del correo.
 const RUTAS_NOVEDADES = new Set(['/api/novedades', '/api/novedades/leido', '/api/novedades/preferencias', '/api/novedades/resumen']);
 const RUTA_DRIVE = /^\/api\/drive\/proyectos\/[A-Za-z0-9._%-]+(?:\/actualizar)?$/;

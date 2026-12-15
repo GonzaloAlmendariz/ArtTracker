@@ -18,6 +18,8 @@ import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
 import { useLlegada } from './llegada.js';
 import BrandBootMark from '../components/BrandBootMark.jsx';
+import { ChatProvider } from '../modules/chat/chat-contexto.jsx';
+import DockChat from '../modules/chat/DockChat.jsx';
 import { IconButton, useAccionEnCurso } from '../components/ui.jsx';
 import {
   IconPuerto, IconProyectos, IconEquipo, IconBitacora, IconCalendario, IconCerrar,
@@ -774,6 +776,7 @@ function Shell({ tema, onCambiarTema }) {
     : null;
 
   return (
+    <ChatProvider>
     <div
       className={`app-shell scope-${moduloActivo} ${soloLectura ? 'es-solo-consulta' : ''} is-collapsed ${rielVisible && grupoActual ? 'has-riel-c' : ''} ${cFija && grupoActual ? 'riel-c-fija' : ''} ${traffic ? 'has-native-window-controls' : ''}`}
       data-nav-dir={navDir ?? undefined}
@@ -922,7 +925,9 @@ function Shell({ tema, onCambiarTema }) {
           />
         </Suspense>
       )}
+      <DockChat />
     </div>
+    </ChatProvider>
   );
 }
 

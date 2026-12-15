@@ -1,0 +1,178 @@
+// Chat que entiende el trabajo (versión 2, tanda 9): en un mensaje, «@»
+// nombra a una persona, «#» un proyecto o un entregable y «$» una fecha. Se
+// escribe de corrido; al elegir del menú, el cuadro muestra «@Diana Rivas» y
+// al enviar se guarda como pieza enlazada, con el mismo formato de las notas
+// en vivo: @[Diana Rivas](persona:<id>). Los enlaces de Drive se ven como
+// tarjeta que dice de qué proyecto y entregable son, si la app lo sabe.
+// Sin React.
+import { sugerenciasDeFecha } from './fechas-naturales.js';
+import { normalizar } from './piezas-de-corrido.js';
+
+export const CLASES_CHAT = ['persona', 'proyecto', 'entregable', 'fecha'];
+const PIEZA = /@\[([^\]\n]*)\]\((persona|proyecto|entregable|fecha|tarea|propuesta):([^)\n]*)\)/g;
+const ENLACE = /https?:\/\/[^\s<>()]+[^\s<>().,;:!?¿¡"'»]/g;
+const MAX_OPCIONES = 6;
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+export const piezaComoTexto = (clase, valor, etiqueta) =>
+  `@[${String(etiqueta).replace(/[\]\n]/g, ' ').trim()}](${clase}:${String(valor).replace(/[)\n]/g, '').trim()})`;
+
+// Qué es un enlace de Google Drive: tipo e id del archivo o carpeta.
+export function enlaceDeDrive(url) {
+  let dir;
+  try { dir = new URL(url); } catch { return null; }
+  const host = dir.hostname;
+  if (!/(^|\.)(drive|docs)\.google\.com$/.test(host)) return null;
+  const ruta = dir.pathname;
+  const id = ruta.match(/\/(?:folders|d)\/([\w-]{10,})/)?.[1] ?? dir.searchParams.get('id');
+  if (!id || !/^[\w-]{10,}$/.test(id)) return null;
+  const tipo = /\/folders\//.test(ruta) ? 'Carpeta'
+    : /^\/document\//.test(ruta) ? 'Documento'
+      : /^\/spreadsheets\//.test(ruta) ? 'Hoja de cálculo'
+        : /^\/presentation\//.test(ruta) ? 'Presentación'
+          : /^\/forms\//.test(ruta) ? 'Formulario'
+            : 'Archivo';
+  return { id, clase: tipo, url: dir.toString() };
+}
+
+// El texto de un mensaje en partes: texto, piezas y enlaces (de Drive o no).
+export function partesDeMensaje(texto = '') {
+  const cadena = String(texto ?? '');
+  const marcas = [];
+  for (const m of cadena.matchAll(PIEZA)) {
+    marcas.push({ desde: m.index, hasta: m.index + m[0].length, parte: { tipo: 'pieza', clase: m[2], valor: m[3], texto: m[1] } });
+  }
+  for (const m of cadena.matchAll(ENLACE)) {
+    if (marcas.some((x) => m.index < x.hasta && m.index + m[0].length > x.desde)) continue;
+    const drive = enlaceDeDrive(m[0]);
+    marcas.push({ desde: m.index, hasta: m.index + m[0].length, parte: drive ? { tipo: 'drive', ...drive } : { tipo: 'enlace', url: m[0] } });
+  }
+  marcas.sort((a, b) => a.desde - b.desde);
+  const partes = [];
+  let i = 0;
+  for (const { desde, hasta, parte } of marcas) {
+    if (desde > i) partes.push({ tipo: 'texto', texto: cadena.slice(i, desde) });
+    partes.push(parte);
+    i = hasta;
+  }
+  if (i < cadena.length) partes.push({ tipo: 'texto', texto: cadena.slice(i) });
+  return partes;
+}
+
+// El mensaje en texto legible (vista previa, avisos): «@Diana», «#Encuesta».
+export function textoLegible(texto = '') {
+  const cuerpo = String(texto ?? '').replace(/^\s*\/tarea\b\s*/i, 'Pendiente: ');
+  return partesDeMensaje(cuerpo).map((p) => {
+    if (p.tipo === 'pieza' && (p.clase === 'tarea' || p.clase === 'propuesta')) return '';
+    if (p.tipo === 'pieza') return `${p.clase === 'persona' ? '@' : p.clase === 'fecha' ? '' : '#'}${p.texto}`;
+    if (p.tipo === 'drive') return 'enlace de Drive';
+    if (p.tipo === 'enlace') return p.url;
+    return p.texto;
+  }).join('').trim();
+}
+
+// Lo que se está escribiendo tras «@», «#» o «$» justo antes del cursor
+// (hasta tres palabras), o null si no hay menú que abrir.
+export function consultaEnCurso(texto = '', cursor = String(texto).length) {
+  const antes = String(texto).slice(0, cursor);
+  const m = antes.match(/(^|[\s(])([@#$])([^\s@#$]{0,40}(?: [^\s@#$]{1,40}){0,2})$/);
+  if (!m) return null;
+  return { disparador: m[2], consulta: m[3], desde: m.index + m[1].length, hasta: cursor };
+}
+
+const coincide = (etiqueta, aguja) => {
+  if (!aguja) return true;
+  const nombre = normalizar(etiqueta);
+  return nombre.startsWith(aguja) || nombre.includes(` ${aguja}`) || nombre.includes(aguja);
+};
+const puntaje = (etiqueta, aguja) => {
+  const nombre = normalizar(etiqueta);
+  return nombre.startsWith(aguja) ? 0 : nombre.includes(` ${aguja}`) ? 1 : 2;
+};
+
+// Opciones del menú para cada disparador.
+//   @ personas · # proyectos y entregables · $ fechas
+export function opcionesDePieza(disparador, consulta, { personas = [], proyectos = [], hoy, proyectoId = null } = {}) {
+  const aguja = normalizar(consulta);
+  if (disparador === '@') {
+    return lista(personas)
+      .filter((p) => p?.id && p?.nombre && coincide(p.nombre, aguja))
+      .sort((a, b) => puntaje(a.nombre, aguja) - puntaje(b.nombre, aguja))
+      .slice(0, MAX_OPCIONES)
+      .map((p) => ({ clase: 'persona', valor: p.id, etiqueta: p.nombre, visible: `@${p.nombre}` }));
+  }
+  if (disparador === '#') {
+    const activos = lista(proyectos).filter((p) => p?.id && p?.nombre && !p.archivado);
+    const deProyectos = activos.filter((p) => coincide(p.nombre, aguja) || coincide(p.codigo ?? '', aguja))
+      .map((p) => ({ clase: 'proyecto', valor: p.id, etiqueta: p.nombre, detalle: 'Proyecto', visible: `#${p.nombre}`, orden: puntaje(p.nombre, aguja) }));
+    // Los entregables del proyecto del canal van primero.
+    const deEntregables = activos.flatMap((p) => lista(p.entregables)
+      .filter((e) => e?.id && e?.nombre && coincide(e.nombre, aguja))
+      .map((e) => ({
+        clase: 'entregable', valor: `${p.id}/${e.id}`, etiqueta: e.nombre, detalle: `Entregable · ${p.nombre}`,
+        visible: `#${e.nombre}`, orden: puntaje(e.nombre, aguja) + (p.id === proyectoId ? -0.5 : 0.5),
+      })));
+    return [...deProyectos, ...deEntregables]
+      .sort((a, b) => a.orden - b.orden)
+      .slice(0, MAX_OPCIONES)
+      .map(({ orden, ...o }) => o);
+  }
+  if (disparador === '$') {
+    const fechas = aguja ? sugerenciasDeFecha(aguja, hoy) : ['hoy', 'mañana', 'viernes', 'lunes'].flatMap((d) => sugerenciasDeFecha(d, hoy).slice(0, 1));
+    const vistas = new Set();
+    return fechas.filter((f) => !vistas.has(f.valor) && vistas.add(f.valor)).slice(0, MAX_OPCIONES)
+      .map((f) => ({ clase: 'fecha', valor: f.valor, etiqueta: f.etiqueta, detalle: f.detalle, visible: `$${f.etiqueta}` }));
+  }
+  return [];
+}
+
+// Pone la opción elegida en lugar de lo escrito y la recuerda para el envío.
+export function ponerPieza(texto, enCurso, opcion) {
+  const antes = String(texto).slice(0, enCurso.desde);
+  const despues = String(texto).slice(enCurso.hasta).replace(/^ /, '');
+  const nuevo = `${antes}${opcion.visible} ${despues}`;
+  return {
+    texto: nuevo,
+    cursor: antes.length + opcion.visible.length + 1,
+    pieza: { visible: opcion.visible, token: piezaComoTexto(opcion.clase, opcion.valor, opcion.etiqueta) },
+  };
+}
+
+// Al enviar: cada pieza elegida que sigue en el texto pasa a su forma
+// enlazada (la primera vez que aparece; si se borró, queda como texto).
+export function textoConPiezas(texto, piezas = []) {
+  let salida = String(texto ?? '');
+  // Si se eligieron dos piezas con el mismo nombre (se borró una y se eligió
+  // otra), vale la última elegida.
+  const ultimas = new Map();
+  for (const p of lista(piezas)) if (p?.visible) ultimas.set(p.visible, p);
+  const ordenadas = [...ultimas.values()].sort((a, b) => b.visible.length - a.visible.length);
+  const usadas = [];
+  for (const p of ordenadas) {
+    const i = salida.indexOf(p.visible);
+    if (i < 0) continue;
+    const marca = `\u0000${usadas.length}\u0000`;
+    usadas.push(p.token);
+    salida = salida.slice(0, i) + marca + salida.slice(i + p.visible.length);
+  }
+  return salida.replace(/\u0000(\d+)\u0000/g, (_, n) => usadas[Number(n)]);
+}
+
+// A quiénes nombra un mensaje (para avisarles más adelante).
+export const personasNombradas = (texto) => [...new Set(partesDeMensaje(texto)
+  .filter((p) => p.tipo === 'pieza' && p.clase === 'persona').map((p) => p.valor))];
+
+// De qué proyecto y entregable es un archivo o carpeta de Drive, si la app
+// lo sabe: carpeta raíz del proyecto o archivo guardado en una versión.
+export function contextoDeDrive(id, proyectos = []) {
+  if (!id) return null;
+  for (const p of lista(proyectos)) {
+    if (typeof p?.driveUrl === 'string' && p.driveUrl.includes(id)) return { proyecto: p.nombre, proyectoId: p.id };
+    for (const e of lista(p?.entregables)) {
+      const rondas = lista(e?.rondas);
+      const i = rondas.findIndex((r) => r?.archivo?.id === id);
+      if (i >= 0) return { proyecto: p.nombre, proyectoId: p.id, entregable: e.nombre, entregableId: e.id, version: i + 1, nombre: rondas[i].archivo.nombre ?? null };
+    }
+  }
+  return null;
+}
