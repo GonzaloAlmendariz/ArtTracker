@@ -118,158 +118,21 @@ nombren a alguien se traducen a roles o ajustes.
 - **Frena:** versión 2 (chat).
 - **Estado:** abierta.
 
-## Abiertas: dejadas por los loops y el modelo de trabajo
+## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
-Se ven en una sola sesión con capturas (etapa A, unos 20 minutos). Primero las
-que tocan lo que verá el equipo.
-
-### L1. Esc con cambios sin guardar
-
-- **Qué decidir:** si Esc en un formulario con algo escrito pregunta antes de
-  descartar.
-- **Por qué importa:** hoy, en 6 de 7 formularios cortos, Esc cierra y pierde
-  lo escrito sin aviso. Con el equipo en la web, pasa más.
-- **Opciones:** (a) preguntar antes de descartar; (b) cerrar y conservar el
-  borrador al reabrir; (c) dejarlo como está.
-- **Sugerencia:** (b) en formularios cortos; el editor largo ya retiene el
-  primer Esc.
-- **Frena:** tanda 6.
-- **Origen:** `docs/loops/loop-estetica.md` (U33).
-- **Estado:** abierta.
-
-### L2. Selector de fecha propio
-
-- **Qué decidir:** si los campos de fecha y hora usan un selector propio en vez
-  del calendario del sistema.
-- **Por qué importa:** el del sistema cambia entre Mac, navegador y celular; el
-  equipo lo verá distinto en cada uno.
-- **Opciones:** selector propio; o dejar el del sistema.
-- **Sugerencia:** propio, con el mismo aspecto en la web y el celular.
-- **Frena:** tanda 6.
-- **Origen:** `docs/loops/loop-estetica.md`.
-- **Estado:** abierta.
-
-### L3. El estado del proyecto sigue a su etapa
-
-- **Qué decidir:** si un proyecto pasa de «Iniciado» a «Ejecución» solo al
-  entrar en campo, o si sigue pidiendo confirmación.
-- **Por qué importa:** hoy la demo muestra proyectos en campo que dicen
-  «Iniciado»; el equipo leerá ese estado.
-- **Sugerencia:** que siga a la etapa y avise del cambio con Deshacer.
-- **Frena:** tanda 3.
-- **Origen:** `docs/loops/loop-movimiento.md`.
-- **Estado:** abierta.
-
-### L4. Qué cuenta como «actividad en curso»
-
-- **Qué decidir:** si cuentan también las actividades abiertas cuyo rango de
-  fechas incluye hoy, aunque nadie las haya marcado «en curso».
-- **Por qué importa:** es la base de «Qué te toca hoy» del equipo.
-- **Sugerencia:** sí, contarlas.
-- **Frena:** tanda 3.
-- **Origen:** `docs/loops/loop-fluidez.md` (candidato 3).
-- **Estado:** abierta.
-
-### L5. Filas del Excel importado como micro
-
-- **Qué decidir:** si una fila corta del cronograma importado (1 o 2 días)
-  puede entrar como micro, y cómo se elige su macro.
-- **Por qué importa:** hoy toda fila entra como macro; la tanda 3 cruza la
-  lista de entregables con lo importado.
-- **Sugerencia:** entrar como micro de la macro anterior que la contiene en
-  fechas, con revisión en la tabla del importador.
-- **Frena:** tanda 3.
-- **Origen:** `docs/loops/loop-fluidez.md` (candidato 1).
-- **Estado:** abierta. Va junto con L6.
-
-### L6. Convertir una micro en macro, y al revés
-
-- **Qué decidir:** si se permite y qué pasa con las fechas y con las micros de
-  una macro que se convierte.
-- **Sugerencia:** permitir micro a macro (conserva fechas); macro a micro solo
-  si no tiene micros y dura 2 días o menos.
-- **Frena:** tanda 3.
-- **Origen:** `docs/loops/loop-fluidez.md` (candidato 2).
-- **Estado:** abierta.
-
-### L7. Insumo que necesita un entregable
-
-- **Qué decidir:** si un insumo de un tercero se liga al entregable que lo
-  necesita y avisa si no llegó, y si eso se ve en el formulario del equipo.
-- **Frena:** tanda 4 (lo que ve el equipo de cada entregable).
-- **Origen:** `docs/producto/plan-trabajo-y-revision.md` §8 (U22).
-- **Estado:** abierta.
-
-### L9. Barra de modos en las demás secciones de Panorama
-
-- **Qué decidir:** si el cambio de la barra de pestañas de modos que se hizo en
-  el Resumen operativo se lleva al resto de Panorama.
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-resumen-operativo.md`.
-- **Estado:** abierta.
-
-### L10. Rótulos de grupo al ordenar la cartera
-
-- **Qué decidir:** si «Ordenar por» etapa o fecha final muestra un rótulo por
-  grupo (por etapa o por mes).
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-resumen-operativo.md` (U71).
-- **Estado:** abierta.
-
-### L11. Líneas sin proyecto del reporte del día
-
-- **Qué decidir:** si existe una nota general de Gestión del área para las
-  líneas sin proyecto, o si siempre van a un proyecto.
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-reporte-dia.md` (U7b).
-- **Estado:** abierta.
-
-### L12. «El martes» escrito un martes
-
-- **Qué decidir:** si en el reporte del día «el martes», escrito un martes, es
-  hoy. Hoy se lee como el siguiente y la línea pide revisar la fecha.
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-reporte-dia.md` (U38).
-- **Estado:** abierta.
-
-### L13. Tarjeta compacta en «Revisar lo acordado» de las reuniones
-
-- **Qué decidir:** si en las reuniones (estatus y particular) la tarjeta sin
-  marcar muestra solo su línea, como ya lo hace el reporte del día.
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-reporte-dia.md` (U29).
-- **Estado:** abierta.
-
-### L14. Micro sugerida cuando su macro ya terminó
-
-- **Qué decidir:** si «Revisar lo acordado» propone la micro hoy y avisa que
-  alarga la macro, o la deja dentro de las fechas de la macro.
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-flujos.md` (F5).
-- **Estado:** abierta.
-
-### L16. Controles y riesgos en una línea por etapa
-
-- **Qué decidir:** si cada etapa va en una línea con sus campos en «Editar», y
-  «Nuevo riesgo» aparece solo al pulsar «Registrar riesgo».
-- **Frena:** etapa B.
-- **Origen:** `docs/loops/loop-estetica-2.md` (U31b). Preguntado el 4 oct con
-  captura, sin respuesta.
-- **Estado:** abierta.
-
-### L17. Nombres del banco de reportes
-
-- **Qué decidir:** si el banco de prueba del ingreso sigue con nombres
-  ficticios para clientes y proyectos o usa el texto real.
-- **Sugerencia:** ficticios; el repositorio está en GitHub y la regla del
-  15 dic pide nada de nombres propios en el código.
-- **Frena:** ninguna tanda.
-- **Origen:** `docs/loops/loop-ingreso.md`.
-- **Estado:** abierta; casi resuelta por la regla del 15 dic. Basta confirmar.
+L1 a L17 y P1 a P6 se prepararon con capturas en
+`docs/producto/sesion-decisiones/README.md` y se decidieron el 15 dic 2026
+(ver «Decididas»). El dueño escribió sus respuestas, se le borraron y a las
+14:27 pidió aplicar el criterio de la sugerencia («a estas alturas mejor aplica
+tu criterio para todas las decisiones […] en el 95% estaba de acuerdo contigo»).
+A las 15:57 recuperó parte de sus respuestas; esas mandan sobre el criterio y
+van con sus palabras. Su mensaje numera 1 a 8 en el orden de la sesión: L1, L2,
+L3, L4, L5, L6, L7 y L15. L13 quedó sin respuesta (el mensaje se corta) y sigue
+la sugerencia, igual que L14, L16, L17 y P1 a P6.
 
 ## En uso con la propuesta, sin confirmar
 
-Funcionan así en la app. Se confirman en la sesión de decisiones.
+Funcionan así en la app. Confirmadas el 15 dic 2026 (ver «Decididas»).
 
 | Decisión | Cómo funciona hoy | Frena | Origen |
 | --- | --- | --- | --- |
@@ -284,6 +147,24 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 
 | Decisión | Fecha | Sus palabras |
 | --- | --- | --- |
+| L1. Esc en un formulario corto con algo escrito pregunta «¿Descartar lo escrito?» antes de cerrar (tanda 6) | 15 dic 2026 | «1. a» |
+| L2. Fecha y hora con selector propio en todas partes, adaptado al tamaño de la pantalla (tanda 6) | 15 dic 2026 | «2. si, en todas aprtes y adaptado a las dimensiones de la pantalla» |
+| L3. El estado del proyecto sigue a su etapa y avisa del cambio con Deshacer (tanda 3) | 15 dic 2026 | «3. si» |
+| L4. Cuenta como «en curso» toda actividad abierta cuyas fechas incluyen hoy, aunque nadie la marque (tanda 3) | 15 dic 2026 | «4. si» |
+| L5. Al importar un cronograma, primero una pantalla cuidada para elegir qué fila es macro y cuál micro, agregar una macro si hace falta y meter micros dentro de macros arrastrando; después se ajustan las fechas. Una fila corta (1 o 2 días) llega propuesta como micro de la macro que la contiene | 15 dic 2026 | «sugiero que al incio haya una patalla eegant que te haga escoger que es macro, que es micro, que te permite agregar una macr si hace falta y poder usanos drag and drop poder meter micros dento de macros de forma sencilla para ya luegi definir u ajodyar mejro las fehcas» |
+| L6. Micro a macro siempre, conservando fechas; macro a micro solo sin micros y de 2 días o menos (tanda 3) | 15 dic 2026 | «6. si» |
+| L7. Un insumo se liga al entregable que lo necesita y avisa si no llegó; se distingue con claridad lo que entregamos de lo que necesitamos del cliente para empezar (tanda 4 y pantallas de la tanda 6) | 15 dic 2026 | «7. si, diferencianod claramente un entregable nuestroa a un insumo que necesitmaos de ellos apra comenzar» |
+| L8. Una decisión se liga a las macros, micros o entregables que cambia: en Notas › Bitácora › Decisiones, «+ Qué cambia» escribe la referencia `#` en la línea de la nota, y la decisión aparece primero, marcada, en el detalle de esa pieza (cierra L8) | 15 dic 2026 | «L8. Apliquesmolo de forma intujtiva.» |
+| L9. Sin la línea de descripción bajo cada pestaña: minimalismo. Las barras de modos de Alertas y Todos los proyectos se quedan. Reemplaza lo decidido el 12 dic (Notas con una línea de para qué sirve cada pestaña) | 15 dic 2026 | «Es que que cadapestana tenga una descipccio me parece un poco ai slop, prefieor el minimalismo» |
+| L10. «Cómo van» muestra un rótulo por grupo al ordenar por etapa (ya hecho) y por mes al ordenar por fecha final | 15 dic 2026 | «L10 si» |
+| L11. Las líneas sin proyecto del reporte del día van a una nota general del área, visible en la Bitácora | 15 dic 2026 | «L11. a» |
+| L12. Un día de la semana igual a hoy («el martes» escrito un martes) es el de la semana siguiente, como hoy | 15 dic 2026 | «si fuera hoy pondría hoy, no martes» (14:27); a las 15:57 escribió «L12 es hoy» y al preguntarle eligió «La semana siguiente» en la tarjeta |
+| L13. En las reuniones, la tarjeta sin marcar de «Revisar lo acordado» muestra solo su línea, como en el reporte | 15 dic 2026 | sin respuesta; criterio: «aplica tu criterio para todas las decisiones» |
+| L14. Si la macro ya terminó, la micro sugerida va para hoy y se avisa que alarga la macro | 15 dic 2026 | «aplica tu criterio para todas las decisiones» |
+| L15. Paleta nueva de claro y oscuro con buen contraste en los dos temas; Observación, Decisión y Reporte del día con colores propios | 15 dic 2026 | «8.a, de forma forma perfeional la apleta de colroes para que en ambos trmas el contratoe sea bueno» |
+| L16. Controles y riesgos: una línea por etapa con sus campos en «Editar», y «Nuevo riesgo» solo al pulsar «Registrar riesgo» (cuando se vuelva a usar el módulo) | 15 dic 2026 | «aplica tu criterio para todas las decisiones» |
+| L17. El banco de reportes de prueba sigue con nombres inventados | 15 dic 2026 | ídem |
+| P1 a P6 se confirman tal como funcionan: revisión 5 días hábiles antes al cliente (1 interno), editable; «Listo para revisión» llega a la bandeja y pasa a «En revisión» al tomarlo; recurrente en dos proyectos, una por macro; avance como entregable propio con «es avance de»; micros internas dentro de macros oficiales; entregable al cliente oficial por defecto | 15 dic 2026 | «en el 95% estaba de acuerdo contigo y con tu criterio» |
 | El servidor es la única fuente de los datos, también para la app de escritorio | 14 dic 2026 | «Sí, el servidor» |
 | El Mac guarda una copia local para consultar sin internet y respaldos descargables | 14 dic 2026 | «peor que s epeuda ceasagrlogar locla en mac no me parece ua mala opcio» |
 | La app de Mac no se firma con Apple: avisa de una versión nueva y se descarga a mano; la versión vieja lee pero no guarda | 14 dic 2026 | «… no se puede hacer para Apple» (dictado) |
@@ -297,7 +178,6 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 | Avisos solo dentro de la app, sin notificaciones del sistema | 25 set 2026 | ver `docs/loops/loop-usabilidad.md` |
 | Esperas: de quién se espera, momento del día, rondas copiadas, cadenas con motivo en lo oficial | 2 oct 2026 | ver `docs/producto/plan-esperas-plazos-y-rondas.md` §5 |
 | Paleta nueva de los temas claro y oscuro (identidad 1.4): se queda el fondo verdoso; estados y módulos apagados, acento oscuro más sobrio; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta y luego: «ojo per el fondo verdecito caracteristico esparte d ela iendtidad de la app» |
-| Una decisión se liga a las macros, micros o entregables que cambia: en Notas › Bitácora › Decisiones, «+ Qué cambia» escribe la referencia `#` en la línea de la nota, y la decisión aparece primero, marcada, en el detalle de esa pieza (cierra L8) | 15 dic 2026 | «L8. Apliquesmolo de forma intujtiva.» |
 | Sin franjas laterales de acento ni brillos claros arriba en las cajas | 12 dic 2026 | ver `CLAUDE.md` (`qa:franjas`, `qa:brillos`) |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

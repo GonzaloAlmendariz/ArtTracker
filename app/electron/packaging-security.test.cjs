@@ -21,7 +21,7 @@ test('restringe cargas arbitrarias después de montar la app macOS', { skip: pro
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/><key>NSAllowsLocalNetworking</key><true/></dict></dict></plist>`);
 
-  await afterPack(contexto);
+  await afterPack(contexto, { firmar: false });
   const { stdout } = await ejecutar('/usr/bin/plutil', [
     '-extract', 'NSAppTransportSecurity.NSAllowsArbitraryLoads', 'raw', '-o', '-', plist,
   ]);
