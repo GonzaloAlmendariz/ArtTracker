@@ -12,6 +12,7 @@ import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_E
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
+import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
 import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAutomaticas } from './historial-sistema.js';
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
@@ -466,6 +467,19 @@ const definiciones = [
       return mut.updSub(a.proyectoId, 'entregables', e.id, { conformidad: null });
     },
     resumen: (a, d) => `Quitar la conformidad de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+  },
+  {
+    nombre: 'entregable.comentar',
+    grupo: 'entregables',
+    titulo: 'Escribir en la conversación de un entregable',
+    descripcion: 'Deja un mensaje en la conversación de un entregable, junto a sus versiones (p. ej. una duda sobre la versión enviada). Queda con la versión que corre y con quien escribe.',
+    esquema: objeto({ proyectoId: ID, entregableId: ID, texto: TEXTO(MAX_TEXTO_MENSAJE, 'Texto del mensaje.') }, ['proyectoId', 'entregableId', 'texto']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (!String(a.texto ?? '').trim()) falla('El mensaje está vacío', 'invalida');
+      return comentarEntregable({ proyectoId: a.proyectoId, entregableId: e.id, texto: a.texto, autorId: yo(d, ctx), fecha: ctx.ahora ?? new Date().toISOString() });
+    },
+    resumen: (a, d) => `Mensaje en «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
   },
   {
     nombre: 'entregable.mover_fecha',

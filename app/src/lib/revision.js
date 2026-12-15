@@ -18,6 +18,7 @@ import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { esOficial } from './cronograma-oficial.js';
 import { conservarDesconocidos } from './campos-desconocidos.js';
 import { normalizarArchivo } from './drive-versiones.js';
+import { normalizarPautaMarcada } from './pautas-revision.js';
 
 export const CLASES_ENTREGABLE = Object.freeze(['interno', 'cliente']);
 export const CLASE_ENTREGABLE_LABEL = Object.freeze({ interno: 'Interno', cliente: 'Al cliente' });
@@ -106,7 +107,7 @@ export const plazoCorreccionPorDefecto = (fecha, feriados = null) => moverDiasHa
 
 const CAMPOS_RONDA = Object.freeze([
   'n', 'enviadoEn', 'enviadoPor', 'revisionDesde', 'resultado', 'comentarios', 'plazoCorreccion', 'cerradaEn',
-  'llegoSinHora', 'observaciones', 'archivo',
+  'llegoSinHora', 'observaciones', 'archivo', 'pauta',
 ]);
 const CAMPOS_OBSERVACION = Object.freeze(['id', 'texto', 'estado']);
 
@@ -130,6 +131,8 @@ export function normalizarRondas(valor) {
       ...(Array.isArray(r.observaciones) && r.observaciones.length ? { observaciones: normalizarObservaciones(r.observaciones) } : {}),
       // El archivo de Drive que se envió (tanda 5, lib/drive-versiones.js).
       ...(normalizarArchivo(r.archivo) ? { archivo: normalizarArchivo(r.archivo) } : {}),
+      // La pauta de revisión que se repasó al enviarla (lib/pautas-revision.js).
+      ...(normalizarPautaMarcada(r.pauta).length ? { pauta: normalizarPautaMarcada(r.pauta) } : {}),
     }));
 }
 

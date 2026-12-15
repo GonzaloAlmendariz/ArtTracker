@@ -147,6 +147,13 @@ mañana).
 - Nunca se registra sola: el anotador la propone sin marcar cuando una nota
   dice que el cliente dio conformidad.
 
+### Conversación de un entregable
+
+- `entregable.comentar` `{ proyectoId, entregableId, texto }` deja un mensaje
+  en `entregable.conversacion` con la persona del contexto como autora (nunca
+  «Mi perfil» fuera de la app) y la versión que corre. No hay operación para
+  borrar: se borra desde la app, que deja «Mensaje borrado» en su lugar.
+
 ### Avance de campo
 
 Cada proyecto puede llevar su campo: una meta (`campo: { meta, unidad?, inicio?, fin? }`,

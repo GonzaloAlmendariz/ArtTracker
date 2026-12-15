@@ -3,6 +3,7 @@
 // compromiso»). Mismo inspector que macros y micros; editar se pide aparte.
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
 import { AprobacionFinalEntregable } from '../../components/PasosYAprobacion.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import {
@@ -144,6 +145,8 @@ export default function GanttEntregableInspector({
       {(ciclo.ronda > 0 || (entregable.transiciones ?? []).length > 0) && (
         <RecorridoEntregable entregable={entregable} hoy={hoy} nombreDe={nombreDe} compacto className="gantt-inspector-recorrido" />
       )}
+      {/* La conversación, solo para leer: se escribe desde Entregables. */}
+      <ConversacionEntregable proyectoId={proyecto.id} entregable={entregable} hoy={hoy} nombreDe={nombreDe} soloLectura />
     </ReadInspector>
   );
 }

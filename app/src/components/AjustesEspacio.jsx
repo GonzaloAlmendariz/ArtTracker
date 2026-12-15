@@ -19,6 +19,7 @@ import SelectorHora from './SelectorHora.jsx';
 import { verComoEquipo } from '../lib/como-equipo.js';
 import { pasosTipoDe } from '../lib/pasos.js';
 import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
+import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
 import './ajustes-espacio.css';
 import './jornada.css';
 
@@ -88,6 +89,20 @@ function PasoTipo({ tipo, mutate }) {
   );
 }
 
+// La pauta de un tipo de entregable: una línea por punto; se guarda al salir.
+function EditorPauta({ tipo, puntos, onGuardar }) {
+  const [texto, setTexto] = useState(puntos.join('\n'));
+  return (
+    <TextArea
+      label={tipo.nombre}
+      value={texto}
+      rows={Math.min(Math.max(puntos.length, 2), 5)}
+      onChange={setTexto}
+      onBlur={() => onGuardar(lineas(texto))}
+    />
+  );
+}
+
 export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const espacio = leerEspacio(data);
   const [organizacion, setOrganizacion] = useState(espacio.organizacion);
@@ -98,6 +113,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const [encabezado, setEncabezado] = useState(espacio.plantillaObservaciones.encabezado);
 
   const pasosTipo = pasosTipoDe(data);
+  const pautas = pautasDe(data);
   const guardar = (cambios) => mutate(actualizarEspacio(cambios));
   const guardarTipos = () => {
     const previos = new Map(espacio.tiposCliente.map((t) => [t.nombre, t.id]));
@@ -157,6 +173,17 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
             onChange={setCierre}
             onBlur={() => guardar({ plantillaCierre: lineas(cierre) })}
           />
+        </section>
+        <section className="ajustes-espacio-bloque" aria-label="Pautas de revisión">
+          <span className="ajustes-espacio-titulo">
+            <strong>Pautas de revisión</strong>
+            <span className="ajustes-espacio-detalle">
+              Lo que se repasa al recibir una versión, según el tipo de entregable. Un punto por línea; vacía, el tipo no lleva pauta.
+            </span>
+          </span>
+          {espacio.tiposEntregable.map((tipo) => (
+            <EditorPauta key={tipo.id} tipo={tipo} puntos={pautas[tipo.id] ?? []} onGuardar={(puntos) => mutate(guardarPauta({ tipoId: tipo.id, puntos }))} />
+          ))}
         </section>
         <section className="ajustes-espacio-bloque" aria-label="Días y horario de trabajo">
           <span className="ajustes-espacio-titulo">

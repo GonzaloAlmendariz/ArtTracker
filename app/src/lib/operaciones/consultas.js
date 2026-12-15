@@ -268,7 +268,9 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
 // controles, oportunidades, lecciones, la bitácora (notas del dueño), el
 // calendario, el cierre del día, los reportes del equipo, los ajustes (salvo
 // los nombres públicos del espacio) y los secretos.
-export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'llegoSinHora']);
+export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'llegoSinHora', 'pauta']);
+// La conversación de cada entregable (tanda 6): el equipo la lee entera.
+export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado']);
 export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
 
@@ -304,7 +306,10 @@ export function vistaEquipo(d) {
         const original = entregables.get(e.id);
         const rondas = original?.rondas;
         const conRondas = Array.isArray(rondas) ? { ...e, rondas: rondas.map(rondaEquipo) } : e;
-        return marcaNoAplica(conRondas, original);
+        const conversacion = Array.isArray(original?.conversacion) && original.conversacion.length
+          ? { ...conRondas, conversacion: original.conversacion.map((m) => elegir(m, CAMPOS_MENSAJE_EQUIPO)) }
+          : conRondas;
+        return marcaNoAplica(conversacion, original);
       }),
     };
   });
