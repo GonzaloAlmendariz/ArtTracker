@@ -38,6 +38,9 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   ]),
   // El equipo puede abrir su vista. Apagado hasta la prueba con el equipo.
   equipoAbierto: false,
+  // Quiénes prueban primero (decisión C4): ids de personas del equipo. Sus
+  // medidas salen en Equipo › Prueba con el equipo.
+  personasPrueba: Object.freeze([]),
   // Días y horario de trabajo de quien no tiene los suyos (tanda 6,
   // lib/jornada.js). Los días van de 0 (domingo) a 6 (sábado).
   jornada: Object.freeze({ dias: Object.freeze([1, 2, 3, 4, 5]), inicio: '08:00', fin: '17:00' }),
@@ -122,6 +125,8 @@ function pasosDe(valor) {
   return valor.map((p) => texto(p, 120)).filter(Boolean).slice(0, 20);
 }
 
+const idsDe = (valor) => [...new Set(lista(valor).map((id) => texto(id, 80)).filter(Boolean))].slice(0, 20);
+
 export function leerEspacio(data) {
   const guardado = objeto(objeto(data?.ajustes).espacio);
   return {
@@ -131,6 +136,7 @@ export function leerEspacio(data) {
     tiposEntregable: tiposEntregableDe(guardado.tiposEntregable),
     plantillaCierre: pasosDe(guardado.plantillaCierre),
     equipoAbierto: guardado.equipoAbierto === true,
+    personasPrueba: idsDe(guardado.personasPrueba),
     jornada: jornadaNormalizada(guardado.jornada),
     estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
     plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
@@ -149,6 +155,7 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('tiposEntregable' in c) siguiente.tiposEntregable = tiposEntregableDe(lista(c.tiposEntregable));
   if ('plantillaCierre' in c) siguiente.plantillaCierre = pasosDe(lista(c.plantillaCierre));
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
+  if ('personasPrueba' in c) siguiente.personasPrueba = idsDe(c.personasPrueba);
   if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
   if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
   if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);

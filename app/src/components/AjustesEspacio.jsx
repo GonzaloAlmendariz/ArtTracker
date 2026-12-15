@@ -17,6 +17,7 @@ import { horaLegible } from '../lib/selector-hora.js';
 import { EditorJornada } from './JornadaPersona.jsx';
 import SelectorHora from './SelectorHora.jsx';
 import { verComoEquipo } from '../lib/como-equipo.js';
+import { PersonasEnPrueba, PuntosParaAbrir, useListaParaAbrir } from './ListaParaAbrir.jsx';
 import { pasosTipoDe } from '../lib/pasos.js';
 import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
 import { guardarPauta, pautasDe } from '../lib/pautas-revision.js';
@@ -115,6 +116,9 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const pasosTipo = pasosTipoDe(data);
   const pautas = pautasDe(data);
   const guardar = (cambios) => mutate(actualizarEspacio(cambios));
+  const paraAbrir = useListaParaAbrir(data);
+  // Con algo que bloquea (p. ej. la web abierta), no se enciende; sí se apaga.
+  const bloqueado = paraAbrir.faltaBloqueante && !espacio.equipoAbierto;
   const guardarTipos = () => {
     const previos = new Map(espacio.tiposCliente.map((t) => [t.nombre, t.id]));
     guardar({ tiposCliente: lineas(tipos).map((nombre) => ({ id: previos.get(nombre), nombre })) });
@@ -255,11 +259,21 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
           )}
         </section>
         <section className="ajustes-espacio-bloque" aria-label="Equipo">
+          <span className="ajustes-espacio-titulo">
+            <strong>Antes de abrir la app al equipo</strong>
+          </span>
+          <PuntosParaAbrir lista={paraAbrir} />
+          <PersonasEnPrueba data={data} onCambio={(ids) => guardar({ personasPrueba: ids })} />
           <Switch
             label="Abrir la app al equipo"
             value={espacio.equipoAbierto}
+            isDisabled={bloqueado}
+            disabledMessage="Falta algo de la lista de arriba"
             onChange={(valor) => guardar({ equipoAbierto: valor })}
           />
+          {bloqueado && (
+            <span className="ajustes-espacio-detalle">Se puede abrir cuando no falte nada de lo marcado como «Falta» arriba.</span>
+          )}
           <span className="ajustes-espacio-detalle">
             Quien entra con rol de equipo ve el trabajo de todos: proyectos, cronograma y entregables con sus
             observaciones. No ve la carga, el presupuesto, los riesgos, las oportunidades ni tus notas.

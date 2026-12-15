@@ -90,6 +90,8 @@ export const DESTINOS = Object.freeze([
     ['equipo:cobertura', 'Funciones por proyecto'],
     // Tanda 6: los proyectos y productos de todos, para ver y comentar.
     ['equipo:trabajo', 'Trabajo del equipo'],
+    // Tanda 7: si la prueba con el equipo funciona (solo coordinación).
+    ['equipo:prueba', 'Prueba con el equipo'],
   ], { modulo: 'equipo' }),
 ]);
 

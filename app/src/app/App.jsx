@@ -28,7 +28,7 @@ import {
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
-  IconSecTuEspacio, IconSecTrabajoEquipo, IconChat, IconNovedades,
+  IconSecTuEspacio, IconSecTrabajoEquipo, IconSecPruebaEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
 import { useNovedadesSinLeer } from '../lib/novedades-sin-leer.js';
 import {
@@ -59,6 +59,7 @@ const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
 const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
 const Novedades = lazy(() => import('../modules/novedades/Novedades.jsx'));
 const TrabajoEquipo = lazy(() => import('../modules/equipo/TrabajoEquipo.jsx'));
+const PruebaEquipo = lazy(() => import('../modules/equipo/PruebaEquipo.jsx'));
 const Bitacora = lazy(() => import('../modules/bitacora/Bitacora.jsx'));
 const Carga = lazy(() => import('../modules/carga/Carga.jsx'));
 const GestionArea = lazy(() => import('../modules/gestion/GestionArea.jsx'));
@@ -113,6 +114,7 @@ const ICONO_SECCION = {
   'equipo:proyeccion-carga': IconSecProyeccion,
   'equipo:tu-espacio': IconSecTuEspacio,
   'equipo:trabajo': IconSecTrabajoEquipo,
+  'equipo:prueba': IconSecPruebaEquipo,
   'equipo:chat': IconChat,
   'equipo:novedades': IconNovedades,
   'calendario:calendario': IconSecCalendario,
@@ -325,6 +327,8 @@ function EquipoRoute() {
   const cambiarParametro = useParametroDeVista();
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
   if (seccion === 'tu-espacio') return <TuEspacio navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  // Tanda 7: las medidas de la prueba con el equipo.
+  if (seccion === 'prueba') return <PruebaEquipo />;
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   // Versión 2: el chat del equipo; ?canal= dice qué conversación está abierta.
   if (seccion === 'chat') return <Chat canal={sp.get('canal')} onCanal={(id) => cambiarParametro('canal', id)} />;

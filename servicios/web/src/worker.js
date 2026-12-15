@@ -165,6 +165,10 @@ async function operacionesDeSesion(request, env, usuario, { delEquipo = false } 
     // toca a la persona de la sesión, y con la app abierta al equipo.
     if (delEquipo) {
       const datosAhora = primera?.datos ?? null;
+      // Con el acceso abierto nadie entra como equipo: no se firma con nadie.
+      if (usuario.abierto && rolDe(usuario) !== 'coordinacion') {
+        return errorV1(403, 'acceso_abierto', 'Con el acceso abierto la app no se abre al equipo.');
+      }
       if (rolDe(usuario) !== 'coordinacion' && !leerEspacio(datosAhora).equipoAbierto) {
         return errorV1(403, 'equipo_cerrado', 'La app todavía no está abierta al equipo.');
       }

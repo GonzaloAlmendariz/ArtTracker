@@ -154,6 +154,7 @@ export {
   // Tanda 6: el espacio de cada persona y el trabajo de todos.
   SquareUserRound as IconSecTuEspacio,
   FolderKanban as IconSecTrabajoEquipo,
+  Sprout as IconSecPruebaEquipo,
   Newspaper as IconSecEstadoSemanal,
   // Reporte del equipo: enlace personal, copiar y traer lo último.
   Link as IconEnlace,
