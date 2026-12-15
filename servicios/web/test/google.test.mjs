@@ -6,14 +6,15 @@ import assert from 'node:assert/strict';
 import { crearWorker } from '../src/worker.js';
 import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves } from '../src/acceso.js';
-import { LLAVES_GOOGLE, verificarComprobante } from '../src/google.js';
+import {
+  abrirSesionGoogle, cerrarSesionesGoogle, CLAVE_SESIONES, LLAVES_GOOGLE, nonceEmitido, nuevoNonce, verificarComprobante,
+} from '../src/google.js';
 import { r2Falso } from './r2-falso.mjs';
 import { carteraFicticia } from '../../../app/src/lib/fixtures/cartera-ficticia.js';
 import { migrarDatos } from '../../../app/src/lib/domain.js';
 
 const CLIENTE = '1234-prueba.apps.googleusercontent.com';
 const DUENO = 'dueno@ejemplo.com';
-const NONCE = 'abc123';
 const BASE = 'https://arttracker.ejemplo.com';
 
 const b64url = (bytes) => Buffer.from(bytes).toString('base64url');
@@ -40,7 +41,7 @@ async function firmar(carga, { llave = privateKey, kid = 'g1' } = {}) {
 const ahora = () => Math.floor(Date.now() / 1000);
 const carga = (email, extra = {}) => ({
   iss: 'https://accounts.google.com', aud: CLIENTE, email, email_verified: true, name: 'Nombre Ficticio',
-  iat: ahora(), exp: ahora() + 600, nonce: NONCE, ...extra,
+  iat: ahora(), exp: ahora() + 600, ...extra,
 });
 
 const worker = crearWorker({ fetchImpl });
@@ -61,7 +62,13 @@ function pedir(env, ruta, { metodo = 'GET', cuerpo, cookie, cabeceras = {} } = {
     method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   }), env);
 }
-async function entrarGoogle(env, credential, { nonce = NONCE } = {}) {
+// Un comprobante con un nonce emitido por el servidor de `env`.
+async function comprobante(env, email, extra = {}, opciones = {}) {
+  const nonce = await nuevoNonce(env);
+  return { credential: await firmar(carga(email, { nonce, ...extra }), opciones), nonce };
+}
+async function entrarGoogle(env, entrada, { nonce = entrada?.nonce } = {}) {
+  const credential = typeof entrada === 'string' ? entrada : entrada.credential;
   const r = await pedir(env, '/api/entrar-google', { metodo: 'POST', cuerpo: { credential }, cookie: nonce ? `at_nonce=${nonce}` : undefined });
   const sesion = (r.headers.getSetCookie?.() ?? [r.headers.get('set-cookie') ?? '']).find((c) => c.startsWith('at_sesion=')) ?? '';
   return { r, cookie: sesion.split(';')[0] };
@@ -78,7 +85,7 @@ const cartera = (retirada = false) => {
 };
 async function conDatos(extra) {
   const env = entorno(extra);
-  const { cookie: dueno } = await entrarGoogle(env, await firmar(carga(DUENO)));
+  const { cookie: dueno } = await entrarGoogle(env, await comprobante(env, DUENO));
   const subida = await pedir(env, '/api/datos', { metodo: 'PUT', cookie: dueno, cuerpo: cartera(), cabeceras: { 'if-none-match': '*' } });
   assert.equal(subida.status, 200);
   return { env, dueno, etag: subida.headers.get('etag') };
@@ -109,7 +116,7 @@ test('/entrar muestra el botón de Google con su nonce y la política que lo dej
 test('coordinación entra con Google y recibe la cookie de sesión con su rol', async () => {
   _olvidarLlaves();
   const env = entorno();
-  const { r, cookie } = await entrarGoogle(env, await firmar(carga('Dueno@Ejemplo.com')));
+  const { r, cookie } = await entrarGoogle(env, await comprobante(env, 'Dueno@Ejemplo.com'));
   assert.equal(r.status, 200);
   assert.deepEqual(await r.json(), { ok: true, correo: DUENO, editor: true, rol: 'coordinacion' });
   const cookies = r.headers.getSetCookie();
@@ -118,55 +125,89 @@ test('coordinación entra con Google y recibe la cookie de sesión con su rol', 
   assert.deepEqual(await (await pedir(env, '/api/yo', { cookie })).json(), { ok: true, correo: DUENO, editor: true, rol: 'coordinacion' });
   // Las llaves de Google se piden una vez y quedan en memoria.
   const antes = pedidasLlaves;
-  await entrarGoogle(env, await firmar(carga(DUENO)));
+  await entrarGoogle(env, await comprobante(env, DUENO));
   assert.equal(pedidasLlaves, antes);
 });
 
 test('rechaza correo fuera de la lista, sin verificar, vencido, de otra app, otro nonce y otra llave', async () => {
   const env = entorno();
   const casos = [
-    ['fuera de la lista', await firmar(carga('nadie@ejemplo.com')), 403],
-    ['sin verificar', await firmar(carga(DUENO, { email_verified: false })), 401],
-    ['vencido', await firmar(carga(DUENO, { exp: ahora() - 10 })), 401],
-    ['otra app', await firmar(carga(DUENO, { aud: 'otra.apps.googleusercontent.com' })), 401],
-    ['otro emisor', await firmar(carga(DUENO, { iss: 'https://otro.ejemplo.com' })), 401],
-    ['otra llave', await firmar(carga(DUENO), { llave: ajena.privateKey }), 401],
-    ['llave desconocida', await firmar(carga(DUENO), { kid: 'otra' }), 401],
-    ['basura', 'no.es.jwt', 401],
+    ['fuera de la lista', await comprobante(env, 'nadie@ejemplo.com'), 403],
+    ['sin verificar', await comprobante(env, DUENO, { email_verified: false }), 401],
+    ['vencido', await comprobante(env, DUENO, { exp: ahora() - 10 }), 401],
+    ['otra app', await comprobante(env, DUENO, { aud: 'otra.apps.googleusercontent.com' }), 401],
+    ['otro emisor', await comprobante(env, DUENO, { iss: 'https://otro.ejemplo.com' }), 401],
+    ['otra llave', await comprobante(env, DUENO, {}, { llave: ajena.privateKey }), 401],
+    ['llave desconocida', await comprobante(env, DUENO, {}, { kid: 'otra' }), 401],
+    ['basura', { credential: 'no.es.jwt', nonce: await nuevoNonce(env) }, 401],
   ];
-  for (const [caso, credencial, estado] of casos) {
-    const { r, cookie } = await entrarGoogle(env, credencial);
+  for (const [caso, entrada, estado] of casos) {
+    const { r, cookie } = await entrarGoogle(env, entrada);
     assert.equal(r.status, estado, caso);
     assert.equal(cookie, '', `${caso}: sin cookie`);
   }
-  assert.equal((await entrarGoogle(env, await firmar(carga(DUENO)), { nonce: 'otro' })).r.status, 401, 'otro nonce');
-  assert.equal((await entrarGoogle(env, await firmar(carga(DUENO)), { nonce: null })).r.status, 401, 'sin nonce');
+  const valido = await comprobante(env, DUENO);
+  assert.equal((await entrarGoogle(env, valido, { nonce: await nuevoNonce(env) })).r.status, 401, 'otro nonce del servidor');
+  assert.equal((await entrarGoogle(env, valido, { nonce: null })).r.status, 401, 'sin nonce');
+  // Un nonce que el servidor no emitió, aunque coincida con el del comprobante.
+  const inventado = 'a'.repeat(72);
+  const conInventado = { credential: await firmar(carga(DUENO, { nonce: inventado })), nonce: inventado };
+  assert.equal((await entrarGoogle(env, conInventado)).r.status, 401, 'nonce inventado');
+  // Un nonce vencido.
+  const viejo = await nuevoNonce(env, Date.now() - 11 * 60 * 1000);
+  assert.equal(await nonceEmitido(env, viejo), false);
+  assert.equal((await entrarGoogle(env, { credential: await firmar(carga(DUENO, { nonce: viejo })), nonce: viejo })).r.status, 401, 'nonce vencido');
   const ajenaSitio = await worker.fetch(new Request(`${BASE}/api/entrar-google`, {
-    method: 'POST', headers: { 'sec-fetch-site': 'cross-site', 'content-type': 'application/json', cookie: `at_nonce=${NONCE}` },
-    body: JSON.stringify({ credential: await firmar(carga(DUENO)) }),
+    method: 'POST', headers: { 'sec-fetch-site': 'cross-site', 'content-type': 'application/json', cookie: `at_nonce=${valido.nonce}` },
+    body: JSON.stringify({ credential: valido.credential }),
   }), env);
   assert.equal(ajenaSitio.status, 403, 'solo desde la propia página');
 });
 
+test('un comprobante copiado no sirve dos veces, ni después de cerrar la sesión', async () => {
+  const env = entorno();
+  const entrada = await comprobante(env, DUENO);
+  const primera = await entrarGoogle(env, entrada);
+  assert.equal(primera.r.status, 200);
+  assert.equal((await pedir(env, '/api/salir', { metodo: 'POST', cookie: primera.cookie })).status, 200);
+  const otra = await entrarGoogle(env, entrada);
+  assert.equal(otra.r.status, 401);
+  assert.equal(otra.cookie, '');
+});
+
+test('abrir y cerrar sesiones a la vez no revive una sesión cerrada', async () => {
+  const bucket = r2Falso();
+  const a = await abrirSesionGoogle(bucket, { correo: 'bruno@ejemplo.com' });
+  const [b, cerradas] = await Promise.all([
+    abrirSesionGoogle(bucket, { correo: DUENO }),
+    cerrarSesionesGoogle(bucket, { correo: 'bruno@ejemplo.com' }),
+  ]);
+  assert.equal(cerradas, 1);
+  const lista = JSON.parse(await (await bucket.get(CLAVE_SESIONES)).text());
+  assert.ok(!lista.some((s) => s.id === a.id && !s.cerrada), 'la sesión cerrada no revive');
+  assert.ok(lista.some((s) => s.id === b.id && !s.cerrada), 'la nueva queda abierta');
+});
+
 test('verificarComprobante acepta email_verified como texto y exige correo', async () => {
+  const NONCE = 'abc123';
   const base = { clienteId: CLIENTE, nonce: NONCE, fetchImpl };
-  assert.equal((await verificarComprobante(await firmar(carga(DUENO, { email_verified: 'true' })), base)).correo, DUENO);
-  assert.equal((await verificarComprobante(await firmar(carga('', {})), base)).error, 'sin_correo');
-  assert.equal((await verificarComprobante(await firmar(carga(DUENO, { iat: ahora() + 3600 })), base)).error, 'vencido');
+  assert.equal((await verificarComprobante(await firmar(carga(DUENO, { email_verified: 'true', nonce: NONCE })), base)).correo, DUENO);
+  assert.equal((await verificarComprobante(await firmar(carga('', { nonce: NONCE })), base)).error, 'sin_correo');
+  assert.equal((await verificarComprobante(await firmar(carga(DUENO, { iat: ahora() + 3600, nonce: NONCE })), base)).error, 'vencido');
 });
 
 test('el equipo solo entra con la entrada del equipo encendida y siendo persona activa', async () => {
   const apagado = await conDatos();
-  assert.equal((await entrarGoogle(apagado.env, await firmar(carga('bruno@ejemplo.com')))).r.status, 403, 'apagado hasta la tanda 7');
+  assert.equal((await entrarGoogle(apagado.env, await comprobante(apagado.env, 'bruno@ejemplo.com'))).r.status, 403, 'apagado hasta la tanda 7');
 
   const { env, dueno, etag } = await conDatos({ GOOGLE_EQUIPO: 'si' });
-  const { r, cookie } = await entrarGoogle(env, await firmar(carga('bruno@ejemplo.com')));
+  const { r, cookie } = await entrarGoogle(env, await comprobante(env, 'bruno@ejemplo.com'));
   assert.equal(r.status, 200);
   const yo = await (await pedir(env, '/api/yo', { cookie })).json();
   assert.deepEqual([yo.rol, yo.editor, yo.personaId], ['equipo', false, 'r-fic-bruno']);
   assert.equal((await pedir(env, '/api/datos', { cookie })).status, 403, 'el equipo no lee la cartera completa');
   assert.equal((await pedir(env, '/api/sesiones', { cookie })).status, 403, 'ni ve las sesiones');
-  assert.equal((await entrarGoogle(env, await firmar(carga('carla@ejemplo.com')))).r.status, 403, 'sin correo en su persona no entra');
+  assert.equal((await entrarGoogle(env, await comprobante(env, 'carla@ejemplo.com'))).r.status, 403, 'sin correo en su persona no entra');
 
   // Retirar a la persona corta su acceso en la siguiente petición.
   const retirada = await pedir(env, '/api/datos', { metodo: 'PUT', cookie: dueno, cuerpo: cartera(true), cabeceras: { 'if-match': etag } });
@@ -174,14 +215,14 @@ test('el equipo solo entra con la entrada del equipo encendida y siendo persona 
   assert.equal((await pedir(env, '/api/yo', { cookie })).status, 401);
   // Y apagar la entrada del equipo también.
   const otra = await conDatos({ GOOGLE_EQUIPO: 'si' });
-  const bruno = await entrarGoogle(otra.env, await firmar(carga('bruno@ejemplo.com')));
+  const bruno = await entrarGoogle(otra.env, await comprobante(otra.env, 'bruno@ejemplo.com'));
   assert.equal((await pedir({ ...otra.env, GOOGLE_EQUIPO: '' }, '/api/yo', { cookie: bruno.cookie })).status, 401);
 });
 
 test('coordinación ve las sesiones abiertas y las cierra todas de una persona', async () => {
   const { env, dueno } = await conDatos({ GOOGLE_EQUIPO: 'si' });
-  const telefono = await entrarGoogle(env, await firmar(carga('bruno@ejemplo.com')));
-  const laptop = await entrarGoogle(env, await firmar(carga('bruno@ejemplo.com')));
+  const telefono = await entrarGoogle(env, await comprobante(env, 'bruno@ejemplo.com'));
+  const laptop = await entrarGoogle(env, await comprobante(env, 'bruno@ejemplo.com'));
   const lista = await (await pedir(env, '/api/sesiones', { cookie: dueno })).json();
   const deBruno = lista.sesiones.filter((s) => s.correo === 'bruno@ejemplo.com');
   assert.equal(deBruno.length, 2);
@@ -204,7 +245,7 @@ test('coordinación ve las sesiones abiertas y las cierra todas de una persona',
 
 test('salir cierra la sesión de Google también en el servidor', async () => {
   const env = entorno();
-  const { cookie } = await entrarGoogle(env, await firmar(carga(DUENO)));
+  const { cookie } = await entrarGoogle(env, await comprobante(env, DUENO));
   const salir = await pedir(env, '/api/salir', { metodo: 'POST', cookie });
   assert.equal(salir.status, 200);
   assert.match(salir.headers.get('set-cookie'), /Max-Age=0/);
@@ -213,7 +254,7 @@ test('salir cierra la sesión de Google también en el servidor', async () => {
 
 test('una cookie de Google no sirve como enlace, ni con otra firma', async () => {
   const env = entorno();
-  const { cookie } = await entrarGoogle(env, await firmar(carga(DUENO)));
+  const { cookie } = await entrarGoogle(env, await comprobante(env, DUENO));
   assert.equal((await pedir({ ...env, SESION_FIRMA: 'g'.repeat(48) }, '/api/yo', { cookie })).status, 401);
   assert.equal((await pedir({ ...env, GOOGLE_CLIENT_ID: '' }, '/api/yo', { cookie })).status, 401, 'sin Google configurado no vale');
 });

@@ -43,9 +43,33 @@ export const googleActivo = (env) => /^[\w.-]+\.apps\.googleusercontent\.com$/.t
 export const equipoEntra = (env) => String(env.GOOGLE_EQUIPO ?? '').trim().toLowerCase() === 'si';
 
 // ── El número de un solo uso que la página /entrar pasa a Google ──────────
-export function nuevoNonce() {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
-  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+// Lo emite el servidor: azar + vencimiento + firma (SESION_FIRMA), todo en
+// hex. Al entrar se comprueba que lo emitió el servidor, que no venció y se
+// gasta (accesos/nonces-usados/<nonce>, escrito solo si no existía), así que
+// un comprobante copiado no sirve dos veces.
+export const PREFIJO_NONCES_USADOS = 'accesos/nonces-usados/';
+const codificar = new TextEncoder();
+const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, '0')).join('');
+async function firmaNonce(env, cuerpo) {
+  const llave = await crypto.subtle.importKey('raw', codificar.encode(String(env.SESION_FIRMA)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', llave, codificar.encode(`nonce:${cuerpo}`))).slice(0, 32);
+}
+export async function nuevoNonce(env, ahora = Date.now()) {
+  const azar = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const vence = (Math.floor(ahora / 1000) + VIDA_NONCE).toString(16).padStart(8, '0');
+  return `${azar}${vence}${await firmaNonce(env, `${azar}${vence}`)}`;
+}
+export async function nonceEmitido(env, nonce, ahora = Date.now()) {
+  if (!/^[0-9a-f]{72}$/.test(String(nonce ?? ''))) return false;
+  const cuerpo = nonce.slice(0, 40);
+  const esperada = await firmaNonce(env, cuerpo);
+  let diferencia = 0;
+  for (let i = 0; i < 32; i += 1) diferencia |= esperada.charCodeAt(i) ^ nonce.charCodeAt(40 + i);
+  return diferencia === 0 && parseInt(cuerpo.slice(32), 16) >= Math.floor(ahora / 1000);
+}
+async function gastarNonce(bucket, nonce) {
+  const r = await bucket.put(`${PREFIJO_NONCES_USADOS}${nonce}`, '1', { onlyIf: new Headers({ 'if-none-match': '*' }) });
+  return Boolean(r);
 }
 export const cookieNonce = (nonce) => `${COOKIE_NONCE}=${nonce}; Path=/api/entrar-google; HttpOnly; Secure; SameSite=Strict; Max-Age=${VIDA_NONCE}`;
 export const borrarNonce = () => `${COOKIE_NONCE}=; Path=/api/entrar-google; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
@@ -94,19 +118,38 @@ export function accesoDe(correo, env, datos) {
 
 // ── Sesiones abiertas ─────────────────────────────────────────────────────
 async function leerSesiones(bucket) {
+  return (await leerConEtag(bucket)).lista;
+}
+async function leerConEtag(bucket) {
   const objeto = await bucket.get(CLAVE_SESIONES);
-  if (!objeto) return [];
+  if (!objeto) return { lista: [], etag: null };
   try {
     const lista = JSON.parse(await objeto.text());
-    return Array.isArray(lista) ? lista : [];
+    return { lista: Array.isArray(lista) ? lista : [], etag: objeto.httpEtag ?? null };
   } catch {
-    return [];
+    return { lista: [], etag: objeto.httpEtag ?? null };
   }
 }
-const guardarSesiones = (bucket, lista) => bucket.put(CLAVE_SESIONES, JSON.stringify(lista), { httpMetadata: { contentType: 'application/json' } });
 const vencida = (s, ahora) => Date.parse(s.creada) + DURACION_SESION * 1000 < ahora;
 
-// Abre una sesión (y poda las vencidas). Devuelve el registro.
+// Cambia la lista de sesiones sin pisar a otro: lee con su etag, aplica
+// `cambio` y escribe solo si nadie la tocó entretanto; si chocan, vuelve a
+// intentar. `cambio(lista)` devuelve { lista, valor } (lista null = sin cambios).
+async function modificarSesiones(bucket, cambio) {
+  for (let intento = 0; intento < 8; intento += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const { lista, etag } = await leerConEtag(bucket);
+    const { lista: nueva, valor } = cambio(lista.map((s) => ({ ...s })));
+    if (!nueva) return valor;
+    const condicion = new Headers(etag ? { 'if-match': etag } : { 'if-none-match': '*' });
+    // eslint-disable-next-line no-await-in-loop
+    const escrito = await bucket.put(CLAVE_SESIONES, JSON.stringify(nueva), { onlyIf: condicion, httpMetadata: { contentType: 'application/json' } });
+    if (escrito) return valor;
+  }
+  throw new Error('No se pudo guardar la lista de sesiones: hubo muchos cambios a la vez.');
+}
+
+// Abre una sesión (y poda las vencidas y cerradas). Devuelve el registro.
 export async function abrirSesionGoogle(bucket, { correo, nombre, agente }, { ahora = Date.now() } = {}) {
   const sesion = {
     id: crypto.randomUUID(),
@@ -116,26 +159,27 @@ export async function abrirSesionGoogle(bucket, { correo, nombre, agente }, { ah
     creada: new Date(ahora).toISOString(),
     cerrada: null,
   };
-  const vigentes = (await leerSesiones(bucket)).filter((s) => !vencida(s, ahora) && !s.cerrada);
-  await guardarSesiones(bucket, [...vigentes.slice(-(MAX_SESIONES - 1)), sesion]);
-  return sesion;
+  return modificarSesiones(bucket, (lista) => {
+    const vigentes = lista.filter((s) => !vencida(s, ahora) && !s.cerrada);
+    return { lista: [...vigentes.slice(-(MAX_SESIONES - 1)), sesion], valor: sesion };
+  });
 }
 
 // Cierra una sesión (id) o todas las de un correo. Devuelve cuántas cerró.
 export async function cerrarSesionesGoogle(bucket, { id, correo }, { ahora = Date.now() } = {}) {
   const buscado = normalizarCorreo(correo);
   if (!id && !buscado) return 0;
-  const lista = await leerSesiones(bucket);
-  let cerradas = 0;
-  for (const s of lista) {
-    if (s.cerrada) continue;
-    if ((id && s.id === id) || (buscado && s.correo === buscado)) {
-      s.cerrada = new Date(ahora).toISOString();
-      cerradas += 1;
+  return modificarSesiones(bucket, (lista) => {
+    let cerradas = 0;
+    for (const s of lista) {
+      if (s.cerrada) continue;
+      if ((id && s.id === id) || (buscado && s.correo === buscado)) {
+        s.cerrada = new Date(ahora).toISOString();
+        cerradas += 1;
+      }
     }
-  }
-  if (cerradas) await guardarSesiones(bucket, lista);
-  return cerradas;
+    return { lista: cerradas ? lista : null, valor: cerradas };
+  });
 }
 
 // Sesiones abiertas y vigentes, con si hoy todavía tienen acceso.
@@ -167,8 +211,12 @@ export async function quienPorGoogle(request, env, bucket, leerDatos, { ahora = 
 export async function entrarConGoogle(request, env, bucket, leerDatos, { ahora = Date.now(), fetchImpl = fetch } = {}) {
   let credencial;
   try { ({ credential: credencial } = JSON.parse((await request.text()) || '{}')); } catch { return { estado: 400, error: 'JSON no válido.' }; }
+  const nonce = nonceDe(request);
+  if (!(await nonceEmitido(env, nonce, ahora))) {
+    return { estado: 401, motivo: 'nonce', error: 'La página de entrada venció. Recárgala y vuelve a intentarlo.' };
+  }
   const verificado = await verificarComprobante(credencial, {
-    clienteId: clienteDe(env), nonce: nonceDe(request), ahora, fetchImpl,
+    clienteId: clienteDe(env), nonce, ahora, fetchImpl,
   });
   if (verificado.error) {
     return { estado: 401, motivo: verificado.error, error: 'Google no pudo confirmar quién eres. Vuelve a intentarlo desde la página de entrada.' };
@@ -176,6 +224,9 @@ export async function entrarConGoogle(request, env, bucket, leerDatos, { ahora =
   const acceso = accesoDe(verificado.correo, env, await leerDatos());
   if (!acceso) {
     return { estado: 403, motivo: 'sin_acceso', correo: verificado.correo, error: `${verificado.correo} no tiene acceso a este espacio. Pide a coordinación que te agregue al equipo con ese correo.` };
+  }
+  if (!(await gastarNonce(bucket, nonce))) {
+    return { estado: 401, motivo: 'nonce_usado', error: 'Ese inicio de sesión ya se usó. Recarga la página de entrada y vuelve a intentarlo.' };
   }
   const sesion = await abrirSesionGoogle(bucket, {
     correo: verificado.correo, nombre: verificado.nombre, agente: request.headers.get('user-agent'),

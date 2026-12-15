@@ -539,7 +539,7 @@ export function crearWorker({ fetchImpl } = {}) {
           return Response.redirect(new URL('/', url).href, 302);
         }
         const conGoogle = googleActivo(env);
-        const nonce = conGoogle ? nuevoNonce() : null;
+        const nonce = conGoogle ? await nuevoNonce(env) : null;
         const cabeceras = new Headers({
           ...CABECERAS,
           'content-type': 'text/html; charset=utf-8',
