@@ -565,6 +565,7 @@ const definiciones = [
     esquema: objeto({ tipo: TIPO_ACTIVIDAD, id: ID, pasoId: ID, hecho: { type: 'boolean', default: true } }, ['tipo', 'id', 'pasoId']),
     construir: (a, d, ctx) => {
       const actual = actividad(d, a.tipo, a.id);
+      if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
       const paso = (actual.pasos ?? []).find((item) => item.id === a.pasoId) ?? falla(`No existe el paso ${a.pasoId}`, 'no_encontrado');
       const hecho = a.hecho !== false;
       if (paso.hecho === hecho) falla(hecho ? 'El paso ya está marcado' : 'El paso no está marcado', 'conflicto');

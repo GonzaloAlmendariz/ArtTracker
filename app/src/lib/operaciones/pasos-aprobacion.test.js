@@ -188,3 +188,13 @@ test('si los pasos no caben, no se agrega ninguno', () => {
   assert.equal(mut.agregarPasos({ kind: 'macro', id: 'm-campo', textos: ['a', 'b'] })(d), d);
   assert.equal(macro(aplicar(d, { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasos: ['a'] } }, ctx).datos, 'm-campo').pasos.length, 40);
 });
+
+test('los pasos de una tarea hecha no cambian sin reabrirla', () => {
+  let d = aplicar(datos(), { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasos: ['Uno'] } }, ctx).datos;
+  const pasoId = macro(d, 'm-campo').pasos[0].id;
+  d = aplicar(d, { op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: 'm-campo', ejecutor: 'cliente' } }, ctx).datos;
+  assert.equal(macro(d, 'm-campo').estado, 'hecha');
+  assert.equal(aplicar(d, { op: 'actividad.marcar_paso', args: { tipo: 'macro', id: 'm-campo', pasoId } }, ctx).codigo, 'conflicto');
+  assert.equal(mut.marcarPaso({ kind: 'macro', id: 'm-campo', pasoId, hecho: true })(d), d);
+  assert.equal(mut.quitarPaso({ kind: 'macro', id: 'm-campo', pasoId })(d), d);
+});

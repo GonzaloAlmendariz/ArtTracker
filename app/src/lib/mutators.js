@@ -2360,9 +2360,10 @@ const actividadAbierta = (d, kind, id) => {
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   return actual && proyectoOperativo(d, actual.proyectoId) ? { coleccion, actual } : null;
 };
+// Una tarea hecha deja sus pasos como quedaron: para cambiarlos, se reabre.
 const conPasos = (d, kind, id, cambiar) => {
   const hallada = actividadAbierta(d, kind, id);
-  if (!hallada) return d;
+  if (!hallada || hallada.actual.estado === 'hecha') return d;
   const pasos = normalizarPasos(cambiar(Array.isArray(hallada.actual.pasos) ? hallada.actual.pasos : []));
   return { ...d, [hallada.coleccion]: patchList(d[hallada.coleccion], id, { pasos }) };
 };
