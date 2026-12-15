@@ -130,3 +130,11 @@ test('una fecha ISO imposible al pegar queda por definir', () => {
   const [fila] = leerLineasEntregables('Informe final, 2027-13-15', { anio: 2027 });
   assert.equal(fila.fecha, null);
 });
+
+test('la vista del equipo conserva «por definir»', async () => {
+  const { vistaEquipo } = await import('./operaciones/consultas.js');
+  const d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Acta' }] })(base());
+  const vista = vistaEquipo(d);
+  const e = vista.proyectos[0].entregables[0];
+  assert.equal(e.porDefinir, true);
+});
