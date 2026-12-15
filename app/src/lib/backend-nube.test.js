@@ -1,38 +1,93 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ConflictoDeGuardado, SoloConsulta, VersionVieja, cabecerasDeEscritura, crearBackendNube } from './backend-nube.js';
+import { SoloConsulta, VersionVieja, cabecerasDeEscritura, crearBackendNube } from './backend-nube.js';
+import { aplicarCambios } from './cambios.js';
+import { autorDeSesion, fijarAutorSesion, updMacro } from './mutators.js';
+import { demoDataset } from './demo-dataset.js';
+import { migrarDatos } from './domain.js';
 
-// Servidor falso con la misma regla que servicios/web/: etag obligatorio y 412 si no coincide.
+// Servidor falso con las reglas de servicios/web/: GET con etag (304 con
+// If-None-Match), PUT solo para crear (If-None-Match: *) y POST /api/cambios
+// que aplica sobre lo vigente y fusiona si la base no es la vigente.
 function servidorFalso({ inicial = null } = {}) {
   let version = inicial ? 1 : 0;
   let guardado = inicial;
   const envios = [];
+  const pedidas = [];
   const fetchImpl = async (url, { method = 'GET', headers = {}, body } = {}) => {
-    assert.equal(url, '/api/datos');
-    if (method === 'GET') {
+    pedidas.push(`${method} ${url}`);
+    if (url === '/api/datos' && method === 'GET') {
       if (!guardado) return new Response('{"ok":false}', { status: 404 });
+      if (headers['if-none-match'] === `"v${version}"`) return new Response(null, { status: 304 });
       return new Response(JSON.stringify(guardado), { headers: { etag: `"v${version}"` } });
     }
-    envios.push(JSON.parse(body));
-    const crear = headers['if-none-match'] === '*';
-    if (crear ? guardado : headers['if-match'] !== `"v${version}"`) {
-      return new Response('{"ok":false,"error":"conflicto"}', { status: 412 });
+    if (url === '/api/datos' && method === 'PUT') {
+      envios.push({ completo: JSON.parse(body) });
+      const crear = headers['if-none-match'] === '*';
+      if (crear ? guardado : headers['if-match'] !== `"v${version}"`) {
+        return new Response('{"ok":false,"error":"conflicto"}', { status: 412 });
+      }
+      version += 1;
+      guardado = JSON.parse(body);
+      return new Response('{"ok":true}', { headers: { etag: `"v${version}"` } });
     }
-    await new Promise((r) => setTimeout(r, 5));
-    version += 1;
-    guardado = JSON.parse(body);
-    return new Response('{"ok":true}', { headers: { etag: `"v${version}"` } });
+    if (url === '/api/cambios' && method === 'POST') {
+      const cuerpo = JSON.parse(body);
+      envios.push(cuerpo);
+      await new Promise((r) => setTimeout(r, 5));
+      const fusionado = cuerpo.base !== `"v${version}"`;
+      const r = aplicarCambios(guardado, cuerpo.cambios);
+      version += 1;
+      guardado = r.datos;
+      const v = `"v${version}"`;
+      return new Response(JSON.stringify({
+        ok: true, version: v, fusionado, descartados: r.descartados, ...(fusionado ? { datos: guardado } : {}),
+      }), { headers: { etag: v } });
+    }
+    throw new Error(`inesperada: ${method} ${url}`);
   };
-  return { fetchImpl, envios, actual: () => guardado, cambiarPorFuera: (d) => { version += 1; guardado = d; } };
+  return {
+    fetchImpl, envios, pedidas, actual: () => guardado,
+    cambiarPorFuera: (f) => { version += 1; guardado = f(guardado); },
+  };
 }
 
-test('sin datos en el servidor carga null y el primer guardado crea', async () => {
+test('sin datos en el servidor carga null y el primer guardado sube el archivo completo', async () => {
   const servidor = servidorFalso();
   const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
   assert.equal(await backend.load(), null);
   assert.equal(await backend.save({ proyectos: [1] }), true);
   assert.deepEqual(servidor.actual(), { proyectos: [1] });
   assert.equal(backend.etagActual(), '"v1"');
+  // Lo siguiente ya viaja como cambios.
+  await backend.save({ proyectos: [1, 2] });
+  assert.deepEqual(servidor.envios[1], { base: '"v1"', cambios: [{ op: 'poner', ruta: ['proyectos'], valor: [1, 2] }] });
+});
+
+test('guardar envía solo los cambios, nunca el documento', async () => {
+  const inicial = { proyectos: [{ id: 'p1', nombre: 'Uno', entregables: [{ id: 'e1', estado: 'pendiente' }] }], bitacora: [] };
+  const servidor = servidorFalso({ inicial });
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
+  const leido = await backend.load();
+  const nuevo = structuredClone(leido);
+  nuevo.proyectos[0].entregables[0].estado = 'entregado';
+  await backend.save(nuevo);
+  assert.deepEqual(servidor.envios, [{
+    base: '"v1"',
+    cambios: [{ op: 'poner', ruta: ['proyectos', { id: 'p1' }, 'entregables', { id: 'e1' }, 'estado'], valor: 'entregado' }],
+  }]);
+  assert.equal(servidor.pedidas.filter((p) => p.startsWith('PUT')).length, 0);
+  assert.deepEqual(servidor.actual(), nuevo);
+  assert.equal(backend.etagActual(), '"v2"');
+});
+
+test('guardar sin cambios no hace ninguna petición', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1' }] } });
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
+  const leido = await backend.load();
+  await backend.save(structuredClone(leido));
+  await backend.save(leido);
+  assert.deepEqual(servidor.pedidas, ['GET /api/datos']);
 });
 
 test('guardados seguidos no chocan entre sí y solo viaja el último pendiente', async () => {
@@ -45,13 +100,141 @@ test('guardados seguidos no chocan entre sí y solo viaja el último pendiente',
   assert.ok(servidor.envios.length <= 2, `envíos: ${servidor.envios.length}`);
 });
 
-test('si otro dispositivo guardó en medio, avisa con un conflicto y no pisa', async () => {
+test('si otro dispositivo guardó en medio, se fusiona y la app recibe los datos sin conflicto', async () => {
+  const inicial = { proyectos: [{ id: 'p1', nombre: 'Uno' }, { id: 'p2', nombre: 'Dos' }] };
+  const servidor = servidorFalso({ inicial });
+  const recibidos = [];
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl, alRecibirDatos: (datos, info) => recibidos.push({ datos, info }) });
+  const leido = await backend.load();
+  servidor.cambiarPorFuera((d) => ({ ...d, proyectos: d.proyectos.map((p) => (p.id === 'p2' ? { ...p, nombre: 'Del iPhone' } : p)) }));
+  const deLaMac = { proyectos: [{ id: 'p1', nombre: 'De la Mac' }, leido.proyectos[1]] };
+  assert.equal(await backend.save(deLaMac), true);
+  const esperado = { proyectos: [{ id: 'p1', nombre: 'De la Mac' }, { id: 'p2', nombre: 'Del iPhone' }] };
+  assert.deepEqual(servidor.actual(), esperado);
+  assert.equal(recibidos.length, 1);
+  assert.deepEqual(recibidos[0].datos, esperado);
+  assert.equal(recibidos[0].info.referencia, deLaMac);
+  assert.equal(recibidos[0].info.generacion, 1);
+  // El siguiente guardado parte de lo fusionado: no deshace el cambio del iPhone.
+  await backend.save({ proyectos: [{ id: 'p1', nombre: 'De la Mac, otra vez' }, { id: 'p2', nombre: 'Del iPhone' }] });
+  assert.equal(servidor.actual().proyectos[1].nombre, 'Del iPhone');
+  assert.deepEqual(servidor.envios.at(-1).cambios, [{ op: 'poner', ruta: ['proyectos', { id: 'p1' }, 'nombre'], valor: 'De la Mac, otra vez' }]);
+});
+
+test('un guardado de antes de adoptar lo fusionado se descarta (la app vuelve a guardar lo adoptado)', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1', n: 0 }, { id: 'p2', n: 0 }] } });
+  let generacion = 0;
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl, alRecibirDatos: (_d, info) => { generacion = info.generacion; } });
+  await backend.load();
+  servidor.cambiarPorFuera((d) => ({ proyectos: [d.proyectos[0], { id: 'p2', n: 9 }] }));
+  const primero = backend.save({ proyectos: [{ id: 'p1', n: 1 }, { id: 'p2', n: 0 }] }, 0);
+  // Llega mientras viaja el primero, con datos que no incluyen lo del otro.
+  const viejo = backend.save({ proyectos: [{ id: 'p1', n: 2 }, { id: 'p2', n: 0 }] }, 0);
+  await Promise.all([primero, viejo]);
+  assert.equal(generacion, 1);
+  assert.equal(servidor.envios.length, 1, 'el guardado viejo no viajó');
+  assert.equal(servidor.actual().proyectos[1].n, 9);
+  // Lo mismo, ya sobre la generación adoptada, sí viaja.
+  await backend.save({ proyectos: [{ id: 'p1', n: 2 }, { id: 'p2', n: 9 }] }, generacion);
+  assert.deepEqual(servidor.actual(), { proyectos: [{ id: 'p1', n: 2 }, { id: 'p2', n: 9 }] });
+});
+
+test('sin generación, un guardado en cola se rebasa sobre lo fusionado', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1', n: 0 }, { id: 'p2', n: 0 }] } });
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
+  await backend.load();
+  servidor.cambiarPorFuera((d) => ({ proyectos: [d.proyectos[0], { id: 'p2', n: 9 }] }));
+  const a = backend.save({ proyectos: [{ id: 'p1', n: 1 }, { id: 'p2', n: 0 }] });
+  const b = backend.save({ proyectos: [{ id: 'p1', n: 2 }, { id: 'p2', n: 0 }] });
+  await Promise.all([a, b]);
+  assert.deepEqual(servidor.actual(), { proyectos: [{ id: 'p1', n: 2 }, { id: 'p2', n: 9 }] });
+});
+
+test('refrescar pregunta con If-None-Match: sin cambios no entrega nada; con cambios los entrega', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1', nombre: 'Uno' }] } });
+  const recibidos = [];
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
+  const quitar = backend.alRecibirDatos((datos, info) => recibidos.push({ datos, info }));
+  const leido = await backend.load();
+  assert.equal(await backend.refrescar(), false);
+  assert.equal(recibidos.length, 0);
+  servidor.cambiarPorFuera(() => ({ proyectos: [{ id: 'p1', nombre: 'De otro' }] }));
+  assert.equal(await backend.refrescar(), true);
+  assert.deepEqual(recibidos[0].datos, { proyectos: [{ id: 'p1', nombre: 'De otro' }] });
+  assert.equal(recibidos[0].info.referencia, leido, 'la app reaplica sus cambios desde la base anterior');
+  assert.equal(backend.etagActual(), '"v2"');
+  assert.equal(await backend.refrescar(), false);
+  quitar();
+  servidor.cambiarPorFuera(() => ({ proyectos: [] }));
+  await backend.refrescar();
+  assert.equal(recibidos.length, 1);
+});
+
+test('vigilarCambios refresca al volver a primer plano y cada intervalo solo si la pestaña se ve', async () => {
   const servidor = servidorFalso({ inicial: { proyectos: [] } });
   const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
   await backend.load();
-  servidor.cambiarPorFuera({ proyectos: ['del iPhone'] });
-  await assert.rejects(backend.save({ proyectos: ['de la Mac'] }), (e) => e instanceof ConflictoDeGuardado && e.conflicto);
-  assert.deepEqual(servidor.actual(), { proyectos: ['del iPhone'] });
+  const oyentes = {};
+  const documento = {
+    visibilityState: 'hidden',
+    addEventListener: (tipo, f) => { oyentes[tipo] = f; },
+    removeEventListener: (tipo) => { delete oyentes[tipo]; },
+  };
+  const parar = backend.vigilarCambios({ documento, intervaloMs: 10 });
+  await new Promise((r) => setTimeout(r, 35));
+  assert.equal(servidor.pedidas.length, 1, 'oculta: no pregunta');
+  documento.visibilityState = 'visible';
+  oyentes.visibilitychange();
+  await new Promise((r) => setTimeout(r, 35));
+  parar();
+  const gets = servidor.pedidas.length;
+  assert.ok(gets >= 3, `preguntas: ${gets}`);
+  assert.equal(oyentes.visibilitychange, undefined);
+  await new Promise((r) => setTimeout(r, 25));
+  assert.equal(servidor.pedidas.length, gets, 'detenido');
+});
+
+test('la primera subida que choca con otra adopta la del servidor', async () => {
+  const servidor = servidorFalso();
+  const recibidos = [];
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl, alRecibirDatos: (d) => recibidos.push(d) });
+  assert.equal(await backend.load(), null);
+  servidor.cambiarPorFuera(() => ({ proyectos: ['de otro'] }));
+  assert.equal(await backend.save({ proyectos: ['mío'] }), true);
+  assert.deepEqual(recibidos, [{ proyectos: ['de otro'] }]);
+  assert.deepEqual(servidor.actual(), { proyectos: ['de otro'] });
+});
+
+test('cambios demasiado grandes viajan como archivo completo con If-Match', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [] } });
+  const backend = crearBackendNube({ fetchImpl: servidor.fetchImpl });
+  await backend.load();
+  const grande = { proyectos: [], relleno: 'x'.repeat(3.6 * 1024 * 1024) };
+  await backend.save(grande);
+  assert.deepEqual(servidor.pedidas, ['GET /api/datos', 'PUT /api/datos']);
+  assert.deepEqual(servidor.actual(), grande);
+  await backend.save({ ...grande, proyectos: [1] });
+  assert.equal(servidor.pedidas.at(-1), 'POST /api/cambios');
+});
+
+test('el autor de la sesión firma el historial en vez de «Mi perfil»', () => {
+  const demo = migrarDatos(demoDataset({ hoy: '2026-07-22' }));
+  const d = { ...demo, ajustes: { ...demo.ajustes, miResponsableId: 'r-perfil' } };
+  const macro = d.macros.find((x) => updMacro(x.id, { nombre: 'B' })(d) !== d);
+  const autorDe = (datos) => datos.macros.find((x) => x.id === macro.id).historial.at(-1).autorId;
+  try {
+    fijarAutorSesion('r-sesion');
+    assert.equal(autorDeSesion(), 'r-sesion');
+    const conSesion = updMacro(macro.id, { nombre: 'B' })(d);
+    assert.notEqual(conSesion, d);
+    assert.equal(autorDe(conSesion), 'r-sesion');
+    fijarAutorSesion(null);
+    const sinSesion = updMacro(macro.id, { nombre: 'B' })(d);
+    assert.equal(autorDe(sinSesion), 'r-perfil');
+    assert.equal(autorDeSesion(), null);
+  } finally {
+    fijarAutorSesion(null);
+  }
 });
 
 test('un error del servidor llega con su mensaje', async () => {
@@ -121,16 +304,19 @@ test('con Access, una sesión vencida (redirección al login) se trata como sin 
 
 test('cada guardado lleva la versión de la app en x-arttracker-version', async () => {
   const cabeceras = [];
-  const fetchImpl = async (_url, { method = 'GET', headers = {} } = {}) => {
-    if (method === 'GET') return new Response('{}', { headers: { etag: '"v1"' } });
+  const cuerpos = [];
+  const fetchImpl = async (_url, { method = 'GET', headers = {}, body } = {}) => {
+    if (method === 'GET') return new Response('{"proyectos":[]}', { headers: { etag: '"v1"' } });
     cabeceras.push(headers);
-    return new Response('{"ok":true}', { headers: { etag: '"v2"' } });
+    cuerpos.push(JSON.parse(body));
+    return new Response('{"ok":true,"version":"\\"v2\\"","fusionado":false,"descartados":[]}');
   };
   const backend = crearBackendNube({ fetchImpl, version: '1.4.0' });
   await backend.load();
-  await backend.save({ proyectos: [] });
+  await backend.save({ proyectos: [1] });
   assert.equal(cabeceras[0]['x-arttracker-version'], '1.4.0');
-  assert.equal(cabeceras[0]['if-match'], '"v1"');
+  assert.equal(cuerpos[0].base, '"v1"');
+  assert.equal(backend.etagActual(), '"v2"');
   assert.equal(cabecerasDeEscritura('2.0.0')['x-arttracker-version'], '2.0.0');
   assert.equal('x-arttracker-version' in cabecerasDeEscritura(null), false);
 });
@@ -139,7 +325,7 @@ test('una versión vieja (426) se traduce en VersionVieja, avisa una vez y no se
   let puts = 0;
   let avisos = 0;
   const fetchImpl = async (_url, { method = 'GET' } = {}) => {
-    if (method === 'GET') return new Response('{}', { headers: { etag: '"v1"' } });
+    if (method === 'GET') return new Response('{"proyectos":[]}', { headers: { etag: '"v1"' } });
     puts += 1;
     return new Response(JSON.stringify({ ok: false, codigo: 'version_vieja', error: 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.' }), { status: 426 });
   };
@@ -150,4 +336,17 @@ test('una versión vieja (426) se traduce en VersionVieja, avisa una vez y no se
   assert.equal(puts, 1);
   assert.equal(avisos, 1);
   assert.equal(backend.versionVieja(), true);
+});
+
+test('el tope de keepalive se mide en bytes: un texto con tildes que pasa los 60 KB no usa keepalive', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1', nombre: 'Uno' }] } });
+  const opciones = [];
+  const fetchImpl = (url, op = {}) => { if (op.method === 'POST') opciones.push(op); return servidor.fetchImpl(url, op); };
+  const backend = crearBackendNube({ fetchImpl });
+  const leido = await backend.load();
+  const nuevo = structuredClone(leido);
+  nuevo.proyectos[0].nombre = 'á'.repeat(40000); // 40 000 caracteres, unos 80 KB
+  await backend.save(nuevo);
+  assert.equal(opciones.length, 1);
+  assert.equal(opciones[0].keepalive, undefined);
 });

@@ -41,8 +41,17 @@ import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
-// Historial por actividad (U31): quién cambió qué, según Mi perfil.
-const metaHistorial = (d) => ({ autorId: (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
+// Autor de la sesión (app web): la persona del equipo que el servidor une a
+// quien entró (GET /api/yo). Si está fijado, firma el historial en lugar de
+// «Mi perfil», que es un ajuste compartido del documento. Electron y el modo
+// local no lo fijan y siguen firmando con Mi perfil.
+let autorSesion = null;
+export const fijarAutorSesion = (id) => {
+  autorSesion = typeof id === 'string' && id ? id : null;
+};
+export const autorDeSesion = () => autorSesion;
+// Historial por actividad (U31): quién cambió qué, según la sesión o Mi perfil.
+const metaHistorial = (d) => ({ autorId: autorSesion || (typeof d.ajustes?.miResponsableId === 'string' && d.ajustes.miResponsableId) || null });
 // `nota`: motivo del cambio o reunión donde se acordó (opcional).
 const conHistorial = (d, siguiente, coleccion, id, nota = {}) => registrarEnColeccion(d, siguiente, coleccion, id, { ...metaHistorial(d), ...nota });
 const ESTADOS_SALUD = new Set(['estable', 'vigilado', 'comprometido', 'critico']);

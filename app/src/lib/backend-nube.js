@@ -1,16 +1,32 @@
 // Persistencia de ArtTracker contra el Worker de servicios/web/ (tercera opción junto a
-// Electron y localStorage). Lee /api/datos, recuerda su etag y guarda con
-// If-Match: si otro dispositivo guardó en medio, el servidor responde 412 y
-// aquí se lanza un ConflictoDeGuardado en vez de pisar sus cambios.
+// Electron y localStorage). Lee /api/datos y recuerda lo último que el
+// servidor confirmó (la base) con su etag.
 //
-// Los guardados se encadenan: uno nuevo espera al anterior (que trae el etag
-// siguiente) y, si llegan varios mientras tanto, solo se envía el último.
+// Guardar no sube el archivo entero: calcula los cambios contra la base
+// (lib/cambios.js) y los envía a POST /api/cambios. Si otra persona guardó en
+// medio, el servidor los aplica sobre lo vigente (fusión) y devuelve el
+// resultado: se entrega a la app por alRecibirDatos(datos, { referencia,
+// generacion }) para que lo adopte sin perder lo que se editó mientras tanto
+// (los cambios de `referencia` a lo que hay en pantalla se vuelven a aplicar
+// encima). Solo la primera subida (no hay datos en el servidor) va completa
+// por PUT /api/datos.
+//
+// Los guardados se encadenan: uno nuevo espera al anterior y, si llegan
+// varios mientras tanto, solo se envía el último. Cada adopción sube la
+// «generación»: un guardado de una generación anterior (datos que todavía no
+// incluyen lo adoptado) se descarta, porque la app vuelve a guardar lo
+// adoptado y enviarlo desharía los cambios de otros.
+//
+// Traer cambios de otros: refrescar() pregunta con If-None-Match; si hay
+// versión nueva, sigue el mismo camino de adopción. vigilarCambios() lo hace al
+// volver la pestaña a primer plano y cada 60 s con la pestaña visible.
 //
 // Cada escritura lleva la versión de la app (cabecera x-arttracker-version).
 // Si el servidor ya sirve una versión más nueva que exige otra mínima, responde
 // 426: se lanza VersionVieja, se avisa a la interfaz (version-app.js) y no se
 // vuelve a intentar hasta recargar la página.
 import { CABECERA_VERSION, VERSION_APP, marcarVersionVieja } from './version-app.js';
+import { aplicarCambios, calcularCambios } from './cambios.js';
 
 // Un correo que Access deja entrar pero que no está entre los editores: ve la
 // consulta recortada (/api/consulta) y no puede guardar.
@@ -19,14 +35,6 @@ export class SoloConsulta extends Error {
     super('Tu acceso puede consultar, pero no editar: este cambio no se guardó.');
     this.name = 'SoloConsulta';
     this.soloConsulta = true;
-  }
-}
-
-export class ConflictoDeGuardado extends Error {
-  constructor() {
-    super('Otro dispositivo guardó cambios antes que este.');
-    this.name = 'ConflictoDeGuardado';
-    this.conflicto = true;
   }
 }
 
@@ -39,8 +47,8 @@ export class VersionVieja extends Error {
   }
 }
 
-// Cabeceras de toda escritura de la app (PUT /api/datos y, cuando la app la
-// use, POST /api/operaciones).
+// Cabeceras de toda escritura de la app (PUT /api/datos, POST /api/cambios y
+// POST /api/operaciones).
 export function cabecerasDeEscritura(version = VERSION_APP, extra = {}) {
   return { 'content-type': 'application/json', ...(version ? { [CABECERA_VERSION]: String(version) } : {}), ...extra };
 }
@@ -63,7 +71,7 @@ async function mensajeDe(respuesta) {
 const conRed = (fetchImpl) => async (recurso, opciones = {}) => {
   try {
     const respuesta = await fetchImpl(recurso, { redirect: 'manual', ...opciones });
-    if (respuesta?.type === 'opaqueredirect' || (respuesta?.status >= 300 && respuesta?.status < 400)) {
+    if (respuesta?.type === 'opaqueredirect' || (respuesta?.status >= 300 && respuesta?.status < 400 && respuesta?.status !== 304)) {
       return new Response('{"ok":false,"error":"Tu sesión venció; vuelve a entrar."}', { status: 401, headers: { 'content-type': 'application/json' } });
     }
     return respuesta;
@@ -79,47 +87,140 @@ const conRed = (fetchImpl) => async (recurso, opciones = {}) => {
 // el Worker manda /entrar a «/» y Access pide el correo y el código.
 const irAEntrar = () => globalThis.location?.assign?.('/entrar');
 
+// Un 409 «conflicto_version» (muchos guardados a la vez en el servidor) se
+// reintenta unas veces antes de avisar.
+const REINTENTOS = 2;
+// Por encima de este tamaño (una importación entera, p. ej.) los cambios no
+// caben en POST /api/cambios (tope de 4 MB en el servidor): se sube el archivo
+// completo con If-Match, como antes.
+const TOPE_CAMBIOS = 3.5 * 1024 * 1024;
+// Por debajo de este tamaño el envío usa keepalive (sobrevive al cierre de la pestaña).
+const TOPE_KEEPALIVE = 60 * 1024;
+
 export function crearBackendNube({
   base = '', fetchImpl: fetchCrudo = (...args) => globalThis.fetch(...args), alSinSesion = irAEntrar,
-  version = VERSION_APP, alVersionVieja = marcarVersionVieja,
+  version = VERSION_APP, alVersionVieja = marcarVersionVieja, alRecibirDatos = null,
 } = {}) {
   const fetchImpl = conRed(fetchCrudo);
   let etag = null;
+  let confirmado = null; // lo último que el servidor confirmó (la base de los cambios)
+  let generacion = 0;
   let soloConsulta = false;
-  let enCurso = Promise.resolve();
-  let pendiente = null;
+  let cadena = Promise.resolve();
+  let pendiente = null; // { data, gen, promesa }
   let versionVieja = null;
+  const oyentes = new Set(alRecibirDatos ? [alRecibirDatos] : []);
 
   const url = (ruta) => `${String(base).replace(/\/+$/, '')}${ruta}`;
+  const encadenar = (fn) => {
+    cadena = cadena.catch(() => {}).then(fn);
+    return cadena;
+  };
 
-  async function enviar(data) {
-    if (versionVieja) throw versionVieja;
-    const headers = cabecerasDeEscritura(version);
-    if (etag) headers['if-match'] = etag;
-    else headers['if-none-match'] = '*';
+  async function siVieja(respuesta) {
+    if (respuesta.status !== 426) return;
+    let mensaje;
+    try { mensaje = (await respuesta.json())?.error; } catch { mensaje = undefined; }
+    versionVieja = new VersionVieja(mensaje || undefined);
+    alVersionVieja();
+    throw versionVieja;
+  }
+
+  // Lo que llegó del servidor pasa a ser la base y se entrega a la app.
+  // `referencia`: el estado del que descienden los datos que la app tiene en
+  // pantalla (lo enviado, o la base anterior); la app vuelve a aplicar encima
+  // sus cambios desde ahí.
+  function adoptar(datos, nuevoEtag, referencia) {
+    confirmado = datos;
+    etag = nuevoEtag ?? etag;
+    generacion += 1;
+    // Un guardado en cola sin generación (llamadas directas) se rebasa aquí;
+    // con generación lo descarta enviar() y la app vuelve a guardar.
+    if (pendiente && pendiente.gen == null && referencia) {
+      pendiente.data = aplicarCambios(datos, calcularCambios(referencia, pendiente.data)).datos;
+    }
+    for (const oyente of oyentes) {
+      try { oyente(datos, { referencia, generacion }); } catch (e) { console.error(e); }
+    }
+  }
+
+  async function traer(referencia = confirmado) {
+    const headers = etag ? { 'if-none-match': etag } : {};
+    const respuesta = await fetchImpl(url('/api/datos'), { credentials: 'same-origin', cache: 'no-store', headers });
+    if (respuesta.status === 304) return false;
+    if (respuesta.status === 401) alSinSesion();
+    if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
+    const nuevoEtag = respuesta.headers.get('etag');
+    const datos = await respuesta.json();
+    if (nuevoEtag && nuevoEtag === etag) return false;
+    adoptar(datos, nuevoEtag, referencia);
+    return true;
+  }
+
+  // Primera subida (no hay nada en el servidor) o cambios demasiado grandes:
+  // el archivo completo, con If-None-Match: * o If-Match.
+  async function subirCompleto(data) {
+    const previo = confirmado;
+    const headers = cabecerasDeEscritura(version, etag ? { 'if-match': etag } : { 'if-none-match': '*' });
     const respuesta = await fetchImpl(url('/api/datos'), {
       method: 'PUT', headers, body: JSON.stringify(data), credentials: 'same-origin',
     });
-    if (respuesta.status === 412) throw new ConflictoDeGuardado();
-    if (respuesta.status === 426) {
-      let mensaje;
-      try { mensaje = (await respuesta.json())?.error; } catch { mensaje = undefined; }
-      versionVieja = new VersionVieja(mensaje || undefined);
-      alVersionVieja();
-      throw versionVieja;
+    await siVieja(respuesta);
+    if (respuesta.status === 412) {
+      // Otro guardó primero: se adoptan sus datos y la app vuelve a aplicar
+      // encima lo suyo (desde la base anterior; en la primera subida, solo lo
+      // que se edite desde ahora) y lo vuelve a guardar.
+      await traer(previo ?? data);
+      return true;
     }
     if (respuesta.status === 401) alSinSesion();
     if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
     etag = respuesta.headers.get('etag') ?? etag;
+    confirmado = data;
     return true;
   }
 
-  return {
+  async function enviar({ data, gen }) {
+    if (versionVieja) throw versionVieja;
+    if (gen != null && gen < generacion) return true; // datos anteriores a lo adoptado
+    if (confirmado == null) return subirCompleto(data);
+    const cambios = calcularCambios(confirmado, data);
+    if (!cambios.length) return true;
+    const body = JSON.stringify({ base: etag, cambios });
+    // Los topes son de bytes (UTF-8), no de caracteres: «á» ocupa dos.
+    const bytes = new TextEncoder().encode(body).length;
+    if (bytes > TOPE_CAMBIOS) return subirCompleto(data);
+    for (let intento = 0; ; intento += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const respuesta = await fetchImpl(url('/api/cambios'), {
+        method: 'POST', headers: cabecerasDeEscritura(version), body, credentials: 'same-origin',
+        ...(bytes < TOPE_KEEPALIVE ? { keepalive: true } : {}),
+      });
+      // eslint-disable-next-line no-await-in-loop
+      await siVieja(respuesta);
+      if (respuesta.status === 401) alSinSesion();
+      if (respuesta.status === 409 && intento < REINTENTOS) continue;
+      // eslint-disable-next-line no-await-in-loop
+      if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
+      // eslint-disable-next-line no-await-in-loop
+      const cuerpo = await respuesta.json();
+      if (cuerpo.fusionado && cuerpo.datos) {
+        adoptar(cuerpo.datos, cuerpo.version, data);
+      } else {
+        confirmado = data;
+        etag = cuerpo.version ?? respuesta.headers.get('etag') ?? etag;
+      }
+      return true;
+    }
+  }
+
+  const backend = {
     async load() {
       const respuesta = await fetchImpl(url('/api/datos'), { credentials: 'same-origin', cache: 'no-store' });
       if (respuesta.status === 401) alSinSesion();
       if (respuesta.status === 404) {
         etag = null;
+        confirmado = null;
         return null;
       }
       if (respuesta.status === 403) {
@@ -131,23 +232,61 @@ export function crearBackendNube({
       }
       if (!respuesta.ok) throw new Error(await mensajeDe(respuesta));
       etag = respuesta.headers.get('etag');
-      return respuesta.json();
+      confirmado = await respuesta.json();
+      return confirmado;
     },
-    save(data) {
+    // `gen`: la generación de la que descienden los datos (la que recibió la
+    // app al adoptar); sin ella no se comprueba.
+    save(data, gen) {
       if (soloConsulta) return Promise.reject(new SoloConsulta());
       if (versionVieja) return Promise.reject(versionVieja); // sin reintentos: hay que recargar
-      const esperaba = pendiente;
-      pendiente = data;
-      if (esperaba !== null) return enCurso; // ya hay uno esperando: se envía el último
-      enCurso = enCurso.catch(() => {}).then(() => {
-        const ultimo = pendiente;
-        pendiente = null;
-        return enviar(ultimo);
+      if (pendiente) { // ya hay uno esperando: se envía el último
+        pendiente.data = data;
+        pendiente.gen = gen;
+        return pendiente.promesa;
+      }
+      const este = { data, gen, promesa: null };
+      pendiente = este;
+      este.promesa = encadenar(() => {
+        if (pendiente === este) pendiente = null;
+        return enviar(este);
       });
-      return enCurso;
+      return este.promesa;
+    },
+    // Trae la versión vigente si cambió. Devuelve true si adoptó algo.
+    refrescar() {
+      if (soloConsulta || versionVieja || !etag) return Promise.resolve(false);
+      return encadenar(() => traer());
+    },
+    vigilarCambios({ documento = globalThis.document, intervaloMs = 60000 } = {}) {
+      if (!documento?.addEventListener) return () => {};
+      const visible = () => documento.visibilityState === 'visible';
+      const tick = () => { if (visible()) backend.refrescar().catch(() => {}); };
+      const alCambiarVisibilidad = () => { if (visible()) tick(); };
+      documento.addEventListener('visibilitychange', alCambiarVisibilidad);
+      const reloj = setInterval(tick, intervaloMs);
+      return () => {
+        documento.removeEventListener('visibilitychange', alCambiarVisibilidad);
+        clearInterval(reloj);
+      };
+    },
+    alRecibirDatos(oyente) {
+      oyentes.add(oyente);
+      return () => oyentes.delete(oyente);
+    },
+    // Quién entró (GET /api/yo): { personaId, nombre, correo, editor } o null.
+    async yo() {
+      try {
+        const respuesta = await fetchImpl(url('/api/yo'), { credentials: 'same-origin', cache: 'no-store' });
+        return respuesta.ok ? await respuesta.json() : null;
+      } catch {
+        return null;
+      }
     },
     etagActual: () => etag,
+    generacion: () => generacion,
     soloConsulta: () => soloConsulta,
     versionVieja: () => versionVieja !== null,
   };
+  return backend;
 }

@@ -53,7 +53,7 @@ vivan en una sola máquina.
 
 ## Versión mínima para guardar
 
-Cada escritura de la app (`PUT /api/datos`, `POST /api/operaciones`) lleva su
+Cada escritura de la app (`PUT /api/datos`, `POST /api/cambios`, `POST /api/operaciones`) lleva su
 versión (`version` de `app/package.json`) en la cabecera `x-arttracker-version`.
 El Worker se publica junto con `dist-nube`, así que la versión mínima por
 omisión es la de la app que sirve: una pestaña o una PWA abierta con una
@@ -85,8 +85,9 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 | --- | --- | --- |
 | `GET /api/version` | cualquier login | `{ ok, minima, servida }`: versión mínima de la app para guardar y versión de la app que sirve este despliegue (ver «Versión mínima para guardar») |
 | `GET /api/yo` | cualquier login | correo y si puede editar; `personaId` y `nombre` si la sesión se une a una persona del equipo |
-| `GET /api/datos` | editores | datos completos con `ETag` |
-| `PUT /api/datos` | editores | guarda con `If-Match: <etag>` o `If-None-Match: *` la primera vez; deja una entrada `guardado_completo` en el registro |
+| `GET /api/datos` | editores | datos completos con `ETag`; con `If-None-Match: <etag>` responde `304` si no cambió (la app pregunta así al volver a la pestaña y cada 60 s) |
+| `PUT /api/datos` | editores | guarda el archivo completo con `If-Match: <etag>` o `If-None-Match: *` la primera vez; la app solo lo usa para la primera subida y para cambios de más de 3,5 MB (una importación); deja una entrada `guardado_completo` en el registro |
+| `POST /api/cambios` | editores, solo la propia app | guardado normal de la app web: `{ "base": "<etag leído>", "cambios": [...] }` (formato en `app/src/lib/cambios.js`; tope 4 MB). Si lo vigente es `base`, aplica directo; si otro guardó en medio, aplica sobre lo vigente (fusión) y reintenta hasta 3 veces si alguien guarda entre la lectura y la escritura. Lo que ya no existe (otro lo borró) se descarta. Responde `{ ok, version, fusionado, descartados }` + `ETag`, y `datos` solo si `fusionado`. No migra: guarda lo aplicado. Deja una entrada `cambios` (canal `guardado`) con un resumen («3 cambios en proyectos, 1 en bitacora») y el primer elemento tocado. `409` si no hay datos todavía o si no pudo tras los reintentos |
 | `POST /api/operaciones` | editores, solo la propia app | `{ "operaciones": [{ "op", "args", "motivo" }], "vistaPrevia"?, "version"? }` (o `If-Match`); aplica con `crearServicio` y firma con la persona de la sesión (canal `sesion`). Responde como `POST /api/v1/lote` (`{ ok, vista_previa, resultados, lineas, version }` + `ETag`; errores `{ ok: false, codigo, errores }`) |
 | `GET /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…` | editores | registro de actividad, de lo más nuevo a lo más viejo (por omisión, los últimos 7 días de Lima y 200 entradas; máximo 366 días y 1000) |
 | `GET /api/consulta` | cualquier login | cronograma de solo lectura, sin secretos |
@@ -119,12 +120,13 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
   siguiente petición. Con acceso abierto no se une a nadie.
 - **Autoría**: lo que se aplica en el servidor (`/api/operaciones`, API v1,
   MCP) firma solo con la persona de la sesión (`autorId`); si no hay, queda sin
-  autor. «Mi perfil» (`ajustes.miResponsableId`) es un ajuste compartido del
+  autor. La app web firma el historial con la persona que le da `GET /api/yo`
+  (`fijarAutorSesion` en `mutators.js`). «Mi perfil» (`ajustes.miResponsableId`) es un ajuste compartido del
   documento y solo firma en la app local.
 - **Registro de actividad**: uno solo, lo escribe el Worker en
   `actividad/<día de Lima>/<instante>-<aleatorio>.json`. Cada entrada:
   `{ en, quien: { correo, personaId, nombre }, canal, accion, objetivo, resumen }`,
-  con canal `sesion`, `api`, `mcp`, `guardado` (PUT `/api/datos`) o `acceso`
+  con canal `sesion`, `api`, `mcp`, `guardado` (PUT `/api/datos` y POST `/api/cambios`) o `acceso`
   (crear y revocar enlaces y claves; nunca guarda la clave ni el token). Si
   escribirlo falla, se avisa en consola y el guardado sigue. Los registros
   viejos de `operaciones/<fecha>/…` ya no se escriben, pero `/api/actividad`

@@ -11,6 +11,8 @@ import { errorConPaso } from './mensaje-error.js';
 import { avisoCargaFallida, cargarDatosIniciales, guardadoPermitido } from './carga-datos.js';
 import { conservarSecretos, quitarSecretos } from './secretos.js';
 import { crearBackendNube } from './backend-nube.js';
+import { aplicarCambios, calcularCambios } from './cambios.js';
+import { fijarAutorSesion } from './mutators.js';
 
 const LS_KEY = 'arttracker-data';
 const StoreCtx = createContext(null);
@@ -39,12 +41,11 @@ const backendLocal = {
   },
 };
 
-const backend = import.meta.env.VITE_BACKEND === 'nube' ? crearBackendNube() : backendLocal;
+const esNube = import.meta.env.VITE_BACKEND === 'nube';
+const backend = esNube ? crearBackendNube() : backendLocal;
 
 const avisoGuardado = (e) => (e?.soloConsulta
   ? errorConPaso('Tu acceso puede consultar ArtTracker, pero no editarlo.', 'Los cambios que hagas aquí no se guardan. Si necesitas editar, pide un enlace de editor.', e)
-  : e?.conflicto
-  ? errorConPaso('Otro dispositivo guardó cambios mientras editabas aquí.', 'Para no pisarlos, este cambio no se guardó. Recarga la página para ver la versión más reciente.', e)
   : errorConPaso('No se pudieron guardar los últimos cambios.', 'Siguen en pantalla: el próximo cambio reintenta el guardado. Para no perderlos, usa Más opciones › Exportar datos.', e));
 
 export function StoreProvider({ children }) {
@@ -62,6 +63,13 @@ export function StoreProvider({ children }) {
   // restaure un respaldo o importe datos (lib/carga-datos.js).
   const cargaFallida = useRef(false);
   const soloLecturaRef = useRef(false);
+  // App web: cada vez que se adoptan datos del servidor (fusión o cambios de
+  // otros) el backend sube la «generación». El estado adoptado se marca con
+  // ella y cada guardado la lleva: el backend descarta guardados de datos que
+  // todavía no incluyen lo adoptado (enviarlos desharía cambios de otros).
+  const generacionRef = useRef(0);
+  const adoptados = useRef(new WeakMap());
+  const guardar = (datos) => backend.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
   const puedeGuardar = () => guardadoPermitido({
     cargado: loaded.current, cargaFallida: cargaFallida.current, soloLectura: soloLecturaRef.current,
   });
@@ -75,12 +83,16 @@ export function StoreProvider({ children }) {
         setSoloLectura(soloLecturaRef.current);
         setData(inicial);
         loaded.current = true;
+        // En la web, el historial se firma con la persona de la sesión.
+        if (esNube && backend.yo) backend.yo().then((yo) => fijarAutorSesion(yo?.personaId ?? null));
       });
   }, []);
 
   useEffect(() => {
     if (!loaded.current || !data) return;
     latestData.current = data;
+    const generacion = adoptados.current.get(data);
+    if (generacion != null) generacionRef.current = generacion;
     if (cargaFallida.current) {
       // Sin guardar: el aviso vuelve a mostrarse si lo cerraron y siguen cambiando cosas.
       setError((actual) => actual ?? avisoCargaFallida());
@@ -96,7 +108,7 @@ export function StoreProvider({ children }) {
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       saveTimer.current = null;
-      backend.save(data).catch((e) => setError(avisoGuardado(e)));
+      guardar(data).catch((e) => setError(avisoGuardado(e)));
     }, 400);
   }, [data]);
 
@@ -113,6 +125,27 @@ export function StoreProvider({ children }) {
       setData(datos);
     });
   }, []);
+
+  // App web: el servidor devolvió datos fusionados, o alguien más guardó.
+  // Se adoptan sin perder lo editado aquí mientras tanto: los cambios desde
+  // `referencia` (lo que este estado tenía de base) se vuelven a aplicar
+  // encima. Si no queda nada propio, el guardado siguiente no envía nada.
+  useEffect(() => {
+    if (!backend.alRecibirDatos) return undefined;
+    return backend.alRecibirDatos((recibidos, { referencia, generacion }) => {
+      if (!loaded.current || cargaFallida.current || !recibidos) return;
+      const migrados = migrarDatos(recibidos);
+      setData((actual) => {
+        const propios = actual && referencia ? calcularCambios(referencia, actual) : [];
+        const siguiente = propios.length ? aplicarCambios(migrados, propios).datos : migrados;
+        adoptados.current.set(siguiente, generacion);
+        return siguiente;
+      });
+    });
+  }, []);
+
+  // App web: traer cambios de otros al volver a la pestaña y cada 60 s.
+  useEffect(() => (backend.vigilarCambios ? backend.vigilarCambios() : undefined), []);
 
   useEffect(() => {
     if (!data || !window.arttracker?.syncReminders) return undefined;
@@ -136,7 +169,7 @@ export function StoreProvider({ children }) {
       if (!puedeGuardar() || !latestData.current || !saveTimer.current) return;
       clearTimeout(saveTimer.current);
       saveTimer.current = null;
-      backend.save(latestData.current).catch((e) => setError(avisoGuardado(e)));
+      guardar(latestData.current).catch((e) => setError(avisoGuardado(e)));
     };
     const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
     window.addEventListener('pagehide', flush);
@@ -151,7 +184,16 @@ export function StoreProvider({ children }) {
   }, []);
 
   // mutate recibe un producer inmutable: (data) => nuevaData
-  const mutate = useCallback((fn) => setData((d) => fn(d)), []);
+  // La generación de lo adoptado viaja con cada cambio local: si React junta
+  // la adopción y un cambio en un mismo render, el estado final sigue marcado.
+  const mutate = useCallback((fn) => setData((d) => {
+    const siguiente = fn(d);
+    const generacion = d ? adoptados.current.get(d) : undefined;
+    if (generacion != null && siguiente && typeof siguiente === 'object' && siguiente !== d) {
+      adoptados.current.set(siguiente, generacion);
+    }
+    return siguiente;
+  }), []);
 
   const exportar = useCallback(async () => {
     try {
@@ -217,7 +259,7 @@ export function StoreProvider({ children }) {
     if (!puedeGuardar() || !latestData.current || !saveTimer.current) return true;
     clearTimeout(saveTimer.current);
     saveTimer.current = null;
-    await backend.save(latestData.current);
+    await guardar(latestData.current);
     return true;
   }, []);
 

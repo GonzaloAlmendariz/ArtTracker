@@ -8,7 +8,8 @@
 //   GET  /api/version            versión mínima para guardar y versión servida (cualquier login)
 //   GET  /api/yo                 quién soy, si puedo editar y (si se une) mi persona del equipo
 //   GET  /api/datos              datos completos + ETag            (editores)
-//   PUT  /api/datos              guardar con If-Match / If-None-Match: *  (editores)
+//   PUT  /api/datos              guardar con If-Match / If-None-Match: *  (editores; primera subida y restaurar)
+//   POST /api/cambios            guarda cambios pequeños y los fusiona con lo vigente (editores)
 //   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
@@ -35,6 +36,7 @@ import {
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
 import { almacenR2, crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
 import { listarActividad, rangoDe, registrarActividad } from './actividad.js';
+import { aplicarCambios, objetivoDeCambios, resumirCambios, validarCambios } from '../../../app/src/lib/cambios.js';
 import { personaPorId, quienEs } from '../../../app/src/lib/identidad.js';
 import { crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { ESTADO_POR_CODIGO, leerCuerpo } from '../../../app/src/lib/operaciones/http.js';
@@ -57,14 +59,9 @@ const json = (cuerpo, estado = 200, extra = {}) => new Response(JSON.stringify(c
 });
 const error = (mensaje, estado) => json({ ok: false, error: mensaje }, estado);
 
-// Versión mínima para escribir. El Worker se publica junto con dist-nube (la
-// app que sirve), así que por omisión es la versión con que se construyó esa
-// app: una pestaña o PWA abierta con una versión anterior no puede guardar
-// encima con su forma vieja de los datos. VERSION_MINIMA (variable del Worker)
-// la fija a mano; una inválida se ignora. Solo se bloquean las escrituras de la
-// app (PUT /api/datos, POST /api/operaciones); las lecturas, /api/v1 y /mcp no.
-// Versión mínima: ver version.js. El módulo principal del Worker solo puede
-// exportar funciones y clases (workerd no arranca con un texto exportado).
+// Versión mínima para escribir: ver version.js. (No se exporta desde aquí:
+// el módulo principal de un Worker solo puede exportar manejadores y clases;
+// exportar un texto impide que el Worker arranque.)
 const MENSAJE_VERSION_VIEJA = 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.';
 function versionVieja(request, env) {
   if (versionAlcanza(request.headers.get(CABECERA_VERSION), versionMinima(env))) return null;
@@ -177,6 +174,65 @@ async function registrarGuardado(env, usuario, texto, crear) {
   }
 }
 
+// POST /api/cambios: la app web guarda por cambios pequeños (app/src/lib/cambios.js)
+// calculados contra la versión que leyó (`base`). Si lo vigente sigue siendo
+// esa versión se aplican directo; si otro guardó en medio se aplican sobre lo
+// vigente (fusión) y se devuelve el resultado para que la app lo adopte. Lo
+// que ya no existe (otro lo borró) se descarta y se informa. No migra: guarda
+// lo aplicado; la app migra al leer.
+const TOPE_CAMBIOS = 4 * 1024 * 1024;
+const REINTENTOS_CAMBIOS = 3;
+const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '');
+
+async function registrarCambios(env, usuario, datos, cambios, descartados) {
+  try {
+    const quien = quienDe(await identidadDe(env, usuario, datos));
+    const resumen = `${resumirCambios(cambios)}${descartados.length ? ` (${descartados.length} sin aplicar: lo que cambiaban ya no existía)` : ''}`;
+    await registrarActividad(bucketDe(env), {
+      quien, canal: 'guardado', accion: 'cambios', objetivo: objetivoDeCambios(cambios), resumen,
+    });
+  } catch (e) {
+    console.error('No se pudo registrar el guardado por cambios:', e);
+  }
+}
+
+async function cambiosDeSesion(request, env, usuario) {
+  if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
+    return error('Los cambios deben enviarse como JSON.', 415);
+  }
+  if (Number(request.headers.get('content-length') ?? 0) > TOPE_CAMBIOS) return error('Demasiados cambios en un solo guardado.', 413);
+  const texto = await request.text();
+  if (new TextEncoder().encode(texto).length > TOPE_CAMBIOS) return error('Demasiados cambios en un solo guardado.', 413);
+  let cuerpo;
+  try { cuerpo = JSON.parse(texto || '{}'); } catch { return error('JSON no válido.', 400); }
+  const problema = validarCambios(cuerpo?.cambios);
+  if (problema) return error(problema, 400);
+  const { cambios } = cuerpo;
+  const base = sinComillas(cuerpo.base);
+  const bucket = bucketDe(env);
+  for (let intento = 0; intento <= REINTENTOS_CAMBIOS; intento += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const leido = await leer(bucket);
+    if (!leido) return error('Todavía no hay datos guardados: sube los datos completos primero.', 409);
+    const vigente = JSON.parse(leido.texto);
+    const fusionado = !base || sinComillas(leido.etag) !== base;
+    const { datos, descartados } = aplicarCambios(vigente, cambios);
+    const responder = (version) => json({
+      ok: true, version, fusionado, descartados, ...(fusionado ? { datos } : {}),
+    }, 200, { etag: version });
+    if (datos === vigente) return responder(leido.etag); // nada que escribir
+    // eslint-disable-next-line no-await-in-loop
+    const r = await escribir(bucket, JSON.stringify(datos), { etag: leido.etag });
+    if (r.ok) {
+      // eslint-disable-next-line no-await-in-loop
+      await registrarCambios(env, usuario, datos, cambios, descartados);
+      return responder(r.etag);
+    }
+    if (r.estado !== 412) return error(r.error, r.estado);
+  }
+  return json({ ok: false, codigo: 'conflicto_version', error: 'Hubo muchos guardados a la vez; se reintentará.' }, 409);
+}
+
 async function api(request, env, usuario, ruta) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
@@ -203,6 +259,16 @@ async function api(request, env, usuario, ruta) {
     return operacionesDeSesion(request, env, usuario);
   }
 
+  if (ruta === '/api/cambios') {
+    if (metodo !== 'POST') return error('Método no permitido.', 405);
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (!mismoOrigen(request)) return error('Solo la propia app puede guardar.', 403);
+    const vieja = versionVieja(request, env);
+    if (vieja) return vieja;
+    return cambiosDeSesion(request, env, usuario);
+  }
+
   if (ruta === '/api/actividad') {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
@@ -219,6 +285,11 @@ async function api(request, env, usuario, ruta) {
     if (metodo === 'GET') {
       const leido = await leer(bucketDe(env));
       if (!leido) return error('Todavía no hay datos guardados.', 404);
+      // La app pregunta cada tanto si hubo cambios: sin cambios, 304 y sin cuerpo.
+      const conocida = request.headers.get('if-none-match');
+      if (conocida && sinComillas(conocida) === sinComillas(leido.etag)) {
+        return new Response(null, { status: 304, headers: { ...CABECERAS, etag: leido.etag } });
+      }
       return new Response(leido.texto, {
         headers: { ...CABECERAS, 'content-type': 'application/json; charset=utf-8', etag: leido.etag },
       });
