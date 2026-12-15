@@ -10,13 +10,16 @@ import { anotarCambiosDeVersion, frasesDeCambio, historialDeVersiones } from '..
 import { cuandoConHora, MAX_TEXTO_CAMBIOS, normalizarRondas } from '../lib/revision.js';
 import { fmtCorto } from '../lib/domain.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { claseDeArchivo, urlVistaPrevia } from '../lib/visor-drive.js';
+import VisorVersion from './VisorVersion.jsx';
 import './historial-versiones.css';
 
 const VISIBLES = 3;
 
 export default function HistorialVersiones({
-  proyectoId, entregable, hoy, mutate = null, nombreDe = () => null, soloLectura = false, className = '',
+  proyectoId, entregable, hoy, mutate = null, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
 }) {
+  const [viendo, setViendo] = useState(null);
   const store = useStoreOpcional();
   const puedeEditar = Boolean(mutate) && !soloLectura && !store?.soloLectura;
   const [editando, setEditando] = useState(null);
@@ -89,11 +92,21 @@ export default function HistorialVersiones({
                       ].filter(Boolean).join(' · ')}
                     </p>
                   )}
-                  {puedeEditar && (
-                    <Button
-                      label={v.cambios.length ? 'Editar qué cambió' : 'Anotar qué cambió'}
-                      variant="ghost" size="sm" className="version-anotar" onClick={() => abrir(v.n)}
-                    />
+                  {(urlVistaPrevia(v.archivo) || puedeEditar) && (
+                    <div className="version-botones">
+                      {urlVistaPrevia(v.archivo) && (
+                        <Button
+                          label={claseDeArchivo(v.archivo.nombre) ? `Ver el ${claseDeArchivo(v.archivo.nombre)}` : 'Ver el archivo'}
+                          variant="secondary" size="sm" onClick={() => setViendo(v.n)}
+                        />
+                      )}
+                      {puedeEditar && (
+                        <Button
+                          label={v.cambios.length ? 'Editar qué cambió' : 'Anotar qué cambió'}
+                          variant="ghost" size="sm" onClick={() => abrir(v.n)}
+                        />
+                      )}
+                    </div>
                   )}
                 </>
               )}
@@ -101,6 +114,19 @@ export default function HistorialVersiones({
           );
         })}
       </ol>
+      {viendo != null && versiones.some((v) => v.n === viendo) && (
+        <VisorVersion
+          proyectoId={proyectoId}
+          entregable={entregable}
+          version={versiones.find((v) => v.n === viendo)}
+          hoy={hoy}
+          mutate={mutate}
+          perfilId={perfilId}
+          nombreDe={nombreDe}
+          soloLectura={soloLectura}
+          onCerrar={() => setViendo(null)}
+        />
+      )}
       {versiones.length > VISIBLES && (
         <Button
           label={verTodas ? 'Ver solo las últimas' : `Ver las ${versiones.length} versiones`}

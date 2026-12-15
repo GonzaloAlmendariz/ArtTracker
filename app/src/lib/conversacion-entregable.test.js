@@ -57,3 +57,13 @@ test('el equipo lee la conversación en su vista', () => {
   const e = vista.proyectos[0].entregables[0];
   assert.equal(e.conversacion?.[0]?.texto, 'Hola');
 });
+
+test('una nota desde el visor queda con la versión que se mira', () => {
+  const d0 = base();
+  d0.proyectos[0].entregables[0].rondas.push({ n: 2, enviadoEn: '2026-12-12T15:00:00Z' });
+  const d = comentarEntregable({ proyectoId: 'p-1', entregableId: 'e-1', texto: 'Corregir tabla 2 para el jueves', ronda: 1, fecha: '2026-12-13T10:00:00Z', id: 'm-9' })(d0);
+  assert.equal(mensajesDe(entregable(d))[0].ronda, 1);
+  // Una versión que no existe cae en la que corre.
+  const otra = comentarEntregable({ proyectoId: 'p-1', entregableId: 'e-1', texto: 'x', ronda: 7, fecha: '2026-12-13T10:00:00Z', id: 'm-10' })(d0);
+  assert.equal(mensajesDe(entregable(otra))[0].ronda, 2);
+});

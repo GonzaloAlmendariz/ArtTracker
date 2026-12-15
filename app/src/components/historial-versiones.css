@@ -42,7 +42,7 @@
 }
 .version-sin,
 .version-pie { margin: 0; color: var(--text-soft); font-size: var(--text-note); }
-.version-anotar,
 .versiones-mas { justify-self: start; }
+.version-botones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .version-editar { display: grid; gap: var(--space-2); }
 .version-acciones { display: flex; justify-content: flex-end; gap: var(--space-2); }
