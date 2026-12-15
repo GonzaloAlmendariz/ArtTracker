@@ -15,6 +15,8 @@ const MAX_BYTES = 30 * 1024 * 1024;
 const COOKIE = 'at_sesion';
 const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista']);
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
+// Lectura de Drive de un proyecto y «Actualizar ahora» (tanda 6).
+const RUTA_DRIVE = /^\/api\/drive\/proyectos\/[A-Za-z0-9._%-]+(?:\/actualizar)?$/;
 const METODOS = new Set(['GET', 'POST', 'PUT']);
 const CABECERAS = ['content-type', 'if-match', 'if-none-match', 'x-arttracker-version'];
 const CABECERAS_RESPUESTA = ['etag', 'content-type'];
@@ -62,7 +64,7 @@ function rutaPermitida(origen, ruta) {
   try { url = new URL(ruta, origen); } catch { return null; }
   if (url.origin !== origen || url.username || url.password || url.hash) return null;
   const respaldos = RUTA_RESPALDOS.test(url.pathname);
-  if (!RUTAS.has(url.pathname) && !respaldos) return null;
+  if (!RUTAS.has(url.pathname) && !respaldos && !RUTA_DRIVE.test(url.pathname)) return null;
   if (url.search && !respaldos) return null;
   return url.href;
 }

@@ -143,7 +143,7 @@ export function ElegirArchivo({ proyecto, entregable, data, value, onChange }) {
       hasClear
       hasSearch
       searchPlaceholder="Buscar archivo"
-      options={seccionesDeArchivos(opciones.slice(0, 80))}
+      options={seccionesDeArchivos(opciones)}
       value={value?.id ?? null}
       onChange={(id) => onChange(id ? archivoDeLectura(drive.lectura, id) : null)}
     />
