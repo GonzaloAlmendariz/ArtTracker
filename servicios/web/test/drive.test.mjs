@@ -45,14 +45,18 @@ function driveFalso(arbol, { sinRed = null, paginasSinFin = false } = {}) {
     if (url.startsWith(URL_ARCHIVOS)) {
       llamadas.archivos += 1;
       if (!String(opciones.headers?.authorization).startsWith('Bearer tok-')) return new Response('', { status: 401 });
-      const q = new URL(url).searchParams.get('q');
-      const padre = q.match(/^'([^']+)' in parents/)[1];
-      if (!(padre in arbol)) return new Response('', { status: 404 });
-      if (paginasSinFin) {
-        const n = Number(new URL(url).searchParams.get('pageToken') ?? 0);
-        return Response.json({ files: Array.from({ length: 1000 }, (_, i) => a(`p${n}-${i}`, `Archivo ${n}-${i}.pdf`)), nextPageToken: String(n + 1) });
+      const direccion = new URL(url);
+      const unico = direccion.pathname.match(/\/files\/([^/]+)$/);
+      if (unico) {
+        const id = decodeURIComponent(unico[1]);
+        return id in arbol ? Response.json({ id, mimeType: CARPETA }) : new Response('', { status: 404 });
       }
-      return Response.json({ files: arbol[padre] });
+      const padres = [...direccion.searchParams.get('q').matchAll(/'([^']+)' in parents/g)].map((m) => m[1]);
+      if (paginasSinFin) {
+        const n = Number(direccion.searchParams.get('pageToken') ?? 0);
+        return Response.json({ files: Array.from({ length: 1000 }, (_, i) => ({ ...a(`p${n}-${i}`, `Archivo ${n}-${i}.pdf`), parents: [padres[0]] })), nextPageToken: String(n + 1) });
+      }
+      return Response.json({ files: padres.flatMap((p) => (arbol[p] ?? []).map((x) => ({ ...x, parents: [p] }))) });
     }
     throw new Error(`URL inesperada: ${url}`);
   };
@@ -125,8 +129,8 @@ test('con cuenta de servicio: arma el mapa por número, con etiquetas, faltantes
   ]);
   assert.deepEqual(lectura.faltantes, [2], 'la 2 está en el mapa pero no en Drive');
   const sist = lectura.carpetas.find((c) => c.numero === 4);
-  assert.deepEqual(sist.archivos.map((x) => [x.nombre, x.ruta]), [['Base final.xlsx', ['Bases']], ['Codificación.xlsx', []]]);
-  assert.equal(sist.archivos[1].modificado, '2026-12-14T15:30:00Z');
+  assert.deepEqual(sist.archivos.map((x) => [x.nombre, x.ruta]), [['Codificación.xlsx', []], ['Base final.xlsx', ['Bases']]]);
+  assert.equal(sist.archivos[0].modificado, '2026-12-14T15:30:00Z');
   assert.deepEqual(lectura.fueraDelMapa.map((x) => [x.nombre, x.ruta]), [['Foto.jpg', ['Varios']], ['Acta suelta.docx', []]]);
   assert.equal(drive.llamadas.token, 1);
   assert.equal(drive.llamadas.cuerpos[0].grant_type, 'urn:ietf:params:oauth:grant-type:jwt-bearer');
@@ -232,4 +236,22 @@ test('si el proyecto cambia de carpeta y la nueva falla, no muestra la lectura d
   const r = await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie });
   assert.equal(r.status, 502);
   assert.equal((await r.json()).codigo, 'sin_permiso');
+});
+
+test('muchas subcarpetas se leen por niveles, dentro del presupuesto de peticiones', async () => {
+  const sub = Array.from({ length: 60 }, (_, i) => f(`s${i}`, `Sub ${i}`));
+  const arbol = { [RAIZ]: [f('c4', '4. Sist')], c4: sub, ...Object.fromEntries(sub.map((x) => [x.id, [a(`a-${x.id}`, `Archivo ${x.id}.pdf`)]])) };
+  const { pedir, cookie, proyectoId, drive } = await preparar(SA, arbol);
+  const { lectura } = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
+  assert.equal(lectura.incompleto, false);
+  assert.equal(lectura.carpetas[0].archivos.length, 60);
+  assert.ok(drive.llamadas.archivos <= 6, `pocas peticiones: ${drive.llamadas.archivos}`);
+});
+
+test('si el presupuesto se acaba, la lectura queda incompleta en vez de fallar', async () => {
+  // Una cadena de carpetas sueltas, cada una con mucho contenido paginado.
+  const { pedir, cookie, proyectoId, drive } = await preparar(SA, { [RAIZ]: [] }, { paginasSinFin: true });
+  const { lectura } = await (await pedir(`/api/drive/proyectos/${proyectoId}`, { cookie })).json();
+  assert.equal(lectura.incompleto, true);
+  assert.ok(drive.llamadas.archivos <= 30);
 });

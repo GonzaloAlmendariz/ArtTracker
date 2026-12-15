@@ -103,53 +103,94 @@ const comoElemento = (f) => ({
   id: f.id, nombre: f.name, tipo: f.mimeType, modificado: f.modifiedTime ?? null, enlace: f.webViewLink ?? null,
 });
 
-// Lo que hay directamente dentro de una carpeta (todas las páginas, hasta
-// MAX_ELEMENTOS). `cuenta.truncado` queda en true si Drive tenía más.
-async function hijosDe(carpetaId, token, fetchImpl, cuenta = {}) {
+// Presupuesto de peticiones a Google por lectura. Un Worker del plan gratis
+// tiene 50 subpeticiones por petición (las del almacén también cuentan), así
+// que la lectura se hace por niveles, pidiendo varias carpetas a la vez, y
+// para antes de gastar el presupuesto, marcando la lectura como incompleta.
+export const MAX_PETICIONES = 30;
+const PADRES_POR_PETICION = 25;
+
+async function pedirDrive(url, token, fetchImpl, cuenta) {
+  if (cuenta.peticiones >= MAX_PETICIONES) {
+    cuenta.truncado = true;
+    return null;
+  }
+  cuenta.peticiones += 1;
+  const r = await fetchImpl(url.href, { headers: { authorization: `Bearer ${token}` } });
+  if (r.status === 404) throw new ErrorDrive('sin_permiso', 'La cuenta conectada no ve esa carpeta. Compártela con ella como lectora.');
+  if (r.status === 401 || r.status === 403) throw new ErrorDrive('sin_permiso', 'Drive no dejó leer la carpeta: falta compartirla con la cuenta conectada.');
+  if (!r.ok) throw new ErrorDrive('drive', `Drive respondió ${r.status}.`);
+  return r.json();
+}
+
+// La carpeta raíz existe y la cuenta la ve (si no, Drive responde 404).
+async function comprobarRaiz(raizId, token, fetchImpl, cuenta) {
+  const url = new URL(`${URL_ARCHIVOS}/${encodeURIComponent(raizId)}`);
+  url.searchParams.set('fields', 'id, mimeType');
+  url.searchParams.set('supportsAllDrives', 'true');
+  const datos = await pedirDrive(url, token, fetchImpl, cuenta);
+  if (datos && datos.mimeType && datos.mimeType !== CARPETA) throw new ErrorDrive('sin_carpeta', 'El enlace del proyecto no es una carpeta de Drive.');
+}
+
+// Lo que hay directamente dentro de varias carpetas a la vez (todas las
+// páginas). Cada elemento trae `padre`. Respeta el presupuesto y el tope de
+// elementos; si queda algo sin leer, marca `cuenta.truncado`.
+async function hijosDeVarias(padres, token, fetchImpl, cuenta) {
   const elementos = [];
-  let pagina = '';
-  do {
-    const url = new URL(URL_ARCHIVOS);
-    url.searchParams.set('q', `'${carpetaId.replace(/'/g, '')}' in parents and trashed = false`);
-    url.searchParams.set('fields', 'nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink)');
-    url.searchParams.set('pageSize', '1000');
-    url.searchParams.set('supportsAllDrives', 'true');
-    url.searchParams.set('includeItemsFromAllDrives', 'true');
-    url.searchParams.set('orderBy', 'folder,name');
-    if (pagina) url.searchParams.set('pageToken', pagina);
-    // eslint-disable-next-line no-await-in-loop
-    const r = await fetchImpl(url.href, { headers: { authorization: `Bearer ${token}` } });
-    if (r.status === 404) throw new ErrorDrive('sin_permiso', 'La cuenta conectada no ve esa carpeta. Compártela con ella como lectora.');
-    if (r.status === 401 || r.status === 403) throw new ErrorDrive('sin_permiso', 'Drive no dejó leer la carpeta: falta compartirla con la cuenta conectada.');
-    if (!r.ok) throw new ErrorDrive('drive', `Drive respondió ${r.status}.`);
-    // eslint-disable-next-line no-await-in-loop
-    const datos = await r.json();
-    elementos.push(...(datos.files ?? []).map(comoElemento));
-    pagina = datos.nextPageToken ?? '';
-  } while (pagina && elementos.length < MAX_ELEMENTOS);
-  if (pagina) cuenta.truncado = true;
+  const conjunto = new Set(padres);
+  for (let i = 0; i < padres.length; i += PADRES_POR_PETICION) {
+    const grupo = padres.slice(i, i + PADRES_POR_PETICION);
+    const consulta = `(${grupo.map((id) => `'${id.replace(/'/g, '')}' in parents`).join(' or ')}) and trashed = false`;
+    let pagina = '';
+    do {
+      if (cuenta.n >= MAX_ELEMENTOS) { cuenta.truncado = true; return elementos; }
+      const url = new URL(URL_ARCHIVOS);
+      url.searchParams.set('q', consulta);
+      url.searchParams.set('fields', 'nextPageToken, files(id, name, mimeType, modifiedTime, webViewLink, parents)');
+      url.searchParams.set('pageSize', '1000');
+      url.searchParams.set('supportsAllDrives', 'true');
+      url.searchParams.set('includeItemsFromAllDrives', 'true');
+      url.searchParams.set('orderBy', 'folder,name');
+      if (pagina) url.searchParams.set('pageToken', pagina);
+      // eslint-disable-next-line no-await-in-loop
+      const datos = await pedirDrive(url, token, fetchImpl, cuenta);
+      if (!datos) return elementos;
+      for (const f of datos.files ?? []) {
+        if (cuenta.n >= MAX_ELEMENTOS) { cuenta.truncado = true; return elementos; }
+        cuenta.n += 1;
+        elementos.push({ ...comoElemento(f), padre: (f.parents ?? []).find((id) => conjunto.has(id)) ?? grupo[0] });
+      }
+      pagina = datos.nextPageToken ?? '';
+    } while (pagina);
+  }
   return elementos;
 }
 
-// Archivos dentro de una carpeta y sus subcarpetas (hasta PROFUNDIDAD), con
-// la ruta de subcarpetas desde ella.
-async function archivosBajo(carpetaId, token, fetchImpl, { ruta = [], nivel = 1, cuenta = { n: 0 } } = {}) {
-  const archivos = [];
-  for (const h of await hijosDe(carpetaId, token, fetchImpl, cuenta)) {
-    cuenta.n += 1;
-    if (cuenta.n > MAX_ELEMENTOS) { cuenta.truncado = true; break; }
-    if (h.tipo === CARPETA) {
-      if (nivel < PROFUNDIDAD) {
-        // eslint-disable-next-line no-await-in-loop
-        archivos.push(...await archivosBajo(h.id, token, fetchImpl, { ruta: [...ruta, h.nombre], nivel: nivel + 1, cuenta }));
+// Archivos bajo varias carpetas de arranque, por niveles (hasta PROFUNDIDAD).
+// inicio: Map(id → { grupo, ruta }). Devuelve Map(grupo → [archivo con ruta]).
+async function archivosPorNiveles(inicio, token, fetchImpl, cuenta) {
+  const porGrupo = new Map();
+  let frente = new Map(inicio);
+  for (let nivel = 1; frente.size; nivel += 1) {
+    if (nivel > PROFUNDIDAD) { cuenta.truncado = true; break; }
+    // eslint-disable-next-line no-await-in-loop
+    const hijos = await hijosDeVarias([...frente.keys()], token, fetchImpl, cuenta);
+    const siguiente = new Map();
+    for (const h of hijos) {
+      const origen = frente.get(h.padre);
+      if (!origen) continue;
+      const { padre: _padre, ...limpio } = h;
+      if (h.tipo === CARPETA) {
+        siguiente.set(h.id, { grupo: origen.grupo, ruta: [...origen.ruta, h.nombre] });
       } else {
-        cuenta.truncado = true; // una carpeta más honda queda sin leer
+        if (!porGrupo.has(origen.grupo)) porGrupo.set(origen.grupo, []);
+        porGrupo.get(origen.grupo).push({ ...limpio, ruta: origen.ruta });
       }
-    } else {
-      archivos.push({ ...h, ruta });
     }
+    if (cuenta.truncado) break;
+    frente = siguiente;
   }
-  return archivos;
+  return porGrupo;
 }
 
 // Lee la carpeta del proyecto en Drive y arma su mapa.
@@ -157,26 +198,23 @@ export async function leerProyectoDeDrive(proyecto, env, { anterior = null, ajus
   const raizId = carpetaIdDeUrl(proyecto?.driveUrl);
   if (!raizId) throw new ErrorDrive('sin_carpeta', 'El proyecto no tiene un enlace a una carpeta de Drive.');
   const token = await tokenDrive(env, { fetchImpl, ahora });
-  const cuenta = { n: 0, truncado: false };
-  const hijos = await hijosDe(raizId, token, fetchImpl, cuenta);
-  cuenta.n = hijos.length;
+  const cuenta = { n: 0, peticiones: 0, truncado: false };
+  await comprobarRaiz(raizId, token, fetchImpl, cuenta);
+  const hijos = (await hijosDeVarias([raizId], token, fetchImpl, cuenta)).map(({ padre: _padre, ...h }) => h);
   const mapa = mapaConfigurado(ajustes);
   const previas = anterior?.raizId === raizId ? anterior.carpetas : [];
   const { carpetas, faltantes, sueltos } = reconocerCarpetas(hijos, { anterior: previas, mapa });
-  for (const carpeta of carpetas) {
-    // eslint-disable-next-line no-await-in-loop
-    carpeta.archivos = await archivosBajo(carpeta.id, token, fetchImpl, { cuenta });
-  }
-  // Fuera del mapa: archivos sueltos en la raíz y lo que hay en carpetas sin número.
-  const fueraDelMapa = [];
-  for (const s of sueltos) {
-    if (s.tipo === CARPETA) {
-      // eslint-disable-next-line no-await-in-loop
-      fueraDelMapa.push(...await archivosBajo(s.id, token, fetchImpl, { ruta: [s.nombre], cuenta }));
-    } else {
-      fueraDelMapa.push({ ...s, ruta: [] });
-    }
-  }
+  // Se recorren juntas las carpetas del mapa y las carpetas sueltas.
+  const inicio = new Map();
+  for (const c of carpetas) inicio.set(c.id, { grupo: `n${c.numero}`, ruta: [] });
+  for (const s of sueltos) if (s.tipo === CARPETA) inicio.set(s.id, { grupo: 'fuera', ruta: [s.nombre] });
+  const porGrupo = cuenta.truncado ? new Map() : await archivosPorNiveles(inicio, token, fetchImpl, cuenta);
+  for (const c of carpetas) c.archivos = porGrupo.get(`n${c.numero}`) ?? [];
+  // Fuera del mapa: lo que hay en carpetas sin número y los archivos sueltos en la raíz.
+  const fueraDelMapa = [
+    ...(porGrupo.get('fuera') ?? []),
+    ...sueltos.filter((s) => s.tipo !== CARPETA).map((s) => ({ ...s, ruta: [] })),
+  ];
   return {
     proyectoId: proyecto.id,
     raizId,
@@ -184,7 +222,7 @@ export async function leerProyectoDeDrive(proyecto, env, { anterior = null, ajus
     carpetas,
     faltantes,
     fueraDelMapa,
-    incompleto: cuenta.truncado || cuenta.n > MAX_ELEMENTOS,
+    incompleto: cuenta.truncado,
   };
 }
 
