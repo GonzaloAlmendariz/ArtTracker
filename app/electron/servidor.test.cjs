@@ -108,7 +108,7 @@ test('pedir solo acepta las rutas de la lista blanca de ese dominio', async () =
   }
   assert.deepEqual(await servidor.pedir('/api/datos', { method: 'DELETE' }), { error: 'ruta_no_permitida' });
   assert.equal(pedidos.length, antes, 'nada salió hacia el servidor');
-  for (const ruta of ['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/respaldos', '/api/respaldos/2026-12-01']) {
+  for (const ruta of ['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista', '/api/respaldos', '/api/respaldos/2026-12-01']) {
     // eslint-disable-next-line no-await-in-loop
     assert.equal((await servidor.pedir(ruta)).status, 200, ruta);
   }

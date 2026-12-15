@@ -12,6 +12,7 @@
 //   POST /api/cambios            guarda cambios pequeños y los fusiona con lo vigente (editores)
 //   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
+//   GET  /api/equipo/vista       vista del equipo (coordinación; equipo si está abierta; ver equipo.js)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)
 //   GET  /api/respaldos          respaldos por hora                 (editores)
@@ -34,6 +35,7 @@ import {
   cerrarSesionesGoogle, cookieNonce, borrarNonce, entrarConGoogle, googleActivo, listarSesionesGoogle, nuevoNonce, quienPorGoogle,
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
+import { rutaEquipo } from './equipo.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -242,6 +244,7 @@ async function cambiosDeSesion(request, env, usuario) {
 async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
+  { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
 
   if (ruta === '/api/version' && metodo === 'GET') {
     return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });

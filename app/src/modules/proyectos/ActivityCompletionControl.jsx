@@ -7,6 +7,7 @@ import {
   leerRealizacionActividad,
 } from '../../lib/activity-completion.js';
 import { IconEquipo, IconHecha, IconProyecto } from '../../lib/icons.js';
+import { useEspacio } from '../../lib/use-espacio.js';
 import { useStoreOpcional } from '../../lib/store.jsx';
 import { pideConfirmarInicio, requisitoDeActividad } from '../../lib/aprobacion-final.js';
 import './activity-completion.css';
@@ -23,6 +24,7 @@ export default function ActivityCompletionControl({
   onCambiarEstado,
   completionBlockedReason: bloqueoPropio,
 }) {
+  const { organizacion } = useEspacio();
   // Tanda 4: si espera una aprobación que falta, no empieza ni se cierra desde
   // aquí; se sigue con «Empezar igual» en su detalle, que deja quién confirmó.
   const store = useStoreOpcional();
@@ -50,19 +52,19 @@ export default function ActivityCompletionControl({
   const tituloEstado = cierreBloqueado
     ? 'Cierre bloqueado'
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
-    ? 'Realizado por Pulso'
+    ? `Realizado por ${organizacion}`
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
       ? 'Realizado por el cliente'
       : esRealizada ? 'Realizado' : 'Confirmar realizado';
   const detalleEstado = cierreBloqueado
     ? completionBlockedReason
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.PULSO
-    ? resumenPersonas || 'Equipo Pulso'
+    ? resumenPersonas || `Equipo ${organizacion}`
     : realizacion?.ejecutor === EJECUTORES_REALIZACION.CLIENTE
       ? 'Confirmado por el cliente'
       : esRealizada
         ? 'Falta registrar quién la hizo'
-        : actividad?.estado === 'en_curso' ? 'Actividad actualmente en curso' : 'Indica si lo hizo Pulso o el cliente';
+        : actividad?.estado === 'en_curso' ? 'Actividad actualmente en curso' : `Indica si lo hizo ${organizacion} o el cliente`;
 
   const abrirConfirmacion = () => {
     const ejecutorInicial = realizacion?.ejecutor ?? EJECUTORES_REALIZACION.PULSO;
@@ -180,7 +182,7 @@ export default function ActivityCompletionControl({
                 onClick={() => setEjecutor(EJECUTORES_REALIZACION.PULSO)}
               >
                 <span><IconEquipo aria-hidden="true" /></span>
-                <strong>Equipo Pulso</strong>
+                <strong>Equipo {organizacion}</strong>
                 <small>Registra una o más personas responsables.</small>
               </button>
               <button
@@ -215,7 +217,7 @@ export default function ActivityCompletionControl({
                     </label>
                   ))}
                   {responsablesElegibles.length === 0 && (
-                    <p className="activity-completion-empty">No hay integrantes activos disponibles. Asigna o activa una persona antes de confirmar por Pulso.</p>
+                    <p className="activity-completion-empty">No hay integrantes activos disponibles. Asigna o activa una persona antes de confirmar por {organizacion}.</p>
                   )}
                 </div>
               </fieldset>

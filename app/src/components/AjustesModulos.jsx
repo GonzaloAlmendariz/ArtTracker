@@ -15,7 +15,7 @@ const EN_ESCRITORIO = !EN_LA_NUBE && typeof window !== 'undefined' && Boolean(wi
 // Ajustes › Módulos (núcleo simple). El núcleo (proyectos, plan, entregables,
 // notas y calendario) siempre está; lo demás se enciende aquí. Apagar oculta
 // el módulo del menú y sus alertas, y no borra ni cambia sus datos.
-export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, soloLectura = false, accesoAbierto = false }) {
+export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, onEspacio, soloLectura = false, accesoAbierto = false }) {
   return (
     <Dialog isOpen onOpenChange={(open) => !open && onCerrar()} purpose="info" width="var(--dialog-width-compact)">
       <AppDialogHeader
@@ -58,6 +58,16 @@ export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, so
               <span className="ajustes-catalogos-telefono">Se editan desde el iPad o el computador.</span>
             </div>
             <Button className="ajustes-catalogos-boton" label="Editar catálogos" variant="secondary" onClick={onCatalogos} />
+          </section>
+        )}
+        {/* Ajustes del espacio (tanda 3): solo coordinación. */}
+        {!soloLectura && onEspacio && (
+          <section className="ajustes-catalogos" aria-label="Ajustes del espacio">
+            <div className="ajustes-catalogos-texto">
+              <strong>Ajustes del espacio</strong>
+              <span>El nombre de tu organización y su metodología, los tipos de cliente, el cierre de un servicio y si el equipo ya puede entrar.</span>
+            </div>
+            <Button label="Editar el espacio" variant="secondary" onClick={onEspacio} />
           </section>
         )}
         {EN_LA_NUBE && !soloLectura && <AccesosNube />}

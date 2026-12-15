@@ -34,9 +34,9 @@ const textoVentana = (actividad) => {
 };
 
 // «Qué se viene»: por defecto solo las fechas que importan al dueño (fecha
-// final, entregables al cliente y controles Pulso); «Todo» suma macros y micros.
+// final, entregables al cliente y controles de etapa); «Todo» suma macros y micros.
 const ALCANCES_HORIZONTE = [
-  { id: 'clave', label: 'Fechas clave', title: 'Fecha final, entregables y controles Pulso' },
+  { id: 'clave', label: 'Fechas clave', title: 'Fecha final, entregables y controles de etapa' },
   { id: 'todo', label: 'Todo', title: 'También macros y micros del plan de trabajo' },
 ];
 

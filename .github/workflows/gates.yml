@@ -38,7 +38,7 @@ jobs:
         working-directory: app
         run: npm run build
       - name: Pruebas de dominio
-        run: node --test app/src/lib/*.test.js
+        run: node --test app/src/lib/*.test.js app/src/lib/operaciones/*.test.js
       - name: Pruebas de Electron
         run: node --test app/electron/*.test.cjs
       - name: Build para la nube (Worker de servicios/web/)

@@ -145,7 +145,7 @@ const ESCENARIOS = {
   },
   async reportePegado(pagina) {
     await ESCENARIOS.reporte(pagina);
-    await pagina.locator('#particular-reporte-texto').fill('Encuesta de satisfacción ciudadana\n* Renzo terminó la capacitación de encuestadores.\n* Kamila envía la base corregida el lunes.\n* Esperar la respuesta del cliente sobre la muestra.');
+    await pagina.locator('#particular-reporte-texto').fill('Encuesta de satisfacción ciudadana\n* Bruno terminó la capacitación de encuestadores.\n* Carla envía la base corregida el lunes.\n* Esperar la respuesta del cliente sobre la muestra.');
     await pagina.waitForTimeout(400);
     // Si hay un paso para leer el texto, se da (no se registra nada).
     const leer = pagina.getByRole('button', { name: /^(Leer|Continuar|Revisar|Siguiente)/ }).first();

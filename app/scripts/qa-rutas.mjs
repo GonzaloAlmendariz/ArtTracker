@@ -45,7 +45,7 @@ const ESCENARIOS = [
       // se escribe como «Decisión: …» y la nota se guarda tal cual.
       await pagina.getByRole('button', { name: /Escribir nota/ }).first().click({ timeout: 5000 });
       const dialogo = pagina.locator('dialog[open]').last();
-      await dialogo.locator('textarea').fill('Estado: piloto cerrado en dos distritos, sin incidencias mayores.\nDecisión: ampliar el piloto a tres distritos; la lleva Kamila.');
+      await dialogo.locator('textarea').fill('Estado: piloto cerrado en dos distritos, sin incidencias mayores.\nDecisión: ampliar el piloto a tres distritos; la lleva Carla.');
       await dialogo.locator('select').first().selectOption({ index: 1 });
       await dialogo.getByRole('button', { name: 'Guardar', exact: true }).click({ timeout: 5000 });
       await pagina.waitForTimeout(400);
@@ -174,9 +174,9 @@ const ESCENARIOS = [
     toca: ['/gestion-area/reporte'],
     async *pasos(pagina) {
       const texto = [
-        'Satisfacción ciudadana:', '', '- Coordinar con Kamila la base limpia hoy.', '', '- Preparar material para las capacitaciones (3 PPTs).', '',
+        'Satisfacción ciudadana:', '', '- Coordinar con Carla la base limpia hoy.', '', '- Preparar material para las capacitaciones (3 PPTs).', '',
         'Hábitos digitales:', '', '- Cerrar campo el martes.', '', '- Preguntarle a Jorge del Río por el envío de la nueva base.', '',
-        'Clima laboral', '', '- Revisar el informe de Renzo sobre el envío de correos', '',
+        'Clima laboral', '', '- Revisar el informe de Bruno sobre el envío de correos', '',
         'Adicionales:', '', '- Revisar consultas de estudio (Paola)',
       ].join('\n');
       await pagina.evaluate((texto) => localStorage.setItem('arttracker:borrador-reunion-particular:reporte', JSON.stringify({

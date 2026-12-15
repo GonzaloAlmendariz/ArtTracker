@@ -10,9 +10,8 @@
 // los datos reales del usuario (que viven en Electron). Todo se arma con las
 // mismas fábricas del dominio, así que la forma siempre es válida.
 //
-// Nombres del equipo medido: el módulo de carga solo mide el roster fijo
-// (PRACTICANTES_CUANTITATIVOS: Renzo, Kamila, Ulises), así que el demo usa esos
-// nombres para poblar el mapa de esfuerzo.
+// Nombres ficticios: la carga mide a las personas del grupo medido (no una
+// lista escrita en el código), y la demo nunca usa nombres del equipo real.
 import { seedData } from './seed.js';
 import { addLeccion } from './lecciones.js';
 import { GRUPO_EQUIPO_CUANTITATIVO_ID, addDays, diffDays, fmtLargo, hoyISO } from './domain.js';
@@ -114,12 +113,12 @@ function conInsumos(datos, hoy) {
 }
 
 // Un producto en revisión con su ciclo completo (dueño, 2 oct 2026: «si voy a
-// revisión se abre algo profesional abajo»): Kamila lo envió, volvió con tres
+// revisión se abre algo profesional abajo»): Carla lo envió, volvió con tres
 // observaciones y lo reenvió; ahora está en tu revisión, ronda 2. Antes el
 // estado decía «En revisión» sin ninguna ronda detrás.
 function conRevisionEnCurso(datos, hoy) {
   const sat = datos.proyectos.find((p) => p.codigo === 'SAT-2026');
-  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Kamila'));
+  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Carla'));
   if (!sat || !kamila) return datos;
   const a = (dias, hora) => new Date(`${addDays(hoy, dias)}T${hora}:00-05:00`).toISOString();
   const rondas = [
@@ -147,7 +146,7 @@ function conRevisionEnCurso(datos, hoy) {
 // después de correr las fechas: la fecha va dentro del texto de la nota y el
 // corrimiento solo mueve las que empiezan un campo.
 function conCompromisoAbierto(datos, hoy) {
-  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Kamila'));
+  const kamila = datos.responsables.find((r) => r.nombre.startsWith('Carla'));
   // Seguimiento solo junta los compromisos de las entradas que sigue.
   const entrada = datos.bitacora.find((e) => e.seguimientoEstado === 'en_seguimiento');
   if (!kamila || !entrada) return datos;
@@ -163,9 +162,9 @@ function conCompromisoAbierto(datos, hoy) {
   };
 }
 
-// ?demo=reporte: el reporte del equipo encendido, con envíos de hoy. Kamila
-// envió en plazo y reporta un impedimento; Renzo, fuera de plazo; Diana solo
-// dejó observaciones; Ulises no envió. Así el QA ve cada estado sin el servicio.
+// ?demo=reporte: el reporte del equipo encendido, con envíos de hoy. Carla
+// envió en plazo y reporta un impedimento; Bruno, fuera de plazo; Diana solo
+// dejó observaciones; Hugo no envió. Así el QA ve cada estado sin el servicio.
 function conReporteDelEquipo(datos, hoy) {
   const personas = tareasDelCierre(datos, hoy);
   const nombre = (id) => datos.responsables.find((r) => r.id === id)?.nombre ?? '';
@@ -181,8 +180,8 @@ function conReporteDelEquipo(datos, hoy) {
     })).filter(Boolean),
     extras, general, entregables: [],
   } : null);
-  const kamila = de('Kamila');
-  const renzo = de('Renzo');
+  const kamila = de('Carla');
+  const renzo = de('Bruno');
   const diana = de('Diana');
   // Un entregable al cliente con dos rondas: la primera volvió con
   // comentarios y la segunda está en revisión del dueño.
@@ -204,7 +203,7 @@ function conReporteDelEquipo(datos, hoy) {
       }),
     }));
   };
-  // Un producto interno colgado de la primera micro de Kamila: con él se
+  // Un producto interno colgado de la primera micro de Carla: con él se
   // prueba el aviso «listo para revisión» desde el formulario del equipo.
   const microKamila = kamila?.tareas.find((t) => t.tipo === 'micro');
   const conProductoDeKamila = (proyectos) => proyectos.map((proyecto) => (microKamila && proyecto.id === microKamila.proyectoId
@@ -217,7 +216,7 @@ function conReporteDelEquipo(datos, hoy) {
       estado: 'pendiente', responsableIds: [kamila.responsableId],
     }] }
     : proyecto));
-  // Un evento de hoy (macro de un día) que Renzo informa como reprogramado.
+  // Un evento de hoy (macro de un día) que Bruno informa como reprogramado.
   const proyectoEvento = datos.proyectos.find((p) => p.id === renzo?.tareas[0]?.proyectoId);
   const etapaEvento = proyectoEvento?.etapas?.find((e) => /campo/i.test(e.nombre)) ?? proyectoEvento?.etapas?.[0];
   const eventoHoy = proyectoEvento ? {
@@ -238,7 +237,7 @@ function conReporteDelEquipo(datos, hoy) {
       reporte(kamila, '17:12', true, [
         [0, 'avance', 'Ajuste de saltos de P12 a P18; prueba con 10 casos.'],
         [1, 'trabada', 'Pendiente la confirmación de la muestra final por el cliente.'],
-      ], [{ proyectoId: kamila?.tareas[0]?.proyectoId ?? null, nota: 'Revisión del diccionario de variables con Renzo.' }], 'Se requiere una reunión breve para revisar la base.'),
+      ], [{ proyectoId: kamila?.tareas[0]?.proyectoId ?? null, nota: 'Revisión del diccionario de variables con Bruno.' }], 'Se requiere una reunión breve para revisar la base.'),
       reporte(renzo, '18:05', false, [
         [0, 'terminada', 'Capacitación realizada a 12 encuestadores.'],
         [1, 'avance', 'Coordinación de rutas del piloto con el equipo de campo.'],
@@ -275,15 +274,15 @@ export function demoDataset({ hoy = hoyISO(), conReunion = false, conReporte = f
   const siguiente = {
     id: 'ev-demo-estatus', titulo: 'Reunión de estatus de cartera', tipo: 'reunion',
     fecha: addDays(hoy, 2), horaInicio: '09:00', horaFin: '10:00',
-    proyectoId: null, responsableIds: [autorId, persona('Renzo'), persona('Kamila')].filter(Boolean),
+    proyectoId: null, responsableIds: [autorId, persona('Bruno'), persona('Carla')].filter(Boolean),
     descripcion: '', ubicacion: 'Sala de reuniones', enlace: '', recurrencia: 'ninguna', recurrenciaHasta: '',
     recordatorioMinutos: 15, estado: 'pendiente',
     origenComite: {
       tipo: 'cartera',
       agenda: [
-        { itemId: 'demo:sat-campo', prioridad: 'alta', proyectoId: proyecto('SAT-2026'), responsableId: persona('Renzo'),
+        { itemId: 'demo:sat-campo', prioridad: 'alta', proyectoId: proyecto('SAT-2026'), responsableId: persona('Bruno'),
           titulo: 'Retraso del campo en Lima Sur', decision: 'Decidir si se refuerza el equipo o se mueve el cierre.' },
-        { itemId: 'demo:cli-plan', prioridad: 'media', proyectoId: proyecto('CLI-2026'), responsableId: persona('Kamila'),
+        { itemId: 'demo:cli-plan', prioridad: 'media', proyectoId: proyecto('CLI-2026'), responsableId: persona('Carla'),
           titulo: 'Plan de trabajo sin validar', decision: 'Acordar una fecha límite con la contraparte.' },
       ],
     },
@@ -309,16 +308,16 @@ function guionDemo() {
   const cuant = GRUPO_EQUIPO_CUANTITATIVO_ID;
 
   // --- Equipo (los tres primeros nombres alimentan el mapa de carga) ---
-  d = addResponsable({ nombre: 'Renzo', rol: 'practicante', grupoId: cuant })(d);
+  d = addResponsable({ nombre: 'Bruno', rol: 'practicante', grupoId: cuant })(d);
   const renzo = ultimoResponsable(d);
-  d = addResponsable({ nombre: 'Kamila', rol: 'practicante', grupoId: cuant })(d);
+  d = addResponsable({ nombre: 'Carla', rol: 'practicante', grupoId: cuant })(d);
   const kamila = ultimoResponsable(d);
-  d = addResponsable({ nombre: 'Ulises', rol: 'practicante', grupoId: cuant })(d);
+  d = addResponsable({ nombre: 'Hugo', rol: 'practicante', grupoId: cuant })(d);
   const ulises = ultimoResponsable(d);
-  d = addResponsable({ nombre: 'Gonzalo', rol: 'coordinador', grupoId: cuant })(d);
+  d = addResponsable({ nombre: 'Andrés', rol: 'coordinador', grupoId: cuant })(d);
   const gonzalo = ultimoResponsable(d);
   d = addResponsable({ nombre: 'Diana Rivas', rol: 'analista', grupoId: cuant })(d);
-  // «Mi perfil» (F5): el dueño es Gonzalo y su equipo, el cuantitativo.
+  // «Mi perfil» (F5): el dueño es Andrés y su equipo, el cuantitativo.
   d = actualizarMiPerfil({ responsableId: gonzalo, grupoId: cuant })(d);
 
   // --- Proyectos con identidad distinta, en diferentes etapas de estudio.
@@ -352,17 +351,17 @@ function guionDemo() {
   }
 
   // --- Macros: carga deliberadamente desigual (hoy ≈ 2026-07-22) ---
-  // Renzo SOBRECARGADO: tres macros solapadas cruzando los feriados 28-29 jul.
+  // Bruno SOBRECARGADO: tres macros solapadas cruzando los feriados 28-29 jul.
   const macros = [
     { p: 'SAT-2026', nombre: 'Trabajo de campo', inicio: '2026-07-20', fin: '2026-08-14', resp: renzo },
     { p: 'DIG-2026', nombre: 'Diseño de instrumento', inicio: '2026-07-20', fin: '2026-08-07', resp: renzo },
     { p: 'SOC-2026', nombre: 'Procesamiento de datos', inicio: '2026-07-27', fin: '2026-08-21', resp: renzo },
-    // Kamila: carga media.
+    // Carla: carga media.
     { p: 'SAT-2026', nombre: 'Supervisión de campo', inicio: '2026-07-24', fin: '2026-08-20', resp: kamila },
     { p: 'CLI-2026', nombre: 'Kickoff y plan de trabajo', inicio: '2026-08-03', fin: '2026-08-14', resp: kamila },
-    // Ulises: carga ligera (una sola macro).
+    // Hugo: carga ligera (una sola macro).
     { p: 'DIG-2026', nombre: 'Revisión de literatura', inicio: '2026-08-10', fin: '2026-08-21', resp: ulises },
-    // Gonzalo: coordinación puntual.
+    // Andrés: coordinación puntual.
     { p: 'SOC-2026', nombre: 'Revisión de instrumentos', inicio: '2026-07-20', fin: '2026-07-24', resp: gonzalo },
   ];
   for (const m of macros) {
@@ -464,7 +463,7 @@ function guionDemo() {
   d = addEntrada({ proyectoId: pid['SAT-2026'], tipo: 'avance', texto: 'Piloto de campo completado en dos distritos; sin incidencias mayores.', autorId: renzo, fecha: '2026-07-21' })(d);
   d = addEntrada({ proyectoId: pid['SOC-2026'], tipo: 'dificultad', texto: 'Retraso en la entrega de la base administrativa por parte del cliente.', autorId: kamila, fecha: '2026-07-20' })(d);
   d = addEntrada({ proyectoId: pid['DIG-2026'], tipo: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.', autorId: gonzalo, fecha: '2026-07-18' })(d);
-  // La decisión queda en seguimiento de Gonzalo (Por revisar · Yo).
+  // La decisión queda en seguimiento de Andrés (Por revisar · Yo).
   d = updEntrada(d.bitacora.at(-1).id, { seguimientoEstado: 'en_seguimiento', seguimientoResponsableId: gonzalo, seguimientoFecha: '2026-10-02' })(d);
   d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
 

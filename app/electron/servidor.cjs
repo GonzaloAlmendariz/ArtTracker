@@ -13,7 +13,7 @@
 // conectar no la enciende sola (ver la tarjeta Ajustes › Servidor).
 const MAX_BYTES = 30 * 1024 * 1024;
 const COOKIE = 'at_sesion';
-const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta']);
+const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', '/api/consulta', '/api/equipo/vista']);
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
 const METODOS = new Set(['GET', 'POST', 'PUT']);
 const CABECERAS = ['content-type', 'if-match', 'if-none-match', 'x-arttracker-version'];
