@@ -187,12 +187,14 @@ export function crearBackendNube({
     const cambios = calcularCambios(confirmado, data);
     if (!cambios.length) return true;
     const body = JSON.stringify({ base: etag, cambios });
-    if (body.length > TOPE_CAMBIOS) return subirCompleto(data);
+    // Los topes son de bytes (UTF-8), no de caracteres: «á» ocupa dos.
+    const bytes = new TextEncoder().encode(body).length;
+    if (bytes > TOPE_CAMBIOS) return subirCompleto(data);
     for (let intento = 0; ; intento += 1) {
       // eslint-disable-next-line no-await-in-loop
       const respuesta = await fetchImpl(url('/api/cambios'), {
         method: 'POST', headers: cabecerasDeEscritura(version), body, credentials: 'same-origin',
-        ...(body.length < TOPE_KEEPALIVE ? { keepalive: true } : {}),
+        ...(bytes < TOPE_KEEPALIVE ? { keepalive: true } : {}),
       });
       // eslint-disable-next-line no-await-in-loop
       await siVieja(respuesta);

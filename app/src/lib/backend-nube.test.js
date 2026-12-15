@@ -337,3 +337,16 @@ test('una versión vieja (426) se traduce en VersionVieja, avisa una vez y no se
   assert.equal(avisos, 1);
   assert.equal(backend.versionVieja(), true);
 });
+
+test('el tope de keepalive se mide en bytes: un texto con tildes que pasa los 60 KB no usa keepalive', async () => {
+  const servidor = servidorFalso({ inicial: { proyectos: [{ id: 'p1', nombre: 'Uno' }] } });
+  const opciones = [];
+  const fetchImpl = (url, op = {}) => { if (op.method === 'POST') opciones.push(op); return servidor.fetchImpl(url, op); };
+  const backend = crearBackendNube({ fetchImpl });
+  const leido = await backend.load();
+  const nuevo = structuredClone(leido);
+  nuevo.proyectos[0].nombre = 'á'.repeat(40000); // 40 000 caracteres, unos 80 KB
+  await backend.save(nuevo);
+  assert.equal(opciones.length, 1);
+  assert.equal(opciones[0].keepalive, undefined);
+});

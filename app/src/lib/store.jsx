@@ -69,7 +69,7 @@ export function StoreProvider({ children }) {
   // todavía no incluyen lo adoptado (enviarlos desharía cambios de otros).
   const generacionRef = useRef(0);
   const adoptados = useRef(new WeakMap());
-  const guardar = (datos) => backend.save(datos, generacionRef.current);
+  const guardar = (datos) => backend.save(datos, adoptados.current.get(datos) ?? generacionRef.current);
   const puedeGuardar = () => guardadoPermitido({
     cargado: loaded.current, cargaFallida: cargaFallida.current, soloLectura: soloLecturaRef.current,
   });
@@ -184,7 +184,16 @@ export function StoreProvider({ children }) {
   }, []);
 
   // mutate recibe un producer inmutable: (data) => nuevaData
-  const mutate = useCallback((fn) => setData((d) => fn(d)), []);
+  // La generación de lo adoptado viaja con cada cambio local: si React junta
+  // la adopción y un cambio en un mismo render, el estado final sigue marcado.
+  const mutate = useCallback((fn) => setData((d) => {
+    const siguiente = fn(d);
+    const generacion = d ? adoptados.current.get(d) : undefined;
+    if (generacion != null && siguiente && typeof siguiente === 'object' && siguiente !== d) {
+      adoptados.current.set(siguiente, generacion);
+    }
+    return siguiente;
+  }), []);
 
   const exportar = useCallback(async () => {
     try {
