@@ -76,7 +76,8 @@ async function main() {
 
   // Enlace personal → cookie de sesión.
   if (!token && enlace) {
-    const secreto = decodeURIComponent(String(enlace).split('#')[1] ?? '');
+    // Acepta el enlace completo o solo el token (así llega el secreto ENLACE_DUENO).
+    const secreto = decodeURIComponent(String(enlace).split('#').pop() ?? '');
     const r = await pedir('/api/entrar', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: secreto }) });
     const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0];
     anotar(r.status === 200 && cookie.startsWith('at_sesion='), 'el enlace personal abre sesión', `HTTP ${r.status}`);
