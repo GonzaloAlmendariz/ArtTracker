@@ -38,6 +38,7 @@ export function fingerprintImportacionCronograma({ projectId, plan, mode, update
     activities: (plan?.activities ?? []).filter((item) => item.include !== false).map((item) => ({
       key: item.key, signature: item.signature, name: item.name, phase: item.phase,
       start: item.start, end: item.end, responsibleId: item.responsibleId ?? null,
+      microDe: padreDeMicro(plan.activities, item)?.key ?? null,
       product: item.product ?? '', deliverableCandidate: Boolean(item.deliverableCandidate),
       ...(item.serie ? { serie: item.serie.fechas } : {}),
     })),

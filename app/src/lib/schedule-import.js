@@ -783,6 +783,7 @@ export function compararCronogramaImportado(data, projectId, plan) {
     .filter((item) => item.proyectoId === projectId && item.importSource?.key)
     .map((item) => ({ ...item, inicio: item.fecha, fin: rangoMicroFin(item) }));
   const existing = [...(data.macros ?? []).filter((item) => item.proyectoId === projectId), ...microsImportadas];
+  const esMicroImportada = new Set(microsImportadas.map((item) => item.id));
   const unused = new Set(existing.map((item) => item.id));
   const items = plan.activities.map((activity) => {
     let match = existing.find((item) => unused.has(item.id) && item.importSource?.signature === activity.signature);
@@ -803,11 +804,12 @@ export function compararCronogramaImportado(data, projectId, plan) {
     if (match.inicio !== activity.start) changes.push('start');
     if (match.fin !== activity.end) changes.push('end');
     if (activity.responsibleId && match.responsableId !== activity.responsibleId) changes.push('responsible');
+    // L5: pasar de macro a micro (o al revés) también es un cambio.
+    if (Boolean(padreDeMicro(plan.activities, activity)) !== esMicroImportada.has(match.id)) changes.push('kind');
     return { ...activity, status: changes.length ? 'changed' : 'unchanged', existingId: match.id, changes };
   });
   // Lo que se conserva son las macros que no vinieron en el archivo.
-  const esMicro = new Set(microsImportadas.map((item) => item.id));
-  const sinUsar = [...unused].filter((id) => !esMicro.has(id));
+  const sinUsar = [...unused].filter((id) => !esMicroImportada.has(id));
   return {
     items,
     newCount: items.filter((item) => item.status === 'new').length,
