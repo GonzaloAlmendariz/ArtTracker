@@ -228,8 +228,8 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
           {miOrden && (
             <span className="resumen-orden" role="group" aria-label={`Orden de ${proyecto.nombre}`}>
               <IconArrastrar className="resumen-agarre" aria-hidden="true" />
-              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="subir" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
-              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="bajar" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
+              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="subir" aria-label={`Subir ${proyecto.nombre}`} disabled={indice === 0} title={indice === 0 ? 'Ya está primero' : undefined} onClick={() => mover(proyecto.proyectoId, -1)}><IconOrdenAsc aria-hidden="true" /></button>
+              <button type="button" data-orden-id={proyecto.proyectoId} data-orden-paso="bajar" aria-label={`Bajar ${proyecto.nombre}`} disabled={indice === proyectos.length - 1} title={indice === proyectos.length - 1 ? 'Ya está último' : undefined} onClick={() => mover(proyecto.proyectoId, 1)}><IconOrdenDesc aria-hidden="true" /></button>
             </span>
           )}
           <h2 className="resumen-proyecto-titulo">
@@ -284,7 +284,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
           <span className="micro-label">Qué pasó en</span>
           <div className="resumen-periodo-control">
             <button ref={ampliarRef} type="button" className="resumen-periodo-paso" aria-label="Ampliar una semana"
-              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} onClick={() => moverPeriodo(1)}>
+              disabled={semanasExtra >= MAX_SEMANAS_EXTRA} title={semanasExtra >= MAX_SEMANAS_EXTRA ? 'Ya es el periodo más largo' : undefined} onClick={() => moverPeriodo(1)}>
               <IconAnterior aria-hidden="true" />
             </button>
             <span className="resumen-periodo-texto" aria-live="polite">
@@ -303,7 +303,7 @@ export default function ResumenOperativo({ data, mutate, hoy, orden = 'atencion'
               )}
             </span>
             <button ref={acortarRef} type="button" className="resumen-periodo-paso" aria-label="Acortar una semana"
-              disabled={semanasExtra === 0} onClick={() => moverPeriodo(-1)}>
+              disabled={semanasExtra === 0} title={semanasExtra === 0 ? 'Ya es el periodo más corto' : undefined} onClick={() => moverPeriodo(-1)}>
               <IconSiguiente aria-hidden="true" />
             </button>
           </div>

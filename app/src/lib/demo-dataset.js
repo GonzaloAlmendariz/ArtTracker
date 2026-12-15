@@ -359,7 +359,7 @@ function guionDemo() {
     { p: 'SOC-2026', nombre: 'Procesamiento de datos', inicio: '2026-07-27', fin: '2026-08-21', resp: renzo },
     // Kamila: carga media.
     { p: 'SAT-2026', nombre: 'Supervisión de campo', inicio: '2026-07-24', fin: '2026-08-20', resp: kamila },
-    { p: 'CLI-2026', nombre: 'Kickoff y plan de trabajo', inicio: '2026-08-03', fin: '2026-08-14', resp: kamila },
+    { p: 'CLI-2026', nombre: 'Reunión de inicio y plan de trabajo', inicio: '2026-08-03', fin: '2026-08-14', resp: kamila },
     // Ulises: carga ligera (una sola macro).
     { p: 'DIG-2026', nombre: 'Revisión de literatura', inicio: '2026-08-10', fin: '2026-08-21', resp: ulises },
     // Gonzalo: coordinación puntual.
@@ -411,7 +411,7 @@ function guionDemo() {
   d = addMicro({ proyectoId: pid['SOC-2026'], macroId: null, nombre: 'Sintaxis de limpieza', fecha: '2026-08-04', dias: 2, responsableId: kamila })(d);
   // Una micro todavía sin responsable (29 sep): el estado «Sin responsable» se
   // ve y se asigna desde el detalle del cronograma.
-  d = addMicro({ proyectoId: pid['CLI-2026'], macroId: macroDe('CLI-2026', 'Kickoff y plan de trabajo'), nombre: 'Validar el plan con la contraparte', fecha: '2026-08-12', dias: 1, responsableId: null })(d);
+  d = addMicro({ proyectoId: pid['CLI-2026'], macroId: macroDe('CLI-2026', 'Reunión de inicio y plan de trabajo'), nombre: 'Validar el plan con la contraparte', fecha: '2026-08-12', dias: 1, responsableId: null })(d);
 
   // --- Eventos con hora (D20): para ver en el mes la hora a la derecha del
   // título, como en la referencia del dueño (Calendario de macOS). ---
@@ -440,7 +440,7 @@ function guionDemo() {
   // viernes y el lunes previos caen en la última semana sea cual sea el día real. ---
   const supervision = macroDe('SAT-2026', 'Supervisión de campo');
   d = enFecha('2026-07-17', updMacro(supervision, { fin: '2026-08-21' }, { motivo: 'El cliente amplió la muestra en Lima Sur' }))(d);
-  d = enFecha('2026-07-17', updMacro(macroDe('CLI-2026', 'Kickoff y plan de trabajo'), { fin: '2026-08-18' }, { motivo: 'La contraparte pidió dos días más para revisar el plan de trabajo' }))(d);
+  d = enFecha('2026-07-17', updMacro(macroDe('CLI-2026', 'Reunión de inicio y plan de trabajo'), { fin: '2026-08-18' }, { motivo: 'La contraparte pidió dos días más para revisar el plan de trabajo' }))(d);
   d = enFecha('2026-07-20', confirmarActividadRealizada({
     kind: 'macro', id: macroDe('SOC-2026', 'Revisión de instrumentos'),
     ejecutor: 'pulso', responsableIds: [gonzalo], confirmadoEn: '2026-07-20T15:00:00.000Z',
@@ -466,7 +466,7 @@ function guionDemo() {
   d = addEntrada({ proyectoId: pid['DIG-2026'], tipo: 'decision', texto: 'Se aprueba ampliar la muestra a 1200 casos para mayor precisión.', autorId: gonzalo, fecha: '2026-07-18' })(d);
   // La decisión queda en seguimiento de Gonzalo (Por revisar · Yo).
   d = updEntrada(d.bitacora.at(-1).id, { seguimientoEstado: 'en_seguimiento', seguimientoResponsableId: gonzalo, seguimientoFecha: '2026-10-02' })(d);
-  d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Kickoff con contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
+  d = addEntrada({ proyectoId: pid['CLI-2026'], tipo: 'reunion', texto: 'Reunión de inicio con la contraparte; se acordó el cronograma preliminar.', autorId: kamila, fecha: '2026-07-15' })(d);
 
   // --- Lecciones aprendidas: una que funcionó y otras por mejorar ---
   d = addLeccion({ proyectoId: pid['SAT-2026'], etapa: 'campo', tipo: 'repetir', titulo: 'Piloto en dos distritos antes del despliegue', quepaso: 'El piloto en Lima Norte y Lima Sur mostró dos preguntas filtro confusas antes de salir a campo completo.', aprendizaje: 'Hacer siempre un piloto corto en al menos dos zonas distintas y ajustar el instrumento antes del despliegue.', autorId: gonzalo, fecha: '2026-07-24' })(d);

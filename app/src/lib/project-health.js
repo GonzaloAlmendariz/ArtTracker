@@ -149,7 +149,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
   });
 
   agregarFactor(factores, {
-    id: 'riesgos', label: 'Exposición de riesgos', valor: riesgosAltos.length,
+    id: 'riesgos', label: 'Riesgos altos abiertos', valor: riesgosAltos.length,
     penalizacion: Math.min(20, riesgosAltos.length * 10),
     detalle: `${riesgosAltos.length} ${riesgosAltos.length === 1 ? 'riesgo alto permanece abierto' : 'riesgos altos permanecen abiertos'}.`,
     accion: planRecuperacion('riesgos').accion,
@@ -186,7 +186,7 @@ export function evaluarSaludProyecto(data, proyectoId, hoy = hoyISO(), opciones 
 
   const tieneEquipo = (proyecto.responsableIds ?? []).length > 0 || (proyecto.asignaciones ?? []).length > 0;
   agregarFactor(factores, {
-    id: 'gobernanza', label: 'Conducción sin asignar', valor: 0, penalizacion: tieneEquipo ? 0 : 10,
+    id: 'gobernanza', label: 'Proyecto sin equipo responsable', valor: 0, penalizacion: tieneEquipo ? 0 : 10,
     detalle: 'El proyecto no tiene un equipo responsable registrado.',
     accion: planRecuperacion('gobernanza').accion,
   });

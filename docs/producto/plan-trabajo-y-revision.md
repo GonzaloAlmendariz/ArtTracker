@@ -229,6 +229,8 @@ Respaldo con `npm run respaldar`, prueba en seco, escritura con
 
 ## 6. Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 Valores propuestos hasta que el dueño confirme:
 
 | Decisión | Propuesta |

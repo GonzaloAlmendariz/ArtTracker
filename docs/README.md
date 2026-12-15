@@ -10,6 +10,7 @@ código.
 | --- | --- |
 | [Núcleo de producto](producto/nucleo-producto.md) | Qué es ArtTracker, para quién y qué entra en el núcleo |
 | [Decisiones del dueño](producto/decisiones.md) | Lo que falta decidir y lo ya decidido; se pregunta antes de la tanda que frena |
+| [Sesión de decisiones](producto/sesion-decisiones/README.md) | Las preguntas abiertas de los loops con capturas, para contestarlas de una vez |
 | [Plan para el equipo, versión 1](producto/equipo-plan-v1.md) | Las tandas para llevar ArtTracker al equipo |
 | [Propuesta para el equipo](producto/equipo-propuesta.md) | Diseño y funciones de ArtTracker como espacio del equipo |
 | [Modelo de trabajo y revisión](producto/plan-trabajo-y-revision.md) | Fases, macros, micros, entregables, series y reporte diario |

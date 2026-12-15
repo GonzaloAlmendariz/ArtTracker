@@ -14,7 +14,7 @@ export const PLANES_RECUPERACION = Object.freeze({
     accion: 'Acordar con el cliente el cierre, la reprogramación del contrato o el alcance pendiente.',
   },
   riesgos: {
-    label: 'Exposición de riesgos', diasRevision: 7,
+    label: 'Riesgos altos abiertos', diasRevision: 7,
     accion: 'Revisar mitigación, disparador, dueño y fecha de próxima revisión.',
   },
   'linea-base': {
@@ -30,7 +30,7 @@ export const PLANES_RECUPERACION = Object.freeze({
     accion: 'Actualizar la evidencia y la fecha límite de los controles pendientes.',
   },
   gobernanza: {
-    label: 'Conducción sin asignar', diasRevision: 2,
+    label: 'Proyecto sin equipo responsable', diasRevision: 2,
     accion: 'Asignar coordinación, ejecución e información antes de continuar.',
   },
 });

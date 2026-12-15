@@ -161,6 +161,8 @@ no dicen qué hacer, y el tema oscuro.
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - Esc con lo escrito (U33): en 6 de 7 formularios cortos, Esc cierra y
   descarta lo tecleado sin avisar; el editor de texto largo ya retiene el
   primer Esc para no perder un acta. ¿Esc con cambios debe preguntar antes de

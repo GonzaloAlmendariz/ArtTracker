@@ -134,6 +134,8 @@ Primero lo nuevo de esta semana (28 sep – 3 oct); después, los destinos de si
 
 ## Decisiones abiertas
 
+> 15 dic 2026: las preguntas de este documento que pasaron a la lista única (L1 a L17, P1 a P6) se decidieron; ver «Decididas» en `docs/producto/decisiones.md`.
+
 - U31b (preguntado al dueño el 4 oct con captura): ¿Controles y riesgos con cada etapa en una línea y sus campos en «Editar», y «Nuevo riesgo» solo al pulsar «Registrar riesgo»?
 - Las barritas de color a la izquierda de los eventos en la cuadrícula del mes (estilo macOS) siguen; el dueño pidió «sin franjas de color a la izquierda» en general. ¿Se cambian a punto también en el mes?
 
