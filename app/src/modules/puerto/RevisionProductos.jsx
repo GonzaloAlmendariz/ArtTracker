@@ -17,6 +17,8 @@ import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, ind
 import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
+import { textoPauta } from '../../lib/pautas-revision.js';
+import { resumenConversacion } from '../../lib/conversacion-entregable.js';
 import * as mut from '../../lib/mutators.js';
 import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
 import './revision-productos.css';
@@ -85,6 +87,10 @@ function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBue
     const carpeta = version?.archivo?.carpeta ?? carpetaDeEntregable(data, entregable);
     if (version?.archivo?.nombre) datos.push(['Archivo', version.archivo.nombre]);
     if (carpeta != null) datos.push(['Carpeta', `Carpeta ${carpeta}`]);
+    const pauta = textoPauta((entregable.rondas ?? []).at(-1));
+    if (pauta) datos.push(['Pauta', pauta]);
+    const { total } = resumenConversacion(entregable);
+    if (total) datos.push(['Conversación', total === 1 ? '1 mensaje' : `${total} mensajes`]);
   }
   // Un avance de un entregable formal lo dice (dueño, 1 oct).
   const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((item) => item.id === entregable.avanceDe) : null;

@@ -14,6 +14,8 @@ import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
 import ArchivosDrive, { ElegirArchivo } from '../../components/ArchivosDrive.jsx';
+import PautaRevision from '../../components/PautaRevision.jsx';
+import { anotarPautaEnRonda, pautaDeEntregable, pautaMarcada } from '../../lib/pautas-revision.js';
 import LoQueEntregamos from './LoQueEntregamos.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
@@ -104,6 +106,8 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
   const [llegada, setLlegada] = useState({ dia: null, hora: null });
   // El archivo de Drive de la versión que llega (tanda 6), si se elige.
   const [archivoEnviado, setArchivoEnviado] = useState(null);
+  // Los puntos de la pauta de revisión que se marcaron al recibirla.
+  const [pautaMarcados, setPautaMarcados] = useState([]);
   const [anuncio, setAnuncioState] = useState({ id: 0, texto: '' });
   const workbenchRef = useRef(null);
   const cicloFocusRef = useRef(null);
@@ -394,6 +398,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     cicloFocusRef.current = nombresEntregableRef.current.get(entregable.id) ?? null;
     setLlegada({ dia: hoyISO(), hora: null });
     setArchivoEnviado(null);
+    setPautaMarcados([]);
     setCambioEstado({ id: entregable.id, a: estadoDestino });
   };
   const confirmarCambioEstado = () => {
@@ -407,7 +412,12 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
     // «En revisión» y «Aprobado» siguen el ciclo de rondas, como en Panorama ›
     // Por revisar: así los dos lugares dicen lo mismo.
     const ids = { proyectoId: proyecto.id, entregableId: cambioEstado.id };
-    const recibir = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora, archivo: archivoEnviado });
+    // La pauta repasada va a la versión que se acaba de abrir, nunca a una anterior.
+    const pauta = pautaMarcada(pautaDeEntregable(data, entregable), pautaMarcados);
+    const recibir = (d) => {
+      const recibido = mut.recibirParaRevision({ ...ids, llegoEl: llegada.dia, llegoA: llegada.hora, archivo: archivoEnviado })(d);
+      return recibido === d ? d : anotarPautaEnRonda({ ...ids, pauta })(recibido);
+    };
     if (cambioEstado.a === 'en_revision') mutate(recibir);
     else if (cambioEstado.a === 'aprobado') {
       mutate((d) => {
@@ -569,6 +579,9 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
           {pideLlegada && (
             <ElegirArchivo proyecto={proyecto} entregable={cambioEstadoDetalle.entregable} data={data}
               value={archivoEnviado} onChange={setArchivoEnviado} />
+          )}
+          {pideLlegada && (
+            <PautaRevision puntos={pautaDeEntregable(data, cambioEstadoDetalle.entregable)} marcados={pautaMarcados} onChange={setPautaMarcados} />
           )}
         </ConfirmActionDialog>
       )}

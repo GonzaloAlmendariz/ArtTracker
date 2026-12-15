@@ -1,0 +1,35 @@
+/* Conversación de un entregable (ConversacionEntregable.jsx). Mensajes en
+   filas simples, sin burbujas ni franjas: quién, versión y cuándo arriba; el
+   texto debajo. */
+.conversacion { display: grid; gap: var(--space-2); min-width: 0; }
+.conversacion > h4 { margin: 0; }
+.conversacion-lista { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.conversacion-mensaje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.conversacion-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-note);
+}
+.conversacion-cabeza time { color: var(--text-soft); }
+.conversacion-chip {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+.conversacion-texto { grid-column: 1 / -1; margin: 0; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.conversacion-texto.is-borrado { color: var(--text-soft); font-style: italic; }
+.conversacion-borrar { grid-column: 2; grid-row: 1; justify-self: end; }
+.conversacion-vacia { margin: 0; color: var(--text-soft); }
+.conversacion-escribir { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-2); }

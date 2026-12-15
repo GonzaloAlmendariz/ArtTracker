@@ -12,6 +12,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import AppDateField from '../../components/AppDateField.jsx';
 import MencionesBitacora from '../../components/MencionesBitacora.jsx';
 import RecorridoEntregable from '../../components/RecorridoEntregable.jsx';
+import ConversacionEntregable from '../../components/ConversacionEntregable.jsx';
 import ExportarObservaciones from '../../components/ExportarObservaciones.jsx';
 import { resumenPuntualidad } from '../../lib/recorrido-entregable.js';
 import { IconButton, PeopleGroup } from '../../components/ui.jsx';
@@ -383,6 +384,14 @@ export default function EntregablesLane({
             hoy={fechaReferencia}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
             ocultarObservacionesDe={revision && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
+          />
+          <ConversacionEntregable
+            proyectoId={proyecto.id}
+            entregable={entregable}
+            hoy={fechaReferencia}
+            mutate={mutate}
+            autorId={revision?.data?.ajustes?.miResponsableId || null}
+            nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
           <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />
           <MencionesBitacora data={{ bitacora, responsables }} clase="entregable" id={entregable.id} nombre={entregable.nombre} />
