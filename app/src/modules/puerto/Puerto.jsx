@@ -13,6 +13,8 @@ import {
   ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL,
 } from '../../lib/domain.js';
 import { entregableCerrado } from '../../lib/domain.js';
+import { actividadEnCurso } from '../../lib/en-curso.js';
+import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
@@ -153,7 +155,7 @@ export default function Puerto({
     const activos = proyectosOperativos(data.proyectos);
     const idsActivos = new Set(activos.map((proyecto) => proyecto.id));
     const enCurso = [...data.macros, ...data.micros]
-      .filter((a) => idsActivos.has(a.proyectoId) && a.estado === 'en_curso').length;
+      .filter((a) => idsActivos.has(a.proyectoId) && actividadEnCurso(a, hoy)).length;
     // Abiertas cuyo fin ya pasó: sin esto, «0 en curso» parece «todo al día».
     const atrasadas = [
       ...data.macros,
@@ -338,7 +340,7 @@ function Resumen({ data, hoy, stats, abrirProyecto, navegar }) {
         const responsables = p.responsableIds
           .map((id) => data.responsables.find((r) => r.id === id))
           .filter(Boolean);
-        const enCurso = macrosDe(data, p.id).filter((m) => m.estado === 'en_curso');
+        const enCurso = macrosDe(data, p.id).filter((m) => actividadEnCurso(m, hoyISO()));
         // El último «Estado:» que se dijo del proyecto, el mismo que lee su ficha.
         const estadoDicho = lecturaDeProyecto(data, p.id).estado;
         return (
@@ -572,10 +574,10 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
   const moverProyecto = (id, etapa) => {
     const proyecto = data.proyectos.find((item) => item.id === id);
     if (proyecto && proyecto.etapaEstudio !== etapa) {
+      // L3: el estado sigue a la etapa, igual que en la ficha.
+      const { cambio, mensaje } = cambioDeEtapa(proyecto, etapa, hoy);
       aplicarConDeshacer({
-        toast, mutate,
-        cambio: mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }),
-        mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+        toast, mutate, cambio, mensaje,
         uniqueID: 'etapa-estudio',
         colecciones: ['proyectos'],
       });

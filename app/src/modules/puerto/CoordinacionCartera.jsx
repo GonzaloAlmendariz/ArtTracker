@@ -58,7 +58,7 @@ export default function CoordinacionCartera({ data, hoy = hoyISO(), abrirProyect
   const lectura = useMemo(() => ({
     equipo: trabajoEnCursoPorPersona(data, hoy),
     horizonte: compromisosHorizonte(data, hoy, 30),
-    flujo: flujoPlanPorProyecto(data),
+    flujo: flujoPlanPorProyecto(data, hoy),
     desempeno: desempenoRealizacion(data),
     revision: cicloRevisionEntregables(data, hoy),
     permanencia: permanenciaPorFase(data, hoy),

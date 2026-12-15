@@ -12,7 +12,9 @@ import {
   IconAlerta, IconCompuerta, IconHistorial, IconVolver,
 } from '../../lib/icons.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
-import { fmtCorto } from '../../lib/domain.js';
+import { fmtCorto, hoyISO } from '../../lib/domain.js';
+import { useStoreOpcional } from '../../lib/store.jsx';
+import { marcarPasoCierre, pasosDeCierre } from '../../lib/cierre-servicio.js';
 import './project-closure-panel.css';
 
 const formatearFechaHora = (valor) => new Intl.DateTimeFormat('es-PE', {
@@ -115,6 +117,12 @@ export default function ProjectClosurePanel({
   reabriendo = false,
 }) {
   const uid = useId();
+  // Pasos de la plantilla de cierre (Ajustes del espacio): se marcan aquí.
+  const store = useStoreOpcional();
+  const pasos = store?.data ? pasosDeCierre(store.data, proyecto) : [];
+  const pasosHechos = pasos.filter((paso) => paso.hecho).length;
+  const puedeMarcar = Boolean(store?.mutate) && !store?.soloLectura && !proyectoFinalizado(proyecto);
+  const marcarPaso = (paso, hecho) => store.mutate(marcarPasoCierre({ proyectoId: proyecto.id, texto: paso.texto, hecho, fecha: hoyISO() }));
   const resultadoRef = useRef(null);
   const aprendizajesRef = useRef(null);
   const historial = useMemo(() => listarCierresFormalizadosProyecto(proyecto), [proyecto]);
@@ -124,7 +132,8 @@ export default function ProjectClosurePanel({
   const [intentoEnvio, setIntentoEnvio] = useState(false);
   const [confirmandoReapertura, setConfirmandoReapertura] = useState(false);
   const [confirmandoCierre, setConfirmandoCierre] = useState(null);
-  const hayPendientes = Boolean(pendientes && (pendientes.entregables > 0 || pendientes.actividades > 0));
+  const pasosSinMarcar = pasos.length - pasosHechos;
+  const hayPendientes = Boolean(pendientes && (pendientes.entregables > 0 || pendientes.actividades > 0)) || pasosSinMarcar > 0;
   const [accionInterna, setAccionInterna] = useState(null);
   const validacion = validarBorradorCierreProyecto(borrador);
   const estaFinalizado = proyectoFinalizado(proyecto);
@@ -323,6 +332,22 @@ export default function ProjectClosurePanel({
             <span>{historial.length ? `${historial.length} ${historial.length === 1 ? 'acta conservada' : 'actas conservadas'}.` : 'Aún no hay actas: el acta queda guardada al finalizar el proyecto.'}</span>
           </footer>
         </section>
+        {pasos.length > 0 && (
+          <section className="panel project-closure-pasos" aria-label="Pasos para dar por cerrado">
+            <header><span><span className="micro-label">Plantilla de cierre</span><strong>Pasos para dar por cerrado</strong></span><b className="tnum">{pasosHechos} de {pasos.length}</b></header>
+            <ul>
+              {pasos.map((paso) => (
+                <li key={paso.texto}>
+                  <label>
+                    <input type="checkbox" checked={paso.hecho} disabled={!puedeMarcar} onChange={(event) => marcarPaso(paso, event.target.checked)} />
+                    <span><strong>{paso.texto}</strong>{paso.fecha && <small>Hecho el {fmtCorto(paso.fecha)}</small>}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+            <footer><span>Los pasos se cambian en Ajustes del espacio.</span></footer>
+          </section>
+        )}
       </aside>
 
       {confirmandoCierre && (
@@ -335,8 +360,9 @@ export default function ProjectClosurePanel({
           onClose={() => setConfirmandoCierre(null)}
           onConfirm={() => ejecutarCierre(confirmandoCierre)}
           details={[
-            { label: 'Entregables sin entregar', value: String(pendientes.entregables) },
-            { label: 'Actividades sin terminar', value: String(pendientes.actividades) },
+            { label: 'Entregables sin entregar', value: String(pendientes?.entregables ?? 0) },
+            { label: 'Actividades sin terminar', value: String(pendientes?.actividades ?? 0) },
+            ...(pasosSinMarcar > 0 ? [{ label: 'Pasos de cierre sin marcar', value: String(pasosSinMarcar) }] : []),
           ]}
           note="El proyecto dejará las vistas diarias. Se puede reabrir desde aquí; el acta se conserva."
         >

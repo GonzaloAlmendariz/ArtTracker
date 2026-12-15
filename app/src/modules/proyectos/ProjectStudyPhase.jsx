@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { contar, ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL, diffDays, fmtCorto, hoyISO } from '../../lib/domain.js';
 import * as mut from '../../lib/mutators.js';
 import { proyectoFinalizado } from '../../lib/project-lifecycle.js';
+import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { ViewRegion } from '../../components/ui.jsx';
 import { useToast } from '@astryxdesign/core/Toast';
 import { aplicarConDeshacer } from '../../components/avisoDeshacer.jsx';
@@ -61,10 +62,10 @@ export default function ProjectStudyPhase({ proyecto, mutate }) {
   const toast = useToast();
   const cambiar = (etapaEstudio) => {
     if (lectura || etapaEstudio === actual) return;
+    // L3: el estado sigue a la etapa, igual que en la ficha.
+    const { cambio, mensaje } = cambioDeEtapa(proyecto, etapaEstudio, hoyISO());
     aplicarConDeshacer({
-      toast, mutate,
-      cambio: mut.cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha: hoyISO() }),
-      mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}`,
+      toast, mutate, cambio, mensaje,
       uniqueID: 'etapa-estudio',
       colecciones: ['proyectos'],
     });
