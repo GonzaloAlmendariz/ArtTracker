@@ -1,6 +1,6 @@
 # Plan de trabajo: ArtTracker para el equipo, versión 1
 
-> Copia del 15 de diciembre de 2026 (revisión 101) del documento vivo
+> Copia del 15 de diciembre de 2026 (revisión 103) del documento vivo
 > https://claude.ai/artifact/TVV7S9dVZCayEbkXAdXptL, guardada para que una
 > sesión de código la lea sin abrir enlaces. Es el plan propuesto, todavía
 > sin construir: antes de cada tanda, leer `docs/producto/decisiones.md` y
@@ -96,7 +96,7 @@ Corre junto a las tandas y tiene tres etapas: cerrar lo que ya está abierto, pu
 
 ### Etapa A. Cerrar lo que ya está abierto (antes de la tanda 0)
 
-- **Tus decisiones pendientes, en una sola sesión:** los loops dejaron unas 15 preguntas sin respuesta. Propongo verlas juntas, con capturas, en unos 20 minutos. Las que más cambian el uso diario:
+- **Tus decisiones pendientes, en una sola sesión:** los loops dejaron 17 preguntas sin respuesta, y hay 6 cosas que ya funcionan con la propuesta pero que nunca confirmaste. Están todas en docs/producto/decisiones.md, en el repositorio. Propongo verlas juntas, con capturas, en unos 20 minutos. Las que más cambian el uso diario:
   - Si Esc con cambios sin guardar debe preguntar antes de descartar. Hoy descarta en 6 de 7 formularios cortos.
   - Si las fechas usan un selector propio en vez del calendario de macOS.
   - Si el estado de un proyecto sigue a su etapa sin pedir confirmación.
@@ -180,7 +180,7 @@ Así el cronograma y los entregables dejan de ser dos cosas que hay que cuadrar 
 
 ## Decisiones antes de empezar
 
-Ninguna frena las tandas 1 a 4. La de Drive tiene que estar lista antes de la tanda 5.
+Ninguna frena las tandas 1 a 4. La de Drive tiene que estar lista antes de la tanda 5. La lista completa, con estas y las que dejaron los loops, está en el repositorio en docs/producto/decisiones.md: cada una dice qué tanda frena, y la sesión de código te pregunta las abiertas antes de empezar esa tanda.
 
 - [ ] Cómo se conecta Drive. Sugiero la opción 1, una cuenta de servicio como lectora de la unidad compartida. Antes hay que preguntar a TI de la PUCP si la unidad acepta miembros de fuera. Si no, va la opción 2: tu cuenta, con permiso de ver solo nombres y carpetas.
 - [ ] Crear un proyecto en Google Cloud para «Entrar con Google». Lo haces tú una vez y te da el identificador de la app. Al pedir solo correo y nombre, Google no exige verificación.
