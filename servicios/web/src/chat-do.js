@@ -37,6 +37,7 @@ const textoLimpio = (v) => (typeof v === 'string'
   : '');
 
 // La marca de un mensaje guardado como observación: { entradaId } o { propuestaId }.
+const RESERVADA = '{"reservada":true}';
 const leerObservacion = (v) => {
   try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch { return null; }
 };
@@ -59,7 +60,7 @@ const comoMensaje = (f, original = null) => ({
   texto: f.borrado_en ? '' : f.texto,
   ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
   ...(f.urgente && !f.borrado_en ? { urgente: true } : {}),
-  ...(f.observacion && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
+  ...(f.observacion && f.observacion !== RESERVADA && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
   ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
 });
 
@@ -157,11 +158,24 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const f = fila(String(id));
       return f ? { mensaje: mensajeDe(f) } : { error: 'no_encontrado' };
     },
-    // Marca un mensaje como guardado en observación; solo una vez.
-    marcarObservacion({ id = '', observacion = null }) {
+    // Reserva el mensaje antes de guardar la observación: dos pedidos a la vez
+    // no la guardan dos veces (el objeto atiende una operación por vez).
+    reservarObservacion({ id = '' }) {
       const f = fila(String(id));
       if (!f || f.borrado_en) return { error: 'no_encontrado' };
       if (f.observacion) return { error: 'ya' };
+      sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', RESERVADA, f.id);
+      return { ok: true };
+    },
+    liberarObservacion({ id = '' }) {
+      sql.exec('UPDATE mensajes SET observacion = NULL WHERE id = ? AND observacion = ?', String(id), RESERVADA);
+      return { ok: true };
+    },
+    // Marca el mensaje como guardado en observación (tras reservarlo).
+    marcarObservacion({ id = '', observacion = null }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      if (f.observacion && f.observacion !== RESERVADA) return { error: 'ya' };
       const valor = observacion?.entradaId ? { entradaId: String(observacion.entradaId) }
         : observacion?.propuestaId ? { propuestaId: String(observacion.propuestaId) } : null;
       if (!valor) return { error: 'invalido' };
@@ -249,6 +263,8 @@ export class ChatArtTracker {
       : op === 'directos' ? this.nucleo.directos(args)
       : op === 'ver' ? this.nucleo.ver(args)
       : op === 'marcarObservacion' ? this.nucleo.marcarObservacion(args)
+      : op === 'reservarObservacion' ? this.nucleo.reservarObservacion(args)
+      : op === 'liberarObservacion' ? this.nucleo.liberarObservacion(args)
       : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
       : op === 'avatares' ? this.nucleo.avatares(args)
       : undefined;

@@ -186,6 +186,12 @@ export async function rutaChat(request, env, usuario, ruta) {
     if (!esTarea(texto)) return falla(400, 'invalida', 'Un pendiente empieza con /tarea.');
     const tarea = leerTarea(texto, { canal, datos });
     if (tarea.error) return falla(400, 'invalida', tarea.error);
+    // Responder y urgente valen también para un pendiente; se revisa antes de guardar.
+    const respondeA = typeof cuerpo.respondeA === 'string' && cuerpo.respondeA ? cuerpo.respondeA : null;
+    if (respondeA) {
+      const { mensaje: original } = await chat.pedir({ op: 'ver', id: respondeA });
+      if (!original || original.canal !== canal || original.borradoEn) return falla(400, 'respuesta', 'El mensaje al que respondes ya no está.');
+    }
     const linea = lineaDeCompromiso(tarea);
     const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
     const ctx = { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' };
@@ -213,7 +219,7 @@ export async function rutaChat(request, env, usuario, ruta) {
     if (!id) return falla(500, 'sin_id', 'El pendiente se guardó, pero no se pudo enlazar con el mensaje.');
     const pieza = piezaDeTarea(usuario?.editor ? { entradaId: id } : { propuestaId: id });
     const publicado = await chat.pedir({
-      op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`,
+      op: 'publicar', canal, texto: `${texto.trim()}\n${pieza}`, respondeA, urgente: cuerpo.urgente === true,
       autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
     });
     if (publicado.error) return falla(400, publicado.error, 'El pendiente se guardó, pero el mensaje no se pudo publicar.');
@@ -272,14 +278,21 @@ export async function rutaChat(request, env, usuario, ruta) {
         evidencia: { de: quien.nombre ?? undefined, extracto: mensaje.texto.slice(0, 1000) },
       },
     };
+    // Se reserva el mensaje antes de escribir: un segundo pedido a la vez recibe 409.
+    const reserva = await chat.pedir({ op: 'reservarObservacion', id: mensaje.id });
+    if (reserva.error) return falla(409, 'ya', 'Ese mensaje ya se guardó como observación.');
     const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
     let r;
     try {
       r = await servicio.ejecutar([pedido], { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' });
     } catch (e) {
+      await chat.pedir({ op: 'liberarObservacion', id: mensaje.id });
       return falla(e?.codigo === 'conflicto' ? 409 : 400, e?.codigo ?? 'invalida', e?.message ?? 'No se pudo guardar la observación.');
     }
-    if (!r.ok) return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo guardar la observación.').join('; '));
+    if (!r.ok) {
+      await chat.pedir({ op: 'liberarObservacion', id: mensaje.id });
+      return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo guardar la observación.').join('; '));
+    }
     const id = r.resultados?.[0]?.id ?? null;
     const marcado = await chat.pedir({ op: 'marcarObservacion', id: mensaje.id, observacion: usuario?.editor ? { entradaId: id } : { propuestaId: id } });
     if (marcado.error) return falla(409, 'ya', 'La observación se guardó, pero el mensaje no se pudo marcar.');

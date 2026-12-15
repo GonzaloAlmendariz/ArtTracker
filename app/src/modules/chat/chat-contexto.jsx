@@ -130,7 +130,7 @@ export function useConversacion(canal, { visible = true } = {}) {
   const enviar = async (texto, opciones = {}) => {
     if (!chat || !canal || enviando) return false;
     setEnviando(true);
-    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto) : await chat.enviar(canal, texto, opciones);
+    const r = esTarea(texto) && chat.tarea ? await chat.tarea(canal, texto, opciones) : await chat.enviar(canal, texto, opciones);
     setEnviando(false);
     if (!r.ok) { setAviso(r.error); return false; }
     setAviso(null);

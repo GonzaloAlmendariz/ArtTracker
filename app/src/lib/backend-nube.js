@@ -372,8 +372,8 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
-      async tarea(canal, texto) {
-        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto } });
+      async tarea(canal, texto, { respondeA = null, urgente = false } = {}) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto, ...(respondeA ? { respondeA } : {}), ...(urgente ? { urgente: true } : {}) } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },

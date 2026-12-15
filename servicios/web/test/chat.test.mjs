@@ -214,6 +214,13 @@ test('/tarea: coordinación deja el compromiso; el equipo, una propuesta para co
   assert.equal(propuesta.operaciones[0].op, 'nota.registrar');
   assert.equal(d2.bitacora.length, d1.bitacora.length, 'lo del equipo no entra solo al plan');
 
+  const citada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Mandar la base', respondeA: cuerpo.mensaje.id, urgente: true } });
+  const conCita = (await citada.json()).mensaje;
+  assert.equal(conCita.respondeA.id, cuerpo.mensaje.id);
+  assert.equal(conCita.urgente, true);
+  const malCitada = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: '/tarea Otra', respondeA: 'nada' } });
+  assert.equal(malCitada.status, 400);
+
   const sinProyecto = await pedir(env, '/api/chat/tarea', { metodo: 'POST', cuerpo: { canal: 'general', texto: '/tarea algo' } });
   assert.equal(sinProyecto.status, 400);
 });
@@ -259,6 +266,12 @@ test('observación: coordinación la guarda en la bitácora; el equipo la propon
   assert.match(nota.texto, /^La base llegó con dos zonas de menos \(del chat/);
   const otraVez = await pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: propio.mensaje.id } });
   assert.equal(otraVez.status, 409);
+
+  const doble = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Dos clics a la vez' } })).json();
+  const antes = (await (await pedir(env, '/api/datos')).json()).bitacora.length;
+  const [a, b] = await Promise.all([1, 2].map(() => pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: doble.mensaje.id } })));
+  assert.deepEqual([a.status, b.status].sort(), [200, 409]);
+  assert.equal((await (await pedir(env, '/api/datos')).json()).bitacora.length, antes + 1, 'una sola nota');
 
   const deAna = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'En @[Estudio](proyecto:p1) cambió el plazo' } })).json();
   const sinProyecto = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'Hola' } })).json();
