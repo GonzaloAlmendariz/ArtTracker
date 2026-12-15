@@ -2,10 +2,12 @@
 // La usan la interfaz, la API (/api/v1), el MCP y el anotador. Funciones puras:
 // reciben el documento y devuelven otro; quien guarda es el anfitrión (store
 // de la app, Durable Object del Worker). Cada aplicación devuelve además un
-// registro {op, args, autor, canal, en} para la bitácora de operaciones.
+// registro {op, args, autor, autorId?, canal, en, resumen, objetivo} para el
+// registro de actividad del servidor.
 //
 // Pedido: { op: 'nota.registrar', args: {...}, motivo?: '...' }
-// Contexto: { canal: 'interfaz'|'api'|'mcp'|'anotador', autor, autorId, hoy, ahora }
+// Contexto: { canal: 'interfaz'|'anotador'|'sesion'|'api'|'mcp', autor, autorId, hoy, ahora }
+// «Mi perfil» solo firma en la app local ('interfaz', 'anotador'); ver yo() en catalogo.js.
 import { CATALOGO, ErrorOperacion, esPublica } from './catalogo.js';
 import { conDefectos, validarEsquema } from './esquema.js';
 import { creadosDe, diferencia, lineasDeCambios } from './diff.js';
@@ -92,6 +94,15 @@ export function previsualizar(datos, pedido, ctx = {}) {
   };
 }
 
+// Sobre qué cayó la operación, para el registro de actividad: lo creado, o
+// lo que nombran sus argumentos (id con su tipo, o el proyecto).
+function objetivoDe(args = {}, creados = []) {
+  if (creados[0]) return { tipo: creados[0].coleccion, id: creados[0].id };
+  if (typeof args.id === 'string' && args.id) return { tipo: typeof args.tipo === 'string' ? args.tipo : null, id: args.id };
+  if (typeof args.proyectoId === 'string' && args.proyectoId) return { tipo: 'proyecto', id: args.proyectoId };
+  return null;
+}
+
 // Aplica: devuelve los datos nuevos, el diff y el registro de la operación.
 export function aplicar(datos, pedido, ctx = {}) {
   const r = ejecutar(datos, pedido, ctx);
@@ -112,8 +123,11 @@ export function aplicar(datos, pedido, ctx = {}) {
       args: r.args,
       ...(pedido.motivo ? { motivo: String(pedido.motivo).slice(0, 300) } : {}),
       autor: r.ctx.autor ?? null,
+      ...(r.ctx.autorId ? { autorId: r.ctx.autorId } : {}),
       canal: r.ctx.canal,
       en: r.ctx.ahora,
+      resumen: r.resumen,
+      objetivo: objetivoDe(r.args, creados),
     },
   };
 }

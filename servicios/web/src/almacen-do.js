@@ -16,7 +16,8 @@ const DIA = 86400000;
 // acercarse a los 5 GB del plan gratuito).
 export const RETENCION = [
   { prefijo: 'respaldos/', dias: 90, maximo: 400 },
-  { prefijo: 'operaciones/', dias: 180, maximo: 20000 },
+  { prefijo: 'operaciones/', dias: 180, maximo: 20000 }, // viejo: ya no se escribe
+  { prefijo: 'actividad/', dias: 365, maximo: 50000 },
   { prefijo: 'accesos/intentos/', dias: 2, maximo: 100 },
 ];
 

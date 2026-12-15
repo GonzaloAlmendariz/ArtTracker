@@ -62,8 +62,12 @@ test('nota.registrar: vista previa sin cambiar datos y aplicar con registro', ()
   const nota = r.datos.bitacora.find((n) => n.id === r.id);
   assert.equal(nota.fecha, HOY);
   assert.equal(nota.tipo, 'decision');
-  assert.equal(nota.autorId, d.ajustes.miResponsableId);
-  assert.deepEqual(r.registro, { op: 'nota.registrar', args: pedido.args, motivo: 'correo del 21 jul', autor: 'clave-prueba', canal: 'api', en: ctx.ahora });
+  assert.ok(d.ajustes.miResponsableId, 'la demo tiene «Mi perfil»');
+  assert.equal(nota.autorId, null, 'por la API, «Mi perfil» no firma: sin autorId la nota queda sin autor');
+  assert.deepEqual(r.registro, {
+    op: 'nota.registrar', args: pedido.args, motivo: 'correo del 21 jul', autor: 'clave-prueba', canal: 'api', en: ctx.ahora,
+    resumen: r.resumen, objetivo: { tipo: 'bitacora', id: r.id },
+  });
   assert.equal(d.bitacora.length + 1, r.datos.bitacora.length, 'no muta la entrada');
 });
 
@@ -192,4 +196,39 @@ test('un proyecto cerrado responde conflicto con mensaje claro', () => {
   const r = previsualizar(cerrado, { op: 'nota.registrar', args: { proyectoId: d.proyectos[0].id, texto: 'x' } }, ctx);
   assert.equal(r.codigo, 'conflicto');
   assert.match(r.errores[0], /está cerrado/);
+});
+
+test('autoría: «Mi perfil» firma solo en la app local; en el servidor firma la persona del contexto', () => {
+  const d = datos();
+  const p = d.proyectos[0];
+  const perfil = d.ajustes.miResponsableId;
+  const otra = d.responsables.find((r) => r.estado !== 'retirado' && r.id !== perfil).id;
+  const pedido = { op: 'nota.registrar', args: { proyectoId: p.id, texto: 'Quién firma' } };
+  const autorDe = (c) => {
+    const r = aplicar(d, pedido, { ...ctx, ...c });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    return r.datos.bitacora.find((n) => n.id === r.id).autorId;
+  };
+  assert.equal(autorDe({ canal: 'interfaz' }), perfil, 'la app local usa «Mi perfil»');
+  assert.equal(autorDe({ canal: 'anotador' }), perfil, '«Pegar y anotar» en la app también');
+  assert.equal(autorDe({ canal: 'interfaz', autorId: otra }), otra, 'la persona del contexto gana a «Mi perfil»');
+  for (const canal of ['sesion', 'api', 'mcp', 'otro']) {
+    assert.equal(autorDe({ canal }), null, `${canal}: sin autorId no hay autor`);
+    assert.equal(autorDe({ canal, autorId: otra }), otra, `${canal}: firma la persona de la sesión`);
+  }
+  const retirada = { ...d, responsables: d.responsables.map((r) => (r.id === otra ? { ...r, estado: 'retirado' } : r)) };
+  const r = aplicar(retirada, pedido, { ...ctx, canal: 'sesion', autorId: otra });
+  assert.equal(r.datos.bitacora.find((n) => n.id === r.id).autorId, null, 'una persona retirada no firma');
+});
+
+test('reunion.registrar por la sesión web firma con la persona, nunca con «Mi perfil»', () => {
+  const d = datos();
+  const perfil = d.ajustes.miResponsableId;
+  const otra = d.responsables.find((r) => r.estado !== 'retirado' && r.id !== perfil).id;
+  const pedido = { op: 'reunion.registrar', args: { notas: [{ proyectoId: d.proyectos[0].id, texto: 'Acuerdo de la reunión' }] } };
+  const sinPersona = aplicar(d, pedido, { ...ctx, canal: 'sesion' });
+  assert.equal(sinPersona.datos.bitacora.find((n) => n.id === sinPersona.id).autorId, null);
+  const conPersona = aplicar(d, pedido, { ...ctx, canal: 'sesion', autorId: otra });
+  assert.equal(conPersona.datos.bitacora.find((n) => n.id === conPersona.id).autorId, otra);
+  assert.equal(conPersona.registro.autorId, otra);
 });

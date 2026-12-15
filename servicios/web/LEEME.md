@@ -14,15 +14,18 @@ vivan en una sola máquina.
   se rechaza y la app pide recargar. Nada se pisa en silencio.
 - **Respaldos**: el primer guardado de cada hora (hora de Lima) deja una copia
   del estado anterior en `respaldos/`. El propio almacén borra los respaldos de
-  más de 90 días (máximo 400) y los registros de operaciones de más de 180.
+  más de 90 días (máximo 400) y el registro de actividad de más de 365 (máximo
+  50 000 archivos; ver «Registro de actividad»).
 - **Acceso (por defecto, sin tarjeta)**: enlaces personales
   (`src/enlaces.js`). El dueño abre `https://<dominio>/entrar#<token>` y queda
   una cookie de sesión firmada (HttpOnly, Secure, SameSite=Strict, 30 días).
   Del token del dueño solo se guarda el hash (secreto `ENLACE_DUENO_HASH`);
   `SESION_FIRMA` firma las cookies (cambiarlo cierra todas las sesiones). Los
   enlaces del equipo los crea un editor con `POST /api/enlaces`
-  (`{ "nombre", "correo", "editor": false }`; la dirección se ve una sola vez),
-  se guardan como hash y se revocan con `POST /api/enlaces/<id>/revocar`.
+  (`{ "nombre", "correo", "editor": false, "personaId"? }`; la dirección se ve
+  una sola vez). Con `personaId` (una persona activa de Equipo) el enlace queda
+  atado a esa persona: el correo y el nombre salen de ella si no vienen. Los
+  enlaces se guardan como hash y se revocan con `POST /api/enlaces/<id>/revocar`.
   Máximo 10 intentos fallidos por hora por IP (sin tope global, para que nadie
   bloquee al dueño). `publicar.sh` crea el enlace del dueño y lo deja copiado.
   La app (sin datos) es pública; la API no.
@@ -61,15 +64,18 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 
 | Ruta | Quién | Qué hace |
 | --- | --- | --- |
-| `GET /api/yo` | cualquier login | correo y si puede editar |
+| `GET /api/yo` | cualquier login | correo y si puede editar; `personaId` y `nombre` si la sesión se une a una persona del equipo |
 | `GET /api/datos` | editores | datos completos con `ETag` |
-| `PUT /api/datos` | editores | guarda con `If-Match: <etag>` o `If-None-Match: *` la primera vez |
+| `PUT /api/datos` | editores | guarda con `If-Match: <etag>` o `If-None-Match: *` la primera vez; deja una entrada `guardado_completo` en el registro |
+| `POST /api/operaciones` | editores, solo la propia app | `{ "operaciones": [{ "op", "args", "motivo" }], "vistaPrevia"?, "version"? }` (o `If-Match`); aplica con `crearServicio` y firma con la persona de la sesión (canal `sesion`). Responde como `POST /api/v1/lote` (`{ ok, vista_previa, resultados, lineas, version }` + `ETag`; errores `{ ok: false, codigo, errores }`) |
+| `GET /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…` | editores | registro de actividad, de lo más nuevo a lo más viejo (por omisión, los últimos 7 días de Lima y 200 entradas; máximo 366 días y 1000) |
 | `GET /api/consulta` | cualquier login | cronograma de solo lectura, sin secretos |
 | `GET /api/exportar` | editores | descarga sin secretos |
 | `GET /api/respaldos` y `/api/respaldos/<id>` | editores | respaldos por hora |
 | `GET /api/claves` | editores | claves de API (sin el hash) |
 | `POST /api/claves` | editores | `{ "nombre", "alcance": ["leer"] \| ["leer","proponer"] \| ["leer","escribir"] }` («proponer»: solo `propuestas.crear`); devuelve la clave `at_…` una sola vez |
 | `POST /api/claves/<id>/revocar` | editores | la clave deja de servir al instante |
+| `GET /api/enlaces`, `POST /api/enlaces`, `POST /api/enlaces/<id>/revocar` | editores | enlaces personales (ver «Acceso») |
 | `/api/v1/*` | clave de API | API abierta (ver `docs/tecnico/api.md`); `openapi.json` es público |
 | `/mcp` | clave de API | servidor MCP (Streamable HTTP) con las mismas operaciones |
 
@@ -80,8 +86,29 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
 2. En Claude, Codex u otro cliente MCP: servidor `https://<dominio>/mcp` con
    cabecera `Authorization: Bearer at_…`. Para REST, la misma cabecera contra
    `https://<dominio>/api/v1`.
-3. Cada escritura queda registrada en el almacén (`operaciones/<fecha>/…`): quién
-   (la clave), qué operación y cuándo.
+3. Cada escritura queda en el registro de actividad: quién (el nombre de la
+   clave), qué operación, sobre qué y cuándo.
+
+## Quién hizo cada cambio y registro de actividad
+
+- **Quién llama**: la sesión (enlace personal, Access o modo local) da un
+  correo; el Worker lo une en cada petición con la persona activa de
+  `datos.responsables` cuyo `correo` coincide (recortado, sin mayúsculas), o
+  con la persona del enlace si se creó con `personaId`
+  (`app/src/lib/identidad.js`). Un cambio de correo en Equipo se nota en la
+  siguiente petición. Con acceso abierto no se une a nadie.
+- **Autoría**: lo que se aplica en el servidor (`/api/operaciones`, API v1,
+  MCP) firma solo con la persona de la sesión (`autorId`); si no hay, queda sin
+  autor. «Mi perfil» (`ajustes.miResponsableId`) es un ajuste compartido del
+  documento y solo firma en la app local.
+- **Registro de actividad**: uno solo, lo escribe el Worker en
+  `actividad/<día de Lima>/<instante>-<aleatorio>.json`. Cada entrada:
+  `{ en, quien: { correo, personaId, nombre }, canal, accion, objetivo, resumen }`,
+  con canal `sesion`, `api`, `mcp`, `guardado` (PUT `/api/datos`) o `acceso`
+  (crear y revocar enlaces y claves; nunca guarda la clave ni el token). Si
+  escribirlo falla, se avisa en consola y el guardado sigue. Los registros
+  viejos de `operaciones/<fecha>/…` ya no se escriben, pero `/api/actividad`
+  los sigue mostrando hasta que la retención los borre.
 
 ## Acceso abierto (temporal)
 

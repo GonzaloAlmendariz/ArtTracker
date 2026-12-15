@@ -74,18 +74,6 @@ nombren a alguien se traducen a roles o ajustes.
 - **Estado:** pendiente del dueño. Puede hacerlo en sus vacaciones (18 dic a
   10 ene).
 
-### C3. Entrar con Google hecho en la app o con Cloudflare Access
-
-- **Qué decidir:** dónde se comprueba quién entra.
-- **Por qué importa:** con Cloudflare Access el control queda fuera de la app y
-  no conoce los roles; hecho en el Worker, la app sabe quién es cada persona.
-- **Opciones:** «Entrar con Google» dentro del Worker (comprueba la firma, el
-  correo verificado y que la persona esté activa, y entrega la cookie de sesión
-  con su rol); o Cloudflare Access delante.
-- **Sugerencia:** dentro del Worker.
-- **Frena:** tanda 2.
-- **Estado:** abierta (propuesta publicada; sin respuesta).
-
 ### C4. Quiénes prueban primero
 
 - **Qué decidir:** qué personas del equipo usan la app primero.
@@ -319,6 +307,7 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 | El alcance llega hasta la versión 2, empezando por la 1 | 14 dic 2026 | «Me queod con la version 2 no la tres» |
 | El equipo puede ver y revisar el trabajo de los demás; solo coordinación ve la gestión del equipo, quiénes lo forman, la proyección de carga y el cierre de un servicio | 14 dic 2026 | «lo que no peude revisar es lo que me correposnde a mi como anialsta, que es la gesiotn dle equipo, quienes conforman el equipo, las poryecciones de carga, dar por cerraod un sericios» |
 | Los archivos del chat van solo como enlace de Drive, sin subida directa | 14 dic 2026 | elegido sobre la propuesta |
+| «Entrar con Google» se comprueba dentro de la app (el Worker), sin Cloudflare Access delante | 15 dic 2026 | eligió «Dentro de la app (Worker)» en la tarjeta |
 | La app es general y configurable: roles y opciones en lugar de nombres propios | 14 dic 2026 | «Entiendo de que sea adaptado a mi uso personal, pero eso no quiere decir que no sea una app generalista que otra persona pueda utilizar también» |
 | Los entregables se definen al inicio del proyecto y se unen al cronograma | 15 dic 2026 | «creo que no hay una forma muy como clara al inicio de decir, mira, los entregables son estos» |
 | Lo que va al cliente lleva dos fechas, la comprometida con el cliente y la de trabajo; lo interno, una sola | 15 dic 2026 | «Sí a las dos fechas» |

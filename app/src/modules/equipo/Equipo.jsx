@@ -5,7 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../../lib/store.jsx';
 import {
   contar, hoyISO, lunesDe, addDays, matrizCarga, fmtCorto, diasLaborables, feriadosSet, rangoMicro,
-  ROL_LABEL, ESTADO_LABEL, factorDeEsfuerzo,
+  ROL_LABEL, ESTADO_LABEL, factorDeEsfuerzo, correoEnUso, correoValido, normalizarCorreo,
   esfuerzoDeActividadPersona, grupoMedidoId, responsableMedible, responsablesDeActividad, responsablesMedibles,
 } from '../../lib/domain.js';
 import { horasADias, leerDisponibilidadSemanal } from '../../lib/availability.js';
@@ -585,16 +585,28 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
   // Con un solo grupo, la persona nueva entra en él: dejarla «Sin grupo» la
   // sacaba de la carga medida sin que nadie lo decidiera.
   const abrirNuevo = () => setFormPersona({
-    id: null, nombre: '', rol: 'sin_definir',
+    id: null, nombre: '', rol: 'sin_definir', correo: '',
     grupoId: (data.gruposEquipo ?? []).length === 1 ? data.gruposEquipo[0].id : null,
   });
   const abrirEdicion = (persona) => setFormPersona({
     id: persona.id, nombre: persona.nombre, rol: persona.rol, grupoId: persona.grupoId ?? null,
+    correo: persona.correo ?? '',
   });
   const opcionesGrupo = [
     { value: '', label: 'Sin grupo' },
     ...(data.gruposEquipo ?? []).map((grupo) => ({ value: grupo.id, label: grupo.nombre })),
   ];
+  // Correo opcional de la persona: vacío se acepta; si viene, debe tener
+  // forma de correo y no estar ya en otra ficha (activa o retirada).
+  const correoPersona = formPersona ? normalizarCorreo(formPersona.correo) : null;
+  const correoPersonaInvalido = Boolean(correoPersona) && !correoValido(correoPersona);
+  const correoPersonaRepetido = Boolean(correoPersona) && !correoPersonaInvalido
+    && correoEnUso(data, correoPersona, formPersona?.id ?? null);
+  const faltantesPersona = formPersona ? [
+    !formPersona.nombre.trim() && 'nombre y apellido',
+    correoPersonaInvalido && 'un correo válido',
+    correoPersonaRepetido && 'un correo que no use otra persona',
+  ] : [];
   const nombreGrupoDuplicado = formGrupo && (data.gruposEquipo ?? []).some((grupo) =>
     grupo.id !== formGrupo.id
     && grupo.nombre.localeCompare(formGrupo.nombre.trim(), 'es', { sensitivity: 'base' }) === 0);
@@ -804,11 +816,25 @@ export default function Equipo({ abrirProyecto, equipoSeccion = 'integrantes', s
               value={formPersona.grupoId ?? ''}
               onChange={(v) => setFormPersona({ ...formPersona, grupoId: v || null })}
             />
+            <TextInput
+              type="email"
+              label="Correo"
+              description="Opcional. Con este correo entra a la versión web."
+              value={formPersona.correo ?? ''}
+              placeholder="nombre@ejemplo.com"
+              status={correoPersonaInvalido
+                ? { type: 'error', message: 'Escribe un correo completo, como nombre@ejemplo.com.' }
+                : correoPersonaRepetido
+                  ? { type: 'error', message: 'Otra persona del equipo ya usa este correo.' }
+                  : undefined}
+              onChange={(v) => setFormPersona({ ...formPersona, correo: v })}
+            />
             <div className="dialog-actions">
-              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={[!formPersona.nombre.trim() && 'nombre y apellido']} />
+              <AvisoFaltante id="faltante-persona" accion={formPersona.id ? 'guardar' : 'agregarla'} faltantes={faltantesPersona} />
               <Button label="Cancelar" variant="ghost" onClick={() => setFormPersona(null)} />
-              <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary" isDisabled={!formPersona.nombre.trim()}
-                {...motivoFaltante('faltante-persona', [!formPersona.nombre.trim() && 'nombre y apellido'])}
+              <Button label={formPersona.id ? 'Guardar cambios' : 'Agregar al equipo'} variant="primary"
+                isDisabled={faltantesPersona.some(Boolean)}
+                {...motivoFaltante('faltante-persona', faltantesPersona)}
                 onClick={() => {
                   mutate(formPersona.id
                     ? mut.updResponsable(formPersona.id, formPersona)

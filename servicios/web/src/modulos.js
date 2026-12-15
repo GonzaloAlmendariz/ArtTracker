@@ -11,25 +11,32 @@
 //   leer()     → { datos (ya migrados), version }        version = etag sin comillas
 //   escribir({ datos, versionAnterior, registros })      → { version }
 //              si otro guardó antes, lanza { codigo: 'conflicto_version' }
-//   Los registros (bitácora de operaciones) se guardan en
-//   operaciones/<AAAA-MM-DD>/<instante>-<aleatorio>.json, hasta la fase del
-//   Durable Object.
+//   Los registros de cada operación aplicada van al registro de actividad
+//   (actividad/<día de Lima>/…, ver actividad.js). Antes iban a
+//   operaciones/<día>/…; eso ya no se escribe, pero actividad.js lo sigue
+//   leyendo hasta que la retención lo borre. Si escribir el registro falla,
+//   el guardado ya hecho no se deshace ni se informa como error.
 import { crearManejadorApi } from '../../../app/src/lib/operaciones/http.js';
 import { crearManejadorMcp } from '../../../app/src/lib/operaciones/mcp.js';
 import { autenticadorPorClaves, generarClave } from '../../../app/src/lib/operaciones/servicio.js';
 import { migrarDatos } from '../../../app/src/lib/domain.js';
 import { seedData } from '../../../app/src/lib/seed.js';
-import { escribir, horaLima, leer } from './datos.js';
+import { escribir, leer } from './datos.js';
+import { entradasDeRegistros, registrarActividad } from './actividad.js';
 import { bucketDe } from './almacen-do.js';
 
 export const CLAVE_CLAVES = 'claves/api.json';
+// Prefijo viejo de los registros de operaciones (solo lectura; ver actividad.js).
 export const PREFIJO_OPERACIONES = 'operaciones/';
 // «proponer»: además de leer, solo propuestas.crear (la persona las acepta).
 const ALCANCES = [['leer'], ['leer', 'proponer'], ['leer', 'escribir']];
 
 const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '') || null;
 
-export function almacenR2(bucket) {
+// quien: la persona de la sesión web ({ correo, personaId, nombre }) para el
+// registro de actividad; sin él (API, MCP), el registro usa el autor de cada
+// operación (el nombre de la clave).
+export function almacenR2(bucket, { quien = null } = {}) {
   return {
     async leer() {
       const leido = await leer(bucket);
@@ -51,15 +58,7 @@ export function almacenR2(bucket) {
         error.codigo = resultado.estado === 412 ? 'conflicto_version' : 'invalida';
         throw error;
       }
-      if (registros.length) {
-        const ahora = Date.now();
-        const aleatorio = crypto.randomUUID().slice(0, 8);
-        await bucket.put(
-          `${PREFIJO_OPERACIONES}${horaLima(ahora).slice(0, 10)}/${new Date(ahora).toISOString()}-${aleatorio}.json`,
-          JSON.stringify(registros),
-          { httpMetadata: { contentType: 'application/json' } },
-        );
-      }
+      if (registros.length) await registrarActividad(bucket, entradasDeRegistros(registros, quien));
       return { version: sinComillas(resultado.etag) };
     },
   };

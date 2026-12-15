@@ -24,6 +24,9 @@
 // Los enlaces del equipo los crea un editor (POST /api/enlaces); se guardan
 // solo como hash en el almacén (accesos/enlaces.json) y se pueden revocar: la
 // sesión de un enlace revocado deja de servir en la siguiente petición.
+// Un enlace puede ir atado a una persona del equipo (personaId); el Worker
+// une la sesión con la persona leyendo los datos en cada petición (ver
+// app/src/lib/identidad.js), así que aquí solo se guarda el id.
 export const CLAVE_ENLACES = 'accesos/enlaces.json';
 export const COOKIE = 'at_sesion';
 const DURACION = 30 * 86400;
@@ -69,7 +72,9 @@ const publico = ({ hash: _hash, ...resto }) => resto;
 
 export const listarEnlaces = async (bucket) => (await leerEnlaces(bucket)).map(publico);
 
-export async function crearEnlace(bucket, { nombre, correo, editor = false, creadoPor }) {
+// personaId: la persona del equipo a la que va el enlace (opcional). Quien
+// llama ya comprobó que existe y le pasó su correo si no venía otro.
+export async function crearEnlace(bucket, { nombre, correo, editor = false, creadoPor, personaId }) {
   const limpio = String(nombre ?? '').trim().slice(0, 80);
   if (!limpio) return { ok: false, error: 'Ponle un nombre al enlace (a quién es).' };
   const token = generarToken();
@@ -78,6 +83,7 @@ export async function crearEnlace(bucket, { nombre, correo, editor = false, crea
     nombre: limpio,
     correo: String(correo ?? '').trim().toLowerCase().slice(0, 120) || null,
     editor: editor === true,
+    ...(typeof personaId === 'string' && personaId.trim() ? { personaId: personaId.trim().slice(0, 80) } : {}),
     hash: await hashToken(token),
     creadoPor: creadoPor ?? null,
     creado: new Date().toISOString(),
@@ -144,8 +150,9 @@ const cookieDe = (request) => {
   return null;
 };
 
-// Cookie → { correo, editor } o null. Los enlaces del equipo se revisan
-// contra la lista en cada petición, para que revocar sea inmediato.
+// Cookie → { correo, editor } (+ id y personaId del enlace del equipo) o
+// null. Los enlaces del equipo se revisan contra la lista en cada petición,
+// para que revocar sea inmediato.
 export async function quienPorSesion(request, env, bucket, { ahora = Date.now() } = {}) {
   if (!enlacesActivos(env)) return null;
   const valor = cookieDe(request);
@@ -169,7 +176,10 @@ export async function quienPorSesion(request, env, bucket, { ahora = Date.now() 
   if (datos.id === 'dueno') return { correo: datos.correo, editor: true };
   const enlace = (await leerEnlaces(bucket)).find((e) => e.id === datos.id);
   if (!enlace || enlace.revocado) return null;
-  return { correo: enlace.correo ?? enlace.nombre, editor: enlace.editor };
+  return {
+    id: enlace.id, correo: enlace.correo ?? enlace.nombre, editor: enlace.editor,
+    ...(enlace.personaId ? { personaId: enlace.personaId } : {}),
+  };
 }
 
 // La página /entrar: lee el token del fragmento, lo manda y entra a la app.

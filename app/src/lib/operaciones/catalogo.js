@@ -65,11 +65,20 @@ const origenValido = (d, origen) => {
   const nota = (d.bitacora ?? []).find((n) => n.id === origen.entradaId) ?? falla(`No existe la nota ${origen.entradaId}`, 'no_encontrado');
   return { origen: { reunionId: nota.reunionId ?? null, entradaId: nota.id, linea: origen.linea ?? null } };
 };
-// Quien registra: la persona del contexto o «Mi perfil», solo si está activa
-// en el equipo. Sin perfil (o con uno vacío), la nota queda sin autor.
+// Quien registra: la persona del contexto (ctx.autorId), solo si está activa
+// en el equipo. «Mi perfil» (ajustes.miResponsableId) es un ajuste compartido
+// del documento: solo vale en la app local (canales 'interfaz' y 'anotador',
+// que es «Pegar y anotar» dentro de la app). En el servidor (sesión web, API,
+// MCP) el autor sale solo de ctx.autorId: si no hay, la nota queda sin autor
+// en vez de firmarse con el perfil de otra persona. `canalOrigen` conserva el
+// canal real cuando una operación interna se ejecuta como 'interfaz'
+// (aceptar una propuesta).
+const CANALES_CON_PERFIL = new Set(['interfaz', 'anotador']);
+const perfilLocalVale = (ctx) => CANALES_CON_PERFIL.has(ctx?.canalOrigen ?? ctx?.canal ?? 'interfaz');
 const yo = (d, ctx) => {
   const activos = new Set((d.responsables ?? []).filter((r) => r.estado !== 'retirado').map((r) => r.id));
-  return [ctx.autorId, d.ajustes?.miResponsableId].find((id) => id && activos.has(id)) ?? null;
+  const candidatos = perfilLocalVale(ctx) ? [ctx.autorId, d.ajustes?.miResponsableId] : [ctx.autorId];
+  return candidatos.find((id) => id && activos.has(id)) ?? null;
 };
 const faseDe = (p, fecha) => {
   const fases = [...(p.etapas ?? [])].filter((e) => e.inicio && e.fin).sort((a, b) => a.inicio.localeCompare(b.inicio));
@@ -588,7 +597,7 @@ const definiciones = [
       if (elegidas && operaciones.length !== elegidas.size) falla('Alguna operación elegida no existe en la propuesta');
       let siguiente = d;
       if (operaciones.length) {
-        const r = aplicarLote(d, operaciones, { ...ctx, canal: 'interfaz' });
+        const r = aplicarLote(d, operaciones, { ...ctx, canal: 'interfaz', canalOrigen: ctx.canalOrigen ?? ctx.canal });
         if (!r.ok) falla(`No se puede aplicar (operación ${r.indice + 1}, ${r.op}): ${[].concat(r.errores).join('; ')}`, r.codigo === 'invalida' ? 'invalida' : 'conflicto');
         siguiente = r.datos;
       }

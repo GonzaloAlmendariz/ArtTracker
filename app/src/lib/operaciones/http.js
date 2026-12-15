@@ -13,7 +13,7 @@ import { documentoOpenApi } from './openapi.js';
 
 const TOPE_CUERPO = 256 * 1024;
 
-const ESTADO_POR_CODIGO = {
+export const ESTADO_POR_CODIGO = {
   invalida: 422, sin_efecto: 422, no_encontrado: 404, desconocida: 404,
   no_permitida: 403, conflicto: 409, version_distinta: 412,
 };
@@ -29,7 +29,7 @@ const json = (cuerpo, estado = 200, extra = {}) => new Response(JSON.stringify(c
 });
 const error = (estado, codigo, mensaje, extra) => json({ ok: false, codigo, errores: [].concat(mensaje) }, estado, extra);
 
-async function leerCuerpo(request) {
+export async function leerCuerpo(request) {
   const largo = Number(request.headers.get('content-length') ?? 0);
   if (largo > TOPE_CUERPO) throw new ErrorServicio('Cuerpo demasiado grande', 'demasiado_grande');
   const texto = await request.text();
