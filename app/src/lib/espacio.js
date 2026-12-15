@@ -20,6 +20,15 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
     Object.freeze({ id: 'interno', nombre: 'Interno' }),
     Object.freeze({ id: 'externo', nombre: 'Externo' }),
   ]),
+  // Tipos de producto de la lista «Lo que entregamos».
+  tiposEntregable: Object.freeze([
+    Object.freeze({ id: 'instrumento', nombre: 'Instrumento' }),
+    Object.freeze({ id: 'base-de-datos', nombre: 'Base de datos' }),
+    Object.freeze({ id: 'informe', nombre: 'Informe' }),
+    Object.freeze({ id: 'reporte-de-avance', nombre: 'Reporte de avance' }),
+    Object.freeze({ id: 'presentacion', nombre: 'Presentación' }),
+    Object.freeze({ id: 'otro', nombre: 'Otro' }),
+  ]),
   // Pasos de «Dar por cerrado un servicio».
   plantillaCierre: Object.freeze([
     'Reunión de cierre',
@@ -29,13 +38,25 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
   ]),
   // El equipo puede abrir su vista. Apagado hasta la prueba con el equipo.
   equipoAbierto: false,
+  // Días y horario de trabajo de quien no tiene los suyos (tanda 6,
+  // lib/jornada.js). Los días van de 0 (domingo) a 6 (sábado).
+  jornada: Object.freeze({ dias: Object.freeze([1, 2, 3, 4, 5]), inicio: '08:00', fin: '17:00' }),
+  // Para cuándo se arma el Estado semanal: el día y la hora de la reunión de
+  // estatus (lib/estado-semanal.js).
+  estadoSemanal: Object.freeze({ dia: 1, hora: '10:00' }),
+  // Plantilla con que se exportan las observaciones de una ronda
+  // (lib/exportar-observaciones.js): encabezado y columnas en orden.
+  plantillaObservaciones: Object.freeze({
+    encabezado: 'Observaciones a {entregable}\n{proyecto} · Ronda {ronda} · {fecha}',
+    columnas: Object.freeze(['numero', 'punto', 'ubicacion', 'observacion', 'estado']),
+  }),
 });
 
 const idDe = (nombre) => texto(nombre).toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-function tiposClienteDe(valor) {
-  if (!Array.isArray(valor)) return ESPACIO_POR_DEFECTO.tiposCliente.map((t) => ({ ...t }));
+function tiposDe(valor, porDefecto, max = 12) {
+  if (!Array.isArray(valor)) return porDefecto.map((t) => ({ ...t }));
   const vistos = new Set();
   return valor.flatMap((t) => {
     const nombre = texto(typeof t === 'string' ? t : t?.nombre, 40);
@@ -43,7 +64,57 @@ function tiposClienteDe(valor) {
     if (!nombre || !id || vistos.has(id)) return [];
     vistos.add(id);
     return [{ id, nombre }];
-  }).slice(0, 12);
+  }).slice(0, max);
+}
+const tiposClienteDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposCliente);
+const tiposEntregableDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposEntregable, 20);
+
+// Hora «HH:MM» de 00:00 a 23:59, o null.
+export const horaValida = (valor) => (typeof valor === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(valor) ? valor : null);
+
+export function jornadaNormalizada(valor, base = ESPACIO_POR_DEFECTO.jornada) {
+  const j = objeto(valor);
+  const dias = Array.isArray(j.dias)
+    ? [...new Set(j.dias.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+    : [...base.dias];
+  const inicio = horaValida(j.inicio) ?? base.inicio;
+  const fin = horaValida(j.fin) ?? base.fin;
+  return { dias, inicio, fin: fin > inicio ? fin : base.fin > inicio ? base.fin : inicio };
+}
+
+function estadoSemanalDe(valor) {
+  const e = objeto(valor);
+  const dia = Number(e.dia);
+  return {
+    dia: Number.isInteger(dia) && dia >= 0 && dia <= 6 ? dia : ESPACIO_POR_DEFECTO.estadoSemanal.dia,
+    hora: horaValida(e.hora) ?? ESPACIO_POR_DEFECTO.estadoSemanal.hora,
+  };
+}
+
+// Columnas que sabe llenar la exportación de observaciones.
+export const COLUMNAS_OBSERVACIONES = Object.freeze([
+  Object.freeze({ id: 'numero', nombre: 'N.°' }),
+  Object.freeze({ id: 'punto', nombre: 'Punto de la pauta' }),
+  Object.freeze({ id: 'ubicacion', nombre: 'Dónde' }),
+  Object.freeze({ id: 'observacion', nombre: 'Observación' }),
+  Object.freeze({ id: 'estado', nombre: 'Estado' }),
+  Object.freeze({ id: 'ronda', nombre: 'Ronda' }),
+  Object.freeze({ id: 'fecha', nombre: 'Fecha' }),
+  Object.freeze({ id: 'entregable', nombre: 'Producto' }),
+  Object.freeze({ id: 'proyecto', nombre: 'Proyecto' }),
+]);
+const IDS_COLUMNAS = new Set(COLUMNAS_OBSERVACIONES.map((c) => c.id));
+
+function plantillaObservacionesDe(valor) {
+  const p = objeto(valor);
+  const base = ESPACIO_POR_DEFECTO.plantillaObservaciones;
+  const columnas = Array.isArray(p.columnas)
+    ? [...new Set(p.columnas.filter((c) => IDS_COLUMNAS.has(c)))]
+    : [...base.columnas];
+  return {
+    encabezado: typeof p.encabezado === 'string' ? p.encabezado.slice(0, 400) : base.encabezado,
+    columnas: columnas.includes('observacion') ? columnas : [...columnas, 'observacion'],
+  };
 }
 
 function pasosDe(valor) {
@@ -57,8 +128,12 @@ export function leerEspacio(data) {
     organizacion: texto(guardado.organizacion) || ESPACIO_POR_DEFECTO.organizacion,
     metodologia: texto(guardado.metodologia) || ESPACIO_POR_DEFECTO.metodologia,
     tiposCliente: tiposClienteDe(guardado.tiposCliente),
+    tiposEntregable: tiposEntregableDe(guardado.tiposEntregable),
     plantillaCierre: pasosDe(guardado.plantillaCierre),
     equipoAbierto: guardado.equipoAbierto === true,
+    jornada: jornadaNormalizada(guardado.jornada),
+    estadoSemanal: estadoSemanalDe(guardado.estadoSemanal),
+    plantillaObservaciones: plantillaObservacionesDe(guardado.plantillaObservaciones),
   };
 }
 
@@ -71,14 +146,33 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('organizacion' in c) siguiente.organizacion = texto(c.organizacion);
   if ('metodologia' in c) siguiente.metodologia = texto(c.metodologia);
   if ('tiposCliente' in c) siguiente.tiposCliente = tiposClienteDe(lista(c.tiposCliente));
+  if ('tiposEntregable' in c) siguiente.tiposEntregable = tiposEntregableDe(lista(c.tiposEntregable));
   if ('plantillaCierre' in c) siguiente.plantillaCierre = pasosDe(lista(c.plantillaCierre));
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
+  if ('jornada' in c) siguiente.jornada = jornadaNormalizada(c.jornada);
+  if ('estadoSemanal' in c) siguiente.estadoSemanal = estadoSemanalDe(c.estadoSemanal);
+  if ('plantillaObservaciones' in c) siguiente.plantillaObservaciones = plantillaObservacionesDe(c.plantillaObservaciones);
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };
 };
+
+// Nombre del tipo de cliente de un proyecto (campo `tipoProyecto`, cuyos
+// valores de siempre, interno y externo, son los tipos de partida). Un tipo
+// que ya no está en la lista se muestra tal cual, sin perderlo.
+export function nombreTipoCliente(data, id) {
+  if (!id) return '';
+  const tipo = leerEspacio(data).tiposCliente.find((t) => t.id === id);
+  return tipo?.nombre ?? String(id).charAt(0).toUpperCase() + String(id).slice(1);
+}
+
+// Opciones para elegir el tipo de cliente; incluye el actual aunque ya no esté.
+export function opcionesTipoCliente(data, actual = null) {
+  const tipos = leerEspacio(data).tiposCliente;
+  return actual && !tipos.some((t) => t.id === actual) ? [...tipos, { id: actual, nombre: nombreTipoCliente(data, actual) }] : tipos;
+}
 
 // Lo que el equipo puede leer del espacio: nombres y etiquetas, nunca la
 // plantilla de cierre ni el interruptor.
 export function espacioPublico(data) {
-  const { organizacion, metodologia, tiposCliente } = leerEspacio(data);
-  return { organizacion, metodologia, tiposCliente };
+  const { organizacion, metodologia, tiposCliente, tiposEntregable } = leerEspacio(data);
+  return { organizacion, metodologia, tiposCliente, tiposEntregable };
 }

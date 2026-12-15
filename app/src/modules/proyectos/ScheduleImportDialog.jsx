@@ -5,7 +5,8 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
-import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, normalizarTexto, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
+import OrdenarImportacion from './OrdenarImportacion.jsx';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
@@ -54,7 +55,7 @@ function defaultMappings(plan, data) {
 
 function StepRail({ step }) {
   return <ol className="schedule-import-steps" aria-label="Progreso de importación">
-    {['Archivo y destino', 'Revisión', 'Confirmación'].map((label, index) => {
+    {['Archivo y destino', 'Revisión', 'Macros y micros', 'Confirmación'].map((label, index) => {
       const number = index + 1;
       return <li key={label} className={number === step ? 'is-active' : number < step ? 'is-done' : ''} aria-current={number === step ? 'step' : undefined}>
         <span>{number}</span><strong>{label}</strong>
@@ -150,13 +151,17 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setConfirmed(false);
   };
 
+  // Al reimportar, las filas cuya macro ya tiene micros propias siguen como macro.
+  const bloqueadas = useMemo(() => (plan && projectId && existingCount > 0
+    ? filasQueSiguenComoMacro(data, projectId, plan) : new Set()), [data, projectId, plan, existingCount]);
+  const actividadesOrdenables = useMemo(() => (plan ? sinMicrosBloqueadas(plan.activities, bloqueadas) : []), [plan, bloqueadas]);
   const reviewedPlan = useMemo(() => plan ? {
     ...plan,
-    activities: plan.activities.map((activity) => ({
+    activities: conFechasDeMacrosOrdenadas(actividadesOrdenables).map((activity) => ({
       ...activity,
       responsibleId: mappings[activity.responsibleRaw] || null,
     })),
-  } : null, [mappings, plan]);
+  } : null, [mappings, plan, actividadesOrdenables]);
   const selectedActivities = reviewedPlan?.activities.filter((item) => item.include !== false) ?? [];
   const invalidActivities = selectedActivities.filter((item) => !item.name.trim() || !item.phase || !item.start || !item.end || item.end < item.start);
   const comparison = useMemo(() => reviewedPlan && projectId
@@ -282,7 +287,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
 
       {step === 2 && plan && <div className="schedule-import-stage is-review">
         <header className="schedule-review-head">
-          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.length} macros y micros seleccionadas, {phaseOptions.length} fases, versión {plan.version ?? 'sin fecha declarada'}</p></div>
+          <div><span className="micro-label">Interpretación propuesta</span><h3>{file.name}</h3><p>{selectedActivities.length} de {plan.activities.filter((item) => !item.nueva).length} macros y micros seleccionadas, {phaseOptions.length} fases, versión {plan.version ?? 'sin fecha declarada'}</p></div>
           <span className={`schedule-confidence is-${plan.confidence}`}><i />{CONFIDENCE_LABEL[plan.confidence]}</span>
         </header>
         {plan.warnings.length > 0 && <div className="schedule-warning"><IconAlerta aria-hidden="true" /><div><strong>Aspectos que requieren revisión</strong>{plan.warnings.map((warning) => <p key={warning}>{warning}</p>)}</div></div>}
@@ -311,8 +316,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada actividad del Excel se crea como una macro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
-              <tbody>{plan.activities.map((activity) => {
+              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada fila entra como macro; una de 1 o 2 días dentro de otra puede entrar como su micro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
+              <tbody>{plan.activities.filter((activity) => !activity.nueva).map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
                 return <Fragment key={activity.key}><tr className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
@@ -333,7 +338,12 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
         </section>
       </div>}
 
-      {step === 3 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
+      {step === 3 && plan && <div className="schedule-import-stage is-review">
+        <OrdenarImportacion activities={actividadesOrdenables} bloqueadas={bloqueadas} phaseOptions={phaseOptions}
+          onChange={(activities) => { setPlan((current) => ({ ...current, activities })); setConfirmed(false); }} />
+      </div>}
+
+      {step === 4 && reviewedPlan && project && <div className="schedule-import-stage is-confirm">
         <header className="schedule-confirm-hero"><span><IconCompuerta aria-hidden="true" /></span><div><small>Confirmación final</small><h3>{project.nombre} ({project.codigo})</h3><p>No se aplicará ningún cambio hasta que confirmes.</p></div></header>
         {existingCount > 0 ? <section className="schedule-mode-grid">
           <label className={mode === 'integrate' ? 'is-selected' : ''}><input type="radio" name="import-mode" value="integrate" checked={mode === 'integrate'} onChange={() => { setMode('integrate'); setConfirmed(false); }} /><span><strong>Actualizar e integrar</strong><small>Actualiza coincidencias, agrega {comparison.newCount} nuevas y conserva {comparison.retainedCount} macros y micros locales.</small></span><b>Recomendado</b></label>
@@ -367,8 +377,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       {error && <div className="schedule-import-error" role="alert"><IconAlerta aria-hidden="true" />{error}</div>}
       <footer className="schedule-import-footer">
         <button type="button" className="btn-ghost" onClick={step === 1 ? onClose : () => { setStep((current) => current - 1); setConfirmed(false); }}>{step === 1 ? 'Cancelar' : 'Atrás'}</button>
-        {step < 3 ? <button type="button" className="btn-cta" disabled={!plan || selectedActivities.length === 0 || invalidActivities.length > 0 || loading}
-          onClick={() => setStep((current) => current + 1)}>{step === 1 ? 'Revisar interpretación' : 'Preparar confirmación'}</button>
+        {step < 4 ? <button type="button" className="btn-cta" disabled={!plan || selectedActivities.length === 0 || invalidActivities.length > 0 || loading}
+          onClick={() => setStep((current) => current + 1)}>{step === 1 ? 'Revisar interpretación' : step === 2 ? 'Ordenar macros y micros' : 'Preparar confirmación'}</button>
           : <button type="button" className="btn-cta" disabled={!confirmed || invalidActivities.length > 0} onClick={apply}>
             {mode === 'replace' ? 'Reemplazar cronograma' : mode === 'create' ? 'Crear cronograma' : 'Aplicar actualización'}
           </button>}

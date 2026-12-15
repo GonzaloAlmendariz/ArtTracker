@@ -313,6 +313,27 @@
 .project-closure-readiness > footer strong { color: var(--primary); font-size: var(--text-micro); }
 .project-closure-readiness > footer span { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
 
+.project-closure-pasos {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface-paper);
+}
+.project-closure-pasos > header { display: flex; align-items: start; justify-content: space-between; gap: var(--space-2); }
+.project-closure-pasos > header > span { display: grid; }
+.project-closure-pasos > header strong { font-size: var(--text-note); }
+.project-closure-pasos > header > b { color: var(--text-soft); font-size: var(--text-note); }
+.project-closure-pasos ul { display: grid; gap: var(--space-1); list-style: none; margin: 0; padding: 0; }
+.project-closure-pasos li { border-bottom: 1px solid var(--border); }
+.project-closure-pasos label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-2); min-height: var(--h-control); padding: var(--space-1) var(--space-2); cursor: pointer; }
+.project-closure-pasos label > span { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap; }
+.project-closure-pasos strong,
+.project-closure-pasos small { font-size: var(--text-micro); }
+.project-closure-pasos small,
+.project-closure-pasos > footer span { color: var(--text-faint); font-size: var(--text-micro); line-height: 1.4; }
+
 .project-closure-record {
   display: grid;
   grid-template-columns: minmax(var(--column-context), .32fr) minmax(0, 1fr);

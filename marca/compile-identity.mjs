@@ -65,7 +65,7 @@ const css = `/* GENERATED — no editar a mano.
  * generator: ${GENERATOR} v${GENERATOR_VERSION}
  */
 :root {
-  /* Superficies frías (Papel de Bordo → Marea Baja) */
+  /* Superficies (Papel de Bordo → Marea Baja) */
   --surface-paper: ${hex('surface-paper')};
   --surface-ice: ${hex('surface-ice')};
   --surface-mist: ${hex('surface-mist')};
@@ -104,6 +104,10 @@ const css = `/* GENERATED — no editar a mano.
   --danger-fg: ${hex('status-danger-fg')};
   --info: ${hex('status-info')};
   --info-fg: ${hex('status-info')};
+
+  /* Tipos de nota de la bitácora (v1.4): Observación usa --info */
+  --tipo-decision: ${hex('note-decision')};
+  --tipo-reporte: ${hex('note-report')};
 
   /* Datos */
   --data-primary: ${hex('data-primary')};

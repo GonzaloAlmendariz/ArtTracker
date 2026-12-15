@@ -71,6 +71,9 @@ export const ESTADO_ENTREGABLE_LABEL = {
 // pendiente ni como entregado.
 export const entregableNoAplica = (entregable) => Boolean(entregable?.noAplica);
 // Cerrado = ya no pide trabajo: entregado o «ya no aplica».
+// «Por definir» (lista «Lo que entregamos»): su fecha guardada es provisional
+// y no genera eventos, plazos ni avisos de atraso.
+export const entregablePorDefinir = (entregable) => Boolean(entregable?.porDefinir);
 export const entregableCerrado = (entregable) => entregable?.estado === 'entregado' || entregableNoAplica(entregable);
 // Entregado de verdad, para contar entregas hechas.
 export const entregableEntregado = (entregable) => entregable?.estado === 'entregado' && !entregableNoAplica(entregable);
@@ -1124,7 +1127,7 @@ export function derivarEventosCalendario(data) {
       });
     }
     for (const entregable of lista(proyecto.entregables)) {
-      if (entregablesAgendados.has(entregable.id)) continue;
+      if (entregablesAgendados.has(entregable.id) || entregablePorDefinir(entregable)) continue;
       if (entregable.macroId && entregablesPorMacro.has(entregable.macroId)) continue;
       if (entregable.microId && entregablesPorMicro.has(entregable.microId)) continue;
       salida.push({

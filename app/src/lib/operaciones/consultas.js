@@ -94,7 +94,7 @@ export function listarProyectos(d, { hoy, incluirCerrados = false } = {}) {
     .filter((p) => incluirCerrados || !proyectoFinalizado(p))
     .map((p) => {
       const acts = actividades(d, p.id);
-      const abiertos = lista(p.entregables).filter((e) => !entregableCerrado(e) && e.fecha);
+      const abiertos = lista(p.entregables).filter((e) => !entregableCerrado(e) && e.fecha && !e.porDefinir);
       const proximo = abiertos.sort((a, b) => a.fecha.localeCompare(b.fecha))[0];
       return quitarVacios({
         id: p.id, nombre: p.nombre, codigo: p.codigo || undefined, cliente: p.cliente || undefined,
@@ -140,7 +140,7 @@ export function resumenHoy(d, { hoy, dias = 7 } = {}) {
     .map(([k, a]) => conProyecto(actividadPublica(d, k, a)))
     .sort((a, b) => a.fin.localeCompare(b.fin));
   const entregables = lista(d.proyectos).filter((p) => operativos.has(p.id))
-    .flatMap((p) => lista(p.entregables).filter((e) => !entregableCerrado(e) && e.fecha && e.fecha <= limite).map((e) => conProyecto(entregablePublico(d, p.id, e))))
+    .flatMap((p) => lista(p.entregables).filter((e) => !entregableCerrado(e) && e.fecha && !e.porDefinir && e.fecha <= limite).map((e) => conProyecto(entregablePublico(d, p.id, e))))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
   const esperas = loQueEsperoDeOtros(d, hoy).map((e) => conProyecto(quitarVacios({
     tipo: e.kind, id: e.actividadId ?? e.insumoId ?? e.compromisoId, proyectoId: e.proyectoId,

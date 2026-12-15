@@ -1,5 +1,7 @@
 /* Variante oscura de aplicación. Mantiene marca, semántica y geometría de la
-   identidad congelada; sólo reasigna superficies, tintas y niveles de estado. */
+   identidad congelada; sólo reasigna superficies, tintas y niveles de estado.
+   Identidad 1.4 (D26): el fondo verdoso se queda; cambian estados, módulos,
+   tipos de nota y el acento. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -13,59 +15,60 @@
 
   --ink: #ECF5F3;
   --ink-secondary: #A3B3AF;
-  --ink-tertiary: #7E8F8B; /* 5,2:1 sobre surface-paper; ola 3 (dic 2026), más tranquilo */
+  --ink-tertiary: #8A9B97; /* 6,0:1 sobre surface-paper (1.4) */
 
-  --primary: #7FCFC0; /* ola 3: acento apagado (9,8:1), antes menta neón #5EEAD4 */
-  --primary-rgb: 127,207,192;
-  --primary-deep: #2DD4BF;
-  --signal: #67E8F9;
-  /* D4: la señal quedaba a 15° de tono del primario (Observación); violeta a
-     84° (255° frente a 171°), 6,5:1 sobre surface-paper. */
-  --tipo-decision: #A78BFA;
-  --primary-soft: rgb(127 207 192 / 12%);
-  --primary-border: rgb(127 207 192 / 28%);
-  --focus-ring: rgb(127 207 192 / 26%);
-  --selection-ring: rgb(127 207 192 / 18%);
-  --info-bg: rgb(127 207 192 / 8%);
+  --primary: #74BBAE; /* 1.4: Petróleo aclarado (7,8:1); antes #7FCFC0 */
+  --primary-rgb: 116,187,174;
+  --primary-deep: #4FA092;
+  --signal: #8BB3D6;
+  /* Tipos de nota (1.4): Decisión violeta y Reporte del día azul acero,
+     distintos de Observación (primario). */
+  --tipo-decision: #B6A4E0;
+  --tipo-reporte: #8BB3D6;
+  --primary-soft: rgb(116 187 174 / 11%);
+  --primary-border: rgb(116 187 174 / 26%);
+  --focus-ring: rgb(116 187 174 / 26%);
+  --selection-ring: rgb(116 187 174 / 18%);
+  --info-bg: rgb(116 187 174 / 7%);
 
-  --success: #4ADE80;
-  --success-bg: #102B1A;
-  --success-fg: #86EFAC;
-  --warn: #FBBF24;
-  --warn-bg: #2C210D;
-  --warn-fg: #FCD34D;
-  --danger: #FB7185;
-  --danger-bg: #32131A;
-  --danger-fg: #FDA4AF;
-  --info: #7FCFC0;
-  --info-fg: #99F6E4;
+  --success: #7DB874;
+  --success-bg: #1A2417;
+  --success-fg: #A6D19D;
+  --warn: #D9A24A;
+  --warn-bg: #2A2212;
+  --warn-fg: #E8C380;
+  --danger: #E0806F;
+  --danger-bg: #2E1B17;
+  --danger-fg: #EFA798;
+  --info: #74BBAE;
+  --info-fg: #A5D3CA;
 
-  --data-primary: #5EEAD4;
-  --data-bright: #67E8F9;
-  --data-success: #4ADE80;
-  --data-warn: #FBBF24;
-  --data-danger: #FB7185;
+  --data-primary: #74BBAE;
+  --data-bright: #8BB3D6;
+  --data-success: #7DB874;
+  --data-warn: #D9A24A;
+  --data-danger: #E0806F;
   --data-neutral: #758A85;
-  --seq-1: #19312D;
-  --seq-2: #24594F;
-  --seq-3: #2F8D80;
-  --seq-4: #5EEAD4;
+  --seq-1: #1E2B28;
+  --seq-2: #2B504A;
+  --seq-3: #3F7F73;
+  --seq-4: #74BBAE;
 
-  --module-puerto: #5EEAD4;
-  --module-puerto-soft: rgb(127 207 192 / 14%);
-  --module-puerto-border: rgb(127 207 192 / 32%);
-  --module-proyectos: #93C5FD;
-  --module-proyectos-soft: rgb(147 197 253 / 14%);
-  --module-proyectos-border: rgb(147 197 253 / 32%);
-  --module-equipo: #C4B5FD;
-  --module-equipo-soft: rgb(196 181 253 / 14%);
-  --module-equipo-border: rgb(196 181 253 / 32%);
-  --module-bitacora: #FCD34D;
-  --module-bitacora-soft: rgb(252 211 77 / 14%);
-  --module-bitacora-border: rgb(252 211 77 / 32%);
-  --module-carga: #FDBA74;
-  --module-carga-soft: rgb(253 186 116 / 14%);
-  --module-carga-border: rgb(253 186 116 / 32%);
+  --module-puerto: #74BBAE;
+  --module-puerto-soft: rgb(116 187 174 / 14%);
+  --module-puerto-border: rgb(116 187 174 / 32%);
+  --module-proyectos: #92B1E2;
+  --module-proyectos-soft: rgb(146 177 226 / 14%);
+  --module-proyectos-border: rgb(146 177 226 / 32%);
+  --module-equipo: #B6A4E0;
+  --module-equipo-soft: rgb(182 164 224 / 14%);
+  --module-equipo-border: rgb(182 164 224 / 32%);
+  --module-bitacora: #D9B462;
+  --module-bitacora-soft: rgb(217 180 98 / 14%);
+  --module-bitacora-border: rgb(217 180 98 / 32%);
+  --module-carga: #E0997A;
+  --module-carga-soft: rgb(224 153 122 / 14%);
+  --module-carga-border: rgb(224 153 122 / 32%);
 
   --shadow-low: 0 1px 2px rgb(0 0 0 / 20%);
   --shadow-soft: 0 6px 18px rgb(0 0 0 / 24%);
@@ -78,9 +81,9 @@
   --material-chrome: color-mix(in srgb, var(--surface-ice) 78%, transparent);
   --material-border: color-mix(in srgb, var(--primary-border) 72%, var(--border));
   --material-shadow: 0 10px 30px rgb(0 0 0 / 30%);
-  --on-primary: #06201C;
+  --on-primary: #0B1D1A;
 
-  --color-on-accent: #06201C;
+  --color-on-accent: #0B1D1A;
   --color-neutral: rgb(236 245 243 / 10%);
   --color-overlay: rgb(0 0 0 / 68%);
   --color-overlay-hover: rgb(255 255 255 / 6%);
@@ -145,6 +148,7 @@
 :root[data-theme="dark"] {
   --asignable-tinta: 55%;
 }
+:root[data-theme="dark"] .reunion-proyecto-codigo { --asignable-tinta: 55%; }
 :root[data-theme="dark"] .gantt-row.is-etapa .gantt-label-text,
 :root[data-theme="dark"] .gantt-stage-meta,
 :root[data-theme="dark"] .gantt-project-range > span,
@@ -157,7 +161,8 @@
 :root[data-theme="dark"] .indicador-id {
   color: color-mix(in srgb, var(--estado-color) 45%, var(--text));
 }
-:root[data-theme="dark"] .cal-event {
+:root[data-theme="dark"] .cal-event,
+:root[data-theme="dark"] .cal-timed-block:not(.is-cancelado) {
   color: color-mix(in srgb, var(--event-color) 45%, var(--text));
 }
 :root[data-theme="dark"] .avatar--rol-analista { color: color-mix(in srgb, var(--primary) 70%, var(--ink)); }
@@ -178,14 +183,6 @@
 }
 :root[data-theme="dark"] input[role="switch"]:not(:checked) + .astryx-switch .astryx-switch-thumb {
   background: var(--ink-secondary);
-}
-
-/* D4: la etiqueta «Decisión» usa su color propio en oscuro (en claro sigue
-   siendo la etiqueta de acento). */
-:root[data-theme="dark"] .chip--decision {
-  background: color-mix(in srgb, var(--tipo-decision) 12%, transparent);
-  border-color: color-mix(in srgb, var(--tipo-decision) 34%, var(--border));
-  color: var(--tipo-decision);
 }
 
 /* Vidrio de la barra de abajo del teléfono, en oscuro (ver theme.css):

@@ -1189,6 +1189,8 @@ export const updSub = (pid, key, id, patch, nota = {}) => (d) => {
       ...(Object.hasOwn(patch, 'noAplica') ? { noAplica: limpio.noAplica ?? null } : {}),
       ...(Object.hasOwn(patch, 'conformidad') ? { conformidad: limpio.conformidad ?? null } : {}),
       ...(Object.hasOwn(patch, 'aprobacionFinal') ? { aprobacionFinal: limpio.aprobacionFinal ?? null } : {}),
+      // «Por definir» (Lo que entregamos) termina al darle fecha o actividad.
+      ...(actual.porDefinir && (limpio.macroId || limpio.microId || limpio.fecha !== actual.fecha) ? { porDefinir: undefined } : {}),
     }
     : limpio;
   return {
@@ -1922,10 +1924,13 @@ export const entradaBitacoraEditable = (entrada) => Boolean(
   && !Object.keys(entrada).some((clave) => clave.startsWith('origen'))
 );
 
+// Largo máximo del texto de una nota de la bitácora.
+export const MAX_TEXTO_ENTRADA = 3_000;
+
 const normalizarEntradaManual = (d, entrada, { autorSinCambios = false } = {}) => {
   const tipo = TIPOS_ENTRADA.includes(entrada?.tipo)
     ? entrada.tipo : null;
-  const texto = String(entrada?.texto ?? '').trim().slice(0, 3_000);
+  const texto = String(entrada?.texto ?? '').trim().slice(0, MAX_TEXTO_ENTRADA);
   const autorValido = entrada?.autorId == null
     || (autorSinCambios && (d.responsables ?? []).some((persona) => persona.id === entrada.autorId))
     || responsablesActivos(d).some((persona) => persona.id === entrada.autorId);

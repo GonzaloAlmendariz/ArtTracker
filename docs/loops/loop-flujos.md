@@ -145,6 +145,8 @@ terminen las F del tablero. Cumplida: F17 y F18 cerradas; reloj detenido.
   separan 15° de tono. En claro sí se distinguen (#134E4A y #0E7490). `signal`
   es de la paleta fija de la identidad (`marca/identity.json`): ¿otro color
   para Decisión en oscuro, o dejarlo y confiar en la etiqueta?
+  **Resuelta el 15 dic 2026** (identidad 1.4, D26): Decisión y Reporte del día
+  tienen color propio en claro y oscuro (`--tipo-decision`, `--tipo-reporte`).
 
 ## Línea de base en la nube (2026-09-27, Linux, tras ba436f4)
 

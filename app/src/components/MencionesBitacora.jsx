@@ -21,8 +21,9 @@ export default function MencionesBitacora({ data, clase, id, nombre }) {
       ) : (
         <ol className="menciones-bitacora-lista">
           {menciones.slice(0, VISIBLES).map((mencion, indice) => (
-            <li key={`${mencion.entradaId}-${indice}`}>
-              <span>{mencion.texto}</span>
+            <li key={`${mencion.entradaId}-${indice}`} className={mencion.esDecision ? 'es-decision' : undefined}>
+              {/* L8: lo que se decidió sobre esta pieza se nombra como tal. */}
+              <span>{mencion.esDecision && <span className="chip chip--decision">Decisión</span>}{mencion.texto}</span>
               <small className="tnum">{fmtCorto(mencion.fecha)}{mencion.autor ? `, ${mencion.autor}` : ''}</small>
             </li>
           ))}

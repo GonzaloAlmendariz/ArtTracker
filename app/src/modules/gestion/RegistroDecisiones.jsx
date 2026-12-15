@@ -1,17 +1,22 @@
-// Decisiones — Gestión › Decisiones. Solo lectura: junta lo que
-// se decidió en la cartera (líneas «Decisión:» de las notas, entradas de tipo
-// decisión y actas de la reunión de estatus) y lleva a la nota que lo dice,
-// que es la única fuente de verdad. Nada de esta vista cambia datos.
+// Decisiones — Gestión › Decisiones. Junta lo que se decidió en la cartera
+// (líneas «Decisión:» de las notas, entradas de tipo decisión y actas de la
+// reunión de estatus) y lleva a la nota que lo dice, que es la única fuente de
+// verdad. Lo único que cambia aquí es qué pieza del plan cambia cada decisión
+// (L8): se escribe como una referencia `#` en la propia línea de la nota.
 import { useMemo, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
-import { origenDeDecision, registroDeDecisiones } from '../../lib/decisiones.js';
+import { ligarPiezaADecision, origenDeDecision, registroDeDecisiones } from '../../lib/decisiones.js';
+import { MAX_TEXTO_ENTRADA, entradaBitacoraEditable, updEntrada } from '../../lib/mutators.js';
+import { useToast } from '@astryxdesign/core/Toast';
+import { useStore } from '../../lib/store.jsx';
+import { useIrA } from '../../app/ir-a.jsx';
 import {
   AppDataTable, EmptyState, FiltroProyecto, IconButton, PageHeader, PeopleGroup, ViewRegion, ViewSwitch, ViewToolbar,
 } from '../../components/ui.jsx';
 import { MODOS_BITACORA } from '../../lib/modos-bitacora.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
 import ColumnaOrdenable, { useOrdenTabla } from '../../components/ColumnaOrdenable.jsx';
-import { IconAbrir, IconBuscar, IconCerrar, IconHistorial } from '../../lib/icons.js';
+import { IconAbrir, IconActividades, IconBuscar, IconCerrar, IconEntregable, IconHistorial } from '../../lib/icons.js';
 
 const normalizar = (texto) => String(texto ?? '')
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -19,6 +24,92 @@ const normalizar = (texto) => String(texto ?? '')
 // En la nota se escribe «Decisión: ampliar…»; suelta en la tabla, la frase
 // empieza con mayúscula. Solo presentación: el texto guardado no cambia.
 const comoFrase = (texto) => String(texto ?? '').replace(/^\p{Ll}/u, (letra) => letra.toLocaleUpperCase('es'));
+
+// Piezas del plan de un proyecto que una decisión puede cambiar, con su nombre
+// de hoy (la etiqueta guardada en la nota puede haber quedado vieja).
+function piezasDelProyecto(data, proyectoId) {
+  const proyecto = (data.proyectos ?? []).find((p) => p.id === proyectoId);
+  return {
+    macro: (data.macros ?? []).filter((m) => m.proyectoId === proyectoId).map((m) => ({ clase: 'macro', id: m.id, nombre: m.nombre })),
+    micro: (data.micros ?? []).filter((m) => m.proyectoId === proyectoId).map((m) => ({ clase: 'micro', id: m.id, nombre: m.nombre })),
+    entregable: (proyecto?.entregables ?? []).map((e) => ({ clase: 'entregable', id: e.id, nombre: e.nombre })),
+  };
+}
+const GRUPOS_PIEZA = [['macro', 'Macros'], ['micro', 'Micros'], ['entregable', 'Entregables']];
+
+// «Cambia»: las piezas del plan que nombra la decisión, cada una lleva a su
+// lugar; si la nota se puede editar, se ligan o se quitan desde aquí.
+function CambiaDecision({ data, item, entrada, proyecto }) {
+  const { mutate } = useStore();
+  const toast = useToast();
+  const irA = useIrA();
+  const editable = Boolean(proyecto && entrada && entradaBitacoraEditable(entrada) && item.origen !== 'acta');
+  const piezas = useMemo(() => (editable || item.cambia?.length ? piezasDelProyecto(data, item.proyectoId) : null), [data, item, editable]);
+  if (!editable && !item.cambia?.length) return null;
+  const nombreDe = (pieza) => piezas?.[pieza.clase]?.find((p) => p.id === pieza.id)?.nombre ?? pieza.nombre;
+  const ir = (pieza) => {
+    if (!proyecto) return;
+    const base = `/proyectos/${encodeURIComponent(proyecto.id)}`;
+    irA(pieza.clase === 'entregable'
+      ? `${base}/insumos-entregables?entregable=${encodeURIComponent(pieza.id)}`
+      : `${base}/plan-trabajo?actividad=${encodeURIComponent(`${pieza.clase}:${pieza.id}`)}`, { nombre: nombreDe(pieza) });
+  };
+  const cambiar = (pieza, quitar = false) => {
+    const texto = ligarPiezaADecision(entrada.texto, item, pieza, { quitar });
+    if (texto === entrada.texto) return;
+    // Guardar recortaría la nota: mejor no ligar y decir por qué.
+    if (texto.trim().length > MAX_TEXTO_ENTRADA) {
+      toast({ body: 'La nota está al límite de largo: acórtala para ligar otra pieza', uniqueID: `ligar-${entrada.id}` });
+      return;
+    }
+    mutate(updEntrada(entrada.id, { texto }));
+  };
+  const ligadas = new Set((item.cambia ?? []).map((p) => `${p.clase}:${p.id}`));
+  const libres = GRUPOS_PIEZA
+    .map(([clase, etiqueta]) => [clase, etiqueta, (piezas?.[clase] ?? []).filter((p) => !ligadas.has(`${clase}:${p.id}`))])
+    .filter(([, , lista]) => lista.length);
+  return (
+    <span className="decisiones-cambia">
+      {item.cambia?.length > 0 && <span className="decisiones-cambia-rotulo">Cambia</span>}
+      {(item.cambia ?? []).map((pieza) => {
+        const Icon = pieza.clase === 'entregable' ? IconEntregable : IconActividades;
+        const nombre = nombreDe(pieza);
+        return (
+          <span key={`${pieza.clase}:${pieza.id}`} className="decisiones-pieza">
+            <button type="button" className="decisiones-pieza-ir" onClick={() => ir(pieza)} title={`Ir a ${nombre}`}>
+              <Icon aria-hidden="true" />
+              <span>{nombre}</span>
+            </button>
+            {editable && (
+              <button type="button" className="decisiones-pieza-quitar" onClick={() => cambiar(pieza, true)}
+                aria-label={`Quitar ${nombre} de esta decisión`} title="Quitar">
+                <IconCerrar aria-hidden="true" />
+              </button>
+            )}
+          </span>
+        );
+      })}
+      {editable && libres.length > 0 && (
+        <label className="decisiones-ligar">
+          <span className="sr-only">Ligar esta decisión a una pieza del plan que cambia</span>
+          <select value="" onChange={(e) => {
+            const [clase, ...resto] = e.target.value.split(':');
+            const id = resto.join(':');
+            const pieza = piezas?.[clase]?.find((p) => p.id === id);
+            if (pieza) cambiar(pieza);
+          }}>
+            <option value="">{item.cambia?.length ? '+ Otra' : '+ Qué cambia'}</option>
+            {libres.map(([clase, etiqueta, lista]) => (
+              <optgroup key={clase} label={etiqueta}>
+                {lista.map((p) => <option key={p.id} value={`${clase}:${p.id}`}>{p.nombre}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
+    </span>
+  );
+}
 
 export default function RegistroDecisiones({ data, eventoId = null, quitarEvento, abrirNota, irABitacora }) {
   const [proyectoId, setProyectoId] = useState('todos');
@@ -28,6 +119,7 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
   const registro = useMemo(() => registroDeDecisiones(data), [data]);
   const proyectos = useMemo(() => new Map((data.proyectos ?? []).map((p) => [p.id, p])), [data.proyectos]);
   const personas = useMemo(() => new Map((data.responsables ?? []).map((r) => [r.id, r])), [data.responsables]);
+  const entradas = useMemo(() => new Map((data.bitacora ?? []).map((e) => [e.id, e])), [data.bitacora]);
 
   // Solo se ofrecen los proyectos y las personas que tienen decisiones: un
   // filtro que no puede devolver nada es una trampa.
@@ -180,6 +272,7 @@ export default function RegistroDecisiones({ data, eventoId = null, quitarEvento
                             </ul>
                           )}
                           {detalle && <small>{detalle}</small>}
+                          <CambiaDecision data={data} item={item} proyecto={proyecto} entrada={entradas.get(item.entradaId)} />
                         </span>
                       </td>
                       <td>

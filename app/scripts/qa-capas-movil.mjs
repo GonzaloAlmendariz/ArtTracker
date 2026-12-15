@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const BASE = leerOpcion(args, '--url', 'http://localhost:5199').replace(/\/$/, '');
 const VISTAS = [{ width: 390, height: 844 }, { width: 430, height: 932 }];
 const RUTAS = [
-  '/panorama/hoy', '/panorama/vista-general', '/proyectos/P/ficha', '/proyectos/P/plan-trabajo',
+  '/panorama/hoy', '/panorama/vista-general', '/panorama/estado-semanal', '/proyectos/P/ficha', '/proyectos/P/plan-trabajo',
   '/proyectos/P/insumos-entregables', '/gestion-area/bitacora', '/gestion-area/reporte',
   '/gestion-area/reuniones', '/calendario/calendario',
 ];

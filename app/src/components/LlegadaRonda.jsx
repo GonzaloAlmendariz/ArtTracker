@@ -4,6 +4,7 @@
 // guarda solo el día. De esa llegada sale si cumplió con lo pactado.
 import { useId } from 'react';
 import AppDateField from './AppDateField.jsx';
+import SelectorHora from './SelectorHora.jsx';
 import { addDays } from '../lib/domain.js';
 import { diaEnFrase } from '../lib/revision.js';
 import './llegada-ronda.css';
@@ -31,10 +32,11 @@ export default function LlegadaRonda({ value, onChange, hoy, min = undefined, ma
         </div>
         <AppDateField label="Otro día" value={enAtajo ? '' : value.dia} min={min} max={tope} permiteVaciar={false}
           onChange={(dia) => dia && onChange({ ...value, dia })} className="llegada-ronda-otro" />
-        <label className="llegada-ronda-hora">
+        <div className="llegada-ronda-hora">
           <span>Hora</span>
-          <input type="time" className="tnum" aria-label="Hora en que llegó, si la sabes" value={value.hora ?? ''} onChange={(evento) => onChange({ ...value, hora: evento.target.value || null })} />
-        </label>
+          <SelectorHora etiqueta="Hora en que llegó, si la sabes" valor={value.hora ?? null} permiteVaciar placeholder="Si la sabes"
+            onCambio={(hora) => onChange({ ...value, hora: hora || null })} />
+        </div>
       </div>
     </fieldset>
   );

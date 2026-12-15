@@ -17,10 +17,10 @@
     "path": "marca/identity.json",
     "schema_version": "1.0.0",
     "identity_id": "arttracker",
-    "identity_version": "1.3.0",
+    "identity_version": "1.4.0",
     "identity_status": "frozen",
-    "manifest_hash": "sha256:42f9662008f234fd9341cf8e0e9a23bb85d645ca232c950963c8249756750c76",
-    "input_digest": "sha256:1e0d43685f037ac006189cd05052a40297aaa6162c6dafbda6bd5b9126911b13"
+    "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3",
+    "input_digest": "sha256:f5bcb56587d3246597feefe7c4b8f7da60f766b59e31767adea088f945538132"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -43,8 +43,8 @@
       ],
       "template_version": "1.3.0",
       "ownership": "generated",
-      "bytes": 5479,
-      "digest": "sha256:a8957b5e7a70200ad7541f322e2ddd8b374a1702993f5253fd92fdee83aae328",
+      "bytes": 5602,
+      "digest": "sha256:ae63eb2984ff6c9db4e4119cd05c9f1e756cc3ecd465ce288b163a113e9d6968",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -128,8 +128,8 @@
       ],
       "template_version": "1.3.0",
       "ownership": "generated",
-      "bytes": 2940,
-      "digest": "sha256:b709fe6390e9c3c0743d2cbcfc720519bf4af090ff0696bab2d2c7ec488c4d9d",
+      "bytes": 3030,
+      "digest": "sha256:2f3bdf9419bffb0022df06c6f4fe6e3cd4539c38254f10649bc813a3f64ebf50",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -317,7 +317,7 @@
       "template_version": "1.3.0",
       "ownership": "generated",
       "bytes": 4374,
-      "digest": "sha256:e9f219d3b64c343a0a118c9c0fcc93a90ea1d5642ac40b9a1300f8f1aa87cd7a",
+      "digest": "sha256:5ef84475cafbedb48b4db79389bcfafe0c0a018c66d5b7ca6b69759ed775a21c",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -335,8 +335,8 @@
       ],
       "template_version": "1.3.0",
       "ownership": "generated",
-      "bytes": 5612,
-      "digest": "sha256:eca5d2577c65f63b1c8844b8f45707f86fcbf82ce5a6b01f8eafd4a36fa517b7",
+      "bytes": 5735,
+      "digest": "sha256:ce39060a20932f8488bdb8b1208412f49888584e22f6b551674fcd5c299f2203",
       "validations": [
         "exists",
         "content-digest-recorded",

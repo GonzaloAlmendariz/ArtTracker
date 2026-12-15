@@ -243,7 +243,7 @@ function queViene(data, proyecto, hoy) {
     if (dentro(inicio, hoy, hasta)) proximos.push({ fecha: inicio, texto: `Se hace ${nombre(micro.nombre)}${dias > 1 ? ` (${dias} días)` : ''}` });
   }
   for (const entregable of lista(proyecto.entregables)) {
-    if (entregableCerrado(entregable)) continue;
+    if (entregableCerrado(entregable) || entregable.porDefinir) continue;
     if (dentro(entregable.fecha, hoy, hasta)) proximos.push({ fecha: entregable.fecha, texto: `Entrega de ${nombre(entregable.nombre)}` });
   }
   if (dentro(proyecto.deadline, hoy, hasta)) proximos.push({ fecha: proyecto.deadline, texto: 'Fecha final del proyecto' });
