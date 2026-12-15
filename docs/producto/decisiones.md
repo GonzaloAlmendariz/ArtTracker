@@ -256,15 +256,6 @@ que tocan lo que verá el equipo.
 - **Origen:** `docs/loops/loop-flujos.md` (F5).
 - **Estado:** abierta.
 
-### L15. Observación y Decisión en tema oscuro
-
-- **Qué decidir:** si Decisión lleva otro color en tema oscuro (hoy casi igual
-  a Observación) o se confía en la etiqueta.
-- **Por qué importa:** el color sale de la identidad fija de la marca.
-- **Frena:** tanda 6.
-- **Origen:** `docs/loops/loop-flujos.md` (F16).
-- **Estado:** abierta.
-
 ### L16. Controles y riesgos en una línea por etapa
 
 - **Qué decidir:** si cada etapa va en una línea con sus campos en «Editar», y
@@ -313,6 +304,7 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 | Lo que va al cliente lleva dos fechas, la comprometida con el cliente y la de trabajo; lo interno, una sola | 15 dic 2026 | «Sí a las dos fechas» |
 | Avisos solo dentro de la app, sin notificaciones del sistema | 25 set 2026 | ver `docs/loops/loop-usabilidad.md` |
 | Esperas: de quién se espera, momento del día, rondas copiadas, cadenas con motivo en lo oficial | 2 oct 2026 | ver `docs/producto/plan-esperas-plazos-y-rondas.md` §5 |
+| Paleta nueva de los temas claro y oscuro (identidad 1.4): se queda el fondo verdoso; estados y módulos apagados, acento oscuro más sobrio; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta y luego: «ojo per el fondo verdecito caracteristico esparte d ela iendtidad de la app» |
 | Sin franjas laterales de acento ni brillos claros arriba en las cajas | 12 dic 2026 | ver `CLAUDE.md` (`qa:franjas`, `qa:brillos`) |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones
