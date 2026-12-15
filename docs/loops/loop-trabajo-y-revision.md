@@ -181,5 +181,5 @@ Queda abierto, en este orden:
 3. U20 a U23 (plan §8): esperan decisión del dueño; recomendación U21 y U20.
 4. U9 (el resto de los datos reales) y U10 (empaquetar e instalar): esperan
    confirmación.
-5. Fuera de este loop: 7 botones deshabilitados sin motivo en Panorama ›
+5. (Hecho el 15 dic, etapa A: los 7 botones dicen por qué están apagados.) Fuera de este loop: 7 botones deshabilitados sin motivo en Panorama ›
    Resumen operativo (qa:usabilidad), del loop del Resumen operativo en pausa.

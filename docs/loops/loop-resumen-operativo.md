@@ -112,7 +112,9 @@ ARTTRACKER_QA_CHROME=/opt/pw-browsers/chromium` antes de los `qa:*`;
 
 Pendientes, en orden:
 
-1. **U72 · batería completa** tras U65–U71: se lanzó y se detuvo al cerrar,
+1. ~~**U72 · batería completa**~~ hecha el 15 dic (etapa A): resultados en
+   `docs/tecnico/deuda-baseline.md`. Lo de abajo es el texto original.
+   Tras U65–U71: se lanzó y se detuvo al cerrar,
    sin resultados. Esperado: build PASS, lib 594/1 (la 1 es
    pulso-reference), electron 19 + 1 omitida, tokens ok, visual-kit 36,
    jerga, recorte, estética, diálogos y llegada en verde (con el escenario de
@@ -122,9 +124,11 @@ Pendientes, en orden:
    dependen del día) también salen ahí. Si salen, cada uno es una unidad.
 3. **Decisiones del dueño:** barra de modos en las demás secciones de
    Panorama; rótulos de grupo por etapa o mes en «Ordenar por» (U71).
-4. **Fuera de la subtab, anotado:** «Kickoff» (anglicismo en la demo) y los
-   nombres de factores «Exposición de riesgos» y «Conducción sin asignar».
-5. **Entorno:** `pulso-reference.test.js` falla en la nube porque el `.xlsx`
+4. ~~**Fuera de la subtab, anotado:**~~ hecho el 15 dic: «Kickoff» pasó a
+   «Reunión de inicio» en la demo, y los factores a «Riesgos altos abiertos» y
+   «Proyecto sin equipo responsable».
+5. **Entorno:** ya no aplica desde el 11 dic (la prueba y los datos de
+   referencia salieron del repositorio). Texto original: `pulso-reference.test.js` falla en la nube porque el `.xlsx`
    de `referencias/` no está versionado. `qa:carga` espera otro servidor en
    127.0.0.1:5198.
 
@@ -163,7 +167,7 @@ aquí las animaciones sí corren. Siguiente: U44.
 | U69 | Primera apertura con la cartera grande (40 proyectos con sobrecarga) todavía tarda ~1 s: perfilar qué domina tras U53–U57 | media | 1022 ms | ☑ ~810 ms (límite anotado) |
 | U70 | Diagnóstico visual de `?demo=reunion`: capturas 1440 y 900 en claro y oscuro con todo abierto, «Mi orden» con arrastre del ratón (U5 lo midió antes de U50), consola | media | sin medir | ☑ sin hallazgos |
 | U71 | «Ordenar por etapa» y «por fecha final»: ¿se entiende el criterio sin leer el selector? (sin separadores de grupo, la etapa solo está en la frase) | baja | sin medir | ☑ sin cambios (opción anotada) |
-| U72 | Batería completa tras U65–U71 (build, lib, electron, sync, tokens, visual-kit y todos los qa:* con el escenario de reunión) | alta | — | ☐ |
+| U72 | Batería completa tras U65–U71 (build, lib, electron, sync, tokens, visual-kit y todos los qa:* con el escenario de reunión) | alta | — | ☑ 15 dic, ver `docs/tecnico/deuda-baseline.md` |
 | U55 | Pruebas del Resumen dependían del día real: `updMacro` sella el historial con el reloj y el 29 set quedó fuera del «hoy» fijo (28 set) | alta | 2 pruebas en rojo desde el 29 set | ☑ 0 |
 | U54 | `propuestasParaSobrecarga` rearma `matrizCarga` completa por cada movimiento simulado: crecimiento cuadrático (3 proyectos 1,1 s · 6 → 4,6 s · 12 → 18 s con sobrecarga) | alta | 12 proyectos: 18 s | ☑ 0,5 s, resultado idéntico |
 
