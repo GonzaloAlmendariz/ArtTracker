@@ -5,6 +5,10 @@
 //   node servicios/web/scripts/humo.mjs https://arttracker.<cuenta>.workers.dev \
 //     [--token <JWT de Access> | --enlace '<url>/entrar#<token>'] [--clave at_…] [--agentes]
 //
+// Sin --abierto, exige el acceso cerrado (lo normal): sin sesión la API dice
+// «Necesitas iniciar sesión» y /entrar muestra «Entrar». --abierto solo para
+// una publicación con el acceso abierto pedido a propósito.
+//
 // Sin Access (enlaces personales), --enlace canjea tu enlace por una sesión
 // (POST /api/entrar) y usa esa cookie. Va entre comillas simples por el «#».
 //
@@ -23,7 +27,7 @@ const clave = valor('clave') ?? process.env.ARTTRACKER_CLAVE;
 const agentes = Boolean(clave) || args.includes('--agentes');
 
 if (!/^https?:\/\//.test(base)) {
-  console.error('Uso: node servicios/web/scripts/humo.mjs <url> [--token <JWT de Access> | --enlace <url#token>] [--clave at_…] [--agentes]');
+  console.error('Uso: node servicios/web/scripts/humo.mjs <url> [--abierto] [--token <JWT de Access> | --enlace <url#token>] [--clave at_…] [--agentes]');
   process.exit(2);
 }
 
@@ -53,10 +57,21 @@ async function main() {
     const quien = await yo.json().catch(() => ({}));
     anotar(yo.status === 200 && quien.abierto === true, 'acceso abierto (temporal): /api/yo lo declara', `HTTP ${yo.status}`);
   } else {
+    // Acceso cerrado (lo normal desde el 15 dic): sin sesión la API dice que
+    // falta iniciar sesión y la app manda a «Entrar». Con Access delante,
+    // todo redirige antes a su login, y eso también está cerrado.
+    const alAccess = (r) => r.status >= 300 && r.status < 400 && /cloudflareaccess\.com/.test(r.headers.get('location') ?? '');
+    const yo = await pedir('/api/yo');
+    const quien = await yo.json().catch(() => ({}));
+    anotar(quien.abierto !== true, 'el acceso abierto está apagado', quien.abierto ? '/api/yo dice abierto' : `HTTP ${yo.status}`);
+    anotar(alAccess(yo) || (yo.status === 401 && /iniciar sesi[oó]n/i.test(quien.error ?? '')), 'sin login, /api/yo responde que falta iniciar sesión', `HTTP ${yo.status}`);
     for (const ruta of ['/api/datos', '/api/consulta', '/api/exportar']) {
       const r = await pedir(ruta);
       anotar(r.status !== 200, `sin login, ${ruta} no entrega datos`, `HTTP ${r.status}`);
     }
+    const entrar = await pedir('/entrar');
+    if (alAccess(entrar)) anotar(true, 'sin login, Access pide el correo antes de «Entrar»', `HTTP ${entrar.status}`);
+    else anotar(entrar.status === 200 && /Entrar/.test(await entrar.text()), 'sin login, /entrar muestra la pantalla «Entrar»', `HTTP ${entrar.status}`);
   }
 
   // Enlace personal → cookie de sesión.

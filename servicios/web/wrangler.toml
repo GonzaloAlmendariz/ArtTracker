@@ -40,6 +40,24 @@ new_sqlite_classes = ["AlmacenArtTracker"]
 # Opcional, solo si algún día se usa Cloudflare Access en vez de enlaces:
 #   ACCESS_EQUIPO, ACCESS_AUD y EDITORES (correos que pueden editar)
 
+# Servidor de prueba (`--env prueba`): otro Worker, arttracker-prueba, con su
+# propio almacén y los datos de la demo, donde se prueba cada tanda antes de
+# tocar los datos reales. Mismo código y mismo acceso cerrado; sin el reporte
+# del equipo, para que nunca publique hojas reales. Lo publica el flujo
+# Publicar (Run workflow › destino «prueba») desde cualquier rama.
+# Va antes de [[services]]: el flujo recorta desde ahí hasta el final cuando
+# la cuenta no tiene el servicio del reporte.
+[env.prueba]
+name = "arttracker-prueba"
+
+[[env.prueba.durable_objects.bindings]]
+name = "ALMACEN"
+class_name = "AlmacenArtTracker"
+
+[[env.prueba.migrations]]
+tag = "v1"
+new_sqlite_classes = ["AlmacenArtTracker"]
+
 # Reporte del equipo desde la web: el Worker habla con el servicio del
 # reporte (servicios/reporte-equipo/, «arttracker-reporte») por service binding;
 # entre Workers de la misma cuenta, un fetch directo a workers.dev falla (1042).

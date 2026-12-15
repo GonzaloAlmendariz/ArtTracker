@@ -1,15 +1,27 @@
 # Publica ArtTracker en Cloudflare cada vez que algo entra a main y los
 # gates pasan (reemplaza correr `bash servicios/web/publicar.sh` en la Mac para las
-# actualizaciones). También se puede lanzar a mano desde la pestaña Actions.
+# actualizaciones). También se lanza a mano desde la pestaña Actions, y ahí se
+# elige el destino: el servidor real (solo desde main) o el servidor de prueba
+# con los datos de la demo (desde cualquier rama).
 #
-# Necesita dos secretos del repositorio (Settings › Secrets and variables ›
-# Actions): CLOUDFLARE_API_TOKEN (token con Workers Scripts: Edit en la
-# cuenta) y CLOUDFLARE_ACCOUNT_ID. Sin ellos, el flujo avisa y no hace nada.
+# Secretos del repositorio (Settings › Secrets and variables › Actions):
+#   CLOUDFLARE_API_TOKEN  token con Workers Scripts: Edit en la cuenta
+#   CLOUDFLARE_ACCOUNT_ID
+#   ENLACE_DUENO          (opcional) el token de tu enlace personal de dueño:
+#                         el flujo guarda su huella en el Worker y con él
+#                         corre la prueba de humo con sesión y carga la demo
+#                         en el servidor de prueba. Ver servicios/web/LEEME.md.
+# Sin los dos de Cloudflare, el flujo avisa y no hace nada.
 #
-# `wrangler deploy` no toca los secretos del Worker (ENLACE_DUENO_HASH,
-# SESION_FIRMA, EDITORES, REPORTE_CLAVE…) ni los datos del Durable Object:
-# solo sube código y archivos. El enlace del dueño se crea una única vez con
-# publicar.sh (ver servicios/web/LEEME.md › Publicación automática).
+# El acceso queda CERRADO al publicar. Solo se abre si se pide explícitamente:
+# la casilla «acceso abierto» al lanzarlo a mano, o la variable del
+# repositorio ACCESO_ABIERTO=si. Para cerrar, el flujo exige que exista una
+# forma de entrar (enlace del dueño o Cloudflare Access); si no la hay, no
+# publica y la versión anterior sigue en línea.
+#
+# `wrangler deploy` no toca los datos del Durable Object; los secretos del
+# Worker solo se tocan aquí para poner la huella de ENLACE_DUENO y, si falta,
+# una SESION_FIRMA nueva.
 name: Publicar
 
 on:
@@ -18,19 +30,35 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      destino:
+        description: 'Dónde publicar: «prueba» (datos de la demo, cualquier rama) o «real» (solo desde main)'
+        type: choice
+        options: [prueba, real]
+        default: prueba
+      acceso_abierto:
+        description: 'Abrir el acceso: cualquiera con la dirección ve y edita (solo si de verdad hace falta)'
+        type: boolean
+        default: false
+      reiniciar_demo:
+        description: 'Prueba: reemplazar los datos por la demo de hoy'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# Una publicación a la vez; si llegan dos seguidas, la segunda espera.
+# Una publicación a la vez por destino; si llegan dos seguidas, la segunda espera.
 concurrency:
-  group: publicar-cloudflare
+  group: publicar-cloudflare-${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
   cancel-in-progress: false
 
 jobs:
   publicar:
-    # Solo tras un push a main con los gates en verde (o a mano desde main).
+    # Real: solo tras un push a main con los gates en verde, o a mano desde
+    # main. Prueba: a mano, desde cualquier rama.
     if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.destino == 'prueba') ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
@@ -41,11 +69,10 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      # Acceso abierto temporal, encendido por defecto mientras tanto (pedido
-      # del dueño, 12 dic). Para cerrarlo: variable del repositorio
-      # ACCESO_ABIERTO=no (Settings › Secrets and variables › Actions ›
-      # Variables) y volver a publicar.
-      ACCESO_ABIERTO: ${{ vars.ACCESO_ABIERTO || 'si' }}
+      ENLACE_DUENO: ${{ secrets.ENLACE_DUENO }}
+      DESTINO: ${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
+      # Cerrado salvo pedido explícito (antes del 15 dic se abría por defecto).
+      ACCESO_ABIERTO: ${{ ((github.event_name == 'workflow_dispatch' && inputs.acceso_abierto) || vars.ACCESO_ABIERTO == 'si') && 'si' || 'no' }}
     steps:
       - name: ¿Hay token de Cloudflare?
         id: token
@@ -83,25 +110,106 @@ jobs:
           set -euo pipefail
           W="npx --yes wrangler@4"
           CONFIG="wrangler.toml"
-          # Igual que publicar.sh: sin el servicio del reporte en la cuenta,
-          # se despliega sin ese enlace (el reporte queda «sin configurar»).
-          if ! $W deployments list --name arttracker-reporte >/dev/null 2>&1; then
-            echo "::warning::No está el servicio arttracker-reporte en la cuenta; se despliega sin el reporte del equipo."
-            sed '/^\[\[services\]\]/,$d' wrangler.toml > wrangler.sin-reporte.toml
-            CONFIG="wrangler.sin-reporte.toml"
+          if [ "$DESTINO" = "prueba" ]; then
+            NOMBRE="arttracker-prueba"
+            ENV_ARGS=(--env prueba)
+          else
+            NOMBRE="arttracker"
+            ENV_ARGS=()
+            # Igual que publicar.sh: sin el servicio del reporte en la cuenta,
+            # se despliega sin ese enlace (el reporte queda «sin configurar»).
+            if ! $W deployments list --name arttracker-reporte >/dev/null 2>&1; then
+              echo "::warning::No está el servicio arttracker-reporte en la cuenta; se despliega sin el reporte del equipo."
+              sed '/^\[\[services\]\]/,$d' wrangler.toml > wrangler.sin-reporte.toml
+              CONFIG="wrangler.sin-reporte.toml"
+            fi
           fi
-          EXTRA=()
-          if [ "${ACCESO_ABIERTO:-}" = "si" ]; then
-            echo "::warning::Acceso abierto: cualquiera con la dirección puede ver y editar."
-            EXTRA=(--var ACCESO_ABIERTO:si)
-          fi
-          $W deploy -c "$CONFIG" "${EXTRA[@]}" 2>&1 | tee salida-deploy.txt
-          URL="$(grep -oE 'https://arttracker\.[a-z0-9-]+\.workers\.dev' salida-deploy.txt | head -1 || true)"
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          if [ -n "$URL" ]; then echo "Publicado en $URL" >> "$GITHUB_STEP_SUMMARY"; fi
 
-      - name: Prueba de humo (solo lectura, sin sesión)
+          # Qué secretos tiene ya el Worker (solo nombres; nunca valores).
+          # Si la lista falla, se toma como vacía: el cierre de abajo exige
+          # entonces ENLACE_DUENO y nunca deja a nadie afuera.
+          EXISTE_WORKER=no
+          SECRETOS=""
+          if SECRETOS="$($W secret list -c "$CONFIG" "${ENV_ARGS[@]}" 2>/dev/null)"; then
+            EXISTE_WORKER=si
+          else
+            SECRETOS=""
+          fi
+          tiene() { grep -q "\"$1\"" <<<"$SECRETOS"; }
+
+          # El enlace del dueño desde el secreto del repositorio: solo se
+          # guarda su huella SHA-256 en el Worker, nunca el token.
+          poner_secretos() {
+            if [ -n "${ENLACE_DUENO:-}" ]; then
+              printf '%s' "$ENLACE_DUENO" | sha256sum | cut -d' ' -f1 | $W secret put ENLACE_DUENO_HASH -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
+              echo "Huella del enlace del dueño puesta en $NOMBRE."
+            fi
+            if ! tiene SESION_FIRMA; then
+              FIRMA="$(openssl rand -hex 32)"
+              echo "::add-mask::$FIRMA"
+              printf '%s' "$FIRMA" | $W secret put SESION_FIRMA -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
+              unset FIRMA
+              echo "Firma de sesiones creada en $NOMBRE."
+            fi
+          }
+
+          if [ -n "${ENLACE_DUENO:-}" ] && { [ "${#ENLACE_DUENO}" -lt 32 ] || [ "${#ENLACE_DUENO}" -gt 200 ]; }; then
+            echo "::error::El secreto ENLACE_DUENO debe tener entre 32 y 200 caracteres (ver servicios/web/LEEME.md)."
+            exit 1
+          fi
+
+          EXTRA=()
+          if [ "$ACCESO_ABIERTO" = "si" ]; then
+            echo "::warning::Acceso abierto en $NOMBRE: cualquiera con la dirección puede ver y editar."
+            EXTRA=(--var ACCESO_ABIERTO:si)
+          else
+            # Cerrar sin dejar a nadie afuera: hace falta el enlace del dueño
+            # (secreto ENLACE_DUENO del repositorio, o el que creó publicar.sh)
+            # o Cloudflare Access configurado.
+            if [ -z "${ENLACE_DUENO:-}" ] && ! tiene ENLACE_DUENO_HASH && ! { tiene ACCESS_EQUIPO && tiene ACCESS_AUD; }; then
+              {
+                echo "::error::No se publica: el acceso quedaría cerrado y no hay forma de entrar."
+                echo "Crea el secreto del repositorio ENLACE_DUENO (servicios/web/LEEME.md › «Cómo entras con el acceso cerrado»)"
+                echo "y vuelve a lanzar Publicar. La versión anterior sigue en línea, sin cambios."
+              } >&2
+              echo "No se publicó: falta el secreto ENLACE_DUENO (ver servicios/web/LEEME.md)." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            echo "Acceso cerrado en $NOMBRE."
+          fi
+
+          # Con el Worker ya creado, los secretos van antes del despliegue para
+          # que el cierre encuentre el enlace listo; la primera vez, después.
+          if [ "$EXISTE_WORKER" = "si" ]; then poner_secretos; fi
+          $W deploy -c "$CONFIG" "${ENV_ARGS[@]}" "${EXTRA[@]}" 2>&1 | tee salida-deploy.txt
+          if [ "$EXISTE_WORKER" = "no" ]; then poner_secretos; fi
+
+          URL="$(grep -oE "https://$NOMBRE\.[a-z0-9-]+\.workers\.dev" salida-deploy.txt | head -1 || true)"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          if [ -n "$URL" ]; then
+            echo "Publicado en $URL ($DESTINO, acceso $([ "$ACCESO_ABIERTO" = si ] && echo abierto || echo cerrado))." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Demo en el servidor de prueba
+        if: steps.token.outputs.listo == 'si' && env.DESTINO == 'prueba' && steps.desplegar.outputs.url != ''
+        env:
+          ARTTRACKER_ENLACE: ${{ secrets.ENLACE_DUENO }}
+        run: |
+          if [ -z "$ARTTRACKER_ENLACE" ]; then
+            echo "::notice::Sin el secreto ENLACE_DUENO no se carga la demo en el servidor de prueba."
+            exit 0
+          fi
+          sleep 5
+          node servicios/web/scripts/sembrar-demo.mjs "${{ steps.desplegar.outputs.url }}" ${{ inputs.reiniciar_demo && '--reiniciar' || '' }}
+
+      - name: Prueba de humo (solo lectura)
         if: steps.token.outputs.listo == 'si' && steps.desplegar.outputs.url != ''
+        env:
+          # Con el enlace del dueño, la prueba también entra y revisa la API
+          # con sesión (solo lee; no lo muestra en el registro).
+          ARTTRACKER_ENLACE: ${{ secrets.ENLACE_DUENO }}
         run: |
           sleep 5
-          node servicios/web/scripts/humo.mjs "${{ steps.desplegar.outputs.url }}" ${{ (vars.ACCESO_ABIERTO || 'si') == 'si' && '--abierto' || '' }}
+          ARGS=()
+          if [ "$ACCESO_ABIERTO" = "si" ]; then ARGS=(--abierto); unset ARTTRACKER_ENLACE; fi
+          node servicios/web/scripts/humo.mjs "${{ steps.desplegar.outputs.url }}" "${ARGS[@]}"
