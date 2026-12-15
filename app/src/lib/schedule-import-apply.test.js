@@ -351,11 +351,14 @@ test('L5 ordenar: una fila elegida como micro a mano y una macro agregada al imp
   const nueva = filas.at(-1).key;
   filas = moverFila(filas, 'Cronograma:9', nueva);
   const next = aplicarImportacionCronograma(base(), {
-    projectId: 'p-1', plan: { ...plan(), activities: conFechasDeMacrosOrdenadas(filas) }, mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+    projectId: 'p-1', plan: { ...plan(), activities: conFechasDeMacrosOrdenadas(filas) }, mode: 'integrate', updateDeadline: true, appliedAt: '2026-07-18T12:00:00.000Z',
   });
   const cierre = next.macros.find((m) => m.nombre === 'Cierre');
   assert.ok(cierre);
-  assert.deepEqual([cierre.inicio, cierre.fin], ['2026-08-01', '2026-08-03'], 'contiene a su micro');
+  assert.deepEqual([cierre.inicio, cierre.fin], ['2026-08-03', '2026-08-03'], 'contiene a su micro');
+  // Los límites del proyecto y la fase usan la fecha ya ajustada al día hábil.
+  assert.equal(next.proyectos[0].deadline, '2026-08-03');
+  assert.equal(next.proyectos[0].etapas.find((e) => e.id === cierre.etapaId).fin, '2026-08-03');
   assert.equal(cierre.importSource, undefined, 'queda como creada a mano');
   const micro = next.micros.find((m) => m.nombre === 'Entrega final');
   assert.equal(micro.macroId, cierre.id);

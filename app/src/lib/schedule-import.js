@@ -1,4 +1,4 @@
-import { diasLaborables, rangoMicro } from './domain.js';
+import { addDays, diasLaborables, esFinDeSemana, rangoMicro } from './domain.js';
 import { diasDeMicroExacta } from './convertir-actividad.js';
 
 const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -767,13 +767,15 @@ export function sugerirMicros(activities) {
 
 // La macro que recibirá la fila como micro, solo si sigue siendo válida
 // (después de editar fechas o excluir filas en la tabla).
-export function padreDeMicro(activities, activity) {
+export function padreDeMicro(activities, activity, profundidad = 0) {
   if (!activity?.microDe) return null;
   // Elegida a mano en «Ordenar»: vale cualquier macro incluida que no sea
-  // micro ella misma; las fechas se ajustan después.
+  // micro ella misma (según su padre efectivo, no una sugerencia que ya no
+  // aplica); las fechas se ajustan después.
   if (activity.microManual) {
     const padre = activities.find((a) => a.key === activity.microDe);
-    return padre && padre.key !== activity.key && padre.include !== false && !padre.microDe ? padre : null;
+    if (!padre || padre.key === activity.key || padre.include === false || profundidad > 2) return null;
+    return padreDeMicro(activities, padre, profundidad + 1) ? null : padre;
   }
   const padre = macroQueContiene(activities, activity.key);
   return padre?.key === activity.microDe ? padre : null;
@@ -829,14 +831,31 @@ export function quitarMacroNueva(activities, key) {
   return activities.filter((a) => !(a.key === key && a.nueva));
 }
 
-// Fechas después de ordenar: una macro agregada toma el rango de sus micros
-// (sin micros no se importa); una macro del archivo que recibió micros a mano
-// se estira para contenerlas. Las fechas finas se ajustan en el cronograma.
+// Fechas después de ordenar. Primero se fija lo que la pantalla muestra (cada
+// micro queda unida a su macro, para que estirar otra macro no cambie a quién
+// «contiene»). Una micro elegida a mano que cae en fin de semana empieza el
+// primer día hábil; una macro agregada toma el rango de sus micros (sin micros
+// no se importa) y una macro del archivo que recibió micros a mano se estira
+// para contenerlas. Las fechas finas se ajustan en el cronograma.
+function primerDiaHabil(fecha) {
+  let f = fecha;
+  for (let i = 0; i < 7 && f && esFinDeSemana(f); i++) f = addDays(f, 1);
+  return f;
+}
+
 export function conFechasDeMacrosOrdenadas(activities) {
-  return activities.map((a) => {
+  const padreDe = new Map(activities.map((a) => [a.key, a.include === false ? null : padreDeMicro(activities, a)?.key ?? null]));
+  const fijas = activities.map((a) => {
+    const padre = padreDe.get(a.key);
+    if (!padre) return a.microDe ? { ...a, microDe: null, microManual: false } : a;
+    if (!a.microManual) return { ...a, microManual: true };
+    if (!a.start) return a;
+    const start = primerDiaHabil(a.start);
+    return start === a.start ? a : { ...a, start, end: a.end && a.end > start ? a.end : start };
+  });
+  return fijas.map((a) => {
     if (a.microDe) return a;
-    const hijas = activities.filter((h) => h.include !== false && h.microDe === a.key && h.start && h.end
-      && (a.nueva || h.microManual));
+    const hijas = fijas.filter((h) => h.include !== false && h.microDe === a.key && h.start && h.end);
     if (a.nueva && !hijas.length) return { ...a, include: false };
     if (!hijas.length) return a;
     const inicios = [...hijas.map((h) => h.start), ...(a.nueva ? [] : [a.start])].filter(Boolean).sort();

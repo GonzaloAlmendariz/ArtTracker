@@ -331,3 +331,33 @@ test('L5 ordenar: macros con sus micros, mover filas y agregar una macro', async
   // Una serie no entra como micro: se vuelve micros propias.
   assert.equal(puedeSerMicro([{ key: 's', serie: { fechas: [] } }], 's'), false);
 });
+
+test('L5 ordenar: estirar una macro no cambia las micros que se ven en pantalla, y una sugerencia vieja no bloquea', async () => {
+  const { conFechasDeMacrosOrdenadas, moverFila, padreDeMicro, ordenDeMacros } = await import('./schedule-import.js');
+  let filas = [
+    { key: 'A', start: '2026-07-01', end: '2026-07-31' },
+    { key: 'B', start: '2026-07-06', end: '2026-07-10' },
+    { key: 'C', start: '2026-07-20', end: '2026-07-20', microDe: 'A' },
+    { key: 'D', start: '2026-08-03', end: '2026-08-03' },
+  ];
+  filas = moverFila(filas, 'D', 'B');
+  const fijas = conFechasDeMacrosOrdenadas(filas);
+  assert.equal(fijas.find((f) => f.key === 'B').end, '2026-08-03');
+  assert.equal(padreDeMicro(fijas, fijas.find((f) => f.key === 'C'))?.key, 'A');
+
+  // Se excluye la macro de una micro sugerida: la fila vuelve a ser macro y puede recibir micros.
+  let otra = [
+    { key: 'A', start: '2026-07-01', end: '2026-07-31', include: false },
+    { key: 'C', start: '2026-07-20', end: '2026-07-21', microDe: 'A' },
+    { key: 'E', start: '2026-07-22', end: '2026-07-22' },
+  ];
+  otra = moverFila(otra, 'E', 'C');
+  assert.deepEqual(ordenDeMacros(otra).map((g) => [g.macro.key, g.micros.map((m) => m.key)]), [['C', ['E']]]);
+  const conFechas = conFechasDeMacrosOrdenadas(otra);
+  assert.equal(conFechas.find((f) => f.key === 'C').microDe, null);
+  assert.equal(padreDeMicro(conFechas, conFechas.find((f) => f.key === 'E'))?.key, 'C');
+
+  // Una micro a mano en sábado empieza el lunes.
+  const sabado = conFechasDeMacrosOrdenadas(moverFila([{ key: 'A', start: '2026-07-01', end: '2026-07-31' }, { key: 'S', start: '2026-08-01', end: '2026-08-01' }], 'S', 'A'));
+  assert.deepEqual([sabado[1].start, sabado[1].end, sabado[0].end], ['2026-08-03', '2026-08-03', '2026-08-03']);
+});
