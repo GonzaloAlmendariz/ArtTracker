@@ -8,6 +8,8 @@ import * as mut from '../../lib/mutators.js';
 import { ViewRegion } from '../../components/ui.jsx';
 import { IconEditar } from '../../lib/icons.js';
 import SelectorFecha from '../../components/SelectorFecha.jsx';
+import { AprobacionFinalProyecto, textoAprobacionProyecto } from '../../components/PasosYAprobacion.jsx';
+import { normalizarConfigAprobacion } from '../../lib/aprobacion-final.js';
 
 const CAMPOS = [
   'nombre', 'codigo', 'cliente', 'tipoProyecto', 'categoriaId', 'deadline', 'confianzaFin', 'tipoCronograma',
@@ -28,6 +30,8 @@ const borradorDe = (proyecto) => ({
   driveUrl: proyecto.driveUrl ?? '',
   cronogramaUrl: proyecto.cronogramaUrl ?? '',
   gestionProyecto: proyecto.gestionProyecto ?? '',
+  // Aprobación final (tanda 4): quién la da; se guarda aparte, con su regla.
+  aprobacionFinal: normalizarConfigAprobacion(proyecto.aprobacionFinal),
 });
 
 function Dato({ etiqueta, children, ancho = false, doble = false }) {
@@ -65,14 +69,20 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
   const cambios = Object.fromEntries(CAMPOS
     .filter((campo) => borrador[campo] !== original[campo])
     .map((campo) => [campo, campo === 'categoriaId' ? (borrador[campo] || null) : borrador[campo]]));
-  const hayCambios = Object.keys(cambios).length > 0;
-  const valido = validacion.valido && Boolean(borrador.deadline);
+  const aprobacionNueva = borrador.aprobacionFinal ? normalizarConfigAprobacion(borrador.aprobacionFinal) : null;
+  const cambiaAprobacion = JSON.stringify(aprobacionNueva) !== JSON.stringify(original.aprobacionFinal);
+  const hayCambios = Object.keys(cambios).length > 0 || cambiaAprobacion;
+  // Quien aprueba sin cuenta necesita un nombre.
+  const aprobacionValida = !borrador.aprobacionFinal || Boolean(aprobacionNueva);
+  const valido = validacion.valido && Boolean(borrador.deadline) && aprobacionValida;
   const cerrar = () => setEdicion(null);
   const guardar = () => {
     if (!hayCambios || !valido) return;
-    const siguiente = mut.actualizarFichaProyecto(proyecto.id, cambios)(data);
-    if (siguiente === data) return;
-    mutate(mut.actualizarFichaProyecto(proyecto.id, cambios));
+    const ficha = Object.keys(cambios).length ? mut.actualizarFichaProyecto(proyecto.id, cambios) : (d) => d;
+    const aprobacion = cambiaAprobacion ? mut.fijarAprobacionFinalProyecto(proyecto.id, aprobacionNueva) : (d) => d;
+    const todo = (d) => aprobacion(ficha(d));
+    if (todo(data) === data) return;
+    mutate(todo);
     cerrar();
   };
   const set = (campo) => (event) => setBorrador((actual) => ({ ...actual, [campo]: event.target.value }));
@@ -123,6 +133,7 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
             {proyecto.fechaAprobacion ? `${fmtCorto(proyecto.fechaAprobacion)}${proyecto.aprobacionReferencia ? `, ${proyecto.aprobacionReferencia}` : ''}` : null}
           </Dato>
           <Dato etiqueta="Modalidad de contrato">{proyecto.gestionProyecto}</Dato>
+          <Dato etiqueta="Aprobación final">{textoAprobacionProyecto(data, proyecto) ?? 'No la lleva'}</Dato>
           {/* Drive y el cronograma externo ya están arriba, en la franja del
               proyecto, como botones que los abren: aquí solo se editan. */}
         </dl>
@@ -150,6 +161,13 @@ export default function DatosProyectoFicha({ data, proyecto, esLectura, mutate, 
           <div className="field"><label htmlFor="f-drive">Carpeta en Drive</label><input id="f-drive" className="input" placeholder="https://drive.google.com/…" value={borrador.driveUrl} onChange={set('driveUrl')} /></div>
           <div className="field ficha-grid-ancho"><label htmlFor="f-crono">Cronograma (enlace externo)</label><input id="f-crono" className="input" placeholder="https://drive.google.com/…" value={borrador.cronogramaUrl} onChange={set('cronogramaUrl')} /></div>
           <div className="field ficha-grid-ancho"><label htmlFor="f-gestion">Modalidad de contrato</label><input id="f-gestion" className="input" placeholder="Ej.: orden de servicio, convenio…" value={borrador.gestionProyecto} onChange={set('gestionProyecto')} /></div>
+          <div className="field ficha-grid-ancho">
+            <AprobacionFinalProyecto
+              valor={borrador.aprobacionFinal}
+              personas={(data.responsables ?? []).filter((persona) => persona.estado !== 'retirado')}
+              onCambio={(valor) => setBorrador((actual) => ({ ...actual, aprobacionFinal: valor }))}
+            />
+          </div>
           <div className="ficha-identidad-actions ficha-grid-ancho">
             <button type="button" className="btn-ghost" onClick={cerrar}>Cancelar</button>
             <button type="submit" className="btn-cta" disabled={!hayCambios || !valido}>Guardar cambios</button>

@@ -16,14 +16,40 @@ const llevaEntregaOficial = (proyecto, item, kind) => ['macro', 'micro'].include
 export const pideMotivoCambio = (proyecto, item = null, kind = null) => Boolean(item)
   && (esOficial(item, { proyecto, kind }) || llevaEntregaOficial(proyecto, item, kind));
 
+// Enlace al correo donde se acordó (tanda 4): los cambios al cronograma
+// oficial se pactan por correo, así que el campo del motivo pide también el
+// enlace, opcional. Viaja en el mismo texto, en su propia línea, para que
+// cada formulario que ya guarda el motivo lo lleve sin cambios; al anotarse en
+// el historial se separa en `motivo` y `enlace` (partirMotivo).
+const ENLACE = /^https?:\/\/[^\s<>"]{3,}$/i;
+export const enlaceValido = (valor) => typeof valor === 'string' && valor.length <= 600 && ENLACE.test(valor.trim());
+
 export function leerMotivo(valor = '') {
-  const texto = String(valor ?? '');
-  const tipo = TIPOS_DE_MOTIVO.find((opcion) => texto === opcion || texto.startsWith(`${opcion}:`)) ?? null;
-  return { tipo, detalle: tipo ? texto.slice(tipo.length).replace(/^:\s*/, '') : texto };
+  const [linea = '', ...resto] = String(valor ?? '').split('\n');
+  const enlace = resto.join('').trim();
+  const tipo = TIPOS_DE_MOTIVO.find((opcion) => linea === opcion || linea.startsWith(`${opcion}:`)) ?? null;
+  return { tipo, detalle: tipo ? linea.slice(tipo.length).replace(/^:\s*/, '') : linea, enlace };
 }
-export const componerMotivo = (tipo, detalle) => (tipo ? `${tipo}${detalle?.trim() ? `: ${detalle.trim()}` : ''}` : '');
-// Para guardar hace falta elegir el tipo.
-export const motivoValido = (valor) => Boolean(leerMotivo(valor).tipo);
+export const componerMotivo = (tipo, detalle, enlace = '') => {
+  const base = tipo ? `${tipo}${detalle?.trim() ? `: ${detalle.trim()}` : ''}` : '';
+  const url = typeof enlace === 'string' ? enlace.trim() : '';
+  return base && url ? `${base}\n${url}` : base;
+};
+// Para guardar hace falta elegir el tipo; si se pegó un enlace, que sea uno.
+export const motivoValido = (valor) => {
+  const { tipo, enlace } = leerMotivo(valor);
+  return Boolean(tipo) && (!enlace || enlaceValido(enlace));
+};
+// Lo que guarda el historial: el motivo en una línea y el enlace aparte, solo
+// si es una dirección web. Acepta también un enlace dado por separado.
+export function partirMotivo(valor, enlaceAparte = '') {
+  const [linea = '', ...resto] = String(valor ?? '').split('\n');
+  const candidato = (typeof enlaceAparte === 'string' && enlaceAparte.trim()) || resto.join('').trim();
+  return {
+    motivo: linea.trim().slice(0, 200),
+    enlace: enlaceValido(candidato) ? candidato.trim() : '',
+  };
+}
 
 // La fecha de un entregable vinculado es el fin de su actividad: moverla pide
 // motivo si el entregable es oficial (va al cliente, importado) o si arrastra

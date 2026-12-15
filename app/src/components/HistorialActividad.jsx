@@ -53,6 +53,9 @@ export default function HistorialActividad({ data, actividad, className = '' }) 
               {linea.motivo && (
                 <p className="historial-actividad-nota"><IconCita aria-hidden="true" /><span>{linea.motivo}</span></p>
               )}
+              {linea.enlace && (
+                <p className="historial-actividad-nota"><a href={linea.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>
+              )}
               {linea.entradaId && (
                 <p className="historial-actividad-nota"><IconSecReuniones aria-hidden="true" /><span>{acordadoEn(linea.entradaId)}</span></p>
               )}
