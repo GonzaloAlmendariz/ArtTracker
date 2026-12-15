@@ -12,6 +12,8 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import AppDialogHeader from './AppDialogHeader.jsx';
 import { actualizarEspacio, leerEspacio } from '../lib/espacio.js';
 import { verComoEquipo } from '../lib/como-equipo.js';
+import { pasosTipoDe } from '../lib/pasos.js';
+import { guardarPasoTipo, quitarPasoTipo } from '../lib/mutators.js';
 import './ajustes-espacio.css';
 
 // «Ver como equipo» recarga la página con ?como=equipo: solo en la app web
@@ -20,6 +22,28 @@ const EN_LA_NUBE = import.meta.env.VITE_BACKEND === 'nube';
 
 const lineas = (texto) => String(texto ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
 
+// Un paso tipo: nombre y pasos, uno por línea. Se guarda al salir del campo;
+// quitarlo no toca las tareas que ya lo usaron (sus pasos se copiaron).
+function PasoTipo({ tipo, mutate }) {
+  const [nombre, setNombre] = useState(tipo.nombre);
+  const [pasos, setPasos] = useState(tipo.pasos.join('\n'));
+  const guardar = () => {
+    const lista = lineas(pasos);
+    if (!nombre.trim() || !lista.length) return;
+    if (nombre.trim() === tipo.nombre && lista.join('\n') === tipo.pasos.join('\n')) return;
+    mutate(guardarPasoTipo({ id: tipo.id, nombre, pasos: lista }));
+  };
+  return (
+    <li className="ajustes-espacio-paso-tipo">
+      <TextInput label="Nombre" value={nombre} onChange={setNombre} onBlur={guardar} />
+      <TextArea label="Pasos" description="Uno por línea." value={pasos} rows={3} onChange={setPasos} onBlur={guardar} />
+      <span className="ajustes-espacio-ver">
+        <Button label={`Quitar «${tipo.nombre}»`} variant="ghost" size="sm" onClick={() => mutate(quitarPasoTipo(tipo.id))} />
+      </span>
+    </li>
+  );
+}
+
 export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const espacio = leerEspacio(data);
   const [organizacion, setOrganizacion] = useState(espacio.organizacion);
@@ -27,6 +51,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
   const [tipos, setTipos] = useState(espacio.tiposCliente.map((t) => t.nombre).join('\n'));
   const [cierre, setCierre] = useState(espacio.plantillaCierre.join('\n'));
 
+  const pasosTipo = pasosTipoDe(data);
   const guardar = (cambios) => mutate(actualizarEspacio(cambios));
   const guardarTipos = () => {
     const previos = new Map(espacio.tiposCliente.map((t) => [t.nombre, t.id]));
@@ -60,7 +85,7 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
         <section className="ajustes-espacio-bloque" aria-label="Proyectos">
           <TextArea
             label="Tipos de cliente"
-            description="Uno por línea. Cada proyecto lleva uno, para filtrar la cartera."
+            description="Uno por línea. Cada proyecto lleva uno en Datos del proyecto."
             value={tipos}
             rows={3}
             onChange={setTipos}
@@ -74,6 +99,21 @@ export default function AjustesEspacio({ data, mutate, onCerrar }) {
             onChange={setCierre}
             onBlur={() => guardar({ plantillaCierre: lineas(cierre) })}
           />
+        </section>
+        <section className="ajustes-espacio-bloque" aria-label="Pasos tipo">
+          <span className="ajustes-espacio-titulo">
+            <strong>Pasos tipo</strong>
+            <span className="ajustes-espacio-detalle">
+              Listas de pasos para reusar en una tarea. Se crean desde los pasos de una tarea con «Guardar como pasos tipo».
+            </span>
+          </span>
+          {pasosTipo.length ? (
+            <ul className="ajustes-espacio-pasos-tipo">
+              {pasosTipo.map((tipo) => <PasoTipo key={tipo.id} tipo={tipo} mutate={mutate} />)}
+            </ul>
+          ) : (
+            <span className="ajustes-espacio-detalle">Todavía no hay pasos tipo.</span>
+          )}
         </section>
         <section className="ajustes-espacio-bloque" aria-label="Equipo">
           <Switch

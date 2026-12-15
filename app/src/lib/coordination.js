@@ -9,6 +9,7 @@ import {
 import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
 import { leerRealizacionActividad } from './activity-completion.js';
 import { fechasClaveAbiertas } from './fechas-clave.js';
+import { actividadEnCurso } from './en-curso.js';
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
 
@@ -44,7 +45,7 @@ export function trabajoEnCursoPorPersona(data, hoy = hoyISO()) {
   const sinResponsable = [];
   let fueraDeMedicion = 0;
   const registrar = (actividad, kind, rango) => {
-    if (actividad.estado !== 'en_curso' || !activos.has(actividad.proyectoId)) return;
+    if (!actividadEnCurso(actividad, hoy, rango) || !activos.has(actividad.proyectoId)) return;
     const registro = {
       id: actividad.id,
       kind,
@@ -155,18 +156,18 @@ function agruparHorizonte(items, horizonteDias) {
 }
 
 // 3) En qué van: reparto pendiente / en curso / hecha del plan por proyecto.
-export function flujoPlanPorProyecto(data) {
+export function flujoPlanPorProyecto(data, hoy = hoyISO()) {
   const activos = proyectosEnMarcha(data);
   const conteos = new Map([...activos.keys()].map((id) => [id, { pendiente: 0, enCurso: 0, hecha: 0 }]));
-  const acumular = (actividad) => {
+  const acumular = (actividad, rango) => {
     const celda = conteos.get(actividad.proyectoId);
     if (!celda) return;
     if (actividad.estado === 'hecha') celda.hecha += 1;
-    else if (actividad.estado === 'en_curso') celda.enCurso += 1;
+    else if (actividadEnCurso(actividad, hoy, rango)) celda.enCurso += 1;
     else celda.pendiente += 1;
   };
-  for (const macro of lista(data?.macros)) acumular(macro);
-  for (const micro of lista(data?.micros)) acumular(micro);
+  for (const macro of lista(data?.macros)) acumular(macro, { inicio: macro.inicio, fin: macro.fin });
+  for (const micro of lista(data?.micros)) acumular(micro, rangoMicro(micro));
   return [...conteos.entries()].map(([proyectoId, celda]) => ({
     proyectoId,
     ...celda,
@@ -183,21 +184,21 @@ export function avancePorPersona(data, hoy = hoyISO(), ids = null) {
   const activos = proyectosEnMarcha(data);
   const personas = responsablesMedibles(data).filter((persona) => !ids || ids.has(persona.id));
   const conteos = new Map(personas.map((persona) => [persona.id, { hecha: 0, enCurso: 0, pendiente: 0, vencidas: 0 }]));
-  const acumular = (actividad, fin) => {
+  const acumular = (actividad, inicio, fin) => {
     if (!activos.has(actividad.proyectoId)) return;
     for (const id of responsablesDeActividad(actividad)) {
       const celda = conteos.get(id);
       if (!celda) continue;
       if (actividad.estado === 'hecha') celda.hecha += 1;
       else {
-        if (actividad.estado === 'en_curso') celda.enCurso += 1;
+        if (actividadEnCurso(actividad, hoy, { inicio, fin })) celda.enCurso += 1;
         else celda.pendiente += 1;
         if (fin && fin < hoy) celda.vencidas += 1;
       }
     }
   };
-  for (const macro of lista(data?.macros)) acumular(macro, macro.fin);
-  for (const micro of lista(data?.micros)) acumular(micro, rangoMicro(micro).fin);
+  for (const macro of lista(data?.macros)) acumular(macro, macro.inicio, macro.fin);
+  for (const micro of lista(data?.micros)) { const rango = rangoMicro(micro); acumular(micro, rango.inicio, rango.fin); }
   return [...conteos.entries()].map(([responsableId, celda]) => ({
     responsableId,
     ...celda,

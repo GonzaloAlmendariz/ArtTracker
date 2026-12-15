@@ -76,6 +76,21 @@ export const actualizarEspacio = (cambios) => (data) => {
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };
 };
 
+// Nombre del tipo de cliente de un proyecto (campo `tipoProyecto`, cuyos
+// valores de siempre, interno y externo, son los tipos de partida). Un tipo
+// que ya no está en la lista se muestra tal cual, sin perderlo.
+export function nombreTipoCliente(data, id) {
+  if (!id) return '';
+  const tipo = leerEspacio(data).tiposCliente.find((t) => t.id === id);
+  return tipo?.nombre ?? String(id).charAt(0).toUpperCase() + String(id).slice(1);
+}
+
+// Opciones para elegir el tipo de cliente; incluye el actual aunque ya no esté.
+export function opcionesTipoCliente(data, actual = null) {
+  const tipos = leerEspacio(data).tiposCliente;
+  return actual && !tipos.some((t) => t.id === actual) ? [...tipos, { id: actual, nombre: nombreTipoCliente(data, actual) }] : tipos;
+}
+
 // Lo que el equipo puede leer del espacio: nombres y etiquetas, nunca la
 // plantilla de cierre ni el interruptor.
 export function espacioPublico(data) {
