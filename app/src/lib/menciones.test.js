@@ -40,3 +40,13 @@ test('L8: las decisiones que nombran la pieza van primero y se marcan', async ()
   assert.deepEqual(menciones.map((m) => [m.entradaId, m.esDecision]), [['b', true], ['a', false]]);
   assert.equal(menciones[0].texto, 'moverlo una semana');
 });
+
+test('L8: una viñeta bajo «### Decisiones» que nombra la pieza es decisión', async () => {
+  const { mencionesDe } = await import('./menciones.js');
+  const data = { bitacora: [
+    { id: 'c', fecha: '2026-12-10', tipo: 'reunion', texto: '### Decisiones\n- moverlo una semana @[Piloto](micro:m1)' },
+  ], responsables: [] };
+  const [mencion] = mencionesDe(data, { clase: 'micro', id: 'm1' });
+  assert.equal(mencion.esDecision, true);
+  assert.equal(mencion.texto, 'moverlo una semana');
+});

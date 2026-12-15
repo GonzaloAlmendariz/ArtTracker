@@ -177,6 +177,7 @@ export function registroDeDecisiones(data, { proyectoId = null, responsableId = 
         autorId: entrada.autorId ?? null,
         fechas: linea.fechas,
         cambia: linea.cambia,
+        lineaIndice: linea.indice,
         origen: 'nota',
         reunion,
         entradaId: entrada.id,
@@ -260,6 +261,13 @@ export function decisionesQueCambian(data, { clase, id }) {
 function lineaDeLaDecision(lineas, item) {
   if (item?.origen === 'nota') {
     const objetivo = String(item.texto ?? '');
+    // El registro guarda en qué línea está la decisión: dos decisiones con el
+    // mismo texto en una nota no se confunden. Se comprueba que siga ahí.
+    if (Number.isInteger(item.lineaIndice)) {
+      const expandida = expandirSecciones(lineas.join('\n')).split('\n')[item.lineaIndice];
+      const resto = expandida?.match(LINEA_DECISION)?.[1];
+      if (resto != null && limpiar(sinPiezasAlFinal(resto)) === objetivo) return item.lineaIndice;
+    }
     const indice = lineas.findIndex((linea) => {
       const resto = linea.match(LINEA_DECISION)?.[1];
       return resto != null && limpiar(sinPiezasAlFinal(resto)) === objetivo;
@@ -288,12 +296,21 @@ export function ligarPiezaADecision(texto = '', item, pieza, { quitar = false } 
   const indice = lineaDeLaDecision(lineas, item);
   if (indice < 0) return texto;
   const linea = lineas[indice];
-  const ya = piezasDelPlan(linea).some((p) => p.clase === pieza.clase && p.id === pieza.id);
+  const ya = piezasDelPlan(item?.origen === 'bitacora' ? texto : linea)
+    .some((p) => p.clase === pieza.clase && p.id === pieza.id);
   if (quitar) {
-    if (!ya) return texto;
     const id = String(pieza.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const token = new RegExp(`\\s*@\\[[^\\]\\n]*\\]\\(${pieza.clase}:${id}\\)`, 'g');
-    lineas[indice] = linea.replace(token, '').replace(/\s+$/, '');
+    // Una entrada entera de decisión liga piezas en cualquiera de sus líneas
+    // (el registro las lee de todo el texto): se quitan de todas.
+    const objetivos = item?.origen === 'bitacora' ? lineas.map((_, i) => i) : [indice];
+    let cambio = false;
+    for (const i of objetivos) {
+      if (!piezasDelPlan(lineas[i]).some((p) => p.clase === pieza.clase && p.id === pieza.id)) continue;
+      lineas[i] = lineas[i].replace(token, '').replace(/\s+$/, '');
+      cambio = true;
+    }
+    if (!cambio) return texto;
   } else {
     if (ya) return texto;
     lineas[indice] = `${linea.replace(/\s+$/, '')} ${referenciaComoTexto(pieza.clase, pieza.id, pieza.nombre ?? pieza.id)}`;

@@ -2,7 +2,7 @@
 // macro, una micro o un entregable (referencias `#` del editor) se leen en el
 // detalle de esa pieza, sin ir a buscarlas. Se muestra la línea que la nombra,
 // en texto legible, con su fecha y autor; la más reciente primero.
-import { fragmentosInline } from './bitacora-format.js';
+import { expandirSecciones, fragmentosInline } from './bitacora-format.js';
 import { esLineaDeDecision } from './decisiones.js';
 
 const PIEZAS_AL_FINAL = /(?:\s*@\[[^\]\n]*\]\((?:macro|micro|entregable):[^)\n]*\))+\s*$/;
@@ -21,7 +21,10 @@ export function mencionesDe(data, { clase, id }) {
   const menciones = [];
   for (const entrada of data?.bitacora ?? []) {
     if (!entrada?.texto) continue;
-    const lineas = String(entrada.texto).replace(/\r\n?/g, '\n').split('\n');
+    const crudo = String(entrada.texto).replace(/\r\n?/g, '\n');
+    // Los ítems bajo «### Decisiones» se leen como «Decisión:» (misma línea a
+    // misma línea): así una viñeta de esa sección también cuenta como decisión.
+    const lineas = expandirSecciones(crudo).split('\n');
     for (const linea of lineas) {
       const nombra = fragmentosInline(linea)
         .some((fragmento) => fragmento.tipo === 'referencia' && fragmento.clase === clase && fragmento.valor === id);

@@ -6,7 +6,8 @@
 import { useMemo, useState } from 'react';
 import { fmtCorto } from '../../lib/domain.js';
 import { ligarPiezaADecision, origenDeDecision, registroDeDecisiones } from '../../lib/decisiones.js';
-import { entradaBitacoraEditable, updEntrada } from '../../lib/mutators.js';
+import { MAX_TEXTO_ENTRADA, entradaBitacoraEditable, updEntrada } from '../../lib/mutators.js';
+import { useToast } from '@astryxdesign/core/Toast';
 import { useStore } from '../../lib/store.jsx';
 import { useIrA } from '../../app/ir-a.jsx';
 import {
@@ -40,6 +41,7 @@ const GRUPOS_PIEZA = [['macro', 'Macros'], ['micro', 'Micros'], ['entregable', '
 // lugar; si la nota se puede editar, se ligan o se quitan desde aquí.
 function CambiaDecision({ data, item, entrada, proyecto }) {
   const { mutate } = useStore();
+  const toast = useToast();
   const irA = useIrA();
   const editable = Boolean(proyecto && entrada && entradaBitacoraEditable(entrada) && item.origen !== 'acta');
   const piezas = useMemo(() => (editable || item.cambia?.length ? piezasDelProyecto(data, item.proyectoId) : null), [data, item, editable]);
@@ -54,7 +56,13 @@ function CambiaDecision({ data, item, entrada, proyecto }) {
   };
   const cambiar = (pieza, quitar = false) => {
     const texto = ligarPiezaADecision(entrada.texto, item, pieza, { quitar });
-    if (texto !== entrada.texto) mutate(updEntrada(entrada.id, { texto }));
+    if (texto === entrada.texto) return;
+    // Guardar recortaría la nota: mejor no ligar y decir por qué.
+    if (texto.trim().length > MAX_TEXTO_ENTRADA) {
+      toast({ body: 'La nota está al límite de largo: acórtala para ligar otra pieza', uniqueID: `ligar-${entrada.id}` });
+      return;
+    }
+    mutate(updEntrada(entrada.id, { texto }));
   };
   const ligadas = new Set((item.cambia ?? []).map((p) => `${p.clase}:${p.id}`));
   const libres = GRUPOS_PIEZA

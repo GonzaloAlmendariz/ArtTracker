@@ -202,3 +202,36 @@ test('L8: una entrada de tipo decisión se liga al final de su frase', async () 
   assert.equal(despues.texto, 'Se amplía la muestra a 400');
   assert.deepEqual(despues.cambia.map((p) => p.id), ['M']);
 });
+
+test('L8: dos decisiones con el mismo texto en una nota se ligan cada una en su línea', async () => {
+  const { ligarPiezaADecision, registroDeDecisiones } = await import('./decisiones.js');
+  const texto = 'Decisión: revisar la muestra\nOtro tema\nDecisión: revisar la muestra';
+  const data = (t) => ({ bitacora: [{ id: 'b3', proyectoId: 'p', fecha: '2026-12-15', tipo: 'nota', texto: t }], eventos: [] });
+  const [, segunda] = registroDeDecisiones(data(texto));
+  const ligado = ligarPiezaADecision(texto, segunda, { clase: 'macro', id: 'M', nombre: 'Campo' });
+  assert.equal(ligado, 'Decisión: revisar la muestra\nOtro tema\nDecisión: revisar la muestra @[Campo](macro:M)');
+  const [primera, otra] = registroDeDecisiones(data(ligado));
+  assert.deepEqual(primera.cambia, []);
+  assert.deepEqual(otra.cambia.map((p) => p.id), ['M']);
+});
+
+test('L8: una viñeta bajo «### Decisiones» se liga en su línea', async () => {
+  const { ligarPiezaADecision, registroDeDecisiones } = await import('./decisiones.js');
+  const texto = '### Decisiones\n- cerrar el instrumento\n- cerrar el instrumento';
+  const data = (t) => ({ bitacora: [{ id: 'b5', proyectoId: 'p', fecha: '2026-12-15', tipo: 'nota', texto: t }], eventos: [] });
+  const [, segunda] = registroDeDecisiones(data(texto));
+  const ligado = ligarPiezaADecision(texto, segunda, { clase: 'entregable', id: 'E', nombre: 'Instrumento' });
+  assert.equal(ligado, '### Decisiones\n- cerrar el instrumento\n- cerrar el instrumento @[Instrumento](entregable:E)');
+});
+
+test('L8: quitar una pieza de una entrada de decisión la saca de cualquier línea', async () => {
+  const { ligarPiezaADecision, registroDeDecisiones } = await import('./decisiones.js');
+  const texto = 'Se amplía la muestra\n- con dos distritos @[Campo](macro:M)';
+  const data = (t) => ({ bitacora: [{ id: 'b4', proyectoId: 'p', fecha: '2026-12-15', tipo: 'decision', texto: t }], eventos: [] });
+  const [item] = registroDeDecisiones(data(texto));
+  assert.deepEqual(item.cambia.map((p) => p.id), ['M']);
+  assert.equal(ligarPiezaADecision(texto, item, { clase: 'macro', id: 'M' }), texto, 'ya ligada: no se duplica');
+  const sin = ligarPiezaADecision(texto, item, { clase: 'macro', id: 'M' }, { quitar: true });
+  assert.equal(sin, 'Se amplía la muestra\n- con dos distritos');
+  assert.deepEqual(registroDeDecisiones(data(sin))[0].cambia, []);
+});
