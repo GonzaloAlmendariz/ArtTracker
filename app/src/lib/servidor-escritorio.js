@@ -9,10 +9,11 @@
 //   - avisoServidor y textos de la hora de la copia, en hora de Lima.
 import { versionAlcanza } from './version-app.js';
 
-// Dónde se descarga la versión nueva de la app de escritorio. Un solo lugar;
-// se puede cambiar al construir con VITE_URL_DESCARGA_APP.
-export const URL_DESCARGA_APP = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_URL_DESCARGA_APP)
-  || 'https://github.com/GonzaloAlmendariz/ArtTracker/releases/latest';
+// Dónde se descarga la versión nueva de la app de escritorio: ajuste de la
+// instalación (package.json › config.urlDescarga, que vite pasa como
+// __URL_DESCARGA__), no va en el código. Sin ajuste, el aviso no ofrece enlace.
+/* global __URL_DESCARGA__ */
+export const URL_DESCARGA_APP = (typeof __URL_DESCARGA__ !== 'undefined' && __URL_DESCARGA__) || null;
 
 const SIN_CUERPO = new Set([101, 204, 205, 304]);
 
@@ -117,7 +118,7 @@ export function avisoServidor(estado, ahora = new Date()) {
       tipo: 'version',
       titulo: 'Hay una versión nueva de ArtTracker.',
       detalle: 'Descárgala para seguir guardando. Mientras tanto puedes consultar todo, pero los cambios no se guardan.',
-      accion: { etiqueta: 'Descargar versión nueva', url: URL_DESCARGA_APP },
+      ...(URL_DESCARGA_APP ? { accion: { etiqueta: 'Descargar versión nueva', url: URL_DESCARGA_APP } } : {}),
     };
   }
   if (estado.modo !== 'sin-conexion') return null;

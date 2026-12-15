@@ -67,7 +67,7 @@ test('versión vieja: abre lo del servidor, pero en modo lectura con aviso de ve
   assert.equal(r.modo, 'version-vieja');
   const aviso = avisoServidor(r, AHORA);
   assert.equal(aviso.titulo, 'Hay una versión nueva de ArtTracker.');
-  assert.equal(aviso.accion.url, URL_DESCARGA_APP);
+  assert.equal(aviso.accion?.url ?? null, URL_DESCARGA_APP);
 });
 
 test('sin conexión: abre la copia local en solo lectura con la hora', async () => {

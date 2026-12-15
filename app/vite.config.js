@@ -6,7 +6,11 @@ import { pwaNube } from './pwa/plugin.js';
 
 // Versión de la app (package.json): viaja en cada guardado a la nube para que
 // el Worker rechace una copia vieja (lib/version-app.js).
-const VERSION_APP = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+const PAQUETE = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const VERSION_APP = PAQUETE.version;
+// Dónde se descarga la versión nueva de la app de escritorio: ajuste de la
+// instalación en package.json › config.urlDescarga (no va en el código).
+const URL_DESCARGA = PAQUETE.config?.urlDescarga ?? null;
 
 // Sello de la publicación (solo se muestra en build:nube): fecha en hora de
 // Lima y commit, para confirmar desde la app qué versión está en la web.
@@ -18,7 +22,7 @@ const PUBLICACION = {
 };
 
 export default defineConfig({
-  define: { __PUBLICACION__: JSON.stringify(PUBLICACION), __VERSION_APP__: JSON.stringify(VERSION_APP) },
+  define: { __PUBLICACION__: JSON.stringify(PUBLICACION), __VERSION_APP__: JSON.stringify(VERSION_APP), __URL_DESCARGA__: JSON.stringify(URL_DESCARGA) },
   // pwaNube solo actúa en build:nube (VITE_BACKEND=nube).
   plugins: [react(), pwaNube()],
   base: './',

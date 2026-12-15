@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "description": "Centro operativo local para decidir y coordinar una cartera de investigación y consultoría",
   "author": "Gonzalo Almendáriz",
+  "config": {
+    "urlDescarga": "https://github.com/GonzaloAlmendariz/ArtTracker/releases/latest"
+  },
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
