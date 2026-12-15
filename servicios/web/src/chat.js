@@ -12,8 +12,8 @@
 // Quién entra: coordinación siempre; el equipo, como en su vista, solo con
 // «Abrir la app al equipo» encendido y si su sesión corresponde a una
 // persona del equipo. Canales: «General», uno por proyecto sin cerrar y los
-// directos. Un directo lo leen solo sus miembros; coordinación los ve solo si
-// `ajustes.chat.directosVisibles` (decisión C7 del dueño).
+// directos. Un directo lo leen solo sus miembros, coordinación incluida
+// (decisión C7 del dueño, 15 dic 2026: «Privados»).
 import { bucketDe } from './almacen-do.js';
 import { leer } from './datos.js';
 import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto } from './chat-do.js';
@@ -56,7 +56,6 @@ export function quienEnElChat(datos, usuario) {
     clave,
     personaId: yo.personaId ?? null,
     nombre: yo.nombre ?? (coordinacion ? 'Coordinación' : null),
-    directosVisibles: coordinacion && datos?.ajustes?.chat?.directosVisibles === true,
   };
 }
 
@@ -68,7 +67,7 @@ export function puedeEnCanal(datos, quien, canal) {
   const miembros = miembrosDeDirecto(canal);
   const ids = new Set(activas(datos).map((r) => r.id));
   if (!miembros.every((id) => ids.has(id))) return false;
-  return miembros.includes(quien.personaId) || quien.directosVisibles;
+  return miembros.includes(quien.personaId);
 }
 
 const nombreDeCanal = (datos, quien, canal) => {
@@ -80,7 +79,7 @@ const nombreDeCanal = (datos, quien, canal) => {
 };
 
 async function canalesDe(datos, quien, chat) {
-  const { canales: directos } = await chat.pedir({ op: 'directos', persona: quien.personaId, todos: quien.directosVisibles });
+  const { canales: directos } = await chat.pedir({ op: 'directos', persona: quien.personaId });
   const ids = [
     'general',
     ...proyectosDelChat(datos).map((p) => `p:${p.id}`),
@@ -131,7 +130,7 @@ export async function rutaChat(request, env, usuario, ruta) {
     if (request.headers.get('upgrade') !== 'websocket') return falla(426, 'websocket', 'Esta ruta espera un WebSocket.');
     if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede conectarse.');
     const canales = (await canalesDe(datos, quien, chat)).filter((c) => c.tipo !== 'directo').map((c) => c.id);
-    return chat.conectar(request, { personaId: quien.personaId, canales, directosVisibles: quien.directosVisibles });
+    return chat.conectar(request, { personaId: quien.personaId, canales });
   }
 
   if (ruta === '/api/chat/mensajes' && metodo === 'GET') {

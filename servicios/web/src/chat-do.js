@@ -11,7 +11,7 @@
 // Quién puede leer o escribir cada canal lo decide el Worker (chat.js), que
 // conoce la sesión y los datos; este objeto solo guarda y reparte. Al
 // repartir un mensaje directo, solo lo reciben las conexiones de sus
-// miembros (y coordinación si `directosVisibles`).
+// miembros (decisión C7: los directos son privados).
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -118,22 +118,20 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       }
       return { canales: salida };
     },
-    // Los directos en que está una persona (o todos, para coordinación con directosVisibles).
-    directos({ persona = null, todos = false }) {
-      const filas = todos
-        ? sql.exec('SELECT DISTINCT canal FROM directos ORDER BY canal').toArray()
-        : sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
+    // Los directos en que está una persona.
+    directos({ persona = null }) {
+      const filas = sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
       return { canales: filas.map((f) => f.canal) };
     },
   };
 }
 
-// ¿Esta conexión puede recibir lo de `canal`? (la conexión guarda persona y si ve directos ajenos)
+// ¿Esta conexión puede recibir lo de `canal`? (la conexión guarda su persona y sus canales)
 export function conexionVe(adjunto, canal) {
   if (!adjunto) return false;
   const miembros = miembrosDeDirecto(canal);
   if (!miembros) return canalValido(canal) && (adjunto.canales === '*' || (adjunto.canales ?? []).includes(canal));
-  return Boolean(adjunto.directosVisibles) || miembros.includes(adjunto.personaId);
+  return Boolean(adjunto.personaId) && miembros.includes(adjunto.personaId);
 }
 
 // El Durable Object: operaciones por fetch con JSON (como el almacén, para

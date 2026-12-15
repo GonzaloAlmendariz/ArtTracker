@@ -127,7 +127,7 @@ test('el equipo entra solo con la app abierta y siendo una persona del equipo', 
   assert.ok(r.personas.some((p) => p.id === 'r2' && p.canal === 'd:r1+r2'));
 });
 
-test('un directo lo leen solo sus miembros; coordinación no, salvo que se permita', async () => {
+test('un directo lo leen solo sus miembros; coordinación tampoco (C7)', async () => {
   const env = await preparar(true);
   const ok = await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'Entre nosotros' } });
   assert.equal(ok.status, 200);

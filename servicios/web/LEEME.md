@@ -307,8 +307,8 @@ WebSocket (`/api/chat/vivo`); la app de escritorio pregunta cada 5 segundos.
 
 - Coordinación entra siempre. El equipo entra cuando se enciende «Abrir la
   app al equipo» y si su sesión corresponde a una persona del equipo.
-- Un mensaje directo lo leen solo sus miembros. Coordinación los ve solo con
-  `ajustes.chat.directosVisibles: true` (decisión C7).
+- Un mensaje directo lo leen solo sus miembros, coordinación incluida
+  (decisión C7 del 15 dic 2026).
 - La primera publicación con este cambio crea la clase con la migración `v2`
   de `wrangler.toml`; no hay que hacer nada a mano.
 
