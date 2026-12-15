@@ -386,11 +386,12 @@ export default function EntregablesLane({
             ocultarObservacionesDe={revision && FASES_CON_PANEL.has(ciclo.fase) ? observacionesAVerificar(entregable)?.ronda ?? null : null}
           />
           <ConversacionEntregable
+            key={`${proyecto.id}:${entregable.id}`}
             proyectoId={proyecto.id}
             entregable={entregable}
             hoy={fechaReferencia}
             mutate={mutate}
-            autorId={revision?.data?.ajustes?.miResponsableId || null}
+            perfilId={revision?.data?.ajustes?.miResponsableId || null}
             nombreDe={(id) => personaDe(id)?.nombre ?? null}
           />
           <ExportarObservaciones proyecto={proyecto} entregable={entregable} className="entregable-exportar" />

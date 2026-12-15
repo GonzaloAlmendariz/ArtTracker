@@ -5,20 +5,28 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
-import { borrarMensaje, comentarEntregable, mensajesDe } from '../lib/conversacion-entregable.js';
+import { borrarMensaje, comentarEntregable, MAX_TEXTO_MENSAJE, mensajesDe } from '../lib/conversacion-entregable.js';
 import { cuandoConHora } from '../lib/revision.js';
 import { useStoreOpcional } from '../lib/store.jsx';
+import { autorDeSesion } from '../lib/mutators.js';
 import './conversacion-entregable.css';
 
 export default function ConversacionEntregable({
-  proyectoId, entregable, hoy, mutate, autorId = null, nombreDe = () => null, soloLectura = false, className = '',
+  proyectoId, entregable, hoy, mutate, perfilId = null, nombreDe = () => null, soloLectura = false, className = '',
 }) {
   const [texto, setTexto] = useState('');
-  const lecturaDelStore = Boolean(useStoreOpcional()?.soloLectura);
+  const store = useStoreOpcional();
+  const lecturaDelStore = Boolean(store?.soloLectura);
+  // Quién escribe: con servidor, la persona de la sesión (nunca el perfil, que
+  // es un ajuste compartido del documento); sin servidor, el perfil local.
+  const conServidor = Boolean(store?.leerDrive);
+  const autorId = autorDeSesion() ?? (conServidor ? null : perfilId);
+  const largo = texto.trim().length;
+  const demasiadoLargo = largo > MAX_TEXTO_MENSAJE;
   const mensajes = mensajesDe(entregable);
   const puedeEscribir = Boolean(mutate) && !soloLectura && !lecturaDelStore;
   const enviar = () => {
-    if (!texto.trim() || !puedeEscribir) return;
+    if (!texto.trim() || demasiadoLargo || !puedeEscribir) return;
     mutate(comentarEntregable({ proyectoId, entregableId: entregable.id, texto, autorId }));
     setTexto('');
   };
@@ -58,11 +66,12 @@ export default function ConversacionEntregable({
             value={texto}
             rows={2}
             onChange={setTexto}
+            status={demasiadoLargo ? { type: 'error', message: `Máximo ${MAX_TEXTO_MENSAJE} caracteres; tiene ${largo}.` } : undefined}
             onKeyDown={(evento) => {
               if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
             }}
           />
-          <Button label="Enviar" variant="primary" size="sm" onClick={enviar} isDisabled={!texto.trim()} />
+          <Button label="Enviar" variant="primary" size="sm" onClick={enviar} isDisabled={!texto.trim() || demasiadoLargo} />
         </div>
       )}
     </section>
