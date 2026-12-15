@@ -29,6 +29,7 @@ export const rolDeUsuario = (usuario) => usuario?.rol ?? (usuario?.editor ? 'coo
 // Responde las rutas /api/equipo/*; null si la ruta no es suya.
 export async function rutaEquipo(request, env, usuario, ruta) {
   if (ruta !== '/api/equipo' && !ruta.startsWith('/api/equipo/')) return null;
+  if (ruta === '/api/equipo/operaciones') return null; // en worker.js, con las operaciones de sesión
   if (ruta !== '/api/equipo/vista') return json({ ok: false, error: 'No existe.' }, 404);
   if (request.method !== 'GET') return json({ ok: false, error: 'Método no permitido.' }, 405);
   const leido = await leer(bucketDe(env));

@@ -13,6 +13,7 @@
 //   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
 //   GET  /api/equipo/vista       vista del equipo (coordinación; equipo si está abierta; ver equipo.js)
+//   POST /api/equipo/operaciones lo que el equipo puede hacer (lista corta; operaciones/equipo.js)
 //   …    /api/chat/*             chat del equipo (otro Durable Object; ver chat.js)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)
@@ -40,6 +41,8 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
+import { permisoDelEquipo } from '../../../app/src/lib/operaciones/equipo.js';
+import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { rutaChat } from './chat.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
@@ -126,7 +129,7 @@ const conVersion = (version) => (version != null ? { etag: `"${version}"` } : {}
 
 // POST /api/operaciones: la app web guarda por operaciones, firmadas con la
 // persona de la sesión (nunca con «Mi perfil», que es un ajuste compartido).
-async function operacionesDeSesion(request, env, usuario) {
+async function operacionesDeSesion(request, env, usuario, { delEquipo = false } = {}) {
   if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
     return errorV1(415, 'invalida', 'Las operaciones deben enviarse como JSON.');
   }
@@ -158,6 +161,19 @@ async function operacionesDeSesion(request, env, usuario) {
     const servicio = crearServicio({ almacen });
     const pedidos = (Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones : [])
       .map((p) => ({ op: p?.op, args: p?.args ?? {}, motivo: p?.motivo }));
+    // Lo del equipo (tanda 7): solo la lista corta, cada una sobre lo que le
+    // toca a la persona de la sesión, y con la app abierta al equipo.
+    if (delEquipo) {
+      const datosAhora = primera?.datos ?? null;
+      if (rolDe(usuario) !== 'coordinacion' && !leerEspacio(datosAhora).equipoAbierto) {
+        return errorV1(403, 'equipo_cerrado', 'La app todavía no está abierta al equipo.');
+      }
+      if (!yo.personaId) return errorV1(403, 'no_permitida', 'Tu correo no corresponde a una persona del equipo.');
+      for (const [indice, pedido] of pedidos.entries()) {
+        const motivo = permisoDelEquipo(datosAhora, yo.personaId, pedido);
+        if (motivo) return errorV1(403, 'no_permitida', `operación ${indice} (${pedido.op}): ${motivo}`);
+      }
+    }
     const vistaPrevia = cuerpo.vistaPrevia === true;
     const ifMatch = request.headers.get('if-match')?.replace(/^W\//, '').replace(/"/g, '') || null;
     const versionEsperada = cuerpo.version != null ? String(cuerpo.version).replace(/"/g, '') : ifMatch;
@@ -273,6 +289,17 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
       ...(yo.personaId ? { personaId: yo.personaId, nombre: yo.nombre } : {}),
       ...(usuario.abierto ? { abierto: true } : {}),
     });
+  }
+
+  // Lo que el equipo puede hacer (tanda 7): la lista corta de
+  // operaciones/equipo.js, firmada con su persona. Coordinación también puede
+  // usarla (para probar «Ver como equipo»).
+  if (ruta === '/api/equipo/operaciones') {
+    if (metodo !== 'POST') return errorV1(405, 'metodo', 'Método no permitido.', { allow: 'POST' });
+    if (!mismoOrigen(request)) return errorV1(403, 'no_permitida', 'Solo la propia app puede guardar.');
+    const vieja = versionVieja(request, env);
+    if (vieja) return vieja;
+    return operacionesDeSesion(request, env, usuario, { delEquipo: true });
   }
 
   if (ruta === '/api/operaciones') {

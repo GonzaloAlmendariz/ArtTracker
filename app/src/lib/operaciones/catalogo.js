@@ -13,6 +13,7 @@ import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
 import { comentarEntregable, MAX_TEXTO_MENSAJE } from '../conversacion-entregable.js';
+import { enviarVersion, envioRetirable, marcarAtendida, observacionDe, retirarEnvio } from '../revision-equipo.js';
 import { anotarCambiosDeVersion } from '../historial-versiones.js';
 import { MAX_TEXTO_CAMBIOS, normalizarRondas } from '../revision.js';
 import { agregarPropuesta, erroresDeOperaciones, yaPropuesta, MAXIMO_OPERACIONES_PROPUESTA, ORIGENES_PROPUESTA, propuestaDe, resolverPropuesta, TIPOS_PROPUESTA } from './propuestas.js';
@@ -988,6 +989,87 @@ const definiciones = [
     esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
     construir: (a, d) => { entregable(d, a.proyectoId, a.entregableId); return mut.delSub(a.proyectoId, 'entregables', a.entregableId); },
     resumen: (a, d) => `Eliminar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+  },
+  // ── Lo que hace el equipo (tanda 7; lista en operaciones/equipo.js) ──────
+  // No públicas: solo la sesión de la app. Firman con la persona de la sesión.
+  {
+    nombre: 'equipo.enviar_version',
+    grupo: 'entregables',
+    titulo: 'Enviar una versión para revisión',
+    descripcion: 'Quien tiene a cargo el producto lo envía para revisión, con el archivo de Drive si lo elige. Abre una ronda nueva.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID,
+      archivo: { type: 'object', description: 'Archivo de Drive que se envía (id, nombre, carpeta, modificado, enlace).' },
+      pauta: { type: 'array', maxItems: 40, items: { type: 'object' }, description: 'Puntos de la pauta de revisión repasados.' },
+    }, ['proyectoId', 'entregableId']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién envía', 'no_permitida');
+      if (e.estado === 'entregado' || e.estado === 'aprobado') falla('Ese producto ya está cerrado', 'conflicto');
+      if (e.rondas?.length && !e.rondas.at(-1).resultado) falla('Ya hay una versión esperando revisión', 'conflicto');
+      return enviarVersion({ proyectoId: a.proyectoId, entregableId: e.id, personaId, fecha: ctx.ahora, archivo: a.archivo ?? null, pauta: a.pauta ?? null });
+    },
+    resumen: (a, d) => `Enviar «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» para revisión`,
+  },
+  {
+    nombre: 'equipo.retirar_envio',
+    grupo: 'entregables',
+    titulo: 'Retirar un envío',
+    descripcion: 'Quien envió una versión la retira mientras nadie empezó a revisarla (p. ej. si mandó el archivo equivocado).',
+    publica: false,
+    esquema: objeto({ proyectoId: ID, entregableId: ID }, ['proyectoId', 'entregableId']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const personaId = yo(d, ctx);
+      if (!envioRetirable(e, personaId)) falla('Solo se retira tu último envío mientras nadie lo empezó a revisar', 'conflicto');
+      return retirarEnvio({ proyectoId: a.proyectoId, entregableId: e.id, personaId });
+    },
+    resumen: (a, d) => `Retirar el envío de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+  },
+  {
+    nombre: 'equipo.marcar_atendida',
+    grupo: 'entregables',
+    titulo: 'Marcar una observación como atendida',
+    descripcion: 'Quien tiene a cargo el producto marca (o desmarca) una observación como atendida. Coordinación la confirma después.',
+    publica: false,
+    esquema: objeto({
+      proyectoId: ID, entregableId: ID, observacionId: ID,
+      ronda: { type: 'integer', minimum: 1, description: 'Número de la versión devuelta (opcional; por omisión, la más reciente con esa observación).' },
+      atendida: { type: 'boolean', default: true },
+    }, ['proyectoId', 'entregableId', 'observacionId']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      const personaId = yo(d, ctx) ?? falla('Falta saber quién marca', 'no_permitida');
+      const o = observacionDe(e, a.observacionId, a.ronda ?? null) ?? falla('No existe esa observación en una versión devuelta', 'no_encontrado');
+      if (o.estado === 'resuelta') falla('Esa observación ya está confirmada', 'sin_efecto');
+      if (Boolean(o.atendidaEn) === (a.atendida !== false)) falla(a.atendida !== false ? 'Ya estaba marcada como atendida' : 'No estaba marcada como atendida', 'sin_efecto');
+      return marcarAtendida({ proyectoId: a.proyectoId, entregableId: e.id, observacionId: a.observacionId, ronda: a.ronda ?? null, personaId, atendida: a.atendida !== false, fecha: ctx.ahora });
+    },
+    resumen: (a, d) => `${a.atendida === false ? 'Desmarcar' : 'Marcar atendida'} una observación de «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}»`,
+  },
+  {
+    nombre: 'equipo.pedir_plazo',
+    grupo: 'propuestas',
+    titulo: 'Pedir más plazo',
+    descripcion: 'Pide mover la fecha de un producto. Llega a la bandeja de propuestas de coordinación, que la acepta o la descarta; la fecha no cambia hasta entonces.',
+    publica: false,
+    esquema: objeto({ proyectoId: ID, entregableId: ID, fecha: DIA, motivo: TEXTO(200, 'Por qué hace falta más plazo.') }, ['proyectoId', 'entregableId', 'fecha', 'motivo']),
+    construir: (a, d, ctx) => {
+      const e = entregable(d, a.proyectoId, a.entregableId);
+      if (e.fecha === a.fecha) falla('El producto ya tiene esa fecha', 'sin_efecto');
+      if (a.fecha < ctx.hoy) falla('La fecha nueva no puede estar en el pasado', 'invalida');
+      const quien = ctx.autor ?? 'Alguien del equipo';
+      return agregarPropuesta({
+        id: uid('prop'), origen: 'nota', tipo: 'operaciones', creadaEn: ctx.ahora,
+        resumen: `${quien} pide mover «${e.nombre}» al ${a.fecha}: ${a.motivo.trim()}`,
+        proyectoId: a.proyectoId,
+        operaciones: [{ op: 'entregable.mover_fecha', args: { proyectoId: a.proyectoId, entregableId: e.id, fecha: a.fecha, motivo: a.motivo.trim() } }],
+        evidencia: {}, estado: 'pendiente', autor: ctx.autor ?? null, canal: ctx.canal,
+        ...(yo(d, ctx) ? { autorId: yo(d, ctx) } : {}),
+      });
+    },
+    resumen: (a, d) => `Pedir mover «${nombreDe(entregable(d, a.proyectoId, a.entregableId))}» al ${a.fecha}`,
   },
 ];
 

@@ -275,7 +275,7 @@ export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor',
 export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
-export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado']);
+export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado', 'atendidaEn', 'atendidaPor']);
 export const CAMPOS_PERSONA_EQUIPO = Object.freeze(['id', 'nombre', 'iniciales', 'estado']);
 
 const elegir = (o, campos) => Object.fromEntries(campos.filter((c) => o?.[c] !== undefined).map((c) => [c, o[c]]));

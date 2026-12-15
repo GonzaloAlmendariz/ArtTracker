@@ -1,0 +1,57 @@
+// Lista corta de lo que el equipo puede hacer (tanda 7, «abrir la app al
+// equipo»; plan v1 › tanda 4). El servidor la exige en POST
+// /api/equipo/operaciones: cualquier otra operación se rechaza, y cada una
+// pasa además por permisoDelEquipo, que mira los datos del momento.
+//
+// Reglas del plan:
+//   - enviar versión, retirarla y marcar observaciones: solo en lo que la
+//     persona tiene a cargo (lo nombra a ella o a la actividad de la que sale);
+//   - comentar: en cualquier producto de un proyecto en marcha;
+//   - pedir más plazo: en lo suyo; llega a la bandeja de coordinación (C5);
+//   - avance de campo: en un proyecto en que participa.
+// Nada se borra ni cambia fechas directamente.
+import { productoEsDe } from '../que-te-toca.js';
+import { responsablesDeActividad } from '../domain.js';
+import { proyectoOperativo } from '../project-lifecycle.js';
+
+export const OPERACIONES_EQUIPO = Object.freeze([
+  'equipo.enviar_version',
+  'equipo.retirar_envio',
+  'equipo.marcar_atendida',
+  'equipo.pedir_plazo',
+  'entregable.comentar',
+  'campo.registrar_avance',
+]);
+const SOBRE_LO_SUYO = new Set(['equipo.enviar_version', 'equipo.retirar_envio', 'equipo.marcar_atendida', 'equipo.pedir_plazo']);
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+export function personaActiva(datos, personaId) {
+  return Boolean(personaId) && lista(datos?.responsables).some((r) => r.id === personaId && r.estado !== 'retirado');
+}
+
+// ¿La persona participa en el proyecto? Alguna actividad o producto la nombra.
+export function participaEn(datos, proyecto, personaId) {
+  if (!proyecto || !personaId) return false;
+  const actividades = [...lista(datos?.macros), ...lista(datos?.micros)].filter((a) => a.proyectoId === proyecto.id);
+  return actividades.some((a) => responsablesDeActividad(a).includes(personaId))
+    || lista(proyecto.entregables).some((e) => productoEsDe(datos, e, personaId));
+}
+
+// null si puede; si no, el motivo en una frase.
+export function permisoDelEquipo(datos, personaId, pedido) {
+  const op = pedido?.op;
+  if (!OPERACIONES_EQUIPO.includes(op)) return `«${op}» no está entre lo que el equipo puede hacer.`;
+  if (!personaActiva(datos, personaId)) return 'Tu correo no corresponde a una persona activa del equipo.';
+  const args = pedido.args ?? {};
+  const proyecto = lista(datos?.proyectos).find((p) => p.id === args.proyectoId);
+  if (!proyecto) return 'No existe ese proyecto.';
+  if (!proyectoOperativo(proyecto)) return 'Ese proyecto está cerrado.';
+  if (op === 'campo.registrar_avance') {
+    return participaEn(datos, proyecto, personaId) ? null : 'Solo registras el avance de campo de un proyecto en que participas.';
+  }
+  const producto = lista(proyecto.entregables).find((e) => e.id === args.entregableId);
+  if (!producto) return 'No existe ese producto en el proyecto.';
+  if (SOBRE_LO_SUYO.has(op) && !productoEsDe(datos, producto, personaId)) return 'Solo puedes hacerlo en lo que tienes a cargo.';
+  return null;
+}

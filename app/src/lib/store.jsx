@@ -445,6 +445,14 @@ export function StoreProvider({ children }) {
     }
   }, [data]);
 
+  // Tanda 7: el equipo no guarda el archivo entero; pide operaciones de su
+  // lista corta y adopta la vista que devuelve el servidor.
+  const accionDelEquipo = useCallback(async (operaciones) => {
+    const r = await backendRef.current?.equipo?.operar([].concat(operaciones));
+    if (r?.ok && r.datos) setData(migrarDatos(r.datos));
+    return r ?? { ok: false, codigo: 'sin_servidor', error: 'Hace falta el servidor.' };
+  }, []);
+
   const value = useMemo(
     () => ({
       data,
@@ -470,11 +478,13 @@ export function StoreProvider({ children }) {
       leerDrive,
       // Chat (versión 2): solo con servidor.
       chat: conServidor ? backendRef.current?.chat ?? null : null,
+      // Lo que el equipo puede hacer (tanda 7): solo con servidor.
+      accionDelEquipo: conServidor && backendRef.current?.equipo ? accionDelEquipo : null,
       // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
       // demo, una bandeja de ejemplo en memoria.
       novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
-    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor]
+    [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor, accionDelEquipo]
   );
   return (
     <StoreCtx.Provider value={value}>
