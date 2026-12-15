@@ -77,6 +77,14 @@ jobs:
       GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
       GOOGLE_EQUIPO: ${{ vars.GOOGLE_EQUIPO }}
       EDITORES: ${{ vars.EDITORES }}
+      # Drive (tanda 5): DRIVE_MODO (variable) = cuenta_servicio o dueno; las
+      # credenciales van como secretos del repositorio y pasan a secretos del
+      # Worker (ver servicios/web/LEEME.md › «Drive»).
+      DRIVE_MODO: ${{ vars.DRIVE_MODO }}
+      DRIVE_CUENTA_SERVICIO: ${{ secrets.DRIVE_CUENTA_SERVICIO }}
+      DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+      DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+      DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
       DESTINO: ${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
       # Cerrado salvo pedido explícito (antes del 15 dic se abría por defecto).
       ACCESO_ABIERTO: ${{ ((github.event_name == 'workflow_dispatch' && inputs.acceso_abierto) || vars.ACCESO_ABIERTO == 'si') && 'si' || 'no' }}
@@ -162,6 +170,12 @@ jobs:
               printf '%s' "$EDITORES" | $W secret put EDITORES -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
               echo "Correos de coordinación puestos en $NOMBRE."
             fi
+            for NOMBRE_SECRETO in DRIVE_CUENTA_SERVICIO DRIVE_CLIENT_ID DRIVE_CLIENT_SECRET DRIVE_REFRESH_TOKEN; do
+              if [ -n "${!NOMBRE_SECRETO:-}" ]; then
+                printf '%s' "${!NOMBRE_SECRETO}" | $W secret put "$NOMBRE_SECRETO" -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
+                echo "Secreto $NOMBRE_SECRETO puesto en $NOMBRE."
+              fi
+            done
           }
 
           if [ -n "${ENLACE_DUENO:-}" ] && { [ "${#ENLACE_DUENO}" -lt 32 ] || [ "${#ENLACE_DUENO}" -gt 200 ]; }; then
@@ -198,6 +212,11 @@ jobs:
             echo "Entrar con Google encendido en $NOMBRE."
             if [ "${GOOGLE_EQUIPO:-}" = "si" ]; then EXTRA+=(--var GOOGLE_EQUIPO:si); echo "El equipo puede entrar con Google."; fi
           fi
+          case "${DRIVE_MODO:-}" in
+            cuenta_servicio|dueno) EXTRA+=(--var "DRIVE_MODO:$DRIVE_MODO"); echo "Drive conectado ($DRIVE_MODO) en $NOMBRE." ;;
+            "") ;;
+            *) echo "::warning::DRIVE_MODO debe ser cuenta_servicio o dueno; Drive queda sin conectar." ;;
+          esac
 
           # Con el Worker ya creado, los secretos van antes del despliegue para
           # que el cierre encuentre el enlace listo; la primera vez, después.

@@ -247,6 +247,56 @@ Al pedir solo correo y nombre, Google no exige verificar la app.
    Abrir `/entrar`: aparece el botón. Entrar y comprobar en `/api/yo` que dice
    `"rol":"coordinacion"`.
 
+## Drive
+
+Desde la tanda 5 el servidor lee la carpeta de Drive de cada proyecto (el
+enlace de su ficha) y arma su mapa de carpetas (`src/drive.js` y
+`app/src/lib/drive-mapa.js`). Solo pide `drive.metadata.readonly`: nombres,
+carpetas, fechas y enlaces, nunca el contenido de los archivos.
+
+- Las carpetas del mapa se reconocen por el número del inicio («4. …») y,
+  desde la primera lectura, por su identificador de Drive: renombrar una
+  carpeta no rompe el mapa.
+- El mapa esperado (números y etiquetas) va en `datos.ajustes.drive.mapa`
+  (`[{ numero, nombre }]`). Sin mapa, vale cualquier carpeta numerada.
+- Lo que no cae en una carpeta del mapa sale en «fuera del mapa».
+- La lectura se guarda en `drive/proyectos/<id>.json` y se vuelve a pedir a
+  Drive si tiene más de 5 minutos. `POST /api/drive/proyectos/<id>/actualizar`
+  es el botón «Actualizar ahora». Si Drive falla, se devuelve la última
+  lectura junto con el error.
+
+Rutas (solo coordinación): `GET /api/drive` (conexión), `GET /api/drive/proyectos/<id>`
+y `POST /api/drive/proyectos/<id>/actualizar`.
+
+### Conectar Drive (una de las dos maneras; decisión C1)
+
+Se elige con la variable del repositorio `DRIVE_MODO`. Las credenciales van
+como **secretos** del repositorio, y Publicar los pasa al Worker.
+
+**1. Cuenta de servicio (sugerida).** Necesita que la unidad compartida
+acepte un miembro de fuera del dominio (pregunta a TI).
+1. En el proyecto de Google Cloud de «Entrar con Google»: APIs y servicios ›
+   Biblioteca › **Google Drive API** › Habilitar.
+2. IAM › Cuentas de servicio › Crear (por ejemplo, «arttracker-lector»), sin roles.
+   En Claves › Agregar clave › JSON: se descarga un archivo.
+3. En Drive, agregar el correo de la cuenta (`…@….iam.gserviceaccount.com`)
+   como **Lector** de la unidad compartida. `GET /api/drive` muestra ese correo.
+4. GitHub › Settings › Secrets and variables › Actions: secreto
+   `DRIVE_CUENTA_SERVICIO` = el contenido completo del JSON; variable
+   `DRIVE_MODO` = `cuenta_servicio`. Volver a publicar.
+
+**2. Tu cuenta, solo nombres y carpetas.** Si TI no acepta la cuenta de servicio.
+1. Habilitar la Google Drive API, como arriba.
+2. Credenciales › Crear › ID de cliente de OAuth › **Aplicación de escritorio**.
+   Agregar el permiso `drive.metadata.readonly` en la pantalla de consentimiento.
+3. Conseguir un token de refresco con ese cliente y ese permiso (por ejemplo, con
+   el OAuth Playground de Google: «Use your own OAuth credentials»).
+4. Secretos `DRIVE_CLIENT_ID`, `DRIVE_CLIENT_SECRET` y `DRIVE_REFRESH_TOKEN`;
+   variable `DRIVE_MODO` = `dueno`. Volver a publicar.
+   La app de Google tiene que estar «En producción»: en modo de prueba, el
+   token de refresco vence a los 7 días. Sin verificar, Google muestra un
+   aviso al dar el permiso, pero para tu propia cuenta basta con aceptarlo.
+
 ## Servidor de prueba con la demo
 
 Un segundo Worker, `arttracker-prueba`, con su propio almacén y los datos de

@@ -29,6 +29,7 @@
 //   POST /api/enlaces            crea uno (con personaId opcional); el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
+import { correoCuentaServicio, lecturaDeProyecto, modoDrive } from './drive.js';
 import {
   cerrarSesionesGoogle, cookieNonce, borrarNonce, entrarConGoogle, googleActivo, listarSesionesGoogle, nuevoNonce, quienPorGoogle,
 } from './google.js';
@@ -238,7 +239,7 @@ async function cambiosDeSesion(request, env, usuario) {
   return json({ ok: false, codigo: 'conflicto_version', error: 'Hubo muchos guardados a la vez; se reintentará.' }, 409);
 }
 
-async function api(request, env, usuario, ruta) {
+async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
 
@@ -392,6 +393,33 @@ async function api(request, env, usuario, ruta) {
       return json({ ok: true, datos: r.datos });
     }
     return error('Método no permitido.', 405);
+  }
+
+  // Drive (tanda 5): estado de la conexión y lectura de la carpeta de cada
+  // proyecto con su mapa. Solo coordinación por ahora; el equipo lo verá en
+  // su vista (tanda 6).
+  if (ruta === '/api/drive' || ruta.startsWith('/api/drive/')) {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (ruta === '/api/drive' && metodo === 'GET') {
+      const modo = modoDrive(env);
+      return json({ ok: true, conectado: Boolean(modo), modo, ...(modo === 'cuenta_servicio' ? { correo: correoCuentaServicio(env) } : {}) });
+    }
+    const m = ruta.match(/^\/api\/drive\/proyectos\/([^/]+)(\/actualizar)?$/);
+    if (!m) return error('No existe esa ruta.', 404);
+    const forzar = Boolean(m[2]);
+    if (forzar ? metodo !== 'POST' : metodo !== 'GET') return error('Método no permitido.', 405);
+    if (forzar && !mismoOrigen(request)) return error('Solo la propia app puede pedir una lectura.', 403);
+    if (!modoDrive(env)) return json({ ok: false, codigo: 'sin_configurar', error: 'Drive no está conectado en el servidor.' }, 409);
+    const actual = await datosDe(bucketDe(env));
+    const proyectoId = decodeURIComponent(m[1]);
+    const proyecto = (actual?.datos?.proyectos ?? []).find((p) => p.id === proyectoId);
+    if (!proyecto) return error('No existe ese proyecto.', 404);
+    const r = await lecturaDeProyecto(bucketDe(env), env, {
+      proyecto, ajustes: actual.datos.ajustes, forzar, ...(fetchDrive ? { fetchImpl: fetchDrive } : {}),
+    });
+    if (!r.lectura) return json({ ok: false, codigo: r.error?.codigo ?? 'drive', error: r.error?.mensaje ?? 'No se pudo leer Drive.' }, 502);
+    return json({ ok: true, ...r });
   }
 
   // Sesiones abiertas con Google: verlas y cerrarlas (solo coordinación).
@@ -575,7 +603,7 @@ export function crearWorker({ fetchImpl } = {}) {
           ?? (googleActivo(env) ? await quienPorGoogle(request, env, bucketDe(env), async () => (await datosDe(bucketDe(env)))?.datos ?? null) : null)
           ?? (enlacesActivos(env) ? await quienPorSesion(request, env, bucketDe(env)) : null);
         if (!usuario) return error('Necesitas iniciar sesión.', 401);
-        return await api(request, env, usuario, ruta);
+        return await api(request, env, usuario, ruta, { fetchImpl });
       } catch (e) {
         console.error(e);
         return error('Algo falló en el servidor; tus datos no cambiaron.', 500);
