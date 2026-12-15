@@ -34,7 +34,10 @@ export function personaPorId(datos, id) {
 // tal como llegó (recortado), que en un enlace sin correo es su nombre.
 export function quienEs(datos, usuario) {
   const correo = typeof usuario?.correo === 'string' && usuario.correo.trim() ? usuario.correo.trim() : null;
-  const persona = personaPorId(datos, usuario?.personaId) ?? personaPorCorreo(datos, correo);
+  // Atado a una persona: solo esa persona. Si está retirada o ya no existe,
+  // la sesión queda sin persona (nunca cae al correo, que podría ser de otro).
+  const atado = typeof usuario?.personaId === 'string' && usuario.personaId;
+  const persona = atado ? personaPorId(datos, usuario.personaId) : personaPorCorreo(datos, correo);
   return {
     correo: normalizarCorreo(persona?.correo) || correo,
     editor: usuario?.editor === true,

@@ -219,6 +219,13 @@ test('autoría: «Mi perfil» firma solo en la app local; en el servidor firma l
   const retirada = { ...d, responsables: d.responsables.map((r) => (r.id === otra ? { ...r, estado: 'retirado' } : r)) };
   const r = aplicar(retirada, pedido, { ...ctx, canal: 'sesion', autorId: otra });
   assert.equal(r.datos.bitacora.find((n) => n.id === r.id).autorId, null, 'una persona retirada no firma');
+  // Desde la sesión web, el argumento autorId no puede firmar a nombre de otra persona.
+  const tercera = d.responsables.find((x) => x.estado !== 'retirado' && x.id !== perfil && x.id !== otra)?.id ?? perfil;
+  const suplantar = { op: 'nota.registrar', args: { proyectoId: p.id, texto: 'Quién firma', autorId: tercera } };
+  const s = aplicar(d, suplantar, { ...ctx, canal: 'sesion', autorId: otra });
+  assert.equal(s.datos.bitacora.find((n) => n.id === s.id).autorId, otra, 'sesión: firma la sesión, no el argumento');
+  const a = aplicar(d, suplantar, { ...ctx, canal: 'api' });
+  assert.equal(a.datos.bitacora.find((n) => n.id === a.id).autorId, tercera, 'api: el argumento sigue valiendo');
 });
 
 test('reunion.registrar por la sesión web firma con la persona, nunca con «Mi perfil»', () => {

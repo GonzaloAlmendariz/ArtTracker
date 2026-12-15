@@ -61,3 +61,15 @@ test('quienEs: un enlace atado a una persona la sigue aunque cambie su correo', 
   const retirada = quienEs(d, { correo: 'ida@ejemplo.com', editor: false, personaId: 'r-ida' });
   assert.equal(retirada.personaId, null, 'atada a una persona retirada: no se une');
 });
+
+test('un enlace atado a una persona retirada no cae al correo de otra', () => {
+  const d = {
+    responsables: [
+      { id: 'r-ana', nombre: 'Ana', estado: 'retirado', correo: 'vieja@ejemplo.com' },
+      { id: 'r-bruno', nombre: 'Bruno', estado: 'activo', correo: 'vieja@ejemplo.com' },
+    ],
+  };
+  const yo = quienEs(d, { correo: 'vieja@ejemplo.com', editor: true, personaId: 'r-ana' });
+  assert.equal(yo.personaId, null);
+  assert.equal(yo.nombre, null);
+});

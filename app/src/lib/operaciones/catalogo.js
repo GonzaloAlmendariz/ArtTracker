@@ -106,7 +106,10 @@ const definiciones = [
     construir: ({ proyectoId, texto, tipo, fecha, autorId }, d, ctx) => {
       proyecto(d, proyectoId);
       if (autorId) personasValidas(d, [autorId]);
-      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autorId ?? yo(d, ctx) });
+      // Desde una sesión web, el autor es siempre la persona de la sesión: el
+      // argumento no puede firmar a nombre de otra persona.
+      const autor = (ctx.canalOrigen ?? ctx.canal) === 'sesion' ? yo(d, ctx) : (autorId ?? yo(d, ctx));
+      return mut.addEntrada({ proyectoId, tipo, texto, fecha: fecha ?? ctx.hoy, autorId: autor });
     },
     resumen: (a, d) => `Nota de ${a.tipo} en «${nombreDe(proyecto(d, a.proyectoId))}»`,
   },
