@@ -240,3 +240,105 @@ test('la importación no escribe en la bitácora: lo automático va al historial
   assert.deepEqual(revertido.bitacora.map((e) => e.id), ['b-mia']);
   assert.match(revertido.historialSistema.at(-1).texto, /revirtió/);
 });
+
+// L5: una fila corta dentro de otra entra como micro, y se reconoce al reimportar.
+const planConFilaCorta = () => {
+  const p = plan();
+  p.activities.push({
+    key: 'Cronograma:10', signature: 'trabajo de campo|supervision', row: 10,
+    name: 'Supervisión en campo', phase: 'Trabajo de campo', phaseInferred: false,
+    start: '2026-07-06', end: '2026-07-07', responsibleId: 'r-1',
+    responsibleRaw: 'Pulso', responsibilityType: 'internal', product: 'Acta de supervisión',
+    dateEvidence: 'grid', dateConfidence: 0.96, externalGate: false,
+    deliverableCandidate: true, include: true, microDe: 'Cronograma:8',
+  });
+  return p;
+};
+
+test('una fila corta marcada como micro entra en la macro que la contiene, con su entregable', () => {
+  const next = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  assert.equal(next.macros.some((m) => m.nombre === 'Supervisión en campo'), false);
+  const micro = next.micros.find((m) => m.nombre === 'Supervisión en campo');
+  assert.equal(micro.macroId, 'm-old');
+  assert.equal(micro.fecha, '2026-07-06');
+  assert.equal(micro.dias, 2);
+  const entregable = next.proyectos[0].entregables.find((e) => e.nombre?.includes('supervisión') || e.microId === micro.id);
+  assert.equal(entregable.microId, micro.id);
+
+  // Reimportar la misma fila no duplica la micro.
+  const otra = aplicarImportacionCronograma(next, {
+    projectId: 'p-1', plan: { ...planConFilaCorta(), version: 'v2' }, mode: 'integrate', appliedAt: '2026-07-19T12:00:00.000Z',
+  });
+  assert.equal(otra.micros.filter((m) => m.nombre === 'Supervisión en campo').length, 1);
+  assert.equal(otra.micros.find((m) => m.nombre === 'Supervisión en campo').id, micro.id);
+  assert.equal(otra.proyectos[0].entregables.filter((e) => e.microId === micro.id).length, 1);
+
+  // Si en la tabla se desmarca, vuelve a ser macro con el mismo id y su entregable.
+  const comoMacro = planConFilaCorta();
+  comoMacro.activities[2].microDe = undefined;
+  const macro = aplicarImportacionCronograma(otra, {
+    projectId: 'p-1', plan: { ...comoMacro, version: 'v3' }, mode: 'integrate', appliedAt: '2026-07-20T12:00:00.000Z',
+  });
+  assert.equal(macro.micros.some((m) => m.id === micro.id), false);
+  const vuelta = macro.macros.find((m) => m.id === micro.id);
+  assert.equal(vuelta.inicio, '2026-07-06');
+  assert.equal(vuelta.macroId, undefined);
+  assert.equal(macro.proyectos[0].entregables.filter((e) => e.macroId === micro.id).length, 1);
+});
+
+test('L5: marcar «Entra como micro» al reimportar la convierte aunque nada más cambie', () => {
+  const comoMacro = planConFilaCorta();
+  comoMacro.activities[2].microDe = undefined;
+  const primero = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: comoMacro, mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  assert.ok(primero.macros.some((m) => m.nombre === 'Supervisión en campo'));
+  const segundo = aplicarImportacionCronograma(primero, {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-19T12:00:00.000Z',
+  });
+  assert.equal(segundo.macros.some((m) => m.nombre === 'Supervisión en campo'), false);
+  assert.equal(segundo.micros.find((m) => m.nombre === 'Supervisión en campo')?.macroId, 'm-old');
+});
+
+test('L5: el plan de reimportación reconoce la fila que entró como micro', async () => {
+  const { planReimportacion, aplicarReimportacion } = await import('./operaciones/reimportar.js');
+  const datos = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const plan = planReimportacion(datos, 'p-1', planConFilaCorta(), { hoy: '2026-07-19' });
+  assert.equal(plan.totales.nuevas, 0);
+  assert.equal(plan.totales.desaparecidas, 0);
+  const otra = aplicarReimportacion(datos, { proyectoId: 'p-1', plan: { ...planConFilaCorta(), version: 'v2' }, hoy: '2026-07-19' });
+  assert.equal(otra.datos.micros.filter((m) => m.nombre === 'Supervisión en campo').length, 1);
+});
+
+test('L5: una micro importada que vuelve como macro conserva quién depende de ella', () => {
+  const datos = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const micro = datos.micros.find((m) => m.nombre === 'Supervisión en campo');
+  const conSucesora = { ...datos, macros: [...datos.macros, { id: 'm-suc', proyectoId: 'p-1', etapaId: datos.macros[0].etapaId, nombre: 'Sucesora', inicio: '2026-07-20', fin: '2026-07-24', estado: 'pendiente', predecesoraClave: `micro:${micro.id}` }] };
+  const comoMacro = planConFilaCorta();
+  comoMacro.activities[2].microDe = undefined;
+  const otra = aplicarImportacionCronograma(conSucesora, {
+    projectId: 'p-1', plan: { ...comoMacro, version: 'v2' }, mode: 'integrate', appliedAt: '2026-07-19T12:00:00.000Z',
+  });
+  assert.equal(otra.macros.find((m) => m.id === 'm-suc').predecesoraClave, `macro:${micro.id}`);
+});
+
+test('L5: una fila que entró como micro y ya no viene en el archivo se puede cerrar como «ya no aplica»', async () => {
+  const { planReimportacion, aplicarReimportacion } = await import('./operaciones/reimportar.js');
+  const datos = aplicarImportacionCronograma(base(), {
+    projectId: 'p-1', plan: planConFilaCorta(), mode: 'integrate', appliedAt: '2026-07-18T12:00:00.000Z',
+  });
+  const micro = datos.micros.find((m) => m.nombre === 'Supervisión en campo');
+  // Sin entregables pendientes en esa micro, para que pueda cerrarse.
+  const limpio = { ...datos, proyectos: datos.proyectos.map((p) => ({ ...p, entregables: p.entregables.filter((e) => e.microId !== micro.id) })) };
+  const sinFila = plan();
+  const p = planReimportacion(limpio, 'p-1', { ...sinFila, version: 'v2' }, { hoy: '2026-07-19' });
+  assert.deepEqual(p.desaparecidas.map((x) => [x.id, x.tipo]), [[micro.id, 'micro']]);
+  const r = aplicarReimportacion(limpio, { proyectoId: 'p-1', plan: { ...sinFila, version: 'v2' }, desaparecidas: 'no_aplica', hoy: '2026-07-19' });
+  assert.deepEqual(r.cerradas, [micro.id]);
+});

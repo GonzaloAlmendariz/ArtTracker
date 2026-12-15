@@ -33,6 +33,8 @@ export const CAMPOS_ETAPA = ['id', 'nombre', 'inicio', 'fin'];
 export const CAMPOS_ENTREGABLE = [
   'id', 'nombre', 'fecha', 'estado', 'clase', 'macroId', 'microId',
   'responsableId', 'responsableIds', 'anticipacionDias', 'momento',
+  // Lo que entregamos: la lista es trabajo, la ve el equipo; «por definir» no es una fecha real.
+  'porDefinir', 'tipo', 'referencia',
 ];
 export const CAMPOS_TRANSICION = ['de', 'a', 'fecha'];
 export const CAMPOS_RONDA = ['n', 'enviadoEn', 'revisionDesde', 'resultado', 'plazoCorreccion', 'cerradaEn'];

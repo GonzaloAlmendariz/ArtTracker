@@ -20,6 +20,15 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
     Object.freeze({ id: 'interno', nombre: 'Interno' }),
     Object.freeze({ id: 'externo', nombre: 'Externo' }),
   ]),
+  // Tipos de producto de la lista «Lo que entregamos».
+  tiposEntregable: Object.freeze([
+    Object.freeze({ id: 'instrumento', nombre: 'Instrumento' }),
+    Object.freeze({ id: 'base-de-datos', nombre: 'Base de datos' }),
+    Object.freeze({ id: 'informe', nombre: 'Informe' }),
+    Object.freeze({ id: 'reporte-de-avance', nombre: 'Reporte de avance' }),
+    Object.freeze({ id: 'presentacion', nombre: 'Presentación' }),
+    Object.freeze({ id: 'otro', nombre: 'Otro' }),
+  ]),
   // Pasos de «Dar por cerrado un servicio».
   plantillaCierre: Object.freeze([
     'Reunión de cierre',
@@ -34,8 +43,8 @@ export const ESPACIO_POR_DEFECTO = Object.freeze({
 const idDe = (nombre) => texto(nombre).toLocaleLowerCase('es').normalize('NFD').replace(/\p{M}/gu, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-function tiposClienteDe(valor) {
-  if (!Array.isArray(valor)) return ESPACIO_POR_DEFECTO.tiposCliente.map((t) => ({ ...t }));
+function tiposDe(valor, porDefecto, max = 12) {
+  if (!Array.isArray(valor)) return porDefecto.map((t) => ({ ...t }));
   const vistos = new Set();
   return valor.flatMap((t) => {
     const nombre = texto(typeof t === 'string' ? t : t?.nombre, 40);
@@ -43,8 +52,10 @@ function tiposClienteDe(valor) {
     if (!nombre || !id || vistos.has(id)) return [];
     vistos.add(id);
     return [{ id, nombre }];
-  }).slice(0, 12);
+  }).slice(0, max);
 }
+const tiposClienteDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposCliente);
+const tiposEntregableDe = (valor) => tiposDe(valor, ESPACIO_POR_DEFECTO.tiposEntregable, 20);
 
 function pasosDe(valor) {
   if (!Array.isArray(valor)) return [...ESPACIO_POR_DEFECTO.plantillaCierre];
@@ -57,6 +68,7 @@ export function leerEspacio(data) {
     organizacion: texto(guardado.organizacion) || ESPACIO_POR_DEFECTO.organizacion,
     metodologia: texto(guardado.metodologia) || ESPACIO_POR_DEFECTO.metodologia,
     tiposCliente: tiposClienteDe(guardado.tiposCliente),
+    tiposEntregable: tiposEntregableDe(guardado.tiposEntregable),
     plantillaCierre: pasosDe(guardado.plantillaCierre),
     equipoAbierto: guardado.equipoAbierto === true,
   };
@@ -71,6 +83,7 @@ export const actualizarEspacio = (cambios) => (data) => {
   if ('organizacion' in c) siguiente.organizacion = texto(c.organizacion);
   if ('metodologia' in c) siguiente.metodologia = texto(c.metodologia);
   if ('tiposCliente' in c) siguiente.tiposCliente = tiposClienteDe(lista(c.tiposCliente));
+  if ('tiposEntregable' in c) siguiente.tiposEntregable = tiposEntregableDe(lista(c.tiposEntregable));
   if ('plantillaCierre' in c) siguiente.plantillaCierre = pasosDe(lista(c.plantillaCierre));
   if ('equipoAbierto' in c) siguiente.equipoAbierto = c.equipoAbierto === true;
   return { ...data, ajustes: { ...ajustes, espacio: siguiente } };
@@ -94,6 +107,6 @@ export function opcionesTipoCliente(data, actual = null) {
 // Lo que el equipo puede leer del espacio: nombres y etiquetas, nunca la
 // plantilla de cierre ni el interruptor.
 export function espacioPublico(data) {
-  const { organizacion, metodologia, tiposCliente } = leerEspacio(data);
-  return { organizacion, metodologia, tiposCliente };
+  const { organizacion, metodologia, tiposCliente, tiposEntregable } = leerEspacio(data);
+  return { organizacion, metodologia, tiposCliente, tiposEntregable };
 }

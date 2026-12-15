@@ -5,7 +5,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
-import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, normalizarTexto } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, macroQueContiene, normalizarTexto } from '../../lib/schedule-import.js';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
 import { leerArchivoCronograma } from '../../lib/schedule-import-file.js';
@@ -311,9 +311,10 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
           )}
           <div className="schedule-review-table-wrap">
             <AppDataTable caption="Macros y micros interpretadas de la importación" className="schedule-review-table">
-              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada actividad del Excel se crea como una macro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
+              <thead><tr><th scope="col">Usar</th><th scope="col" title="Cada fila entra como macro; una de 1 o 2 días dentro de otra puede entrar como su micro">Actividad</th><th scope="col">Fase</th><th scope="col">Inicio</th><th scope="col">Fin</th><th scope="col">Origen</th><th scope="col">Entregable</th></tr></thead>
               <tbody>{plan.activities.map((activity) => {
                 const fieldValidity = activityFieldValidity(activity);
+                const padreMicro = activity.include !== false ? macroQueContiene(plan.activities, activity.key) : null;
                 return <Fragment key={activity.key}><tr className={activity.include === false ? 'is-excluded' : ''}>
                 <td><input type="checkbox" aria-label={activityFieldLabel('Incluir', activity)} checked={activity.include !== false} onChange={(event) => editActivity(activity.key, { include: event.target.checked })} /></td>
                 <td><input className="schedule-name-input" aria-label={activityFieldLabel('Nombre', activity)} aria-invalid={!fieldValidity.name} value={activity.name} onChange={(event) => editActivity(activity.key, { name: event.target.value })} /><small>{activity.group ? `${activity.group}, ` : ''}fila {activity.row}{activity.product ? `, ${activity.product}` : ''}</small></td>
@@ -324,6 +325,8 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
                 <td><label className="schedule-deliverable-toggle"><input type="checkbox" aria-label={activityFieldLabel('Crear entregable', activity)} checked={activity.deliverableCandidate} onChange={(event) => editActivity(activity.key, { deliverableCandidate: event.target.checked })} /><IconEntregable aria-hidden="true" /></label></td>
               </tr>
               {/* Una serie (reportes semanales) se explica en su propia fila: cuántas entregas y cuándo. */}
+              {/* L5: una fila corta dentro de otra entra como su micro; se puede dejar como macro. */}
+              {padreMicro && <tr className="schedule-serie-fila schedule-micro-fila"><td /><td colSpan={6}><label><input type="checkbox" checked={activity.microDe === padreMicro.key} onChange={(event) => editActivity(activity.key, { microDe: event.target.checked ? padreMicro.key : null })} />{`Entra como micro de «${padreMicro.name}»`}</label></td></tr>}
               {activity.serie && <tr className={`schedule-serie-fila ${activity.include === false ? 'is-excluded' : ''}`}><td /><td colSpan={6}><IconRepetir aria-hidden="true" />{`Se repite ${activity.serie.semanal ? 'cada semana' : 'cada dos semanas'}: ${activity.serie.fechas.length} entregas (${activity.serie.fechas.map(fmtCorto).join(', ')}). Cada una será una micro de un día con su entregable.`}</td></tr>}
               </Fragment>;
               })}</tbody>
