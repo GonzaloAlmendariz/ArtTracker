@@ -1483,6 +1483,7 @@ export const anotarMotivoUltimoCambio = ({ kind, id, motivo }) => (d) => {
 };
 export const updMacro = (id, patch, nota = {}) => (d) => {
   const actual = d.macros.find((item) => item.id === id);
+  if (['en_curso', 'hecha'].includes(patch?.estado) && pideConfirmarInicio(d, actual)) return d;
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !macroValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionMacro(d, id).bloqueada) return d;
   // Regla estructural del esfuerzo: la macro con micros no lo declara — el
@@ -1713,6 +1714,7 @@ export const duplicarActividad = (kind, id) => (d) => {
 };
 export const updMicro = (id, patch, nota = {}) => (d) => {
   const actual = d.micros.find((item) => item.id === id);
+  if (['en_curso', 'hecha'].includes(patch?.estado) && pideConfirmarInicio(d, actual)) return d;
   if (!actual || !proyectoOperativo(d, actual.proyectoId) || !microValida({ ...actual, ...patch })) return d;
   if (patch.estado === 'hecha' && bloqueoFinalizacionActividad(d, 'micro', id).bloqueada) return d;
   let patchConReglas = conEsperaYMomento(patchResponsablesActividad(d, patch));
@@ -1786,6 +1788,8 @@ export const confirmarActividadRealizada = ({ kind, id, ...realizacion }) => (d)
   const coleccion = coleccionActividad(kind);
   const actual = coleccion ? d[coleccion]?.find((item) => item.id === id) : null;
   if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+  // Espera una aprobación que falta (tanda 4): primero «Empezar igual».
+  if (pideConfirmarInicio(d, actual)) return d;
   if (bloqueoFinalizacionActividad(d, kind, id).bloqueada) return d;
 
   const responsablesPermitidos = new Set(
@@ -1818,6 +1822,7 @@ export const cambiarEstadoActividadAbierta = ({ kind, id, estado }) => (d) => {
     || !['pendiente', 'en_curso'].includes(estado)
     || !proyectoOperativo(d, actual.proyectoId)
   ) return d;
+  if (estado === 'en_curso' && pideConfirmarInicio(d, actual)) return d;
   return conHistorial(d, { ...d, [coleccion]: patchList(d[coleccion], id, { estado, realizacion: null }) }, coleccion, id);
 };
 export const delMicro = (id) => (d) => {

@@ -8,7 +8,7 @@
 // esperas, agenda) son públicas. Lo destructivo y lo de módulos opcionales
 // (presupuesto, riesgos, indicadores, carga del equipo) no entra al catálogo
 // público; lo destructivo existe aquí solo para la interfaz.
-import { ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
+import { bloqueoFinalizacionActividad, ESTADO_ENTREGABLE, TIPOS_ENTRADA, TIPOS_EVENTO, uid } from '../domain.js';
 import * as mut from '../mutators.js';
 import { proyectoOperativo } from '../project-lifecycle.js';
 import { aplicarLote } from './index.js';
@@ -284,6 +284,9 @@ const definiciones = [
     construir: (a, d, ctx) => {
       const actual = actividad(d, a.tipo, a.id);
       if (actual.estado === 'hecha') falla('La actividad ya está hecha', 'conflicto');
+      // Lo que impide cerrarla se dice antes de tocar nada (ni siquiera empezarla).
+      const bloqueo = bloqueoFinalizacionActividad(d, a.tipo, a.id);
+      if (bloqueo.bloqueada) falla(`No se puede cerrar: ${bloqueo.pendientes.map((e) => `«${e.nombre}»`).join(', ')} sigue sin entregar`, 'conflicto');
       const sinAprobacion = exigirAprobacionOConfirmar(d, a.tipo, actual, a.confirmarSinAprobacion);
       const quienes = a.ejecutor === 'cliente' ? [] : personasValidas(d, a.responsableIds?.length ? a.responsableIds
         : (actual.responsableIds?.length ? actual.responsableIds : [yo(d, ctx)].filter(Boolean)));

@@ -149,3 +149,24 @@ test('el motivo de un cambio oficial lleva el enlace al correo donde se acordó'
   const suelto = mut.updSub('p-1', 'entregables', 'd-base', { fecha: '2026-12-30' }, { motivo: valor })(datos());
   assert.equal(de(ida(suelto), 'd-base').cambiosFecha.at(-1).enlace, 'https://mail.google.com/mail/u/0/#inbox/abc');
 });
+
+test('los controles de siempre tampoco empiezan ni cierran sin la aprobación', () => {
+  const d = mut.fijarEsperaAprobacion({ kind: 'macro', id: 'm-campo', entregableId: 'd-ins' })(datos());
+  assert.equal(mut.cambiarEstadoActividadAbierta({ kind: 'macro', id: 'm-campo', estado: 'en_curso' })(d), d);
+  assert.equal(mut.updMacro('m-campo', { estado: 'en_curso' })(d), d);
+  assert.equal(mut.confirmarActividadRealizada({ kind: 'macro', id: 'm-campo', ejecutor: 'cliente', responsableIds: [], confirmadoEn: ctx.ahora })(d), d);
+  const igual = mut.empezarSinAprobacion({ kind: 'macro', id: 'm-campo' })(d);
+  assert.equal(macro(igual, 'm-campo').estado, 'en_curso');
+  // Ya confirmada, se cierra como siempre.
+  const hecha = mut.confirmarActividadRealizada({ kind: 'macro', id: 'm-campo', ejecutor: 'cliente', responsableIds: [], confirmadoEn: ctx.ahora })(igual);
+  assert.equal(macro(hecha, 'm-campo').estado, 'hecha');
+});
+
+test('marcar hecha con un entregable abierto falla sin empezarla a medias', () => {
+  let d = mut.fijarEsperaAprobacion({ kind: 'macro', id: 'm-campo', entregableId: 'd-ins' })(datos());
+  d = mut.updSub('p-1', 'entregables', 'd-base', { macroId: 'm-campo' })(d);
+  const r = aplicar(d, { op: 'actividad.marcar_hecha', args: { tipo: 'macro', id: 'm-campo', ejecutor: 'cliente', confirmarSinAprobacion: true } }, ctx);
+  assert.equal(r.codigo, 'conflicto');
+  assert.equal(macro(d, 'm-campo').estado, 'pendiente');
+  assert.equal(macro(d, 'm-campo').inicioSinAprobacion ?? null, null);
+});

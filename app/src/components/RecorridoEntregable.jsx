@@ -42,6 +42,7 @@ export default function RecorridoEntregable({
                   )}
                 </p>
                 {hecho.detalle && <p className="recorrido-detalle">{hecho.detalle}</p>}
+                {hecho.enlace && <p className="recorrido-detalle"><a href={hecho.enlace} target="_blank" rel="noreferrer noopener">Ver el correo donde se acordó</a></p>}
                 {observaciones && (
                   <ul className="recorrido-observaciones" aria-label={`Observaciones de la ronda ${hecho.ronda}`}>
                     {observaciones.map((observacion) => {
