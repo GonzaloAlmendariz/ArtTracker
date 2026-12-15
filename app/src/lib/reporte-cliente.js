@@ -172,8 +172,11 @@ function esperasDelCliente(data, proyecto, hoy, anio) {
   const cliente = sinTildes(proyecto.cliente);
   return loQueEsperoDeOtros(data, hoy)
     .filter((e) => e.proyectoId === proyecto.id)
-    .filter((e) => e.kind === 'insumo' || (e.kind !== 'compromiso' && e.de && (
-      (cliente && sinTildes(e.de) === cliente) || /\bcliente\b/.test(sinTildes(e.de)))))
+    // Un insumo sin «de quién» se asume del cliente; con uno, solo si nombra al
+    // cliente (no se le pide al cliente lo que debe un proveedor).
+    .filter((e) => e.kind !== 'compromiso' && (
+      (e.kind === 'insumo' && !e.de)
+      || (e.de && ((cliente && sinTildes(e.de) === cliente) || /\bcliente\b/.test(sinTildes(e.de))))))
     .map((e) => {
       const para = e.hasta ? ` (lo necesitamos para el ${fechaEnPalabras(e.hasta, anio)})` : '';
       return `${e.que || 'Una respuesta'}${para}`;
@@ -196,7 +199,9 @@ export function reporteCliente(data, proyectoId, { hoy = hoyISO(), semana: seman
     .filter((e) => entregableConConformidad(e) && enSemana(e.conformidad.en, semana))
     .map((e) => `${e.nombre}, con su conformidad del ${fechaEnPalabras(e.conformidad.en.slice(0, 10), anio)}`);
   const enRevision = alCliente
-    .filter((e) => entregableEntregado(e) && !entregableConConformidad(e) && !enSemana(entregadoEl(e), semana))
+    // Entregado antes de esta semana (lo entregado después no existía aún).
+    .filter((e) => entregableEntregado(e) && !entregableConConformidad(e) && !enSemana(entregadoEl(e), semana)
+      && (!entregadoEl(e) || entregadoEl(e) <= semana.hasta))
     .map((e) => (entregadoEl(e) ? `${e.nombre}, entregado el ${fechaEnPalabras(entregadoEl(e), anio)}` : e.nombre));
   const limite = addDays(semana.hasta, HORIZONTE_DIAS);
   const pendientes = alCliente.filter((e) => !entregableEntregado(e));

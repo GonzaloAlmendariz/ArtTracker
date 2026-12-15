@@ -124,3 +124,15 @@ test('una semana sin novedades lo dice en una línea', () => {
   assert.match(reporteCliente(d, 'p2', { hoy: HOY }).texto, /Esta semana no hubo entregas ni cambios/);
   assert.equal(reporteCliente(d, 'nadie', { hoy: HOY }), null);
 });
+
+test('lo que debe un proveedor no se le pide al cliente, y una semana pasada no cuenta lo entregado después', () => {
+  const d = datos();
+  d.proyectos[0].insumos.push({ id: 'i2', nombre: 'Tablets de campo', estado: 'pendiente', de: 'Proveedor de equipos', esperadoPara: '2026-12-20' });
+  const r = reporteCliente(d, 'p1', { hoy: HOY });
+  const esperamos = r.secciones.find((s) => s.id === 'esperamos')?.lineas ?? [];
+  assert.equal(esperamos.some((l) => l.includes('Tablets')), false);
+  // Semana del 5 al 11: el instrumento (entregado el 16) no está «en su revisión».
+  const pasada = reporteCliente(datos(), 'p1', { hoy: HOY, semana: { desde: '2026-12-05', hasta: '2026-12-11' } });
+  const revision = pasada.secciones.find((s) => s.id === 'revision')?.lineas ?? [];
+  assert.equal(revision.some((l) => l.includes('Instrumento final')), false);
+});
