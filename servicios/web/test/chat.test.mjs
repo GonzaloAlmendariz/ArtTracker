@@ -272,3 +272,16 @@ test('observación: coordinación la guarda en la bitácora; el equipo la propon
   assert.equal(propuesta.origen, 'chat');
   assert.equal(propuesta.operaciones[0].args.tipo, 'observacion');
 });
+
+test('avatar de píxeles: cada quien guarda el suyo y todos lo ven; vacío lo quita', async () => {
+  const env = await preparar(true);
+  const px = '1'.repeat(144);
+  assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { px: 'x' } })).status, 400);
+  assert.equal((await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { px } })).status, 200);
+  assert.equal((await pedir(env, '/api/chat/avatar', { metodo: 'POST', cuerpo: { px: '2'.repeat(144) } })).status, 200);
+  const visto = await (await pedir(env, '/api/chat', { correo: 'luis@ejemplo.org' })).json();
+  assert.equal(visto.avatares.r1, px);
+  assert.equal(visto.avatares.coordinacion, '2'.repeat(144));
+  await pedir(env, '/api/chat/avatar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { px: '' } });
+  assert.equal((await (await pedir(env, '/api/chat')).json()).avatares.r1, undefined);
+});

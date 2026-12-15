@@ -6,7 +6,8 @@
 import { useNavigate, useLocation } from 'react-router-dom';
 import { IconAmpliar, IconCerrar, IconChat, IconMinimizar } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
-import Conversacion, { Iniciales } from './Conversacion.jsx';
+import Conversacion from './Conversacion.jsx';
+import Avatar, { claveDeCanal } from './Avatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
 
@@ -44,7 +45,7 @@ export default function DockChat() {
           <section key={canal} className="chat-ventana" data-plegada={plegada ? '' : undefined} aria-label={datos.nombre}>
             <header className="chat-barra">
               <button type="button" className="chat-barra-titulo" aria-expanded={!plegada} onClick={() => plegar(canal, !plegada)}>
-                <Iniciales nombre={datos.nombre} tamano="chica" />
+                <Avatar nombre={datos.nombre} clave={claveDeCanal(datos, estado)} tamano="chica" />
                 <span className="chat-barra-nombre">{datos.nombre}</span>
                 {plegada && datos.noLeidos > 0 && <span className="chat-no-leidos tnum" data-urgente={datos.urgentes ? '' : undefined} aria-label={`${datos.noLeidos} sin leer${datos.urgentes ? ', urgente' : ''}`}>{datos.noLeidos}</span>}
               </button>
@@ -54,7 +55,7 @@ export default function DockChat() {
             </header>
             {/* Plegada sigue montada (oculta): lo que se estaba escribiendo no se pierde. */}
             <div className="chat-ventana-cuerpo" hidden={plegada}>
-              <Conversacion canal={canal} tipo={datos.tipo} nombre={datos.nombre} visible={!plegada} compacta autoFoco />
+              <Conversacion canal={canal} tipo={datos.tipo} nombre={datos.nombre} cara={claveDeCanal(datos, estado)} visible={!plegada} compacta autoFoco />
             </div>
           </section>
         );

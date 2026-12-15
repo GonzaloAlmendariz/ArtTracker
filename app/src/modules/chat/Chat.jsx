@@ -8,7 +8,9 @@ import { EmptyState } from '@astryxdesign/core/EmptyState';
 import { PageHeader } from '../../components/ui.jsx';
 import { IconVolver } from '../../lib/icons.js';
 import { useChat } from './chat-contexto.jsx';
-import Conversacion, { Iniciales } from './Conversacion.jsx';
+import Conversacion from './Conversacion.jsx';
+import Avatar, { claveDeCanal } from './Avatar.jsx';
+import EditorAvatar from './EditorAvatar.jsx';
 import ListaCanales, { datosDeCanal } from './ListaCanales.jsx';
 import './chat.css';
 
@@ -43,20 +45,20 @@ export default function Chat({ canal: canalUrl = null, onCanal }) {
 
   return (
     <div className="page-frame chat-frame">
-      <PageHeader eyebrow="Chat" title="Chat del equipo" />
+      <PageHeader eyebrow="Chat" title="Chat del equipo" action={<EditorAvatar />} />
       <div className="chat-pagina" data-con-canal={canalUrl ? '' : undefined}>
         <ListaCanales actual={canalId} onAbrir={(id) => onCanal?.(id)} />
         {actual && (
           <section className="chat-pagina-conv" aria-label={actual.nombre}>
             <header className="chat-pagina-cabeza">
               <button type="button" className="chat-atras" aria-label="Volver a las conversaciones" onClick={() => onCanal?.(null)}><IconVolver aria-hidden="true" /></button>
-              <Iniciales nombre={actual.nombre} />
+              <Avatar nombre={actual.nombre} clave={claveDeCanal(actual, estado)} />
               <span className="chat-pagina-titulo">
                 <strong>{actual.nombre}</strong>
                 <span>{actual.tipo === 'directo' ? 'Mensaje directo, solo ustedes' : actual.tipo === 'general' ? 'Todo el equipo' : 'Canal del proyecto'}</span>
               </span>
             </header>
-            <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} />
+            <Conversacion key={actual.id} canal={actual.id} tipo={actual.tipo} nombre={actual.nombre} cara={claveDeCanal(actual, estado)} />
             <p className="chat-nota">@ nombra a una persona, # un proyecto o entregable y $ una fecha.{vivo ? ' Los mensajes llegan al instante.' : ''}</p>
           </section>
         )}

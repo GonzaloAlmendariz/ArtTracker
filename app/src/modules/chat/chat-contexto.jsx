@@ -33,7 +33,7 @@ function useAncho() {
 
 export function ChatProvider({ children }) {
   const { chat } = useStore();
-  const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [] });
+  const [estado, setEstado] = useState({ cargando: true, error: null, codigo: null, yo: null, canales: [], personas: [], avatares: {} });
   const [vivo, setVivo] = useState(false);
   const [ventanas, setVentanas] = useState([]);
   const [listaAbierta, setListaAbierta] = useState(false);
@@ -45,7 +45,7 @@ export function ChatProvider({ children }) {
     if (!chat) return;
     const r = await chat.estado();
     setEstado((previo) => (r.ok
-      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas }
+      ? { cargando: false, error: null, codigo: null, yo: r.yo, canales: r.canales, personas: r.personas, avatares: r.avatares ?? {} }
       : { ...previo, cargando: false, error: r.error, codigo: r.codigo }));
   }, [chat]);
 
@@ -79,6 +79,11 @@ export function ChatProvider({ children }) {
     abrir: (canal) => { setVentanas((v) => abrirVentana(v, canal, { maximo: caben })); },
     plegar: (canal, plegada) => setVentanas((v) => plegarVentana(v, canal, plegada)),
     cerrar: (canal) => setVentanas((v) => cerrarVentana(v, canal)),
+    guardarAvatar: async (px) => {
+      const r = await chat.avatar(px);
+      if (r.ok) await cargarEstado();
+      return r;
+    },
     noLeidos: totalNoLeidos(estado.canales),
     urgentes: totalUrgentes(estado.canales),
   }), [chat, estado, vivo, cargarEstado, escuchar, caben, ventanas, listaAbierta]);

@@ -8,24 +8,24 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
 import { IconAlerta, IconCerrar, IconEnviar, IconObservacion, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
-import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
+import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
 import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
+import Avatar, { Iniciales } from './Avatar.jsx';
+import { claveDeAvatar } from '../../lib/avatar-pixeles.js';
 
 const COMANDOS = [
   { comando: 'tarea', visible: '/tarea', detalle: 'Deja un pendiente: qué hay que hacer, @ quién y $ para cuándo' },
   { comando: 'estado', visible: '/estado', detalle: 'Pregunta cómo va el proyecto a quien lo tiene a cargo' },
 ];
 
-export function Iniciales({ nombre, tamano = 'normal' }) {
-  return <span className="chat-iniciales" data-tamano={tamano} aria-hidden="true">{iniciales(nombre)}</span>;
-}
+export { Iniciales };
 
-export default function Conversacion({ canal, tipo, nombre, visible = true, compacta = false, autoFoco = false }) {
+export default function Conversacion({ canal, tipo, nombre, cara = null, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
   const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
@@ -115,7 +115,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
         {hayMas && <li className="chat-mas"><Button label="Ver mensajes anteriores" variant="ghost" size="sm" onClick={masAntiguos} /></li>}
         {cargado && !lista.length && (
           <li className="chat-vacio">
-            <Iniciales nombre={nombre} tamano="grande" />
+            <Avatar nombre={nombre} clave={cara} tamano="grande" />
             <strong>{nombre}</strong>
             <span>{tipo === 'directo' ? 'Escribe el primer mensaje: solo lo leen ustedes.' : 'Todavía no hay mensajes aquí.'}</span>
           </li>
@@ -129,7 +129,7 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
           return [
             nuevoDia && <li key={`dia-${dia}`} className="chat-dia"><span>{etiquetaDeDia(dia, hoy)}</span></li>,
             <li key={primero.id} className="chat-grupo-msj" data-propio={propio ? '' : undefined}>
-              {!propio && tipo !== 'directo' && <Iniciales nombre={autor} tamano="chica" />}
+              {!propio && tipo !== 'directo' && <Avatar nombre={autor} clave={claveDeAvatar({ autorId: primero.autorId })} tamano="chica" />}
               <div className="chat-globos">
                 <p className="chat-globos-cabeza">
                   {!propio && tipo !== 'directo' && <strong>{autor}</strong>}

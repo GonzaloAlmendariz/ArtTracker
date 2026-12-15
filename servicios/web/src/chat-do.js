@@ -12,6 +12,7 @@
 // conoce la sesión y los datos; este objeto solo guarda y reparte. Al
 // repartir un mensaje directo, solo lo reciben las conexiones de sus
 // miembros (decisión C7: los directos son privados).
+import { avatarValido } from '../../../app/src/lib/avatar-pixeles.js';
 
 export const MAX_TEXTO_CHAT = 4000;
 export const MAX_MIEMBROS_DIRECTO = 6;
@@ -75,6 +76,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   if (!columnas.has('urgente')) sql.exec('ALTER TABLE mensajes ADD COLUMN urgente INTEGER');
   if (!columnas.has('observacion')) sql.exec('ALTER TABLE mensajes ADD COLUMN observacion TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
+  sql.exec('CREATE TABLE IF NOT EXISTS avatares (dueno TEXT PRIMARY KEY, px TEXT NOT NULL, en INTEGER NOT NULL)');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
   const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
@@ -166,6 +168,19 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', JSON.stringify(valor), f.id);
       return { mensaje: mensajeDe(fila(f.id)) };
     },
+    // Avatares de píxeles: guardar el propio (px vacío lo quita) y leerlos todos.
+    guardarAvatar({ dueno = '', px = '' }) {
+      if (!dueno || !ID.test(String(dueno))) return { error: 'invalido' };
+      if (!px) { sql.exec('DELETE FROM avatares WHERE dueno = ?', dueno); return { ok: true }; }
+      if (!avatarValido(px)) return { error: 'invalido' };
+      sql.exec('INSERT OR REPLACE INTO avatares (dueno, px, en) VALUES (?, ?, ?)', dueno, px, ahora());
+      return { ok: true };
+    },
+    avatares() {
+      const salida = {};
+      for (const f of sql.exec('SELECT dueno, px FROM avatares').toArray()) salida[f.dueno] = f.px;
+      return { avatares: salida };
+    },
     // Los directos en que está una persona.
     directos({ persona = null }) {
       const filas = sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
@@ -234,6 +249,8 @@ export class ChatArtTracker {
       : op === 'directos' ? this.nucleo.directos(args)
       : op === 'ver' ? this.nucleo.ver(args)
       : op === 'marcarObservacion' ? this.nucleo.marcarObservacion(args)
+      : op === 'guardarAvatar' ? this.nucleo.guardarAvatar(args)
+      : op === 'avatares' ? this.nucleo.avatares(args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
     if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion') && r.mensaje) {

@@ -14,6 +14,7 @@
 //                                  con su tarjeta
 //   POST /api/chat/observacion     { canal, mensajeId } guarda un mensaje como
 //                                  observación del proyecto (equipo: propuesta)
+//   POST /api/chat/avatar          { px } guarda (o quita) tu avatar de píxeles
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
 //                                  proyecto y en el chat
@@ -31,6 +32,7 @@ import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
+import { claveDeAvatar } from '../../../app/src/lib/avatar-pixeles.js';
 import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
@@ -137,6 +139,7 @@ export async function rutaChat(request, env, usuario, ruta) {
       yo: { clave: quien.clave, personaId: quien.personaId, nombre: quien.nombre, rol: quien.rol },
       canales: await canalesDe(datos, quien, chat),
       personas,
+      avatares: (await chat.pedir({ op: 'avatares' })).avatares ?? {},
       maxTexto: MAX_TEXTO_CHAT,
     });
   }
@@ -281,6 +284,13 @@ export async function rutaChat(request, env, usuario, ruta) {
     const marcado = await chat.pedir({ op: 'marcarObservacion', id: mensaje.id, observacion: usuario?.editor ? { entradaId: id } : { propuestaId: id } });
     if (marcado.error) return falla(409, 'ya', 'La observación se guardó, pero el mensaje no se pudo marcar.');
     return json({ ok: true, mensaje: marcado.mensaje });
+  }
+  if (ruta === '/api/chat/avatar') {
+    // Cada quien dibuja el suyo; px vacío lo quita.
+    const px = typeof cuerpo.px === 'string' ? cuerpo.px : '';
+    const r = await chat.pedir({ op: 'guardarAvatar', dueno: claveDeAvatar({ personaId: quien.personaId }), px });
+    if (r.error) return falla(400, 'invalida', 'El dibujo no es válido.');
+    return json({ ok: true });
   }
   if (ruta === '/api/chat/leido') {
     const canal = String(cuerpo.canal ?? '');
