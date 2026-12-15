@@ -1,6 +1,6 @@
 // Producers inmutables para mutate(fn) del store.
 import {
-  bloqueoFinalizacionMacro, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
+  bloqueoFinalizacionMacro, correoEnUso, correoValido, normalizarCorreo, normalizarAjustes, normalizarAjustesCarga, PALETA_ASIGNABLE, colorLibreProyecto, RESPONSABILIDAD_LABEL, RESPONSABILIDADES_PROYECTO,
   addDays, DIAS_MICRO, diffDays, feriadosSet, fmtCorto, hoyISO, horarioDeEvento, responsableIdsOperativosProyecto, ROLES_EQUIPO, TIPOS_ENTRADA, toISO, uid,
 } from './domain.js';
 import { anotarEnCompromiso, normalizarAccionesNota, referenciaComoTexto } from './bitacora-format.js';
@@ -2110,15 +2110,22 @@ const grupoEquipoValido = (d, grupoId) => grupoId
   ? grupoId
   : null;
 
-export const addResponsable = ({ nombre, rol, grupoId }) => (d) => {
+// Correo opcional: vacío = sin correo; formato inválido o ya usado por otra
+// persona (activa o retirada) = no se guarda nada, igual que un nombre vacío.
+const correoAceptable = (d, correo, exceptoId = null) =>
+  correo === null || (correoValido(correo) && !correoEnUso(d, correo, exceptoId));
+
+export const addResponsable = ({ nombre, rol, grupoId, correo }) => (d) => {
   const nombreLimpio = String(nombre ?? '').trim();
   const rolSeguro = ROLES_EQUIPO.includes(rol) ? rol : 'sin_definir';
-  if (!nombreLimpio) return d;
+  const correoLimpio = normalizarCorreo(correo);
+  if (!nombreLimpio || !correoAceptable(d, correoLimpio)) return d;
   return {
     ...d,
     responsables: [...d.responsables, {
       id: uid('r'), nombre: nombreLimpio, rol: rolSeguro,
       grupoId: grupoEquipoValido(d, grupoId), iniciales: inicialesDe(nombreLimpio),
+      ...(correoLimpio ? { correo: correoLimpio } : {}),
       estado: 'activo', retiradoEn: null,
     }],
   };
@@ -2132,9 +2139,19 @@ export const updResponsable = (id, patch) => (d) => {
     ? actual.rol : patch.rol;
   const grupoId = patch.grupoId === undefined ? actual.grupoId ?? null : grupoEquipoValido(d, patch.grupoId);
   if (!nombre) return d;
+  const cambios = { nombre, rol, grupoId, iniciales: inicialesDe(nombre) };
+  if (patch.correo === undefined) {
+    return { ...d, responsables: patchList(d.responsables, id, cambios) };
+  }
+  const correo = normalizarCorreo(patch.correo);
+  if (!correoAceptable(d, correo, id)) return d;
   return {
     ...d,
-    responsables: patchList(d.responsables, id, { nombre, rol, grupoId, iniciales: inicialesDe(nombre) }),
+    responsables: d.responsables.map((item) => {
+      if (item.id !== id) return item;
+      const { correo: _anterior, ...resto } = item;
+      return { ...resto, ...cambios, ...(correo ? { correo } : {}) };
+    }),
   };
 };
 

@@ -165,3 +165,24 @@ test('lector programado: pista de proyecto e idExterno sin duplicados', () => {
   assert.equal(nuevo.tipo, 'nuevo_proyecto');
   assert.equal(nuevo.evidencia.idExterno, 'msg-003');
 });
+
+test('aceptar desde la sesión web firma las notas con la persona de la sesión, no con «Mi perfil»', () => {
+  const d = { ...datos(), responsables: [
+    { id: 'r-1', nombre: 'Persona Uno', rol: 'analista' },
+    { id: 'r-2', nombre: 'Persona Dos', rol: 'analista' },
+  ], ajustes: { miResponsableId: 'r-1' } };
+  const r = aplicar(d, crear({
+    origen: 'agente', resumen: 'Anotar el acuerdo', proyectoId: 'p-1',
+    operaciones: [{ op: 'nota.registrar', args: { proyectoId: 'p-1', texto: 'Acuerdo con el cliente' } }],
+  }), api);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const id = r.datos.propuestas[0].id;
+  const autor = (ctx) => {
+    const ok = aplicar(r.datos, { op: 'propuestas.aceptar', args: { id } }, ctx);
+    assert.equal(ok.ok, true, JSON.stringify(ok));
+    return ok.datos.bitacora.find((n) => n.texto === 'Acuerdo con el cliente').autorId;
+  };
+  assert.equal(autor(app), 'r-1', 'en la app local firma «Mi perfil»');
+  assert.equal(autor({ ...api, canal: 'sesion', autorId: 'r-2' }), 'r-2');
+  assert.equal(autor({ ...api, canal: 'sesion' }), null, 'sin persona en la sesión, sin autor');
+});

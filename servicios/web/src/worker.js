@@ -5,9 +5,11 @@
 // SQLite (plan gratuito) o en R2 si se configura (ver almacen-do.js). Delante va Cloudflare
 // Access: sin login por correo no se llega ni a la app ni a la API.
 //
-//   GET  /api/yo                 quién soy y si puedo editar
+//   GET  /api/yo                 quién soy, si puedo editar y (si se une) mi persona del equipo
 //   GET  /api/datos              datos completos + ETag            (editores)
 //   PUT  /api/datos              guardar con If-Match / If-None-Match: *  (editores)
+//   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
+//   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)
 //   GET  /api/respaldos          respaldos por hora                 (editores)
@@ -22,7 +24,7 @@
 //   GET  /entrar#<token>         canjea un enlace personal (sin Access; ver enlaces.js)
 //   POST /api/entrar | /api/salir                                   (sin sesión previa)
 //   GET  /api/enlaces            enlaces personales (sin hash)     (editores)
-//   POST /api/enlaces            crea uno; el enlace se ve una vez (editores)
+//   POST /api/enlaces            crea uno (con personaId opcional); el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
 import { bucketDe } from './almacen-do.js';
@@ -30,7 +32,11 @@ import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, listarEnlaces, PAGINA_ENTRAR, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
-import { crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
+import { almacenR2, crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
+import { listarActividad, rangoDe, registrarActividad } from './actividad.js';
+import { personaPorId, quienEs } from '../../../app/src/lib/identidad.js';
+import { crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/servicio.js';
+import { ESTADO_POR_CODIGO, leerCuerpo } from '../../../app/src/lib/operaciones/http.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
 import { quitarSecretos } from '../../../app/src/lib/secretos.js';
 import { redactarSnapshot } from '../../../app/src/lib/web-snapshot.js';
@@ -62,11 +68,127 @@ async function datosDe(bucket) {
   return leido ? { datos: JSON.parse(leido.texto), etag: leido.etag, texto: leido.texto } : null;
 }
 
+// La persona del equipo que corresponde a la sesión: se une leyendo los
+// datos en cada petición (un cambio de correo en la persona se nota en la
+// siguiente). Con acceso abierto no se une a nadie: cualquiera con la
+// dirección entra como el primer editor, y firmar con su persona sería falso.
+async function identidadDe(env, usuario, datos) {
+  if (usuario.abierto) return { correo: usuario.correo ?? null, editor: usuario.editor === true, personaId: null, nombre: null };
+  let fuente = datos;
+  if (fuente === undefined) {
+    try { fuente = (await datosDe(bucketDe(env)))?.datos ?? null; } catch { fuente = null; }
+  }
+  return quienEs(fuente, usuario);
+}
+const quienDe = ({ correo, personaId, nombre }) => ({ correo, personaId, nombre });
+
+// Cambios de acceso (enlaces, claves) al registro de actividad. No lanza.
+async function registrarAcceso(env, usuario, { accion, objetivo, resumen }) {
+  try {
+    const quien = quienDe(await identidadDe(env, usuario));
+    await registrarActividad(bucketDe(env), { quien, canal: 'acceso', accion, objetivo, resumen });
+  } catch (e) {
+    console.error('No se pudo registrar el cambio de acceso:', e);
+  }
+}
+
+// Mismo formato de respuesta que la API v1 (operaciones/http.js).
+const ESTADOS_SESION = { ...ESTADO_POR_CODIGO, conflicto_version: 412, demasiado_grande: 413 };
+const errorV1 = (estado, codigo, mensaje, extra) => json({ ok: false, codigo, errores: [].concat(mensaje) }, estado, extra);
+const conVersion = (version) => (version != null ? { etag: `"${version}"` } : {});
+
+// POST /api/operaciones: la app web guarda por operaciones, firmadas con la
+// persona de la sesión (nunca con «Mi perfil», que es un ajuste compartido).
+async function operacionesDeSesion(request, env, usuario) {
+  if (!String(request.headers.get('content-type') ?? '').includes('application/json')) {
+    return errorV1(415, 'invalida', 'Las operaciones deben enviarse como JSON.');
+  }
+  try {
+    const cuerpo = await leerCuerpo(request);
+    const bucket = bucketDe(env);
+    // La primera lectura sirve para saber quién firma y la reusa el servicio
+    // (si hay conflicto, los reintentos vuelven a leer).
+    let primera = await almacenR2(bucket).leer();
+    const yo = await identidadDe(env, usuario, primera.datos);
+    const quien = quienDe(yo);
+    const base = almacenR2(bucket, { quien });
+    const almacen = {
+      leer: async () => {
+        if (!primera) return base.leer();
+        const r = primera;
+        primera = null;
+        return r;
+      },
+      escribir: base.escribir,
+    };
+    const servicio = crearServicio({ almacen });
+    const pedidos = (Array.isArray(cuerpo.operaciones) ? cuerpo.operaciones : [])
+      .map((p) => ({ op: p?.op, args: p?.args ?? {}, motivo: p?.motivo }));
+    const vistaPrevia = cuerpo.vistaPrevia === true;
+    const ifMatch = request.headers.get('if-match')?.replace(/^W\//, '').replace(/"/g, '') || null;
+    const versionEsperada = cuerpo.version != null ? String(cuerpo.version).replace(/"/g, '') : ifMatch;
+    const r = await servicio.ejecutar(pedidos, {
+      vistaPrevia, autor: yo.nombre ?? yo.correo, autorId: yo.personaId, canal: 'sesion', versionEsperada,
+    });
+    if (!r.ok) {
+      return errorV1(ESTADOS_SESION[r.codigo] ?? 400, r.codigo,
+        r.indice != null ? r.errores.map((e) => `operación ${r.indice} (${r.op}): ${e}`) : r.errores, conVersion(r.version));
+    }
+    return json({ ok: true, vista_previa: vistaPrevia, resultados: r.resultados, lineas: r.lineas, version: r.version }, 200, conVersion(r.version));
+  } catch (e) {
+    if (e instanceof ErrorServicio || ESTADOS_SESION[e?.codigo]) {
+      return errorV1(ESTADOS_SESION[e.codigo] ?? 400, e.codigo, e.message, conVersion(e.version));
+    }
+    throw e;
+  }
+}
+
+// Un guardado completo (PUT /api/datos) al registro de actividad. La persona
+// se une con los datos recién guardados. Nunca hace fallar el guardado.
+async function registrarGuardado(env, usuario, texto, crear) {
+  try {
+    let datos = null;
+    try { datos = JSON.parse(texto); } catch { datos = null; }
+    const quien = quienDe(await identidadDe(env, usuario, datos));
+    const kb = Math.max(1, Math.round(new TextEncoder().encode(texto).length / 1024));
+    await registrarActividad(bucketDe(env), {
+      quien, canal: 'guardado', accion: 'guardado_completo', objetivo: null,
+      resumen: `${crear ? 'Primera subida de los datos' : 'Guardó los datos completos'} (${kb} KB)`,
+    });
+  } catch (e) {
+    console.error('No se pudo registrar el guardado:', e);
+  }
+}
+
 async function api(request, env, usuario, ruta) {
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
 
-  if (ruta === '/api/yo' && metodo === 'GET') return json({ ok: true, correo: usuario.correo, editor: usuario.editor, ...(usuario.abierto ? { abierto: true } : {}) });
+  if (ruta === '/api/yo' && metodo === 'GET') {
+    const yo = await identidadDe(env, usuario);
+    return json({
+      ok: true, correo: usuario.correo, editor: usuario.editor,
+      ...(yo.personaId ? { personaId: yo.personaId, nombre: yo.nombre } : {}),
+      ...(usuario.abierto ? { abierto: true } : {}),
+    });
+  }
+
+  if (ruta === '/api/operaciones') {
+    if (metodo !== 'POST') return errorV1(405, 'metodo', 'Método no permitido.', { allow: 'POST' });
+    if (!usuario.editor) return errorV1(403, 'no_permitida', 'Tu acceso puede consultar, pero no editar.');
+    if (!mismoOrigen(request)) return errorV1(403, 'no_permitida', 'Solo la propia app puede guardar.');
+    return operacionesDeSesion(request, env, usuario);
+  }
+
+  if (ruta === '/api/actividad') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (metodo !== 'GET') return error('Método no permitido.', 405);
+    const rango = rangoDe(new URL(request.url).searchParams);
+    if (rango.error) return error(rango.error, 400);
+    const { actividad, truncado } = await listarActividad(bucketDe(env), rango);
+    return json({ ok: true, desde: rango.desde, hasta: rango.hasta, actividad, truncado });
+  }
 
   if (ruta === '/api/datos') {
     const bloqueo = soloEditor();
@@ -85,8 +207,10 @@ async function api(request, env, usuario, ruta) {
       }
       const crear = request.headers.get('if-none-match') === '*';
       const etag = request.headers.get('if-match');
-      const resultado = await escribir(bucketDe(env), await request.text(), crear ? { crear } : { etag });
+      const texto = await request.text();
+      const resultado = await escribir(bucketDe(env), texto, crear ? { crear } : { etag });
       if (!resultado.ok) return error(resultado.error, resultado.estado);
+      await registrarGuardado(env, usuario, texto, crear);
       return json({ ok: true }, 200, { etag: resultado.etag });
     }
     return error('Método no permitido.', 405);
@@ -152,12 +276,19 @@ async function api(request, env, usuario, ruta) {
       let cuerpo = {};
       try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
       const r = await crearClave(bucketDe(env), { nombre: cuerpo.nombre, alcance: cuerpo.alcance, creadaPor: usuario.correo });
-      return r.ok ? json({ ok: true, clave: r.clave, datos: r.datos }, 201) : error(r.error, r.estado);
+      if (!r.ok) return error(r.error, r.estado);
+      await registrarAcceso(env, usuario, {
+        accion: 'clave_creada', objetivo: { tipo: 'clave', id: r.datos.id },
+        resumen: `Clave de API «${r.datos.nombre}» (${r.datos.alcance.join(', ')})`,
+      });
+      return json({ ok: true, clave: r.clave, datos: r.datos }, 201);
     }
     const revocar = ruta.match(/^\/api\/claves\/([^/]+)\/revocar$/);
     if (revocar && metodo === 'POST') {
       const r = await revocarClave(bucketDe(env), decodeURIComponent(revocar[1]));
-      return r.ok ? json({ ok: true, datos: r.datos }) : error(r.error, r.estado);
+      if (!r.ok) return error(r.error, r.estado);
+      await registrarAcceso(env, usuario, { accion: 'clave_revocada', objetivo: { tipo: 'clave', id: r.datos.id }, resumen: `Revocó la clave «${r.datos.nombre}»` });
+      return json({ ok: true, datos: r.datos });
     }
     return error('Método no permitido.', 405);
   }
@@ -171,14 +302,34 @@ async function api(request, env, usuario, ruta) {
     if (ruta === '/api/enlaces' && metodo === 'POST') {
       let cuerpo = {};
       try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
-      const r = await crearEnlace(bucketDe(env), { ...cuerpo, creadoPor: usuario.correo });
+      let persona = {};
+      if (cuerpo.personaId != null && cuerpo.personaId !== '') {
+        const actual = await datosDe(bucketDe(env));
+        const hallada = personaPorId(actual?.datos, String(cuerpo.personaId));
+        if (!hallada) return error('Esa persona no está en el equipo (o está retirada).', 400);
+        // El correo sale de la persona si no viene otro; el nombre también.
+        persona = {
+          personaId: hallada.id,
+          correo: String(cuerpo.correo ?? '').trim() || hallada.correo || null,
+          nombre: String(cuerpo.nombre ?? '').trim() || hallada.nombre,
+        };
+      }
+      const r = await crearEnlace(bucketDe(env), {
+        nombre: cuerpo.nombre, correo: cuerpo.correo, editor: cuerpo.editor, ...persona, creadoPor: usuario.correo,
+      });
       if (!r.ok) return error(r.error, 400);
+      await registrarAcceso(env, usuario, {
+        accion: 'enlace_creado', objetivo: { tipo: 'enlace', id: r.enlace.id },
+        resumen: `Enlace de ${r.enlace.editor ? 'edición' : 'consulta'} para «${r.enlace.nombre}»`,
+      });
       return json({ ok: true, enlace: r.enlace, url: `${new URL(request.url).origin}/entrar#${r.token}` }, 201);
     }
     const revocar = ruta.match(/^\/api\/enlaces\/([^/]+)\/revocar$/);
     if (revocar && metodo === 'POST') {
       const r = await revocarEnlace(bucketDe(env), decodeURIComponent(revocar[1]));
-      return r.ok ? json({ ok: true, enlace: r.enlace }) : error(r.error, 404);
+      if (!r.ok) return error(r.error, 404);
+      await registrarAcceso(env, usuario, { accion: 'enlace_revocado', objetivo: { tipo: 'enlace', id: r.enlace.id }, resumen: `Revocó el enlace de «${r.enlace.nombre}»` });
+      return json({ ok: true, enlace: r.enlace });
     }
     return error('Método no permitido.', 405);
   }

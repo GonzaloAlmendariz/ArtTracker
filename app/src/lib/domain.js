@@ -28,6 +28,23 @@ export const ROL_LABEL = {
 };
 export const ROLES_DE_ROTACION = Object.freeze(['practicante', 'consultor']);
 export const ROLES_EQUIPO = Object.keys(ROL_LABEL);
+
+// Correo de una persona del equipo: base para unir cada sesión web (enlace
+// personal o Google) con su persona. Se guarda recortado y en minúsculas;
+// vacío equivale a no tener correo (null).
+export const normalizarCorreo = (texto) => {
+  const limpio = typeof texto === 'string' ? texto.trim().toLowerCase() : '';
+  return limpio || null;
+};
+// Formato mínimo: algo@algo.algo, sin espacios.
+export const correoValido = (correo) => typeof correo === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo);
+// Dos personas (activas o retiradas) no comparten correo.
+export const correoEnUso = (data, correo, exceptoId = null) => {
+  const normalizado = normalizarCorreo(correo);
+  if (!normalizado) return false;
+  return (data?.responsables ?? []).some((persona) => persona?.id !== exceptoId
+    && normalizarCorreo(persona?.correo) === normalizado);
+};
 export const GRUPO_EQUIPO_CUANTITATIVO_ID = 'g-equipo-cuantitativo';
 export const GRUPOS_EQUIPO_DEFAULT = [
   { id: 'g-equipo-pulso', nombre: 'Equipo Pulso' },
@@ -567,8 +584,12 @@ function migrarDisponibilidadEquipo(base) {
 function migrarEstadoEquipo(base) {
   const responsables = lista(base.responsables).map((responsable) => {
     const estado = responsable?.estado === 'retirado' ? 'retirado' : 'activo';
+    // El correo se conserva normalizado; vacío o no texto = sin campo.
+    const { correo: correoPrevio, ...resto } = responsable ?? {};
+    const correo = normalizarCorreo(correoPrevio);
     return {
-      ...responsable,
+      ...resto,
+      ...(correo ? { correo } : {}),
       estado,
       retiradoEn: estado === 'retirado' && typeof responsable?.retiradoEn === 'string'
         ? responsable.retiradoEn : null,

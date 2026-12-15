@@ -213,8 +213,13 @@ test('una clave de editor lee, registra una nota con etag y deja la bitácora de
   assert.ok(guardado.bitacora.some((e) => e.texto === 'Nota desde un agente'));
   // Los secretos del dueño siguen en el JSON del servidor (no se pierden al escribir).
   assert.equal(guardado.ajustes.calendarioExternoUrl, datosMinimos().ajustes.calendarioExternoUrl);
-  const registros = [...env.DATOS.objetos.keys()].filter((k) => k.startsWith('operaciones/'));
-  assert.equal(registros.length, 1);
+  assert.equal([...env.DATOS.objetos.keys()].filter((k) => k.startsWith('operaciones/')).length, 0, 'ya no se escribe lo viejo');
+  const { actividad } = await (await pedir(env, '/api/actividad')).json();
+  const deLaApi = actividad.filter((e) => e.canal === 'api');
+  assert.equal(deLaApi.length, 1);
+  assert.equal(deLaApi[0].accion, 'nota.registrar');
+  assert.equal(deLaApi[0].quien.nombre, 'Agente de prueba');
+  assert.equal(deLaApi[0].objetivo.tipo, 'bitacora');
 });
 
 test('una clave de solo lectura no escribe y una revocada deja de servir', async () => {

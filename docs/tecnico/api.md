@@ -18,7 +18,8 @@ Cada cambio es una **operación con nombre** del catálogo
 - una **vista previa** («esto voy a hacer»): las líneas en lenguaje claro y el
   cambio campo por campo, sin guardar;
 - un **registro** al aplicarse: qué operación, con qué datos, quién (la clave)
-  y por qué canal (`interfaz`, `api`, `mcp`, `anotador`).
+  y por qué canal (`interfaz`, `api`, `mcp`, `anotador`, `sesion`). En el
+  servidor, el autor sale de la sesión o de la clave, nunca de «Mi perfil».
 
 Las operaciones usan los mutadores de siempre (`mutators.js`): mismas reglas
 que la interfaz (fechas dentro de su fase, una macro con micros no recibe
@@ -320,6 +321,6 @@ const mcp = crearManejadorMcp({ almacen, autenticar });
 ```
 
 Empaquetado para Worker (`esbuild --platform=neutral`, `lucide-react`
-externo): ~155 KB, ~52 KB gzip. Los `registros` son la bitácora de operaciones
-(quién, cuándo, por qué canal); guardarlos permite revisar y deshacer lo que
-hizo cada agente.
+externo): ~155 KB, ~52 KB gzip. Los `registros` van al registro de actividad del
+servidor (`actividad/` en el almacén, `GET /api/actividad`; ver
+`servicios/web/LEEME.md`): quién, qué, sobre qué, cuándo y por qué canal.

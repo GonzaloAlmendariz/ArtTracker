@@ -414,6 +414,38 @@ reglas propias.
   cambio de audiencia, reabrir el contrato local-first y diseñar autoridad,
   concurrencia, privacidad y resolución de conflictos.
 
+### Contrato reabierto el 15 de diciembre de 2026: ArtTracker para el equipo
+
+El cambio de audiencia ya ocurrió: el dueño decidió llevar ArtTracker a su
+equipo (`docs/producto/equipo-plan-v1.md`, `docs/producto/decisiones.md`).
+Las cuatro preguntas de arriba quedan respondidas así:
+
+- **Autoridad.** El servidor es la única fuente de los datos, también para la
+  app de escritorio (decidido el 14 dic). La Mac guarda una copia de lectura
+  para consultar sin internet y respaldos descargables. Dos roles:
+  coordinación y equipo; quien da la aprobación final se elige por proyecto.
+- **Identidad.** Cada persona del equipo tiene un correo, y cada sesión (enlace
+  personal o «Entrar con Google», comprobado dentro del Worker, decidido el
+  15 dic) se une a su persona por ese correo. El autor de cada cambio sale de
+  la sesión, nunca del ajuste compartido «Mi perfil».
+- **Concurrencia.** Los cambios viajan como operaciones pequeñas que el
+  servidor aplica sobre la versión vigente y reintenta si otro guardó antes.
+  El guardado del archivo completo queda solo para la app del dueño mientras
+  dure la transición (tanda 0).
+- **Privacidad.** El filtro de lo que ve el equipo se aplica en el servidor: el
+  equipo no ve la gestión del equipo, la proyección de carga, el cierre de
+  servicios, presupuesto, riesgos, oportunidades ni notas privadas.
+- **Trazabilidad.** Un solo registro de actividad escrito por el servidor
+  (quién, qué, sobre qué, cuándo y por qué canal). De ahí salen el historial
+  de cada entregable, la bandeja y más tarde el chat.
+- **Generalidad.** La app es general y configurable: nombres de personas,
+  clientes y herramientas van en los datos o en los ajustes, nunca en el
+  código ni en los textos de la app.
+
+El principio 7 («Preserva el modelo local-first») se lee desde ahora así: la
+app sigue funcionando sin integraciones y sin internet para consultar, pero la
+colaboración del equipo pasa por el servidor.
+
 ## 8. Tabla de trazabilidad
 
 | Objetivo trazado | Pestañas o cambios que lo soportan |

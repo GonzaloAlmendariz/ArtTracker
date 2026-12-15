@@ -4,6 +4,7 @@ import {
   datosCargaPorGrupo, FILTRO_EQUIPO_SIN_GRUPO, referenciasHistoricasResponsable,
   referenciasOperativasResponsable, referenciasResponsable, responsablesActivos,
 } from './team-management.js';
+import { migrarDatos, normalizarCorreo } from './domain.js';
 import {
   addGrupoEquipo, addResponsable, delGrupoEquipo, delResponsable, reactivarResponsable,
   retirarResponsable, updGrupoEquipo, updResponsable,
@@ -142,4 +143,75 @@ test('proyectosDeTrabajo une funciones asignadas y actividades abiertas, sin pro
   const r = proyectosDeTrabajo(datos, 'r1');
   assert.deepEqual(r.map((x) => [x.proyecto.id, x.actividades]), [['p1', 2], ['p2', 0]]);
   assert.deepEqual(proyectosDeTrabajo(datos, 'otra'), []);
+});
+
+// Correo de la persona: base para unir cada sesión web con su persona.
+test('normalizarCorreo recorta, pasa a minúsculas y vuelve null lo vacío', () => {
+  assert.equal(normalizarCorreo('  Ana.Perez@Ejemplo.PE '), 'ana.perez@ejemplo.pe');
+  assert.equal(normalizarCorreo('   '), null);
+  assert.equal(normalizarCorreo(''), null);
+  assert.equal(normalizarCorreo(null), null);
+  assert.equal(normalizarCorreo(42), null);
+});
+
+test('agregar integrante guarda el correo recortado y en minúsculas', () => {
+  const agregado = addResponsable({ nombre: 'Nora Vega', correo: '  Nora.Vega@Ejemplo.PE ' })(base());
+  assert.equal(agregado.responsables.at(-1).correo, 'nora.vega@ejemplo.pe');
+  const sinCorreo = addResponsable({ nombre: 'Nora Vega', correo: '   ' })(base());
+  assert.equal(Object.hasOwn(sinCorreo.responsables.at(-1), 'correo'), false);
+});
+
+test('un correo con formato inválido no se guarda', () => {
+  const inicial = base();
+  for (const correo of ['nora', 'nora@ejemplo', 'nora vega@ejemplo.pe', '@ejemplo.pe', 'nora@.pe']) {
+    assert.equal(addResponsable({ nombre: 'Nora Vega', correo })(inicial), inicial, correo);
+    assert.equal(updResponsable('r-2', { correo })(inicial), inicial, correo);
+  }
+});
+
+test('dos personas no comparten correo, aunque cambien las mayúsculas', () => {
+  const inicial = base();
+  inicial.responsables[0].correo = 'ana@ejemplo.pe';
+  assert.equal(addResponsable({ nombre: 'Nora Vega', correo: ' ANA@Ejemplo.pe' })(inicial), inicial);
+  assert.equal(updResponsable('r-2', { correo: 'Ana@ejemplo.PE' })(inicial), inicial);
+  // También choca con una persona retirada: su identidad sigue en la historia.
+  inicial.responsables[0].estado = 'retirado';
+  assert.equal(addResponsable({ nombre: 'Nora Vega', correo: 'ana@ejemplo.pe' })(inicial), inicial);
+});
+
+test('editar a la misma persona sin cambiar su correo no choca consigo misma', () => {
+  const inicial = base();
+  inicial.responsables[0].correo = 'ana@ejemplo.pe';
+  const editado = updResponsable('r-1', { nombre: 'Ana Pérez Soto', correo: 'ANA@ejemplo.pe ' })(inicial);
+  assert.notEqual(editado, inicial);
+  assert.equal(editado.responsables[0].nombre, 'Ana Pérez Soto');
+  assert.equal(editado.responsables[0].correo, 'ana@ejemplo.pe');
+  // Sin `correo` en el cambio, el correo se conserva.
+  const soloRol = updResponsable('r-1', { rol: 'consultor' })(inicial);
+  assert.equal(soloRol.responsables[0].correo, 'ana@ejemplo.pe');
+});
+
+test('borrar el correo deja a la persona sin campo', () => {
+  const inicial = base();
+  inicial.responsables[0].correo = 'ana@ejemplo.pe';
+  for (const correo of ['', '   ', null]) {
+    const editado = updResponsable('r-1', { correo })(inicial);
+    assert.equal(Object.hasOwn(editado.responsables[0], 'correo'), false);
+    assert.equal(editado.responsables[0].nombre, 'Ana Pérez');
+  }
+});
+
+test('migrarDatos conserva el correo normalizado y quita uno vacío', () => {
+  const migrado = migrarDatos({
+    version: 8,
+    responsables: [
+      { id: 'r-1', nombre: 'Ana Pérez', rol: 'analista', estado: 'activo', correo: ' Ana@Ejemplo.pe ' },
+      { id: 'r-2', nombre: 'Luis Rojas', rol: 'consultor', estado: 'retirado', retiradoEn: '2026-01-01T00:00:00.000Z', correo: 'luis@ejemplo.pe' },
+      { id: 'r-3', nombre: 'Sin Correo', rol: 'analista', correo: '  ' },
+    ],
+  });
+  assert.equal(migrado.responsables[0].correo, 'ana@ejemplo.pe');
+  assert.equal(migrado.responsables[1].correo, 'luis@ejemplo.pe');
+  assert.equal(Object.hasOwn(migrado.responsables[2], 'correo'), false);
+  assert.deepEqual(migrarDatos(structuredClone(migrado)).responsables, migrado.responsables);
 });
