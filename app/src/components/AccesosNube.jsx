@@ -8,6 +8,9 @@ import './accesos-nube.css';
 //   · Enlaces de acceso: el equipo entra a consultar sin cuenta.
 //     GET /api/enlaces · POST /api/enlaces {nombre, correo} → {enlace, url}
 //     POST /api/enlaces/<id>/revocar (servicios/web/src/enlaces.js)
+//   · Sesiones con Google: quién tiene la app abierta y en cuántos aparatos;
+//     cerrar todas las de una persona (si pierde el celular o deja el equipo).
+//     GET /api/sesiones · POST /api/sesiones/cerrar {correo} (servicios/web/src/google.js)
 //   · Claves para agentes: un asistente o un programa usa la API o el MCP.
 //     GET /api/claves · POST /api/claves {nombre, alcance} → {clave, datos}
 //     POST /api/claves/<id>/revocar (servicios/web/src/modulos.js)
@@ -241,9 +244,100 @@ function SeccionAcceso({ tipo }) {
   );
 }
 
+const ROL = { coordinacion: 'Coordinación', equipo: 'Equipo' };
+
+// Una fila por persona: sus sesiones abiertas con Google y un botón para
+// cerrarlas todas. Sin «Entrar con Google» configurado no se muestra.
+function SesionesGoogle() {
+  const [sesiones, setSesiones] = useState(null);
+  const [error, setError] = useState(null);
+  const [apagado, setApagado] = useState(false);
+  const [porCerrar, setPorCerrar] = useState(null);
+  const [ocupado, setOcupado] = useState(false);
+
+  const cargar = useCallback(async () => {
+    try {
+      setSesiones((await pedir('/api/sesiones')).sesiones ?? []);
+      setError(null);
+    } catch (e) {
+      if (e.estado === 404) setApagado(true);
+      else setError(e.message);
+    }
+  }, []);
+  useEffect(() => { cargar(); }, [cargar]);
+
+  const cerrar = async (correo) => {
+    setOcupado(true);
+    try {
+      await pedir('/api/sesiones/cerrar', { method: 'POST', body: JSON.stringify({ correo }) });
+      setPorCerrar(null);
+      await cargar();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (apagado) return null;
+  const personas = [];
+  for (const s of sesiones ?? []) {
+    const persona = personas.find((p) => p.correo === s.correo);
+    if (persona) {
+      persona.sesiones.push(s);
+    } else {
+      personas.push({ correo: s.correo, nombre: s.nombre, rol: s.rol, conAcceso: s.conAcceso, sesiones: [s] });
+    }
+  }
+  const detalle = (p) => {
+    const ultima = p.sesiones.map((s) => s.creada).sort().at(-1);
+    return [
+      p.conAcceso ? ROL[p.rol] : 'Ya no tiene acceso',
+      p.sesiones.length === 1 ? '1 sesión abierta' : `${p.sesiones.length} sesiones abiertas`,
+      ultima && `la última desde el ${fecha(ultima)}`,
+    ].filter(Boolean).join(', ');
+  };
+
+  return (
+    <section className="accesos" aria-labelledby="accesos-sesiones-titulo">
+      <h3 id="accesos-sesiones-titulo" className="accesos-titulo">Sesiones con Google</h3>
+      <p className="accesos-intro">
+        Quién entró con su cuenta de Google y en cuántos aparatos sigue abierta. Si alguien pierde el celular o deja el
+        equipo, cierra sus sesiones: tendrá que volver a entrar. Para quitarle el acceso del todo, retírala del equipo.
+      </p>
+      {error && <p className="accesos-error" role="alert">{error}</p>}
+      {sesiones && (
+        personas.length === 0 ? (
+          <p className="accesos-vacio">Nadie tiene una sesión abierta con Google.</p>
+        ) : (
+          <ul className="accesos-lista" aria-label="Sesiones abiertas por persona">
+            {personas.map((p) => (
+              <li key={p.correo} className="accesos-fila">
+                <span className="accesos-dato">
+                  <strong>{p.nombre || p.correo}</strong>
+                  <small>{[p.nombre && p.correo, detalle(p)].filter(Boolean).join(' · ')}</small>
+                </span>
+                {porCerrar === p.correo ? (
+                  <span className="accesos-acciones">
+                    <Button label="Cerrar ya" variant="destructive" size="sm" isDisabled={ocupado} onClick={() => cerrar(p.correo)} />
+                    <Button label="Cancelar" variant="ghost" size="sm" onClick={() => setPorCerrar(null)} />
+                  </span>
+                ) : (
+                  <Button label={p.sesiones.length === 1 ? 'Cerrar sesión' : 'Cerrar todas'} variant="ghost" size="sm" onClick={() => setPorCerrar(p.correo)} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </section>
+  );
+}
+
 export default function AccesosNube() {
   return (
     <>
+      <SesionesGoogle />
       <SeccionAcceso tipo={ENLACES} />
       <SeccionAcceso tipo={CLAVES} />
     </>
