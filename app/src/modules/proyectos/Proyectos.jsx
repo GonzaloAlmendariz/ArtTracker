@@ -48,7 +48,7 @@ import { opcionActividad, opcionPersona, renderOpcionTarjeta } from '../../compo
 import PanelNombrar from '../../components/PanelNombrar.jsx';
 import { esInternaEn } from '../../lib/cronograma-oficial.js';
 import { detectarProyecto, esEvento, feriadosSet, horarioEventoTexto } from '../../lib/domain.js';
-import { estadoQueSigueALaEtapa } from '../../lib/estado-sigue-etapa.js';
+import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { lecturaPlazo, textoDeProducto } from '../../lib/revision.js';
 import { estadoDeSerie, fechasDeSerie, nombreDeEntrega, nombreDeSerie, seriesDeMicros } from '../../lib/serie-entregas.js';
 import { claveActividadCronograma } from '../../lib/schedule-critical.js';
@@ -1104,15 +1104,9 @@ function DatosAlcance({ data, proyecto, mutate, onNavegar, onAbrirBitacora = nul
   const cambiarEtapa = (etapaEstudio) => {
     if (esLectura || etapaEstudio === etapaActual) return;
     // L3 (15 dic): el estado sigue a la etapa y se deshace junto con ella.
-    const estado = estadoQueSigueALaEtapa(proyecto, etapaEstudio);
-    const fecha = hoyISO();
-    const etapaCambio = mut.cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha });
+    const { cambio, mensaje } = cambioDeEtapa(proyecto, etapaEstudio, hoyISO());
     aplicarConDeshacer({
-      toast: toastEtapa, mutate,
-      cambio: estado
-        ? (d) => mut.cambiarEstadoProyecto({ proyectoId: proyecto.id, estado, condicionOperativa: proyecto.condicionOperativa, fecha })(etapaCambio(d))
-        : etapaCambio,
-      mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}${estado ? ` y a ${estadoCicloProyecto(estado).label}` : ''}`,
+      toast: toastEtapa, mutate, cambio, mensaje,
       uniqueID: 'etapa-estudio',
       colecciones: ['proyectos'],
     });

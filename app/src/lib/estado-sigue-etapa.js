@@ -4,8 +4,9 @@
 //
 //   planificación o precampo           Iniciado → Planificación
 //   campo en adelante (sin cierre)     Iniciado o Planificación → Ejecución
-import { ETAPAS_ESTUDIO } from './domain.js';
-import { normalizarEstadoProyecto, proyectoFinalizado } from './project-lifecycle.js';
+import { ETAPAS_ESTUDIO, ETAPA_ESTUDIO_LABEL } from './domain.js';
+import { estadoCicloProyecto, normalizarEstadoProyecto, proyectoFinalizado } from './project-lifecycle.js';
+import { cambiarEstadoProyecto, cambiarEtapaEstudio } from './mutators.js';
 
 const ORDEN_ESTADO = ['iniciado', 'planificacion', 'ejecucion'];
 const indiceEtapa = (etapa) => ETAPAS_ESTUDIO.indexOf(etapa);
@@ -22,4 +23,19 @@ export function estadoQueSigueALaEtapa(proyecto, etapa) {
   const desde = ORDEN_ESTADO.indexOf(actual);
   if (desde < 0 || desde >= ORDEN_ESTADO.indexOf(destino)) return null;
   return destino;
+}
+
+// Un solo cambio (etapa y, si toca, estado) para todas las entradas que mueven
+// la etapa: la ficha, la vista «Etapa del estudio» y el tablero «Por etapa».
+// Se deshace entero desde el mismo aviso.
+export function cambioDeEtapa(proyecto, etapaEstudio, fecha) {
+  const estado = estadoQueSigueALaEtapa(proyecto, etapaEstudio);
+  const etapaCambio = cambiarEtapaEstudio({ proyectoId: proyecto.id, etapaEstudio, fecha });
+  return {
+    estado,
+    cambio: estado
+      ? (d) => cambiarEstadoProyecto({ proyectoId: proyecto.id, estado, condicionOperativa: proyecto.condicionOperativa, fecha })(etapaCambio(d))
+      : etapaCambio,
+    mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapaEstudio]}${estado ? ` y a ${estadoCicloProyecto(estado).label}` : ''}`,
+  };
 }

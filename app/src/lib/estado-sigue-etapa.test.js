@@ -19,3 +19,15 @@ test('el estado nunca retrocede ni toca un proyecto finalizado', () => {
   assert.equal(estadoQueSigueALaEtapa({ estado: 'finalizado' }, 'campo'), null);
   assert.equal(estadoQueSigueALaEtapa(null, 'campo'), null);
 });
+
+test('cambioDeEtapa mueve etapa y estado en un solo cambio', async () => {
+  const { cambioDeEtapa } = await import('./estado-sigue-etapa.js');
+  const proyecto = { id: 'p1', nombre: 'Estudio', estado: 'iniciado', etapaEstudio: 'inicio' };
+  const { cambio, mensaje, estado } = cambioDeEtapa(proyecto, 'campo', '2026-12-15');
+  assert.equal(estado, 'ejecucion');
+  assert.match(mensaje, /Campo/);
+  const d = cambio({ proyectos: [proyecto], bitacora: [], ajustes: {} });
+  const p = d.proyectos.find((x) => x.id === 'p1');
+  assert.equal(p.etapaEstudio, 'campo');
+  assert.equal(p.estado, 'ejecucion');
+});

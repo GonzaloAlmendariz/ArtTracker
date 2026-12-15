@@ -14,6 +14,7 @@ import {
 } from '../../lib/domain.js';
 import { entregableCerrado } from '../../lib/domain.js';
 import { actividadEnCurso } from '../../lib/en-curso.js';
+import { cambioDeEtapa } from '../../lib/estado-sigue-etapa.js';
 import { capacidadDisponibleDias } from '../../lib/capacity-planning.js';
 import { evaluarSaludCartera } from '../../lib/project-health.js';
 import { analizarTendenciaSalud } from '../../lib/health-history.js';
@@ -573,10 +574,10 @@ function Pipeline({ data, mutate, abrirProyecto, readOnly = false }) {
   const moverProyecto = (id, etapa) => {
     const proyecto = data.proyectos.find((item) => item.id === id);
     if (proyecto && proyecto.etapaEstudio !== etapa) {
+      // L3: el estado sigue a la etapa, igual que en la ficha.
+      const { cambio, mensaje } = cambioDeEtapa(proyecto, etapa, hoy);
       aplicarConDeshacer({
-        toast, mutate,
-        cambio: mut.cambiarEtapaEstudio({ proyectoId: id, etapaEstudio: etapa, fecha: hoy }),
-        mensaje: `«${proyecto.nombre}» pasó a ${ETAPA_ESTUDIO_LABEL[etapa]}`,
+        toast, mutate, cambio, mensaje,
         uniqueID: 'etapa-estudio',
         colecciones: ['proyectos'],
       });
