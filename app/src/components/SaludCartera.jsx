@@ -11,6 +11,7 @@ import GobernanzaCartera from './GobernanzaCartera.jsx';
 import ConfirmActionDialog from './ConfirmActionDialog.jsx';
 import { DetailPanel, EmptyState, IconButton, ViewGrid, ViewRegion } from './ui.jsx';
 import IconoProyecto from './IconoProyecto.jsx';
+import { AnilloAvance, MiniLineaTendencia } from './graficos.jsx';
 import './salud-cartera.css';
 
 const ESTADOS = [
@@ -114,15 +115,15 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             <span className="micro-label">Pronóstico · próximas 4 semanas</span>
             <strong>Salud de cartera</strong>
           </div>
-          <div
+          <AnilloAvance
             className="salud-cartera-score"
-            data-estado={cartera.estado}
-            style={{ '--salud-puntaje': `${cartera.puntaje * 3.6}deg` }}
-            role="img"
-            aria-label={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
-          >
-            <span><strong className="tnum">{cartera.puntaje}</strong><small>/100</small></span>
-          </div>
+            tamano="marca"
+            tono={cartera.estado === 'vigilado' ? 'aviso' : ['comprometido', 'critico'].includes(cartera.estado) ? 'atencion' : 'primario'}
+            valor={cartera.puntaje}
+            total={100}
+            de="/100"
+            ariaLabel={`Salud de cartera ${cartera.puntaje} de 100, ${cartera.estadoLabel}`}
+          />
           <div className="salud-cartera-distribucion" aria-label="Distribución de salud por proyecto">
             {ESTADOS.map((estado) => (
               <span key={estado.id} data-estado={estado.id}>
@@ -137,9 +138,7 @@ export default function SaludCartera({ data, hoy, abrirProyecto, vista: vistaCon
             <span><strong className="tnum">{cartera.planCapacidad.excesoTotal}</strong><small>días sobre la capacidad</small></span>
           </div>
           <div className="salud-tendencia" data-direccion={tendencia.direccion}>
-            <svg viewBox="0 0 94 22" role="img" aria-label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`}>
-              <polyline points={puntosTendencia(tendencia.serie)} />
-            </svg>
+            <MiniLineaTendencia puntos={puntosTendencia(tendencia.serie)} label={`Tendencia de salud: ${tendencia.serie.map((corte) => corte.puntaje).join(', ')}`} />
             <span>
               <small>{tendencia.ultimo ? `Vs. ${fmtCorto(tendencia.ultimo.fecha)}` : 'Sin histórico'}</small>
               <strong className="tnum">{tendencia.delta == null ? 'Primer registro' : tendencia.delta === 0 ? 'Sin cambio' : `${tendencia.delta > 0 ? '+' : ''}${tendencia.delta} puntos`}</strong>

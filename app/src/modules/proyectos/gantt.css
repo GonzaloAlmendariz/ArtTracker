@@ -1870,3 +1870,15 @@
 .gantt-legend-ciclo i.gantt-ciclo-tramo { width: var(--space-5); }
 .gantt-legend-ciclo i.gantt-ciclo-marca[data-tipo="envio"] { font-style: normal; }
 .gantt-legend-ciclo i.gantt-ciclo-marca[data-tipo="plazo"] { margin-inline: 2px; transform: rotate(45deg); }
+
+/* Avance real dentro de la barra (tanda 7): una línea al pie que crece con lo
+   hecho (pasos marcados o micros hechas). En la macro llena va clara; en las
+   barras de fondo suave (pendiente, interna, micro), del color del proyecto. */
+.gantt-barra-avance {
+  position: absolute; left: 0; bottom: 0;
+  width: var(--avance); height: calc(var(--space-1) - 1px);
+  background: color-mix(in srgb, var(--p-color) 82%, var(--text));
+  pointer-events: none;
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.gantt-barra.is-macro:not(.estado-pendiente):not(.es-interna) > .gantt-barra-avance { background: color-mix(in srgb, var(--surface-paper) 78%, transparent); }

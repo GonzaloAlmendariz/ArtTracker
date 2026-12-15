@@ -16,23 +16,9 @@
 .salud-banda-stats > span { display: grid; align-content: center; justify-items: start; gap: 1px; padding-inline: var(--space-3); border-left: 1px solid var(--border); }
 .salud-banda-stats strong { font-size: var(--text-note); }
 .salud-banda-stats small { color: var(--text-faint); font-size: var(--text-micro); }
-.salud-cartera-score {
-  position: relative;
-  width: var(--size-mark-brand); height: var(--size-mark-brand);
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: conic-gradient(var(--salud-color, var(--primary)) var(--salud-puntaje), var(--surface-deep) 0);
-}
-.salud-cartera-score::after { content: ''; position: absolute; inset: calc(var(--space-1) + 1px); border-radius: inherit; background: var(--surface); }
-/* Cifra arriba y escala debajo: en una línea, «68/100» montaba sobre el
-   trazo. qa:choques lo mide con la regla «anillo». */
-.salud-cartera-score > span { z-index: 1; display: grid; justify-items: center; }
-.salud-cartera-score strong { font-size: var(--text-section); line-height: 1; }
-.salud-cartera-score small { color: var(--text-faint); font-size: var(--text-kpi-label); line-height: 1.1; }
-.salud-cartera-score[data-estado="vigilado"] { --salud-color: var(--warn); }
-.salud-cartera-score[data-estado="comprometido"],
-.salud-cartera-score[data-estado="critico"] { --salud-color: var(--danger); }
+/* El anillo es AnilloAvance (graficos.jsx), tamaño «marca»: cifra arriba y
+   escala debajo; en una línea, «68/100» montaba sobre el trazo. */
+.salud-cartera-score { flex: none; }
 .salud-cartera-distribucion { display: grid; grid-template-columns: repeat(2, minmax(calc(var(--grid-module) + var(--space-1) + 2px), 1fr)); gap: var(--space-1) var(--space-3); }
 .salud-cartera-distribucion > span { display: grid; grid-template-columns: calc(var(--space-2) - 1px) 1fr auto; align-items: center; gap: var(--space-1); }
 .salud-cartera-distribucion i { width: var(--indicator-dot); height: var(--indicator-dot); border-radius: 50%; background: var(--primary); }
@@ -44,8 +30,7 @@
 .salud-tendencia { --trend-color: var(--text-faint); margin-left: auto; display: grid; grid-template-columns: calc(var(--row-tall) + 2px) auto auto; align-items: center; gap: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
 .salud-tendencia[data-direccion="mejora"] { --trend-color: var(--success); }
 .salud-tendencia[data-direccion="deterioro"] { --trend-color: var(--danger); }
-.salud-tendencia svg { width: calc(var(--row-tall) + 2px); height: var(--h-chip); overflow: visible; }
-.salud-tendencia polyline { fill: none; stroke: var(--trend-color); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.salud-tendencia .mini-linea-tendencia { width: calc(var(--row-tall) + 2px); height: var(--h-chip); overflow: visible; }
 .salud-tendencia > span { display: grid; min-width: calc(var(--row-comfortable) + 2px); }
 .salud-tendencia small { color: var(--text-faint); font-size: var(--text-micro); }
 .salud-tendencia > span strong { color: var(--trend-color); font-size: var(--text-micro); }
