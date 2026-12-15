@@ -42,6 +42,10 @@ function mostrarAviso(reminder) {
     const destino = reminder.id.startsWith('revisiones:') ? 'revisiones' : reminder.id.startsWith('cierre-dia:') ? 'cierre-dia' : 'calendario';
     win.webContents.send('arttracker:open-calendar', destino);
   });
+  // Si macOS no deja mostrar el aviso (p. ej. avisos apagados para la app),
+  // queda en el registro en lugar de perderse sin rastro.
+  notification.on('failed', (_evt, error) => console.warn(`[avisos] macOS no mostró «${reminder.title}»: ${error}`));
+  notification.on('show', () => { if (process.env.ARTTRACKER_AVISO_PRUEBA === '1') console.log('[avisos] aviso de prueba mostrado'); });
   notification.show();
 }
 const reminderScheduler = createReminderScheduler({ notify: mostrarAviso });
@@ -346,6 +350,10 @@ if (isPrimaryInstance) {
     // Sin empaquetar, el Dock mostraría el ícono de Electron; el lanzador de
     // desarrollo es el de uso diario.
     if (DEV && process.platform === 'darwin') app.dock?.setIcon(join(__dirname, '..', 'build', 'icon.png'));
+    // Prueba de avisos del paquete: ARTTRACKER_AVISO_PRUEBA=1 muestra uno al abrir.
+    if (process.env.ARTTRACKER_AVISO_PRUEBA === '1') {
+      setTimeout(() => mostrarAviso({ id: 'prueba', title: 'ArtTracker', body: 'Aviso de prueba' }), 3000);
+    }
     session.defaultSession.setPermissionCheckHandler(() => false);
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     ipcMain.handle('arttracker:load', loadData);
