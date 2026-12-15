@@ -41,6 +41,12 @@ const backendLocal = {
       // ?demo=reunion: la misma demo con una reunión de estatus reciente;
       // ?demo=reporte: con el reporte del equipo encendido y envíos de hoy.
       const variante = new URLSearchParams(window.location.search).get('demo');
+      // ?demo=equipo: lo que lee una persona del equipo (vistaEquipo), para
+      // revisar sus pantallas (tanda 6) sin servidor.
+      if (variante === 'equipo') {
+        const { vistaEquipo } = await import('./operaciones/consultas.js');
+        return vistaEquipo(demoDataset());
+      }
       return demoDataset({ conReunion: variante === 'reunion', conReporte: variante === 'reporte' });
     }
     if (window.arttracker) return window.arttracker.load();

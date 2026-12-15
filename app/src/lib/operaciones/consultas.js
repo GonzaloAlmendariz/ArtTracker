@@ -299,6 +299,8 @@ export function vistaEquipo(d) {
     vista: 'equipo',
     proyectos,
     responsables: lista(d?.responsables).map((r) => elegir(r, CAMPOS_PERSONA_EQUIPO)),
-    ajustes: { espacio: espacioPublico(d) },
+    // `publico`: el menú de la app muestra solo las secciones del equipo
+    // (app/destinos.js › SECCIONES_DEL_EQUIPO).
+    ajustes: { espacio: espacioPublico(d), publico: 'equipo' },
   };
 }

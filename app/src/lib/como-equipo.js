@@ -26,3 +26,18 @@ export function verComoEquipo(activo) {
   if (typeof window === 'undefined') return;
   window.location.assign(direccionComoEquipo(window.location.href, activo));
 }
+
+// Quién entró, para «Tu espacio» (tanda 6): en la app web, GET /api/yo
+// ({ personaId, rol, editor }); en el escritorio o la demo, null y la vista
+// usa «Mi perfil». Se pide una sola vez por carga.
+let yoPedido = null;
+export function pedirYo(fetchImpl = typeof fetch === 'function' ? fetch : null) {
+  if (import.meta.env?.VITE_BACKEND !== 'nube' || !fetchImpl) return Promise.resolve(null);
+  yoPedido ??= fetchImpl('/api/yo', { credentials: 'same-origin', cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null);
+  return yoPedido;
+}
+
+// La vista del equipo marca a su público (vistaEquipo: data.vista).
+export const esVistaDelEquipo = (data) => data?.vista === 'equipo';

@@ -65,7 +65,7 @@ test('la vista del equipo trae el trabajo de todos con sus rondas y observacione
   const ronda = vista.proyectos[0].entregables[0].rondas[0];
   assert.equal(ronda.comentarios, 'Revisar la pregunta 4');
   assert.deepEqual(ronda.observaciones, [{ id: 'o1', texto: 'Falta la opción «otro»', estado: 'pendiente' }]);
-  assert.deepEqual(vista.ajustes, { espacio: { organizacion: 'Org de prueba', metodologia: 'Pulso', tiposCliente: [{ id: 'interno', nombre: 'Interno' }, { id: 'externo', nombre: 'Externo' }] } });
+  assert.deepEqual(vista.ajustes, { espacio: { organizacion: 'Org de prueba', metodologia: 'Pulso', tiposCliente: [{ id: 'interno', nombre: 'Interno' }, { id: 'externo', nombre: 'Externo' }] }, publico: 'equipo' });
   assert.ok(vista.responsables.every((r) => Object.keys(r).every((k) => ['id', 'nombre', 'iniciales', 'estado'].includes(k))));
 });
 
@@ -80,4 +80,9 @@ test('la vista del equipo tolera datos vacíos', () => {
   const vista = vistaEquipo(null);
   assert.deepEqual(vista.proyectos, []);
   assert.equal(vista.ajustes.espacio.organizacion, 'Pulso');
+});
+
+test('la vista del equipo marca su público y sobrevive a la migración', () => {
+  const migrada = migrarDatos(vistaEquipo(conGestion()));
+  assert.equal(migrada.ajustes.publico, 'equipo');
 });

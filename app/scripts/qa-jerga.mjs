@@ -127,6 +127,16 @@ const VETADAS = [
   { patron: /\bcomit[eé]s?\b/i, motivo: 'no es el nombre que usa el equipo', usar: 'Reunión de estatus de proyectos' },
 ];
 
+// Modo equipo (tanda 6): en las pantallas que lee el equipo, lenguaje llano.
+// Se mide solo el cuerpo de la página (el menú es común a todos).
+const RUTAS_EQUIPO = ['/equipo/tu-espacio', '/equipo/trabajo'];
+const VETADAS_EQUIPO = [
+  { patron: /\bmacros?\b/i, motivo: 'jerga del cronograma, hacia el equipo', usar: 'actividad' },
+  { patron: /\bmicros?\b/i, motivo: 'jerga del cronograma, hacia el equipo', usar: 'actividad' },
+  { patron: /\bentregables?\b/i, motivo: 'jerga, hacia el equipo', usar: 'producto' },
+  { patron: /\bvenci[oó]\b|\bvencid[oa]s?\b|\bvence\b/i, motivo: 'alarma, hacia el equipo', usar: 'atraso, debía terminar' },
+];
+
 // Censo: patrón, por qué suena a jerga y qué usar.
 const REVISAR = [
   { patron: /\bsuperficie/i, motivo: 'jerga de diseño', usar: 'el nombre de la vista' },
@@ -175,6 +185,7 @@ pagina.on('pageerror', (e) => errores.push(e.message));
 const proyectoId = await prepararPagina(pagina, BASE);
 
 const porRuta = [{ ruta: 'navigation.js', textos: etiquetasNavegacion }];
+const porRutaEquipo = [];
 let pocos = 0;
 for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
   const textos = [...new Set(await pagina.evaluate(leerTextos))];
@@ -183,19 +194,23 @@ for await (const ruta of recorrer(pagina, proyectoId, FILTRO)) {
     console.log(`✗ sin-medicion ${ruta}: ${textos.length} textos`);
   }
   porRuta.push({ ruta: ruta.replace(proyectoId, ':proyecto'), textos });
+  if (RUTAS_EQUIPO.some((r) => ruta.startsWith(r))) {
+    const cuerpo = await pagina.evaluate(() => [...document.querySelectorAll('.page-frame-body')].map((n) => n.innerText).join('\n').split('\n').map((t) => t.trim()).filter(Boolean));
+    porRutaEquipo.push({ ruta, textos: cuerpo });
+  }
 }
 await navegador.close();
 
-const buscar = (lista) => lista.map((termino) => {
+const buscar = (lista, fuente = porRuta) => lista.map((termino) => {
   const hits = [];
-  for (const { ruta, textos } of porRuta) {
+  for (const { ruta, textos } of fuente) {
     for (const texto of textos) if (termino.patron.test(texto)) hits.push({ ruta, texto: texto.slice(0, 90) });
   }
   const unicos = [...new Map(hits.map((h) => [h.texto, h])).values()];
   return { ...termino, patron: String(termino.patron), hits: unicos };
 });
 
-const vetadas = buscar(VETADAS).filter((t) => t.hits.length);
+const vetadas = [...buscar(VETADAS), ...buscar(VETADAS_EQUIPO, porRutaEquipo)].filter((t) => t.hits.length);
 const censo = buscar(REVISAR).filter((t) => t.hits.length).sort((a, b) => b.hits.length - a.hits.length);
 const medidos = porRuta.reduce((n, r) => n + r.textos.length, 0);
 

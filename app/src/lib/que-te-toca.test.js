@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { demoDataset } from './demo-dataset.js';
+import { migrarDatos } from './domain.js';
+import { vistaEquipo } from './operaciones/consultas.js';
+import { espacioDe, estadoLlano, personaDelEspacio, queTeToca, trabajoDelEquipo } from './que-te-toca.js';
+
+const HOY = '2026-07-22'; // miércoles
+const datos = () => ({
+  proyectos: [{
+    id: 'p1', nombre: 'Estudio A', estado: 'ejecucion',
+    entregables: [
+      // De Ana, devuelto ayer con dos observaciones (una ya atendida).
+      {
+        id: 'e1', nombre: 'Cuestionario', fecha: '2026-07-30', estado: 'en_curso', responsableIds: ['ana'],
+        rondas: [{ n: 1, enviadoEn: '2026-07-20T15:00:00Z', enviadoPor: 'ana', revisionDesde: '2026-07-20T16:00:00Z', resultado: 'comentarios', plazoCorreccion: '2026-07-24', cerradaEn: '2026-07-21T15:00:00Z',
+          observaciones: [{ id: 'o1', texto: 'P4', estado: 'pendiente' }, { id: 'o2', texto: 'P7', estado: 'resuelta' }] }],
+      },
+      // De Beto, enviado hoy: espera revisión de coordinación.
+      {
+        id: 'e2', nombre: 'Base limpia', fecha: '2026-07-25', estado: 'en_revision', responsableIds: ['beto'],
+        rondas: [{ n: 1, enviadoEn: '2026-07-22T13:00:00Z', enviadoPor: 'beto' }],
+      },
+      // De Ana, con atraso.
+      { id: 'e3', nombre: 'Informe', fecha: '2026-07-18', estado: 'en_curso', responsableIds: ['ana'] },
+      // Cerrado: no cuenta.
+      { id: 'e4', nombre: 'Plan', fecha: '2026-07-01', estado: 'entregado', responsableIds: ['ana'] },
+    ],
+  }],
+  macros: [
+    { id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-07-20', fin: '2026-07-28', estado: 'pendiente', responsableIds: ['ana'] },
+    { id: 'm2', proyectoId: 'p1', nombre: 'Limpieza', inicio: '2026-07-10', fin: '2026-07-20', estado: 'en_curso', responsableIds: ['ana'] },
+    { id: 'm3', proyectoId: 'p1', nombre: 'Tablas', inicio: '2026-09-01', fin: '2026-09-10', estado: 'pendiente', responsableIds: ['ana'] },
+  ],
+  micros: [],
+  responsables: [{ id: 'ana', nombre: 'Ana Ruiz' }, { id: 'beto', nombre: 'Beto Paz' }, { id: 'coord', nombre: 'Coordinación' }],
+  ajustes: { miResponsableId: 'coord' },
+});
+
+test('qué te toca hoy, para una persona del equipo: observaciones, atraso y lo que cambió', () => {
+  const r = queTeToca(datos(), { personaId: 'ana', hoy: HOY });
+  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['«Cuestionario» volvió con 1 observación']);
+  assert.match(r.grupos.revision[0].detalle, /^corregir para el viernes/);
+  assert.deepEqual(r.grupos.atraso.map((x) => x.texto), ['«Informe»', '«Limpieza»']);
+  assert.equal(r.grupos.atraso[0].detalle, '4 días de atraso');
+  assert.equal(r.grupos.atraso[1].detalle, 'debía terminar el 20 jul');
+  assert.deepEqual(r.grupos.cambios.map((x) => x.texto), ['«Cuestionario» volvió con observaciones']);
+  assert.equal(r.frase, '1 producto volvió con observaciones y 2 tienen atraso.');
+});
+
+test('qué te toca hoy, para coordinación: lo enviado espera su revisión y ve los cambios de todos', () => {
+  const r = queTeToca(datos(), { personaId: 'coord', hoy: HOY, coordinacion: true });
+  assert.deepEqual(r.grupos.revision.map((x) => x.texto), ['«Base limpia»']);
+  assert.equal(r.grupos.revision[0].detalle, 'de Beto, enviado hoy');
+  assert.equal(r.grupos.cambios[0].texto, 'Beto envió la versión 1 de «Base limpia»');
+  assert.equal(r.grupos.atraso.length, 0);
+});
+
+test('hacia el equipo no se dice «venció», «macro», «micro» ni «entregable»', () => {
+  const textos = [];
+  for (const persona of ['ana', 'beto', 'coord']) {
+    const r = queTeToca(datos(), { personaId: persona, hoy: HOY, coordinacion: persona === 'coord' });
+    for (const g of Object.values(r.grupos)) for (const x of g) textos.push(x.texto, x.detalle);
+    textos.push(r.frase);
+    const e = espacioDe(datos(), persona, HOY);
+    textos.push(...e.productos.map((x) => x.estado.texto), ...e.cronograma.map((x) => x.texto));
+  }
+  for (const t of textos) assert.doesNotMatch(t, /venci|vence|\bmacro|\bmicro|entregable/i, t);
+});
+
+test('tu espacio: productos abiertos primero lo atrasado, cronograma con lo en curso (L4)', () => {
+  const e = espacioDe(datos(), 'ana', HOY);
+  assert.deepEqual(e.productos.map((x) => x.id), ['e3', 'e1']);
+  assert.deepEqual(e.cronograma.map((x) => x.nombre), ['Limpieza', 'Campo']);
+  const campo = e.cronograma.find((x) => x.nombre === 'Campo');
+  assert.equal(campo.enCurso, true, 'abierta y con hoy dentro de su rango cuenta como en curso');
+  assert.equal(campo.texto, 'hasta el martes 28 jul');
+  assert.deepEqual(e.proyectos.map((g) => [g.proyecto.id, g.actividades, g.productosAbiertos]), [['p1', 3, 2]]);
+});
+
+test('estado llano de un producto', () => {
+  const d = datos();
+  const [e1, e2, e3] = d.proyectos[0].entregables;
+  assert.equal(estadoLlano(e1, HOY).texto, 'Corregir para el viernes 24 jul');
+  assert.equal(estadoLlano(e2, HOY).texto, 'Enviado, espera revisión');
+  assert.deepEqual(estadoLlano(e3, HOY), { texto: '4 días de atraso', tono: 'por-vencer', atraso: true });
+});
+
+test('trabajo del equipo: marca lo tuyo y filtra por persona', () => {
+  const todos = trabajoDelEquipo(datos(), HOY, { personaId: 'ana' });
+  assert.equal(todos.length, 1);
+  assert.deepEqual(todos[0].productos.map((x) => [x.id, x.tuyo]), [['e3', true], ['e2', false], ['e1', true]]);
+  assert.equal(todos[0].conAtraso, 1);
+  const deBeto = trabajoDelEquipo(datos(), HOY, { soloDe: 'beto' });
+  assert.deepEqual(deBeto[0].productos.map((x) => x.id), ['e2']);
+});
+
+test('la persona del espacio: la elegida, la de la sesión o Mi perfil', () => {
+  const d = datos();
+  assert.equal(personaDelEspacio(d, { elegida: 'beto', sesion: 'ana' }), 'beto');
+  assert.equal(personaDelEspacio(d, { elegida: 'nadie', sesion: 'ana' }), 'ana');
+  assert.equal(personaDelEspacio(d, {}), 'coord');
+  assert.equal(personaDelEspacio({ responsables: [] }, {}), null);
+});
+
+test('funciona sobre la vista del equipo que arma el servidor', () => {
+  const vista = migrarDatos(vistaEquipo(migrarDatos(demoDataset({ hoy: HOY }))));
+  const persona = vista.responsables.find((r) => r.estado !== 'retirado').id;
+  const r = queTeToca(vista, { personaId: persona, hoy: HOY });
+  assert.equal(typeof r.frase, 'string');
+  const e = espacioDe(vista, persona, HOY);
+  assert.ok(Array.isArray(e.productos) && Array.isArray(e.cronograma));
+  assert.ok(trabajoDelEquipo(vista, HOY, { personaId: persona }).length > 0);
+});
