@@ -538,7 +538,7 @@ const TONO_TIPO = {
   avance: 'chip--success',
   dificultad: 'chip--warn',
   observacion: 'chip--info',
-  reporte: 'chip--info',
+  reporte: 'chip--info chip--reporte',
   decision: 'chip--accent chip--decision',
   reunion: 'chip--meeting',
 };
