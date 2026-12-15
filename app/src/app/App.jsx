@@ -26,8 +26,9 @@ import {
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
-  IconSecTuEspacio, IconSecTrabajoEquipo, IconChat,
+  IconSecTuEspacio, IconSecTrabajoEquipo, IconChat, IconNovedades,
 } from '../lib/icons.js';
+import { useNovedadesSinLeer } from '../lib/novedades-sin-leer.js';
 import {
   NAVIGATION_MODULES,
   canonicalizeNavigationLocation,
@@ -54,6 +55,7 @@ const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
 const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
 const Chat = lazy(() => import('../modules/chat/Chat.jsx'));
+const Novedades = lazy(() => import('../modules/novedades/Novedades.jsx'));
 const TrabajoEquipo = lazy(() => import('../modules/equipo/TrabajoEquipo.jsx'));
 const Bitacora = lazy(() => import('../modules/bitacora/Bitacora.jsx'));
 const Carga = lazy(() => import('../modules/carga/Carga.jsx'));
@@ -110,6 +112,7 @@ const ICONO_SECCION = {
   'equipo:tu-espacio': IconSecTuEspacio,
   'equipo:trabajo': IconSecTrabajoEquipo,
   'equipo:chat': IconChat,
+  'equipo:novedades': IconNovedades,
   'calendario:calendario': IconSecCalendario,
   'calendario:cruces-agenda': IconSecCruces,
   'gestion-area:bitacora': IconSecBitacora,
@@ -323,6 +326,8 @@ function EquipoRoute() {
   if (seccion === 'trabajo') return <TrabajoEquipo navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   // Versión 2: el chat del equipo; ?canal= dice qué conversación está abierta.
   if (seccion === 'chat') return <Chat canal={sp.get('canal')} onCanal={(id) => cambiarParametro('canal', id)} />;
+  // Versión 2, tanda 10: la bandeja de novedades.
+  if (seccion === 'novedades') return <Novedades navegar={C.navegar} />;
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {
     return (
       <Carga
@@ -461,7 +466,9 @@ function contextoDePathname(pathname) {
 }
 
 function Shell({ tema, onCambiarTema }) {
-  const { data, mutate, exportar, importar, error, setError, soloLectura = false } = useStore();
+  const { data, mutate, exportar, importar, error, setError, soloLectura = false, novedades } = useStore();
+  // Novedades sin leer: el número junto a «Novedades» en la C del riel.
+  const novedadesSinLeer = useNovedadesSinLeer(novedades);
   useSincronizarReporte(data, mutate);
   // El servidor ya no acepta guardados de esta copia de la app (426): un solo
   // aviso fijo que pide recargar, en lugar del de «no se pudo guardar».
@@ -593,7 +600,7 @@ function Shell({ tema, onCambiarTema }) {
         : '/proyectos')
       : navigationPath(modulo.id, sectionId);
     return { ...modulo, path };
-  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId]);
+  }), [ajustes, contextoNavegacion.secciones, proyectoContextoId, novedadesSinLeer]);
 
   // Destinos del menú: cada uno abre su última pestaña visitada (o la
   // primera). Los del proyecto necesitan un proyecto elegido.
@@ -623,6 +630,8 @@ function Shell({ tema, onCambiarTema }) {
       titulo: s.titulo,
       Icon: ICONO_SECCION[s.clave],
       conAviso: s.clave === 'panorama:estado-alertas',
+      ...(s.clave === 'equipo:novedades' && novedadesSinLeer > 0
+        ? { conteo: { total: novedadesSinLeer, tono: 'revision', texto: `${novedadesSinLeer} sin leer` } } : {}),
       to: s.deProyecto
         ? (proyectoContextoId ? navigationPath(s.moduleId, s.sectionId, { projectId: proyectoContextoId }) : null)
         : navigationPath(s.moduleId, s.sectionId),

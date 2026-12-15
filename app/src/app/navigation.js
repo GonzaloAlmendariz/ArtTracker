@@ -156,6 +156,10 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
   section('chat', 'Chat', '/equipo/chat', {
     aliases: ['Mensajes', 'Conversaciones', 'Canal del equipo', 'Mensajes directos'],
   }),
+  // Versión 2, tanda 10: lo que cambió y te importa, en un solo lugar.
+  section('novedades', 'Novedades', '/equipo/novedades', {
+    aliases: ['Bandeja de novedades', 'Avisos', 'Notificaciones', 'Qué hay de nuevo', 'Resumen por correo'],
+  }),
   section('proyeccion-carga', 'Proyección', '/equipo/proyeccion-carga', {
     aliases: ['Proyección de carga', 'Capacidad', 'Diagnóstico', 'Ajustes propuestos', 'Cómo aliviar'],
     legacyPaths: [

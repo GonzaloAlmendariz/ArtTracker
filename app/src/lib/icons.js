@@ -129,6 +129,18 @@ export {
   MessagesSquare as IconSecReuniones,
   // Versión 2: el chat del equipo.
   MessageCircle as IconChat,
+  // Versión 2, tanda 10: la bandeja de novedades.
+  Bell as IconNovedades,
+  // Un icono por tipo de novedad (modules/novedades/Novedades.jsx).
+  UserPlus as IconNovedadAsignado,
+  MessageSquareWarning as IconNovedadObservaciones,
+  BadgeCheck as IconNovedadVistoBueno,
+  Inbox as IconNovedadParaRevisar,
+  CalendarClock as IconNovedadPlazo,
+  MessageSquareText as IconNovedadComentario,
+  Lightbulb as IconNovedadPropuesta,
+  FolderOpen as IconNovedadDrive,
+  AtSign as IconNovedadMencion,
   Gavel as IconSecDecisiones,
   Archive as IconSecActas,
   Database as IconSecDatos,

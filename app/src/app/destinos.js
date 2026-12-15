@@ -24,6 +24,8 @@ export const DESTINOS = Object.freeze([
     ['panorama:hoy', 'Prioridades'],
     // Tanda 6: el espacio de cada persona, con «Qué te toca hoy» arriba.
     ['equipo:tu-espacio', 'Tu espacio'],
+    // Versión 2, tanda 10: la bandeja de novedades de cada persona.
+    ['equipo:novedades', 'Novedades'],
     ['panorama:revisiones', 'Por revisar'],
     // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
     ['panorama:esperas', 'Esperas', { oculta: true }],
@@ -106,7 +108,7 @@ const separar = (clave) => {
 // equipo trae `ajustes.publico === 'equipo'` y el menú muestra solo su
 // trabajo; las vistas de gestión de coordinación no salen.
 export const SECCIONES_DEL_EQUIPO = Object.freeze(new Set([
-  'equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat',
+  'equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat', 'equipo:novedades',
   'panorama:vista-general', 'panorama:linea-tiempo',
   'proyectos:ficha', 'proyectos:plan-trabajo', 'proyectos:cronograma', 'proyectos:insumos-entregables',
 ]));
