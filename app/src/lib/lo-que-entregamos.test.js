@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  actividadesParaEntregable, anotarEntregables, anotarEntregaQueSeRepite, crearActividadQueLoProduce,
+  editarDeLaLista, inicioSugerido, leerLineasEntregables, revisarLista, unirAActividad,
+} from './lo-que-entregamos.js';
+
+const base = () => ({
+  ajustes: {},
+  responsables: [],
+  proyectos: [{ id: 'p1', nombre: 'Estudio', estado: 'planificacion', deadline: '2027-06-30', etapas: [{ id: 'e1', nombre: 'Campo', inicio: '2027-03-01', fin: '2027-04-30' }], entregables: [] }],
+  macros: [
+    { id: 'm1', proyectoId: 'p1', etapaId: 'e1', nombre: 'Trabajo de campo', inicio: '2027-03-01', fin: '2027-03-31', estado: 'pendiente' },
+    { id: 'm2', proyectoId: 'p1', etapaId: 'e1', nombre: 'Análisis', inicio: '2027-04-01', fin: '2027-04-30', estado: 'pendiente' },
+  ],
+  micros: [{ id: 'mi1', proyectoId: 'p1', macroId: 'm1', nombre: 'Supervisión', fecha: '2027-03-10', dias: 1, estado: 'pendiente' }],
+});
+
+test('pegar la lista de la propuesta: referencia, fecha, por definir e interno', () => {
+  const filas = leerLineasEntregables([
+    'Producto 1: Instrumento aprobado, 15/03/2027',
+    '- Producto 2 - Base de datos depurada – por definir',
+    '3. Informe final (2027-06-15)',
+    '• Acta de reunión (interno)',
+    '',
+  ].join('\n'), { data: base(), anio: 2027 });
+  assert.equal(filas.length, 4);
+  assert.deepEqual(filas[0], { nombre: 'Instrumento aprobado', referencia: 'Producto 1', paraQuien: 'cliente', fecha: '2027-03-15', tipo: 'instrumento' });
+  assert.equal(filas[1].nombre, 'Base de datos depurada');
+  assert.equal(filas[1].fecha, null);
+  assert.equal(filas[1].tipo, 'base-de-datos');
+  assert.equal(filas[2].fecha, '2027-06-15');
+  assert.equal(filas[2].tipo, 'informe');
+  assert.equal(filas[3].paraQuien, 'interno');
+  assert.equal(filas[3].nombre, 'Acta de reunión');
+});
+
+test('anotar deja lo sin fecha «por definir» y lo comprometido con su fecha', () => {
+  const d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [
+    { nombre: 'Informe final', fecha: '2027-06-15', paraQuien: 'cliente', tipo: 'informe', referencia: 'Producto 3' },
+    { nombre: 'Base depurada', fecha: null },
+  ] })(base());
+  const [a, b] = d.proyectos[0].entregables;
+  assert.equal(a.fechaComprometida, '2027-06-15');
+  assert.equal(a.enLista, true);
+  assert.equal(b.porDefinir, true);
+  assert.equal(b.fecha, '2027-06-30');
+  const r = revisarLista(d, d.proyectos[0]);
+  assert.equal(r.sinActividad.length, 2);
+  assert.equal(r.faltaDefinir, false, 'antes de aprobar puede quedar por definir');
+  const aprobado = { ...d.proyectos[0], estado: 'ejecucion' };
+  assert.equal(revisarLista(d, aprobado).faltaDefinir, true);
+  assert.match(revisarLista(d, aprobado).motivo, /por definir/);
+  assert.equal(revisarLista(base(), { ...base().proyectos[0], estado: 'ejecucion' }).faltaDefinir, true);
+});
+
+test('editar la fecha quita «por definir» y unir a una actividad toma su fin', () => {
+  let d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Base depurada' }] })(base());
+  const id = d.proyectos[0].entregables[0].id;
+  d = editarDeLaLista({ proyectoId: 'p1', entregableId: id, cambios: { fecha: '2027-04-20' } })(d);
+  assert.equal(d.proyectos[0].entregables[0].porDefinir, undefined);
+  assert.equal(d.proyectos[0].entregables[0].fechaComprometida, '2027-04-20');
+  const opciones = actividadesParaEntregable(d, 'p1');
+  assert.deepEqual(opciones.map((o) => o.id), ['mi1', 'm2'], 'una macro con micros no recibe entregables');
+  d = unirAActividad({ proyectoId: 'p1', entregableId: id, kind: 'macro', id: 'm2' })(d);
+  const e = d.proyectos[0].entregables[0];
+  assert.equal(e.macroId, 'm2');
+  assert.equal(e.fecha, '2027-04-30');
+  assert.equal(e.fechaComprometida, '2027-04-20', 'lo comprometido no se pierde');
+  assert.equal(unirAActividad({ proyectoId: 'p1', entregableId: id, kind: 'macro', id: 'm1' })(d), d);
+});
+
+test('crear la macro que lo produce termina en su fecha', () => {
+  let d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Informe final', fecha: '2027-06-15' }] })(base());
+  const id = d.proyectos[0].entregables[0].id;
+  assert.equal(inicioSugerido('2027-06-15'), '2027-06-09');
+  d = crearActividadQueLoProduce({ proyectoId: 'p1', entregableId: id, etapaId: 'e1', inicio: '2027-06-09', fin: '2027-06-15' })(d);
+  const macro = d.macros.at(-1);
+  assert.equal(macro.nombre, 'Informe final');
+  assert.equal(macro.fin, '2027-06-15');
+  assert.equal(d.proyectos[0].entregables[0].macroId, macro.id);
+});
+
+test('una entrega que se repite se anota una vez y crea su serie', () => {
+  const d = anotarEntregaQueSeRepite({ proyectoId: 'p1', macroId: 'm2', nombre: 'Reporte de avance', desde: '2027-04-02', hasta: '2027-04-23', cadaSemanas: 1, tipo: 'reporte-de-avance' })(base());
+  const serie = d.proyectos[0].entregables;
+  assert.equal(serie.length, 4);
+  assert.ok(serie.every((e) => e.enLista && e.microId && e.tipo === 'reporte-de-avance' && e.serie === serie[0].serie));
+  assert.equal(d.micros.filter((m) => m.macroId === 'm2').length, 4);
+});

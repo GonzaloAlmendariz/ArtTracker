@@ -13,6 +13,7 @@ import { motivoValido, pideMotivoFechaEntregable } from '../../lib/motivo-cambio
 import ConfirmActionDialog from '../../components/ConfirmActionDialog.jsx';
 import LlegadaRonda from '../../components/LlegadaRonda.jsx';
 import EntregablesLane from './EntregablesLane.jsx';
+import LoQueEntregamos from './LoQueEntregamos.jsx';
 import InsumosCommand from './InsumosCommand.jsx';
 import InsumosLane from './InsumosLane.jsx';
 import useNavegacionVerticalEntregables from './useNavegacionVerticalEntregables.js';
@@ -445,6 +446,7 @@ export default function InsumosEntregables({ data, proyecto, mutate, entregableI
         siguienteEntregable={siguienteEntregable}
         siguienteTemporal={siguienteTemporal}
       />
+      <LoQueEntregamos data={data} proyecto={proyecto} mutate={mutate} />
 
       <div
         className="insumos-lanes"

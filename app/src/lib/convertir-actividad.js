@@ -1,0 +1,100 @@
+// Convertir una micro en macro, y al revés (decisión L6, 15 dic 2026).
+//
+//   micro → macro   siempre. Conserva sus fechas (inicio y fin de la micro) y
+//                   queda en la fase de la macro que la contenía.
+//   macro → micro   solo si no tiene micros y dura 2 días hábiles o menos.
+//                   Pasa a ser micro de la macro del mismo proyecto que la
+//                   contiene en fechas (la de su misma fase primero).
+//
+// La actividad conserva su id, estado, responsables, historial, pasos y
+// demás; sus entregables y las dependencias que apuntaban a ella siguen
+// apuntando a ella con su nuevo tipo. Lógica pura: (data) => data.
+import { diasLaborables, rangoMicro } from './domain.js';
+import { claveActividadCronograma } from './schedule-critical.js';
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+export const MAX_DIAS_MACRO_A_MICRO = 2;
+
+const SOLO_MACRO = ['etapaId', 'inicio', 'fin', 'evento', 'horaInicio', 'horaFin'];
+const SOLO_MICRO = ['macroId', 'fecha', 'dias'];
+const sin = (objeto, campos) => Object.fromEntries(Object.entries(objeto).filter(([k]) => !campos.includes(k)));
+
+const proyectoAbierto = (d, proyectoId) => {
+  const p = lista(d?.proyectos).find((x) => x.id === proyectoId);
+  return p && p.estado !== 'finalizado' ? p : null;
+};
+
+// Cambia la clave de dependencia vieja por la nueva en macros y micros.
+const moverDependencias = (d, vieja, nueva) => {
+  const cambiar = (a) => (a.predecesoraClave === vieja ? { ...a, predecesoraClave: nueva } : a);
+  return { ...d, macros: lista(d.macros).map(cambiar), micros: lista(d.micros).map(cambiar) };
+};
+
+const moverEntregables = (d, proyectoId, de, a, fecha) => ({
+  ...d,
+  proyectos: lista(d.proyectos).map((p) => (p.id !== proyectoId ? p : {
+    ...p,
+    entregables: lista(p.entregables).map((e) => {
+      if (e[de.campo] !== de.id) return e;
+      const { [de.campo]: _viejo, ...resto } = e;
+      return { ...resto, [de.campo]: null, [a.campo]: a.id, fecha };
+    }),
+  })),
+});
+
+export function puedeSerMacro(d, microId) {
+  const micro = lista(d?.micros).find((m) => m.id === microId);
+  return Boolean(micro && proyectoAbierto(d, micro.proyectoId));
+}
+
+export const microAMacro = (microId) => (d) => {
+  const micro = lista(d?.micros).find((m) => m.id === microId);
+  if (!micro || !proyectoAbierto(d, micro.proyectoId)) return d;
+  const { inicio, fin } = rangoMicro(micro);
+  const padre = lista(d.macros).find((m) => m.id === micro.macroId);
+  const macro = { ...sin(micro, SOLO_MICRO), etapaId: padre?.etapaId ?? null, inicio, fin };
+  let siguiente = {
+    ...d,
+    micros: lista(d.micros).filter((m) => m.id !== microId),
+    macros: [...lista(d.macros), macro],
+  };
+  siguiente = moverEntregables(siguiente, micro.proyectoId, { campo: 'microId', id: microId }, { campo: 'macroId', id: microId }, fin);
+  return moverDependencias(siguiente, claveActividadCronograma('micro', microId), claveActividadCronograma('macro', microId));
+};
+
+// La macro que recibiría a esta como micro, o el motivo por el que no se puede.
+export function destinoMacroAMicro(d, macroId) {
+  const macro = lista(d?.macros).find((m) => m.id === macroId);
+  if (!macro || !proyectoAbierto(d, macro.proyectoId)) return { motivo: 'El proyecto no se puede editar.' };
+  if (lista(d.micros).some((mi) => mi.macroId === macroId)) return { motivo: 'Tiene micros: primero muévelas o conviértelas.' };
+  const dias = Math.max(1, diasLaborables(macro.inicio, macro.fin).length);
+  if (dias > MAX_DIAS_MACRO_A_MICRO) return { motivo: `Dura ${dias} días hábiles; una micro convertida dura ${MAX_DIAS_MACRO_A_MICRO} o menos.` };
+  const contienen = lista(d.macros).filter((m) => m.id !== macroId && m.proyectoId === macro.proyectoId
+    && m.inicio <= macro.inicio && macro.fin <= m.fin);
+  const padre = contienen.find((m) => m.etapaId === macro.etapaId) ?? contienen[0];
+  if (!padre) return { motivo: 'Ninguna otra macro del proyecto la contiene en fechas.' };
+  return { padre, dias };
+}
+
+// padreId: el importador (L5) ya eligió la macro que la recibe.
+function destinoElegido(d, macro, padreId) {
+  const padre = lista(d?.macros).find((m) => m.id === padreId && m.id !== macro?.id && m.proyectoId === macro?.proyectoId);
+  if (!macro || !padre || !proyectoAbierto(d, macro.proyectoId)) return {};
+  if (lista(d.micros).some((mi) => mi.macroId === macro.id)) return {};
+  return { padre, dias: Math.max(1, diasLaborables(macro.inicio, macro.fin).length) };
+}
+
+export const macroAMicro = (macroId, { padreId = null } = {}) => (d) => {
+  const macro = lista(d?.macros).find((m) => m.id === macroId);
+  const destino = padreId ? destinoElegido(d, macro, padreId) : destinoMacroAMicro(d, macroId);
+  const { padre, dias } = destino;
+  if (!padre) return d;
+  const micro = { ...sin(macro, SOLO_MACRO), macroId: padre.id, fecha: macro.inicio, dias };
+  // La macro que recibe su primera micro deja de declarar esfuerzo (vive en las micros).
+  const macros = lista(d.macros)
+    .filter((m) => m.id !== macroId)
+    .map((m) => (m.id === padre.id ? sin(m, ['esfuerzo', 'esfuerzoPorResponsable']) : m));
+  let siguiente = { ...d, macros, micros: [...lista(d.micros), micro] };
+  siguiente = moverEntregables(siguiente, macro.proyectoId, { campo: 'macroId', id: macroId }, { campo: 'microId', id: macroId }, rangoMicro(micro).fin);
+  return moverDependencias(siguiente, claveActividadCronograma('macro', macroId), claveActividadCronograma('micro', macroId));
+};
