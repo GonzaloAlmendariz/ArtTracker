@@ -476,7 +476,10 @@ const definiciones = [
     construir: (a, d) => {
       const e = entregable(d, a.proyectoId, a.entregableId);
       if (e.fecha === a.fecha) falla('El entregable ya tiene esa fecha', 'conflicto');
-      const motivo = a.motivo ? `${a.motivo.trim()}${a.enlace ? `\n${a.enlace.trim()}` : ''}` : '';
+      // El enlace viaja con el motivo; sin motivo, con el mismo texto que pone
+      // la actividad por omisión, para que no se pierda.
+      const base = a.motivo?.trim() || (a.enlace ? `Fecha del entregable «${e.nombre}»` : '');
+      const motivo = base && a.enlace ? `${base}\n${a.enlace.trim()}` : base;
       return e.macroId || e.microId
         ? mut.moverFinDeActividadDeEntregable(a.proyectoId, a.entregableId, a.fecha, motivo)
         : mut.updSub(a.proyectoId, 'entregables', a.entregableId, { fecha: a.fecha }, notaDeCambio(a));

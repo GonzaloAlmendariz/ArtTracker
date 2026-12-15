@@ -170,3 +170,12 @@ test('marcar hecha con un entregable abierto falla sin empezarla a medias', () =
   assert.equal(macro(d, 'm-campo').estado, 'pendiente');
   assert.equal(macro(d, 'm-campo').inicioSinAprobacion ?? null, null);
 });
+
+test('mover un entregable vinculado con solo el enlace lo conserva', () => {
+  const d = mut.updSub('p-1', 'entregables', 'd-ins', { macroId: 'm-campo' })(datos());
+  const r = aplicar(d, { op: 'entregable.mover_fecha', args: { proyectoId: 'p-1', entregableId: 'd-ins', fecha: '2027-01-04', enlace: 'https://mail.example.com/hilo/2' } }, ctx);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const ultimo = macro(r.datos, 'm-campo').historial.at(-1);
+  assert.equal(ultimo.enlace, 'https://mail.example.com/hilo/2');
+  assert.equal(ultimo.motivo, 'Fecha del entregable «Instrumento»');
+});
