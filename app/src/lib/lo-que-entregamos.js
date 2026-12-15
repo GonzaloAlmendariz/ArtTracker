@@ -169,6 +169,10 @@ export const editarDeLaLista = ({ proyectoId, entregableId, cambios }) => (d) =>
     if (f.nombre) siguiente.nombre = f.nombre;
     if ('fecha' in c && !e.macroId && !e.microId) {
       if (f.fecha) {
+        // Mover una fecha ya definida queda en su historial, como en el editor de siempre.
+        if (!e.porDefinir && e.fecha !== f.fecha) {
+          siguiente.cambiosFecha = [...lista(e.cambiosFecha), { de: e.fecha, a: f.fecha, fecha: new Date().toISOString() }];
+        }
         siguiente.fecha = f.fecha;
         delete siguiente.porDefinir;
       } else {

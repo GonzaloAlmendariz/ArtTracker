@@ -14,6 +14,9 @@ import { claveActividadCronograma } from './schedule-critical.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 export const MAX_DIAS_MACRO_A_MICRO = 2;
+// Una tarea que se repite unida a una macro vive dentro de sus fechas
+// (cierre-dia.js): esa macro no se convierte mientras tenga alguna.
+const tieneTareasFijas = (d, macroId) => lista(d?.tareasFijas).some((t) => t?.macroId === macroId);
 
 // Días de la micro que reproduce exactamente el rango (inicio y fin hábiles);
 // null si una micro no puede representarlo sin mover una fecha.
@@ -75,6 +78,7 @@ export function destinoMacroAMicro(d, macroId) {
   const macro = lista(d?.macros).find((m) => m.id === macroId);
   if (!macro || !proyectoAbierto(d, macro.proyectoId)) return { motivo: 'El proyecto no se puede editar.' };
   if (lista(d.micros).some((mi) => mi.macroId === macroId)) return { motivo: 'Tiene micros: primero muévelas o conviértelas.' };
+  if (tieneTareasFijas(d, macroId)) return { motivo: 'Tiene tareas que se repiten unidas a ella: primero desúnelas.' };
   const dias = diasDeMicroExacta(macro.inicio, macro.fin);
   if (!dias) return { motivo: 'Empieza o termina en fin de semana: como micro cambiaría sus fechas.' };
   if (dias > MAX_DIAS_MACRO_A_MICRO) return { motivo: `Dura ${dias} días hábiles; una micro convertida dura ${MAX_DIAS_MACRO_A_MICRO} o menos.` };
@@ -89,7 +93,7 @@ export function destinoMacroAMicro(d, macroId) {
 function destinoElegido(d, macro, padreId) {
   const padre = lista(d?.macros).find((m) => m.id === padreId && m.id !== macro?.id && m.proyectoId === macro?.proyectoId);
   if (!macro || !padre || !proyectoAbierto(d, macro.proyectoId)) return {};
-  if (lista(d.micros).some((mi) => mi.macroId === macro.id)) return {};
+  if (lista(d.micros).some((mi) => mi.macroId === macro.id) || tieneTareasFijas(d, macro.id)) return {};
   const dias = diasDeMicroExacta(macro.inicio, macro.fin);
   return dias ? { padre, dias } : {};
 }

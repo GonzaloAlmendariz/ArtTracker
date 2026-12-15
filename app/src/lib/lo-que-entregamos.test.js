@@ -116,3 +116,12 @@ test('darle fecha o actividad desde el editor de siempre quita «por definir»',
   assert.equal(a2.fecha, '2027-05-03');
   assert.equal(Boolean(b2.porDefinir), false);
 });
+
+test('mover una fecha ya definida desde la lista queda en su historial', () => {
+  let d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [{ nombre: 'Informe', fecha: '2027-03-01' }] })(base());
+  const id = d.proyectos[0].entregables[0].id;
+  d = editarDeLaLista({ proyectoId: 'p1', entregableId: id, cambios: { fecha: '2027-03-08' } })(d);
+  const [cambio] = d.proyectos[0].entregables[0].cambiosFecha;
+  assert.equal(cambio.de, '2027-03-01');
+  assert.equal(cambio.a, '2027-03-08');
+});

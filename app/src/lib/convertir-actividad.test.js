@@ -71,3 +71,18 @@ test('una macro que empieza o termina en fin de semana no se convierte en micro'
   assert.equal(diasDeMicroExacta('2026-12-18', '2026-12-21'), 2);    // viernes a lunes
   assert.equal(diasDeMicroExacta('2026-12-21', '2026-12-21'), 1);
 });
+
+test('una macro con tareas que se repiten unidas no se convierte en micro', async () => {
+  const { destinoMacroAMicro } = await import('./convertir-actividad.js');
+  const d = {
+    proyectos: [{ id: 'p', estado: 'ejecucion' }],
+    macros: [
+      { id: 'a', proyectoId: 'p', inicio: '2026-12-14', fin: '2026-12-18' },
+      { id: 'b', proyectoId: 'p', inicio: '2026-12-15', fin: '2026-12-16' },
+    ],
+    micros: [],
+    tareasFijas: [{ id: 't', macroId: 'b' }],
+  };
+  assert.match(destinoMacroAMicro(d, 'b').motivo, /tareas que se repiten/);
+  assert.equal(destinoMacroAMicro({ ...d, tareasFijas: [] }, 'b').padre.id, 'a');
+});
