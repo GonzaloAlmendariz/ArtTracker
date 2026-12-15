@@ -1,0 +1,175 @@
+// Chat del equipo (versión 2, tanda 8): rutas /api/chat/*.
+//
+//   GET  /api/chat                 canales que ves, con no leídos y el último
+//                                  mensaje, quién eres y con quién puedes
+//                                  abrir un directo
+//   GET  /api/chat/mensajes        ?canal=…&antes=… mensajes de un canal
+//   POST /api/chat/mensajes        { canal, texto } escribe
+//   POST /api/chat/leido           { canal } marca leído hasta ahora
+//   POST /api/chat/borrar          { id } borra un mensaje propio
+//   GET  /api/chat/vivo            WebSocket: llegan los mensajes al instante
+//
+// Quién entra: coordinación siempre; el equipo, como en su vista, solo con
+// «Abrir la app al equipo» encendido y si su sesión corresponde a una
+// persona del equipo. Canales: «General», uno por proyecto sin cerrar y los
+// directos. Un directo lo leen solo sus miembros; coordinación los ve solo si
+// `ajustes.chat.directosVisibles` (decisión C7 del dueño).
+import { bucketDe } from './almacen-do.js';
+import { leer } from './datos.js';
+import { canalDirecto, canalValido, chatDO, esCanalProyecto, MAX_TEXTO_CHAT, miembrosDeDirecto } from './chat-do.js';
+import { rolDeUsuario } from './equipo.js';
+import { quienEs } from '../../../app/src/lib/identidad.js';
+import { leerEspacio } from '../../../app/src/lib/espacio.js';
+import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
+
+const CABECERAS = {
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+  'content-type': 'application/json; charset=utf-8',
+};
+const json = (cuerpo, estado = 200) => new Response(JSON.stringify(cuerpo), { status: estado, headers: CABECERAS });
+const falla = (estado, codigo, error) => json({ ok: false, codigo, error }, estado);
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+function mismoOrigen(request) {
+  const sitio = request.headers.get('sec-fetch-site');
+  if (sitio) return sitio === 'same-origin';
+  const origen = request.headers.get('origin');
+  return !origen || origen === new URL(request.url).origin;
+}
+
+const activas = (datos) => lista(datos?.responsables).filter((r) => r?.id && r.estado !== 'retirado');
+const proyectosDelChat = (datos) => lista(datos?.proyectos).filter((p) => p?.id && !proyectoFinalizado(p));
+
+// Quién llama en el chat: su clave de autor y lector, y qué ve.
+export function quienEnElChat(datos, usuario) {
+  const rol = rolDeUsuario(usuario);
+  const yo = usuario?.abierto ? { personaId: null, nombre: null, correo: usuario.correo ?? null } : quienEs(datos, usuario);
+  const coordinacion = rol === 'coordinacion';
+  if (!coordinacion && !leerEspacio(datos).equipoAbierto) return { error: falla(403, 'equipo_cerrado', 'El chat se abre al equipo junto con la app.') };
+  if (!coordinacion && !yo.personaId) return { error: falla(403, 'sin_persona', 'Tu acceso no corresponde a una persona del equipo.') };
+  const clave = yo.personaId ? `p:${yo.personaId}` : `c:${yo.correo ?? 'coordinacion'}`;
+  return {
+    rol,
+    clave,
+    personaId: yo.personaId ?? null,
+    nombre: yo.nombre ?? (coordinacion ? 'Coordinación' : null),
+    directosVisibles: coordinacion && datos?.ajustes?.chat?.directosVisibles === true,
+  };
+}
+
+// ¿Puede leer y escribir en este canal?
+export function puedeEnCanal(datos, quien, canal) {
+  if (!canalValido(canal)) return false;
+  if (canal === 'general') return true;
+  if (esCanalProyecto(canal)) return proyectosDelChat(datos).some((p) => `p:${p.id}` === canal);
+  const miembros = miembrosDeDirecto(canal);
+  const ids = new Set(activas(datos).map((r) => r.id));
+  if (!miembros.every((id) => ids.has(id))) return false;
+  return miembros.includes(quien.personaId) || quien.directosVisibles;
+}
+
+const nombreDeCanal = (datos, quien, canal) => {
+  if (canal === 'general') return 'General';
+  if (esCanalProyecto(canal)) return proyectosDelChat(datos).find((p) => `p:${p.id}` === canal)?.nombre ?? 'Proyecto';
+  const nombres = new Map(activas(datos).map((r) => [r.id, r.nombre]));
+  const otros = miembrosDeDirecto(canal).filter((id) => id !== quien.personaId);
+  return otros.map((id) => nombres.get(id) ?? 'Alguien').join(', ');
+};
+
+async function canalesDe(datos, quien, chat) {
+  const { canales: directos } = await chat.pedir({ op: 'directos', persona: quien.personaId, todos: quien.directosVisibles });
+  const ids = [
+    'general',
+    ...proyectosDelChat(datos).map((p) => `p:${p.id}`),
+    ...directos.filter((canal) => puedeEnCanal(datos, quien, canal)),
+  ];
+  const { canales: resumen } = await chat.pedir({ op: 'resumen', lector: quien.clave, canales: ids });
+  return ids.map((id) => ({
+    id,
+    tipo: id === 'general' ? 'general' : esCanalProyecto(id) ? 'proyecto' : 'directo',
+    nombre: nombreDeCanal(datos, quien, id),
+    ...(esCanalProyecto(id) ? { proyectoId: id.slice(2) } : {}),
+    ...(miembrosDeDirecto(id) ? { miembros: miembrosDeDirecto(id) } : {}),
+    noLeidos: resumen[id]?.noLeidos ?? 0,
+    ...(resumen[id]?.ultimo ? { ultimo: resumen[id].ultimo } : {}),
+  }));
+}
+
+async function cuerpoJson(request) {
+  try { return JSON.parse((await request.text()) || '{}'); } catch { return null; }
+}
+
+// Responde las rutas /api/chat/*; null si la ruta no es suya.
+export async function rutaChat(request, env, usuario, ruta) {
+  if (ruta !== '/api/chat' && !ruta.startsWith('/api/chat/')) return null;
+  if (!env.CHAT) return falla(503, 'chat_no_disponible', 'El chat todavía no está disponible en este servidor.');
+  const metodo = request.method;
+  const leido = await leer(bucketDe(env));
+  const datos = leido ? JSON.parse(leido.texto) : null;
+  const quien = quienEnElChat(datos, usuario);
+  if (quien.error) return quien.error;
+  const chat = chatDO(env.CHAT);
+  const url = new URL(request.url);
+
+  if (ruta === '/api/chat' && metodo === 'GET') {
+    const personas = activas(datos)
+      .filter((r) => r.id !== quien.personaId)
+      .map((r) => ({ id: r.id, nombre: r.nombre, canal: quien.personaId ? canalDirecto([quien.personaId, r.id]) : null }));
+    return json({
+      ok: true,
+      yo: { clave: quien.clave, personaId: quien.personaId, nombre: quien.nombre, rol: quien.rol },
+      canales: await canalesDe(datos, quien, chat),
+      personas,
+      maxTexto: MAX_TEXTO_CHAT,
+    });
+  }
+
+  if (ruta === '/api/chat/vivo') {
+    if (request.headers.get('upgrade') !== 'websocket') return falla(426, 'websocket', 'Esta ruta espera un WebSocket.');
+    if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede conectarse.');
+    const canales = (await canalesDe(datos, quien, chat)).filter((c) => c.tipo !== 'directo').map((c) => c.id);
+    return chat.conectar(request, { personaId: quien.personaId, canales, directosVisibles: quien.directosVisibles });
+  }
+
+  if (ruta === '/api/chat/mensajes' && metodo === 'GET') {
+    const canal = url.searchParams.get('canal') ?? '';
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes verlo.');
+    const r = await chat.pedir({ op: 'listar', canal, antes: url.searchParams.get('antes') || null, limite: Number(url.searchParams.get('limite')) || 50 });
+    return json({ ok: true, ...r });
+  }
+
+  if (metodo !== 'POST') return falla(405, 'metodo', 'Método no permitido.');
+  if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede escribir en el chat.');
+  const cuerpo = await cuerpoJson(request);
+  if (!cuerpo) return falla(400, 'invalida', 'JSON no válido.');
+
+  if (ruta === '/api/chat/mensajes') {
+    const canal = String(cuerpo.canal ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    const r = await chat.pedir({
+      op: 'publicar', canal, texto: cuerpo.texto,
+      autor: { clave: quien.clave, id: quien.personaId, nombre: quien.personaId ? null : quien.nombre },
+    });
+    if (r.error) {
+      const mensajes = { vacio: 'El mensaje está vacío.', largo: `Máximo ${MAX_TEXTO_CHAT} caracteres.` };
+      return falla(400, r.error, mensajes[r.error] ?? 'No se pudo enviar.');
+    }
+    return json({ ok: true, mensaje: r.mensaje });
+  }
+  if (ruta === '/api/chat/leido') {
+    const canal = String(cuerpo.canal ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal.');
+    await chat.pedir({ op: 'leido', lector: quien.clave, canal });
+    return json({ ok: true });
+  }
+  if (ruta === '/api/chat/borrar') {
+    const r = await chat.pedir({ op: 'borrar', id: String(cuerpo.id ?? ''), autorClave: quien.clave });
+    if (r.error === 'no_encontrado') return falla(404, 'no_encontrado', 'Ese mensaje ya no existe.');
+    if (r.error) return falla(403, 'ajeno', 'Solo puedes borrar tus mensajes.');
+    return json({ ok: true, mensaje: r.mensaje });
+  }
+  return falla(404, 'no_encontrado', 'No existe esa ruta del chat.');
+}

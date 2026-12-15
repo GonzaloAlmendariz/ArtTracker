@@ -1,0 +1,206 @@
+// Chat del equipo (versión 2, tanda 8): un Durable Object propio, aparte del
+// que guarda proyectos y cronograma, para que si el chat falla el plan siga
+// funcionando. Guarda los mensajes en SQLite y avisa al instante por
+// WebSocket (con hibernación: no cobra mientras nadie escribe).
+//
+// Canales:
+//   general           todo el equipo
+//   p:<proyectoId>    uno por proyecto
+//   d:<id>+<id>[…]    directos, entre 2 y 6 personas (ids ordenados)
+//
+// Quién puede leer o escribir cada canal lo decide el Worker (chat.js), que
+// conoce la sesión y los datos; este objeto solo guarda y reparte. Al
+// repartir un mensaje directo, solo lo reciben las conexiones de sus
+// miembros (y coordinación si `directosVisibles`).
+
+export const MAX_TEXTO_CHAT = 4000;
+export const MAX_MIEMBROS_DIRECTO = 6;
+const ID = /^[A-Za-z0-9._:-]{1,80}$/;
+
+export const esCanalProyecto = (canal) => typeof canal === 'string' && /^p:[A-Za-z0-9._-]{1,80}$/.test(canal);
+export function miembrosDeDirecto(canal) {
+  if (typeof canal !== 'string' || !canal.startsWith('d:')) return null;
+  const ids = canal.slice(2).split('+');
+  if (ids.length < 2 || ids.length > MAX_MIEMBROS_DIRECTO || !ids.every((id) => ID.test(id))) return null;
+  const orden = [...new Set(ids)].sort();
+  return orden.length === ids.length && orden.every((id, i) => id === ids[i]) ? ids : null;
+}
+export const canalDirecto = (ids) => {
+  const unicos = [...new Set((ids ?? []).filter((id) => typeof id === 'string' && ID.test(id)))].sort();
+  return unicos.length >= 2 && unicos.length <= MAX_MIEMBROS_DIRECTO ? `d:${unicos.join('+')}` : null;
+};
+export const canalValido = (canal) => canal === 'general' || esCanalProyecto(canal) || Boolean(miembrosDeDirecto(canal));
+
+const textoLimpio = (v) => (typeof v === 'string'
+  ? v.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  : '');
+
+const comoMensaje = (f) => ({
+  id: f.id,
+  canal: f.canal,
+  en: new Date(f.en).toISOString(),
+  ...(f.autor_id ? { autorId: f.autor_id } : {}),
+  ...(f.autor_nombre ? { autorNombre: f.autor_nombre } : {}),
+  texto: f.borrado_en ? '' : f.texto,
+  ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
+});
+
+// El núcleo recibe `sql` con la forma de ctx.storage.sql: exec(q, ...v) → cursor con toArray().
+export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => crypto.randomUUID() } = {}) {
+  sql.exec(`CREATE TABLE IF NOT EXISTS mensajes (
+    id TEXT PRIMARY KEY, canal TEXT NOT NULL, en INTEGER NOT NULL,
+    autor_clave TEXT NOT NULL, autor_id TEXT, autor_nombre TEXT,
+    texto TEXT NOT NULL, borrado_en INTEGER)`);
+  sql.exec('CREATE INDEX IF NOT EXISTS mensajes_canal ON mensajes (canal, en)');
+  sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
+  sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
+
+  const fila = (id) => sql.exec('SELECT * FROM mensajes WHERE id = ?', id).toArray()[0] ?? null;
+
+  return {
+    // { canal, autor: { clave, id?, nombre? }, texto } → mensaje o { error }.
+    publicar({ canal, autor, texto }) {
+      if (!canalValido(canal)) return { error: 'canal' };
+      const limpio = textoLimpio(texto);
+      if (!limpio) return { error: 'vacio' };
+      if (limpio.length > MAX_TEXTO_CHAT) return { error: 'largo' };
+      if (!autor?.clave) return { error: 'autor' };
+      const id = nuevoId();
+      const en = ahora();
+      sql.exec(
+        'INSERT INTO mensajes (id, canal, en, autor_clave, autor_id, autor_nombre, texto) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        id, canal, en, autor.clave, autor.id ?? null, autor.nombre ?? null, limpio,
+      );
+      for (const persona of miembrosDeDirecto(canal) ?? []) {
+        sql.exec('INSERT OR IGNORE INTO directos (canal, persona) VALUES (?, ?)', canal, persona);
+      }
+      // Quien escribe ya leyó hasta su propio mensaje.
+      sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', autor.clave, canal, en);
+      return { mensaje: comoMensaje(fila(id)) };
+    },
+    // Los últimos `limite` mensajes del canal antes de `antes` (ISO), del más antiguo al más reciente.
+    listar({ canal, antes = null, limite = 50 }) {
+      const tope = antes ? Date.parse(antes) : Number.MAX_SAFE_INTEGER;
+      const n = Math.min(Math.max(Number(limite) || 50, 1), 200);
+      const filas = sql.exec(
+        'SELECT * FROM mensajes WHERE canal = ? AND en < ? ORDER BY en DESC, id DESC LIMIT ?',
+        canal, Number.isFinite(tope) ? tope : Number.MAX_SAFE_INTEGER, n + 1,
+      ).toArray();
+      return { mensajes: filas.slice(0, n).reverse().map(comoMensaje), hayMas: filas.length > n };
+    },
+    // Borra un mensaje propio (o cualquiera, si `cualquiera`): deja su lugar.
+    borrar({ id, autorClave, cualquiera = false }) {
+      const f = fila(id);
+      if (!f) return { error: 'no_encontrado' };
+      if (!cualquiera && f.autor_clave !== autorClave) return { error: 'ajeno' };
+      if (!f.borrado_en) sql.exec('UPDATE mensajes SET borrado_en = ?, texto = ? WHERE id = ?', ahora(), '', id);
+      return { mensaje: comoMensaje(fila(id)) };
+    },
+    leido({ lector, canal, hasta = null }) {
+      const marca = hasta ? Date.parse(hasta) : ahora();
+      if (!lector || !canalValido(canal) || !Number.isFinite(marca)) return { error: 'invalido' };
+      const previa = sql.exec('SELECT hasta FROM lecturas WHERE lector = ? AND canal = ?', lector, canal).toArray()[0]?.hasta ?? 0;
+      if (marca > previa) sql.exec('INSERT OR REPLACE INTO lecturas (lector, canal, hasta) VALUES (?, ?, ?)', lector, canal, marca);
+      return { ok: true };
+    },
+    // Por canal: no leídos para `lector` y el último mensaje.
+    resumen({ lector, canales }) {
+      const salida = {};
+      for (const canal of canales ?? []) {
+        if (!canalValido(canal)) continue;
+        const hasta = sql.exec('SELECT hasta FROM lecturas WHERE lector = ? AND canal = ?', lector, canal).toArray()[0]?.hasta ?? 0;
+        const noLeidos = sql.exec(
+          'SELECT COUNT(*) AS n FROM mensajes WHERE canal = ? AND en > ? AND autor_clave != ? AND borrado_en IS NULL',
+          canal, hasta, lector,
+        ).toArray()[0]?.n ?? 0;
+        const ultimo = sql.exec('SELECT * FROM mensajes WHERE canal = ? ORDER BY en DESC, id DESC LIMIT 1', canal).toArray()[0];
+        salida[canal] = { noLeidos, ...(ultimo ? { ultimo: comoMensaje(ultimo) } : {}) };
+      }
+      return { canales: salida };
+    },
+    // Los directos en que está una persona (o todos, para coordinación con directosVisibles).
+    directos({ persona = null, todos = false }) {
+      const filas = todos
+        ? sql.exec('SELECT DISTINCT canal FROM directos ORDER BY canal').toArray()
+        : sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
+      return { canales: filas.map((f) => f.canal) };
+    },
+  };
+}
+
+// ¿Esta conexión puede recibir lo de `canal`? (la conexión guarda persona y si ve directos ajenos)
+export function conexionVe(adjunto, canal) {
+  if (!adjunto) return false;
+  const miembros = miembrosDeDirecto(canal);
+  if (!miembros) return canalValido(canal) && (adjunto.canales === '*' || (adjunto.canales ?? []).includes(canal));
+  return Boolean(adjunto.directosVisibles) || miembros.includes(adjunto.personaId);
+}
+
+// El Durable Object: operaciones por fetch con JSON (como el almacén, para
+// probar el Worker en Node) y la conexión en vivo por WebSocket.
+export class ChatArtTracker {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.nucleo = nucleoChat(ctx.storage.sql);
+  }
+
+  repartir(evento) {
+    const canal = evento.mensaje?.canal;
+    for (const ws of this.ctx.getWebSockets?.() ?? []) {
+      let adjunto = null;
+      try { adjunto = ws.deserializeAttachment(); } catch { adjunto = null; }
+      if (!conexionVe(adjunto, canal)) continue;
+      try { ws.send(JSON.stringify(evento)); } catch { /* conexión cerrada: la limpia el runtime */ }
+    }
+  }
+
+  async fetch(request) {
+    if (request.headers.get('upgrade') === 'websocket') {
+      let adjunto;
+      try { adjunto = JSON.parse(request.headers.get('x-chat-conexion') ?? 'null'); } catch { adjunto = null; }
+      if (!adjunto) return new Response('sin conexión', { status: 400 });
+      const par = new WebSocketPair();
+      const [cliente, servidor] = Object.values(par);
+      this.ctx.acceptWebSocket(servidor);
+      servidor.serializeAttachment(adjunto);
+      return new Response(null, { status: 101, webSocket: cliente });
+    }
+    const { op, ...args } = await request.json();
+    const r = op === 'publicar' ? this.nucleo.publicar(args)
+      : op === 'listar' ? this.nucleo.listar(args)
+      : op === 'borrar' ? this.nucleo.borrar(args)
+      : op === 'leido' ? this.nucleo.leido(args)
+      : op === 'resumen' ? this.nucleo.resumen(args)
+      : op === 'directos' ? this.nucleo.directos(args)
+      : undefined;
+    if (r === undefined) return new Response('operación desconocida', { status: 400 });
+    if ((op === 'publicar' || op === 'borrar') && r.mensaje) this.repartir({ tipo: op === 'publicar' ? 'mensaje' : 'borrado', mensaje: r.mensaje });
+    return Response.json({ r });
+  }
+
+  // La app no manda nada por el socket salvo «ping» para mantenerlo vivo.
+  webSocketMessage(ws, mensaje) {
+    if (mensaje === 'ping') ws.send('pong');
+  }
+
+  webSocketClose(ws, codigo) {
+    try { ws.close(codigo, 'adiós'); } catch { /* ya cerrado */ }
+  }
+}
+
+// Desde el Worker: pedir una operación al único objeto del chat.
+export function chatDO(espacio) {
+  const stub = espacio.get(espacio.idFromName('chat'));
+  return {
+    async pedir(cuerpo) {
+      const respuesta = await stub.fetch('https://chat/op', { method: 'POST', body: JSON.stringify(cuerpo) });
+      if (!respuesta.ok) throw new Error(`Chat: ${respuesta.status} ${await respuesta.text()}`);
+      return (await respuesta.json()).r;
+    },
+    conectar(request, adjunto) {
+      const cabeceras = new Headers(request.headers);
+      cabeceras.set('x-chat-conexion', JSON.stringify(adjunto));
+      return stub.fetch(new Request('https://chat/vivo', { headers: cabeceras }));
+    },
+  };
+}

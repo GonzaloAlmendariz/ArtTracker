@@ -72,6 +72,10 @@ export const DESTINOS = Object.freeze([
     ['gestion-area:cierres-anio', 'Actas del año'],
     ['gestion-area:cobertura-datos', 'Datos de indicadores'],
   ]),
+  // Versión 2: el chat del equipo, un lugar propio del menú.
+  destino('chat', 'Chat', [
+    ['equipo:chat', 'Chat'],
+  ]),
   destino('calendario', 'Calendario', [
     ['calendario:calendario', 'Calendario'],
     ['calendario:cruces-agenda', 'Cruces'],
@@ -102,7 +106,7 @@ const separar = (clave) => {
 // equipo trae `ajustes.publico === 'equipo'` y el menú muestra solo su
 // trabajo; las vistas de gestión de coordinación no salen.
 export const SECCIONES_DEL_EQUIPO = Object.freeze(new Set([
-  'equipo:tu-espacio', 'equipo:trabajo',
+  'equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat',
   'panorama:vista-general', 'panorama:linea-tiempo',
   'proyectos:ficha', 'proyectos:plan-trabajo', 'proyectos:cronograma', 'proyectos:insumos-entregables',
 ]));
@@ -142,6 +146,7 @@ export const GRUPOS_RIEL = Object.freeze([
     conProyectos: true,
   }),
   Object.freeze({ id: 'notas', titulo: 'Notas', corto: 'Notas', destinos: ['notas'] }),
+  Object.freeze({ id: 'chat', titulo: 'Chat', corto: 'Chat', destinos: ['chat'] }),
   Object.freeze({ id: 'calendario', titulo: 'Calendario', corto: 'Calendario', destinos: ['calendario'] }),
   Object.freeze({ id: 'equipo', titulo: 'Equipo', corto: 'Equipo', destinos: ['equipo'] }),
 ]);

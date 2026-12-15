@@ -13,6 +13,7 @@
 //   POST /api/operaciones        aplica operaciones firmadas por la persona de la sesión (editores)
 //   GET  /api/actividad?desde=AAAA-MM-DD&hasta=…&limite=…  registro de actividad (editores)
 //   GET  /api/equipo/vista       vista del equipo (coordinación; equipo si está abierta; ver equipo.js)
+//   …    /api/chat/*             chat del equipo (otro Durable Object; ver chat.js)
 //   GET  /api/consulta           vista de solo lectura del cronograma (cualquier login)
 //   GET  /api/exportar           descarga sin secretos              (editores)
 //   GET  /api/respaldos          respaldos por hora                 (editores)
@@ -36,6 +37,7 @@ import {
 } from './google.js';
 import { bucketDe } from './almacen-do.js';
 import { rutaEquipo } from './equipo.js';
+import { rutaChat } from './chat.js';
 import {
   abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
@@ -245,6 +247,7 @@ async function api(request, env, usuario, ruta, { fetchImpl: fetchDrive } = {}) 
   const metodo = request.method;
   const soloEditor = () => (usuario.editor ? null : error('Tu acceso puede consultar, pero no editar.', 403));
   { const deEquipo = await rutaEquipo(request, env, usuario, ruta); if (deEquipo) return deEquipo; } // vista del equipo (equipo.js)
+  { const deChat = await rutaChat(request, env, usuario, ruta); if (deChat) return deChat; } // chat del equipo (chat.js)
 
   if (ruta === '/api/version' && metodo === 'GET') {
     return json({ ok: true, minima: versionMinima(env), servida: VERSION_SERVIDA });
@@ -619,3 +622,4 @@ export default crearWorker();
 
 // La clase del Durable Object tiene que exportarse desde el archivo principal.
 export { AlmacenArtTracker } from './almacen-do.js';
+export { ChatArtTracker } from './chat-do.js';

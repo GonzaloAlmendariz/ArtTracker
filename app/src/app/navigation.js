@@ -152,6 +152,10 @@ const equipo = module('equipo', 'Equipo', '/equipo', 'integrantes', [
   section('trabajo', 'Trabajo del equipo', '/equipo/trabajo', {
     aliases: ['Trabajo de todos', 'En qué va cada uno', 'Productos del equipo'],
   }),
+  // Versión 2: el chat del equipo (canal general, por proyecto y directos).
+  section('chat', 'Chat', '/equipo/chat', {
+    aliases: ['Mensajes', 'Conversaciones', 'Canal del equipo', 'Mensajes directos'],
+  }),
   section('proyeccion-carga', 'Proyección', '/equipo/proyeccion-carga', {
     aliases: ['Proyección de carga', 'Capacidad', 'Diagnóstico', 'Ajustes propuestos', 'Cómo aliviar'],
     legacyPaths: [

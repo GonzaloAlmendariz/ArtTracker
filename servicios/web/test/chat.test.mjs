@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { crearWorker } from '../src/worker.js';
+import { ChatArtTracker, canalDirecto, conexionVe, miembrosDeDirecto, nucleoChat } from '../src/chat-do.js';
+import { VERSION_SERVIDA } from '../src/version.js';
+import { _olvidarLlaves } from '../src/acceso.js';
+import { r2Falso } from './r2-falso.mjs';
+
+const sqlFalso = () => {
+  const db = new DatabaseSync(':memory:');
+  return { exec: (q, ...v) => { const filas = db.prepare(q).all(...v); return { toArray: () => filas }; } };
+};
+const espacioFalso = () => {
+  const objetos = new Map();
+  return {
+    idFromName: (nombre) => nombre,
+    get: (id) => {
+      if (!objetos.has(id)) objetos.set(id, new ChatArtTracker({ storage: { sql: sqlFalso() } }));
+      const objeto = objetos.get(id);
+      return { fetch: (url, init) => objeto.fetch(url instanceof Request ? url : new Request(url, init)) };
+    },
+  };
+};
+
+test('el núcleo guarda, lista, cuenta no leídos y borra dejando el lugar', () => {
+  let t = 1_000;
+  let n = 0;
+  const chat = nucleoChat(sqlFalso(), { ahora: () => (t += 1000), nuevoId: () => `m${++n}` });
+  assert.equal(chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: '   ' }).error, 'vacio');
+  assert.equal(chat.publicar({ canal: 'otro', autor: { clave: 'p:a' }, texto: 'x' }).error, 'canal');
+  chat.publicar({ canal: 'general', autor: { clave: 'p:a', id: 'a' }, texto: 'Hola' });
+  chat.publicar({ canal: 'general', autor: { clave: 'p:b', id: 'b' }, texto: '¿Cómo va?' });
+  const { mensajes } = chat.listar({ canal: 'general' });
+  assert.deepEqual(mensajes.map((m) => m.texto), ['Hola', '¿Cómo va?']);
+  assert.equal(chat.resumen({ lector: 'p:a', canales: ['general'] }).canales.general.noLeidos, 1);
+  chat.leido({ lector: 'p:a', canal: 'general' });
+  assert.equal(chat.resumen({ lector: 'p:a', canales: ['general'] }).canales.general.noLeidos, 0);
+  assert.equal(chat.borrar({ id: 'm2', autorClave: 'p:a' }).error, 'ajeno');
+  const borrado = chat.borrar({ id: 'm1', autorClave: 'p:a' }).mensaje;
+  assert.equal(borrado.texto, '');
+  assert.ok(borrado.borradoEn);
+});
+
+test('los directos ordenan a sus miembros y solo los ven ellos', () => {
+  assert.equal(canalDirecto(['b', 'a']), 'd:a+b');
+  assert.equal(canalDirecto(['a']), null);
+  assert.equal(miembrosDeDirecto('d:b+a'), null, 'desordenado no vale');
+  const chat = nucleoChat(sqlFalso());
+  chat.publicar({ canal: 'd:a+b', autor: { clave: 'p:a', id: 'a' }, texto: 'Solo para ti' });
+  assert.deepEqual(chat.directos({ persona: 'b' }).canales, ['d:a+b']);
+  assert.deepEqual(chat.directos({ persona: 'c' }).canales, []);
+  assert.equal(conexionVe({ personaId: 'c', canales: ['general'] }, 'd:a+b'), false);
+  assert.equal(conexionVe({ personaId: 'b', canales: ['general'] }, 'd:a+b'), true);
+  assert.equal(conexionVe({ personaId: 'c', canales: ['general'] }, 'general'), true);
+});
+
+// Por el Worker, con Access como en las otras pruebas.
+const EQUIPO = 'equipo-prueba';
+const AUD = 'aud-prueba';
+const EDITOR = 'editor@ejemplo.com';
+const b64url = (bytes) => Buffer.from(bytes).toString('base64url');
+const { privateKey, publicKey } = await crypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true, ['sign', 'verify'],
+);
+const jwkPublica = { ...(await crypto.subtle.exportKey('jwk', publicKey)), kid: 'k1', alg: 'RS256' };
+const worker = crearWorker({ fetchImpl: async () => new Response(JSON.stringify({ keys: [jwkPublica] })) });
+async function firmar(email) {
+  const cabecera = b64url(JSON.stringify({ alg: 'RS256', kid: 'k1', typ: 'JWT' }));
+  const cuerpo = b64url(JSON.stringify({ aud: [AUD], email, iss: `https://${EQUIPO}.cloudflareaccess.com`, exp: Math.floor(Date.now() / 1000) + 600 }));
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', privateKey, new TextEncoder().encode(`${cabecera}.${cuerpo}`));
+  return `${cabecera}.${cuerpo}.${b64url(new Uint8Array(firma))}`;
+}
+const entorno = (conChat = true) => ({ ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, EDITORES: EDITOR, DATOS: r2Falso(), ...(conChat ? { CHAT: espacioFalso() } : {}) });
+async function pedir(env, ruta, { correo = EDITOR, metodo = 'GET', cuerpo, cabeceras = {} } = {}) {
+  const headers = new Headers({ 'x-arttracker-version': VERSION_SERVIDA, ...cabeceras });
+  headers.set('cf-access-jwt-assertion', await firmar(correo));
+  if (cuerpo !== undefined) headers.set('content-type', 'application/json');
+  return worker.fetch(new Request(`https://arttracker.ejemplo.com${ruta}`, {
+    method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  }), env);
+}
+const datos = (equipoAbierto) => ({
+  version: 8,
+  proyectos: [{ id: 'p1', nombre: 'Estudio Alfa' }],
+  responsables: [
+    { id: 'r1', nombre: 'Ana', correo: 'ana@ejemplo.org' },
+    { id: 'r2', nombre: 'Luis', correo: 'luis@ejemplo.org' },
+    { id: 'r3', nombre: 'Eva', correo: 'eva@ejemplo.org' },
+  ],
+  ajustes: { espacio: { equipoAbierto } },
+});
+const preparar = async (equipoAbierto = true, conChat = true) => {
+  const env = entorno(conChat);
+  await pedir(env, '/api/datos', { metodo: 'PUT', cuerpo: datos(equipoAbierto), cabeceras: { 'if-none-match': '*' } });
+  return env;
+};
+
+test.beforeEach(() => _olvidarLlaves());
+
+test('sin el Durable Object del chat, la ruta lo dice sin romper nada', async () => {
+  const env = await preparar(true, false);
+  const r = await pedir(env, '/api/chat');
+  assert.equal(r.status, 503);
+});
+
+test('coordinación ve General y un canal por proyecto, y escribe', async () => {
+  const env = await preparar();
+  const r = await (await pedir(env, '/api/chat')).json();
+  assert.deepEqual(r.canales.map((c) => c.id), ['general', 'p:p1']);
+  assert.equal(r.canales[1].nombre, 'Estudio Alfa');
+  const enviado = await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'Arrancamos el campo' } });
+  assert.equal(enviado.status, 200);
+  const lista = await (await pedir(env, '/api/chat/mensajes?canal=p%3Ap1')).json();
+  assert.equal(lista.mensajes[0].texto, 'Arrancamos el campo');
+  assert.equal(lista.mensajes[0].autorNombre, 'Coordinación');
+});
+
+test('el equipo entra solo con la app abierta y siendo una persona del equipo', async () => {
+  const cerrado = await preparar(false);
+  assert.equal((await pedir(cerrado, '/api/chat', { correo: 'ana@ejemplo.org' })).status, 403);
+  const env = await preparar(true);
+  assert.equal((await pedir(env, '/api/chat', { correo: 'extrano@ejemplo.org' })).status, 403);
+  const r = await (await pedir(env, '/api/chat', { correo: 'ana@ejemplo.org' })).json();
+  assert.equal(r.yo.personaId, 'r1');
+  assert.ok(r.personas.some((p) => p.id === 'r2' && p.canal === 'd:r1+r2'));
+});
+
+test('un directo lo leen solo sus miembros; coordinación no, salvo que se permita', async () => {
+  const env = await preparar(true);
+  const ok = await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'Entre nosotros' } });
+  assert.equal(ok.status, 200);
+  const deLuis = await (await pedir(env, '/api/chat', { correo: 'luis@ejemplo.org' })).json();
+  const directo = deLuis.canales.find((c) => c.id === 'd:r1+r2');
+  assert.equal(directo.nombre, 'Ana');
+  assert.equal(directo.noLeidos, 1);
+  assert.equal((await pedir(env, '/api/chat/mensajes?canal=d%3Ar1%2Br2', { correo: 'eva@ejemplo.org' })).status, 404);
+  assert.equal((await pedir(env, '/api/chat/mensajes?canal=d%3Ar1%2Br2')).status, 404, 'coordinación no lee directos');
+  const deCoordinacion = await (await pedir(env, '/api/chat')).json();
+  assert.equal(deCoordinacion.canales.some((c) => c.tipo === 'directo'), false);
+  // Escribir en un directo ajeno tampoco.
+  assert.equal((await pedir(env, '/api/chat/mensajes', { correo: 'eva@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'd:r1+r2', texto: 'hola' } })).status, 404);
+});
+
+test('borrar solo lo propio y desde la app', async () => {
+  const env = await preparar(true);
+  const { mensaje } = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'Ups' } })).json();
+  assert.equal((await pedir(env, '/api/chat/borrar', { correo: 'luis@ejemplo.org', metodo: 'POST', cuerpo: { id: mensaje.id } })).status, 403);
+  assert.equal((await pedir(env, '/api/chat/borrar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { id: mensaje.id }, cabeceras: { 'sec-fetch-site': 'cross-site' } })).status, 403);
+  const r = await (await pedir(env, '/api/chat/borrar', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { id: mensaje.id } })).json();
+  assert.equal(r.mensaje.texto, '');
+});

@@ -13,14 +13,14 @@ test('cada sección de la navegación vive en exactamente un destino', () => {
   assert.equal(claves.length, NAVIGATION_SECTIONS.length);
 });
 
-test('con todo lo opcional apagado el menú tiene siete destinos', () => {
+test('con todo lo opcional apagado el menú tiene ocho destinos (el chat de la versión 2 incluido)', () => {
   const visibles = destinosVisibles({ modulos: { equipo: false } }).map((d) => d.id);
-  assert.deepEqual(visibles, ['hoy', 'proyectos', 'resumen', 'plan', 'entregables', 'notas', 'calendario']);
+  assert.deepEqual(visibles, ['hoy', 'proyectos', 'resumen', 'plan', 'entregables', 'notas', 'chat', 'calendario']);
 });
 
 test('una instalación nueva trae Equipo encendido (dueño, 12 dic)', () => {
   assert.ok(destinosVisibles({}).some((d) => d.id === 'equipo'));
-  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario', 'equipo']);
+  assert.deepEqual(gruposVisibles({}).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'chat', 'calendario', 'equipo']);
 });
 
 test('con todo encendido aparecen los destinos opcionales y sus pestañas', () => {
@@ -39,7 +39,7 @@ test('el plan del proyecto es un solo destino con Lista y Gantt', () => {
 
 test('el riel en C (variante B): cuatro grupos; Proyectos reúne las secciones del proyecto y las de todos', () => {
   const nucleo = { modulos: { equipo: false } };
-  assert.deepEqual(gruposVisibles(nucleo).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'calendario']);
+  assert.deepEqual(gruposVisibles(nucleo).map((g) => g.id), ['hoy', 'proyectos', 'notas', 'chat', 'calendario']);
   const proyectos = gruposVisibles(nucleo).find((g) => g.id === 'proyectos');
   const secciones = seccionesDeGrupo(proyectos, nucleo);
   assert.deepEqual(secciones.filter((s) => s.deProyecto && !s.soloPestana).map((s) => s.titulo), ['Resumen', 'Plan', 'Entregables']);
@@ -69,9 +69,9 @@ test('tanda 6: Tu espacio va en Hoy y Trabajo del equipo en Equipo', () => {
 test('la vista del equipo muestra solo el trabajo, sin las vistas de gestión', () => {
   const equipo = { publico: 'equipo' };
   const claves = gruposVisibles(equipo).flatMap((g) => seccionesDeGrupo(g, equipo).map((s) => s.clave));
-  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'equipo']);
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'chat', 'equipo']);
   for (const clave of ['panorama:hoy', 'panorama:revisiones', 'equipo:integrantes', 'equipo:carga-actual', 'gestion-area:bitacora', 'calendario:calendario']) {
     assert.equal(claves.includes(clave), false, clave);
   }
-  for (const clave of ['equipo:tu-espacio', 'equipo:trabajo', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
+  for (const clave of ['equipo:tu-espacio', 'equipo:trabajo', 'equipo:chat', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
 });

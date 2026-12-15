@@ -330,6 +330,53 @@ export function crearBackendNube({
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }
     },
+    // Chat del equipo (versión 2, servicios/web/src/chat.js). Cada llamada
+    // responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
+    chat: {
+      async pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
+        try {
+          const respuesta = await fetchImpl(url(ruta), {
+            method: metodo, credentials: 'same-origin', cache: 'no-store',
+            ...(cuerpo !== undefined ? { headers: cabecerasDeEscritura(version), body: JSON.stringify(cuerpo) } : {}),
+          });
+          const r = await respuesta.json().catch(() => ({}));
+          if (respuesta.ok && r?.ok !== false) return { ok: true, ...r };
+          return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudo hablar con el chat.' };
+        } catch {
+          return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+        }
+      },
+      estado() { return this.pedir('/api/chat'); },
+      mensajes(canal, { antes = null } = {}) {
+        const q = new URLSearchParams({ canal, ...(antes ? { antes } : {}) });
+        return this.pedir(`/api/chat/mensajes?${q}`);
+      },
+      enviar(canal, texto) { return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto } }); },
+      leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
+      borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
+      // Mensajes al instante por WebSocket, solo en la web (misma dirección
+      // que la app). Devuelve la función para cerrar, o null si no se puede
+      // (la app de escritorio pregunta cada pocos segundos).
+      vivo(alEvento) {
+        if (base || typeof globalThis.WebSocket !== 'function' || typeof location === 'undefined') return null;
+        let ws = null;
+        let cerrado = false;
+        let ping = null;
+        let espera = 1000;
+        const abrir = () => {
+          if (cerrado) return;
+          ws = new globalThis.WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/chat/vivo`);
+          ws.onmessage = (e) => { if (e.data !== 'pong') { try { alEvento(JSON.parse(e.data)); } catch { /* mensaje raro: se ignora */ } } };
+          ws.onopen = () => { espera = 1000; ping = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 30000); };
+          ws.onclose = () => {
+            clearInterval(ping);
+            if (!cerrado) { setTimeout(abrir, espera); espera = Math.min(espera * 2, 30000); }
+          };
+        };
+        abrir();
+        return () => { cerrado = true; clearInterval(ping); try { ws?.close(); } catch { /* ya cerrado */ } };
+      },
+    },
     etagActual: () => etag,
     generacion: () => generacion,
     soloConsulta: () => soloConsulta,

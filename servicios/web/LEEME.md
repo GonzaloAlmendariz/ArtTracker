@@ -297,6 +297,21 @@ acepte un miembro de fuera del dominio (pregunta a TI).
    token de refresco vence a los 7 días. Sin verificar, Google muestra un
    aviso al dar el permiso, pero para tu propia cuenta basta con aceptarlo.
 
+## Chat del equipo
+
+El chat (versión 2) vive en otro Durable Object, `CHAT` (`src/chat-do.js`),
+aparte del que guarda los datos: si el chat falla, el plan sigue
+funcionando. Tiene un canal «General», uno por proyecto sin cerrar y mensajes
+directos entre 2 y 6 personas. En la web los mensajes llegan al instante por
+WebSocket (`/api/chat/vivo`); la app de escritorio pregunta cada 5 segundos.
+
+- Coordinación entra siempre. El equipo entra cuando se enciende «Abrir la
+  app al equipo» y si su sesión corresponde a una persona del equipo.
+- Un mensaje directo lo leen solo sus miembros. Coordinación los ve solo con
+  `ajustes.chat.directosVisibles: true` (decisión C7).
+- La primera publicación con este cambio crea la clase con la migración `v2`
+  de `wrangler.toml`; no hay que hacer nada a mano.
+
 ## Servidor de prueba con la demo
 
 Un segundo Worker, `arttracker-prueba`, con su propio almacén y los datos de
