@@ -35,6 +35,11 @@ const textoLimpio = (v) => (typeof v === 'string'
   ? v.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
   : '');
 
+// La marca de un mensaje guardado como observación: { entradaId } o { propuestaId }.
+const leerObservacion = (v) => {
+  try { const o = JSON.parse(v); return o && typeof o === 'object' ? o : null; } catch { return null; }
+};
+
 // Lo que se ve de un mensaje citado: su autor y su texto (o que se borró);
 // la app lo muestra legible y recortado.
 const comoCita = (f) => ({
@@ -53,6 +58,7 @@ const comoMensaje = (f, original = null) => ({
   texto: f.borrado_en ? '' : f.texto,
   ...(f.borrado_en ? { borradoEn: new Date(f.borrado_en).toISOString() } : {}),
   ...(f.urgente && !f.borrado_en ? { urgente: true } : {}),
+  ...(f.observacion && !f.borrado_en ? { observacion: leerObservacion(f.observacion) } : {}),
   ...(f.responde_a && !f.borrado_en ? { respondeA: original ? comoCita(original) : { id: f.responde_a, borrado: true } } : {}),
 });
 
@@ -67,6 +73,7 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
   const columnas = new Set(sql.exec('PRAGMA table_info(mensajes)').toArray().map((c) => c.name));
   if (!columnas.has('responde_a')) sql.exec('ALTER TABLE mensajes ADD COLUMN responde_a TEXT');
   if (!columnas.has('urgente')) sql.exec('ALTER TABLE mensajes ADD COLUMN urgente INTEGER');
+  if (!columnas.has('observacion')) sql.exec('ALTER TABLE mensajes ADD COLUMN observacion TEXT');
   sql.exec('CREATE TABLE IF NOT EXISTS lecturas (lector TEXT NOT NULL, canal TEXT NOT NULL, hasta INTEGER NOT NULL, PRIMARY KEY (lector, canal))');
   sql.exec('CREATE TABLE IF NOT EXISTS directos (canal TEXT NOT NULL, persona TEXT NOT NULL, PRIMARY KEY (canal, persona))');
 
@@ -148,6 +155,17 @@ export function nucleoChat(sql, { ahora = () => Date.now(), nuevoId = () => cryp
       const f = fila(String(id));
       return f ? { mensaje: mensajeDe(f) } : { error: 'no_encontrado' };
     },
+    // Marca un mensaje como guardado en observación; solo una vez.
+    marcarObservacion({ id = '', observacion = null }) {
+      const f = fila(String(id));
+      if (!f || f.borrado_en) return { error: 'no_encontrado' };
+      if (f.observacion) return { error: 'ya' };
+      const valor = observacion?.entradaId ? { entradaId: String(observacion.entradaId) }
+        : observacion?.propuestaId ? { propuestaId: String(observacion.propuestaId) } : null;
+      if (!valor) return { error: 'invalido' };
+      sql.exec('UPDATE mensajes SET observacion = ? WHERE id = ?', JSON.stringify(valor), f.id);
+      return { mensaje: mensajeDe(fila(f.id)) };
+    },
     // Los directos en que está una persona.
     directos({ persona = null }) {
       const filas = sql.exec('SELECT canal FROM directos WHERE persona = ? ORDER BY canal', persona).toArray();
@@ -215,9 +233,12 @@ export class ChatArtTracker {
       : op === 'resumen' ? this.nucleo.resumen(args)
       : op === 'directos' ? this.nucleo.directos(args)
       : op === 'ver' ? this.nucleo.ver(args)
+      : op === 'marcarObservacion' ? this.nucleo.marcarObservacion(args)
       : undefined;
     if (r === undefined) return new Response('operación desconocida', { status: 400 });
-    if ((op === 'publicar' || op === 'borrar') && r.mensaje) this.repartir({ tipo: op === 'publicar' ? 'mensaje' : 'borrado', mensaje: r.mensaje });
+    if ((op === 'publicar' || op === 'borrar' || op === 'marcarObservacion') && r.mensaje) {
+      this.repartir({ tipo: op === 'publicar' ? 'mensaje' : op === 'borrar' ? 'borrado' : 'cambio', mensaje: r.mensaje });
+    }
     return Response.json({ r });
   }
 

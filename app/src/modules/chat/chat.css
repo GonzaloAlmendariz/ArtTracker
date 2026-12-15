@@ -164,6 +164,16 @@
 }
 .chat-urgente-marca svg { display: block; }
 
+.chat-observacion-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+.chat-observacion-marca svg { display: block; }
+
 /* Cita del mensaje al que se responde */
 .chat-cita {
   display: grid;

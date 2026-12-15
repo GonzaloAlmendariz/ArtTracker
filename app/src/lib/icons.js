@@ -132,6 +132,7 @@ export {
   SendHorizontal as IconEnviar,
   Maximize2 as IconAmpliar,
   Reply as IconResponder,
+  NotebookPen as IconObservacion,
   SquarePen as IconNuevoMensaje,
   FolderOpen as IconCarpetaDrive,
   FileText as IconArchivoDrive,

@@ -17,7 +17,7 @@ const RUTAS = new Set(['/api/datos', '/api/cambios', '/api/yo', '/api/version', 
 const RUTA_RESPALDOS = /^\/api\/respaldos(?:\/[A-Za-z0-9._-]+)*$/;
 // Lectura de Drive de un proyecto y «Actualizar ahora» (tanda 6).
 // Chat del equipo (versión 2): estado, mensajes (con ?canal=…), leído y borrar.
-const RUTAS_CHAT = new Set(['/api/chat', '/api/chat/mensajes', '/api/chat/leido', '/api/chat/borrar', '/api/chat/tarea', '/api/chat/estado']);
+const RUTAS_CHAT = new Set(['/api/chat', '/api/chat/mensajes', '/api/chat/leido', '/api/chat/borrar', '/api/chat/tarea', '/api/chat/estado', '/api/chat/observacion']);
 const RUTA_DRIVE = /^\/api\/drive\/proyectos\/[A-Za-z0-9._%-]+(?:\/actualizar)?$/;
 const METODOS = new Set(['GET', 'POST', 'PUT']);
 const CABECERAS = ['content-type', 'if-match', 'if-none-match', 'x-arttracker-version'];

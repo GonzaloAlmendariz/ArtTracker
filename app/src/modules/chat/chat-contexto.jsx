@@ -141,6 +141,13 @@ export function useConversacion(canal, { visible = true } = {}) {
     void ctx?.cargarEstado();
     return true;
   };
+  const guardarObservacion = async (mensajeId) => {
+    const r = await chat.observacion(canal, mensajeId);
+    if (!r.ok) { setAviso(r.error); return false; }
+    setAviso(null);
+    setMensajes((previo) => (previo.canal === canal ? { ...previo, lista: mezclarMensajes(previo.lista, [r.mensaje]) } : previo));
+    return true;
+  };
   const borrar = async (id) => {
     const r = await chat.borrar(id);
     if (!r.ok) { setAviso(r.error); return; }
@@ -157,6 +164,6 @@ export function useConversacion(canal, { visible = true } = {}) {
     lista: mensajes.canal === canal ? mensajes.lista : [],
     cargado: mensajes.canal === canal,
     hayMas: mensajes.canal === canal && mensajes.hayMas,
-    enviar, borrar, masAntiguos, responderEstado, enviando, aviso, setAviso,
+    enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso, setAviso,
   };
 }

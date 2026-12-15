@@ -12,6 +12,8 @@
 //                                  pendiente (coordinación) o la propuesta
 //                                  (equipo, decisión C8) y publica el mensaje
 //                                  con su tarjeta
+//   POST /api/chat/observacion     { canal, mensajeId } guarda un mensaje como
+//                                  observación del proyecto (equipo: propuesta)
 //   POST /api/chat/estado          { canal, preguntaId, opcion, nota } responde
 //                                  un «/estado»: queda en la bitácora del
 //                                  proyecto y en el chat
@@ -29,6 +31,7 @@ import { quienEs } from '../../../app/src/lib/identidad.js';
 import { leerEspacio } from '../../../app/src/lib/espacio.js';
 import { proyectoFinalizado } from '../../../app/src/lib/project-lifecycle.js';
 import { esTarea, leerTarea, lineaDeCompromiso, piezaDeTarea } from '../../../app/src/lib/chat-tareas.js';
+import { notaDeObservacion, observacionPosible, resumenDeObservacion } from '../../../app/src/lib/chat-observacion.js';
 import { esEstado, notaDeBitacora, traePiezaReservada, proyectoDePregunta, puedeResponder, respuestaValida, textoDeRespuesta } from '../../../app/src/lib/chat-estado.js';
 import { crearServicio } from '../../../app/src/lib/operaciones/servicio.js';
 import { almacenR2 } from './modulos.js';
@@ -244,6 +247,40 @@ export async function rutaChat(request, env, usuario, ruta) {
     });
     if (publicado.error) return falla(400, publicado.error, 'El estado se guardó, pero el mensaje no se pudo publicar.');
     return json({ ok: true, mensaje: publicado.mensaje });
+  }
+  if (ruta === '/api/chat/observacion') {
+    const canal = String(cuerpo.canal ?? '');
+    if (!puedeEnCanal(datos, quien, canal)) return falla(404, 'no_encontrado', 'No existe ese canal o no puedes escribir en él.');
+    const { mensaje } = await chat.pedir({ op: 'ver', id: String(cuerpo.mensajeId ?? '') });
+    if (!mensaje || mensaje.canal !== canal) return falla(404, 'no_encontrado', 'Ese mensaje ya no existe.');
+    const posible = observacionPosible(mensaje, { canal });
+    if (posible.error) return falla(mensaje.observacion ? 409 : 400, mensaje.observacion ? 'ya' : 'invalida', posible.error);
+    const { proyectoId } = posible;
+    if (!proyectosDelChat(datos).some((p) => p.id === proyectoId)) return falla(400, 'invalida', 'Ese proyecto no está en el chat.');
+    const autor = mensaje.autorId ? activas(datos).find((r) => r.id === mensaje.autorId)?.nombre ?? null : mensaje.autorNombre ?? 'Coordinación';
+    const nota = { op: 'nota.registrar', args: { proyectoId, texto: notaDeObservacion({ texto: mensaje.texto, autor }), tipo: 'observacion' } };
+    // Coordinación la deja en la bitácora; el equipo la propone (como /tarea, C8).
+    const pedido = usuario?.editor ? nota : {
+      op: 'propuestas.crear',
+      args: {
+        origen: 'chat', tipo: 'operaciones', proyectoId,
+        resumen: resumenDeObservacion({ texto: mensaje.texto, quien: quien.nombre }),
+        operaciones: [nota],
+        evidencia: { de: quien.nombre ?? undefined, extracto: mensaje.texto.slice(0, 1000) },
+      },
+    };
+    const servicio = crearServicio({ almacen: almacenR2(bucketDe(env), { quien: { correo: usuario?.correo ?? null, personaId: quien.personaId, nombre: quien.nombre } }) });
+    let r;
+    try {
+      r = await servicio.ejecutar([pedido], { autor: quien.nombre ?? 'Coordinación', autorId: quien.personaId, canal: 'sesion' });
+    } catch (e) {
+      return falla(e?.codigo === 'conflicto' ? 409 : 400, e?.codigo ?? 'invalida', e?.message ?? 'No se pudo guardar la observación.');
+    }
+    if (!r.ok) return falla(400, r.codigo ?? 'invalida', [].concat(r.errores ?? 'No se pudo guardar la observación.').join('; '));
+    const id = r.resultados?.[0]?.id ?? null;
+    const marcado = await chat.pedir({ op: 'marcarObservacion', id: mensaje.id, observacion: usuario?.editor ? { entradaId: id } : { propuestaId: id } });
+    if (marcado.error) return falla(409, 'ya', 'La observación se guardó, pero el mensaje no se pudo marcar.');
+    return json({ ok: true, mensaje: marcado.mensaje });
   }
   if (ruta === '/api/chat/leido') {
     const canal = String(cuerpo.canal ?? '');

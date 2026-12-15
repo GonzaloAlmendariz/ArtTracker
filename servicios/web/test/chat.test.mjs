@@ -244,3 +244,31 @@ test('/estado: responde quien tiene a cargo el proyecto; queda en la bitácora y
   const noPregunta = await pedir(env, '/api/chat/estado', { metodo: 'POST', cuerpo: { canal: 'p:p1', preguntaId: mensaje.id, opcion: 'avance' } });
   assert.equal(noPregunta.status, 404);
 });
+
+test('observación: coordinación la guarda en la bitácora; el equipo la propone; una sola vez', async () => {
+  const env = await preparar(true);
+  const propio = await (await pedir(env, '/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal: 'p:p1', texto: 'La base llegó con dos zonas de menos' } })).json();
+  const r = await pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: propio.mensaje.id } });
+  assert.equal(r.status, 200);
+  const { mensaje } = await r.json();
+  assert.ok(mensaje.observacion.entradaId);
+  const d = await (await pedir(env, '/api/datos')).json();
+  const nota = d.bitacora.find((e) => e.id === mensaje.observacion.entradaId);
+  assert.equal(nota.tipo, 'observacion');
+  assert.equal(nota.proyectoId, 'p1');
+  assert.match(nota.texto, /^La base llegó con dos zonas de menos \(del chat/);
+  const otraVez = await pedir(env, '/api/chat/observacion', { metodo: 'POST', cuerpo: { canal: 'p:p1', mensajeId: propio.mensaje.id } });
+  assert.equal(otraVez.status, 409);
+
+  const deAna = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'En @[Estudio](proyecto:p1) cambió el plazo' } })).json();
+  const sinProyecto = await (await pedir(env, '/api/chat/mensajes', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', texto: 'Hola' } })).json();
+  assert.equal((await pedir(env, '/api/chat/observacion', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', mensajeId: sinProyecto.mensaje.id } })).status, 400);
+  const equipo = await pedir(env, '/api/chat/observacion', { correo: 'ana@ejemplo.org', metodo: 'POST', cuerpo: { canal: 'general', mensajeId: deAna.mensaje.id } });
+  assert.equal(equipo.status, 200);
+  const marcado = (await equipo.json()).mensaje;
+  assert.ok(marcado.observacion.propuestaId);
+  const d2 = await (await pedir(env, '/api/datos')).json();
+  const propuesta = d2.propuestas.find((p) => p.id === marcado.observacion.propuestaId);
+  assert.equal(propuesta.origen, 'chat');
+  assert.equal(propuesta.operaciones[0].args.tipo, 'observacion');
+});

@@ -365,6 +365,12 @@ export function crearBackendNube({
         if (r.ok) backend.refrescar?.().catch?.(() => {});
         return r;
       },
+      // Guardar un mensaje como observación del proyecto (equipo: propuesta).
+      async observacion(canal, mensajeId) {
+        const r = await this.pedir('/api/chat/observacion', { metodo: 'POST', cuerpo: { canal, mensajeId } });
+        if (r.ok) backend.refrescar?.().catch?.(() => {});
+        return r;
+      },
       async tarea(canal, texto) {
         const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto } });
         if (r.ok) backend.refrescar?.().catch?.(() => {});

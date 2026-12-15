@@ -6,13 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { IconButton } from '../../components/ui.jsx';
-import { IconAlerta, IconCerrar, IconEnviar, IconResponder } from '../../lib/icons.js';
+import { IconAlerta, IconCerrar, IconEnviar, IconObservacion, IconResponder } from '../../lib/icons.js';
 import { hoyISO } from '../../lib/domain.js';
 import { agruparMensajes, diaDeMensaje, etiquetaDeDia, horaDeMensaje, iniciales, nombreDeAutor, MAX_TEXTO_CHAT } from '../../lib/chat.js';
 import { consultaEnCurso, opcionesDePieza, ponerPieza, textoConPiezas, textoLegible } from '../../lib/chat-piezas.js';
 import { useStore } from '../../lib/store.jsx';
 import { useChat, useConversacion } from './chat-contexto.jsx';
 import { respuestasPorPregunta } from '../../lib/chat-estado.js';
+import { etiquetaDeObservacion, observacionPosible } from '../../lib/chat-observacion.js';
 import TextoMensaje from './TextoMensaje.jsx';
 
 const COMANDOS = [
@@ -26,7 +27,7 @@ export function Iniciales({ nombre, tamano = 'normal' }) {
 
 export default function Conversacion({ canal, tipo, nombre, visible = true, compacta = false, autoFoco = false }) {
   const { estado } = useChat();
-  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, enviando, aviso } = useConversacion(canal, { visible });
+  const { lista, cargado, hayMas, enviar, borrar, masAntiguos, responderEstado, guardarObservacion, enviando, aviso } = useConversacion(canal, { visible });
   const respuestas = useMemo(() => respuestasPorPregunta(lista), [lista]);
   const { data } = useStore();
   const [texto, setTexto] = useState('');
@@ -144,9 +145,13 @@ export default function Conversacion({ canal, tipo, nombre, visible = true, comp
                       </button>
                     )}
                     {m.borradoEn ? <p>Mensaje borrado</p> : <TextoMensaje texto={m.texto} canal={canal} mensaje={m} respuestas={respuestas.get(m.id)} onResponderEstado={responderEstado} />}
+                    {m.observacion && <span className="chat-observacion-marca"><IconObservacion size={12} aria-hidden="true" />{etiquetaDeObservacion(m.observacion)}</span>}
                     {!m.borradoEn && (
                       <span className="chat-globo-acciones">
                         <button type="button" onClick={() => responderA(m)} aria-label="Responder" title="Responder"><IconResponder size={13} aria-hidden="true" /></button>
+                        {!observacionPosible(m, { canal }).error && (
+                          <button type="button" onClick={() => guardarObservacion(m.id)} aria-label="Guardar como observación del proyecto" title="Guardar como observación del proyecto"><IconObservacion size={13} aria-hidden="true" /></button>
+                        )}
                         {propio && <button type="button" onClick={() => borrar(m.id)}>Borrar</button>}
                       </span>
                     )}
