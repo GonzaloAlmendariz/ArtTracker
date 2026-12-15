@@ -108,6 +108,7 @@ export function historialDeVersiones(entregable, { nombreDe = () => null } = {})
       enviadoEn: ronda.enviadoEn,
       sinHora: Boolean(ronda.llegoSinHora),
       quien,
+      enviadoPor: ronda.enviadoPor ?? null,
       archivo: leerArchivo(archivoDe(i)),
       cambioArchivo: cambioDeArchivo(archivoDe(i), archivoDe(i - 1)),
       cambios: lineasDeCambios(ronda.cambios),

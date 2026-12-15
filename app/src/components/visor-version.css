@@ -67,3 +67,4 @@
   .visor-version-marco { height: 60vh; }
   .visor-version-lista { max-height: none; }
 }
+.visor-version-aviso { margin: 0; font-size: var(--text-note); color: var(--text-soft); }

@@ -17,6 +17,8 @@ import { cuandoConHora } from '../lib/revision.js';
 import { autorDeSesion } from '../lib/mutators.js';
 import { useStoreOpcional } from '../lib/store.jsx';
 import { abrirEnlace } from './ui.jsx';
+import { canalDirectoEntre, destinatariosDeNota, textoDeAvisoDeNota } from '../lib/aviso-de-nota.js';
+import { Switch } from '@astryxdesign/core/Switch';
 import './visor-version.css';
 
 // Una nota breve, no una revisión: lo largo va en los comentarios de Drive.
@@ -37,10 +39,30 @@ export default function VisorVersion({
   const comentarios = mensajesDe(entregable).filter((m) => m.ronda === version?.n);
   const largo = texto.trim().length;
   const demasiadoLargo = largo > MAX_NOTA;
-  const enviar = () => {
+  // La nota también llega por mensaje directo a quien envió la versión, con
+  // el enlace al entregable y al archivo (lib/aviso-de-nota.js). Solo con el
+  // chat del servidor y una persona propia en la sesión.
+  const chat = store?.chat ?? null;
+  const destinatarios = chat && autorId ? destinatariosDeNota(entregable, { enviadoPor: version?.enviadoPor }, autorId) : [];
+  const nombres = destinatarios.map((id) => nombreDe(id)).filter(Boolean);
+  const [avisar, setAvisar] = useState(true);
+  const [aviso, setAviso] = useState(null);
+  const enviar = async () => {
     if (!texto.trim() || demasiadoLargo || !puedeEscribir) return;
-    mutate(comentarEntregable({ proyectoId, entregableId: entregable.id, texto, autorId, ronda: version.n }));
+    const nota = texto;
+    mutate(comentarEntregable({ proyectoId, entregableId: entregable.id, texto: nota, autorId, ronda: version.n }));
     setTexto('');
+    setAviso(null);
+    if (!avisar || !destinatarios.length) return;
+    const mensaje = textoDeAvisoDeNota({ proyectoId, entregable, version: version.n, nota, archivo });
+    const resultados = await Promise.all(destinatarios.map(async (id) => {
+      const canal = canalDirectoEntre(autorId, id);
+      if (!canal) return false;
+      try { return (await chat.enviar(canal, mensaje))?.ok !== false; } catch { return false; }
+    }));
+    setAviso(resultados.every(Boolean)
+      ? `Se avisó a ${nombres.join(' y ') || 'quien la envió'} por mensaje directo.`
+      : 'La nota quedó guardada, pero no se pudo enviar por el chat.');
   };
   const borrar = (mensajeId) => mutate?.(borrarMensaje({ proyectoId, entregableId: entregable.id, mensajeId }));
 
@@ -105,6 +127,14 @@ export default function VisorVersion({
                   if (evento.key === 'Enter' && (evento.metaKey || evento.ctrlKey)) { evento.preventDefault(); enviar(); }
                 }}
               />
+              {destinatarios.length > 0 && (
+                <Switch
+                  label={`Avisar a ${nombres.join(' y ') || 'quien la envió'} por mensaje directo`}
+                  value={avisar}
+                  onChange={setAvisar}
+                />
+              )}
+              {aviso && <p className="visor-version-aviso" role="status">{aviso}</p>}
               <Button label="Dejar nota" variant="primary" size="sm" onClick={enviar} isDisabled={!texto.trim() || demasiadoLargo} />
             </div>
           )}
