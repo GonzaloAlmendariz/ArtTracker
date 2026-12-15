@@ -88,3 +88,19 @@ test('una entrega que se repite se anota una vez y crea su serie', () => {
   assert.ok(serie.every((e) => e.enLista && e.microId && e.tipo === 'reporte-de-avance' && e.serie === serie[0].serie));
   assert.equal(d.micros.filter((m) => m.macroId === 'm2').length, 4);
 });
+
+test('«para quién» es la clase del entregable y lo «por definir» no da plazos ni eventos', async () => {
+  const { claseDe, lecturaPlazo } = await import('./revision.js');
+  const { derivarEventosCalendario } = await import('./domain.js');
+  const d = anotarEntregables({ proyectoId: 'p1', hoy: '2027-01-10', filas: [
+    { nombre: 'Informe', fecha: '2027-03-01', paraQuien: 'cliente' },
+    { nombre: 'Acta', paraQuien: 'interno' },
+  ] })(base());
+  const [informe, acta] = d.proyectos[0].entregables;
+  assert.equal(claseDe(informe), 'cliente');
+  assert.equal(claseDe(acta), 'interno');
+  assert.equal(lecturaPlazo(acta, '2027-07-30').vencido, false);
+  const eventos = derivarEventosCalendario(d).filter((e) => e.sourceKind === 'entregable');
+  assert.ok(eventos.some((e) => e.titulo?.includes('Informe') || e.sourceId === informe.id));
+  assert.equal(eventos.some((e) => e.sourceId === acta.id), false);
+});

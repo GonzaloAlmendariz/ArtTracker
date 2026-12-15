@@ -202,7 +202,7 @@ export function cicloDe(entregable) {
 // entregarlo: ese compromiso no se mueve.
 export function plazoVigente(entregable) {
   if (!entregable || entregableCerrado(entregable)) return null;
-  const pactada = ISO.test(entregable.fecha ?? '') ? { fecha: entregable.fecha, tipo: 'entrega' } : null;
+  const pactada = ISO.test(entregable.fecha ?? '') && !entregable.porDefinir ? { fecha: entregable.fecha, tipo: 'entrega' } : null;
   if (esOficial(entregable)) return pactada;
   if (entregable.estado === 'en_revision' || entregable.estado === 'aprobado') return null;
   const ciclo = cicloDe(entregable);

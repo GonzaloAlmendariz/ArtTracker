@@ -18,7 +18,7 @@ import { fechasDeSerie } from '../../lib/serie-entregas.js';
 import {
   PARA_QUIEN, actividadesParaEntregable, anotarEntregables, anotarEntregaQueSeRepite,
   crearActividadQueLoProduce, editarDeLaLista, inicioSugerido, leerLineasEntregables,
-  nombreTipoEntregable, revisarLista, unirAActividad,
+  nombreTipoEntregable, paraQuienDe, revisarLista, unirAActividad,
 } from '../../lib/lo-que-entregamos.js';
 import './lo-que-entregamos.css';
 
@@ -218,8 +218,8 @@ function DialogoLista({ data, proyecto, mutate, lectura, onCerrar }) {
             return (
               <tr key={e.id}>
                 <td><strong>{e.nombre}</strong>{e.referencia && <small>{e.referencia}</small>}</td>
-                <td>{lectura ? (e.paraQuien === 'interno' ? 'Interno' : 'Cliente') : (
-                  <select aria-label={`Para quién es ${e.nombre}`} value={e.paraQuien === 'interno' ? 'interno' : 'cliente'} onChange={(ev) => editar(e, { paraQuien: ev.target.value })}>
+                <td>{lectura ? (paraQuienDe(e) === 'interno' ? 'Interno' : 'Cliente') : (
+                  <select aria-label={`Para quién es ${e.nombre}`} value={paraQuienDe(e)} onChange={(ev) => editar(e, { paraQuien: ev.target.value })}>
                     {PARA_QUIEN.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
                   </select>
                 )}</td>

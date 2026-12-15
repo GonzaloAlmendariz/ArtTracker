@@ -9,11 +9,19 @@
 // La actividad conserva su id, estado, responsables, historial, pasos y
 // demás; sus entregables y las dependencias que apuntaban a ella siguen
 // apuntando a ella con su nuevo tipo. Lógica pura: (data) => data.
-import { diasLaborables, rangoMicro } from './domain.js';
+import { diasLaborables, esFinDeSemana, rangoMicro } from './domain.js';
 import { claveActividadCronograma } from './schedule-critical.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 export const MAX_DIAS_MACRO_A_MICRO = 2;
+
+// Días de la micro que reproduce exactamente el rango (inicio y fin hábiles);
+// null si una micro no puede representarlo sin mover una fecha.
+export function diasDeMicroExacta(inicio, fin) {
+  if (!inicio || !fin || fin < inicio || esFinDeSemana(inicio) || esFinDeSemana(fin)) return null;
+  const dias = diasLaborables(inicio, fin).length;
+  return dias >= 1 && rangoMicro({ fecha: inicio, dias }).fin === fin ? dias : null;
+}
 
 const SOLO_MACRO = ['etapaId', 'inicio', 'fin', 'evento', 'horaInicio', 'horaFin'];
 const SOLO_MICRO = ['macroId', 'fecha', 'dias'];
@@ -67,7 +75,8 @@ export function destinoMacroAMicro(d, macroId) {
   const macro = lista(d?.macros).find((m) => m.id === macroId);
   if (!macro || !proyectoAbierto(d, macro.proyectoId)) return { motivo: 'El proyecto no se puede editar.' };
   if (lista(d.micros).some((mi) => mi.macroId === macroId)) return { motivo: 'Tiene micros: primero muévelas o conviértelas.' };
-  const dias = Math.max(1, diasLaborables(macro.inicio, macro.fin).length);
+  const dias = diasDeMicroExacta(macro.inicio, macro.fin);
+  if (!dias) return { motivo: 'Empieza o termina en fin de semana: como micro cambiaría sus fechas.' };
   if (dias > MAX_DIAS_MACRO_A_MICRO) return { motivo: `Dura ${dias} días hábiles; una micro convertida dura ${MAX_DIAS_MACRO_A_MICRO} o menos.` };
   const contienen = lista(d.macros).filter((m) => m.id !== macroId && m.proyectoId === macro.proyectoId
     && m.inicio <= macro.inicio && macro.fin <= m.fin);
@@ -81,7 +90,8 @@ function destinoElegido(d, macro, padreId) {
   const padre = lista(d?.macros).find((m) => m.id === padreId && m.id !== macro?.id && m.proyectoId === macro?.proyectoId);
   if (!macro || !padre || !proyectoAbierto(d, macro.proyectoId)) return {};
   if (lista(d.micros).some((mi) => mi.macroId === macro.id)) return {};
-  return { padre, dias: Math.max(1, diasLaborables(macro.inicio, macro.fin).length) };
+  const dias = diasDeMicroExacta(macro.inicio, macro.fin);
+  return dias ? { padre, dias } : {};
 }
 
 export const macroAMicro = (macroId, { padreId = null } = {}) => (d) => {

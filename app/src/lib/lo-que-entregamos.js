@@ -5,7 +5,8 @@
 // Cada fila es un entregable de siempre (proyecto.entregables) con campos
 // propios de la lista:
 //   enLista           true: se anotó en la lista
-//   paraQuien         'cliente' | 'interno'
+//   clase             'cliente' | 'interno' (el campo de siempre del ciclo de
+//                     revisión: «para quién» es su clase)
 //   tipo              id de un tipo de Ajustes del espacio (tiposEntregable)
 //   referencia        a la propuesta o los términos de referencia («Producto 2»)
 //   porDefinir        true mientras su fecha no está definida (la fecha
@@ -20,6 +21,7 @@ import { diasLaborables, fmtCorto, macroTieneMicros, rangoMicro, uid } from './d
 import { leerEspacio } from './espacio.js';
 import { proyectoAprobado, proyectoFinalizado } from './project-lifecycle.js';
 import { addMacro, crearSerieDeEntregas } from './mutators.js';
+import { claseDe } from './revision.js';
 import { fechasDeSerie } from './serie-entregas.js';
 
 const lista = (v) => (Array.isArray(v) ? v : []);
@@ -125,9 +127,12 @@ function filaLimpia(d, fila) {
   };
 }
 
+// «Para quién» se guarda como la clase del entregable, que ya usan la
+// anticipación y las ventanas de revisión.
+export const paraQuienDe = (entregable) => claseDe(entregable);
 const camposDeLista = (f) => ({
   enLista: true,
-  paraQuien: f.paraQuien,
+  clase: f.paraQuien,
   ...(f.tipo ? { tipo: f.tipo } : {}),
   ...(f.referencia ? { referencia: f.referencia } : {}),
 });
@@ -156,7 +161,7 @@ export const editarDeLaLista = ({ proyectoId, entregableId, cambios }) => (d) =>
   const c = cambios ?? {};
   return cambiarEntregables(d, proyectoId, (actuales) => actuales.map((e) => {
     if (e.id !== entregableId) return e;
-    const previo = { nombre: e.nombre, paraQuien: e.paraQuien, tipo: e.tipo, referencia: e.referencia, fecha: e.porDefinir ? null : e.fecha };
+    const previo = { nombre: e.nombre, paraQuien: paraQuienDe(e), tipo: e.tipo, referencia: e.referencia, fecha: e.porDefinir ? null : e.fecha };
     const f = filaLimpia(d, { ...previo, ...c });
     const siguiente = { ...e, ...camposDeLista(f) };
     if (!f.tipo) delete siguiente.tipo;
@@ -250,7 +255,7 @@ export function revisarLista(d, proyecto) {
   const entregables = lista(proyecto?.entregables).filter((e) => !e.noAplica);
   const sinActividad = entregables.filter((e) => !e.macroId && !e.microId);
   const porDefinir = entregables.filter((e) => e.porDefinir);
-  const alCliente = entregables.filter((e) => e.paraQuien !== 'interno');
+  const alCliente = entregables.filter((e) => paraQuienDe(e) === 'cliente');
   const aprobado = Boolean(proyecto) && proyectoAprobado(proyecto) && !proyectoFinalizado(proyecto);
   const faltaDefinir = aprobado && (entregables.length === 0 || porDefinir.length > 0);
   const motivo = !faltaDefinir ? ''

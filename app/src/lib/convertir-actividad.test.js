@@ -63,3 +63,11 @@ test('un proyecto finalizado no cambia', () => {
   d.proyectos[0].estado = 'finalizado';
   assert.equal(microAMacro('mi1')(d), d);
 });
+
+test('una macro que empieza o termina en fin de semana no se convierte en micro', async () => {
+  const { diasDeMicroExacta } = await import('./convertir-actividad.js');
+  assert.equal(diasDeMicroExacta('2026-12-18', '2026-12-20'), null); // viernes a domingo
+  assert.equal(diasDeMicroExacta('2026-12-19', '2026-12-22'), null); // sábado a martes
+  assert.equal(diasDeMicroExacta('2026-12-18', '2026-12-21'), 2);    // viernes a lunes
+  assert.equal(diasDeMicroExacta('2026-12-21', '2026-12-21'), 1);
+});

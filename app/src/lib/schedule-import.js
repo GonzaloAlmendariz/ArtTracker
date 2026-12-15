@@ -1,4 +1,5 @@
 import { diasLaborables, rangoMicro } from './domain.js';
+import { diasDeMicroExacta } from './convertir-actividad.js';
 
 const ISO_FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const rangoMicroFin = (micro) => rangoMicro(micro).fin;
@@ -740,12 +741,15 @@ export const MAX_DIAS_FILA_MICRO = 2;
 const diasHabiles = (a) => (ISO_FECHA.test(a.start ?? '') && ISO_FECHA.test(a.end ?? '') && a.end >= a.start
   ? Math.max(1, diasLaborables(a.start, a.end).length) : null);
 export const filaCorta = (a) => !a.serie?.fechas?.length && (diasHabiles(a) ?? Infinity) <= MAX_DIAS_FILA_MICRO;
+// Sugerible como micro: corta y con inicio y fin hábiles, para que la micro
+// conserve las fechas del archivo.
+const filaMicroExacta = (a) => filaCorta(a) && Boolean(diasDeMicroExacta(a.start, a.end));
 const contiene = (padre, hija) => padre.start <= hija.start && hija.end <= padre.end;
 
 export function macroQueContiene(activities, key) {
   const i = activities.findIndex((a) => a.key === key);
   const hija = activities[i];
-  if (!hija || !filaCorta(hija)) return null;
+  if (!hija || !filaMicroExacta(hija)) return null;
   for (let j = i - 1; j >= 0; j--) {
     const padre = activities[j];
     if (padre.include === false || filaCorta(padre) || padre.serie?.fechas?.length) continue;
