@@ -302,7 +302,11 @@ const marcasDeActividad = (limpia, original) => {
   const conHecha = original?.realizacion?.confirmadoEn
     ? { ...limpia, realizacion: elegir(original.realizacion, CAMPOS_REALIZACION_EQUIPO) }
     : limpia;
-  const conMarca = marcaNoAplica(conHecha, original);
+  // Pasos marcables (tanda 7): el avance real del cronograma sale de ellos.
+  const conPasos = Array.isArray(original?.pasos) && original.pasos.length
+    ? { ...conHecha, pasos: original.pasos.map((paso) => ({ id: paso?.id, texto: paso?.texto, hecho: paso?.hecho === true })) }
+    : conHecha;
+  const conMarca = marcaNoAplica(conPasos, original);
   return esperaActiva(original)
     ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
     : conMarca;

@@ -116,3 +116,10 @@ test('el avance de campo llega al equipo sin las notas de cada parte (tanda 7)',
   assert.equal(texto.includes('CAMPO-CANARIO'), false);
   assert.equal(texto.includes('NOTA-CAMPO-CANARIO'), false);
 });
+
+test('los pasos de cada actividad llegan al equipo solo con texto y si están hechos (tanda 7)', () => {
+  const d = conGestion();
+  d.micros[0] = { ...d.micros[0], pasos: [{ id: 'p1', texto: 'Armar base', hecho: true, hechoPor: 'r1', hechoEn: '2026-07-20T10:00:00.000Z' }] };
+  const vista = vistaEquipo(d);
+  assert.deepEqual(vista.micros[0].pasos, [{ id: 'p1', texto: 'Armar base', hecho: true }]);
+});
