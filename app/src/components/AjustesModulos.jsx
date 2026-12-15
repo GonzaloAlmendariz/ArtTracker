@@ -65,7 +65,7 @@ export default function AjustesModulos({ data, mutate, onCerrar, onCatalogos, on
           <section className="ajustes-catalogos" aria-label="Ajustes del espacio">
             <div className="ajustes-catalogos-texto">
               <strong>Ajustes del espacio</strong>
-              <span>El nombre de tu organización y su metodología, los tipos de cliente, el cierre de un servicio y si el equipo ya puede entrar.</span>
+              <span>El nombre de tu organización y su metodología, los tipos de cliente, los días de trabajo, el Estado semanal, cómo se exportan las observaciones, el cierre de un servicio y si el equipo ya puede entrar.</span>
             </div>
             <Button label="Editar el espacio" variant="secondary" onClick={onEspacio} />
           </section>

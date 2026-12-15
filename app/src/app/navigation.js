@@ -66,6 +66,9 @@ const panorama = module('panorama', 'Hoy', '/panorama', 'hoy', [
     aliases: ['Resumen operativo', 'Cómo van mis proyectos', 'Resumen de proyectos', 'Resumen para reuniones', 'Brief', 'Estado de mis proyectos'],
     legacyPaths: ['/panorama/resumen-reuniones'],
   }),
+  section('estado-semanal', 'Estado semanal', '/panorama/estado-semanal', {
+    aliases: ['Estado de la semana', 'Reunión de estatus', 'Estatus semanal', 'Cómo va cada estudio'],
+  }),
   section('coordinacion', 'Coordinación', '/panorama/coordinacion', {
     aliases: ['Tablero de coordinación', 'Quién hace qué', 'Dashboard'],
   }),

@@ -48,6 +48,7 @@ import RevisionProductos from './RevisionProductos.jsx';
 import EsperasDeOtros from './EsperasDeOtros.jsx';
 import Hoy from './Hoy.jsx';
 import ResumenOperativo from './ResumenOperativo.jsx';
+import EstadoSemanal from './EstadoSemanal.jsx';
 import { ORDENES_RESUMEN } from '../../lib/resumen-operativo.js';
 import CoordinacionCartera, { CompromisoFila, claveCompromiso } from './CoordinacionCartera.jsx';
 import { avancePorPersona, compromisosHorizonte } from '../../lib/coordination.js';
@@ -68,6 +69,7 @@ const SECCIONES_CARTERA = new Set([
   'esperas',
   'estado-alertas',
   'indicadores',
+  'estado-semanal',
 ]);
 
 const ALIASES_SECCION = {
@@ -89,6 +91,7 @@ const TITULO_SECCION = {
   esperas: 'Esperas',
   'estado-alertas': 'Alertas',
   indicadores: 'Indicadores',
+  'estado-semanal': 'Estado semanal',
 };
 
 function normalizarSeccion(seccion) {
@@ -239,6 +242,7 @@ export default function Puerto({
             )}
           />
         )}
+        {seccion === 'estado-semanal' && <EstadoSemanal data={data} abrirProyecto={abrirProyecto} />}
         {seccion === 'coordinacion' && (
           <CoordinacionCartera
             data={data}

@@ -20,6 +20,7 @@ import {
 import { marcaElegida, opcionProyecto, renderOpcionTarjeta } from '../../components/OpcionTarjeta.jsx';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import SelectorHora from '../../components/SelectorHora.jsx';
 import { Avatar } from '../../components/ui.jsx';
 import { IconAgregar, IconCerrar, IconOrdenAsc, IconOrdenDesc } from '../../lib/icons.js';
 
@@ -170,13 +171,13 @@ export default function AgendarReunion({ data, mutate, evento = null, onCerrar, 
           <AppDateField label="Fecha" value={fecha} onChange={(valor) => setFecha(valor || hoyISO())} />
           <div className="field">
             <label htmlFor="agendar-inicio">Inicio</label>
-            <input id="agendar-inicio" type="time" className="input tnum" value={horaInicio}
-              aria-invalid={!horarioValido} onChange={(e) => setHoraInicio(e.target.value)} />
+            <SelectorHora id="agendar-inicio" etiqueta="Inicio" valor={horaInicio || null}
+              invalido={!horarioValido} onCambio={(v) => setHoraInicio(v ?? '')} />
           </div>
           <div className="field">
             <label htmlFor="agendar-fin">Fin</label>
-            <input id="agendar-fin" type="time" className="input tnum" value={horaFin}
-              aria-invalid={!horarioValido} onChange={(e) => setHoraFin(e.target.value)} />
+            <SelectorHora id="agendar-fin" etiqueta="Fin" valor={horaFin || null} min={horaInicio || null}
+              invalido={!horarioValido} onCambio={(v) => setHoraFin(v ?? '')} />
           </div>
         </div>
         {!horarioValido && (

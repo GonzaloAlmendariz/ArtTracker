@@ -19,3 +19,5 @@
    el selector que tiene al lado (32 px): con el alto compacto quedaba 4 px
    más baja (U25d del loop de ingreso; filas simétricas). */
 .astryx-dialog-cuerpo .app-date-field .sf-disparador { min-height: var(--h-control-standard); }
+/* Plazo en un día no laborable (tanda 6): aviso en ámbar, no bloquea. */
+.app-date-field-aviso { color: var(--warn-fg); font-size: var(--text-micro); font-weight: 600; line-height: 1.35; }

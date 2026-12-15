@@ -14,6 +14,7 @@ import {
 } from '../../lib/reunion-estatus.js';
 import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import AppDateField from '../../components/AppDateField.jsx';
+import SelectorHora from '../../components/SelectorHora.jsx';
 import { Avatar } from '../../components/ui.jsx';
 
 export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProgramada, restoreFocusRef = null }) {
@@ -65,19 +66,13 @@ export default function ProgramarEstatusSemanal({ data, mutate, onCerrar, onProg
           />
           <div className="field">
             <label htmlFor="estatus-inicio">Inicio</label>
-            <input
-              id="estatus-inicio" type="time" className="input tnum" value={horaInicio}
-              aria-invalid={!horarioValido}
-              onChange={(evento) => setHoraInicio(evento.target.value)}
-            />
+            <SelectorHora id="estatus-inicio" etiqueta="Inicio" valor={horaInicio || null}
+              invalido={!horarioValido} onCambio={(v) => setHoraInicio(v ?? '')} />
           </div>
           <div className="field">
             <label htmlFor="estatus-fin">Fin</label>
-            <input
-              id="estatus-fin" type="time" className="input tnum" value={horaFin}
-              aria-invalid={!horarioValido}
-              onChange={(evento) => setHoraFin(evento.target.value)}
-            />
+            <SelectorHora id="estatus-fin" etiqueta="Fin" valor={horaFin || null} min={horaInicio || null}
+              invalido={!horarioValido} onCambio={(v) => setHoraFin(v ?? '')} />
           </div>
         </div>
         {!horarioValido && (

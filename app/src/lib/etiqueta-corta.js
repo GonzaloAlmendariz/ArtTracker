@@ -5,6 +5,7 @@
 const CORTAS = Object.freeze({
   'Todos los proyectos': 'Todos',
   'Cronograma general': 'Cronograma',
+  'Estado semanal': 'Semana',
   'Lecciones aprendidas': 'Lecciones',
   'Funciones por proyecto': 'Funciones',
   'Insumos y entregables': 'Entregables',

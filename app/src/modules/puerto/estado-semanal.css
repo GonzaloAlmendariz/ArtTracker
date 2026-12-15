@@ -1,0 +1,48 @@
+/* Estado semanal — Proyectos. Una tarjeta por estudio: cabeza con su salud y
+   dos bloques, lo que cambió y lo trabado. El estado se dice con tono de
+   fondo y palabra, sin franjas ni rojo. */
+.semanal-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.semanal-fila {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 1.6fr) minmax(0, 1.4fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+.semanal-fila-cabeza {
+  all: unset;
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+  cursor: pointer;
+  border-radius: var(--radius-compact);
+}
+.semanal-fila-cabeza:focus-visible { box-shadow: 0 0 0 2px var(--primary); }
+.semanal-fila-cabeza:hover strong { text-decoration: underline; text-underline-offset: 2px; }
+.semanal-salud {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-micro);
+  font-weight: 600;
+  background: var(--surface-2);
+  color: var(--text-soft);
+}
+.semanal-salud[data-tono="bien"] { background: var(--success-bg); color: var(--success-fg); }
+.semanal-salud[data-tono="atento"],
+.semanal-salud[data-tono="riesgo"] { background: var(--warn-bg); color: var(--warn-fg); }
+.semanal-bloque { min-width: 0; display: grid; gap: var(--space-1); padding: var(--space-2); border-radius: var(--radius-compact); }
+.semanal-bloque[data-trabado] { background: var(--warn-bg); }
+.semanal-bloque h4 { margin: 0; }
+.semanal-bloque ul { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 2px; font-size: var(--text-note); line-height: 1.35; }
+.semanal-bloque li { overflow-wrap: anywhere; }
+.semanal-mas, .semanal-nada { color: var(--text-faint); }
+.semanal-nada { margin: 0; font-size: var(--text-note); }
+@media (max-width: 860px) {
+  .semanal-fila { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+}
