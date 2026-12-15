@@ -55,7 +55,7 @@ test('el enlace del dueño abre una sesión de editor con cookie estricta', asyn
   const setCookie = r.headers.get('set-cookie');
   for (const marca of ['HttpOnly', 'Secure', 'SameSite=Strict']) assert.ok(setCookie.includes(marca), marca);
   const yo = await (await pedir(env, '/api/yo', { cookie })).json();
-  assert.deepEqual(yo, { ok: true, correo: 'dueno@ejemplo.com', editor: true });
+  assert.deepEqual(yo, { ok: true, correo: 'dueno@ejemplo.com', editor: true, rol: 'coordinacion' });
   const salir = await pedir(env, '/api/salir', { metodo: 'POST', cookie });
   assert.match(salir.headers.get('set-cookie'), /Max-Age=0/);
 });
@@ -84,7 +84,7 @@ test('los enlaces del equipo consultan, se guardan solo como hash y se revocan a
 
   const equipo = await entrar(env, token);
   const yo = await (await pedir(env, '/api/yo', { cookie: equipo.cookie })).json();
-  assert.deepEqual(yo, { ok: true, correo: 'persona@ejemplo.com', editor: false });
+  assert.deepEqual(yo, { ok: true, correo: 'persona@ejemplo.com', editor: false, rol: 'equipo' });
   assert.equal((await pedir(env, '/api/datos', { cookie: equipo.cookie })).status, 403, 'consulta no edita');
   assert.equal((await pedir(env, '/api/enlaces', { cookie: equipo.cookie })).status, 403);
 

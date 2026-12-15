@@ -29,9 +29,12 @@
 //   POST /api/enlaces            crea uno (con personaId opcional); el enlace se ve una vez (editores)
 //   POST /api/enlaces/<id>/revocar                                 (editores)
 import { accesoAbierto, quienLlama } from './acceso.js';
+import {
+  cerrarSesionesGoogle, cookieNonce, borrarNonce, entrarConGoogle, googleActivo, listarSesionesGoogle, nuevoNonce, quienPorGoogle,
+} from './google.js';
 import { bucketDe } from './almacen-do.js';
 import {
-  abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, listarEnlaces, PAGINA_ENTRAR, quienPorSesion, revocarEnlace,
+  abrirSesion, cerrarSesion, crearEnlace, enlacesActivos, leerSesion, listarEnlaces, paginaEntrar, politicaEntrar, quienPorSesion, revocarEnlace,
 } from './enlaces.js';
 import { escribir, leer, leerRespaldo, listarRespaldos } from './datos.js';
 import { almacenR2, crearClave, listarClaves, modulos, revocarClave } from './modulos.js';
@@ -95,6 +98,8 @@ async function identidadDe(env, usuario, datos) {
   return quienEs(fuente, usuario);
 }
 const quienDe = ({ correo, personaId, nombre }) => ({ correo, personaId, nombre });
+// Rol de quien llama: «Entrar con Google» lo trae; el resto se deduce de si edita.
+const rolDe = (usuario) => usuario.rol ?? (usuario.editor ? 'coordinacion' : 'equipo');
 
 // Cambios de acceso (enlaces, claves) al registro de actividad. No lanza.
 async function registrarAcceso(env, usuario, { accion, objetivo, resumen }) {
@@ -244,7 +249,7 @@ async function api(request, env, usuario, ruta) {
   if (ruta === '/api/yo' && metodo === 'GET') {
     const yo = await identidadDe(env, usuario);
     return json({
-      ok: true, correo: usuario.correo, editor: usuario.editor,
+      ok: true, correo: usuario.correo, editor: usuario.editor, rol: rolDe(usuario),
       ...(yo.personaId ? { personaId: yo.personaId, nombre: yo.nombre } : {}),
       ...(usuario.abierto ? { abierto: true } : {}),
     });
@@ -389,6 +394,35 @@ async function api(request, env, usuario, ruta) {
     return error('Método no permitido.', 405);
   }
 
+  // Sesiones abiertas con Google: verlas y cerrarlas (solo coordinación).
+  if (ruta === '/api/sesiones' || ruta === '/api/sesiones/cerrar') {
+    const bloqueo = soloEditor();
+    if (bloqueo) return bloqueo;
+    if (!googleActivo(env)) return error('«Entrar con Google» no está configurado.', 404);
+    const bucket = bucketDe(env);
+    if (ruta === '/api/sesiones' && metodo === 'GET') {
+      const datos = (await datosDe(bucket))?.datos ?? null;
+      return json({ ok: true, sesiones: await listarSesionesGoogle(bucket, env, datos) });
+    }
+    if (ruta === '/api/sesiones/cerrar' && metodo === 'POST') {
+      if (!mismoOrigen(request)) return error('Solo la propia app puede cerrar sesiones.', 403);
+      let cuerpo = {};
+      try { cuerpo = JSON.parse((await request.text()) || '{}'); } catch { return error('JSON no válido.', 400); }
+      const id = typeof cuerpo.id === 'string' ? cuerpo.id : null;
+      const correo = typeof cuerpo.correo === 'string' ? cuerpo.correo : null;
+      if (!id && !correo) return error('Di qué sesión cerrar (id) o de quién (correo).', 400);
+      const cerradas = await cerrarSesionesGoogle(bucket, { id, correo });
+      if (cerradas) {
+        await registrarAcceso(env, usuario, {
+          accion: 'sesiones_cerradas', objetivo: { tipo: 'sesion', id: id ?? correo },
+          resumen: id ? 'Cerró una sesión de Google' : `Cerró ${cerradas === 1 ? 'la sesión' : `las ${cerradas} sesiones`} de ${correo}`,
+        });
+      }
+      return json({ ok: true, cerradas });
+    }
+    return error('Método no permitido.', 405);
+  }
+
   if (ruta === '/api/enlaces' || ruta.startsWith('/api/enlaces/')) {
     const bloqueo = soloEditor();
     if (bloqueo) return bloqueo;
@@ -434,11 +468,38 @@ async function api(request, env, usuario, ruta) {
 }
 
 // Entrar y salir con enlace personal: antes de tener sesión.
-async function sesion(request, env, ruta) {
-  if (!enlacesActivos(env)) return error('Los enlaces personales no están configurados.', 404);
+async function sesion(request, env, ruta, { fetchImpl } = {}) {
   if (request.method !== 'POST') return error('Método no permitido.', 405);
   if (!mismoOrigen(request)) return error('Solo la propia app puede abrir sesión.', 403);
-  if (ruta === '/api/salir') return json({ ok: true }, 200, { 'set-cookie': cerrarSesion() });
+  if (ruta === '/api/salir') {
+    if (!enlacesActivos(env) && !googleActivo(env)) return error('Los enlaces personales no están configurados.', 404);
+    // Salir de una sesión de Google la cierra también en el servidor.
+    const carga = await leerSesion(request, env);
+    if (googleActivo(env) && typeof carga?.id === 'string' && carga.id.startsWith('g:')) {
+      await cerrarSesionesGoogle(bucketDe(env), { id: carga.id.slice(2) });
+    }
+    return json({ ok: true }, 200, { 'set-cookie': cerrarSesion() });
+  }
+  if (ruta === '/api/entrar-google') {
+    if (!googleActivo(env)) return error('«Entrar con Google» no está configurado.', 404);
+    const bucket = bucketDe(env);
+    const leerDatos = async () => (await datosDe(bucket))?.datos ?? null;
+    const r = await entrarConGoogle(request, env, bucket, leerDatos, fetchImpl ? { fetchImpl } : {});
+    if (!r.cookie) {
+      if (r.motivo === 'sin_acceso') {
+        try {
+          await registrarActividad(bucket, { quien: { correo: r.correo }, canal: 'acceso', accion: 'entrada_rechazada', objetivo: { tipo: 'sesion', id: r.correo }, resumen: 'Intentó entrar con Google sin tener acceso' });
+        } catch { /* el registro no frena la respuesta */ }
+      }
+      return error(r.error, r.estado);
+    }
+    await registrarAcceso(env, r.quien, { accion: 'entrada_google', objetivo: { tipo: 'sesion', id: r.quien.sesionId }, resumen: 'Entró con Google' });
+    const cabeceras = new Headers({ ...CABECERAS, 'content-type': 'application/json; charset=utf-8' });
+    cabeceras.append('set-cookie', r.cookie);
+    cabeceras.append('set-cookie', borrarNonce());
+    return new Response(JSON.stringify({ ok: true, correo: r.quien.correo, editor: r.quien.editor, rol: r.quien.rol }), { status: 200, headers: cabeceras });
+  }
+  if (!enlacesActivos(env)) return error('Los enlaces personales no están configurados.', 404);
   let token;
   try { ({ token } = JSON.parse((await request.text()) || '{}')); } catch { return error('JSON no válido.', 400); }
   const ip = request.headers.get('cf-connecting-ip') ?? 'desconocida';
@@ -477,13 +538,22 @@ export function crearWorker({ fetchImpl } = {}) {
         if (env.ACCESS_EQUIPO && env.ACCESS_AUD && request.headers.get('cf-access-jwt-assertion')) {
           return Response.redirect(new URL('/', url).href, 302);
         }
-        return new Response(PAGINA_ENTRAR, {
-          headers: {
-            ...CABECERAS,
-            'content-type': 'text/html; charset=utf-8',
-            'content-security-policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
-          },
+        const conGoogle = googleActivo(env);
+        const nonce = conGoogle ? await nuevoNonce(env) : null;
+        const cabeceras = new Headers({
+          ...CABECERAS,
+          'content-type': 'text/html; charset=utf-8',
+          'content-security-policy': politicaEntrar({ google: conGoogle }),
         });
+        // El botón de Google abre una ventana propia que debe poder avisar a esta página.
+        if (conGoogle) {
+          cabeceras.set('cross-origin-opener-policy', 'same-origin-allow-popups');
+          cabeceras.append('set-cookie', cookieNonce(nonce));
+        }
+        return new Response(paginaEntrar({
+          google: conGoogle ? { clienteId: String(env.GOOGLE_CLIENT_ID).trim(), nonce } : null,
+          enlaces: enlacesActivos(env),
+        }), { headers: cabeceras });
       }
       if (!esApi && !esMcp) {
         if (!env.ASSETS) return error('La app no está incluida en este despliegue.', 404);
@@ -498,8 +568,11 @@ export function crearWorker({ fetchImpl } = {}) {
         return manejador(request, contextoModulo(env));
       }
       try {
-        if (ruta === '/api/entrar' || ruta === '/api/salir') return await sesion(request, env, ruta);
+        if (ruta === '/api/entrar' || ruta === '/api/salir' || ruta === '/api/entrar-google') {
+          return await sesion(request, env, ruta, { fetchImpl });
+        }
         const usuario = await quienLlama(request, env, fetchImpl ? { fetchImpl } : {})
+          ?? (googleActivo(env) ? await quienPorGoogle(request, env, bucketDe(env), async () => (await datosDe(bucketDe(env)))?.datos ?? null) : null)
           ?? (enlacesActivos(env) ? await quienPorSesion(request, env, bucketDe(env)) : null);
         if (!usuario) return error('Necesitas iniciar sesión.', 401);
         return await api(request, env, usuario, ruta);

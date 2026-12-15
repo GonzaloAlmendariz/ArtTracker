@@ -88,7 +88,7 @@ test('la app estática se sirve sin pasar por la API', async () => {
 
 test('yo dice si el correo edita o solo consulta', async () => {
   const env = entorno();
-  assert.deepEqual(await (await pedir(env, '/api/yo')).json(), { ok: true, correo: EDITOR, editor: true });
+  assert.deepEqual(await (await pedir(env, '/api/yo')).json(), { ok: true, correo: EDITOR, editor: true, rol: 'coordinacion' });
   assert.equal((await (await pedir(env, '/api/yo', { correo: LECTOR })).json()).editor, false);
 });
 

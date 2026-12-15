@@ -19,6 +19,8 @@ export const RETENCION = [
   { prefijo: 'operaciones/', dias: 180, maximo: 20000 }, // viejo: ya no se escribe
   { prefijo: 'actividad/', dias: 365, maximo: 50000 },
   { prefijo: 'accesos/intentos/', dias: 2, maximo: 100 },
+  // Nonces de «Entrar con Google» ya gastados: viven 10 minutos (google.js).
+  { prefijo: 'accesos/nonces-usados/', dias: 1, maximo: 20000 },
 ];
 
 const sinComillas = (etag) => String(etag ?? '').replace(/^W\//, '').replace(/"/g, '');
