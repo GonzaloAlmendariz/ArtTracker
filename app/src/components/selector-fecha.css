@@ -193,13 +193,21 @@
   .sf-fichas { grid-template-columns: 1fr 1fr; }
   .sf-botones { width: auto; grid-auto-flow: column; }
 }
-/* Lo mismo dentro de un diálogo angosto: el globo no se sale de él. */
-.sf-panel[data-angosto] { grid-template-columns: minmax(0, 1fr); }
-.sf-panel[data-angosto] .sf-atajos { border-right: 0; border-bottom: 1px solid var(--border); grid-template-columns: 1fr 1fr; }
-.sf-panel[data-angosto] .sf-atajos-grupo { grid-column: 1 / -1; }
-.sf-panel[data-angosto] .sf-meses { justify-content: center; }
-.sf-panel[data-angosto] .sf-pie { grid-template-columns: minmax(0, 1fr); }
-.sf-panel[data-angosto] .sf-botones { width: auto; grid-auto-flow: column; }
+/* Dentro de un diálogo angosto (iPad o PC): sigue horizontal pero compacto,
+   con los atajos en una columna estrecha (nombre y fecha uno sobre otro),
+   días más chicos y la leyenda en una línea, para que el globo quepa en el
+   diálogo y no llegue al borde de abajo (dueño, 15 dic). */
+@media (min-width: 761px) {
+  .sf-panel[data-angosto] { --sf-celda: 34px; grid-template-columns: 9.5rem auto; }
+  .sf-panel[data-angosto] .sf-atajos { padding: var(--space-2); }
+  .sf-panel[data-angosto] .sf-atajo { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-block: var(--space-1); }
+  .sf-panel[data-angosto] .sf-meses { padding: var(--space-2) var(--space-3) 0; }
+  .sf-panel[data-angosto] .sf-mes { gap: 2px; }
+  .sf-panel[data-angosto] .sf-pie { padding: var(--space-2) var(--space-3); }
+  .sf-panel[data-angosto] .sf-leyenda { margin-top: var(--space-1); padding: var(--space-2) 0; }
+  .sf-panel[data-angosto] .sf-botones { width: auto; }
+  .sf-panel[data-angosto] .sf-botones > button { white-space: nowrap; padding-inline: var(--space-3); }
+}
 @media (prefers-reduced-motion: reduce) {
   .sf-dia > span { transition: none; }
 }
