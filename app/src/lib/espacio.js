@@ -173,6 +173,6 @@ export function opcionesTipoCliente(data, actual = null) {
 // Lo que el equipo puede leer del espacio: nombres y etiquetas, nunca la
 // plantilla de cierre ni el interruptor.
 export function espacioPublico(data) {
-  const { organizacion, metodologia, tiposCliente, tiposEntregable, jornada, estadoSemanal, plantillaObservaciones } = leerEspacio(data);
-  return { organizacion, metodologia, tiposCliente, tiposEntregable, jornada, estadoSemanal, plantillaObservaciones };
+  const { organizacion, metodologia, tiposCliente, tiposEntregable } = leerEspacio(data);
+  return { organizacion, metodologia, tiposCliente, tiposEntregable };
 }
