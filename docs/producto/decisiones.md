@@ -120,8 +120,9 @@ nombren a alguien se traducen a roles o ajustes.
 
 ## Abiertas: dejadas por los loops y el modelo de trabajo
 
-Se ven en una sola sesión con capturas (etapa A, unos 20 minutos). Primero las
-que tocan lo que verá el equipo.
+Se ven en una sola sesión con capturas (etapa A, unos 20 minutos):
+`docs/producto/sesion-decisiones/README.md`. Primero las que tocan lo que verá
+el equipo.
 
 ### L1. Esc con cambios sin guardar
 
@@ -222,7 +223,8 @@ que tocan lo que verá el equipo.
   grupo (por etapa o por mes).
 - **Frena:** etapa B.
 - **Origen:** `docs/loops/loop-resumen-operativo.md` (U71).
-- **Estado:** abierta.
+- **Estado:** en uso sin confirmar: el 15 dic la lista ya muestra un rótulo
+  por etapa. Basta confirmar.
 
 ### L11. Líneas sin proyecto del reporte del día
 
@@ -256,13 +258,18 @@ que tocan lo que verá el equipo.
 - **Origen:** `docs/loops/loop-flujos.md` (F5).
 - **Estado:** abierta.
 
-### L15. Observación y Decisión en tema oscuro
+### L15. Colores de los tipos de nota
 
-- **Qué decidir:** si Decisión lleva otro color en tema oscuro (hoy casi igual
-  a Observación) o se confía en la etiqueta.
+- **Qué decidir:** en tema claro, Observación y Reporte del día usan el mismo
+  color en la Bitácora (lo detectó `qa:usabilidad`, regla «leyenda», el
+  15 dic). Si Reporte del día lleva otro tono de la marca o se confía en la
+  etiqueta. En tema oscuro, Decisión ya tiene color propio y se distingue de
+  Observación.
 - **Por qué importa:** el color sale de la identidad fija de la marca.
+- **Sugerencia:** otro tono de la marca para Reporte del día en tema claro.
 - **Frena:** tanda 6.
-- **Origen:** `docs/loops/loop-flujos.md` (F16).
+- **Origen:** `docs/loops/loop-flujos.md` (F16) y la batería del 15 dic
+  (`docs/tecnico/deuda-baseline.md`).
 - **Estado:** abierta.
 
 ### L16. Controles y riesgos en una línea por etapa
