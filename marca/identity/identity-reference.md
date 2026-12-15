@@ -2,7 +2,7 @@
 # ArtTracker — referencia de identidad compilada
 
 - identity: **ArtTracker** v1.4.0 (frozen)
-- manifest_hash: `sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51`
+- manifest_hash: `sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699`
 - generator: arttracker-identity-compiler v1.3.0
 
 ## Paleta

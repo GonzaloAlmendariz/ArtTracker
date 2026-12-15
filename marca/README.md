@@ -1,7 +1,7 @@
 # marca/ — identidad ArtTracker
 
 Identidad **ArtTracker v1.4.0 frozen** ·
-hash `sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51`.
+hash `sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699`.
 Gate humano aprobado el 2026-07-18; los derivados se recompilan desde esta
 fuente canónica.
 

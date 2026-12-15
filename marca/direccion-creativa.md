@@ -2,7 +2,7 @@
 
 > **Identidad congelada.** Gemelo humano de `identity.json`
 > (**v1.4.0**, hash
-> `sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51`).
+> `sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699`).
 > Conserva la tesis, marca, color y voz aprobados; reconcilia el schema,
 > d14–d19 y el `Harmony Contract 1.2.0`. Re-freeze aprobado explícitamente
 > por el dueño el 2026-07-18; habilita compilación determinista. Refreeze 1.3

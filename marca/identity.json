@@ -6,7 +6,7 @@
     "mode": "evolution",
     "status": "frozen",
     "version": "1.4.0",
-    "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51",
+    "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699",
     "owners": [
       "Gonzalo Almendáriz"
     ]
@@ -543,8 +543,8 @@
       "id": "d26-paleta-calida",
       "gate": "freeze",
       "owner": "Gonzalo Almendáriz",
-      "timestamp": "2026-12-15T00:00:00-05:00",
-      "rationale": "Paleta 1.4: el dueño no estaba conforme con los colores de los temas claro y oscuro (L15). Petróleo, isotipo, riel en C y geometría no cambian. Claro: superficies de papel cálido en lugar del gris verdoso; estados apagados (musgo, ocre, ladrillo); módulos menos saturados. Oscuro: grafito cálido en lugar del negro verdoso y acento Petróleo aclarado #74BBAE. Tipos de nota con color propio: Decisión violeta y Reporte del día azul acero, distintos de Observación (Petróleo).",
+      "timestamp": "2026-12-15T10:11:19-05:00",
+      "rationale": "Paleta 1.4, elegida por el dueño en la tarjeta («B · Cálida») frente a una variante neutra fría: el dueño no estaba conforme con los colores de los temas claro y oscuro (L15). Petróleo, isotipo, riel en C y geometría no cambian. Claro: superficies de papel cálido en lugar del gris verdoso; estados apagados (musgo, ocre, ladrillo); módulos menos saturados. Oscuro: grafito cálido en lugar del negro verdoso y acento Petróleo aclarado #74BBAE. Tipos de nota con color propio: Decisión violeta y Reporte del día azul acero, distintos de Observación (Petróleo).",
       "status": "approved",
       "evidence_ids": [
         "paleta-2026-12-15"
@@ -1063,7 +1063,7 @@
           "ownership": "generated",
           "status": "verified",
           "identity_version": "1.4.0",
-          "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+          "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
         }
       ]
     },
@@ -1156,7 +1156,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
     },
     {
       "id": "brand-svg-suite",
@@ -1165,7 +1165,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
     },
     {
       "id": "identity-reference",
@@ -1174,7 +1174,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
     },
     {
       "id": "logo-suite-produccion",
@@ -1183,7 +1183,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
     },
     {
       "id": "tokens-espejo-externo",
@@ -1192,7 +1192,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:d9e3721f4a921dbc9faa1191c182a02adf1a48f4e6a46dba971ccd63d1d29d51"
+      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
     }
   ],
   "extensions": {
