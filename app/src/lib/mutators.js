@@ -41,6 +41,7 @@ import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 import { partirMotivo } from './motivo-cambio.js';
 import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
+import { normalizarArchivo, normalizarCarpeta, enlaceExterno } from './drive-versiones.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
@@ -896,7 +897,7 @@ const CAMPOS_SUBLISTA = Object.freeze({
     'importSource', 'transiciones', 'clase', 'anticipacionDias', 'rondas', 'cambiosFecha', 'avanceDe', 'conformidad',
     // `noAplica` es conocido: si no trae fecha válida (o un patch lo quita al
     // reabrir) se descarta a propósito, aunque el original lo tuviera.
-    'noAplica', 'aprobacionFinal',
+    'noAplica', 'aprobacionFinal', 'carpeta',
   ]),
 });
 // `desconocidosDe`: de dónde salen los campos desconocidos. Al editar es el
@@ -992,6 +993,8 @@ const normalizarSubConocidos = (key, item) => {
     // Aprobación final (tanda 4, lib/aprobacion-final.js): si lo lleva y, al
     // darse, el día y quién.
     ...(normalizarAprobacionEntregable(item.aprobacionFinal) ? { aprobacionFinal: normalizarAprobacionEntregable(item.aprobacionFinal) } : {}),
+    // Carpeta del mapa de Drive donde va (tanda 5, lib/drive-versiones.js).
+    ...(normalizarCarpeta(item.carpeta) != null ? { carpeta: normalizarCarpeta(item.carpeta) } : {}),
     // «Ya no aplica» (operaciones/vencidos.js): el día y, si se dijo, por qué.
     // Conserva su estado; no cuenta como pendiente ni como entregado.
     ...(item.noAplica && fechaIsoValida(item.noAplica.en) ? {
@@ -1231,10 +1234,13 @@ const entregableDe = (d, pid, id) => d.proyectos.find((p) => p.id === pid)?.entr
 const conRondas = (rondas, cambio) => rondas.map((r, i) => (i === rondas.length - 1 ? { ...r, ...cambio } : r));
 
 // El equipo avisa que el producto está listo (o corregido): abre una ronda.
-export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString() }) => (d) => {
+// `archivo` (opcional): el archivo de Drive que se envía, con la fecha de su
+// último cambio (lib/drive-versiones.js); si después cambia, la app avisa.
+export const marcarListoParaRevision = ({ proyectoId, entregableId, enviadoPor = null, fecha = new Date().toISOString(), archivo = null }) => (d) => {
   const e = entregableDe(d, proyectoId, entregableId);
   if (!e || e.estado === 'entregado' || e.estado === 'aprobado' || rondaAbierta(e)) return d;
-  const rondas = [...(e.rondas ?? []), { enviadoEn: fecha, enviadoPor }];
+  const archivoLimpio = normalizarArchivo(archivo);
+  const rondas = [...(e.rondas ?? []), { enviadoEn: fecha, enviadoPor, ...(archivoLimpio ? { archivo: archivoLimpio } : {}) }];
   return updSub(proyectoId, 'entregables', entregableId, { rondas, estado: 'en_revision' })(d);
 };
 export const reenviarCorregido = marcarListoParaRevision;
@@ -2483,4 +2489,47 @@ export const empezarSinAprobacion = ({ kind, id, cuando = new Date().toISOString
     }),
   };
   return cambiarEstadoActividadAbierta({ kind, id, estado: 'en_curso' })(confirmada);
+};
+
+// ── Drive: carpeta de cada entregable y de cada paso (tanda 5) ─────────────
+// Número de la carpeta del mapa (lib/drive-mapa.js); null la quita.
+export const fijarCarpetaEntregable = ({ proyectoId, entregableId, carpeta }) => (d) => {
+  const e = entregableDe(d, proyectoId, entregableId);
+  if (!e) return d;
+  const numero = normalizarCarpeta(carpeta);
+  if ((carpeta !== null && carpeta !== undefined && carpeta !== '' && numero == null) || (e.carpeta ?? null) === numero) return d;
+  if (numero != null) return updSub(proyectoId, 'entregables', entregableId, { carpeta: numero })(d);
+  // Quitarla: updSub fusiona, así que el campo se saca a mano.
+  if (!proyectoOperativo(d, proyectoId)) return d;
+  return {
+    ...d,
+    proyectos: d.proyectos.map((p) => (p.id !== proyectoId ? p : {
+      ...p,
+      entregables: p.entregables.map((item) => {
+        if (item.id !== entregableId) return item;
+        const { carpeta: _quitada, ...resto } = item;
+        return resto;
+      }),
+    })),
+  };
+};
+// Una macro o micro (un paso del ciclo) con su carpeta y, si la pieza vive
+// fuera de Drive, su enlace https. null quita cada uno.
+export const fijarCarpetaActividad = ({ kind, id, carpeta, enlace }) => (d) => {
+  const coleccion = kind === 'macro' ? 'macros' : kind === 'micro' ? 'micros' : null;
+  const actual = coleccion ? d[coleccion].find((item) => item.id === id) : null;
+  if (!actual || !proyectoOperativo(d, actual.proyectoId)) return d;
+  const patch = {};
+  if (carpeta !== undefined) {
+    const numero = normalizarCarpeta(carpeta);
+    if (carpeta !== null && carpeta !== '' && numero == null) return d;
+    patch.carpeta = numero;
+  }
+  if (enlace !== undefined) {
+    const limpio = enlaceExterno(enlace);
+    if (enlace !== null && enlace !== '' && !limpio) return d;
+    patch.enlace = limpio;
+  }
+  if (!Object.keys(patch).length) return d;
+  return { ...d, [coleccion]: patchList(d[coleccion], id, patch) };
 };
