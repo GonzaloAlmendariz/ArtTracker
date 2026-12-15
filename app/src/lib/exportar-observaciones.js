@@ -7,7 +7,7 @@
 // Lógica pura: arma la tabla y la escribe como texto con tabulaciones (se
 // pega en una hoja de cálculo), CSV (se abre en Excel) o HTML (se pega en un
 // documento con formato).
-import { fmtLargo } from './domain.js';
+import { fmtLargo, hoyISO } from './domain.js';
 import { COLUMNAS_OBSERVACIONES, leerEspacio } from './espacio.js';
 import { normalizarRondas } from './revision.js';
 
@@ -16,10 +16,27 @@ const ESTADO = { pendiente: 'Pendiente', resuelta: 'Resuelta' };
 const SIN_PUNTO = 'Otras observaciones';
 const texto = (v) => (typeof v === 'string' ? v.trim() : '');
 
+// Un comentario escrito de corrido (rondas anteriores a la lista de
+// observaciones): una observación por línea, como las muestra revision.js.
+const observacionesDeTexto = (comentarios) => String(comentarios ?? '')
+  .split('\n')
+  .map((linea) => linea.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+  .filter(Boolean)
+  .map((textoLinea, i) => ({ id: `t${i + 1}`, texto: textoLinea, estado: 'pendiente' }));
+
 // Rondas de un entregable que tienen observaciones, de la última a la primera.
 export function rondasConObservaciones(entregable) {
-  return normalizarRondas(entregable?.rondas).filter((r) => r.observaciones?.length).reverse();
+  return normalizarRondas(entregable?.rondas)
+    .map((r) => (r.observaciones?.length || r.resultado !== 'comentarios' ? r : { ...r, observaciones: observacionesDeTexto(r.comentarios) }))
+    .filter((r) => r.observaciones?.length)
+    .reverse();
 }
+
+// El día de un instante en la zona de la app (no el de UTC).
+const diaDe = (instante) => {
+  const fecha = instante ? new Date(instante) : null;
+  return fecha && !Number.isNaN(fecha.getTime()) ? hoyISO(fecha) : '';
+};
 
 // Rellena {proyecto}, {entregable}, {ronda}, {fecha}, {organizacion}.
 export function rellenarEncabezado(plantilla, valores) {
@@ -37,7 +54,7 @@ export function tablaDeObservaciones(data, { proyecto, entregable, ronda = null,
   const plantilla = espacio.plantillaObservaciones;
   const rondas = rondasConObservaciones(entregable);
   const elegida = (ronda ? rondas.find((r) => r.n === ronda) : rondas[0]) ?? null;
-  const fechaRonda = String(elegida?.cerradaEn ?? elegida?.enviadoEn ?? '').slice(0, 10);
+  const fechaRonda = diaDe(elegida?.cerradaEn ?? elegida?.enviadoEn);
   const valores = {
     proyecto: texto(proyecto?.nombre),
     entregable: texto(entregable?.nombre),

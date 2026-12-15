@@ -47,3 +47,14 @@ test('sale como tabla para pegar, CSV para Excel y HTML', () => {
   assert.match(comoHtml(tabla), /<th>Observación<\/th>/);
   assert.equal(tablaDeObservaciones({}, { proyecto, entregable: { nombre: 'x' } }).filas.length, 0);
 });
+
+test('cuenta el día en la zona de la app y exporta las rondas escritas de corrido', () => {
+  const viejo = {
+    nombre: 'Base',
+    rondas: [{ enviadoEn: '2026-12-08T10:00:00Z', resultado: 'comentarios', cerradaEn: '2026-12-10T01:00:00Z', comentarios: '- Falta etiqueta\n2) Revisar pesos' }],
+  };
+  assert.deepEqual(rondasConObservaciones(viejo).map((r) => r.n), [1]);
+  const tabla = tablaDeObservaciones({}, { proyecto, entregable: viejo });
+  assert.match(tabla.encabezado[1], /9 dic 2026/);
+  assert.deepEqual(tabla.filas.map((f) => f[3]), ['Falta etiqueta', 'Revisar pesos']);
+});
