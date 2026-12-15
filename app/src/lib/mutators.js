@@ -1272,9 +1272,9 @@ export const empezarRevision = ({ proyectoId, entregableId, fecha = new Date().t
 // `llegoEl` (día ISO) dice cuándo lo entregaron si fue antes de registrarlo
 // (dueño, 3 oct: «la persona cumplió con el plazo», lo registró al día
 // siguiente): la ronda llega ese día y la revisión empieza al registrarla.
-export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString(), llegoEl = null, llegoA = null }) => (d) => {
+export const recibirParaRevision = ({ proyectoId, entregableId, fecha = new Date().toISOString(), llegoEl = null, llegoA = null, archivo = null }) => (d) => {
   const llegada = instanteDeLlegada(llegoEl, fecha, llegoA);
-  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha: llegada.instante })(d);
+  const abierto = marcarListoParaRevision({ proyectoId, entregableId, enviadoPor: null, fecha: llegada.instante, archivo })(d);
   if (abierto === d) return d;
   const conHora = llegada.sinHora ? marcarRondaSinHora(abierto, proyectoId, entregableId) : abierto;
   return empezarRevision({ proyectoId, entregableId, fecha })(conHora);

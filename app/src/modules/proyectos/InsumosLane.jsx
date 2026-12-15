@@ -63,7 +63,7 @@ export default function InsumosLane({
     <section className="insumos-lane insumos-lane--inputs" aria-labelledby="insumos-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Por recibir</span>
+          <span className="micro-label">Lo que necesitamos para empezar</span>
           <h2 id="insumos-title">Insumos <span className="tnum">{proyecto.insumos.length}</span></h2>
         </div>
         {proyecto.insumos.length > 0 && (

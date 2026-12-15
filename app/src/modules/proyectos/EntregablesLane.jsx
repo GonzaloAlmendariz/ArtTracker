@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { mapaConfigurado } from '../../lib/drive-mapa.js';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { EmptyState } from '@astryxdesign/core/EmptyState';
@@ -63,6 +64,15 @@ function textoCiclo(ciclo) {
     entregado: `Entregado tras ${ciclo.ronda === 1 ? '1 ronda' : `${ciclo.ronda} rondas`}`,
     elaboracion: null,
   }[ciclo.fase];
+}
+
+// Carpetas del mapa de Drive para elegir dónde va el entregable (tanda 6).
+// Sin mapa configurado, las nueve primeras con su número.
+function opcionesCarpeta(data, actual) {
+  const mapa = mapaConfigurado(data?.ajustes);
+  const lista = mapa.length ? mapa : Array.from({ length: 9 }, (_, i) => ({ numero: i + 1, nombre: null }));
+  const conActual = actual != null && !lista.some((m) => m.numero === actual) ? [...lista, { numero: actual, nombre: null }] : lista;
+  return conActual.map((m) => ({ value: String(m.numero), label: m.nombre ? `${m.numero}. ${m.nombre}` : `Carpeta ${m.numero}` }));
 }
 
 export default function EntregablesLane({
@@ -387,7 +397,7 @@ export default function EntregablesLane({
     <section className="insumos-lane insumos-lane--deliverables" aria-labelledby="entregables-title">
       <header className="insumos-lane-header">
         <div>
-          <span className="micro-label">Por entregar</span>
+          <span className="micro-label">Lo que damos nosotros</span>
           <h2 id="entregables-title">Entregables <span className="tnum">{proyecto.entregables.length}</span></h2>
         </div>
         {proyecto.entregables.length > 0 && (
@@ -569,6 +579,14 @@ export default function EntregablesLane({
                                     .map((n) => ({ value: String(n), label: textoAnticipacion(n) }))}
                                   value={String(edicionEntregable.anticipacionDias ?? anticipacionDe(edicionEntregable))}
                                   onChange={(valor) => valor != null && actualizarEdicionActiva({ anticipacionDias: Number(valor) })}
+                                />
+                                <Selector
+                                  label="Carpeta en Drive"
+                                  placeholder="La de su actividad"
+                                  hasClear
+                                  options={opcionesCarpeta(revision?.data, edicionEntregable.carpeta)}
+                                  value={edicionEntregable.carpeta != null ? String(edicionEntregable.carpeta) : null}
+                                  onChange={(valor) => actualizarEdicionActiva({ carpeta: valor == null ? null : Number(valor) })}
                                 />
                                 <Selector
                                   label="Encargado de la entrega"

@@ -104,3 +104,23 @@ test('carpeta del entregable: la suya o la de su actividad', () => {
   d = fijarCarpetaEntregable({ proyectoId: 'p1', entregableId: 'd1', carpeta: null })(d);
   assert.equal(d.proyectos[0].entregables[0].carpeta, undefined);
 });
+
+test('la versión vigente es la última ronda enviada, con su archivo', async () => {
+  const { versionVigente } = await import('./drive-versiones.js');
+  assert.equal(versionVigente({ rondas: [] }), null);
+  const v = versionVigente({ rondas: [
+    { n: 1, enviadoEn: '2026-10-07T12:00:00.000Z' },
+    { n: 2, enviadoEn: '2026-10-09T12:00:00.000Z', archivo: { id: 'arch000000002', nombre: 'Informe v2', modificado: '2026-10-09T10:00:00.000Z', carpeta: 5 } },
+  ] });
+  assert.equal(v.n, 2);
+  assert.equal(v.archivo.nombre, 'Informe v2');
+});
+
+test('registrar que llegó una versión guarda el archivo elegido', async () => {
+  const { recibirParaRevision } = await import('./mutators.js');
+  const archivo = archivoDeLectura(lectura, 'arch000000002');
+  const d = recibirParaRevision({ proyectoId: 'p1', entregableId: 'd1', llegoEl: '2026-10-08', archivo })(datos());
+  const ronda = d.proyectos[0].entregables[0].rondas[0];
+  assert.deepEqual(ronda.archivo, archivo);
+  assert.ok(ronda.revisionDesde);
+});

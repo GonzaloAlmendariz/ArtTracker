@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Dialog } from '@astryxdesign/core/Dialog';
+import { Dialog } from './DialogoFormulario.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { useToast } from '@astryxdesign/core/Toast';
 import AppDialogHeader from './AppDialogHeader.jsx';

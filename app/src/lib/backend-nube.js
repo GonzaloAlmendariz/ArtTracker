@@ -313,6 +313,23 @@ export function crearBackendNube({
         return null;
       }
     },
+    // Lectura de la carpeta de Drive de un proyecto (solo coordinación;
+    // servicios/web/src/drive.js). `forzar` pide «Actualizar ahora».
+    // { ok, lectura?, desdeCopia?, error?, codigo? }.
+    async drive(proyectoId, { forzar = false } = {}) {
+      const ruta = `/api/drive/proyectos/${encodeURIComponent(proyectoId)}${forzar ? '/actualizar' : ''}`;
+      try {
+        const respuesta = await fetchImpl(url(ruta), {
+          method: forzar ? 'POST' : 'GET', credentials: 'same-origin', cache: 'no-store',
+          ...(forzar ? { headers: cabecerasDeEscritura(version) } : {}),
+        });
+        const cuerpo = await respuesta.json().catch(() => ({}));
+        if (respuesta.ok && cuerpo?.lectura) return { ok: true, lectura: cuerpo.lectura, desdeCopia: Boolean(cuerpo.desdeCopia), error: cuerpo.error?.mensaje ?? null };
+        return { ok: false, codigo: cuerpo?.codigo ?? (respuesta.status === 403 ? 'sin_permiso' : 'drive'), error: typeof cuerpo?.error === 'string' ? cuerpo.error : (cuerpo?.error?.mensaje ?? 'No se pudo leer Drive.') };
+      } catch {
+        return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+      }
+    },
     etagActual: () => etag,
     generacion: () => generacion,
     soloConsulta: () => soloConsulta,

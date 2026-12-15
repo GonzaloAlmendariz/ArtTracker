@@ -113,6 +113,11 @@ test('pedir solo acepta las rutas de la lista blanca de ese dominio', async () =
     assert.equal((await servidor.pedir(ruta)).status, 200, ruta);
   }
   assert.equal(rutaPermitida(ORIGEN, '/api/respaldos?desde=2026-12-01'), `${ORIGEN}/api/respaldos?desde=2026-12-01`);
+  // Drive (tanda 6): leer y actualizar la carpeta de un proyecto; nada más.
+  assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1'), `${ORIGEN}/api/drive/proyectos/p-1`);
+  assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1/actualizar'), `${ORIGEN}/api/drive/proyectos/p-1/actualizar`);
+  assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1/otra'), null);
+  assert.equal(rutaPermitida(ORIGEN, '/api/drive/proyectos/p-1?x=1'), null);
 });
 
 test('sin red, pedir devuelve sin_conexion', async () => {

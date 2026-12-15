@@ -144,3 +144,12 @@ export function carpetaDeEntregable(data, entregable) {
   const macro = macroId ? lista(data?.macros).find((m) => m.id === macroId) : null;
   return normalizarCarpeta(micro?.carpeta) ?? normalizarCarpeta(macro?.carpeta);
 }
+
+// La última versión enviada de un entregable: { n, enviadoEn, archivo? } o null.
+export function versionVigente(entregable) {
+  const rondas = lista(entregable?.rondas).filter((r) => r && instante(r.enviadoEn));
+  if (!rondas.length) return null;
+  const ultima = rondas.at(-1);
+  const archivo = normalizarArchivo(ultima.archivo);
+  return { n: ultima.n ?? rondas.length, enviadoEn: ultima.enviadoEn, ...(archivo ? { archivo } : {}) };
+}

@@ -16,6 +16,7 @@ import { feriadosSet } from '../../lib/domain.js';
 import { CLASE_ENTREGABLE_LABEL, bandejaRevision, cuandoConHora, diaEnFrase, indicadoresRevision, observacionesAVerificar, plazoCorreccionPorDefecto } from '../../lib/revision.js';
 import { IconCalendario, IconCita, IconEntregable, IconHecha, IconSecRevisiones } from '../../lib/icons.js';
 import ProyectoIdentidad from '../../components/ProyectoIdentidad.jsx';
+import { carpetaDeEntregable, versionVigente } from '../../lib/drive-versiones.js';
 import * as mut from '../../lib/mutators.js';
 import { alargaConLaRonda, devolverYAlargar, textoDeAlargue } from '../../lib/ronda-con-plazo.js';
 import './revision-productos.css';
@@ -60,7 +61,7 @@ function DevolverDialog({ item, hoy, feriados, alargueDe, onDevolver, onClose })
 // Una fecha como dato suelto: «Hoy», «Mañana», «Lunes 5 oct», «8 oct».
 const fechaDato = (fecha, hoy) => diaEnFrase(fecha, hoy).replace(/^el /, '');
 
-function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
+function FilaRevision({ item, grupo, hoy, data, personaDe, onEmpezar, onVistoBueno, onDevolver, onRecibir, onAbrir }) {
   const { entregable, ciclo, proyecto } = item;
   const quien = personaDe(item.enviadoPor)?.nombre;
   const equipo = item.responsableIds.map((id) => personaDe(id)?.nombre).filter(Boolean).join(', ');
@@ -78,6 +79,13 @@ function FilaRevision({ item, grupo, hoy, personaDe, onEmpezar, onVistoBueno, on
     datos.push(['Corrección para', fechaDato(ciclo.plazo, hoy), grupo === 'vencidas' ? 'danger' : 'warn']);
   }
   if (grupo !== 'esperando' && grupo !== 'revisando' && equipo) datos.push(['A cargo de', equipo]);
+  // El archivo de la versión que llegó y su carpeta de Drive (tanda 6).
+  if (grupo === 'esperando' || grupo === 'revisando') {
+    const version = versionVigente(entregable);
+    const carpeta = version?.archivo?.carpeta ?? carpetaDeEntregable(data, entregable);
+    if (version?.archivo?.nombre) datos.push(['Archivo', version.archivo.nombre]);
+    if (carpeta != null) datos.push(['Carpeta', `Carpeta ${carpeta}`]);
+  }
   // Un avance de un entregable formal lo dice (dueño, 1 oct).
   const formal = entregable.avanceDe ? (proyecto.entregables ?? []).find((item) => item.id === entregable.avanceDe) : null;
   if (formal) datos.push(['Avance de', formal.nombre]);
@@ -167,7 +175,7 @@ export default function RevisionProductos({ data, mutate, hoy, navegar }) {
     });
   };
   const abrir = (item) => navegar?.(`/proyectos/${encodeURIComponent(item.proyecto.id)}/insumos-entregables?entregable=${encodeURIComponent(item.entregable.id)}`);
-  const acciones = { hoy, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onAbrir: abrir };
+  const acciones = { hoy, data, personaDe, onEmpezar: empezar, onVistoBueno: vistoBueno, onDevolver: setDevolviendo, onRecibir: recibir, onAbrir: abrir };
 
   const tuResponsabilidad = bandeja.esperando.length + bandeja.revisando.length;
   const delEquipo = bandeja.vencidas.length + bandeja.corrigiendo.length;
