@@ -803,17 +803,38 @@ export function demasiadoLargaParaMicro(fila) {
   return diasLaborables(inicio, fila.end > inicio ? fila.end : inicio).length > MAX_DIAS_MICRO;
 }
 
-export function puedeSerMicro(activities, key) {
+// Al reimportar, una fila que coincide con una macro que ya tiene micros
+// propias (no del archivo) o tareas que se repiten no puede pasar a micro:
+// la conversión no la haría. Devuelve las claves de esas filas.
+export function filasQueSiguenComoMacro(data, projectId, plan) {
+  if (!data || !projectId || !plan?.activities?.length) return new Set();
+  const { items } = compararCronogramaImportado(data, projectId, plan);
+  const usadas = new Set(items.map((item) => item.existingId).filter(Boolean));
+  const macros = new Set((data.macros ?? []).filter((m) => m.proyectoId === projectId).map((m) => m.id));
+  const conHijas = new Set([
+    ...(data.micros ?? []).filter((mi) => macros.has(mi.macroId) && !usadas.has(mi.id)).map((mi) => mi.macroId),
+    ...(data.tareasFijas ?? []).filter((t) => macros.has(t?.macroId)).map((t) => t.macroId),
+  ]);
+  return new Set(items.filter((item) => conHijas.has(item.existingId)).map((item) => item.key));
+}
+
+// Quita la marca de micro a las filas que no pueden serlo (vista y aplicación coinciden).
+export function sinMicrosBloqueadas(activities, bloqueadas) {
+  if (!bloqueadas?.size) return activities;
+  return activities.map((a) => (bloqueadas.has(a.key) && a.microDe ? { ...a, microDe: null, microManual: false } : a));
+}
+
+export function puedeSerMicro(activities, key, bloqueadas = null) {
   const fila = activities.find((a) => a.key === key);
-  if (!fila || fila.nueva || fila.serie || demasiadoLargaParaMicro(fila)) return false;
+  if (!fila || fila.nueva || fila.serie || demasiadoLargaParaMicro(fila) || bloqueadas?.has(key)) return false;
   return !ordenDeMacros(activities).some((g) => g.macro.key === key && g.micros.length);
 }
 
-export function moverFila(activities, key, padreKey) {
+export function moverFila(activities, key, padreKey, bloqueadas = null) {
   if (key === padreKey) return activities;
   if (padreKey) {
     const padre = activities.find((a) => a.key === padreKey);
-    if (!padre || padre.include === false || padreDeMicro(activities, padre) || !puedeSerMicro(activities, key)) return activities;
+    if (!padre || padre.include === false || padreDeMicro(activities, padre) || !puedeSerMicro(activities, key, bloqueadas)) return activities;
   }
   return activities.map((a) => (a.key === key ? { ...a, microDe: padreKey ?? null, microManual: true } : a));
 }

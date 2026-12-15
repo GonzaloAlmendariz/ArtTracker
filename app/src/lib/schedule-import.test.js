@@ -376,3 +376,26 @@ test('L5 ordenar: una fila de más de 4 días hábiles no entra como micro', asy
   const alargada = moverFila(filas, 'C', 'A').map((f) => (f.key === 'C' ? { ...f, end: '2026-07-20' } : f));
   assert.equal(padreDeMicro(alargada, alargada[2]), null);
 });
+
+test('L5 ordenar: al reimportar, una fila cuya macro ya tiene micros propias sigue como macro', async () => {
+  const { filasQueSiguenComoMacro, moverFila, puedeSerMicro, sinMicrosBloqueadas } = await import('./schedule-import.js');
+  const data = {
+    macros: [
+      { id: 'm1', proyectoId: 'p', nombre: 'Campo', inicio: '2026-07-01', fin: '2026-07-31' },
+      { id: 'm2', proyectoId: 'p', nombre: 'Supervisión', inicio: '2026-07-06', fin: '2026-07-08' },
+      { id: 'm3', proyectoId: 'p', nombre: 'Reunión', inicio: '2026-07-13', fin: '2026-07-13' },
+    ],
+    micros: [{ id: 'local', proyectoId: 'p', macroId: 'm2', fecha: '2026-07-06', dias: 1 }],
+    tareasFijas: [{ id: 't', macroId: 'm3' }],
+  };
+  const plan = { activities: [
+    { key: 'a', name: 'Campo', signature: 'x|campo', start: '2026-07-01', end: '2026-07-31' },
+    { key: 'b', name: 'Supervisión', signature: 'x|sup', start: '2026-07-06', end: '2026-07-08', microDe: 'a' },
+    { key: 'c', name: 'Reunión', signature: 'x|reu', start: '2026-07-13', end: '2026-07-13' },
+  ] };
+  const bloqueadas = filasQueSiguenComoMacro(data, 'p', plan);
+  assert.deepEqual([...bloqueadas].sort(), ['b', 'c']);
+  assert.equal(puedeSerMicro(plan.activities, 'c', bloqueadas), false);
+  assert.equal(moverFila(plan.activities, 'c', 'a', bloqueadas), plan.activities);
+  assert.equal(sinMicrosBloqueadas(plan.activities, bloqueadas)[1].microDe, null);
+});

@@ -5,7 +5,7 @@ import AppDialogHeader from '../../components/AppDialogHeader.jsx';
 import { AppDataTable } from '../../components/ui.jsx';
 import { fmtCorto, fmtLargo, hoyISO } from '../../lib/domain.js';
 import { aplicarReimportacion, planReimportacion } from '../../lib/operaciones/reimportar.js';
-import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, conFechasDeMacrosOrdenadas, normalizarTexto } from '../../lib/schedule-import.js';
+import { FASES_IMPORTACION, analizarLibroCronograma, compararCronogramaImportado, conFechasDeMacrosOrdenadas, filasQueSiguenComoMacro, normalizarTexto, sinMicrosBloqueadas } from '../../lib/schedule-import.js';
 import OrdenarImportacion from './OrdenarImportacion.jsx';
 import { aplicarImportacionCronograma, feriadosParaImportacion } from '../../lib/schedule-import-apply.js';
 import { activityFieldLabel, activityFieldValidity } from '../../lib/schedule-import-accessibility.js';
@@ -151,13 +151,17 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
     setConfirmed(false);
   };
 
+  // Al reimportar, las filas cuya macro ya tiene micros propias siguen como macro.
+  const bloqueadas = useMemo(() => (plan && projectId && existingCount > 0
+    ? filasQueSiguenComoMacro(data, projectId, plan) : new Set()), [data, projectId, plan, existingCount]);
+  const actividadesOrdenables = useMemo(() => (plan ? sinMicrosBloqueadas(plan.activities, bloqueadas) : []), [plan, bloqueadas]);
   const reviewedPlan = useMemo(() => plan ? {
     ...plan,
-    activities: conFechasDeMacrosOrdenadas(plan.activities).map((activity) => ({
+    activities: conFechasDeMacrosOrdenadas(actividadesOrdenables).map((activity) => ({
       ...activity,
       responsibleId: mappings[activity.responsibleRaw] || null,
     })),
-  } : null, [mappings, plan]);
+  } : null, [mappings, plan, actividadesOrdenables]);
   const selectedActivities = reviewedPlan?.activities.filter((item) => item.include !== false) ?? [];
   const invalidActivities = selectedActivities.filter((item) => !item.name.trim() || !item.phase || !item.start || !item.end || item.end < item.start);
   const comparison = useMemo(() => reviewedPlan && projectId
@@ -335,7 +339,7 @@ export default function ScheduleImportDialog({ data, defaultProjectId, onClose, 
       </div>}
 
       {step === 3 && plan && <div className="schedule-import-stage is-review">
-        <OrdenarImportacion activities={plan.activities} phaseOptions={phaseOptions}
+        <OrdenarImportacion activities={actividadesOrdenables} bloqueadas={bloqueadas} phaseOptions={phaseOptions}
           onChange={(activities) => { setPlan((current) => ({ ...current, activities })); setConfirmed(false); }} />
       </div>}
 

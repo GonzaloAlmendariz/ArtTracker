@@ -16,7 +16,7 @@ function Fechas({ fila }) {
   return <span className="schedule-ordenar-fechas tnum">{fila.start === fila.end ? fmtCorto(fila.start) : `${fmtCorto(fila.start)} al ${fmtCorto(fila.end)}`}</span>;
 }
 
-function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, onMover, onQuitar, arrastre }) {
+function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, bloqueada, onMover, onQuitar, arrastre }) {
   const destinosValidos = destinos.filter((g) => g.macro.key !== fila.key);
   return <div
     className={`schedule-ordenar-fila ${esMicro ? 'is-micro' : 'is-macro'} ${arrastre.key === fila.key ? 'is-arrastrando' : ''}`}
@@ -31,7 +31,8 @@ function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, onMover, onQ
     <Fechas fila={fechas} />
     <select aria-label={`Dónde va «${fila.name}»`} value={padreKey ?? COMO_MACRO}
       disabled={!esMicro && !movible}
-      title={!esMicro && demasiadoLargaParaMicro(fila) ? `Dura más de ${MAX_DIAS_MICRO} días hábiles: queda como macro` : undefined}
+      title={esMicro || movible ? undefined : bloqueada ? 'En el proyecto ya tiene micros o tareas que se repiten: queda como macro'
+        : demasiadoLargaParaMicro(fila) ? `Dura más de ${MAX_DIAS_MICRO} días hábiles: queda como macro` : undefined}
       onChange={(event) => onMover(fila.key, event.target.value || null)}>
       <option value={COMO_MACRO}>Es macro</option>
       {destinosValidos.map((g) => <option key={g.macro.key} value={g.macro.key}>{`Micro de «${g.macro.name}»`}</option>)}
@@ -40,7 +41,7 @@ function Fila({ fila, fechas, esMicro, destinos, padreKey, movible, onMover, onQ
   </div>;
 }
 
-export default function OrdenarImportacion({ activities, phaseOptions, onChange }) {
+export default function OrdenarImportacion({ activities, bloqueadas, phaseOptions, onChange }) {
   const [arrastrando, setArrastrando] = useState(null);
   const [sobre, setSobre] = useState(null);
   const [agregando, setAgregando] = useState(false);
@@ -56,7 +57,7 @@ export default function OrdenarImportacion({ activities, phaseOptions, onChange 
     empezar: (key) => { setTimeout(() => setArrastrando(key), 0); },
     terminar: () => { setArrastrando(null); setSobre(null); },
   };
-  const mover = (key, padreKey) => onChange(moverFila(activities, key, padreKey));
+  const mover = (key, padreKey) => onChange(moverFila(activities, key, padreKey, bloqueadas));
   const soltarEn = (padreKey) => (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -65,7 +66,7 @@ export default function OrdenarImportacion({ activities, phaseOptions, onChange 
     arrastre.terminar();
   };
   const puedeSoltar = (padreKey) => arrastrando && arrastrando !== padreKey
-    && (padreKey === null || puedeSerMicro(activities, arrastrando));
+    && (padreKey === null || puedeSerMicro(activities, arrastrando, bloqueadas));
   const zona = (padreKey) => ({
     onDragOver: (event) => {
       if (!puedeSoltar(padreKey)) return;
@@ -103,9 +104,9 @@ export default function OrdenarImportacion({ activities, phaseOptions, onChange 
     <div className="schedule-ordenar-lista">
       {arrastraMicro && <div className={`schedule-ordenar-raiz ${sobre === 'raiz' ? 'is-sobre' : ''}`} {...zona(null)}>Suelta aquí para que sea macro</div>}
       {grupos.map(({ macro, micros: hijas }) => {
-        const movible = puedeSerMicro(activities, macro.key);
+        const movible = puedeSerMicro(activities, macro.key, bloqueadas);
         return <div key={macro.key} className={`schedule-ordenar-grupo ${sobre === macro.key ? 'is-sobre' : ''}`} {...zona(macro.key)}>
-          <Fila fila={macro} fechas={fechas.get(macro.key)} esMicro={false} destinos={grupos} padreKey={null} movible={movible}
+          <Fila fila={macro} fechas={fechas.get(macro.key)} esMicro={false} destinos={grupos} padreKey={null} movible={movible} bloqueada={bloqueadas?.has(macro.key)}
             onMover={mover} onQuitar={macro.nueva && !hijas.length ? (key) => onChange(quitarMacroNueva(activities, key)) : null} arrastre={arrastre} />
           {hijas.map((micro) => <Fila key={micro.key} fila={micro} fechas={fechas.get(micro.key)} esMicro destinos={grupos} padreKey={macro.key}
             movible onMover={mover} onQuitar={null} arrastre={arrastre} />)}
