@@ -268,7 +268,11 @@ export function resumenManana(d, { hoy, dias = 7, maximo = 5 } = {}) {
 // controles, oportunidades, lecciones, la bitácora (notas del dueño), el
 // calendario, el cierre del día, los reportes del equipo, los ajustes (salvo
 // los nombres públicos del espacio) y los secretos.
-export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'llegoSinHora', 'pauta']);
+export const CAMPOS_RONDA_EQUIPO = Object.freeze([...CAMPOS_RONDA, 'enviadoPor', 'comentarios', 'llegoSinHora', 'pauta', 'cambios']);
+// Del archivo de cada versión el equipo ve lo que necesita para su historial
+// y para abrirlo en el visor: id, nombre, fecha de cambio y enlace. Google
+// sigue decidiendo quién puede verlo. La carpeta (mapa de gestión) no sale.
+export const CAMPOS_ARCHIVO_EQUIPO = Object.freeze(['id', 'nombre', 'modificado', 'enlace']);
 // La conversación de cada entregable (tanda 6): el equipo la lee entera.
 export const CAMPOS_MENSAJE_EQUIPO = Object.freeze(['id', 'en', 'autorId', 'texto', 'ronda', 'borradoEn']);
 export const CAMPOS_OBSERVACION_EQUIPO = Object.freeze(['id', 'texto', 'estado']);
@@ -279,6 +283,7 @@ const elegir = (o, campos) => Object.fromEntries(campos.filter((c) => o?.[c] !==
 const rondaEquipo = (r) => {
   const limpia = elegir(r, CAMPOS_RONDA_EQUIPO);
   if (Array.isArray(r?.observaciones)) limpia.observaciones = r.observaciones.map((o) => elegir(o, CAMPOS_OBSERVACION_EQUIPO));
+  if (r?.archivo && typeof r.archivo === 'object') limpia.archivo = elegir(r.archivo, CAMPOS_ARCHIVO_EQUIPO);
   return limpia;
 };
 
@@ -288,8 +293,14 @@ const rondaEquipo = (r) => {
 const marcaNoAplica = (limpio, original) => (original?.noAplica
   ? { ...limpio, noAplica: quitarVacios({ en: original.noAplica.en ?? null }) }
   : limpio);
+// Cuándo quedó hecha y quiénes la hicieron (el ritmo semanal de cada persona,
+// tanda 11), sin quién lo confirmó ni el historial.
+const CAMPOS_REALIZACION_EQUIPO = Object.freeze(['confirmadoEn', 'responsableIds']);
 const marcasDeActividad = (limpia, original) => {
-  const conMarca = marcaNoAplica(limpia, original);
+  const conHecha = original?.realizacion?.confirmadoEn
+    ? { ...limpia, realizacion: elegir(original.realizacion, CAMPOS_REALIZACION_EQUIPO) }
+    : limpia;
+  const conMarca = marcaNoAplica(conHecha, original);
   return esperaActiva(original)
     ? { ...conMarca, espera: quitarVacios({ esperando: true, desde: original.espera.desde, hasta: original.espera.hasta }) }
     : conMarca;

@@ -1,0 +1,194 @@
+// Bandeja de novedades (versión 2, tanda 10): lo que cambió y te importa,
+// en un solo lugar. Lo escribe el servidor al guardar cada cambio y al mirar
+// Drive (servicios/web/src/novedades.js); aquí solo se lee, se marca leído y
+// se enciende o apaga el resumen por correo de cada mañana.
+//
+// Abrir la vista no marca nada: se marca al ir a una novedad (hasta esa) o
+// con «Marcar todo como leído».
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button } from '@astryxdesign/core/Button';
+import { Switch } from '@astryxdesign/core/Switch';
+import { useStore } from '../../lib/store.jsx';
+import { hoyISO } from '../../lib/domain.js';
+import { cuandoConHora } from '../../lib/revision.js';
+import { diaEnZona } from '../../lib/operaciones/reloj.js';
+import { agruparPorDia } from '../../lib/novedades.js';
+import { avisarNoLeidas } from '../../lib/novedades-sin-leer.js';
+import { EmptyState, PageHeader } from '../../components/ui.jsx';
+import { Dialog } from '../../components/DialogoFormulario.jsx';
+import AppDialogHeader from '../../components/AppDialogHeader.jsx';
+import {
+  IconNovedades, IconNovedadAsignado, IconNovedadComentario, IconNovedadDrive, IconNovedadMencion,
+  IconNovedadObservaciones, IconNovedadParaRevisar, IconNovedadPlazo, IconNovedadPropuesta, IconNovedadVistoBueno,
+} from '../../lib/icons.js';
+import './novedades.css';
+
+const ICONO = {
+  asignado: IconNovedadAsignado,
+  observaciones: IconNovedadObservaciones,
+  visto_bueno: IconNovedadVistoBueno,
+  para_revisar: IconNovedadParaRevisar,
+  plazo: IconNovedadPlazo,
+  comentario: IconNovedadComentario,
+  propuesta: IconNovedadPropuesta,
+  drive: IconNovedadDrive,
+  mencion: IconNovedadMencion,
+};
+const diaLocal = (iso) => diaEnZona(new Date(iso), Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+export default function Novedades({ navegar }) {
+  const { novedades: api } = useStore();
+  const hoy = hoyISO();
+  const [estado, setEstado] = useState({ cargando: true, error: null, novedades: [], noLeidas: 0, preferencias: { correoDiario: true }, correo: { configurado: false } });
+  const [vistaPrevia, setVistaPrevia] = useState(null);
+  const [aviso, setAviso] = useState(null);
+
+  const cargar = useCallback(async () => {
+    if (!api) return;
+    const r = await api.estado();
+    if (r.ok) {
+      setEstado({ cargando: false, error: null, novedades: r.novedades ?? [], noLeidas: r.noLeidas ?? 0, preferencias: r.preferencias ?? { correoDiario: true }, correo: r.correo ?? { configurado: false } });
+      avisarNoLeidas(r.noLeidas ?? 0);
+    } else {
+      setEstado((previo) => ({ ...previo, cargando: false, error: r.error }));
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void cargar();
+    const reloj = setInterval(cargar, 60_000);
+    return () => clearInterval(reloj);
+  }, [cargar]);
+
+  const grupos = useMemo(() => agruparPorDia(estado.novedades, { hoy, diaDe: diaLocal }), [estado.novedades, hoy]);
+
+  const marcar = async (hasta = null) => {
+    const r = await api.marcarLeido(hasta);
+    if (!r.ok) { setAviso(r.error); return; }
+    setEstado((previo) => ({
+      ...previo,
+      noLeidas: r.noLeidas,
+      novedades: previo.novedades.map((n) => ({ ...n, leida: n.leida || n.en <= r.leidoHasta })),
+    }));
+    avisarNoLeidas(r.noLeidas);
+  };
+  const ir = async (n) => {
+    if (!n.leida) await marcar(n.en);
+    if (n.ruta) navegar?.(n.ruta);
+  };
+  const cambiarCorreo = async (valor) => {
+    setEstado((previo) => ({ ...previo, preferencias: { ...previo.preferencias, correoDiario: valor } }));
+    const r = await api.preferencias({ correoDiario: valor });
+    if (!r.ok) {
+      setAviso(r.error);
+      setEstado((previo) => ({ ...previo, preferencias: { ...previo.preferencias, correoDiario: !valor } }));
+    }
+  };
+  const verCorreo = async () => {
+    const r = await api.resumen();
+    setVistaPrevia(r.ok ? r : { error: r.error });
+  };
+
+  if (!api) {
+    return (
+      <div className="page-frame novedades-frame">
+        <PageHeader eyebrow="Hoy" title="Novedades" />
+        <EmptyState Icon={IconNovedades} title="Las novedades necesitan el servidor" description="Funcionan en la web y en la app conectada al servidor, en Ajustes › Servidor." />
+      </div>
+    );
+  }
+  if (estado.error && !estado.novedades.length) {
+    return (
+      <div className="page-frame novedades-frame">
+        <PageHeader eyebrow="Hoy" title="Novedades" />
+        <EmptyState Icon={IconNovedades} title="Las novedades no están disponibles" description={estado.error} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-frame novedades-frame">
+      <PageHeader
+        eyebrow="Hoy"
+        title="Novedades"
+        meta={estado.noLeidas > 0 ? `${estado.noLeidas} sin leer` : null}
+        action={estado.noLeidas > 0 ? <Button label="Marcar todo como leído" variant="secondary" size="sm" onClick={() => marcar()} /> : null}
+      />
+      {aviso && <p className="novedades-aviso" role="alert">{aviso}</p>}
+
+      <div className="novedades">
+        <section className="novedades-lista" aria-label="Novedades" aria-busy={estado.cargando || undefined}>
+          {!estado.cargando && !grupos.length && (
+            <EmptyState Icon={IconNovedades} variant="compact" title="No hay novedades" description="Aquí aparece lo que cambie en tu trabajo: lo que te asignan, lo que vuelve con observaciones y lo que llega a Drive." />
+          )}
+          {grupos.map((g) => (
+            <section key={g.dia} className="novedades-dia" aria-label={g.titulo}>
+              <h2 className="micro-label">{g.titulo}</h2>
+              <ul>
+                {g.novedades.map((n) => {
+                  const Icono = ICONO[n.tipo] ?? IconNovedades;
+                  return (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        className="novedad"
+                        data-no-leida={n.leida ? undefined : ''}
+                        data-tipo={n.tipo}
+                        onClick={() => ir(n)}
+                        aria-label={`${n.leida ? '' : 'Sin leer: '}${n.texto}${n.proyecto ? `, ${n.proyecto}` : ''}`}
+                      >
+                        <span className="novedad-icono" aria-hidden="true"><Icono /></span>
+                        <span className="novedad-cuerpo">
+                          <span className="novedad-texto">{n.texto}</span>
+                          {n.detalle && <span className="novedad-detalle">{n.detalle}</span>}
+                          <span className="novedad-pie">
+                            {n.proyecto && <span className="novedad-proyecto">{n.proyecto}</span>}
+                            <time className="tnum" dateTime={n.en}>{cuandoConHora(n.en, hoy)}</time>
+                          </span>
+                        </span>
+                        {!n.leida && <span className="novedad-marca">Nueva</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </section>
+
+        <aside className="novedades-correo" aria-label="Resumen por correo">
+          <h2 className="micro-label">Resumen por correo</h2>
+          <Switch
+            label="Recibir un resumen cada mañana"
+            value={estado.preferencias.correoDiario}
+            onChange={cambiarCorreo}
+          />
+          <p className="novedades-nota">
+            Llega a la hora en que empieza tu jornada, solo en tus días de trabajo y solo si tienes algo pendiente o novedades sin leer.
+          </p>
+          {!estado.correo.configurado && (
+            <p className="novedades-nota">El envío por correo todavía no está activo en el servidor; mientras tanto, todo queda aquí.</p>
+          )}
+          <Button label="Ver el correo de hoy" variant="ghost" size="sm" onClick={verCorreo} />
+        </aside>
+      </div>
+
+      {vistaPrevia && (
+        <Dialog isOpen onOpenChange={(abierto) => !abierto && setVistaPrevia(null)} purpose="info" width="var(--dialog-width-form)">
+          <AppDialogHeader title="El correo de hoy" onClose={() => setVistaPrevia(null)} />
+          <div className="astryx-dialog-cuerpo novedades-vista-previa">
+            {vistaPrevia.error
+              ? <p>{vistaPrevia.error}</p>
+              : (
+                <>
+                  <p className="novedades-asunto"><strong>Asunto:</strong> {vistaPrevia.asunto}</p>
+                  {vistaPrevia.vacio && <p className="novedades-nota">Hoy no saldría: no tienes nada pendiente ni novedades sin leer.</p>}
+                  <pre className="novedades-texto-correo">{vistaPrevia.texto}</pre>
+                </>
+              )}
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,228 @@
+// Bandeja de novedades (versión 2, tanda 10): rutas /api/novedades/*, las
+// bandejas guardadas y el aviso que deja cada guardado.
+//
+//   GET  /api/novedades               tus novedades (las tuyas y, si coordinas,
+//                                     las de coordinación), cuántas sin leer y
+//                                     tus preferencias
+//   POST /api/novedades/leido         { hasta? } marca leído hasta ese instante
+//                                     (sin `hasta`, todo)
+//   POST /api/novedades/preferencias  { correoDiario } enciende o apaga tu
+//                                     resumen por correo
+//   GET  /api/novedades/resumen       cómo se verá tu correo de hoy
+//
+// Quién entra: como en el chat, coordinación siempre y el equipo solo con
+// «Abrir la app al equipo» encendido y una sesión que sea de una persona.
+//
+// Almacén: una bandeja por destinatario en novedades/bandejas/<para>.json (las
+// MAX_EN_BANDEJA más nuevas de los últimos DIAS_EN_BANDEJA días; leerla es una
+// sola lectura) y el estado de cada lector en novedades/estado/<lector>.json
+// ({ leidoHasta, correoDiario, ultimoCorreo }). El estado vive fuera de los
+// datos para que el equipo, que no edita los datos, pueda marcar leído y
+// apagar su correo.
+import { bucketDe } from './almacen-do.js';
+import { leer } from './datos.js';
+import { quienEnElChat } from './chat.js';
+import { rolDeUsuario } from './equipo.js';
+import { correoConfigurado } from './correo.js';
+import { quienEs } from '../../../app/src/lib/identidad.js';
+import {
+  novedadesDelCambio, normalizarNovedad, PARA_COORDINACION,
+} from '../../../app/src/lib/novedades.js';
+import { resumenDelDia } from '../../../app/src/lib/resumen-diario.js';
+import { diaEnZona } from '../../../app/src/lib/operaciones/reloj.js';
+
+export const PREFIJO_BANDEJAS = 'novedades/bandejas/';
+export const PREFIJO_ESTADO = 'novedades/estado/';
+export const MAX_EN_BANDEJA = 200;
+export const DIAS_EN_BANDEJA = 60;
+const REINTENTOS = 4;
+
+const CABECERAS = {
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+  'x-robots-tag': 'noindex',
+  'content-type': 'application/json; charset=utf-8',
+};
+const json = (cuerpo, estado = 200) => new Response(JSON.stringify(cuerpo), { status: estado, headers: CABECERAS });
+const falla = (estado, codigo, error) => json({ ok: false, codigo, error }, estado);
+const lista = (v) => (Array.isArray(v) ? v : []);
+
+export const claveBandeja = (para) => `${PREFIJO_BANDEJAS}${encodeURIComponent(para)}.json`;
+export const claveEstado = (lector) => `${PREFIJO_ESTADO}${encodeURIComponent(lector)}.json`;
+
+async function leerJson(bucket, clave) {
+  const objeto = await bucket.get(clave);
+  if (!objeto) return { valor: null, etag: null };
+  try { return { valor: JSON.parse(await objeto.text()), etag: objeto.httpEtag }; } catch { return { valor: null, etag: objeto.httpEtag }; }
+}
+
+// Lee, cambia y escribe con la condición del etag; reintenta si otro escribió.
+async function actualizarJson(bucket, clave, cambiar) {
+  for (let intento = 0; intento < REINTENTOS; intento += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    const { valor, etag } = await leerJson(bucket, clave);
+    const nuevo = cambiar(valor);
+    const onlyIf = new Headers(etag ? { 'if-match': etag } : { 'if-none-match': '*' });
+    // eslint-disable-next-line no-await-in-loop
+    const r = await bucket.put(clave, JSON.stringify(nuevo), { onlyIf, httpMetadata: { contentType: 'application/json' } });
+    if (r) return nuevo;
+  }
+  throw new Error(`No se pudo actualizar ${clave}: muchos cambios a la vez.`);
+}
+
+const recortarBandeja = (items, ahora) => {
+  const limite = new Date(ahora - DIAS_EN_BANDEJA * 86400000).toISOString();
+  const vistos = new Set();
+  return items
+    .filter((n) => n && n.en >= limite && !vistos.has(n.id) && vistos.add(n.id))
+    .sort((a, b) => b.en.localeCompare(a.en))
+    .slice(0, MAX_EN_BANDEJA);
+};
+
+// Guarda novedades en la bandeja de cada destinatario. Nunca lanza: avisar no
+// puede hacer fallar el guardado que ya ocurrió. Devuelve cuántas guardó.
+export async function guardarNovedades(bucket, novedades, { ahora = Date.now() } = {}) {
+  const porPara = new Map();
+  for (const n of lista(novedades).map(normalizarNovedad).filter(Boolean)) {
+    if (!porPara.has(n.para)) porPara.set(n.para, []);
+    porPara.get(n.para).push(n);
+  }
+  let guardadas = 0;
+  for (const [para, nuevas] of porPara) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await actualizarJson(bucket, claveBandeja(para), (previa) => ({
+        novedades: recortarBandeja([...nuevas, ...lista(previa?.novedades)], ahora),
+      }));
+      guardadas += nuevas.length;
+    } catch (e) {
+      console.error('No se pudieron guardar las novedades:', e);
+    }
+  }
+  return guardadas;
+}
+
+// Las novedades de varias bandejas juntas, de la más nueva a la más vieja.
+export async function leerBandejas(bucket, paras) {
+  const todas = [];
+  for (const para of new Set(paras)) {
+    // eslint-disable-next-line no-await-in-loop
+    const { valor } = await leerJson(bucket, claveBandeja(para));
+    todas.push(...lista(valor?.novedades));
+  }
+  return todas.sort((a, b) => String(b.en).localeCompare(String(a.en)));
+}
+
+export async function leerEstado(bucket, lector) {
+  const { valor } = await leerJson(bucket, claveEstado(lector));
+  return {
+    leidoHasta: typeof valor?.leidoHasta === 'string' ? valor.leidoHasta : null,
+    correoDiario: valor?.correoDiario !== false,
+    ultimoCorreo: typeof valor?.ultimoCorreo === 'string' ? valor.ultimoCorreo : null,
+  };
+}
+
+export const cambiarEstado = (bucket, lector, cambio) => actualizarJson(bucket, claveEstado(lector), (previo) => ({ ...(previo ?? {}), ...cambio }));
+
+export const conLeidas = (novedades, leidoHasta) => novedades.map((n) => ({ ...n, leida: Boolean(leidoHasta && n.en <= leidoHasta) }));
+
+// Lo que deja un guardado en las bandejas. `usuario`: quien guardó (la sesión).
+export async function avisarCambio(env, antes, despues, usuario, { ahora = Date.now() } = {}) {
+  try {
+    if (!antes || !despues) return 0;
+    const yo = usuario?.abierto ? { personaId: null, nombre: null } : quienEs(despues, usuario);
+    const novedades = novedadesDelCambio(antes, despues, {
+      autor: { personaId: yo.personaId, nombre: yo.nombre, rol: rolDeUsuario(usuario) },
+      en: new Date(ahora).toISOString(),
+    });
+    if (!novedades.length) return 0;
+    return await guardarNovedades(bucketDe(env), novedades, { ahora });
+  } catch (e) {
+    console.error('No se pudieron preparar las novedades del guardado:', e);
+    return 0;
+  }
+}
+
+// Bandejas que lee quien llama: la suya y, si coordina, la de coordinación.
+export const bandejasDe = (quien) => [
+  ...(quien.personaId ? [quien.personaId] : []),
+  ...(quien.rol === 'coordinacion' ? [PARA_COORDINACION] : []),
+];
+
+async function cuerpoJson(request) {
+  try { return JSON.parse((await request.text()) || '{}'); } catch { return null; }
+}
+
+function mismoOrigen(request) {
+  const sitio = request.headers.get('sec-fetch-site');
+  if (sitio) return sitio === 'same-origin';
+  const origen = request.headers.get('origin');
+  return !origen || origen === new URL(request.url).origin;
+}
+
+// Responde las rutas /api/novedades/*; null si la ruta no es suya.
+export async function rutaNovedades(request, env, usuario, ruta, { ahora = Date.now() } = {}) {
+  if (ruta !== '/api/novedades' && !ruta.startsWith('/api/novedades/')) return null;
+  const bucket = bucketDe(env);
+  const leido = await leer(bucket);
+  const datos = leido ? JSON.parse(leido.texto) : null;
+  const quien = quienEnElChat(datos, usuario);
+  if (quien.error) return quien.error;
+  const metodo = request.method;
+
+  if (ruta === '/api/novedades') {
+    if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
+    const estado = await leerEstado(bucket, quien.clave);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado.leidoHasta);
+    return json({
+      ok: true,
+      novedades,
+      noLeidas: novedades.filter((n) => !n.leida).length,
+      preferencias: { correoDiario: estado.correoDiario },
+      correo: { configurado: correoConfigurado(env) },
+    });
+  }
+
+  if (ruta === '/api/novedades/leido') {
+    if (metodo !== 'POST') return falla(405, 'metodo', 'Método no permitido.');
+    if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede marcar leído.');
+    const cuerpo = await cuerpoJson(request);
+    if (!cuerpo) return falla(400, 'invalida', 'JSON no válido.');
+    const tope = new Date(ahora).toISOString();
+    const pedido = typeof cuerpo.hasta === 'string' && !Number.isNaN(Date.parse(cuerpo.hasta)) ? new Date(cuerpo.hasta).toISOString() : tope;
+    const hasta = pedido > tope ? tope : pedido;
+    // Marcar leído nunca vuelve atrás: el máximo se calcula contra lo leído en
+    // cada intento de la escritura condicional (dos pestañas a la vez).
+    const guardado = await actualizarJson(bucket, claveEstado(quien.clave), (previo) => {
+      const anterior = typeof previo?.leidoHasta === 'string' ? previo.leidoHasta : null;
+      return { ...(previo ?? {}), leidoHasta: anterior && anterior > hasta ? anterior : hasta };
+    });
+    const { leidoHasta } = guardado;
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), leidoHasta);
+    return json({ ok: true, leidoHasta, noLeidas: novedades.filter((n) => !n.leida).length });
+  }
+
+  if (ruta === '/api/novedades/preferencias') {
+    if (metodo !== 'POST') return falla(405, 'metodo', 'Método no permitido.');
+    if (!mismoOrigen(request)) return falla(403, 'no_permitida', 'Solo la propia app puede cambiar tus avisos.');
+    const cuerpo = await cuerpoJson(request);
+    if (!cuerpo || typeof cuerpo.correoDiario !== 'boolean') return falla(400, 'invalida', 'Indica correoDiario: true o false.');
+    await cambiarEstado(bucket, quien.clave, { correoDiario: cuerpo.correoDiario });
+    return json({ ok: true, preferencias: { correoDiario: cuerpo.correoDiario } });
+  }
+
+  if (ruta === '/api/novedades/resumen') {
+    if (metodo !== 'GET') return falla(405, 'metodo', 'Método no permitido.');
+    const estado = await leerEstado(bucket, quien.clave);
+    const novedades = conLeidas(await leerBandejas(bucket, bandejasDe(quien)), estado.leidoHasta);
+    const hoy = diaEnZona(new Date(ahora));
+    const resumen = resumenDelDia(datos, {
+      personaId: quien.personaId, nombre: quien.nombre, coordinacion: quien.rol === 'coordinacion', novedades: novedades.filter((n) => !n.leida), hoy,
+      urlApp: new URL('/', request.url).href,
+    });
+    return json({ ok: true, ...resumen });
+  }
+
+  return falla(404, 'no_existe', 'No existe esa ruta.');
+}

@@ -21,3 +21,58 @@ test('el autor sale de la persona, de la sesión o del nombre guardado', () => {
   assert.equal(nombreDeAutor({ autorId: 'r2' }, ctx), 'Luis');
   assert.equal(nombreDeAutor({ autorNombre: 'Coordinación' }, ctx), 'Coordinación');
 });
+
+test('iniciales y vista previa', async () => {
+  const { iniciales, vistaPrevia } = await import('./chat.js');
+  assert.equal(iniciales('Diana Rivas Soto'), 'DS');
+  assert.equal(iniciales('equipo'), 'E');
+  assert.equal(iniciales(''), '?');
+  const estado = { yo: { personaId: 'p1', nombre: 'Ana' }, personas: [{ id: 'p2', nombre: 'Luis Pérez' }] };
+  assert.equal(vistaPrevia({ tipo: 'general', ultimo: { autorId: 'p2', texto: 'Hola\n equipo' } }, estado), 'Luis: Hola equipo');
+  assert.equal(vistaPrevia({ tipo: 'general', ultimo: { autorId: 'p1', texto: 'ok' } }, estado), 'Tú: ok');
+  assert.equal(vistaPrevia({ tipo: 'directo', ultimo: { autorId: 'p2', texto: 'ok' } }, estado), 'ok');
+  assert.equal(vistaPrevia({ tipo: 'directo' }, estado), 'Escribe el primer mensaje');
+  assert.equal(vistaPrevia({ tipo: 'general', ultimo: { autorId: 'p2', texto: 'x', borradoEn: 'y' } }, estado), 'Mensaje borrado');
+});
+
+test('canales recientes y mensajes agrupados', async () => {
+  const { canalesRecientes, agruparMensajes } = await import('./chat.js');
+  const orden = canalesRecientes([
+    { id: 'd:a+b', tipo: 'directo', nombre: 'B' },
+    { id: 'p:1', tipo: 'proyecto', nombre: 'Uno', ultimo: { en: '2026-12-15T10:00:00Z' } },
+    { id: 'general', tipo: 'general', nombre: 'General' },
+  ]).map((c) => c.id);
+  assert.deepEqual(orden, ['p:1', 'general', 'd:a+b']);
+  const grupos = agruparMensajes([
+    { id: '1', autorId: 'a', en: '2026-12-15T10:00:00Z' },
+    { id: '2', autorId: 'a', en: '2026-12-15T10:03:00Z' },
+    { id: '3', autorId: 'b', en: '2026-12-15T10:04:00Z' },
+    { id: '4', autorId: 'b', en: '2026-12-15T10:20:00Z' },
+  ]);
+  assert.deepEqual(grupos.map((g) => g.mensajes.map((m) => m.id)), [['1', '2'], ['3'], ['4']]);
+});
+
+test('ventanas del chat abajo: abrir, plegar, cerrar y tope', async () => {
+  const { abrirVentana, plegarVentana, cerrarVentana, recortarVentanas } = await import('./chat.js');
+  let v = abrirVentana([], 'general');
+  v = abrirVentana(v, 'p:1');
+  v = abrirVentana(v, 'p:2');
+  v = abrirVentana(v, 'p:3');
+  assert.deepEqual(v.map((x) => x.canal), ['p:1', 'p:2', 'p:3']);
+  v = plegarVentana(v, 'p:2');
+  assert.equal(v[1].plegada, true);
+  v = abrirVentana(v, 'p:2');
+  assert.deepEqual(v.map((x) => [x.canal, x.plegada]), [['p:1', false], ['p:3', false], ['p:2', false]]);
+  assert.deepEqual(cerrarVentana(v, 'p:3').map((x) => x.canal), ['p:1', 'p:2']);
+  assert.deepEqual(recortarVentanas(v, 1).map((x) => x.canal), ['p:2']);
+});
+
+test('fechas del chat: hoy, ayer y fecha', async () => {
+  const { etiquetaDeDia, cuandoEnLista } = await import('./chat.js');
+  assert.equal(etiquetaDeDia('2026-12-15', '2026-12-15'), 'Hoy');
+  assert.equal(etiquetaDeDia('2026-12-14', '2026-12-15'), 'Ayer');
+  assert.match(etiquetaDeDia('2026-12-10', '2026-12-15'), /^Jueves 10/);
+  const d = new Date(2026, 11, 14, 9, 30);
+  assert.equal(cuandoEnLista(d.toISOString(), '2026-12-15'), 'Ayer');
+  assert.match(cuandoEnLista(new Date(2026, 11, 15, 9, 30).toISOString(), '2026-12-15'), /9:30/);
+});

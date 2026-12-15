@@ -123,6 +123,9 @@ test('pedir solo acepta las rutas de la lista blanca de ese dominio', async () =
   assert.equal(rutaPermitida(ORIGEN, '/api/chat/leido'), `${ORIGEN}/api/chat/leido`);
   assert.equal(rutaPermitida(ORIGEN, '/api/chat/leido?x=1'), null);
   assert.equal(rutaPermitida(ORIGEN, '/api/chat/otra'), null);
+  assert.equal(rutaPermitida(ORIGEN, '/api/novedades/leido'), `${ORIGEN}/api/novedades/leido`);
+  assert.equal(rutaPermitida(ORIGEN, '/api/novedades?x=1'), null);
+  assert.equal(rutaPermitida(ORIGEN, '/api/novedades/otra'), null);
 });
 
 test('sin red, pedir devuelve sin_conexion', async () => {

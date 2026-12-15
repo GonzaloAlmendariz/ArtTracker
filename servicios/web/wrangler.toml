@@ -42,6 +42,18 @@ new_sqlite_classes = ["ChatArtTracker"]
 # binding = "DATOS"
 # bucket_name = "arttracker-datos"
 
+# Lo que el servidor hace solo cada 10 minutos (src/programado.js): mirar
+# Drive por turnos para la bandeja de novedades y mandar el resumen diario
+# por correo a quien le toque (tanda 10).
+[triggers]
+crons = ["*/10 * * * *"]
+
+# Correo del resumen diario (src/correo.js), apagado hasta que el dueño tenga
+# un dominio para enviar. Con Cloudflare Email Service, descomentar esto y
+# poner la variable CORREO_DESDE (ver LEEME › «Resumen diario por correo»):
+# [[send_email]]
+# name = "CORREO"
+
 # Configuración sin valores en el repositorio (van como secretos del Worker,
 # ver el guion de servicios/web/LEEME.md):
 #   ENLACE_DUENO_HASH  huella del enlace personal del dueño (lo genera publicar.sh)

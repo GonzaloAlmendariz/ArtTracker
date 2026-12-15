@@ -13,6 +13,8 @@ import { AnilloAvance } from '../../components/graficos.jsx';
 import PrimeraEntrada from '../../components/PrimeraEntrada.jsx';
 import { IconEnCurso, IconEntregable, IconPendiente } from '../../lib/icons.js';
 import QueTeToca from './QueTeToca.jsx';
+import { RitmoSemanal } from '../../components/graficos-trabajo.jsx';
+import { ritmoSemanal } from '../../lib/graficos-trabajo.js';
 import '../puerto/hoy.css';
 import './tu-espacio.css';
 
@@ -191,6 +193,12 @@ export default function TuEspacio({ navegar, persona: elegida = null, onPersona 
                     </ul>
                   </>
                 )}
+                <RitmoSemanal
+                  ritmo={ritmoSemanal(data, personaId, hoy)}
+                  quien={persona?.nombre}
+                  titulo={personaId === (sesion ?? data.ajustes?.miResponsableId) ? 'Tu ritmo semanal' : `Ritmo semanal de ${persona?.nombre ?? 'esta persona'}`}
+                  className="tu-espacio-ritmo"
+                />
               </aside>
             </div>
           )}

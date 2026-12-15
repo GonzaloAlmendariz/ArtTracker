@@ -1,0 +1,139 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  agruparPorDia, fechaLlana, interesadosEnProyecto, novedadesDeDrive, novedadesDelCambio, PARA_COORDINACION, rangoLlano,
+} from './novedades.js';
+import { resumenDelDia, tocaResumen } from './resumen-diario.js';
+
+const EN = '2026-12-15T15:00:00.000Z';
+const base = (entregable = {}, extra = {}) => ({
+  proyectos: [{ id: 'p1', nombre: 'Estudio Alfa', estado: 'activo', entregables: [{ id: 'e1', nombre: 'Informe', fecha: '2026-12-10', responsableIds: ['r1'], ...entregable }] }],
+  macros: [{ id: 'm1', proyectoId: 'p1', nombre: 'Campo', inicio: '2026-12-01', fin: '2026-12-20', responsableIds: ['r2'] }],
+  micros: [],
+  propuestas: [],
+  responsables: [{ id: 'r1', nombre: 'Ana' }, { id: 'r2', nombre: 'Luis' }, { id: 'r3', nombre: 'Eva', estado: 'retirado' }],
+  ...extra,
+});
+const coordinacion = { autor: { personaId: null, nombre: null, rol: 'coordinacion' }, en: EN };
+
+test('fechas en palabras', () => {
+  assert.equal(fechaLlana('2026-12-17'), '17 de diciembre');
+  assert.equal(rangoLlano('2026-12-10', '2026-12-17'), 'del 10 al 17 de diciembre');
+  assert.equal(rangoLlano('2026-12-28', '2027-01-04'), 'del 28 de diciembre al 4 de enero');
+});
+
+test('devolver con observaciones, dar visto bueno y mover el plazo avisan a quien hace el producto', () => {
+  const antes = base({ rondas: [{ n: 1, enviadoEn: EN }] });
+  const devuelto = base({ rondas: [{ n: 1, enviadoEn: EN, resultado: 'comentarios', plazoCorreccion: '2026-12-18' }] });
+  const [obs] = novedadesDelCambio(antes, devuelto, coordinacion);
+  assert.equal(obs.para, 'r1');
+  assert.equal(obs.tipo, 'observaciones');
+  assert.equal(obs.detalle, 'Corregir para el 18 de diciembre');
+  assert.equal(obs.ruta, '/proyectos/p1/insumos-entregables?entregable=e1');
+  const aprobado = base({ estado: 'aprobado', rondas: [{ n: 1, resultado: 'visto_bueno' }] });
+  assert.equal(novedadesDelCambio(antes, aprobado, coordinacion)[0].tipo, 'visto_bueno');
+  const movido = novedadesDelCambio(base(), base({ fecha: '2026-12-17' }), coordinacion);
+  assert.equal(movido[0].tipo, 'plazo');
+  assert.equal(movido[0].detalle, 'Pasó del 10 al 17 de diciembre');
+});
+
+test('una versión mandada por el equipo llega a coordinación, nunca a quien la mandó', () => {
+  const antes = base();
+  const despues = base({ rondas: [{ n: 1, enviadoEn: EN, enviadoPor: 'r1' }] });
+  const n = novedadesDelCambio(antes, despues, { autor: { personaId: 'r1', rol: 'equipo' }, en: EN });
+  assert.deepEqual(n.map((x) => [x.para, x.tipo]), [[PARA_COORDINACION, 'para_revisar']]);
+  assert.equal(n[0].texto, 'Ana mandó «Informe» para revisar');
+  // Si lo hace coordinación, no se avisa a sí misma.
+  assert.equal(novedadesDelCambio(antes, despues, coordinacion).length, 0);
+});
+
+test('asignar avisa a la persona nueva; una retirada no recibe nada', () => {
+  const n = novedadesDelCambio(base(), base({ responsableIds: ['r1', 'r2', 'r3'] }), coordinacion);
+  assert.deepEqual(n.map((x) => x.para), ['r2']);
+  const act = base();
+  const conActividad = { ...act, macros: [{ ...act.macros[0], responsableIds: ['r2', 'r1'], fin: '2026-12-22' }] };
+  const deActividad = novedadesDelCambio(act, conActividad, coordinacion);
+  assert.deepEqual(deActividad.map((x) => [x.para, x.tipo]).sort(), [['r1', 'asignado'], ['r2', 'plazo']]);
+});
+
+test('un mensaje en la conversación avisa a los demás y a coordinación', () => {
+  const antes = base();
+  const despues = base({ conversacion: [{ id: 'c1', en: EN, autorId: 'r1', texto: 'Subí la versión nueva' }] });
+  const n = novedadesDelCambio(antes, despues, { autor: { personaId: 'r1', rol: 'equipo' }, en: EN });
+  assert.deepEqual(n.map((x) => x.para), [PARA_COORDINACION]);
+  assert.equal(n[0].detalle, 'Subí la versión nueva');
+  const deCoord = novedadesDelCambio(antes, base({ conversacion: [{ id: 'c2', en: EN, texto: 'Revisa la pregunta 4' }] }), coordinacion);
+  assert.deepEqual(deCoord.map((x) => x.para), ['r1']);
+});
+
+test('una propuesta nueva va a coordinación; importar actividades nuevas no inunda', () => {
+  const antes = base();
+  const propuesta = base({}, { propuestas: [{ id: 'x', estado: 'pendiente', resumen: 'Mover el campo una semana' }] });
+  const n = novedadesDelCambio(antes, propuesta, { autor: { personaId: 'r2', rol: 'equipo' }, en: EN });
+  assert.equal(n[0].texto, 'Propuesta nueva: Mover el campo una semana');
+  const muchas = base({}, { micros: Array.from({ length: 30 }, (_, i) => ({ id: `n${i}`, proyectoId: 'p1', nombre: `M${i}`, responsableIds: ['r1'] })) });
+  assert.equal(novedadesDelCambio(antes, muchas, coordinacion).length, 0);
+});
+
+test('Drive: archivos nuevos y cambiados, agrupados por carpeta y persona', () => {
+  const carpeta = (archivos) => ({ raizId: 'R', carpetas: [{ numero: 3, nombre: '3. Trabajo de campo', archivos }], fueraDelMapa: [] });
+  const anterior = carpeta([{ id: 'a', nombre: 'base.xlsx', modificado: '2026-12-10T10:00:00Z' }]);
+  const lectura = carpeta([
+    { id: 'a', nombre: 'base.xlsx', modificado: '2026-12-15T10:00:00Z', modificadoPor: 'Ana' },
+    { id: 'b', nombre: 'fotos.zip', modificado: '2026-12-15T10:00:00Z', modificadoPor: 'Ana' },
+    { id: 'c', nombre: 'actas.pdf', modificado: '2026-12-15T10:00:00Z', modificadoPor: 'Ana' },
+  ]);
+  const n = novedadesDeDrive(anterior, lectura, { proyecto: { id: 'p1', nombre: 'Estudio Alfa' }, para: ['r1', PARA_COORDINACION], en: EN });
+  const textos = n.filter((x) => x.para === 'r1').map((x) => x.texto).sort();
+  assert.deepEqual(textos, ['Ana agregó 2 archivos a 3. Trabajo de campo', 'Ana cambió un archivo en 3. Trabajo de campo']);
+  assert.equal(n.length, 4);
+  assert.equal(novedadesDeDrive(null, lectura, { para: ['r1'] }).length, 0, 'la primera lectura no avisa');
+  assert.equal(novedadesDeDrive(anterior, { ...lectura, incompleto: true }, { para: ['r1'] }).length, 0);
+});
+
+test('quiénes siguen un proyecto', () => {
+  assert.deepEqual(interesadosEnProyecto(base({ responsableIds: ['r1', 'r3'] }), 'p1').sort(), ['coordinacion', 'r1', 'r2']);
+});
+
+test('agrupar por día con Hoy y Ayer', () => {
+  const diaDe = (iso) => iso.slice(0, 10);
+  const grupos = agruparPorDia([
+    { id: '1', en: '2026-12-15T10:00:00Z' }, { id: '2', en: '2026-12-14T10:00:00Z' }, { id: '3', en: '2026-12-01T10:00:00Z' }, { id: '4', en: '2026-12-15T12:00:00Z' },
+  ], { hoy: '2026-12-15', diaDe });
+  assert.deepEqual(grupos.map((g) => g.titulo), ['Hoy', 'Ayer', '1 de diciembre']);
+  assert.deepEqual(grupos[0].novedades.map((n) => n.id), ['4', '1']);
+});
+
+test('el resumen del día: asunto, saludo, enlaces y vacío', () => {
+  const d = base({ fecha: '2026-12-01' });
+  const r = resumenDelDia(d, { personaId: 'r1', nombre: 'Ana Ruiz', hoy: '2026-12-15', urlApp: 'https://app.ejemplo.org/', novedades: [{ texto: 'Te asignaron «X»', ruta: '/a', proyecto: 'Estudio Alfa' }] });
+  assert.equal(r.vacio, false);
+  assert.match(r.asunto, /1 pendiente y 1 novedad/);
+  assert.match(r.texto, /Hola, Ana\./);
+  assert.match(r.texto, /Con atraso: «Informe»/);
+  assert.match(r.html, /href="https:\/\/app\.ejemplo\.org\/a"/);
+  const vacio = resumenDelDia(base({ fecha: '2026-12-30' }), { personaId: 'r1', hoy: '2026-12-15' });
+  assert.equal(vacio.vacio, true);
+  const malicioso = resumenDelDia(d, { personaId: 'r1', hoy: '2026-12-15', novedades: [{ texto: '<script>x</script>' }] });
+  assert.ok(!malicioso.html.includes('<script>x'));
+});
+
+test('el resumen toca en días de trabajo, desde el inicio y hasta el fin de la jornada', () => {
+  const d = base();
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '07:59' }), false);
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '08:00' }), true);
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '17:30' }), false);
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-19', hora: '09:00' }), false, 'sábado');
+  assert.equal(tocaResumen(d, 'r1', { dia: '2026-12-15', hora: '09:00' }, { ultimoCorreo: '2026-12-15' }), false);
+  const temprano = { ...d, responsables: [{ id: 'r1', nombre: 'Ana', jornada: { dias: [1, 2, 3, 4, 5], inicio: '07:00', fin: '16:00' } }] };
+  assert.equal(tocaResumen(temprano, 'r1', { dia: '2026-12-15', hora: '07:10' }), true);
+});
+
+test('mover una micro asignada avisa el cambio de fecha (su fin se calcula)', () => {
+  const d = base();
+  const conMicro = { ...d, micros: [{ id: 'u1', proyectoId: 'p1', nombre: 'Piloto', fecha: '2026-12-15', dias: 1, responsableIds: ['r1'] }] };
+  const movida = { ...conMicro, micros: [{ ...conMicro.micros[0], fecha: '2026-12-18' }] };
+  const n = novedadesDelCambio(conMicro, movida, coordinacion);
+  assert.deepEqual(n.map((x) => [x.para, x.tipo]), [['r1', 'plazo']]);
+  assert.equal(n[0].detalle, 'Ahora termina el 18 de diciembre (antes, el 15 de diciembre)');
+});

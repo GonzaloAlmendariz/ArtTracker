@@ -26,8 +26,12 @@ import { abrirConServidor, fetchPorIpc } from './servidor-escritorio.js';
 import AvisoServidor from '../components/AvisoServidor.jsx';
 import AvisoComoEquipo from '../components/AvisoComoEquipo.jsx';
 import { COMO_EQUIPO } from './como-equipo.js';
+import { novedadesDeDemo } from './novedades-demo.js';
 
 const LS_KEY = 'arttracker-data';
+// La demo (solo dev, solo navegador) muestra una bandeja de novedades de ejemplo.
+const DEMO_NOVEDADES = import.meta.env.DEV && typeof window !== 'undefined' && !window.arttracker
+  && new URLSearchParams(window.location.search).has('demo');
 const StoreCtx = createContext(null);
 
 const backendLocal = {
@@ -466,6 +470,9 @@ export function StoreProvider({ children }) {
       leerDrive,
       // Chat (versión 2): solo con servidor.
       chat: conServidor ? backendRef.current?.chat ?? null : null,
+      // Bandeja de novedades (versión 2, tanda 10): solo con servidor; en la
+      // demo, una bandeja de ejemplo en memoria.
+      novedades: conServidor ? backendRef.current?.novedades ?? null : (DEMO_NOVEDADES ? novedadesDeDemo : null),
     }),
     [data, mutate, exportar, importar, listarRespaldos, restaurarRespaldo, flushPending, error, soloLectura, servidor, reintentarServidor, descargarRespaldo, leerDrive, conServidor]
   );

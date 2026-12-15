@@ -330,6 +330,27 @@ export function crearBackendNube({
         return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
       }
     },
+    // Bandeja de novedades (versión 2, tanda 10; servicios/web/src/novedades.js).
+    // Cada llamada responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
+    novedades: {
+      async pedir(ruta, { metodo = 'GET', cuerpo } = {}) {
+        try {
+          const respuesta = await fetchImpl(url(ruta), {
+            method: metodo, credentials: 'same-origin', cache: 'no-store',
+            ...(cuerpo !== undefined ? { headers: cabecerasDeEscritura(version), body: JSON.stringify(cuerpo) } : {}),
+          });
+          const r = await respuesta.json().catch(() => ({}));
+          if (respuesta.ok && r?.ok !== false) return { ok: true, ...r };
+          return { ok: false, codigo: r?.codigo ?? String(respuesta.status), error: typeof r?.error === 'string' ? r.error : 'No se pudieron leer las novedades.' };
+        } catch {
+          return { ok: false, codigo: 'red', error: 'Sin conexión con el servidor.' };
+        }
+      },
+      estado() { return this.pedir('/api/novedades'); },
+      marcarLeido(hasta = null) { return this.pedir('/api/novedades/leido', { metodo: 'POST', cuerpo: hasta ? { hasta } : {} }); },
+      preferencias(cambio) { return this.pedir('/api/novedades/preferencias', { metodo: 'POST', cuerpo: cambio }); },
+      resumen() { return this.pedir('/api/novedades/resumen'); },
+    },
     // Chat del equipo (versión 2, servicios/web/src/chat.js). Cada llamada
     // responde { ok, … } o { ok: false, codigo, error }; nunca lanza.
     chat: {
@@ -354,6 +375,13 @@ export function crearBackendNube({
       enviar(canal, texto) { return this.pedir('/api/chat/mensajes', { metodo: 'POST', cuerpo: { canal, texto } }); },
       leido(canal) { return this.pedir('/api/chat/leido', { metodo: 'POST', cuerpo: { canal } }); },
       borrar(id) { return this.pedir('/api/chat/borrar', { metodo: 'POST', cuerpo: { id } }); },
+      // «/tarea …»: el servidor deja el pendiente (o la propuesta del equipo)
+      // y publica el mensaje con su tarjeta; luego se traen los datos nuevos.
+      async tarea(canal, texto) {
+        const r = await this.pedir('/api/chat/tarea', { metodo: 'POST', cuerpo: { canal, texto } });
+        if (r.ok) backend.refrescar?.().catch?.(() => {});
+        return r;
+      },
       // Mensajes al instante por WebSocket, solo en la web (misma dirección
       // que la app). Devuelve la función para cerrar, o null si no se puede
       // (la app de escritorio pregunta cada pocos segundos).

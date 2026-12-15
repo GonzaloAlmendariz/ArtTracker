@@ -1,0 +1,70 @@
+/* Visor de una versión (VisorVersion.jsx): el documento a la izquierda y
+   sus comentarios a la derecha; en el teléfono, uno debajo del otro. */
+.visor-version {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(calc(var(--space-9) * 6), 22rem);
+  gap: var(--space-4);
+  min-height: 0;
+}
+.visor-version-documento { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: var(--space-2); min-width: 0; }
+.visor-version-marco {
+  width: 100%;
+  height: min(72vh, 900px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+}
+.visor-version-sin,
+.visor-version-vacio { margin: 0; color: var(--text-soft); }
+.visor-version-sin { display: grid; place-items: center; min-height: calc(var(--space-9) * 6); border: 1px dashed var(--border-strong); border-radius: var(--radius-small); }
+.visor-version-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--text-soft);
+}
+.visor-version-comentarios { display: grid; align-content: start; gap: var(--space-2); min-width: 0; min-height: 0; }
+.visor-version-comentarios > h4 { margin: 0; }
+.visor-version-lista {
+  display: grid;
+  gap: var(--space-2);
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.visor-version-comentario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+.visor-version-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  font-size: var(--text-note);
+}
+.visor-version-cabeza time { color: var(--text-soft); }
+.visor-version-texto { grid-column: 1 / -1; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.visor-version-texto.is-borrado { color: var(--text-soft); font-style: italic; }
+.visor-version-borrar { grid-column: 2; grid-row: 1; justify-self: end; }
+.visor-version-escribir { display: grid; gap: var(--space-2); }
+.visor-version-escribir > button { justify-self: end; }
+
+@media (max-width: 760px) {
+  .visor-version { grid-template-columns: minmax(0, 1fr); }
+  .visor-version-marco { height: 60vh; }
+  .visor-version-lista { max-height: none; }
+}
+.visor-version-aviso { margin: 0; font-size: var(--text-note); color: var(--text-soft); }

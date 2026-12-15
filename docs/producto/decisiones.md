@@ -118,6 +118,19 @@ nombren a alguien se traducen a roles o ajustes.
 - **Frena:** versión 2 (chat).
 - **Estado:** decidida el 15 dic 2026 (ver «Decididas»).
 
+### C9. Desde qué dirección sale el resumen diario por correo
+
+- **Qué decidir:** no es una opción sino un paso del dueño: elegir un dominio
+  propio desde el que salga el correo y conectarlo a un servicio de envío
+  (Cloudflare Email Service o Resend). Sin dominio, ningún servicio deja
+  enviar a terceros.
+- **Por qué importa:** sin él, el resumen diario no sale; la bandeja de
+  novedades y la vista previa del correo funcionan igual.
+- **Sugerencia:** Cloudflare Email Service, en la misma cuenta del servidor.
+  Pasos en `servicios/web/LEEME.md` › «Encender el envío del resumen».
+- **Frena:** nada. El envío queda apagado hasta que esté.
+- **Estado:** pendiente del dueño (abierta el 15 dic 2026, tanda 10).
+
 ## Dejadas por los loops y el modelo de trabajo (decididas el 15 dic)
 
 L1 a L17 y P1 a P6 se prepararon con capturas en

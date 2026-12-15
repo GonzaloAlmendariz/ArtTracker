@@ -39,3 +39,6 @@
 .tu-avance-texto { display: grid; gap: var(--space-1); min-width: 0; }
 .tu-avance-texto strong { font-size: var(--text-note); font-weight: 600; color: var(--text); }
 .tu-avance-texto span { font-size: var(--text-caption); color: var(--text-soft); }
+.tu-espacio-ritmo { margin-top: var(--space-3); padding: 0 var(--space-5) var(--space-4); }
+.trabajo-equipo-graficos { display: grid; gap: var(--space-5); padding: var(--space-4) var(--space-5); }
+.hoy-agenda .tu-espacio-ritmo li { border-top: 0; }

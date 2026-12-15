@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  consultaEnCurso, contextoDeDrive, enlaceDeDrive, opcionesDePieza, partesDeMensaje, personasNombradas,
+  ponerPieza, textoConPiezas, textoLegible,
+} from './chat-piezas.js';
+
+const personas = [{ id: 'p1', nombre: 'Diana Rivas' }, { id: 'p2', nombre: 'Bruno' }, { id: 'p3', nombre: 'Andrés Díaz' }];
+const proyectos = [
+  { id: 'x1', nombre: 'Encuesta ciudadana', driveUrl: 'https://drive.google.com/drive/folders/CARPETA_RAIZ_123', entregables: [
+    { id: 'e1', nombre: 'Informe final', rondas: [{ archivo: { id: 'ARCHIVO_V1_456', nombre: 'informe v1.docx' } }] },
+  ] },
+  { id: 'x2', nombre: 'Clima laboral', entregables: [{ id: 'e2', nombre: 'Informe de clima' }] },
+  { id: 'x3', nombre: 'Viejo', archivado: true },
+];
+
+test('consulta en curso tras @, # y $', () => {
+  assert.deepEqual(consultaEnCurso('hola @di', 8), { disparador: '@', consulta: 'di', desde: 5, hasta: 8 });
+  assert.equal(consultaEnCurso('correo@dominio', 14), null);
+  assert.equal(consultaEnCurso('hola', 4), null);
+  assert.equal(consultaEnCurso('ver #informe fin', 16).consulta, 'informe fin');
+  assert.equal(consultaEnCurso('$', 1).disparador, '$');
+});
+
+test('opciones de personas, proyectos con entregables y fechas', () => {
+  assert.deepEqual(opcionesDePieza('@', 'dia', { personas }).map((o) => o.valor), ['p1', 'p3']);
+  const almohadilla = opcionesDePieza('#', 'informe', { proyectos, proyectoId: 'x2' });
+  assert.deepEqual(almohadilla.map((o) => o.valor), ['x2/e2', 'x1/e1']);
+  assert.ok(opcionesDePieza('#', '', { proyectos }).every((o) => o.valor !== 'x3'));
+  const fechas = opcionesDePieza('$', 'mañana', { hoy: '2026-12-15' });
+  assert.equal(fechas[0].valor, '2026-12-16');
+  assert.ok(opcionesDePieza('$', '', { hoy: '2026-12-15' }).length >= 3);
+});
+
+test('poner la pieza y enviarla enlazada', () => {
+  const enCurso = consultaEnCurso('hola @di', 8);
+  const [diana] = opcionesDePieza('@', 'di', { personas });
+  const r = ponerPieza('hola @di', enCurso, diana);
+  assert.equal(r.texto, 'hola @Diana Rivas ');
+  assert.equal(r.cursor, 18);
+  const enviado = textoConPiezas(`${r.texto}revisa esto`, [r.pieza]);
+  assert.equal(enviado, 'hola @[Diana Rivas](persona:p1) revisa esto');
+  assert.equal(textoConPiezas('ya no está', [r.pieza]), 'ya no está');
+  assert.deepEqual(personasNombradas(enviado), ['p1']);
+});
+
+test('partes de un mensaje: piezas, Drive y enlaces', () => {
+  const texto = 'Para @[Bruno](persona:p2) el $[x] #ok https://docs.google.com/document/d/ARCHIVO_V1_456/edit y https://ejemplo.org/a.';
+  const partes = partesDeMensaje(texto);
+  assert.deepEqual(partes.map((p) => p.tipo), ['texto', 'pieza', 'texto', 'drive', 'texto', 'enlace', 'texto']);
+  assert.equal(partes[3].tipo, 'drive');
+  assert.equal(partes[3].id, 'ARCHIVO_V1_456');
+  assert.equal(partes.find((p) => p.tipo === 'drive').tipo, 'drive');
+  assert.equal(partes[5].url, 'https://ejemplo.org/a');
+  assert.equal(textoLegible('@[Bruno](persona:p2) y @[Informe](entregable:x/e) el @[16 dic](fecha:2026-12-16)'), '@Bruno y #Informe el 16 dic');
+});
+
+test('enlaces de Drive y su contexto', () => {
+  assert.equal(enlaceDeDrive('https://drive.google.com/drive/folders/CARPETA_RAIZ_123').clase, 'Carpeta');
+  assert.equal(enlaceDeDrive('https://docs.google.com/spreadsheets/d/ABCDEFGHIJK/edit#gid=0').clase, 'Hoja de cálculo');
+  assert.equal(enlaceDeDrive('https://ejemplo.org/d/ABCDEFGHIJK'), null);
+  assert.deepEqual(contextoDeDrive('CARPETA_RAIZ_123', proyectos), { proyecto: 'Encuesta ciudadana', proyectoId: 'x1' });
+  assert.equal(contextoDeDrive('ARCHIVO_V1_456', proyectos).entregable, 'Informe final');
+  assert.equal(contextoDeDrive('OTRO_ARCHIVO_00', proyectos), null);
+});
+
+test('con dos piezas del mismo nombre vale la última elegida', () => {
+  const a = { visible: '#Informe', token: '@[Informe](entregable:a/e1)' };
+  const b = { visible: '#Informe', token: '@[Informe](entregable:b/e2)' };
+  assert.equal(textoConPiezas('ver #Informe ya', [a, b]), 'ver @[Informe](entregable:b/e2) ya');
+});
+
+test('la vista previa de un /tarea dice «Pendiente:» sin la pieza de enlace', () => {
+  assert.equal(textoLegible('/tarea Revisar @[Ana](persona:r1)\n@[Pendiente](tarea:b1)'), 'Pendiente: Revisar @Ana');
+});

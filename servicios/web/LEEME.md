@@ -317,6 +317,44 @@ WebSocket (`/api/chat/vivo`); la app de escritorio pregunta cada 5 segundos.
 - La primera publicación con este cambio crea la clase con la migración `v2`
   de `wrangler.toml`; no hay que hacer nada a mano.
 
+## Novedades y resumen diario por correo
+
+La bandeja de novedades (versión 2, tanda 10; `src/novedades.js`) se llena
+sola: cada guardado compara lo que había con lo nuevo y deja una frase a quien
+le importa (le asignaron algo, volvió con observaciones, tiene visto bueno,
+cambió su plazo, le escribieron en la conversación de un producto). A
+coordinación le llegan las versiones para revisar, los mensajes del equipo y
+las propuestas nuevas. Nunca se avisa a quien hizo el cambio. En la app está
+en Hoy › Novedades, con el número de no leídas en el riel.
+
+Cada 10 minutos (cron de `wrangler.toml`, `src/programado.js`) el servidor:
+
+- Mira Drive por turnos: un proyecto en marcha por vez, el que lleva más de
+  una hora sin leerse, y avisa los archivos nuevos o cambiados por carpeta
+  («Ana agregó 3 archivos a 3. Trabajo de campo»). La primera lectura de un
+  proyecto no avisa nada. Sin Drive conectado no hace nada.
+- Manda el resumen diario a quien le toque: en sus días de trabajo, desde la
+  hora en que empieza su jornada, una vez al día, si lo tiene encendido y si
+  tiene algo pendiente o novedades sin leer. El equipo, solo con la app
+  abierta al equipo.
+
+### Encender el envío del resumen (paso del dueño, C9)
+
+Mientras no se conecte un servicio de correo, el resumen no sale; la vista
+previa («Ver el correo de hoy») y la bandeja funcionan igual. Cualquiera de
+las dos maneras pide un dominio propio desde el que enviar:
+
+1. **Cloudflare Email Service**: sumar el dominio a Email Service en el
+   panel de Cloudflare, descomentar el bloque `[[send_email]]` (binding
+   `CORREO`) de `wrangler.toml` y crear la variable del repositorio
+   `CORREO_DESDE` (p. ej. `avisos@tu-dominio`).
+2. **Resend** (u otro servicio por HTTP): verificar el dominio allí, crear el
+   secreto del repositorio `CORREO_CLAVE` y las variables `CORREO_PROVEEDOR`
+   = `resend` y `CORREO_DESDE`.
+
+La variable `URL_APP` (la dirección de la app) pone el botón «Abrir la app» y
+los enlaces de cada línea. El servidor de prueba nunca manda correos.
+
 ## Servidor de prueba con la demo
 
 Un segundo Worker, `arttracker-prueba`, con su propio almacén y los datos de
