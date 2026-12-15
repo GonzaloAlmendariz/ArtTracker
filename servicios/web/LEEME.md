@@ -191,16 +191,21 @@ entrar (ni `ENLACE_DUENO`, ni un enlace previo, ni Access), el flujo no
 publica, lo dice en el resumen de la ejecución, y la versión anterior sigue
 en línea sin cambios.
 
-### Abrir el acceso (solo si de verdad hace falta)
+### Abierto mientras se construye (desde el 15 dic 2026)
 
-Cualquiera con la dirección ve y edita, y la app muestra «Acceso abierto».
-La dirección `*.workers.dev` aparece en registros públicos de certificados:
-no abrirlo con datos de clientes. Se abre solo si se pide:
+Pedido del dueño: mientras se construye la app, el acceso queda **abierto**
+al publicar, para entrar desde el teléfono sin buscar el enlace. Cualquiera
+con la dirección ve y edita, y la app muestra «Acceso abierto». La dirección
+`*.workers.dev` aparece en registros públicos de certificados: **cerrarlo
+antes de cargar datos de clientes o de abrir la app al equipo.**
 
-- una vez: Actions › Publicar › Run workflow, destino «real», casilla
-  «Abrir el acceso»; la siguiente publicación lo vuelve a cerrar;
-- de forma fija: variable del repositorio `ACCESO_ABIERTO` = `si` (Settings ›
-  Secrets and variables › Actions › Variables). Borrarla y publicar lo cierra.
+Para cerrarlo, una de estas dos cosas y volver a publicar:
+
+- variable del repositorio `ACCESO_ABIERTO` = `no` (Settings › Secrets and
+  variables › Actions › Variables); o
+- en `.github/workflows/publicar.yml`, cambiar la línea `ACCESO_ABIERTO` por
+  la que está comentada encima (vuelve a «cerrado salvo pedido explícito»:
+  casilla «Abrir el acceso» al lanzarlo a mano o variable en `si`).
 
 `/api/v1` y `/mcp` piden clave siempre, abierto o cerrado.
 
