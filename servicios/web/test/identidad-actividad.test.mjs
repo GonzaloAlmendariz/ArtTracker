@@ -1,7 +1,8 @@
 // Quién llama, autoría desde la sesión y registro de actividad.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
+import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA } from '../src/version.js';
 import { generarToken, hashToken } from '../src/enlaces.js';
 import { CLAVE_DATOS } from '../src/datos.js';
 import { diaLima, PREFIJO_ACTIVIDAD } from '../src/actividad.js';

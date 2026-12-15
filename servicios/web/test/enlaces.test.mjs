@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
+import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA } from '../src/version.js';
 import { hashToken, generarToken } from '../src/enlaces.js';
 import { r2Falso } from './r2-falso.mjs';
 

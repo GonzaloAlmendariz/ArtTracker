@@ -59,3 +59,12 @@ test('distingue un fallo al descargar el código de una sección de un error com
   assert.equal(esErrorDeCargaDeModulo(new TypeError('Failed to fetch')), false);
   assert.equal(esErrorDeCargaDeModulo(null), false);
 });
+
+test('compararVersiones: la parte previa sigue la precedencia semver', () => {
+  assert.equal(compararVersiones('1.2.0-beta.10', '1.2.0-beta.9'), 1);
+  assert.equal(compararVersiones('1.2.0-beta.9', '1.2.0-beta.10'), -1);
+  assert.equal(compararVersiones('1.2.0-alpha', '1.2.0-alpha.1'), -1);
+  assert.equal(compararVersiones('1.2.0-1', '1.2.0-alpha'), -1);
+  assert.equal(compararVersiones('1.2.0-rc.1', '1.2.0'), -1);
+  assert.equal(versionAlcanza('1.2.0-beta.10', '1.2.0-beta.9'), true);
+});

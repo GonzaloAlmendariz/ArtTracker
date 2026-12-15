@@ -38,7 +38,30 @@ export function compararVersiones(a, b) {
   if (pa.previa === pb.previa) return 0;
   if (pa.previa === null) return 1;
   if (pb.previa === null) return -1;
-  return pa.previa < pb.previa ? -1 : 1;
+  return compararPrevias(pa.previa, pb.previa);
+}
+
+// Precedencia semver de la parte previa: por identificadores separados por
+// punto; los numéricos se comparan como números y van antes que los de texto;
+// con todo igual, la lista más corta va antes (beta < beta.1).
+function compararPrevias(a, b) {
+  const ia = a.split('.');
+  const ib = b.split('.');
+  for (let i = 0; i < Math.max(ia.length, ib.length); i += 1) {
+    if (ia[i] === undefined) return -1;
+    if (ib[i] === undefined) return 1;
+    const na = /^\d+$/.test(ia[i]);
+    const nb = /^\d+$/.test(ib[i]);
+    if (na && nb) {
+      const d = Number(ia[i]) - Number(ib[i]);
+      if (d !== 0) return d < 0 ? -1 : 1;
+    } else if (na !== nb) {
+      return na ? -1 : 1;
+    } else if (ia[i] !== ib[i]) {
+      return ia[i] < ib[i] ? -1 : 1;
+    }
+  }
+  return 0;
 }
 
 // true si `version` (la que trae la app) alcanza la mínima. Sin versión o con

@@ -40,8 +40,8 @@ import { crearServicio, ErrorServicio } from '../../../app/src/lib/operaciones/s
 import { ESTADO_POR_CODIGO, leerCuerpo } from '../../../app/src/lib/operaciones/http.js';
 import { estadoReporte, leerDelReporte, publicarHojas } from './reporte.js';
 import { quitarSecretos } from '../../../app/src/lib/secretos.js';
-import { CABECERA_VERSION, versionAlcanza, versionValida } from '../../../app/src/lib/version-app.js';
-import paqueteApp from '../../../app/package.json' with { type: 'json' };
+import { CABECERA_VERSION, versionAlcanza } from '../../../app/src/lib/version-app.js';
+import { VERSION_SERVIDA, versionMinima } from './version.js';
 import { redactarSnapshot } from '../../../app/src/lib/web-snapshot.js';
 
 const CABECERAS = {
@@ -63,11 +63,8 @@ const error = (mensaje, estado) => json({ ok: false, error: mensaje }, estado);
 // encima con su forma vieja de los datos. VERSION_MINIMA (variable del Worker)
 // la fija a mano; una inválida se ignora. Solo se bloquean las escrituras de la
 // app (PUT /api/datos, POST /api/operaciones); las lecturas, /api/v1 y /mcp no.
-export const VERSION_SERVIDA = paqueteApp.version;
-export function versionMinima(env) {
-  const fijada = String(env?.VERSION_MINIMA ?? '').trim();
-  return versionValida(fijada) ? fijada : VERSION_SERVIDA;
-}
+// Versión mínima: ver version.js. El módulo principal del Worker solo puede
+// exportar funciones y clases (workerd no arranca con un texto exportado).
 const MENSAJE_VERSION_VIEJA = 'Hay una versión nueva de ArtTracker. Recarga para seguir guardando.';
 function versionVieja(request, env) {
   if (versionAlcanza(request.headers.get(CABECERA_VERSION), versionMinima(env))) return null;

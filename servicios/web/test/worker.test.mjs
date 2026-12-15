@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VERSION_SERVIDA, crearWorker } from '../src/worker.js';
+import { crearWorker } from '../src/worker.js';
+import { VERSION_SERVIDA } from '../src/version.js';
 import { _olvidarLlaves, verificarJwt } from '../src/acceso.js';
 import { CLAVE_DATOS, horaLima } from '../src/datos.js';
 import { r2Falso } from './r2-falso.mjs';
@@ -460,4 +461,12 @@ test('versión mínima: la API de agentes (/api/v1) no se bloquea', async () => 
     metodo: 'POST', cuerpo: { args: { proyectoId: datos.proyectos[0].id, texto: 'Sin versión de app', tipo: 'avance', autorId: datos.responsables[0].id } },
   });
   assert.equal(nota.status, 200);
+});
+
+test('el módulo principal del Worker solo exporta funciones y clases (workerd no arranca con otra cosa)', async () => {
+  const modulo = await import('../src/worker.js');
+  for (const [nombre, valor] of Object.entries(modulo)) {
+    if (nombre === 'default') continue;
+    assert.equal(typeof valor, 'function', `${nombre} no es función ni clase`);
+  }
 });
