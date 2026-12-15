@@ -179,3 +179,12 @@ test('mover un entregable vinculado con solo el enlace lo conserva', () => {
   assert.equal(ultimo.enlace, 'https://mail.example.com/hilo/2');
   assert.equal(ultimo.motivo, 'Fecha del entregable «Instrumento»');
 });
+
+test('si los pasos no caben, no se agrega ninguno', () => {
+  const lleno = Array.from({ length: 39 }, (_, i) => `Paso ${i + 1}`);
+  const d = aplicar(datos(), { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasos: lleno } }, ctx).datos;
+  const r = aplicar(d, { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasos: ['a', 'b', 'c'] } }, ctx);
+  assert.equal(r.codigo, 'conflicto');
+  assert.equal(mut.agregarPasos({ kind: 'macro', id: 'm-campo', textos: ['a', 'b'] })(d), d);
+  assert.equal(macro(aplicar(d, { op: 'actividad.agregar_pasos', args: { tipo: 'macro', id: 'm-campo', pasos: ['a'] } }, ctx).datos, 'm-campo').pasos.length, 40);
+});

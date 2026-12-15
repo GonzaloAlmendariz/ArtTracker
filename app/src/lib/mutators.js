@@ -40,7 +40,7 @@ import { normalizarPropuestaEconomica, propuestaDesdeOportunidad } from './propu
 import { esDireccionGoogleCalendar } from './ics-lectura.js';
 import { camposDesconocidos, conservarDesconocidos } from './campos-desconocidos.js';
 import { partirMotivo } from './motivo-cambio.js';
-import { normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
+import { MAX_PASOS, normalizarPasos, normalizarPasoTipo, pasosDesdeTextos, textoDePaso } from './pasos.js';
 import { normalizarAprobacionEntregable, normalizarConfigAprobacion, pideConfirmarInicio, requisitoDeActividad } from './aprobacion-final.js';
 
 const patchList = (list, id, patch) => list.map((x) => (x.id === id ? { ...x, ...patch } : x));
@@ -2368,9 +2368,12 @@ const conPasos = (d, kind, id, cambiar) => {
 };
 
 // Suma pasos al final: textos sueltos (o una lista pegada, una línea por paso).
+// Si no caben todos (MAX_PASOS), no se agrega ninguno: nada se pierde a medias.
 export const agregarPasos = ({ kind, id, textos }) => (d) => {
   const nuevos = pasosDesdeTextos(textos);
-  return nuevos.length ? conPasos(d, kind, id, (pasos) => [...pasos, ...nuevos]) : d;
+  const actual = actividadAbierta(d, kind, id)?.actual;
+  if (!nuevos.length || !actual || (actual.pasos?.length ?? 0) + nuevos.length > MAX_PASOS) return d;
+  return conPasos(d, kind, id, (pasos) => [...pasos, ...nuevos]);
 };
 // Copia los pasos de un paso tipo a la tarea.
 export const aplicarPasoTipo = ({ kind, id, pasoTipoId }) => (d) => {

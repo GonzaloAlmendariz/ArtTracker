@@ -17,7 +17,7 @@ import { automaticasEnBitacora, devolverAutomaticas, ETIQUETA_ORIGEN, separarAut
 import { aplicarReimportacion, planReimportacion } from './reimportar.js';
 import { ACCIONES_VENCIDOS, planResolucion, quitarNoAplica } from './vencidos.js';
 import { pideConfirmarInicio, quienAprueba, configAprobacion, llevaAprobacionFinal, requisitoDeActividad } from '../aprobacion-final.js';
-import { pasosTipoDe } from '../pasos.js';
+import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe } from '../pasos.js';
 import { acumuladoHasta, agregarRegistroCampo, definirCampo, quitarRegistroCampo, registrosDeCampo } from './campo.js';
 
 export class ErrorOperacion extends Error {
@@ -542,11 +542,17 @@ const definiciones = [
     construir: (a, d) => {
       const actual = actividad(d, a.tipo, a.id);
       if (actual.estado === 'hecha') falla('La actividad ya está hecha: reábrela primero', 'conflicto');
+      const caben = (cuantos) => {
+        const hay = actual.pasos?.length ?? 0;
+        if (hay + cuantos > MAX_PASOS) falla(`Una tarea lleva hasta ${MAX_PASOS} pasos: tiene ${hay} y quieres sumar ${cuantos}`, 'conflicto');
+      };
       if (a.pasoTipoId) {
-        if (!pasosTipoDe(d).some((tipo) => tipo.id === a.pasoTipoId)) falla(`No existe el paso tipo ${a.pasoTipoId}`, 'no_encontrado');
+        const tipo = pasosTipoDe(d).find((item) => item.id === a.pasoTipoId) ?? falla(`No existe el paso tipo ${a.pasoTipoId}`, 'no_encontrado');
+        caben(tipo.pasos.length);
         return mut.aplicarPasoTipo({ kind: a.tipo, id: a.id, pasoTipoId: a.pasoTipoId });
       }
       if (!a.pasos?.length) falla('Indica los pasos o un paso tipo');
+      caben(pasosDesdeTextos(a.pasos).length);
       return mut.agregarPasos({ kind: a.tipo, id: a.id, textos: a.pasos });
     },
     resumen: (a, d) => `Pasos en «${nombreDe(actividad(d, a.tipo, a.id))}»`,

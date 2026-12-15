@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import * as mut from '../lib/mutators.js';
 import { fmtLargo, hoyISO } from '../lib/domain.js';
-import { pasosTipoDe, progresoPasos, textoProgresoPasos } from '../lib/pasos.js';
+import { MAX_PASOS, pasosDesdeTextos, pasosTipoDe, progresoPasos, textoProgresoPasos } from '../lib/pasos.js';
 import {
   aprobacionFinalDada, configAprobacion, llevaAprobacionFinal, normalizarConfigAprobacion, quienAprueba, requisitoDeActividad,
 } from '../lib/aprobacion-final.js';
@@ -29,8 +29,11 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
   if (!pasos.length && lectura) return null;
   const { completos } = progresoPasos(actividad);
   const base = { kind, id: actividad.id };
+  const libres = MAX_PASOS - pasos.length;
+  const porAgregar = pasosDesdeTextos(texto).length;
+  const sobran = porAgregar > libres;
   const agregar = () => {
-    if (!texto.trim()) return;
+    if (!porAgregar || sobran) return;
     mutate(mut.agregarPasos({ ...base, textos: texto }));
     setTexto('');
   };
@@ -86,14 +89,15 @@ export function PasosActividad({ actividad, kind, readOnly = false }) {
               placeholder="Descargar la base del día&#10;Revisar duplicados"
               onChange={(event) => setTexto(event.target.value)} />
           </label>
+          {sobran && <small className="panel-hint" role="alert">Una tarea lleva hasta {MAX_PASOS} pasos: caben {libres} más.</small>}
           <div className="pasos-actividad-fila">
-            <button type="button" className="btn-cta" disabled={!texto.trim()} onClick={agregar}>Agregar</button>
+            <button type="button" className="btn-cta" disabled={!porAgregar || sobran} onClick={agregar}>Agregar</button>
             {tipos.length > 0 && (
               <label className="field">
                 <span className="sr-only">Usar pasos tipo</span>
                 <select className="input" value="" onChange={(event) => event.target.value && mutate(mut.aplicarPasoTipo({ ...base, pasoTipoId: event.target.value }))}>
                   <option value="">Usar pasos tipo…</option>
-                  {tipos.map((tipo) => <option key={tipo.id} value={tipo.id}>{tipo.nombre} ({tipo.pasos.length})</option>)}
+                  {tipos.map((tipo) => <option key={tipo.id} value={tipo.id} disabled={tipo.pasos.length > libres}>{tipo.nombre} ({tipo.pasos.length})</option>)}
                 </select>
               </label>
             )}
