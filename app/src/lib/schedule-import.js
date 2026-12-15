@@ -808,7 +808,8 @@ export function demasiadoLargaParaMicro(fila) {
 // la conversión no la haría. Devuelve las claves de esas filas.
 export function filasQueSiguenComoMacro(data, projectId, plan) {
   if (!data || !projectId || !plan?.activities?.length) return new Set();
-  const { items } = compararCronogramaImportado(data, projectId, plan);
+  // Solo las filas confirmadas: una excluida no rehace su micro al aplicar.
+  const { items } = compararCronogramaImportado(data, projectId, { ...plan, activities: plan.activities.filter((a) => a.include !== false) });
   const usadas = new Set(items.map((item) => item.existingId).filter(Boolean));
   const macros = new Set((data.macros ?? []).filter((m) => m.proyectoId === projectId).map((m) => m.id));
   const conHijas = new Set([

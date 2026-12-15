@@ -399,3 +399,18 @@ test('L5 ordenar: al reimportar, una fila cuya macro ya tiene micros propias sig
   assert.equal(moverFila(plan.activities, 'c', 'a', bloqueadas), plan.activities);
   assert.equal(sinMicrosBloqueadas(plan.activities, bloqueadas)[1].microDe, null);
 });
+
+test('L5 ordenar: una micro importada cuya fila se excluye sigue contando como hija de su macro', async () => {
+  const { filasQueSiguenComoMacro } = await import('./schedule-import.js');
+  const data = {
+    macros: [{ id: 'm2', proyectoId: 'p', nombre: 'Supervisión', inicio: '2026-07-06', fin: '2026-07-08', importSource: { signature: 'x|sup' } }],
+    micros: [{ id: 'mi', proyectoId: 'p', macroId: 'm2', nombre: 'Acta', fecha: '2026-07-06', dias: 1, importSource: { key: 'k', signature: 'x|acta' } }],
+  };
+  const plan = { activities: [
+    { key: 'b', name: 'Supervisión', signature: 'x|sup', start: '2026-07-06', end: '2026-07-08' },
+    { key: 'k', name: 'Acta', signature: 'x|acta', start: '2026-07-06', end: '2026-07-06' },
+  ] };
+  assert.deepEqual([...filasQueSiguenComoMacro(data, 'p', plan)], []);
+  const sinActa = { activities: plan.activities.map((a) => (a.key === 'k' ? { ...a, include: false } : a)) };
+  assert.deepEqual([...filasQueSiguenComoMacro(data, 'p', sinActa)], ['b']);
+});
