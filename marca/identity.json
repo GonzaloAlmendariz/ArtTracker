@@ -6,7 +6,7 @@
     "mode": "evolution",
     "status": "frozen",
     "version": "1.4.0",
-    "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699",
+    "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3",
     "owners": [
       "Gonzalo Almendáriz"
     ]
@@ -170,7 +170,7 @@
       "location": "marca/CHANGELOG-identidad.md#d26",
       "confidence": "high",
       "findings": [
-        "Dos direcciones (neutra fría y cálida) probadas sobre ?demo en Hoy, Todos los proyectos, Gantt, Calendario y Bitácora, en claro y oscuro, con capturas de antes y después. Contraste de texto medido: todo par de texto ≥ 4,5:1. En claro, Observación y Reporte del día compartían #134E4A y Decisión quedaba a 15° de tono"
+        "Dos direcciones (neutra fría y cálida) probadas sobre ?demo en Hoy, Todos los proyectos, Gantt, Calendario y Bitácora, en claro y oscuro, con capturas de antes y después; el dueño eligió la cálida conservando el fondo verdoso. Contraste de texto medido: todo par de texto ≥ 4,5:1 (qa:estetica). En claro, Observación y Reporte del día compartían #134E4A y Decisión quedaba a 15° de tono"
       ]
     }
   ],
@@ -540,11 +540,11 @@
       ]
     },
     {
-      "id": "d26-paleta-calida",
+      "id": "d26-paleta-1-4",
       "gate": "freeze",
       "owner": "Gonzalo Almendáriz",
-      "timestamp": "2026-12-15T10:11:19-05:00",
-      "rationale": "Paleta 1.4, elegida por el dueño en la tarjeta («B · Cálida») frente a una variante neutra fría: el dueño no estaba conforme con los colores de los temas claro y oscuro (L15). Petróleo, isotipo, riel en C y geometría no cambian. Claro: superficies de papel cálido en lugar del gris verdoso; estados apagados (musgo, ocre, ladrillo); módulos menos saturados. Oscuro: grafito cálido en lugar del negro verdoso y acento Petróleo aclarado #74BBAE. Tipos de nota con color propio: Decisión violeta y Reporte del día azul acero, distintos de Observación (Petróleo).",
+      "timestamp": "2026-12-15T10:12:01-05:00",
+      "rationale": "Paleta 1.4. El dueño no estaba conforme con los colores de los temas claro y oscuro (L15) y eligió la variante «B · Cálida» en la tarjeta, con una condición: «el fondo verdecito característico es parte de la identidad de la app». Por eso las superficies y tintas verdosas (Salitre) se quedan en claro y oscuro, y cambia lo demás de la B: estados apagados (musgo, ocre, ladrillo), módulos menos saturados, Marea en azul acero y, en oscuro, Petróleo aclarado #74BBAE. Tipos de nota con color propio: Decisión violeta y Reporte del día azul acero, distintos de Observación (Petróleo). Petróleo, isotipo, riel en C, geometría y app icon no cambian.",
       "status": "approved",
       "evidence_ids": [
         "paleta-2026-12-15"
@@ -619,47 +619,47 @@
         },
         {
           "name": "surface-ice",
-          "value": "#FBFAF8",
+          "value": "#F9FCFB",
           "role": "structural"
         },
         {
           "name": "surface-mist",
-          "value": "#F5F3EF",
+          "value": "#F1F6F5",
           "role": "structural"
         },
         {
           "name": "surface-canvas",
-          "value": "#F3F1EC",
+          "value": "#EDF3F2",
           "role": "structural"
         },
         {
           "name": "surface-deep",
-          "value": "#EAE7E0",
+          "value": "#E4EEEC",
           "role": "structural"
         },
         {
           "name": "border",
-          "value": "#E5E1D9",
+          "value": "#DCE7E5",
           "role": "structural"
         },
         {
           "name": "border-strong",
-          "value": "#CDC7BC",
+          "value": "#C3D4D1",
           "role": "structural"
         },
         {
           "name": "ink",
-          "value": "#1D201F",
+          "value": "#162320",
           "role": "structural"
         },
         {
           "name": "ink-secondary",
-          "value": "#4D5250",
+          "value": "#4A5955",
           "role": "structural"
         },
         {
           "name": "ink-tertiary",
-          "value": "#686D6A",
+          "value": "#5C6B68",
           "role": "structural"
         },
         {
@@ -709,7 +709,7 @@
         },
         {
           "name": "status-danger",
-          "value": "#B4412F",
+          "value": "#A83C2B",
           "role": "semantic"
         },
         {
@@ -759,7 +759,7 @@
         },
         {
           "name": "data-neutral",
-          "value": "#938F87",
+          "value": "#879590",
           "role": "data"
         },
         {
@@ -1063,7 +1063,7 @@
           "ownership": "generated",
           "status": "verified",
           "identity_version": "1.4.0",
-          "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+          "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
         }
       ]
     },
@@ -1156,7 +1156,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+      "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
     },
     {
       "id": "brand-svg-suite",
@@ -1165,7 +1165,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+      "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
     },
     {
       "id": "identity-reference",
@@ -1174,7 +1174,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+      "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
     },
     {
       "id": "logo-suite-produccion",
@@ -1183,7 +1183,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+      "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
     },
     {
       "id": "tokens-espejo-externo",
@@ -1192,7 +1192,7 @@
       "ownership": "generated",
       "status": "verified",
       "identity_version": "1.4.0",
-      "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699"
+      "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3"
     }
   ],
   "extensions": {
@@ -1247,7 +1247,7 @@
           "primary #134E4A contrasta aproximadamente 9.5:1 sobre blanco",
           "data-danger es distinto de status-danger por decisión explícita",
           "signal #2D5F86 contrasta aproximadamente 6.8:1 sobre blanco",
-          "Superficies cálidas desde v1.4.0: el Petróleo se separa del fondo por temperatura, no solo por valor"
+          "Superficies y tintas verdosas (Salitre) se conservan: son parte de la identidad; v1.4 cambia estados, módulos, Marea y tipos de nota"
         ]
       },
       "typography_contract": {

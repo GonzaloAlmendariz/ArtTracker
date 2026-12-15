@@ -304,7 +304,7 @@ Funcionan así en la app. Se confirman en la sesión de decisiones.
 | Lo que va al cliente lleva dos fechas, la comprometida con el cliente y la de trabajo; lo interno, una sola | 15 dic 2026 | «Sí a las dos fechas» |
 | Avisos solo dentro de la app, sin notificaciones del sistema | 25 set 2026 | ver `docs/loops/loop-usabilidad.md` |
 | Esperas: de quién se espera, momento del día, rondas copiadas, cadenas con motivo en lo oficial | 2 oct 2026 | ver `docs/producto/plan-esperas-plazos-y-rondas.md` §5 |
-| Paleta nueva de los temas claro y oscuro (identidad 1.4, «cálida»): papel cálido en claro, grafito cálido en oscuro, Petróleo igual; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta |
+| Paleta nueva de los temas claro y oscuro (identidad 1.4): se queda el fondo verdoso; estados y módulos apagados, acento oscuro más sobrio; Observación, Decisión y Reporte del día con colores propios (cierra L15) | 15 dic 2026 | «sentía que los colores tenían que ser mejores, una mejor paleta de colores»; eligió «B · Cálida» en la tarjeta y luego: «ojo per el fondo verdecito caracteristico esparte d ela iendtidad de la app» |
 | Sin franjas laterales de acento ni brillos claros arriba en las cajas | 12 dic 2026 | ver `CLAUDE.md` (`qa:franjas`, `qa:brillos`) |
 
 Las decisiones más antiguas de cada loop siguen en su documento («Decisiones

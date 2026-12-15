@@ -2,7 +2,7 @@
 # ArtTracker — referencia de identidad compilada
 
 - identity: **ArtTracker** v1.4.0 (frozen)
-- manifest_hash: `sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699`
+- manifest_hash: `sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3`
 - generator: arttracker-identity-compiler v1.3.0
 
 ## Paleta
@@ -10,15 +10,15 @@
 | Token | Valor | Alias |
 | --- | --- | --- |
 | surface-paper | `#FFFFFF` | Papel de Bordo |
-| surface-ice | `#FBFAF8` | Espuma |
-| surface-mist | `#F5F3EF` | Bruma |
-| surface-canvas | `#F3F1EC` | Salitre |
-| surface-deep | `#EAE7E0` | Marea Baja |
-| border | `#E5E1D9` | Borde Salino |
-| border-strong | `#CDC7BC` | Borde Fuerte |
-| ink | `#1D201F` | Tinta de Bordo |
-| ink-secondary | `#4D5250` | Sonda |
-| ink-tertiary | `#686D6A` | Vaho |
+| surface-ice | `#F9FCFB` | Espuma |
+| surface-mist | `#F1F6F5` | Bruma |
+| surface-canvas | `#EDF3F2` | Salitre |
+| surface-deep | `#E4EEEC` | Marea Baja |
+| border | `#DCE7E5` | Borde Salino |
+| border-strong | `#C3D4D1` | Borde Fuerte |
+| ink | `#162320` | Tinta de Bordo |
+| ink-secondary | `#4A5955` | Sonda |
+| ink-tertiary | `#5C6B68` | Vaho |
 | primary | `#134E4A` | Petróleo |
 | primary-deep | `#0F766E` | Petróleo Vivo |
 | signal | `#2D5F86` | Marea |
@@ -28,7 +28,7 @@
 | status-warn | `#B27018` |  |
 | status-warn-bg | `#FAEFD9` |  |
 | status-warn-fg | `#7A4A0A` |  |
-| status-danger | `#B4412F` |  |
+| status-danger | `#A83C2B` |  |
 | status-danger-bg | `#FBEBE6` |  |
 | status-danger-fg | `#8E2F21` |  |
 | status-info | `#134E4A` |  |
@@ -38,7 +38,7 @@
 | data-success | `#3D7A45` |  |
 | data-warn | `#C88A2B` |  |
 | data-danger | `#C0503C` |  |
-| data-neutral | `#938F87` |  |
+| data-neutral | `#879590` |  |
 | data-sequential-1 | `#DCEAE6` |  |
 | data-sequential-2 | `#8DBDB2` |  |
 | data-sequential-3 | `#3C8578` |  |

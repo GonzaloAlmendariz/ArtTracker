@@ -1,20 +1,21 @@
 /* Variante oscura de aplicación. Mantiene marca, semántica y geometría de la
    identidad congelada; sólo reasigna superficies, tintas y niveles de estado.
-   Identidad 1.4 (D26): grafito cálido en lugar del negro verdoso. */
+   Identidad 1.4 (D26): el fondo verdoso se queda; cambian estados, módulos,
+   tipos de nota y el acento. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --surface-paper: #1B1B1A;
-  --surface-ice: #1E1E1D;
-  --surface-mist: #151514;
-  --surface-canvas: #121211;
-  --surface-deep: #262624;
-  --border: rgb(255 250 240 / 8%);
-  --border-strong: #403F3B;
+  --surface-paper: #141B1A;
+  --surface-ice: #15201E;
+  --surface-mist: #0D1514;
+  --surface-canvas: #0C1312;
+  --surface-deep: #1C2A27;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: #3D5650;
 
-  --ink: #ECEAE5;
-  --ink-secondary: #ADAAA3;
-  --ink-tertiary: #97948C; /* 5,7:1 sobre surface-paper; 1.4 (dic 2026) grafito cálido */
+  --ink: #ECF5F3;
+  --ink-secondary: #A3B3AF;
+  --ink-tertiary: #8A9B97; /* 6,0:1 sobre surface-paper (1.4) */
 
   --primary: #74BBAE; /* 1.4: Petróleo aclarado (7,8:1); antes #7FCFC0 */
   --primary-rgb: 116,187,174;
@@ -47,7 +48,7 @@
   --data-success: #7DB874;
   --data-warn: #D9A24A;
   --data-danger: #E0806F;
-  --data-neutral: #7E7B74;
+  --data-neutral: #758A85;
   --seq-1: #1E2B28;
   --seq-2: #2B504A;
   --seq-3: #3F7F73;
@@ -83,14 +84,14 @@
   --on-primary: #0B1D1A;
 
   --color-on-accent: #0B1D1A;
-  --color-neutral: rgb(236 234 229 / 9%);
+  --color-neutral: rgb(236 245 243 / 10%);
   --color-overlay: rgb(0 0 0 / 68%);
   --color-overlay-hover: rgb(255 255 255 / 6%);
   --color-overlay-pressed: rgb(255 255 255 / 10%);
-  --color-background-inverted: #ECEAE5;
-  --color-icon-disabled: #66635D;
-  --color-skeleton: #33322F;
-  --color-track: #33322F;
+  --color-background-inverted: #ECF5F3;
+  --color-icon-disabled: #60736F;
+  --color-skeleton: #304440;
+  --color-track: #304440;
   --color-shadow: rgb(0 0 0 / 48%);
 }
 
@@ -131,7 +132,7 @@
   color-scheme: dark;
 }
 :root[data-theme="dark"] select:not([multiple]):not([size]) {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ADAAA3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23AABCB8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   /* Repetido aquí: un `background:` abreviado de un módulo reinicia estas
      propiedades y la flecha quedaba en mosaico sobre el texto. */
   background-repeat: no-repeat;

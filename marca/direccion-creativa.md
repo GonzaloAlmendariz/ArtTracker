@@ -2,7 +2,7 @@
 
 > **Identidad congelada.** Gemelo humano de `identity.json`
 > (**v1.4.0**, hash
-> `sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699`).
+> `sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3`).
 > Conserva la tesis, marca, color y voz aprobados; reconcilia el schema,
 > d14–d19 y el `Harmony Contract 1.2.0`. Re-freeze aprobado explícitamente
 > por el dueño el 2026-07-18; habilita compilación determinista. Refreeze 1.3
@@ -41,12 +41,12 @@ operativos son literales** (deadline es deadline, etapa es etapa).
 | primary | `#134E4A` | Petróleo | Primario; texto AA 9.48:1 |
 | primary-deep | `#0F766E` | Petróleo Vivo | Solo gradiente del app icon |
 | signal | `#2D5F86` | Marea | Interactivo brillante; serie activa (6.79:1) |
-| surface-* | `#FFFFFF · #FBFAF8 · #F5F3EF · #F3F1EC · #EAE7E0` | Papel de Bordo → Marea Baja | Superficies cálidas (papel, desde v1.4) |
-| border / strong | `#E5E1D9 / #CDC7BC` | Borde Salino / Fuerte | |
-| ink / -secondary / -tertiary | `#1D201F / #4D5250 / #686D6A` | Tinta de Bordo / Sonda / Vaho | |
+| surface-* | `#FFFFFF · #F9FCFB · #F1F6F5 · #EDF3F2 · #E4EEEC` | Papel de Bordo → Marea Baja | Superficies frías (primario al 2–4%) |
+| border / strong | `#DCE7E5 / #C3D4D1` | Borde Salino / Fuerte | |
+| ink / -secondary / -tertiary | `#162320 / #4A5955 / #5C6B68` | Tinta de Bordo / Sonda / Vaho | |
 | success | `#3D7A45` (bg `#E8F1E4`, fg `#2B5C31`) | | avance |
 | warn | `#B27018` (bg `#FAEFD9`, fg `#7A4A0A`) | | dificultad |
-| danger | `#B4412F` (bg `#FBEBE6`, fg `#8E2F21`) | | bloqueo/sobrecarga real |
+| danger | `#A83C2B` (bg `#FBEBE6`, fg `#8E2F21`) | | bloqueo/sobrecarga real |
 | info | primario translúcido (bg α.04) | | observación |
 | note-decision / note-report | `#6A4F9C` / `#2D5F86` | Violeta Acta / Azul Bitácora | tipos de nota Decisión y Reporte del día (v1.4) |
 | data-sequential | `#DCEAE6 → #8DBDB2 → #3C8578 → #134E4A` | | intensidad del primario; nunca arcoíris |

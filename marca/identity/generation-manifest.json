@@ -19,8 +19,8 @@
     "identity_id": "arttracker",
     "identity_version": "1.4.0",
     "identity_status": "frozen",
-    "manifest_hash": "sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699",
-    "input_digest": "sha256:f25196eedc2c70a1940f63c91dd2cb1366339a32ceb2995b3ace3b9d66a4c721"
+    "manifest_hash": "sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3",
+    "input_digest": "sha256:f5bcb56587d3246597feefe7c4b8f7da60f766b59e31767adea088f945538132"
   },
   "normalized_output_root_policy": "paths persistidos relativos al output root; sin paths absolutos",
   "reproducibility_policy": "sin timestamps ni paths absolutos en contenido comparado; doble corrida debe ser byte-idéntica",
@@ -44,7 +44,7 @@
       "template_version": "1.3.0",
       "ownership": "generated",
       "bytes": 5602,
-      "digest": "sha256:c720381d7b93fad3b13e89728c4790b54bae32b731fdd81d7e20fa18afb7495b",
+      "digest": "sha256:ae63eb2984ff6c9db4e4119cd05c9f1e756cc3ecd465ce288b163a113e9d6968",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -129,7 +129,7 @@
       "template_version": "1.3.0",
       "ownership": "generated",
       "bytes": 3030,
-      "digest": "sha256:6ad8f6aac1beb1ad2afb428e415b74f3613d4207a84bad8fc138667d203824a0",
+      "digest": "sha256:2f3bdf9419bffb0022df06c6f4fe6e3cd4539c38254f10649bc813a3f64ebf50",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -317,7 +317,7 @@
       "template_version": "1.3.0",
       "ownership": "generated",
       "bytes": 4374,
-      "digest": "sha256:7438c150bea92192ef6146344214e318bc598af2cb91f65cadb4e57e20c41c73",
+      "digest": "sha256:5ef84475cafbedb48b4db79389bcfafe0c0a018c66d5b7ca6b69759ed775a21c",
       "validations": [
         "exists",
         "content-digest-recorded",
@@ -336,7 +336,7 @@
       "template_version": "1.3.0",
       "ownership": "generated",
       "bytes": 5735,
-      "digest": "sha256:252f5a28a54e01c1c90db44273640ad9b0a25d78ad74b606bfe8b3d3caeb7aca",
+      "digest": "sha256:ce39060a20932f8488bdb8b1208412f49888584e22f6b551674fcd5c299f2203",
       "validations": [
         "exists",
         "content-digest-recorded",

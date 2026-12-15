@@ -2,23 +2,23 @@
  * que no ven el bundle de la app. Misma fuente canónica; sincronía por recompilación.
  * Fuente canónica: marca/identity.json
  * identity: arttracker v1.4.0 (frozen)
- * manifest_hash: sha256:864097ab2a5251c3f426c972355239ba2b9250644e96d002d55c0ad56680d699
+ * manifest_hash: sha256:b5763c787fb15879dddc6c1f74c54d594c9e2329293edc624292f1cd4b6827e3
  * generator: arttracker-identity-compiler v1.3.0
  */
 :root {
   /* Superficies (Papel de Bordo → Marea Baja) */
   --surface-paper: #FFFFFF;
-  --surface-ice: #FBFAF8;
-  --surface-mist: #F5F3EF;
-  --surface-canvas: #F3F1EC;
-  --surface-deep: #EAE7E0;
-  --border: #E5E1D9;
-  --border-strong: #CDC7BC;
+  --surface-ice: #F9FCFB;
+  --surface-mist: #F1F6F5;
+  --surface-canvas: #EDF3F2;
+  --surface-deep: #E4EEEC;
+  --border: #DCE7E5;
+  --border-strong: #C3D4D1;
 
   /* Tintas */
-  --ink: #1D201F;
-  --ink-secondary: #4D5250;
-  --ink-tertiary: #686D6A;
+  --ink: #162320;
+  --ink-secondary: #4A5955;
+  --ink-tertiary: #5C6B68;
 
   /* Marca */
   --primary: #134E4A;
@@ -40,7 +40,7 @@
   --warn: #B27018;
   --warn-bg: #FAEFD9;
   --warn-fg: #7A4A0A;
-  --danger: #B4412F;
+  --danger: #A83C2B;
   --danger-bg: #FBEBE6;
   --danger-fg: #8E2F21;
   --info: #134E4A;
@@ -56,7 +56,7 @@
   --data-success: #3D7A45;
   --data-warn: #C88A2B;
   --data-danger: #C0503C;
-  --data-neutral: #938F87;
+  --data-neutral: #879590;
   --seq-1: #DCEAE6;
   --seq-2: #8DBDB2;
   --seq-3: #3C8578;
