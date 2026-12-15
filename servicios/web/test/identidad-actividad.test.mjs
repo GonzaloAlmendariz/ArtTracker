@@ -65,13 +65,13 @@ const nota = (proyectoId, texto) => ({ op: 'nota.registrar', args: { proyectoId,
 test('/api/yo une la sesión con su persona del equipo', async () => {
   const { env, dueno } = await preparar();
   assert.deepEqual(await (await pedir(env, '/api/yo', { cookie: dueno })).json(),
-    { ok: true, correo: DUENO, editor: true, personaId: 'r-fic-ana', nombre: 'Ana Ficticia' });
+    { ok: true, correo: DUENO, editor: true, rol: 'coordinacion', personaId: 'r-fic-ana', nombre: 'Ana Ficticia' });
 });
 
 test('/api/yo sin persona que coincida queda como antes', async () => {
   const env = await entorno();
   const dueno = await entrar(env, TOKEN_DUENO);
-  assert.deepEqual(await (await pedir(env, '/api/yo', { cookie: dueno })).json(), { ok: true, correo: DUENO, editor: true });
+  assert.deepEqual(await (await pedir(env, '/api/yo', { cookie: dueno })).json(), { ok: true, correo: DUENO, editor: true, rol: 'coordinacion' });
 });
 
 test('un enlace creado con personaId toma el correo de la persona y la sigue aunque cambie de correo', async () => {
@@ -82,7 +82,7 @@ test('un enlace creado con personaId toma el correo de la persona y la sigue aun
   assert.deepEqual([enlace.personaId, enlace.correo, enlace.nombre, enlace.editor], ['r-fic-bruno', 'bruno@ejemplo.com', 'Bruno Ejemplo', true]);
   const bruno = await entrar(env, url.split('#')[1]);
   const yo = await (await pedir(env, '/api/yo', { cookie: bruno })).json();
-  assert.deepEqual(yo, { ok: true, correo: 'bruno@ejemplo.com', editor: true, personaId: 'r-fic-bruno', nombre: 'Bruno Ejemplo' });
+  assert.deepEqual(yo, { ok: true, correo: 'bruno@ejemplo.com', editor: true, rol: 'coordinacion', personaId: 'r-fic-bruno', nombre: 'Bruno Ejemplo' });
 
   // Cambia el correo de Bruno en los datos: la siguiente petición ya lo ve.
   const d = cartera();

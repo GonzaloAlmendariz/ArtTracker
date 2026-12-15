@@ -19,29 +19,34 @@ const jsonDe = (segmento) => JSON.parse(texto.decode(base64url(segmento)));
 
 const correos = (lista) => String(lista ?? '').split(',').map((c) => c.trim().toLowerCase()).filter(Boolean);
 
-let cacheLlaves = { url: '', hasta: 0, llaves: new Map() };
+// Llaves públicas por dirección (Access y Google), una hora en memoria.
+let cacheLlaves = new Map();
 
 async function llavesDe(url, fetchImpl) {
-  if (cacheLlaves.url === url && cacheLlaves.hasta > Date.now()) return cacheLlaves.llaves;
+  const guardadas = cacheLlaves.get(url);
+  if (guardadas && guardadas.hasta > Date.now()) return guardadas.llaves;
   const respuesta = await fetchImpl(url);
-  if (!respuesta.ok) throw new Error(`No se pudieron leer las llaves de Access (${respuesta.status}).`);
+  if (!respuesta.ok) throw new Error(`No se pudieron leer las llaves públicas (${respuesta.status}).`);
   const { keys = [] } = await respuesta.json();
   const llaves = new Map();
   for (const jwk of keys) {
     if (jwk.kty !== 'RSA' || !jwk.kid) continue;
     llaves.set(jwk.kid, await crypto.subtle.importKey(
-      'jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify'],
+      'jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify'],
     ));
   }
-  cacheLlaves = { url, hasta: Date.now() + 60 * 60 * 1000, llaves };
+  cacheLlaves.set(url, { hasta: Date.now() + 60 * 60 * 1000, llaves });
   return llaves;
 }
 
 export function _olvidarLlaves() {
-  cacheLlaves = { url: '', hasta: 0, llaves: new Map() };
+  cacheLlaves = new Map();
 }
 
-export async function verificarJwt(token, { equipo, aud, ahora = Date.now(), fetchImpl = fetch }) {
+// Un JWT RS256 firmado con alguna de las llaves publicadas en `url`.
+// Devuelve su carga o null (formato roto, otro algoritmo, llave desconocida o
+// firma inválida). Quien llama revisa emisor, audiencia y vigencia.
+export async function cargaFirmada(token, url, fetchImpl = fetch) {
   const partes = String(token ?? '').split('.');
   if (partes.length !== 3) return null;
   let cabecera;
@@ -52,15 +57,24 @@ export async function verificarJwt(token, { equipo, aud, ahora = Date.now(), fet
   } catch {
     return null;
   }
-  if (cabecera.alg !== 'RS256') return null;
-  const emisor = `https://${equipo}.cloudflareaccess.com`;
-  const llaves = await llavesDe(`${emisor}/cdn-cgi/access/certs`, fetchImpl);
-  const llave = llaves.get(cabecera.kid);
+  if (cabecera?.alg !== 'RS256' || !carga || typeof carga !== 'object') return null;
+  const llave = (await llavesDe(url, fetchImpl)).get(cabecera.kid);
   if (!llave) return null;
-  const firmaValida = await crypto.subtle.verify(
-    'RSASSA-PKCS1-v1_5', llave, base64url(partes[2]), new TextEncoder().encode(`${partes[0]}.${partes[1]}`),
-  );
-  if (!firmaValida) return null;
+  let firmaValida = false;
+  try {
+    firmaValida = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5', llave, base64url(partes[2]), new TextEncoder().encode(`${partes[0]}.${partes[1]}`),
+    );
+  } catch {
+    return null;
+  }
+  return firmaValida ? carga : null;
+}
+
+export async function verificarJwt(token, { equipo, aud, ahora = Date.now(), fetchImpl = fetch }) {
+  const emisor = `https://${equipo}.cloudflareaccess.com`;
+  const carga = await cargaFirmada(token, `${emisor}/cdn-cgi/access/certs`, fetchImpl);
+  if (!carga) return null;
   const audiencias = Array.isArray(carga.aud) ? carga.aud : [carga.aud];
   const segundos = Math.floor(ahora / 1000);
   if (!audiencias.includes(aud)) return null;

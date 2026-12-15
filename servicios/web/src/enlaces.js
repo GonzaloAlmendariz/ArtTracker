@@ -135,10 +135,19 @@ export async function abrirSesion(token, env, bucket, { ahora = Date.now(), ip =
     await bucket.put(clave, JSON.stringify(cuenta), { httpMetadata: { contentType: 'application/json' } });
     return null;
   }
+  return { quien, cookie: await cookieDeSesion(env, quien, ahora) };
+}
+
+// La cookie firmada de una sesión: la usan los enlaces y «Entrar con Google»
+// (google.js). `quien.id` dice de dónde viene: 'dueno', el id de un enlace o
+// 'g:<sesión>'.
+export const firmaSesionActiva = (env) => String(env.SESION_FIRMA ?? '').length >= 32;
+export async function cookieDeSesion(env, quien, ahora = Date.now()) {
   const carga = b64url(codificar.encode(JSON.stringify({ ...quien, exp: Math.floor(ahora / 1000) + DURACION })));
   const firma = b64url(await crypto.subtle.sign('HMAC', await llaveFirma(env), codificar.encode(carga)));
-  return { quien, cookie: `${COOKIE}=${carga}.${firma}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DURACION}` };
+  return `${COOKIE}=${carga}.${firma}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${DURACION}`;
 }
+export const DURACION_SESION = DURACION;
 
 export const cerrarSesion = () => `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 
@@ -153,8 +162,9 @@ const cookieDe = (request) => {
 // Cookie → { correo, editor } (+ id y personaId del enlace del equipo) o
 // null. Los enlaces del equipo se revisan contra la lista en cada petición,
 // para que revocar sea inmediato.
-export async function quienPorSesion(request, env, bucket, { ahora = Date.now() } = {}) {
-  if (!enlacesActivos(env)) return null;
+// Cookie → su carga firmada y vigente ({ id, correo, exp, … }) o null.
+export async function leerSesion(request, env, { ahora = Date.now() } = {}) {
+  if (!firmaSesionActiva(env)) return null;
   const valor = cookieDe(request);
   if (!valor) return null;
   const [carga, firma] = valor.split('.');
@@ -172,7 +182,17 @@ export async function quienPorSesion(request, env, bucket, { ahora = Date.now() 
   } catch {
     return null;
   }
-  if (typeof datos.exp !== 'number' || datos.exp < Math.floor(ahora / 1000)) return null;
+  if (!datos || typeof datos.exp !== 'number' || datos.exp < Math.floor(ahora / 1000)) return null;
+  return datos;
+}
+
+// Cookie → { correo, editor } (+ id y personaId del enlace del equipo) o
+// null. Los enlaces del equipo se revisan contra la lista en cada petición,
+// para que revocar sea inmediato. Las sesiones de Google las resuelve google.js.
+export async function quienPorSesion(request, env, bucket, { ahora = Date.now() } = {}) {
+  if (!enlacesActivos(env)) return null;
+  const datos = await leerSesion(request, env, { ahora });
+  if (!datos || typeof datos.id !== 'string' || datos.id.startsWith('g:')) return null;
   if (datos.id === 'dueno') return { correo: datos.correo, editor: true };
   const enlace = (await leerEnlaces(bucket)).find((e) => e.id === datos.id);
   if (!enlace || enlace.revocado) return null;
@@ -182,21 +202,29 @@ export async function quienPorSesion(request, env, bucket, { ahora = Date.now() 
   };
 }
 
-// La página /entrar: lee el token del fragmento, lo manda y entra a la app.
-export const PAGINA_ENTRAR = `<!doctype html>
+// La página /entrar. Con «Entrar con Google» encendido (google.js) muestra el
+// botón de Google y, debajo, la opción del enlace personal; sin Google, solo
+// el enlace. `google` = { clienteId, nonce } (formatos ya validados: el
+// identificador termina en .apps.googleusercontent.com y el nonce es hex).
+export function paginaEntrar({ google = null, enlaces = true } = {}) {
+  const conGoogle = Boolean(google?.clienteId && /^[0-9a-f]+$/.test(String(google?.nonce ?? '')));
+  return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>ArtTracker · Entrar</title>
 <style>body{font:16px/1.5 -apple-system,system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#f6f5f2;color:#222}
 input{width:100%;box-sizing:border-box;font:inherit;padding:.6rem;margin:.75rem 0;border:1px solid #ccc;border-radius:8px}
 button{font:inherit;padding:.55rem 1rem;border:0;border-radius:8px;background:#222;color:#fff}
-main{max-width:26rem;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0002}h1{font-size:1.2rem;margin:0 0 .5rem}p{margin:.25rem 0;color:#555}</style>
-</head><body><main><h1>ArtTracker</h1><p id="estado">Entrando…</p>
-<form id="pegar" hidden><p>En el iPhone o iPad, la app instalada no comparte la sesión con Safari: pega aquí tu enlace personal.</p>
+main{max-width:26rem;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px #0002}h1{font-size:1.2rem;margin:0 0 .5rem}p{margin:.25rem 0;color:#555}
+#google{margin:1rem 0;min-height:44px}details{margin-top:1rem}summary{cursor:pointer;color:#555}</style>
+</head><body><main><h1>ArtTracker</h1><p id="estado">${conGoogle ? 'Entra con tu cuenta de Google.' : 'Entrando…'}</p>
+${conGoogle ? `<div id="google" data-cliente="${google.clienteId}" data-nonce="${google.nonce}"></div>` : ''}
+${enlaces ? `${conGoogle ? '<details id="otro"><summary>Tengo un enlace personal</summary>' : ''}<form id="pegar" hidden><p>En el iPhone o iPad, la app instalada no comparte la sesión con Safari: pega aquí tu enlace personal.</p>
 <input id="enlace" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/entrar#…" aria-label="Tu enlace personal">
-<button type="submit">Entrar</button></form></main>
+<button type="submit">Entrar</button></form>${conGoogle ? '</details>' : ''}` : ''}</main>
 <script>
 const estado = document.getElementById('estado');
 const formulario = document.getElementById('pegar');
+const conGoogle = ${conGoogle ? 'true' : 'false'};
 const tokenDe = (texto) => { try { return decodeURIComponent(String(texto).trim().split('#').pop() || ''); } catch { return ''; } };
 async function entrar(token) {
   estado.textContent = 'Entrando…';
@@ -207,9 +235,20 @@ async function entrar(token) {
       : r.status === 429 ? 'Demasiados intentos. Espera una hora y vuelve a abrir el enlace.'
       : 'No se pudo entrar (' + r.status + ').';
   } catch { estado.textContent = 'Sin conexión. Vuelve a intentar cuando tengas internet.'; }
-  formulario.hidden = false;
+  if (formulario) formulario.hidden = false;
 }
-formulario.addEventListener('submit', (e) => {
+async function entrarGoogle(respuesta) {
+  estado.textContent = 'Entrando…';
+  try {
+    const r = await fetch('/api/entrar-google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ credential: respuesta.credential }), credentials: 'same-origin' });
+    if (r.ok) { location.replace('/'); return; }
+    let cuerpo = null;
+    try { cuerpo = await r.json(); } catch {}
+    estado.textContent = (cuerpo && cuerpo.error) || ('No se pudo entrar (' + r.status + ').');
+    if (r.status === 401) setTimeout(() => location.reload(), 4000);
+  } catch { estado.textContent = 'Sin conexión. Vuelve a intentar cuando tengas internet.'; }
+}
+if (formulario) formulario.addEventListener('submit', (e) => {
   e.preventDefault();
   const valor = document.getElementById('enlace').value;
   document.getElementById('enlace').value = '';
@@ -219,5 +258,24 @@ const delFragmento = () => { const t = tokenDe(location.hash.slice(1)); history.
 window.addEventListener('hashchange', () => { const t = delFragmento(); if (t) entrar(t); });
 const inicial = delFragmento();
 if (inicial) entrar(inicial);
-else { estado.textContent = 'Para entrar, abre o pega tu enlace personal de ArtTracker.'; formulario.hidden = false; }
-</script></body></html>`;
+else if (conGoogle) { if (formulario) formulario.hidden = false; }
+else { estado.textContent = 'Para entrar, abre o pega tu enlace personal de ArtTracker.'; if (formulario) formulario.hidden = false; }
+if (conGoogle) {
+  const caja = document.getElementById('google');
+  window.iniciarGoogle = () => {
+    google.accounts.id.initialize({ client_id: caja.dataset.cliente, nonce: caja.dataset.nonce, callback: entrarGoogle, ux_mode: 'popup', use_fedcm_for_prompt: true });
+    google.accounts.id.renderButton(caja, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'es', width: 280 });
+  };
+}
+</script>
+${conGoogle ? '<script src="https://accounts.google.com/gsi/client" async onload="iniciarGoogle()"></script>' : ''}
+</body></html>`;
+}
+
+// Política de contenido de /entrar: con Google, deja cargar su botón.
+export function politicaEntrar({ google = false } = {}) {
+  const g = google ? ' https://accounts.google.com/gsi/' : '';
+  return `default-src 'none'; script-src 'unsafe-inline'${google ? ' https://accounts.google.com/gsi/client' : ''}; style-src 'unsafe-inline'${google ? ' https://accounts.google.com/gsi/style' : ''}; connect-src 'self'${g}; frame-src${google ? ' https://accounts.google.com/gsi/' : " 'none'"}; frame-ancestors 'none'`;
+}
+
+export const PAGINA_ENTRAR = paginaEntrar();

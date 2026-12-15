@@ -204,6 +204,49 @@ no abrirlo con datos de clientes. Se abre solo si se pide:
 
 `/api/v1` y `/mcp` piden clave siempre, abierto o cerrado.
 
+## Entrar con Google
+
+Desde la tanda 2 (decisión C3 del 15 dic 2026), la página `/entrar` muestra
+el botón «Entrar con Google» y el propio Worker comprueba el comprobante que
+entrega Google (`src/google.js`): la firma con las llaves públicas de Google,
+que sea para esta app, que esté vigente, que traiga el número de un solo uso
+que recibió la página y que el correo esté verificado. Después mira la lista:
+
+- **Coordinación:** los correos de `EDITORES`. Edita todo, como hoy.
+- **Equipo:** una persona activa del equipo con ese correo (Equipo ›
+  Integrantes › Correo). Solo consulta. Apagado hasta la tanda 7: se enciende
+  con la variable del repositorio `GOOGLE_EQUIPO` = `si`.
+
+La lista se vuelve a mirar en cada petición: retirar a alguien del equipo, o
+borrar su correo, corta su acceso en el siguiente clic. En Ajustes › Sesiones
+con Google se ven las sesiones abiertas de cada persona y se cierran todas de
+una vez (por ejemplo, si pierde el celular). Tu enlace de dueño sigue
+funcionando igual, como entrada de respaldo.
+
+### Crear el proyecto de Google Cloud (una vez, paso C2)
+
+Al pedir solo correo y nombre, Google no exige verificar la app.
+
+1. En [console.cloud.google.com](https://console.cloud.google.com), crear un
+   proyecto (por ejemplo, «ArtTracker»).
+2. **APIs y servicios › Pantalla de consentimiento de OAuth** (o «Google Auth
+   Platform › Marca»): tipo **Externo**, nombre «ArtTracker», tu correo de
+   asistencia. Permisos: solo `openid`, `email` y `profile`. Publicar la app
+   («En producción»), para que la sesión no venza a los 7 días.
+3. **Credenciales › Crear credenciales › ID de cliente de OAuth**, tipo
+   **Aplicación web**. En **Orígenes de JavaScript autorizados**, la dirección
+   de la web (`https://arttracker.<cuenta>.workers.dev`) y la del servidor de
+   prueba (`https://arttracker-prueba.<cuenta>.workers.dev`). No hacen falta
+   URI de redirección.
+4. Copiar el **ID de cliente** (termina en `.apps.googleusercontent.com`; no es
+   un secreto) y crear en GitHub › Settings › Secrets and variables › Actions ›
+   **Variables**:
+   - `GOOGLE_CLIENT_ID` = ese ID.
+   - `EDITORES` = tu correo de Google (varios, separados por comas).
+5. Volver a publicar (Actions › Publicar › Run workflow, o el siguiente merge).
+   Abrir `/entrar`: aparece el botón. Entrar y comprobar en `/api/yo` que dice
+   `"rol":"coordinacion"`.
+
 ## Servidor de prueba con la demo
 
 Un segundo Worker, `arttracker-prueba`, con su propio almacén y los datos de

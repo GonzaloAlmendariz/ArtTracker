@@ -70,6 +70,13 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       ENLACE_DUENO: ${{ secrets.ENLACE_DUENO }}
+      # «Entrar con Google» (tanda 2): variables del repositorio, no secretos.
+      # GOOGLE_CLIENT_ID enciende el botón; EDITORES (correos de coordinación,
+      # separados por comas) dice quién entra como coordinación; GOOGLE_EQUIPO=si
+      # deja entrar al equipo (apagado hasta la tanda 7).
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      GOOGLE_EQUIPO: ${{ vars.GOOGLE_EQUIPO }}
+      EDITORES: ${{ vars.EDITORES }}
       DESTINO: ${{ github.event_name == 'workflow_dispatch' && inputs.destino || 'real' }}
       # Cerrado salvo pedido explícito (antes del 15 dic se abría por defecto).
       ACCESO_ABIERTO: ${{ ((github.event_name == 'workflow_dispatch' && inputs.acceso_abierto) || vars.ACCESO_ABIERTO == 'si') && 'si' || 'no' }}
@@ -151,6 +158,10 @@ jobs:
               unset FIRMA
               echo "Firma de sesiones creada en $NOMBRE."
             fi
+            if [ -n "${EDITORES:-}" ]; then
+              printf '%s' "$EDITORES" | $W secret put EDITORES -c "$CONFIG" "${ENV_ARGS[@]}" >/dev/null
+              echo "Correos de coordinación puestos en $NOMBRE."
+            fi
           }
 
           if [ -n "${ENLACE_DUENO:-}" ] && { [ "${#ENLACE_DUENO}" -lt 32 ] || [ "${#ENLACE_DUENO}" -gt 200 ]; }; then
@@ -176,6 +187,16 @@ jobs:
               exit 1
             fi
             echo "Acceso cerrado en $NOMBRE."
+          fi
+
+          if [ -n "${GOOGLE_CLIENT_ID:-}" ]; then
+            if ! grep -qE '^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$' <<<"$GOOGLE_CLIENT_ID"; then
+              echo "::error::La variable GOOGLE_CLIENT_ID no parece un identificador de cliente de Google (…apps.googleusercontent.com)."
+              exit 1
+            fi
+            EXTRA+=(--var "GOOGLE_CLIENT_ID:$GOOGLE_CLIENT_ID")
+            echo "Entrar con Google encendido en $NOMBRE."
+            if [ "${GOOGLE_EQUIPO:-}" = "si" ]; then EXTRA+=(--var GOOGLE_EQUIPO:si); echo "El equipo puede entrar con Google."; fi
           fi
 
           # Con el Worker ya creado, los secretos van antes del despliegue para
