@@ -78,3 +78,11 @@ test('guardados seguidos no se pisan', async (t) => {
   await Promise.all([copia.guardar(datos('A')), copia.guardar(datos('B')), copia.guardar(datos('C'))]);
   assert.equal((await copia.leer()).datos.proyectos[0].nombre, 'C');
 });
+
+test('la copia solo se abre para el servidor del que vino', async () => {
+  const carpeta = await mkdtemp(join(tmpdir(), 'at-copia-origen-'));
+  const copia = createCopiaLocal({ carpeta });
+  await copia.guardar({ ...datos('De A') }, 'https://a.ejemplo.dev');
+  assert.equal((await copia.leer('https://a.ejemplo.dev')).datos.proyectos[0].nombre, 'De A');
+  assert.equal(await copia.leer('https://b.ejemplo.dev'), null, 'otro servidor no ve la copia de A');
+});

@@ -79,7 +79,8 @@ const copia = () => {
 };
 async function guardarCopiaServidor(_evt, datos) {
   validateData(datos);
-  const sincronizado = await copia().guardar(datos);
+  const { url } = await servidor.estado();
+  const sincronizado = await copia().guardar(datos, url || null);
   await servidor.marcarSincronizado(sincronizado);
   return sincronizado;
 }
@@ -376,7 +377,7 @@ if (isPrimaryInstance) {
     ipcMain.handle('arttracker:servidor-olvidar', () => servidor.olvidar());
     ipcMain.handle('arttracker:servidor-pedir', (_evt, ruta, opciones) => servidor.pedir(ruta, opciones));
     ipcMain.handle('arttracker:servidor-guardar-copia', guardarCopiaServidor);
-    ipcMain.handle('arttracker:servidor-leer-copia', () => copia().leer());
+    ipcMain.handle('arttracker:servidor-leer-copia', async () => copia().leer((await servidor.estado()).url || null));
     ipcMain.handle('arttracker:descargar-respaldo', descargarRespaldo);
     ipcMain.handle('arttracker:open-external', (_evt, url) => {
       const safeUrl = safeExternalUrl(url);

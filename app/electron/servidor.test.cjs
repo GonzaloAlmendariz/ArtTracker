@@ -134,6 +134,17 @@ test('una sesión vencida no se usa y se avisa', async () => {
   assert.deepEqual(await servidor.pedir('/api/datos'), { error: 'no_conectado' });
 });
 
+test('con la sesión vencida se conserva la elección de usar el servidor', async () => {
+  let ms = 1_000_000;
+  const { servidor } = montar(canjeOk, { ahora: () => ms });
+  await servidor.conectar(ENLACE);
+  await servidor.usar(true);
+  ms += 31 * 24 * 60 * 60 * 1000;
+  const estado = await servidor.estado();
+  assert.equal(estado.vencida, true);
+  assert.equal(estado.usar, true, 'no vuelve en silencio al archivo local');
+});
+
 test('usar, marcar la sincronización y olvidar la conexión', async () => {
   const { servidor, archivo } = montar(canjeOk);
   assert.equal((await servidor.usar(true)).ok, false, 'sin conexión no se puede usar');

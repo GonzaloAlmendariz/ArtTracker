@@ -64,26 +64,27 @@ function createCopiaLocal({ carpeta, ahora = () => Date.now(), diasRespaldo = DI
     respaldosDir,
     // Guarda la copia y, si es la primera del día, el respaldo diario.
     // Devuelve la hora de la sincronización (ISO).
-    guardar(datos) {
+    // `origen` es el servidor de donde vienen: la copia solo se abre para ese
+    // mismo servidor (cambiar de servidor no muestra datos de otro).
+    guardar(datos, origen = null) {
       return enCola(async () => {
         const nowMs = ahora();
         await writeDataAtomic(copiaPath, datos, { nowMs, historial: false });
         const sincronizado = new Date(nowMs).toISOString();
-        await writeFile(horaPath, `${JSON.stringify({ sincronizado })}\n`, { encoding: 'utf8', mode: 0o600 });
+        await writeFile(horaPath, `${JSON.stringify({ sincronizado, origen })}\n`, { encoding: 'utf8', mode: 0o600 });
         await respaldoDiario(datos, nowMs);
         return sincronizado;
       });
     },
     // { datos, sincronizado } o null si no hay copia válida.
-    async leer() {
+    // Con `origen`, solo devuelve la copia de ese servidor.
+    async leer(origen = null) {
       try {
+        let hora = null;
+        try { hora = JSON.parse(await readFile(horaPath, 'utf8')); } catch { hora = null; }
+        if (origen && hora?.origen !== origen) return null;
         const datos = await readValid(copiaPath);
-        let sincronizado = null;
-        try {
-          sincronizado = JSON.parse(await readFile(horaPath, 'utf8'))?.sincronizado ?? null;
-        } catch {
-          sincronizado = (await stat(copiaPath)).mtime.toISOString();
-        }
+        const sincronizado = hora?.sincronizado ?? (await stat(copiaPath)).mtime.toISOString();
         return { datos, sincronizado };
       } catch {
         return null;

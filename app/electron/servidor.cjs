@@ -133,7 +133,10 @@ function createServidor({
         url: config.url ?? '',
         correo: config.correo ?? '',
         editor: Boolean(config.editor),
-        usar: Boolean(vigente && config.usar),
+        // La elección de usar el servidor no depende de que la sesión siga
+        // vigente: con la sesión vencida la app abre la copia del servidor en
+        // solo consulta (y pide volver a pegar el enlace), nunca el archivo local.
+        usar: Boolean(config.url && config.usar),
         sincronizado: config.sincronizado ?? null,
       };
     },
