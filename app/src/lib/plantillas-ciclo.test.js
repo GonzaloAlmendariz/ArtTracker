@@ -105,3 +105,16 @@ test('guardar y quitar plantillas en el catálogo', () => {
   assert.deepEqual(plantillasCicloDe(d).map((p) => p.id), ['cualitativo-corto']);
   assert.equal(guardarPlantillaCiclo({ nombre: '', pasos: [] })(d), d);
 });
+
+test('quitar el primer entregable de un paso con varios no pasa la espera al siguiente', () => {
+  const plantilla = cicloComoPlantilla({ nombre: 'Ciclo', pasos: [
+    { id: 'instrumento', nombre: 'Instrumento', entregables: ['Instrumento aprobado', 'Anexo'] },
+    { id: 'campo', nombre: 'Campo', esperaA: 'instrumento' },
+  ] });
+  const sin = aplicarPlantilla({ plantilla, proyectoId: 'p1', inicio: '2026-10-05', sinEntregables: ['instrumento:0'] })(vacio());
+  assert.deepEqual(sin.proyectos[0].entregables.map((e) => e.nombre), ['Anexo']);
+  assert.equal(sin.macros.find((m) => m.nombre === 'Campo').esperaAprobacion, undefined);
+  const con = aplicarPlantilla({ plantilla, proyectoId: 'p1', inicio: '2026-10-05' })(vacio());
+  const primero = con.proyectos[0].entregables.find((e) => e.nombre === 'Instrumento aprobado');
+  assert.deepEqual(con.macros.find((m) => m.nombre === 'Campo').esperaAprobacion, { entregableId: primero.id });
+});

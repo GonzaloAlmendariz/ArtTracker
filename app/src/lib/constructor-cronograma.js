@@ -401,13 +401,15 @@ export const aplicarPlantilla = ({ plantillaId, plantilla = null, proyectoId, in
         siguiente = fijarCarpetaActividad({ kind: 'macro', id: creada.id, carpeta: macro.carpeta ?? null, enlace: macro.enlace ?? null })(siguiente);
       }
       if (macro.esperaA) esperas.push({ macroId: creada.id, pasoId: macro.esperaA });
-      for (const { clave, nombre } of entregablesDeMacro(macro)) {
-        if (quitar.has(clave)) continue;
+      entregablesDeMacro(macro).forEach(({ clave, nombre }, i) => {
+        if (quitar.has(clave)) return;
         siguiente = addEntregable(proyectoId, { nombre, fecha: macro.fin, macroId: creada.id, responsableIds })(siguiente);
         const entregable = siguiente.proyectos.find((p) => p.id === proyectoId).entregables.at(-1);
         if (macro.carpeta != null) siguiente = fijarCarpetaEntregable({ proyectoId, entregableId: entregable.id, carpeta: macro.carpeta })(siguiente);
-        if (macro.pasoId && !entregablePorPaso.has(macro.pasoId)) entregablePorPaso.set(macro.pasoId, entregable.id);
-      }
+        // La espera va al primer entregable del paso; si se quitó, no se
+        // pasa a otro.
+        if (macro.pasoId && i === 0) entregablePorPaso.set(macro.pasoId, entregable.id);
+      });
     }
   }
   // Un paso que espera a otro: espera la aprobación del primer entregable de
