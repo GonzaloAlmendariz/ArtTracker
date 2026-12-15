@@ -14,7 +14,7 @@ import {
 const EXPECTED_SECTION_IDS = {
   panorama: ['hoy', 'vista-general', 'linea-tiempo', 'resumen-operativo', 'estado-semanal', 'coordinacion', 'cierre-dia', 'revisiones', 'esperas', 'estado-alertas', 'indicadores'],
   proyectos: ['ficha', 'fase-estudio', 'roles', 'plan-trabajo', 'cronograma', 'insumos-entregables', 'presupuesto', 'control-riesgos', 'cierre'],
-  equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'proyeccion-carga'],
+  equipo: ['integrantes', 'carga-actual', 'cobertura', 'disponibilidad', 'tu-espacio', 'trabajo', 'proyeccion-carga'],
   calendario: ['calendario', 'cruces-agenda'],
   'gestion-area': ['bitacora', 'reporte', 'reuniones', 'decisiones', 'cierres-anio', 'cobertura-datos'],
 };
@@ -98,8 +98,8 @@ test('las secciones inválidas vuelven al destino seguro de su módulo', () => {
   assert.equal(canonicalizeNavigationLocation('/proyectos/p-1/no-existe#panel'), '/proyectos/p-1/ficha#panel');
 });
 
-test('la arquitectura definitiva tiene exactamente cinco tabs y treinta y tres secciones (el menú las agrupa en destinos.js)', () => {
+test('la arquitectura definitiva tiene exactamente cinco tabs y treinta y cinco secciones (el menú las agrupa en destinos.js)', () => {
   assert.equal(NAVIGATION_MODULES.length, 5);
-  assert.equal(NAVIGATION_SECTIONS.length, 33);
+  assert.equal(NAVIGATION_SECTIONS.length, 35);
   assert.equal(NAVIGATION_SECTIONS.filter((entry) => entry.requiresProjectId).length, 9);
 });

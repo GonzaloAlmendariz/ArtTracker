@@ -1,0 +1,34 @@
+/* Tu espacio y Trabajo del equipo (tanda 6): el arquetipo «lista de lectura»
+   de Hoy (puerto/hoy.css), con «Qué te toca hoy» arriba. */
+.tu-espacio { display: grid; gap: var(--space-4); align-content: start; }
+.tu-espacio-principal { display: grid; gap: var(--space-4); min-width: 0; }
+.tu-espacio-principal > .panel > .hoy-grupo-titulo { padding-top: 0; }
+.tu-espacio .hoy-agenda { padding-bottom: var(--space-2); }
+.tu-espacio-actividad { padding-inline: var(--space-4); }
+.tu-espacio-proyectos-titulo { margin-top: var(--space-3); }
+.tu-espacio-sin-persona { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
+.tu-espacio-elegir { padding: 0 var(--space-5); max-width: 360px; }
+
+/* Qué te toca hoy: título, una frase y los grupos. */
+.que-te-toca-cabeza { display: grid; gap: var(--space-1); padding: 0 var(--space-5) var(--space-2); }
+.que-te-toca-titulo { margin: 0; font-size: var(--text-caption); font-weight: 600; color: var(--text-soft); }
+.que-te-toca-frase { margin: 0; font-size: var(--text-section); font-weight: 600; color: var(--text); line-height: 1.4; }
+.que-te-toca .hoy-fila-plazo { max-width: 22ch; }
+
+/* Trabajo del equipo: un bloque por proyecto; lo tuyo con tono de fondo. */
+.trabajo-equipo { display: grid; gap: var(--space-4); align-content: start; }
+.trabajo-equipo-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.trabajo-equipo-proyecto .hoy-grupo-cabeza { padding-top: var(--space-1); }
+.trabajo-equipo-proyecto li[data-tuyo] { background: var(--primary-soft); }
+.trabajo-equipo-personas { color: var(--text-soft); }
+@media (max-width: 767px) {
+  .tu-espacio-elegir { max-width: none; }
+}
+/* En el carril y en el celular el nombre del proyecto se lee entero (sin «…»):
+   la línea va en columna y el nombre parte en dos si hace falta. */
+.tu-espacio .hoy-agenda .hoy-fila-linea,
+.trabajo-equipo .hoy-fila-linea { flex-direction: column; align-items: flex-start; gap: 0; }
+.tu-espacio .hoy-agenda .hoy-fila-punto { display: none; }
+.tu-espacio .proyecto-identidad-texto strong,
+.trabajo-equipo .proyecto-identidad-texto strong,
+.que-te-toca .proyecto-identidad-texto strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }

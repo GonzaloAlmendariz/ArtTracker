@@ -60,3 +60,18 @@ test('un nombre por lugar: la C, el título y la paleta dicen lo mismo', async (
     }
   }
 });
+
+test('tanda 6: Tu espacio va en Hoy y Trabajo del equipo en Equipo', () => {
+  assert.equal(destinoDeSeccion('equipo', 'tu-espacio').id, 'hoy');
+  assert.equal(destinoDeSeccion('equipo', 'trabajo').id, 'equipo');
+});
+
+test('la vista del equipo muestra solo el trabajo, sin las vistas de gestión', () => {
+  const equipo = { publico: 'equipo' };
+  const claves = gruposVisibles(equipo).flatMap((g) => seccionesDeGrupo(g, equipo).map((s) => s.clave));
+  assert.deepEqual(gruposVisibles(equipo).map((g) => g.id), ['hoy', 'proyectos', 'equipo']);
+  for (const clave of ['panorama:hoy', 'panorama:revisiones', 'equipo:integrantes', 'equipo:carga-actual', 'gestion-area:bitacora', 'calendario:calendario']) {
+    assert.equal(claves.includes(clave), false, clave);
+  }
+  for (const clave of ['equipo:tu-espacio', 'equipo:trabajo', 'proyectos:insumos-entregables']) assert.ok(claves.includes(clave), clave);
+});

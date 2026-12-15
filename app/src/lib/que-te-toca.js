@@ -1,0 +1,286 @@
+// «Tu espacio», «Trabajo del equipo» y «Qué te toca hoy» (tanda 6 del plan del
+// equipo). Lecturas puras sobre los datos que tiene la app: los completos de
+// coordinación o la vista del equipo que arma el servidor (vistaEquipo), que
+// traen la misma forma. Nada aquí muta datos.
+//
+// Hacia el equipo, lenguaje llano (docs/producto/equipo-plan-v1.md, tanda 6):
+// «producto» y «actividad» en vez de entregable, macro o micro; «atraso» o
+// «debía terminar» en vez de «venció»; y el tono de atención es el ámbar, sin
+// rojo.
+import {
+  addDays, entregableCerrado, rangoMicro, responsablesDeActividad, responsablesDeEntregable,
+} from './domain.js';
+import { proyectoEnPausa, proyectoOperativo } from './project-lifecycle.js';
+import { cicloDe, diaEnFrase, lecturaPlazo } from './revision.js';
+import { diaEnZona } from './operaciones/reloj.js';
+import { actividadEnCurso } from './en-curso.js';
+import { esperaActiva } from './esperas.js';
+
+// Espera a otro: en los datos completos, con de quién o qué; en la vista del
+// equipo llega solo la marca `esperando` (operaciones/consultas.js).
+const esperaAOtro = (a) => esperaActiva(a) || Boolean(a?.espera?.esperando && !a.espera.llegoEn && a.estado !== 'hecha');
+
+const lista = (v) => (Array.isArray(v) ? v : []);
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+export const rutaProducto = (proyectoId, entregableId) =>
+  `/proyectos/${encodeURIComponent(proyectoId)}/insumos-entregables?entregable=${encodeURIComponent(entregableId)}`;
+export const rutaActividad = (proyectoId, kind, id) =>
+  `/proyectos/${encodeURIComponent(proyectoId)}/plan-trabajo?actividad=${encodeURIComponent(`${kind}:${id}`)}`;
+
+const contarDias = (n) => `${n} ${n === 1 ? 'día' : 'días'}`;
+const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+// Proyectos en marcha: ni cerrados ni en pausa.
+export const proyectosEnMarcha = (data) => lista(data?.proyectos).filter((p) => proyectoOperativo(p) && !proyectoEnPausa(p));
+
+const actividadesDe = (data) => [
+  ...lista(data?.macros).map((a) => ({ kind: 'macro', a, inicio: a.inicio, fin: a.fin })),
+  ...lista(data?.micros).map((a) => {
+    const r = rangoMicro(a);
+    return { kind: 'micro', a, inicio: r.inicio, fin: r.fin };
+  }),
+];
+
+// ¿El producto es de la persona? Lo es si la nombra o si nombra a la persona
+// la actividad de la que sale.
+export function productoEsDe(data, entregable, personaId) {
+  if (!personaId) return false;
+  if (responsablesDeEntregable(entregable).includes(personaId)) return true;
+  const actividad = entregable.microId
+    ? lista(data?.micros).find((m) => m.id === entregable.microId)
+    : entregable.macroId ? lista(data?.macros).find((m) => m.id === entregable.macroId) : null;
+  return Boolean(actividad && responsablesDeActividad(actividad).includes(personaId));
+}
+
+// En qué va un producto, dicho al equipo en pocas palabras, con su tono.
+export function estadoLlano(entregable, hoy) {
+  if (entregableCerrado(entregable)) return { texto: 'Listo', tono: 'hecho', atraso: false };
+  const ciclo = cicloDe(entregable);
+  const plazo = lecturaPlazo(entregable, hoy);
+  const atraso = plazo.vencido;
+  if (ciclo.fase === 'listo') return { texto: 'Enviado, espera revisión', tono: 'revision', atraso: false };
+  if (ciclo.fase === 'revision') return { texto: 'En revisión', tono: 'revision', atraso: false };
+  if (ciclo.fase === 'visto_bueno') return { texto: 'Con visto bueno', tono: 'hecho', atraso: false };
+  if (ciclo.fase === 'comentarios') {
+    if (atraso) return { texto: `Corrección con ${contarDias(-plazo.dias)} de atraso`, tono: 'por-vencer', atraso: true };
+    return { texto: ciclo.plazo ? `Corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'Volvió con observaciones', tono: 'espera', atraso: false };
+  }
+  if (atraso) return { texto: `${contarDias(-plazo.dias)} de atraso`, tono: 'por-vencer', atraso: true };
+  if (!entregable.fecha) return { texto: 'Sin fecha', tono: 'pendiente', atraso: false };
+  if (entregable.fecha === hoy) return { texto: 'Para hoy', tono: 'por-vencer', atraso: false };
+  return { texto: `Para ${diaEnFrase(entregable.fecha, hoy)}`, tono: entregable.estado === 'en_curso' ? 'curso' : 'pendiente', atraso: false };
+}
+
+// Observaciones abiertas de la última devolución (las que hay que atender).
+function observacionesAbiertas(entregable) {
+  const devuelta = [...lista(entregable?.rondas)].reverse().find((r) => r.resultado === 'comentarios');
+  if (!devuelta) return 0;
+  const marcadas = lista(devuelta.observaciones);
+  if (marcadas.length) return marcadas.filter((o) => o.estado !== 'resuelta').length;
+  return String(devuelta.comentarios ?? '').split('\n').filter((l) => l.trim()).length;
+}
+
+const diaDe = (instante) => {
+  const d = new Date(instante ?? '');
+  return Number.isNaN(d.getTime()) ? null : diaEnZona(d);
+};
+
+const nombreDe = (data, id) => lista(data?.responsables).find((r) => r.id === id)?.nombre?.split(' ')[0] ?? null;
+
+// ── Qué te toca hoy ──────────────────────────────────────────────────────────
+// Tres grupos en frases cortas, pensados para leerse en el celular entre
+// reuniones: lo que espera tu revisión, lo que pasó su fecha y lo que cambió
+// desde ayer. `coordinacion`: quien revisa lo que el equipo envía.
+export const GRUPOS_QUE_TE_TOCA = Object.freeze([
+  { id: 'revision', titulo: 'Espera tu revisión' },
+  { id: 'atraso', titulo: 'Pasó su fecha' },
+  { id: 'cambios', titulo: 'Cambió desde ayer' },
+]);
+
+export function queTeToca(data, { personaId = null, hoy, coordinacion = false } = {}) {
+  const grupos = { revision: [], atraso: [], cambios: [] };
+  const ayer = addDays(hoy, -1);
+  const proyectos = proyectosEnMarcha(data);
+
+  for (const p of proyectos) {
+    for (const e of lista(p.entregables)) {
+      const mio = productoEsDe(data, e, personaId);
+      const ciclo = cicloDe(e);
+      const base = { proyectoId: p.id, ruta: rutaProducto(p.id, e.id) };
+      if (!entregableCerrado(e)) {
+        if (coordinacion && (ciclo.fase === 'listo' || ciclo.fase === 'revision')) {
+          const envio = lista(e.rondas).at(-1);
+          const quien = nombreDe(data, envio?.enviadoPor);
+          const cuando = diaDe(envio?.enviadoEn);
+          grupos.revision.push({
+            ...base, clave: `revision:${e.id}`, orden: envio?.enviadoEn ?? '',
+            texto: `«${e.nombre}»${ciclo.ronda > 1 ? `, versión ${ciclo.ronda}` : ''}`,
+            detalle: [quien && `de ${quien}`, cuando && `enviado ${diaEnFrase(cuando, hoy)}`].filter(Boolean).join(', '),
+          });
+        } else if (mio && ciclo.fase === 'comentarios') {
+          const n = observacionesAbiertas(e);
+          grupos.revision.push({
+            ...base, clave: `revision:${e.id}`, orden: ciclo.plazo ?? '9999',
+            texto: `«${e.nombre}» volvió con ${contar(n, 'observación', 'observaciones')}`,
+            detalle: ciclo.plazo ? `corregir para ${diaEnFrase(ciclo.plazo, hoy)}` : 'sin plazo de corrección',
+          });
+        }
+        if (mio) {
+          const plazo = lecturaPlazo(e, hoy);
+          if (plazo.vencido) {
+            grupos.atraso.push({
+              ...base, clave: `atraso:${e.id}`, orden: plazo.plazo?.fecha ?? '',
+              texto: `«${e.nombre}»`, detalle: plazo.plazo?.tipo === 'correccion' ? `corrección con ${contarDias(-plazo.dias)} de atraso` : `${contarDias(-plazo.dias)} de atraso`,
+            });
+          }
+        }
+      }
+      // Lo que cambió desde ayer: envíos, devoluciones, vistos buenos y
+      // entregas. Coordinación ve todo; cada persona, lo suyo.
+      if (!coordinacion && !mio) continue;
+      for (const r of lista(e.rondas)) {
+        const enviado = diaDe(r.enviadoEn);
+        if (enviado && enviado >= ayer) {
+          const quien = r.enviadoPor && r.enviadoPor === personaId ? 'Enviaste' : `${nombreDe(data, r.enviadoPor) ?? 'Se'} envió`;
+          grupos.cambios.push({ ...base, clave: `envio:${e.id}:${r.n}`, orden: r.enviadoEn, texto: `${quien} la versión ${r.n} de «${e.nombre}»`, detalle: diaEnFrase(enviado, hoy) });
+        }
+        const cerrada = diaDe(r.cerradaEn);
+        if (cerrada && cerrada >= ayer && r.resultado) {
+          grupos.cambios.push({
+            ...base, clave: `cierre:${e.id}:${r.n}`, orden: r.cerradaEn,
+            texto: r.resultado === 'visto_bueno' ? `«${e.nombre}» recibió el visto bueno` : `«${e.nombre}» volvió con observaciones`,
+            detalle: diaEnFrase(cerrada, hoy),
+          });
+        }
+      }
+      const entrega = lista(e.transiciones).filter((t) => t.a === 'entregado').at(-1);
+      const entregado = diaDe(entrega?.fecha) ?? (ISO.test(entrega?.fecha ?? '') ? entrega.fecha : null);
+      if (entregado && entregado >= ayer && e.estado === 'entregado') {
+        grupos.cambios.push({ ...base, clave: `entrega:${e.id}`, orden: entrega.fecha, texto: `«${e.nombre}» se entregó`, detalle: diaEnFrase(entregado, hoy) });
+      }
+    }
+  }
+
+  // Actividades con atraso: abiertas, de la persona y con su fin antes de hoy.
+  const enMarcha = new Set(proyectos.map((p) => p.id));
+  for (const { kind, a, fin } of actividadesDe(data)) {
+    if (!enMarcha.has(a.proyectoId) || a.estado === 'hecha' || a.noAplica || !ISO.test(fin ?? '') || fin >= hoy) continue;
+    if (!personaId || !responsablesDeActividad(a).includes(personaId)) continue;
+    if (esperaAOtro(a)) continue; // espera a otro: no es atraso suyo
+    grupos.atraso.push({
+      clave: `atraso:${kind}:${a.id}`, proyectoId: a.proyectoId, ruta: rutaActividad(a.proyectoId, kind, a.id), orden: fin,
+      texto: `«${a.nombre}»`, detalle: `debía terminar ${diaEnFrase(fin, hoy)}`,
+    });
+  }
+
+  grupos.revision.sort((x, y) => String(x.orden).localeCompare(String(y.orden)));
+  grupos.atraso.sort((x, y) => String(x.orden).localeCompare(String(y.orden)));
+  grupos.cambios.sort((x, y) => String(y.orden).localeCompare(String(x.orden)));
+  const total = grupos.revision.length + grupos.atraso.length + grupos.cambios.length;
+  return { grupos, total, frase: fraseDelDia(grupos, coordinacion) };
+}
+
+// Una línea que se lee de un vistazo: «2 esperan tu revisión y 1 tiene atraso».
+function fraseDelDia(grupos, coordinacion) {
+  const partes = [];
+  const r = grupos.revision.length;
+  if (r) partes.push(coordinacion ? `${r} ${r === 1 ? 'versión espera' : 'versiones esperan'} tu revisión` : `${r} ${r === 1 ? 'producto volvió' : 'productos volvieron'} con observaciones`);
+  const a = grupos.atraso.length;
+  if (a) partes.push(`${a} ${a === 1 ? 'tiene' : 'tienen'} atraso`);
+  if (!partes.length) return grupos.cambios.length ? 'Nada te espera; mira lo que cambió desde ayer.' : 'Nada te espera hoy.';
+  return `${partes.join(' y ')}.`.replace(/^./, (c) => c.toUpperCase());
+}
+
+// ── Tu espacio ───────────────────────────────────────────────────────────────
+// Lo que está en tus manos (tus productos abiertos), tu parte del cronograma
+// (actividades abiertas que están en curso hoy o empiezan en los próximos
+// días) y los proyectos en que participas.
+export function espacioDe(data, personaId, hoy, { dias = 14 } = {}) {
+  const limite = addDays(hoy, dias);
+  const proyectos = proyectosEnMarcha(data);
+  const enMarcha = new Set(proyectos.map((p) => p.id));
+  const productos = [];
+  for (const p of proyectos) {
+    for (const e of lista(p.entregables)) {
+      if (entregableCerrado(e) || !productoEsDe(data, e, personaId)) continue;
+      productos.push({ id: e.id, proyectoId: p.id, nombre: e.nombre, fecha: e.fecha ?? null, estado: estadoLlano(e, hoy), ruta: rutaProducto(p.id, e.id) });
+    }
+  }
+  // Primero lo atrasado, luego lo que vuelve con observaciones, luego por fecha.
+  const peso = (x) => (x.estado.atraso ? 0 : x.estado.tono === 'espera' ? 1 : x.estado.tono === 'revision' ? 3 : 2);
+  productos.sort((x, y) => peso(x) - peso(y) || String(x.fecha ?? '9999').localeCompare(String(y.fecha ?? '9999')));
+
+  const cronograma = actividadesDe(data)
+    .filter(({ a, inicio, fin }) => enMarcha.has(a.proyectoId) && a.estado !== 'hecha' && !a.noAplica
+      && responsablesDeActividad(a).includes(personaId) && ISO.test(fin ?? '')
+      && (a.estado === 'en_curso' || fin < hoy || (inicio ?? fin) <= limite))
+    .map(({ kind, a, inicio, fin }) => {
+      // L4 (lib/en-curso.js): lo marcado en curso y lo abierto cuyo rango incluye hoy.
+      const enCurso = actividadEnCurso(a, hoy, { inicio: inicio ?? fin, fin });
+      const texto = fin < hoy ? `debía terminar ${diaEnFrase(fin, hoy)}`
+        : enCurso ? (fin === hoy ? 'termina hoy' : `hasta ${diaEnFrase(fin, hoy)}`)
+          : `empieza ${diaEnFrase(inicio ?? fin, hoy)}`;
+      return {
+        clave: `${kind}:${a.id}`, kind, id: a.id, proyectoId: a.proyectoId, nombre: a.nombre, inicio, fin,
+        enCurso, atraso: fin < hoy, texto, ruta: rutaActividad(a.proyectoId, kind, a.id),
+      };
+    })
+    .sort((x, y) => Number(y.atraso) - Number(x.atraso) || Number(y.enCurso) - Number(x.enCurso) || String(x.fin).localeCompare(String(y.fin)));
+
+  const participa = proyectos
+    .map((p) => {
+      const suyas = actividadesDe(data).filter(({ a }) => a.proyectoId === p.id && responsablesDeActividad(a).includes(personaId));
+      const suyos = lista(p.entregables).filter((e) => productoEsDe(data, e, personaId));
+      if (!suyas.length && !suyos.length) return null;
+      return {
+        proyecto: p,
+        actividades: suyas.length,
+        hechas: suyas.filter(({ a }) => a.estado === 'hecha').length,
+        productosAbiertos: suyos.filter((e) => !entregableCerrado(e)).length,
+      };
+    })
+    .filter(Boolean);
+
+  return { productos, cronograma, proyectos: participa };
+}
+
+// ── Trabajo del equipo ───────────────────────────────────────────────────────
+// Los proyectos en marcha y los productos abiertos de todos, para ver en qué
+// va cada uno. `personaId` marca lo tuyo; `soloDe` filtra por persona.
+export function trabajoDelEquipo(data, hoy, { personaId = null, soloDe = null } = {}) {
+  const nombres = new Map(lista(data?.responsables).map((r) => [r.id, r.nombre]));
+  return proyectosEnMarcha(data)
+    .map((p) => {
+      const productos = lista(p.entregables)
+        .filter((e) => !entregableCerrado(e))
+        .filter((e) => !soloDe || productoEsDe(data, e, soloDe))
+        .map((e) => ({
+          id: e.id, nombre: e.nombre, fecha: e.fecha ?? null,
+          personas: responsablesDeEntregable(e).map((id) => nombres.get(id)).filter(Boolean),
+          tuyo: productoEsDe(data, e, personaId),
+          estado: estadoLlano(e, hoy),
+          ruta: rutaProducto(p.id, e.id),
+        }))
+        .sort((x, y) => String(x.fecha ?? '9999').localeCompare(String(y.fecha ?? '9999')));
+      return { proyecto: p, productos, conAtraso: productos.filter((x) => x.estado.atraso).length };
+    })
+    .filter((g) => !soloDe || g.productos.length > 0)
+    .sort((x, y) => String(x.proyecto.nombre).localeCompare(String(y.proyecto.nombre), 'es'));
+}
+
+// La persona de «Tu espacio»: la elegida (coordinación mirando el espacio de
+// otra persona), la de la sesión o «Mi perfil». Solo personas activas.
+// En la vista del equipo (data.vista === 'equipo') nadie mira el espacio de
+// otra persona: cuenta solo la sesión (regla del dueño, 15 dic). `demo` lo
+// permite en la demo de desarrollo sin sesión.
+export function personaDelEspacio(data, { elegida = null, sesion = null, demo = false } = {}) {
+  const activas = lista(data?.responsables).filter((r) => r.estado !== 'retirado');
+  const existe = (id) => id && activas.some((r) => r.id === id);
+  const deEquipo = data?.vista === 'equipo' || data?.ajustes?.publico === 'equipo';
+  if (deEquipo && !(demo && !sesion)) return existe(sesion) ? sesion : null;
+  if (existe(elegida)) return elegida;
+  if (existe(sesion)) return sesion;
+  const perfil = data?.ajustes?.miResponsableId;
+  return existe(perfil) ? perfil : null;
+}

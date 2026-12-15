@@ -12,6 +12,7 @@ import BarraInferior from '../components/BarraInferior.jsx';
 import BarraSuperior from '../components/BarraSuperior.jsx';
 import PestanasDestino, { ModosContext, PestanasContext } from '../components/PestanasDestino.jsx';
 import { destinoDeSeccion, grupoDeDestino, gruposVisibles, pestanasDeDestino, seccionesDeGrupo } from './destinos.js';
+import { esPublicoEquipo, SECCIONES_DEL_EQUIPO } from './destinos.js';
 import { moduloDeSeccion, moduloOpcional, seccionDisponible, seccionEnMenu, cambiarModulo, moduloActivo as moduloActivoAjuste } from '../lib/modulos.js';
 import MenuDeSeleccion from '../components/MenuDeSeleccion.jsx';
 import VolverA, { useIrA, useRetornoEnShell } from './ir-a.jsx';
@@ -25,6 +26,7 @@ import {
   IconSecPresupuesto, IconSecRiesgos, IconSecCierre, IconSecIntegrantes, IconSecCarga, IconSecCobertura,
   IconSecDisponibilidad, IconSecProyeccion, IconSecCalendario, IconSecCruces, IconSecBitacora, IconSecReporte,
   IconSecReuniones, IconSecDecisiones, IconSecActas, IconSecDatos, IconDestinoHoy,
+  IconSecTuEspacio, IconSecTrabajoEquipo,
 } from '../lib/icons.js';
 import {
   NAVIGATION_MODULES,
@@ -50,6 +52,8 @@ const Puerto = lazy(() => import('../modules/puerto/Puerto.jsx'));
 const Proyectos = lazy(() => import('../modules/proyectos/Proyectos.jsx'));
 const Calendario = lazy(() => import('../modules/calendario/Calendario.jsx'));
 const Equipo = lazy(() => import('../modules/equipo/Equipo.jsx'));
+const TuEspacio = lazy(() => import('../modules/equipo/TuEspacio.jsx'));
+const TrabajoEquipo = lazy(() => import('../modules/equipo/TrabajoEquipo.jsx'));
 const Bitacora = lazy(() => import('../modules/bitacora/Bitacora.jsx'));
 const Carga = lazy(() => import('../modules/carga/Carga.jsx'));
 const GestionArea = lazy(() => import('../modules/gestion/GestionArea.jsx'));
@@ -102,6 +106,8 @@ const ICONO_SECCION = {
   'equipo:cobertura': IconSecCobertura,
   'equipo:disponibilidad': IconSecDisponibilidad,
   'equipo:proyeccion-carga': IconSecProyeccion,
+  'equipo:tu-espacio': IconSecTuEspacio,
+  'equipo:trabajo': IconSecTrabajoEquipo,
   'calendario:calendario': IconSecCalendario,
   'calendario:cruces-agenda': IconSecCruces,
   'gestion-area:bitacora': IconSecBitacora,
@@ -238,6 +244,9 @@ function PanoramaRoute() {
   const [sp] = useSearchParams();
   const A = useAbrir();
   const cambiarParametro = useParametroDeVista();
+  // El equipo (tanda 6) empieza en su espacio: Prioridades es de coordinación.
+  const { data: datosPanorama } = useStore();
+  if (esPublicoEquipo(datosPanorama?.ajustes) && !SECCIONES_DEL_EQUIPO.has(`panorama:${seccion ?? 'hoy'}`)) return <Navigate to="/equipo/tu-espacio" replace />;
   return (
     <Puerto
       panoramaSeccion={seccion ?? 'hoy'}
@@ -307,6 +316,9 @@ function EquipoRoute() {
   const A = useAbrir();
   const C = useAbrirContextual();
   const cambiarParametro = useParametroDeVista();
+  // Tanda 6: el espacio de cada persona y el trabajo de todos.
+  if (seccion === 'tu-espacio') return <TuEspacio navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
+  if (seccion === 'trabajo') return <TrabajoEquipo navegar={A.navigate} persona={sp.get('persona')} onPersona={(id) => cambiarParametro('persona', id)} />;
   if ((seccion ?? 'integrantes') === 'proyeccion-carga') {
     return (
       <Carga

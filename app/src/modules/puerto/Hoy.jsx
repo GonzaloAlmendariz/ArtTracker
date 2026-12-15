@@ -19,7 +19,14 @@ import { addDays, fmtCorto } from '../../lib/domain.js';
 import {
   IconEntregable, IconEstadoEspera, IconEstadoRevision, IconPendiente, IconSecReporte,
 } from '../../lib/icons.js';
+import QueTeToca from '../equipo/QueTeToca.jsx';
+import { GRUPOS_QUE_TE_TOCA, queTeToca } from '../../lib/que-te-toca.js';
 import './hoy.css';
+import '../equipo/tu-espacio.css';
+
+// «Qué te toca hoy» de coordinación (tanda 6): lo que espera tu revisión y lo
+// atrasado ya están arriba en Hoy; se suma lo que cambió desde ayer.
+const SOLO_CAMBIOS = GRUPOS_QUE_TE_TOCA.filter((g) => g.id === 'cambios');
 
 // Hoy (oleada 2 de estética, dic 2026): el inicio de la app como lista de
 // lectura ordenada por urgencia (Atrasado → Hoy → Esta semana → Sin fecha),
@@ -52,6 +59,7 @@ export default function Hoy({ data, hoy, navegar }) {
   const [verConformidades, setVerConformidades] = useState(false);
   // Campo detenido o que no llega a su cierre (dic 2026): se avisa aquí y se
   // anota el avance en el Resumen del proyecto.
+  const desdeAyer = useMemo(() => queTeToca(data, { personaId: data.ajustes?.miResponsableId || null, hoy, coordinacion: true }), [data, hoy]);
   const campoEnRiesgo = useMemo(() => campoEnCurso(data, { hoy }).filter((c) => c.estado === 'detenido' || c.estado === 'atrasado'), [data, hoy]);
 
   const conLote = r.grupos.atrasado.filter((i) => i.lote);
@@ -241,7 +249,8 @@ export default function Hoy({ data, hoy, navegar }) {
             )}
           </section>
         )}
-        {r.total === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
+        <QueTeToca lectura={desdeAyer} grupos={SOLO_CAMBIOS} proyectoDe={proyectoDe} navegar={irA} titulo="Cambió desde ayer" sinCabeza />
+        {r.total === 0 && desdeAyer.grupos.cambios.length === 0 && !conformidades.length && !campoEnRiesgo.length && !(data.propuestas ?? []).some((p) => p.estado === 'pendiente') && <p className="hoy-vacio">Cuando algo se atrase, venza hoy o esperes una respuesta, aparece aquí.</p>}
       </section>
 
       <aside className="panel hoy-agenda" aria-labelledby="hoy-agenda-titulo">

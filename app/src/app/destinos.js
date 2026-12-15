@@ -22,6 +22,8 @@ export const DESTINOS = Object.freeze([
   destino('hoy', 'Hoy', [
     // «Hoy › Hoy» confundía (dueño, 12 dic): la pestaña dice qué muestra.
     ['panorama:hoy', 'Prioridades'],
+    // Tanda 6: el espacio de cada persona, con «Qué te toca hoy» arriba.
+    ['equipo:tu-espacio', 'Tu espacio'],
     ['panorama:revisiones', 'Por revisar'],
     // Esperas y Alertas se leen en Hoy (dueño, 12 dic): sin pestaña propia.
     ['panorama:esperas', 'Esperas', { oculta: true }],
@@ -80,6 +82,8 @@ export const DESTINOS = Object.freeze([
     ['equipo:proyeccion-carga', 'Proyección'],
     ['equipo:disponibilidad', 'Disponibilidad'],
     ['equipo:cobertura', 'Funciones por proyecto'],
+    // Tanda 6: los proyectos y productos de todos, para ver y comentar.
+    ['equipo:trabajo', 'Trabajo del equipo'],
   ], { modulo: 'equipo' }),
 ]);
 
@@ -94,11 +98,22 @@ const separar = (clave) => {
   return { moduleId, sectionId };
 };
 
+// Lo que ve el equipo (tanda 6, «Lo que ve quien no edita»): la vista del
+// equipo trae `ajustes.publico === 'equipo'` y el menú muestra solo su
+// trabajo; las vistas de gestión de coordinación no salen.
+export const SECCIONES_DEL_EQUIPO = Object.freeze(new Set([
+  'equipo:tu-espacio', 'equipo:trabajo',
+  'panorama:vista-general', 'panorama:linea-tiempo',
+  'proyectos:ficha', 'proyectos:plan-trabajo', 'proyectos:cronograma', 'proyectos:insumos-entregables',
+]));
+export const esPublicoEquipo = (ajustes) => ajustes?.publico === 'equipo';
+
 // Pestañas visibles de un destino con los módulos de `ajustes`.
 export function pestanasDeDestino(destinoActual, ajustes) {
   if (!destinoActual) return [];
   return destinoActual.secciones
     .filter((s) => !s.oculta)
+    .filter((s) => !esPublicoEquipo(ajustes) || SECCIONES_DEL_EQUIPO.has(s.clave))
     .map((s) => ({ ...s, ...separar(s.clave) }))
     .filter((s) => seccionEnMenu(ajustes, s.moduleId, s.sectionId));
 }
