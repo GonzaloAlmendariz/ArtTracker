@@ -160,15 +160,70 @@ servidor. Sin conexión abre la app y avisa que no pudo traer los datos.
   viejos de `operaciones/<fecha>/…` ya no se escriben, pero `/api/actividad`
   los sigue mostrando hasta que la retención los borre.
 
-## Acceso abierto (temporal)
+## Cómo entras con el acceso cerrado
 
-Encendido por defecto desde el 12 dic (pedido del dueño: usar la web ya, sin
-enlace ni Access): cualquiera que abra la dirección ve y edita, y la app
-muestra «Acceso abierto». Para cerrarlo: en GitHub › Settings › Secrets and
-variables › Actions › pestaña **Variables**, crear `ACCESO_ABIERTO` = `no` y
-volver a publicar (merge a main, o Actions › Publicar › Run workflow). `/api/v1` y `/mcp` siguen pidiendo clave. La dirección
-`*.workers.dev` aparece en registros públicos de certificados: cerrarlo antes
-de subir datos de clientes.
+Desde el 15 dic, publicar deja el acceso **cerrado**: sin sesión, la app manda
+a «Entrar» y la API responde «Necesitas iniciar sesión». Tú entras con tu
+enlace personal de dueño, `https://<dominio>/entrar#<token>`. Hay tres formas
+de tenerlo; basta una.
+
+1. **Desde GitHub, sin la Mac (recomendada).** Inventa un token de 40 a 64
+   letras y números, sin espacios ni símbolos (un gestor de contraseñas lo
+   genera; en la Mac: `openssl rand -hex 24`). Guárdalo donde guardas tus
+   contraseñas. En GitHub › el repositorio › Settings › Secrets and variables
+   › Actions › **New repository secret**: nombre `ENLACE_DUENO`, valor el
+   token. En cada publicación el flujo pone su huella SHA-256 en el Worker
+   (el token nunca se guarda allí) y, si falta, una `SESION_FIRMA` nueva. Tu
+   enlace queda así:
+   `https://arttracker.flowtracker-gonzalo.workers.dev/entrar#<token>`.
+   Si ya tenías un enlace de `publicar.sh`, este lo reemplaza.
+2. **Desde la Mac:** `bash servicios/web/publicar.sh` crea el enlace y lo deja
+   copiado (ver más abajo). Sirve si no creas `ENLACE_DUENO`; si lo creas,
+   la siguiente publicación pone su huella en lugar de la de este enlace.
+3. **Con tu correo:** Cloudflare Access, en «Entrar con tu correo».
+
+Ábrelo una vez en cada aparato (Mac, iPhone, iPad); la sesión dura 30 días y
+se renueva abriéndolo de nuevo. En el iPhone, la app instalada en la pantalla
+de inicio guarda su propia sesión: ábrela y pega el enlace en «Entrar».
+
+**Nadie queda afuera por error.** Si al publicar no hay ninguna forma de
+entrar (ni `ENLACE_DUENO`, ni un enlace previo, ni Access), el flujo no
+publica, lo dice en el resumen de la ejecución, y la versión anterior sigue
+en línea sin cambios.
+
+### Abrir el acceso (solo si de verdad hace falta)
+
+Cualquiera con la dirección ve y edita, y la app muestra «Acceso abierto».
+La dirección `*.workers.dev` aparece en registros públicos de certificados:
+no abrirlo con datos de clientes. Se abre solo si se pide:
+
+- una vez: Actions › Publicar › Run workflow, destino «real», casilla
+  «Abrir el acceso»; la siguiente publicación lo vuelve a cerrar;
+- de forma fija: variable del repositorio `ACCESO_ABIERTO` = `si` (Settings ›
+  Secrets and variables › Actions › Variables). Borrarla y publicar lo cierra.
+
+`/api/v1` y `/mcp` piden clave siempre, abierto o cerrado.
+
+## Servidor de prueba con la demo
+
+Un segundo Worker, `arttracker-prueba`, con su propio almacén y los datos de
+la demo (`app/src/lib/demo-dataset.js`). Cada tanda se prueba ahí antes de
+llegar a tus datos reales. Mismo código y mismo acceso cerrado, con el mismo
+enlace de dueño; no tiene el reporte del equipo, para que nunca publique hojas
+reales.
+
+- **Publicarlo:** Actions › Publicar › Run workflow › elegir la rama ›
+  destino «prueba». Sirve desde cualquier rama, así se prueba un PR antes del
+  merge. El servidor real solo se publica desde `main`.
+- **Dirección:** `https://arttracker-prueba.flowtracker-gonzalo.workers.dev`
+  (sale en el resumen de la ejecución). Entras con
+  `https://arttracker-prueba.flowtracker-gonzalo.workers.dev/entrar#<tu token>`.
+- **La demo:** la primera publicación la carga sola (necesita `ENLACE_DUENO`).
+  Las siguientes dejan los datos como están; la casilla «reemplazar los datos
+  por la demo de hoy» la recarga con fechas de hoy. A mano:
+  `ARTTRACKER_ENLACE='<enlace>' node servicios/web/scripts/sembrar-demo.mjs <dirección de prueba> [--reiniciar]`.
+  El guion se niega a escribir en cualquier dirección que no sea la de prueba
+  o `localhost`.
 
 ## Entrar con tu correo (Cloudflare Access)
 
@@ -202,18 +257,21 @@ sesión: si al abrirla pide el correo, se hace una vez dentro de ella.
 
 Cada vez que algo entra a `main` y los gates pasan, el flujo
 `.github/workflows/publicar.yml` compila la app para la nube, despliega el
-Worker con wrangler y corre la prueba de humo sin sesión. También se lanza a
-mano en GitHub › Actions › Publicar › Run workflow.
+Worker con wrangler y corre la prueba de humo. También se lanza a mano en
+GitHub › Actions › Publicar › Run workflow (destino «real» o «prueba»).
 
 - Necesita dos secretos del repositorio (Settings › Secrets and variables ›
   Actions): `CLOUDFLARE_API_TOKEN` (token propio con **Account › Workers
   Scripts › Edit**, solo en esta cuenta) y `CLOUDFLARE_ACCOUNT_ID`. Sin ellos
   el flujo avisa y no publica nada.
-- No toca los secretos del Worker (`ENLACE_DUENO_HASH`, `SESION_FIRMA`,
-  `EDITORES`, `REPORTE_CLAVE`) ni los datos del Durable Object.
-- Lo que solo hace `publicar.sh`: crear el enlace del dueño y poner los
-  secretos. Se corre en la Mac **una sola vez** (o para cambiar el enlace);
-  las actualizaciones ya no lo necesitan.
+- Publica con el acceso cerrado (ver «Cómo entras con el acceso cerrado»).
+  La prueba de humo comprueba que sin sesión no se entregan datos y, con el
+  secreto `ENLACE_DUENO`, entra con tu enlace y revisa la API (solo lee).
+- No toca los datos del Durable Object. De los secretos del Worker solo pone
+  `ENLACE_DUENO_HASH` (si existe `ENLACE_DUENO`) y `SESION_FIRMA` (si falta);
+  `EDITORES`, `REPORTE_CLAVE` y los de Access no los toca.
+- `publicar.sh` sigue sirviendo para crear el enlace desde la Mac y poner los
+  demás secretos; con `ENLACE_DUENO` ya no hace falta para entrar.
 - Para cortar el acceso de GitHub a Cloudflare: revocar el token en
   dash.cloudflare.com › My Profile › API Tokens.
 
